@@ -39,6 +39,7 @@ The platform is the digital hub of the **CC Saint-Martin Blanmont** road-cycling
 | F9 | Blog, photo galleries, homepage hero | `/blog`, `/galerie`, `/admin/blog`, `/admin/galerie`, `/admin/hero` |
 | F10 | Prospects / trial rides ("Rejoindre") | `/rejoindre`, `/api/rejoindre`, `/admin/prospects`, `/admin/sorties-essai` |
 | F11 | Activity logging + admin review, statistics | `/api/logs`, `/admin/logs`, `/admin/statistics` |
+| F12 | Site version badge (footer) + changelog page, both read from `CHANGELOG.md` bundled as text at build time (`turbopack.rules`, `app/lib/changelog-source.ts`) | `/nouveautes` |
 
 ### 2.2 Non-functional
 

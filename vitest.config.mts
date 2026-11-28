@@ -2,6 +2,18 @@ import { defineConfig } from 'vitest/config';
 import path from 'node:path';
 
 export default defineConfig({
+  plugins: [
+    {
+      // Mirrors the Turbopack `text` rule for CHANGELOG.md (next.config.ts) used by
+      // app/lib/changelog-source.ts: a Markdown file is its text as the default export.
+      name: 'markdown-as-text',
+      enforce: 'pre',
+      transform(code, id) {
+        if (!id.split('?')[0].endsWith('.md')) return null;
+        return { code: `export default ${JSON.stringify(code)};`, map: null };
+      },
+    },
+  ],
   test: {
     globals: true,
     environment: 'node',
