@@ -54,6 +54,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.53.0] - 2026-11-28
+
+### Added
+- feat(footer): version badge and /nouveautes changelog page (#358) (`6c04b00`)
 ## [0.52.0] - 2026-11-28
 
 ### Added
