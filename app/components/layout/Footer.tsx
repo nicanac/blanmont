@@ -9,7 +9,9 @@ import { ScaleBar, NorthArrow } from '../carte/ScaleBar';
 import { DEPARTURE_POINT, MAP_CREDITS } from '../carte/territory';
 import OpenCookiePreferencesButton from '../consent/OpenCookiePreferencesButton';
 import { footerNavigation } from './navigation';
+import VersionBadge from './VersionBadge';
 import { withMemberTraceLinks } from '../../lib/member-trace';
+import { getCurrentVersion } from '../../lib/changelog-source';
 
 /**
  * One footer link column. Every heading takes the height of two lines and sits on its rule
@@ -47,6 +49,7 @@ export function FooterColumn({
 export default async function Footer(): Promise<React.JSX.Element> {
   const events = withMemberTraceLinks(await getCalendarEvents());
   const nextRide = getNextScheduledRide(events);
+  const edition = getCurrentVersion();
 
   return (
     <footer
@@ -132,17 +135,24 @@ export default async function Footer(): Promise<React.JSX.Element> {
               réservés.
             </p>
             <p className="text-[11px] leading-snug text-ink-3 dark:text-snow-3">{MAP_CREDITS}</p>
-            <div className="flex items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1">
               <Link
                 href="/confidentialite"
                 className="text-xs text-ink-3 underline-offset-4 hover:text-brand hover:underline dark:text-snow-3 dark:hover:text-brand-soft"
               >
                 Confidentialité
               </Link>
-              <span className="text-xs text-line dark:text-night-line">·</span>
+              <span className="text-xs text-line dark:text-night-line" aria-hidden="true">
+                ·
+              </span>
               <OpenCookiePreferencesButton variant="link">
                 Gestion des cookies
               </OpenCookiePreferencesButton>
+              <span className="text-xs text-line dark:text-night-line" aria-hidden="true">
+                ·
+              </span>
+              {/* Edition stamp of the sheet: the live version, opens the changelog. */}
+              <VersionBadge version={edition.version} date={edition.date} />
             </div>
           </div>
           <ThemeToggle variant="pill" className="self-start sm:self-auto" />

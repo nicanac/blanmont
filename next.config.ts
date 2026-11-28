@@ -9,6 +9,11 @@ const IMPECCABLE_LIVE_DEV =
 const nextConfig: NextConfig = {
   turbopack: {
     root: path.resolve(__dirname, __dirname.includes('.claude') ? '../../..' : '.'),
+    rules: {
+      // Imported as a string by app/lib/changelog-source.ts (footer version badge and
+      // /nouveautes): bundled at build time because Vercel does not ship the file itself.
+      'CHANGELOG.md': { type: 'text' },
+    },
   },
   devIndicators: false,
   images: {
