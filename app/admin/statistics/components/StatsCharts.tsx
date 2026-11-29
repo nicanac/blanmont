@@ -1182,7 +1182,7 @@ export default function StatsCharts({
                 </div>
                 <div className="mt-2 flex items-baseline gap-1.5 font-mono">
                   <span className="text-2xl font-extrabold text-ink dark:text-snow-1 tabular-nums">
-                    {stats.administration.cotisationPaid + stats.administration.cotisationExempt}
+                    {stats.administration.cotisationPaid + stats.administration.cotisationExempt + stats.administration.cotisationHonorary}
                   </span>
                   <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 font-sans">
                     / {stats.administration.totalMembers} membres

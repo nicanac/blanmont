@@ -38,7 +38,7 @@ interface MemberPassData {
   phone?: string;
   photoUrl?: string;
   preferredGroup?: CyclingGroup;
-  cotisation2026Status?: 'paid' | 'pending' | 'exempt';
+  cotisation2026Status?: 'paid' | 'pending' | 'exempt' | 'honorary';
   cotisation2026PaidAt?: string;
   ffbcLicenseNumber?: string;
   iceContactName?: string;
@@ -471,7 +471,7 @@ END:VCARD`;
                 {/* Cotisation 2026 */}
                 <div className="p-3.5 rounded-md bg-paper dark:bg-night border border-line dark:border-night-line space-y-1.5">
                   <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                    Cotisation 2026
+                    Cotisation annuelle
                   </span>
                   <div>
                     {cotisationStatus === 'paid' ? (
@@ -479,10 +479,15 @@ END:VCARD`;
                         <CheckCircleIcon className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                         <span>En règle pour la saison</span>
                       </div>
+                    ) : cotisationStatus === 'honorary' ? (
+                      <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300 font-bold">
+                        <CheckCircleIcon className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                        <span>Membre d&apos;Honneur</span>
+                      </div>
                     ) : cotisationStatus === 'exempt' ? (
                       <div className="flex items-center gap-1.5 text-ink-2 dark:text-snow-2 font-bold">
                         <CheckCircleIcon className="h-4 w-4 shrink-0 text-ink-3" />
-                        <span>Statut : Exempté</span>
+                        <span>Statut : Non affilié</span>
                       </div>
                     ) : (
                       <div className="flex items-center gap-1.5 text-amber-800 dark:text-amber-300 font-bold">

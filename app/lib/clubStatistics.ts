@@ -147,6 +147,8 @@ export interface AdministrationHealthStats {
   cotisationPaid: number;
   cotisationPending: number;
   cotisationExempt: number;
+  /** Membres d'Honneur: nothing to pay, counted with the settled ones. */
+  cotisationHonorary: number;
   cotisationComplianceRate: number;
   ffbcLicensedCount: number;
   ffbcComplianceRate: number;
@@ -835,6 +837,7 @@ export function computeClubStatistics(params: {
   let cotisationPaid = 0;
   let cotisationPending = 0;
   let cotisationExempt = 0;
+  let cotisationHonorary = 0;
   let ffbcLicensedCount = 0;
   let stravaLinkedCount = 0;
   const rolesMap = new Map<string, number>();
@@ -842,6 +845,7 @@ export function computeClubStatistics(params: {
   members.forEach((m) => {
     if (m.cotisation2026Status === 'paid') cotisationPaid++;
     else if (m.cotisation2026Status === 'exempt') cotisationExempt++;
+    else if (m.cotisation2026Status === 'honorary') cotisationHonorary++;
     else cotisationPending++;
 
     if (m.ffbcLicenseNumber && m.ffbcLicenseNumber.trim().length > 0) {
@@ -859,7 +863,7 @@ export function computeClubStatistics(params: {
   });
 
   const memberBase = members.length > 0 ? members.length : 1;
-  const cotisationComplianceRate = Math.round(((cotisationPaid + cotisationExempt) / memberBase) * 100);
+  const cotisationComplianceRate = Math.round(((cotisationPaid + cotisationExempt + cotisationHonorary) / memberBase) * 100);
   const ffbcComplianceRate = Math.round((ffbcLicensedCount / memberBase) * 100);
   const stravaAdoptionRate = Math.round((stravaLinkedCount / memberBase) * 100);
 
@@ -868,6 +872,7 @@ export function computeClubStatistics(params: {
     cotisationPaid,
     cotisationPending,
     cotisationExempt,
+    cotisationHonorary,
     cotisationComplianceRate,
     ffbcLicensedCount,
     ffbcComplianceRate,
@@ -967,7 +972,7 @@ export function generateClubAgSummaryCsv(stats: ClubAggregatedStatistics): strin
   lines.push(`Moyenne votants par sortie;${stats.democracy.avgVotesPerRide}`);
   lines.push('');
   lines.push('5. SANTE ADMINISTRATIVE');
-  lines.push(`Cotisations reglees ou exemptees;${stats.administration.cotisationPaid + stats.administration.cotisationExempt} (${stats.administration.cotisationComplianceRate}%)`);
+  lines.push(`Cotisations reglees ou exemptees;${stats.administration.cotisationPaid + stats.administration.cotisationExempt + stats.administration.cotisationHonorary} (${stats.administration.cotisationComplianceRate}%)`);
   lines.push(`Licencies officiels FFBC;${stats.administration.ffbcLicensedCount} (${stats.administration.ffbcComplianceRate}%)`);
   lines.push(`Adoption profils Strava;${stats.administration.stravaLinkedCount} (${stats.administration.stravaAdoptionRate}%)`);
 

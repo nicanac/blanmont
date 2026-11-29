@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDatabase } from '@/app/lib/firebase/admin';
 import { delegatedMemberChangeError, verifySectionRequest } from '@/app/lib/auth/admin-access';
 import { uniqueRoles } from '@/app/constants/roles';
+import { composeMemberName, splitMemberName } from '@/app/lib/member-name';
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const authCheck = await verifySectionRequest(request, 'members');
@@ -15,6 +16,16 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     if (denial) {
       return NextResponse.json({ error: denial }, { status: 403 });
     }
+    // Nom + Prénom (#362); a caller that only sends `name` gets it split.
+    const parts =
+      data.firstName || data.lastName
+        ? { firstName: String(data.firstName ?? ''), lastName: String(data.lastName ?? '') }
+        : splitMemberName(data.name);
+    const name = composeMemberName(parts.firstName, parts.lastName);
+    if (!name) {
+      return NextResponse.json({ error: 'Nom et prénom obligatoires.' }, { status: 400 });
+    }
+
     const db = getAdminDatabase();
 
     // Generate new member ID
@@ -24,8 +35,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const roles = uniqueRoles(data.role);
 
     const memberData = {
-      name: data.name,
+      name,
+      firstName: parts.firstName.trim() || null,
+      lastName: parts.lastName.trim() || null,
       email: data.email || null,
+      phone: data.phone || null,
       bio: data.bio || '',
       photoUrl: data.photoUrl || '/images/default-avatar.png',
       role: roles.length > 0 ? roles : ['Member'],

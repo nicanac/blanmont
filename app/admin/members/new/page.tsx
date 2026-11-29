@@ -8,20 +8,22 @@ import { toast } from 'sonner';
 import MemberRoleSelector from '../components/MemberRoleSelector';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { PACE_GROUPS, type CyclingGroup } from '@/app/constants/cycling';
+import { composeMemberName } from '@/app/lib/member-name';
 
 export default function NewMemberPage(): React.ReactElement {
   const { fullName: groupFullName } = useGroupLabels();
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
-    name: '',
+    firstName: '',
+    lastName: '',
     email: '',
     phone: '',
     bio: '',
     photoUrl: '',
     stravaId: '',
     role: ['Member'] as string[],
-    cotisation2026Status: 'pending' as 'paid' | 'pending' | 'exempt',
+    cotisation2026Status: 'pending' as 'paid' | 'pending' | 'exempt' | 'honorary',
     cotisation2026PaidAt: '',
     ffbcLicenseNumber: '',
     iceContactName: '',
@@ -38,7 +40,8 @@ export default function NewMemberPage(): React.ReactElement {
       const response = await fetch('/api/admin/members', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        // `name` stays the display name "Prénom Nom" read by the public pages.
+        body: JSON.stringify({ ...formData, name: composeMemberName(formData.firstName, formData.lastName) }),
       });
 
       if (response.ok) {
@@ -77,19 +80,36 @@ export default function NewMemberPage(): React.ReactElement {
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="rounded-lg border border-line bg-white p-6 sm:p-8 shadow-xs">
           <div className="grid gap-6 md:grid-cols-2">
-            {/* Name */}
+            {/* Nom + Prénom (#362): the directory sorts on Nom */}
             <div>
-              <label htmlFor="name" className="mb-1.5 block text-xs sm:text-sm font-semibold text-ink">
-                Nom complet *
+              <label htmlFor="lastName" className="mb-1.5 block text-xs sm:text-sm font-semibold text-ink">
+                Nom *
               </label>
               <input
                 type="text"
-                id="name"
+                id="lastName"
                 required
-                value={formData.name}
-                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                autoComplete="family-name"
+                value={formData.lastName}
+                onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
                 className="w-full rounded-md border border-line bg-white px-3.5 py-2 text-sm text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors shadow-xs"
-                placeholder="ex: Lucien Szustak"
+                placeholder="ex: Szustak"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="firstName" className="mb-1.5 block text-xs sm:text-sm font-semibold text-ink">
+                Prénom *
+              </label>
+              <input
+                type="text"
+                id="firstName"
+                required
+                autoComplete="given-name"
+                value={formData.firstName}
+                onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
+                className="w-full rounded-md border border-line bg-white px-3.5 py-2 text-sm text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors shadow-xs"
+                placeholder="ex: Lucien"
               />
             </div>
 
@@ -105,21 +125,6 @@ export default function NewMemberPage(): React.ReactElement {
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 className="w-full rounded-md border border-line bg-white px-3.5 py-2 text-sm text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors shadow-xs"
                 placeholder="membre@blanmont.be"
-              />
-            </div>
-
-            {/* Phone */}
-            <div>
-              <label htmlFor="phone" className="mb-1.5 block text-xs sm:text-sm font-semibold text-ink">
-                Téléphone / GSM
-              </label>
-              <input
-                type="tel"
-                id="phone"
-                value={formData.phone}
-                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                className="w-full rounded-md border border-line bg-white px-3.5 py-2 text-sm text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors shadow-xs"
-                placeholder="+32 470 12 34 56"
               />
             </div>
 
@@ -171,13 +176,13 @@ export default function NewMemberPage(): React.ReactElement {
             {/* Affiliation, Cotisation & Sécurité (ICE) */}
             <div className="md:col-span-2 pt-6 border-t border-line space-y-4">
               <h3 className="text-sm font-bold uppercase tracking-wider text-ink">
-                Cotisation 2026, Licence FFBC &amp; Sécurité (ICE)
+                Cotisation, licence FFBC &amp; sécurité (ICE)
               </h3>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div>
                   <label htmlFor="member-new-cotisation" className="mb-1.5 block text-xs font-semibold text-ink">
-                    Statut Cotisation 2026
+                    Statut Cotisation Annuelle
                   </label>
                   <select
                     id="member-new-cotisation"
@@ -187,7 +192,8 @@ export default function NewMemberPage(): React.ReactElement {
                   >
                     <option value="pending">⏳ En attente de paiement</option>
                     <option value="paid">✓ À jour (Payée)</option>
-                    <option value="exempt">Exempté (Comité / Honneur)</option>
+                    <option value="exempt">Non affilié</option>
+                    <option value="honorary">Membre d&apos;Honneur</option>
                   </select>
                 </div>
 
@@ -214,6 +220,20 @@ export default function NewMemberPage(): React.ReactElement {
                     placeholder="ex: FFBC-2026-8491"
                     value={formData.ffbcLicenseNumber}
                     onChange={(e) => setFormData({ ...formData, ffbcLicenseNumber: e.target.value })}
+                    className="w-full rounded-md border border-line bg-white px-3.5 py-2 text-xs text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand shadow-xs"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="member-new-phone" className="mb-1.5 block text-xs font-semibold text-ink">
+                    Mobile ou téléphone
+                  </label>
+                  <input
+                    id="member-new-phone"
+                    type="tel"
+                    autoComplete="tel"
+                    placeholder="ex: +32 479 12 34 56"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     className="w-full rounded-md border border-line bg-white px-3.5 py-2 text-xs text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand shadow-xs"
                   />
                 </div>

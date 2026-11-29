@@ -21,8 +21,12 @@ export interface User {
 export interface Member {
   /** Unique identifier for the member (Notion Page ID). */
   id: string;
-  /** Full name of the member. */
+  /** Display name, "Prénom Nom": derived from firstName + lastName when those are set. */
   name: string;
+  /** First name. Absent on members created before the name split (#362). */
+  firstName?: string;
+  /** Last name, the directory's default sort key. Absent on members created before the split. */
+  lastName?: string;
   /** List of roles assigned to the member (e.g., 'President', 'Admin', 'Member'). */
   role: string[];
   /** Short biography or tagline. */
@@ -39,8 +43,11 @@ export interface Member {
   stravaId?: string;
   /** Firebase Auth UID. */
   authUid?: string;
-  /** Cotisation status for 2026 season. */
-  cotisation2026Status?: 'paid' | 'pending' | 'exempt';
+  /**
+   * Annual cotisation status. The stored key keeps its 2026 name; `exempt` is shown as "Non affilié"
+   * and `honorary` as "Membre d'Honneur".
+   */
+  cotisation2026Status?: 'paid' | 'pending' | 'exempt' | 'honorary';
   /** Date when 2026 cotisation was recorded as paid. */
   cotisation2026PaidAt?: string;
   /** FFBC Belgian cycling federation license number. */

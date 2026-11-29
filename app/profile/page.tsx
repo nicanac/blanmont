@@ -136,7 +136,7 @@ export default function ProfilePage(): React.ReactElement | null {
   };
 
   const [profileData, setProfileData] = useState<{
-    cotisation2026Status?: 'paid' | 'pending' | 'exempt';
+    cotisation2026Status?: 'paid' | 'pending' | 'exempt' | 'honorary';
     ffbcLicenseNumber?: string;
     iceContactName?: string;
     iceContactPhone?: string;
@@ -288,10 +288,18 @@ export default function ProfilePage(): React.ReactElement | null {
             {/* Cotisation 2026 & FFBC Status Pill */}
             <div className="pt-4 border-t border-paper-2 dark:border-night-line space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">Cotisation 2026</span>
+                <span className="text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">Cotisation annuelle</span>
                 {cotisationStatus === 'paid' ? (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
                     <CheckCircleIcon className="h-3.5 w-3.5" /> En règle
+                  </span>
+                ) : cotisationStatus === 'honorary' ? (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
+                    <CheckCircleIcon className="h-3.5 w-3.5" /> Membre d&apos;Honneur
+                  </span>
+                ) : cotisationStatus === 'exempt' ? (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-paper-2 text-ink-2 border border-line dark:bg-night-3 dark:text-snow-2 dark:border-night-line">
+                    Non affilié
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
