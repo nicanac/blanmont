@@ -61,6 +61,71 @@ describe('Admin Members API Endpoints', () => {
     });
   });
 
+  describe('Nom + Prénom (#362)', () => {
+    const asAdmin = (): void => {
+      vi.spyOn(adminAccessModule, 'verifySectionRequest').mockResolvedValue({
+        authorized: true,
+        user: { id: 'admin-1', isAdmin: true },
+      } as any);
+    };
+
+    it('POST stores the parts, the phone and a "Prénom Nom" display name', async () => {
+      asAdmin();
+      const setMock = vi.fn().mockResolvedValue(undefined);
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({
+        ref: vi.fn().mockReturnValue({ push: vi.fn().mockReturnValue({ key: 'k1', set: setMock }) }),
+      } as any);
+
+      const res = await createMemberRoute(
+        new NextRequest('http://localhost:3000/api/admin/members', {
+          method: 'POST',
+          body: JSON.stringify({ firstName: 'Lucien', lastName: 'Szustak', phone: '0470 12 34 56' }),
+        })
+      );
+      expect(res.status).toBe(200);
+      expect(setMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'Lucien Szustak',
+          firstName: 'Lucien',
+          lastName: 'Szustak',
+          phone: '0470 12 34 56',
+        })
+      );
+    });
+
+    it('POST without any name is refused', async () => {
+      asAdmin();
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: vi.fn() } as any);
+      const res = await createMemberRoute(
+        new NextRequest('http://localhost:3000/api/admin/members', {
+          method: 'POST',
+          body: JSON.stringify({ firstName: ' ', lastName: '' }),
+        })
+      );
+      expect(res.status).toBe(400);
+    });
+
+    it('PUT keeps the display name in step with the parts', async () => {
+      asAdmin();
+      const updateMock = vi.fn().mockResolvedValue(undefined);
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({
+        ref: vi.fn().mockReturnValue({ update: updateMock }),
+      } as any);
+
+      const res = await updateMemberByIdRoute(
+        new NextRequest('http://localhost:3000/api/admin/members/mem-123', {
+          method: 'PUT',
+          body: JSON.stringify({ name: 'stale', firstName: 'Lucien', lastName: 'Szustak' }),
+        }),
+        mockContext
+      );
+      expect(res.status).toBe(200);
+      expect(updateMock).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Lucien Szustak', firstName: 'Lucien', lastName: 'Szustak' })
+      );
+    });
+  });
+
   describe('GET, PUT, DELETE /api/admin/members/[id]', () => {
     it('GET returns 404 if member does not exist', async () => {
       vi.spyOn(adminAccessModule, 'verifySectionRequest').mockResolvedValue({

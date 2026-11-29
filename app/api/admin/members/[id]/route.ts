@@ -3,6 +3,7 @@ import { getAdminDatabase } from '@/app/lib/firebase/admin';
 import { delegatedMemberChangeError, verifySectionRequest } from '@/app/lib/auth/admin-access';
 import { isSessionAdmin } from '@/app/lib/auth/session';
 import { uniqueRoles } from '@/app/constants/roles';
+import { composeMemberName } from '@/app/lib/member-name';
 
 /** Non-admins (members section): refusal for this change, read against the stored record. */
 async function delegatedDenial(
@@ -59,8 +60,15 @@ export async function PUT(request: NextRequest, context: RouteContext): Promise<
     if (denied) return denied;
     const db = getAdminDatabase();
 
+    // `name` is the display name "Prénom Nom": keep it in step with the parts when the form sends them (#362).
+    const nameFromParts =
+      typeof data.firstName === 'string' || typeof data.lastName === 'string'
+        ? composeMemberName(data.firstName, data.lastName)
+        : '';
+
     await db.ref(`members/${id}`).update({
       ...data,
+      ...(nameFromParts ? { name: nameFromParts } : {}),
       // Each role once: a save cleans the repeats older imports left (#262).
       ...(Array.isArray(data.role) ? { role: uniqueRoles(data.role) } : {}),
       updatedAt: new Date().toISOString(),

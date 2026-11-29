@@ -309,7 +309,7 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
                   Rôle(s)
                 </th>
                 <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
-                  Cotisation 2026
+                  Cotisation
                 </th>
                 <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
                   Sécurité ICE
@@ -326,6 +326,7 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
                 const gradient = getAvatarGradient(member.name);
                 const isCotisationPaid = member.cotisation2026Status === 'paid';
                 const isCotisationExempt = member.cotisation2026Status === 'exempt';
+                const isCotisationHonorary = member.cotisation2026Status === 'honorary';
                 const hasIce = Boolean(member.iceContactPhone);
 
                 return (
@@ -386,15 +387,19 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
                         })}
                       </div>
                     </td>
-                    <td data-label="Cotisation 2026" className="whitespace-nowrap px-6 py-4">
+                    <td data-label="Cotisation" className="whitespace-nowrap px-6 py-4">
                       {isCotisationPaid ? (
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 text-xs font-bold">
                           <CheckCircleIcon className="h-3.5 w-3.5 text-emerald-600" />
                           <span>À jour</span>
                         </span>
+                      ) : isCotisationHonorary ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 text-brand border border-brand/20 px-2.5 py-0.5 text-xs font-bold">
+                          <span>Membre d&apos;Honneur</span>
+                        </span>
                       ) : isCotisationExempt ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-paper-2 dark:bg-night-3 text-ink-2 dark:text-snow-2 border border-line dark:border-night-line px-2.5 py-0.5 text-xs font-medium">
-                          <span>Exempté</span>
+                          <span>Non affilié</span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 text-xs font-bold">

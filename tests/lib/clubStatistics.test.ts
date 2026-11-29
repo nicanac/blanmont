@@ -170,6 +170,28 @@ describe('clubStatistics library', () => {
       // Administration
       expect(stats.administration.cotisationComplianceRate).toBe(75); // 2 paid + 1 exempt out of 4 = 75%
       expect(stats.administration.stravaAdoptionRate).toBe(25); // 1 out of 4 = 25%
+      expect(stats.administration.cotisationHonorary).toBe(0);
+    });
+
+    it('counts a Membre d\'Honneur as settled, not as pending (#362)', () => {
+      const stats = computeClubStatistics({
+        entries: mockEntries,
+        events: mockEvents,
+        allAttendance: mockAttendance,
+        traces: mockTraces,
+        members: [
+          ...mockMembers,
+          { id: 'm5', name: 'Dora Honneur', role: ['Member'], bio: '', photoUrl: '', cotisation2026Status: 'honorary' },
+        ],
+        saturdayRides: mockSaturdayRides,
+        votes: mockVotes,
+        feedback: mockFeedback,
+        selectedYear: '2026',
+      });
+
+      expect(stats.administration.cotisationHonorary).toBe(1);
+      expect(stats.administration.cotisationPending).toBe(1);
+      expect(stats.administration.cotisationComplianceRate).toBe(80); // 2 paid + 1 exempt + 1 honorary of 5
     });
 
     it('generates valid CSV strings', () => {

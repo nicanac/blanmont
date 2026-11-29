@@ -16,10 +16,16 @@ export const COTISATION_STATUS_CONFIG = {
     bgClass: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
   },
   exempt: {
-    label: 'Cotisation Dispensé',
-    shortLabel: 'Dispensé',
+    label: 'Non affilié',
+    shortLabel: 'Non affilié',
     variant: 'neutral' as const,
     bgClass: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20',
+  },
+  honorary: {
+    label: "Membre d'Honneur",
+    shortLabel: "Membre d'Honneur",
+    variant: 'brand' as const,
+    bgClass: 'bg-brand/10 text-brand dark:text-brand-soft border-brand/20',
   },
 } as const;
 

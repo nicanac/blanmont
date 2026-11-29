@@ -52,7 +52,7 @@ export const MemberCsvRowSchema = z
     email: z.union([z.literal(''), z.email('email invalide').max(200)]),
     phone: text(40),
     preferredGroup: z.enum(['', ...CYCLING_GROUPS], { error: `valeurs permises : ${CYCLING_GROUPS.join(', ')}` }),
-    cotisation2026Status: z.enum(['', 'paid', 'pending', 'exempt'], { error: 'valeurs permises : paid, pending, exempt' }),
+    cotisation2026Status: z.enum(['', 'paid', 'pending', 'exempt', 'honorary'], { error: 'valeurs permises : paid, pending, exempt, honorary' }),
     cotisation2026PaidAt: text(40),
     ffbcLicenseNumber: text(40),
     stravaId: text(40),
