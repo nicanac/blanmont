@@ -154,6 +154,29 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
     expect(screen.getByText(/déjà annoncés/i)).toBeInTheDocument();
   });
 
+  it('puts a short "Je roule" button right under the title, before the weather (#359)', () => {
+    render(
+      <HomeCover
+        nextRide={sampleRide}
+        weather={sampleWeather}
+        heroSettings={sampleSettings}
+        schedule={sampleSchedule}
+        groupNames="GR1, GR2 & VTT"
+        activePoll={samplePoll}
+        ridersAnnounced={12}
+      />
+    );
+
+    const cta = screen.getByRole('link', { name: /Je roule ce week-end/i });
+    // The visible label is short; the accessible name keeps the full wording.
+    expect(cta.textContent?.trim()).toBe('Je roule');
+
+    const title = screen.getByRole('heading', { level: 1 });
+    const weather = screen.getByText(/Météo au départ/i);
+    expect(title.compareDocumentPosition(cta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(cta.compareDocumentPosition(weather) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('renders calendar CTA when poll is inactive', () => {
     render(
       <HomeCover

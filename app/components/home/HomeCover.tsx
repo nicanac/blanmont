@@ -93,17 +93,59 @@ export default function HomeCover({
 
       {/* Title cartouche */}
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:flex lg:min-h-[calc(100svh-4rem-5.5rem)] lg:items-center lg:px-8 lg:py-12">
-        <div className="neatline relative -mt-12 w-full max-w-[37rem] bg-white/[0.97] p-6 shadow-lg sm:p-9 lg:mt-0 dark:bg-night-2/[0.97]">
+        <div className="neatline relative -mt-12 w-full max-w-[37rem] bg-white/[0.97] p-5 shadow-lg sm:p-9 lg:mt-0 dark:bg-night-2/[0.97]">
           <h1 id="depart-title" className="text-ink dark:text-snow">
             <span className="sr-only">Prochain départ du CC Saint-Martin Blanmont : </span>
             <span className="block font-wide text-[clamp(1.35rem,2.5vw,2rem)] font-extrabold uppercase leading-none tracking-[0.01em]">
               {date.weekday} {date.dayMonth}
             </span>
-            <span className="mt-2 block text-balance font-wide text-[clamp(2.75rem,6.4vw,5.5rem)] font-extrabold uppercase leading-[0.9] tracking-[-0.015em] tabular-nums">
+            <span className="mt-2 block text-balance font-wide text-[clamp(1.9rem,6.4vw,5.5rem)] font-extrabold uppercase leading-[0.9] tracking-[-0.015em] tabular-nums">
               Départ {nextRide.departure}
             </span>
           </h1>
-          <p className="mt-4 text-base text-ink-2 dark:text-snow-2">
+          <div className="mt-4 flex flex-wrap items-center gap-3 sm:mt-5">
+            {pollOpen ? (
+              <Link
+                href="/sondage"
+                // Short on screen (#359); the full name keeps the visible label inside it (WCAG 2.5.3).
+                aria-label="Je roule ce week-end"
+                className="group inline-flex min-h-[44px] items-center gap-2 rounded-md bg-brand px-5 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] transition-colors hover:bg-brand-strong"
+              >
+                Je roule
+                <ArrowRightIcon
+                  className="size-4 transition-transform duration-300 ease-(--ease-plot) group-hover:translate-x-1"
+                  aria-hidden="true"
+                />
+              </Link>
+            ) : (
+              <Link
+                href="/calendrier"
+                className="group inline-flex min-h-[44px] items-center gap-2 rounded-md bg-brand px-5 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] transition-colors hover:bg-brand-strong"
+              >
+                Voir le calendrier
+                <ArrowRightIcon
+                  className="size-4 transition-transform duration-300 ease-(--ease-plot) group-hover:translate-x-1"
+                  aria-hidden="true"
+                />
+              </Link>
+            )}
+            {rideTraceLinks(nextRide).map((trace) => (
+              // Member links (/api/trace/<id>): a Garmin course downloads as GPX (#246), guests log in (#252).
+              // One button per trace when the ride has one per group or distance.
+              <a key={trace.index} href={trace.href} className={outlineButton}>
+                <ArrowDownTrayIcon className="size-4 shrink-0" aria-hidden="true" />
+                {traceDownloadLabel(trace.title)}
+              </a>
+            ))}
+            {pollOpen && ridersAnnounced > 0 && (
+              <span className="font-narrow text-sm text-ink-3 dark:text-snow-3">
+                <strong className="tabular-nums text-ink dark:text-snow">{ridersAnnounced}</strong>{' '}
+                déjà annoncé{ridersAnnounced > 1 ? 's' : ''}
+              </span>
+            )}
+          </div>
+
+          <p className="mt-4 text-sm text-ink-2 sm:text-base dark:text-snow-2">
             {atClubSquare ? (
               <>
                 <span className="font-semibold text-ink dark:text-snow">
@@ -197,46 +239,6 @@ export default function HomeCover({
               </dd>
             </div>
           </dl>
-
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            {pollOpen ? (
-              <Link
-                href="/sondage"
-                className="group inline-flex min-h-[48px] items-center gap-2.5 rounded-md bg-brand px-6 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] transition-colors hover:bg-brand-strong"
-              >
-                Je roule ce week-end
-                <ArrowRightIcon
-                  className="size-4 transition-transform duration-300 ease-(--ease-plot) group-hover:translate-x-1"
-                  aria-hidden="true"
-                />
-              </Link>
-            ) : (
-              <Link
-                href="/calendrier"
-                className="group inline-flex min-h-[48px] items-center gap-2.5 rounded-md bg-brand px-6 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] transition-colors hover:bg-brand-strong"
-              >
-                Voir le calendrier
-                <ArrowRightIcon
-                  className="size-4 transition-transform duration-300 ease-(--ease-plot) group-hover:translate-x-1"
-                  aria-hidden="true"
-                />
-              </Link>
-            )}
-            {rideTraceLinks(nextRide).map((trace) => (
-              // Member links (/api/trace/<id>): a Garmin course downloads as GPX (#246), guests log in (#252).
-              // One button per trace when the ride has one per group or distance.
-              <a key={trace.index} href={trace.href} className={outlineButton}>
-                <ArrowDownTrayIcon className="size-4 shrink-0" aria-hidden="true" />
-                {traceDownloadLabel(trace.title)}
-              </a>
-            ))}
-            {pollOpen && ridersAnnounced > 0 && (
-              <span className="font-narrow text-sm text-ink-3 dark:text-snow-3">
-                <strong className="tabular-nums text-ink dark:text-snow">{ridersAnnounced}</strong>{' '}
-                déjà annoncé{ridersAnnounced > 1 ? 's' : ''}
-              </span>
-            )}
-          </div>
 
           <p className="mt-6 border-t border-line pt-4 text-sm text-ink-2 dark:border-night-line dark:text-snow-2">
             Première sortie avec nous ? Trois sorties d&apos;essai offertes, sans engagement.{' '}
