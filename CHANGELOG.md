@@ -55,6 +55,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.54.0] - 2026-11-29
+
+### Added
+- feat(traces): rebuild the route catalogue for the real data (#360) (`4af4a93`)
 ## [0.53.0] - 2026-11-28
 
 ### Added
