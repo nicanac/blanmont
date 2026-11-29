@@ -199,3 +199,20 @@ describe('URL state', () => {
     expect(parsed.view).toBe('grille');
   });
 });
+
+describe('mapLink', () => {
+  it('names the map service in a verb-first label', async () => {
+    const { mapLink } = await import('@/app/features/traces/lib/catalogue');
+    expect(mapLink('https://www.komoot.fr/tour/968833009?ref=aso')?.label).toBe('Voir sur Komoot');
+    expect(mapLink('https://www.strava.com/routes/1')?.label).toBe('Voir sur Strava');
+    expect(mapLink('https://connect.garmin.com/modern/course/1')?.label).toBe('Voir sur Garmin Connect');
+    expect(mapLink('https://example.org/map')?.label).toBe('Voir la carte');
+  });
+
+  it('refuses empty and non-web links', async () => {
+    const { mapLink } = await import('@/app/features/traces/lib/catalogue');
+    expect(mapLink('')).toBeNull();
+    expect(mapLink('javascript:alert(1)')).toBeNull();
+    expect(mapLink('not a url')).toBeNull();
+  });
+});

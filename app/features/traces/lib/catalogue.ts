@@ -459,3 +459,33 @@ export function catalogueSummary(entries: CatalogueEntry[]): CatalogueSummary {
     startCount: new Set(entries.map((e) => e.startKey).filter(Boolean)).size,
   };
 }
+
+// ─── Route sheet links ───────────────────────────────────────────────────────
+
+export interface MapLink {
+  href: string;
+  /** Verb-first French label naming the service: « Voir sur Komoot ». */
+  label: string;
+}
+
+const MAP_SERVICES: ReadonlyArray<{ match: RegExp; name: string }> = [
+  { match: /(^|\.)komoot\./i, name: 'Komoot' },
+  { match: /(^|\.)strava\.com$/i, name: 'Strava' },
+  { match: /(^|\.)garmin\.com$/i, name: 'Garmin Connect' },
+  { match: /(^|\.)ridewithgps\.com$/i, name: 'Ride with GPS' },
+];
+
+/** The route's online map, labelled with its service; null for a missing or non-web URL. */
+export function mapLink(url: string | null | undefined): MapLink | null {
+  const raw = url?.trim();
+  if (!raw) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+  const service = MAP_SERVICES.find((s) => s.match.test(parsed.hostname));
+  return { href: parsed.toString(), label: service ? `Voir sur ${service.name}` : 'Voir la carte' };
+}

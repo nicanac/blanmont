@@ -1,149 +1,156 @@
 'use client';
 
-import React, { useState, useMemo, useTransition } from 'react';
-import { Feedback, Member } from '../../types';
-import { useAuth } from '../../context/AuthContext';
+import React, { useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { StarIcon } from '@heroicons/react/20/solid';
-import { InformationCircleIcon } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
+import { useAuth } from '../../context/AuthContext';
+import { submitTraceReview } from '@/app/actions/traces';
+import { Button, buttonVariants } from '@/app/components/ui/Button';
+import { cn } from '@/app/utils/cn';
+import type { Feedback } from '../../types';
 
 interface FeedbackFormProps {
   traceId: string;
-  members?: Member[];
   feedbackList: Feedback[];
-  onSubmit: (formData: FormData) => Promise<void>;
 }
 
-export default function FeedbackForm({
-  traceId,
-  feedbackList,
-  onSubmit,
-}: FeedbackFormProps): React.ReactElement {
-  const { user, isAuthenticated } = useAuth();
+const STAR_LABELS = ['1 étoile', '2 étoiles', '3 étoiles', '4 étoiles', '5 étoiles'];
+
+function ReviewForm({ traceId, existing }: { traceId: string; existing: Feedback | null }): React.ReactElement {
+  const [rating, setRating] = useState<number>(existing?.rating ?? 0);
+  const [comment, setComment] = useState(existing?.comment ?? '');
+  const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  // Compute existing feedback without causing cascading renders in useEffect
-  const existingFeedback = useMemo(() => {
-    if (!isAuthenticated || !user?.id) return null;
-    return feedbackList.find((f) => f.memberId === user.id && f.traceId === traceId) || null;
-  }, [isAuthenticated, user, feedbackList, traceId]);
-
-  const [rating, setRating] = useState<number>(existingFeedback?.rating || 5);
-  const [commentText, setCommentText] = useState(existingFeedback?.comment || '');
-
-  if (!isAuthenticated) {
-    return (
-      <div className="rounded-md border border-line dark:border-night-line bg-white dark:bg-night-2 p-6 text-center space-y-3">
-        <h4 className="text-sm font-bold text-ink dark:text-white">Connexion Requise</h4>
-        <p className="text-xs text-ink-3 dark:text-snow-3">
-          Veuillez vous connecter pour laisser votre avis sur ce parcours.
-        </p>
-        <Link
-          href="/login"
-          className="inline-flex items-center justify-center rounded-md bg-brand px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-white shadow-xs hover:bg-brand-strong transition-colors min-h-[44px] max-w-xs mx-auto"
-        >
-          Se connecter
-        </Link>
-      </div>
-    );
-  }
-
-  const handleFormSubmit = (formData: FormData): void => {
+  const handleSubmit = (formData: FormData): void => {
+    setError(null);
     startTransition(async () => {
-      try {
-        await onSubmit(formData);
-        toast.success(
-          existingFeedback ? 'Votre avis a été mis à jour avec succès !' : 'Merci pour votre avis !'
-        );
-      } catch (err) {
-        console.error(err);
-        toast.error('Impossible d’enregistrer votre avis. Veuillez réessayer.');
+      const result = await submitTraceReview(formData);
+      if (result.ok) {
+        toast.success(result.updated ? 'Votre avis est mis à jour.' : 'Merci, votre avis est publié.');
+      } else {
+        setError(result.message ?? 'Votre avis n’a pas pu être enregistré.');
       }
     });
   };
 
   return (
-    <form action={handleFormSubmit} id="feedback-form" className="space-y-4">
+    <form action={handleSubmit} id="feedback-form" className="space-y-4" aria-describedby={error ? 'trace-avis-erreur' : undefined}>
       <input type="hidden" name="traceId" value={traceId} />
-      <input type="hidden" name="memberId" value={user?.id || ''} />
-      {existingFeedback && <input type="hidden" name="feedbackId" value={existingFeedback.id} />}
-      <input type="hidden" name="rating" value={rating} />
 
-      <div className="flex items-center gap-1.5 text-xs text-ink-2 dark:text-snow-3">
-        <span>Publié en tant que :</span>
-        <strong className="text-ink dark:text-white">{user?.name}</strong>
-      </div>
-
-      {/* Star Rating Selector */}
-      <div className="space-y-1.5">
-        <label className="block text-xs font-bold uppercase tracking-wider text-ink-2 dark:text-snow-3">
+      <fieldset>
+        <legend className="mb-1.5 font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
           Votre note
-        </label>
-        <div className="flex items-center gap-1">
-          {[1, 2, 3, 4, 5].map((star) => (
-            <button
-              key={star}
-              type="button"
-              onClick={() => setRating(star)}
-              className="p-1.5 text-2xl focus:outline-hidden hover:scale-110 transition-transform min-h-[44px] min-w-[44px] flex items-center justify-center"
-              aria-label={`${star} étoile${star > 1 ? 's' : ''}`}
-            >
-              <StarIcon
-                className={`h-6 w-6 md:h-6 md:w-6 ${
-                  star <= rating ? 'text-amber-400' : 'text-slate-200 dark:text-slate-700 hover:text-amber-200'
-                }`}
-              />
-            </button>
-          ))}
-          <span className="ml-2 text-xs font-bold text-ink-2 dark:text-snow-3 tabular-nums">{rating} / 5</span>
-        </div>
-      </div>
-
-      {/* Comment Input */}
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between">
-          <label
-            htmlFor="comment"
-            className="block text-xs font-bold uppercase tracking-wider text-ink-2 dark:text-snow-3"
-          >
-            Commentaire
-          </label>
-          <span className="text-xs text-ink-3 dark:text-snow-3 tabular-nums">
-            {commentText.length}/1000
+        </legend>
+        <div className="flex items-center">
+          {STAR_LABELS.map((label, i) => {
+            const value = i + 1;
+            return (
+              <label key={value} className="group relative flex size-11 cursor-pointer items-center justify-center">
+                <input
+                  type="radio"
+                  name="rating"
+                  value={value}
+                  checked={rating === value}
+                  onChange={() => setRating(value)}
+                  required
+                  className="peer sr-only"
+                />
+                <span className="sr-only">{label}</span>
+                <StarIcon
+                  aria-hidden="true"
+                  className={cn(
+                    'size-7 rounded-sm transition-colors duration-150 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand',
+                    value <= rating ? 'text-ambre' : 'text-line group-hover:text-ambre/60 dark:text-night-line'
+                  )}
+                />
+              </label>
+            );
+          })}
+          <span className="ml-2 font-narrow text-sm font-bold tabular-nums text-ink-2 dark:text-snow-2" aria-hidden="true">
+            {rating > 0 ? `${rating}/5` : '—'}
           </span>
         </div>
+      </fieldset>
+
+      <div>
+        <div className="mb-1.5 flex items-baseline justify-between">
+          <label
+            htmlFor="trace-avis-commentaire"
+            className="font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3"
+          >
+            Votre avis
+          </label>
+          <span className="text-xs tabular-nums text-ink-3 dark:text-snow-3">{comment.length}/1000</span>
+        </div>
         <textarea
-          id="comment"
+          id="trace-avis-commentaire"
           name="comment"
           rows={4}
           maxLength={1000}
-          value={commentText}
-          onChange={(e) => setCommentText(e.target.value)}
+          value={comment}
+          onChange={(e) => setComment(e.target.value)}
           required
-          placeholder="Qualité du revêtement, sécurité, points d'eau, paysages, braquets recommandés..."
-          className="w-full rounded-md border border-line dark:border-night-line bg-white dark:bg-night-3 p-3 text-xs text-ink dark:text-white placeholder:text-ink-3 dark:placeholder:text-gray-500 focus:border-brand focus:outline-hidden"
+          placeholder="Revêtement, circulation, points d’eau, côtes à connaître…"
+          className="w-full rounded-md border border-line bg-white p-3 text-sm text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand dark:border-night-line dark:bg-night-2 dark:text-snow dark:placeholder:text-snow-3"
         />
       </div>
 
-      {existingFeedback && (
-        <div className="flex items-start gap-2 rounded-md bg-blue-50 dark:bg-blue-950/40 p-3 text-xs text-blue-800 dark:text-blue-200 border border-blue-100 dark:border-blue-900/50">
-          <InformationCircleIcon className="h-4 w-4 shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" />
-          <span>Vous avez déjà noté ce parcours. Valider mettra à jour votre avis existant.</span>
-        </div>
+      {existing && (
+        <p className="text-xs text-ink-3 dark:text-snow-3">Vous avez déjà noté ce parcours : publier remplace votre avis.</p>
+      )}
+      {error && (
+        <p id="trace-avis-erreur" role="alert" className="text-sm font-semibold text-brand-strong dark:text-brand-soft">
+          {error}
+        </p>
       )}
 
-      <button
-        type="submit"
-        disabled={isPending || !commentText.trim()}
-        className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-brand hover:bg-brand-strong py-3 text-xs font-bold uppercase tracking-wider text-white shadow-md transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed min-h-[44px]"
-      >
-        {isPending
-          ? 'Envoi en cours...'
-          : existingFeedback
-          ? 'Mettre à jour mon avis'
-          : 'Publier mon avis'}
-      </button>
+      <Button type="submit" className="w-full" isLoading={isPending} disabled={rating === 0 || !comment.trim()}>
+        {existing ? 'Mettre à jour mon avis' : 'Publier mon avis'}
+      </Button>
     </form>
+  );
+}
+
+/**
+ * Review form of a route sheet. Posts as the signed-in member (the server action reads
+ * the session); a visitor gets a sign-in link that comes back to this route.
+ */
+export default function FeedbackForm({ traceId, feedbackList }: FeedbackFormProps): React.ReactElement {
+  const { user, isAuthenticated, isLoading } = useAuth();
+
+  const memberId = user?.id;
+  const existing = useMemo(
+    () => (memberId ? (feedbackList.find((f) => f.memberId === memberId && f.traceId === traceId) ?? null) : null),
+    [memberId, feedbackList, traceId]
+  );
+
+  if (isLoading) {
+    return <div className="h-40 animate-pulse rounded-md bg-paper-2 motion-reduce:animate-none dark:bg-night-3" aria-hidden="true" />;
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="space-y-3">
+        <p className="text-sm text-ink-2 dark:text-snow-2">Les avis sont réservés aux membres du club.</p>
+        <Link
+          href={`/login?redirect=${encodeURIComponent(`/traces/${traceId}`)}`}
+          className={cn(buttonVariants({ variant: 'outline' }), 'w-full')}
+        >
+          Se connecter pour donner son avis
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <p className="text-xs text-ink-3 dark:text-snow-3">
+        Publié sous le nom de <span className="font-semibold text-ink dark:text-snow">{user?.name}</span>
+      </p>
+      {/* Remounts once the member's own review is known, so the fields start from it. */}
+      <ReviewForm key={existing?.id ?? 'nouvel-avis'} traceId={traceId} existing={existing} />
+    </div>
   );
 }

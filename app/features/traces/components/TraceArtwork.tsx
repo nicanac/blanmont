@@ -14,6 +14,8 @@ interface TraceArtworkProps {
   className?: string;
   /** Zooms the photo slightly when the parent `.group` is hovered. */
   hoverZoom?: boolean;
+  /** Loads the photo eagerly (the hero of a route sheet). */
+  priority?: boolean;
 }
 
 /**
@@ -27,6 +29,7 @@ export default function TraceArtwork({
   sizes,
   className,
   hoverZoom = true,
+  priority = false,
 }: TraceArtworkProps): React.ReactElement {
   const shape = useMemo(() => (photo ? null : polylineToShape(polyline)), [photo, polyline]);
 
@@ -38,6 +41,7 @@ export default function TraceArtwork({
           alt=""
           fill
           unoptimized
+          priority={priority}
           sizes={sizes}
           className={cn(
             'object-cover object-center',
