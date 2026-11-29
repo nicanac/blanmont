@@ -39,6 +39,7 @@ import {
   type CatalogueView,
 } from '../lib/catalogue';
 import TraceCard from './TraceCard';
+import { CATALOGUE_QUERY_KEY } from './BackToCatalogue';
 import TraceFilters from './TraceFilters';
 import TraceTable from './TraceTable';
 
@@ -95,6 +96,12 @@ export default function TraceList({ initialTraces, loadFailed = false }: TraceLi
     if (!urlRead.current) return;
     const timer = window.setTimeout(() => {
       const qs = serializeCatalogueParams(state).toString();
+      try {
+        // The route sheet's « Tous les parcours » link comes back to this view.
+        window.sessionStorage.setItem(CATALOGUE_QUERY_KEY, qs);
+      } catch {
+        // Storage blocked (private mode): the link falls back to the plain catalogue.
+      }
       const next = `${window.location.pathname}${qs ? `?${qs}` : ''}`;
       if (next !== `${window.location.pathname}${window.location.search}`) {
         window.history.replaceState(null, '', next);

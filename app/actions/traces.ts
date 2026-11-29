@@ -8,7 +8,7 @@ import {
   GenerateMapPreviewSchema,
   validateFormData,
 } from '../lib/validation';
-import { requireAdminSession } from '../lib/auth/session';
+import { getSessionUser, requireAdminSession } from '../lib/auth/session';
 
 /**
  * Server Action to manually upload a map preview image URL for a trace.
@@ -85,4 +85,55 @@ export async function generateMapPreview(formData: FormData) {
   }
 
   redirect(`/traces/${traceId}`);
+}
+
+export interface TraceReviewResult {
+  ok: boolean;
+  /** French message for the form when `ok` is false. */
+  message?: string;
+  /** True when the member already had a review on this route (it was updated). */
+  updated?: boolean;
+}
+
+/**
+ * Posts or updates the signed-in member's review of a route (/traces/[id]).
+ * The author is always the session member: a member id or review id sent by the
+ * browser is ignored, so nobody can post or overwrite a review in someone else's name.
+ *
+ * @param formData - FormData with 'traceId', 'rating' (1–5) and 'comment'.
+ */
+export async function submitTraceReview(formData: FormData): Promise<TraceReviewResult> {
+  const session = await getSessionUser();
+  if (!session) {
+    return { ok: false, message: 'Connectez-vous pour donner votre avis.' };
+  }
+
+  const traceId = String(formData.get('traceId') ?? '');
+  const rating = Number(formData.get('rating'));
+  const comment = String(formData.get('comment') ?? '').trim();
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    return { ok: false, message: 'Choisissez une note de 1 à 5 étoiles.' };
+  }
+  if (!comment) {
+    return { ok: false, message: 'Écrivez quelques mots sur le parcours.' };
+  }
+  if (comment.length > 1000) {
+    return { ok: false, message: 'Votre avis dépasse 1 000 caractères.' };
+  }
+
+  const { getTrace, getFeedbackForTrace, submitFeedback } = await import('../lib/firebase');
+  const trace = await getTrace(traceId);
+  if (!trace) {
+    return { ok: false, message: 'Ce parcours n’existe plus.' };
+  }
+
+  try {
+    const existing = (await getFeedbackForTrace(trace.id)).find((f) => f.memberId === session.id);
+    await submitFeedback(trace.id, session.id, rating, comment, existing?.id);
+    revalidatePath(`/traces/${trace.id}`);
+    return { ok: true, updated: Boolean(existing) };
+  } catch (error) {
+    console.error('Failed to save trace review:', error);
+    return { ok: false, message: 'Votre avis n’a pas pu être enregistré. Réessayez dans un instant.' };
+  }
 }
