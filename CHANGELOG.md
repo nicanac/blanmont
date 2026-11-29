@@ -56,6 +56,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.54.1] - 2026-11-29
+
+### Fixed
+- fix(traces): route sheet with one set of actions and visitor-aware parts (#309, #315) (#361) (`4814a58`)
 ## [0.54.0] - 2026-11-29
 
 ### Added
