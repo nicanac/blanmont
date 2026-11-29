@@ -3,6 +3,7 @@ import {
   getKomootImage,
   getTrace,
   getTraces,
+  getTraceCatalogue,
   getTracesSchema,
   createTrace,
   updateTrace,
@@ -178,6 +179,31 @@ describe('Firebase Traces Service (app/lib/firebase/traces.ts)', () => {
       const traces = await getTraces();
       expect(traces).toEqual([]);
       expect(consoleSpy).toHaveBeenCalled();
+    });
+
+    it('gives up on a Komoot picture after a timeout', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({ text: async () => '' } as any);
+      global.fetch = fetchMock;
+      await getKomootImage('https://www.komoot.com/tour/slow');
+      expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+    });
+  });
+
+  describe('getTraceCatalogue', () => {
+    // The cached reader rejects on a failed read (unstable_cache never stores a rejection),
+    // so a database outage is reported as unavailable instead of cached as empty (#318).
+    it('tells an unavailable catalogue apart from an empty one', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(adminModule, 'getAdminDatabase').mockImplementation(() => {
+        throw new Error('Database down');
+      });
+      expect(await getTraceCatalogue()).toEqual({ traces: [], failed: true });
+
+      const snapshot = { exists: () => true, forEach: () => {} };
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({
+        ref: vi.fn().mockReturnValue({ once: vi.fn().mockResolvedValue(snapshot) }),
+      } as any);
+      expect(await getTraceCatalogue()).toEqual({ traces: [], failed: false });
     });
   });
 
