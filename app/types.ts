@@ -95,6 +95,12 @@ export interface Trace {
   description: string;
   /** Encoded polyline string for the route path. */
   polyline?: string;
+  /** Workflow status carried over from Notion ("Done", "To rate"). */
+  status?: string;
+  /** Day the club last rode it (YYYY-MM-DD), when known. */
+  lastDone?: string;
+  /** ISO timestamp of the catalogue entry. */
+  createdAt?: string;
 }
 
 /**

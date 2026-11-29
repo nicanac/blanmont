@@ -41,6 +41,8 @@ export async function getKomootImage(url: string): Promise<string | undefined> {
     const res = await fetch(url, {
       headers: { 'User-Agent': 'Mozilla/5.0' },
       next: { revalidate: 86400 },
+      // A slow Komoot must not hold the whole catalogue page: no picture after 4 s.
+      signal: AbortSignal.timeout(4000),
     });
     const html = await res.text();
     const match = html.match(/og:image['"]\s*content=['"]([^'"]+)['"]/);
@@ -144,18 +146,40 @@ const getTracesUncached = async (): Promise<Trace[]> => {
 
     return traces;
   } catch (error) {
+    // Rethrown so the cache below never stores a failed read as an empty catalogue (#318).
     console.error('Failed to fetch traces:', error);
+    throw error;
+  }
+};
+
+const getTracesCached = unstable_cache(getTracesUncached, ['traces-list'], {
+  revalidate: 300,
+  tags: ['traces'],
+});
+
+/**
+ * Fetches all traces with caching. A failed read returns [] for this request only:
+ * it is not cached, so the next request tries the database again.
+ */
+export const getTraces = async (): Promise<Trace[]> => {
+  try {
+    return await getTracesCached();
+  } catch {
     return [];
   }
 };
 
 /**
- * Fetches all traces with caching
+ * The catalogue for /traces: the traces, and whether the read failed (an empty
+ * catalogue and an unavailable one are told apart on the page).
  */
-export const getTraces = unstable_cache(getTracesUncached, ['traces-list'], {
-  revalidate: 300,
-  tags: ['traces'],
-});
+export const getTraceCatalogue = async (): Promise<{ traces: Trace[]; failed: boolean }> => {
+  try {
+    return { traces: await getTracesCached(), failed: false };
+  } catch {
+    return { traces: [], failed: true };
+  }
+};
 
 /**
  * Fetches schema info for filtering (select options)

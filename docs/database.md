@@ -439,7 +439,7 @@ import { getTraces } from '@/app/lib/firebase';
 
 export default async function TracesPage() {
   const traces = await getTraces();
-  return <TraceList traces={traces} />;
+  return <TraceList initialTraces={traces} />;
 }
 ```
 

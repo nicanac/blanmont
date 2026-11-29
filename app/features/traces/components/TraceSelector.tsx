@@ -1,6 +1,8 @@
 'use client';
 
 import { Trace } from '../../../types';
+import { formatKm, formatMeters } from '../../../utils/format';
+import { parseSurface, traceDisplayName } from '../lib/catalogue';
 
 interface Props {
     traces: Trace[];
@@ -36,13 +38,13 @@ export default function TraceSelector({ traces, selectedIds, onToggle }: Props) 
                             onClick={() => onToggle(trace.id)}
                         >
                             <div className="flex items-center justify-between gap-2 mb-2">
-                                <span className="text-sm font-bold text-ink dark:text-snow truncate">{trace.name}</span>
+                                <span className="text-sm font-bold text-ink dark:text-snow truncate">{traceDisplayName(trace.name)}</span>
                                 {isSelected && <span className="text-brand font-bold text-xs">✓</span>}
                             </div>
                             <div className="flex items-center gap-3 text-xs text-ink-3 dark:text-snow-3 tabular-nums">
-                                <span>{trace.distance}&nbsp;km</span>
-                                <span>{trace.elevation}&nbsp;m D+</span>
-                                {trace.surface && <span>{trace.surface}</span>}
+                                <span>{formatKm(trace.distance) ?? '—'}&nbsp;km</span>
+                                <span>{formatMeters(trace.elevation) ?? '—'}&nbsp;m&nbsp;D+</span>
+                                {parseSurface(trace.surface) && <span>{parseSurface(trace.surface)!.label}</span>}
                             </div>
                         </div>
                     );

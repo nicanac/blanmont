@@ -38,9 +38,14 @@ Sidereal Satellite is a web application for the **Club de Blanmont**. It serves 
   /login/             # Feature: User Login page
   /saturday-ride/     # Feature: Weekly voting system interactions
   /traces/            # Feature: Route browsing and details
-    FilterPanel.tsx   # Responsive Drawer for filtering traces
-    TraceCard.tsx     # Enhanced card with visual hover effects & overlay stats
     [id]/FeedbackForm.tsx # Component for submitting trace feedback
+  /features/traces/
+    lib/catalogue.ts  # Pure catalogue logic: French labels, bands, facet counts, sort, URL state
+    lib/route-shape.ts # Encoded polyline → SVG path for cards without a photo
+    components/TraceList.tsx    # /traces catalogue: search, legend filters, grid or table, URL state
+    components/TraceFilters.tsx # Legend rows with live counts + compass (sidebar and phone drawer)
+    components/TraceCard.tsx    # Route card (also used by /saturday-ride with a custom footer)
+    components/TraceTable.tsx   # Table view (stacks into labelled cards on phones)
   /types.ts           # Global TypeScript interfaces
   layout.tsx          # Root layout (Font, Navbar, Footer, AuthProvider, Toaster)
   page.tsx            # Landing page
@@ -53,11 +58,11 @@ Sidereal Satellite is a web application for the **Club de Blanmont**. It serves 
 - **Goal**: Catalog valid cycling routes.
 - **Data**: Stored in Firebase RTDB `/traces` (`app/lib/firebase/traces.ts`).
 - **Features**:
-  - browsing traces with stats (Distance, Elevation, Surface, Direction).
-  - Advanced Filtering: Sidebar Drawer (Distance, Elevation, Ratings, etc.).
+  - Catalogue `/traces`: search (name, place, direction; accents ignored), filters by distance band, climb band, departure, compass direction and road condition, each option with a live count; sort (best rated by default, recently added, recently ridden, distance, climb, name); grid or table view. The whole state is in the URL (`?q=&distance=&denivele=&depart=&direction=&revetement=&tri=&vue=`), so a filtered view can be shared and survives the round trip to a route sheet.
+  - Stored values are normalised for display only (`app/features/traces/lib/catalogue.ts`): `surface` holds either a Notion road-condition score ("4 - good" → « Bon ») or a type ("Road" → « Route »), directions ("North", "↗ Nord Ouest") become compass points, a 0 distance or elevation reads as unknown, numbers use fr-BE (`app/utils/format.ts`). Nothing is rewritten in RTDB.
+  - An empty catalogue and a failed read are told apart (`getTraceCatalogue`); a failed read is never cached (#318).
   - viewing details (Map URL, GPX link).
   - "Google Photos" integration (scraping album previews).
-  - **UI**: Cards with image overlays for ratings, hover effects, and responsive tag layout.
 
 ### 2. Saturday Ride (Voting System) & Weekend Attendance Polls
 

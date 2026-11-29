@@ -9,6 +9,10 @@ import { Suspense } from 'react';
 import FeedbackForm from './FeedbackForm';
 import FeedbackList from './FeedbackList';
 import { SheetHeader } from '../../components/carte/SheetHeader';
+import type { Metadata } from 'next';
+import { parseDirection } from '../../utils/direction';
+import { formatKm, formatMeters } from '../../utils/format';
+import { parseSurface, traceDisplayName, traceEndpoints, tracePhoto } from '../../features/traces/lib/catalogue';
 import {
   MapIcon,
   PhotoIcon,
@@ -28,6 +32,22 @@ export async function generateStaticParams(): Promise<{ id: string }[]> {
   }));
 }
 
+export async function generateMetadata(props: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await props.params;
+  const trace = await getTrace(id);
+  if (!trace) return { title: 'Parcours introuvable' };
+  const name = traceDisplayName(trace.name);
+  const km = formatKm(trace.distance);
+  const dplus = formatMeters(trace.elevation);
+  const facts = [km && `${km} km`, dplus && `${dplus} m D+`, traceEndpoints(trace.start, trace.end)]
+    .filter(Boolean)
+    .join(' · ');
+  return {
+    title: name,
+    description: facts ? `${name} : ${facts}. Parcours du CC Saint-Martin Blanmont.` : `${name}, parcours du CC Saint-Martin Blanmont.`,
+  };
+}
+
 /**
  * Trace Detail Page.
  * Displays comprehensive information about a specific trace (Map, Stats, Photos, Feedback).
@@ -44,6 +64,14 @@ export default async function TraceDetailPage(props: {
   if (!trace) {
     notFound();
   }
+
+  const name = traceDisplayName(trace.name);
+  const km = formatKm(trace.distance);
+  const dplus = formatMeters(trace.elevation);
+  const surface = parseSurface(trace.surface);
+  const direction = parseDirection(trace.direction);
+  const endpoints = traceEndpoints(trace.start, trace.end);
+  const photo = tracePhoto(trace.photoUrl);
 
   // Fetch additional data
   const members = await getMembers();
@@ -68,17 +96,17 @@ export default async function TraceDetailPage(props: {
       <SheetHeader
         sheet="Parcours &amp; GPX"
         focus={{ x: 50, y: 50 }}
-        title={trace.name}
+        title={name}
         description={
           trace.description ||
           'Trace officielle du Club Cyclo Saint-Martin de Blanmont. Consultez le profil altimétrique, téléchargez le fichier GPX et partagez vos impressions.'
         }
         legend={[
-          { term: 'Distance', value: `${trace.distance} km` },
-          { term: 'Dénivelé', value: trace.elevation ? `${trace.elevation} m D+` : '—' },
-          { term: 'Revêtement', value: trace.surface || 'Route' },
-          ...(trace.direction ? [{ term: 'Direction', value: trace.direction }] : []),
-          ...(trace.start ? [{ term: 'Départ', value: trace.start }] : []),
+          { term: 'Distance', value: km ? `${km} km` : '—' },
+          { term: 'Dénivelé', value: dplus ? `${dplus} m D+` : '—' },
+          ...(surface ? [{ term: surface.score !== null ? 'Revêtement' : 'Terrain', value: surface.label }] : []),
+          ...(direction ? [{ term: 'Direction', value: direction.label }] : []),
+          ...(endpoints ? [{ term: 'Départ', value: endpoints }] : []),
         ]}
         actions={
           <div className="flex flex-wrap items-center gap-3">
@@ -113,22 +141,22 @@ export default async function TraceDetailPage(props: {
         </div>
 
         {/* Hero Photo Plate (if available) */}
-        {trace.photoUrl && (
+        {photo && (
           <div className="relative mb-8 h-[260px] sm:h-[380px] overflow-hidden rounded-lg border border-line dark:border-night-line shadow-xs">
             <Image
-              src={trace.photoUrl}
-              alt={trace.name}
+              src={photo}
+              alt={`Carte du parcours ${name}`}
               fill
               className="object-cover object-center"
               priority
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent pointer-events-none" />
             <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-xs text-white">
-              <span className="rounded-full bg-brand px-3 py-1 font-narrow font-bold uppercase tracking-[0.08em]">
-                {trace.surface}
+              <span className="rounded-full bg-ink/85 px-3 py-1 font-narrow font-bold uppercase tracking-[0.08em]">
+                {surface?.label ?? 'Parcours'}
               </span>
               <span className="font-narrow font-bold uppercase tracking-[0.08em] tabular-nums text-white/90">
-                {trace.distance} km · {trace.elevation || 0} m D+
+                {[km && `${km} km`, dplus && `${dplus} m D+`].filter(Boolean).join(' · ')}
               </span>
             </div>
           </div>

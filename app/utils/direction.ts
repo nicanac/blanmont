@@ -5,7 +5,7 @@ export interface ParsedDirection {
   label: string;
 }
 
-const LABELS: Record<ParsedDirection['code'], string> = {
+export const LABELS: Record<ParsedDirection['code'], string> = {
   N: 'Nord',
   NE: 'Nord-Est',
   E: 'Est',
@@ -16,7 +16,7 @@ const LABELS: Record<ParsedDirection['code'], string> = {
   NO: 'Nord-Ouest',
 };
 
-const BEARINGS: Record<ParsedDirection['code'], number> = {
+export const BEARINGS: Record<ParsedDirection['code'], number> = {
   N: 0,
   NE: 45,
   E: 90,

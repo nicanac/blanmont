@@ -1,223 +1,359 @@
 'use client';
 
-import { useState, useMemo } from 'react';
-import { Trace } from '../../../types';
-import FilterPanel, { FilterState } from './FilterPanel';
-import TraceCard from './TraceCard';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react';
+import {
+  AdjustmentsHorizontalIcon,
+  ArrowPathIcon,
+  CalendarDaysIcon,
+  ListBulletIcon,
+  MagnifyingGlassIcon,
+  MapIcon,
+  Squares2X2Icon,
+  XMarkIcon,
+} from '@heroicons/react/24/outline';
+import type { Trace } from '../../../types';
 import { SheetHeader } from '../../../components/carte/SheetHeader';
-import { FunnelIcon, Squares2X2Icon } from '@heroicons/react/20/solid';
-import { Menu, Transition } from '@headlessui/react';
-import { Fragment } from 'react';
-import { ChevronDownIcon } from '@heroicons/react/20/solid';
-import { cn } from '../../../utils/cn';
+import EmptyState from '@/app/components/ui/EmptyState';
+import { Button } from '@/app/components/ui/Button';
+import { cn } from '@/app/utils/cn';
+import { formatNumber, formatRange } from '@/app/utils/format';
+import {
+  activeChips,
+  activeFilterCount,
+  buildEntries,
+  catalogueSummary,
+  DEFAULT_STATE,
+  EMPTY_FILTERS,
+  facetCounts,
+  facetOptions,
+  filterEntries,
+  parseCatalogueParams,
+  removeChip,
+  serializeCatalogueParams,
+  SORT_OPTIONS,
+  sortEntries,
+  type CatalogueFilters,
+  type CatalogueSort,
+  type CatalogueState,
+  type CatalogueView,
+} from '../lib/catalogue';
+import TraceCard from './TraceCard';
+import TraceFilters from './TraceFilters';
+import TraceTable from './TraceTable';
 
 interface TraceListProps {
-    initialTraces: Trace[];
+  initialTraces: Trace[];
+  /** The catalogue read failed (not the same as an empty catalogue). */
+  loadFailed?: boolean;
 }
 
-type SortOption = 'newest' | 'distance_asc' | 'distance_desc' | 'elevation_asc' | 'elevation_desc' | 'start';
+const fieldLabel = 'mb-1.5 block font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3';
+const fieldBox =
+  'min-h-11 w-full rounded-md border border-line bg-white text-sm text-ink transition-colors duration-150 placeholder:text-ink-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand dark:border-night-line dark:bg-night-2 dark:text-snow dark:placeholder:text-snow-3';
 
-const sortOptions = [
-    { name: 'Plus récents', value: 'newest', current: true },
-    { name: 'Distance : Croissant', value: 'distance_asc', current: false },
-    { name: 'Distance : Décroissant', value: 'distance_desc', current: false },
-    { name: 'Dénivelé : Croissant', value: 'elevation_asc', current: false },
-    { name: 'Dénivelé : Décroissant', value: 'elevation_desc', current: false },
+const VIEWS: { id: CatalogueView; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: 'grille', label: 'Grille', icon: Squares2X2Icon },
+  { id: 'liste', label: 'Liste', icon: ListBulletIcon },
 ];
 
+function plural(n: number, one: string, many: string): string {
+  return `${formatNumber(n)} ${n > 1 ? many : one}`;
+}
 
-export default function TraceList({ initialTraces }: TraceListProps): React.ReactElement {
-    const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-    const [sort, setSort] = useState<SortOption>('newest');
+/**
+ * The route catalogue (/traces): search, legend-style filters with live counts, sort,
+ * grid or table view. The state lives in the URL so a filtered view can be shared and
+ * survives the round trip to a route sheet.
+ */
+export default function TraceList({ initialTraces, loadFailed = false }: TraceListProps): React.ReactElement {
+  const [state, setState] = useState<CatalogueState>(DEFAULT_STATE);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const urlRead = useRef(false);
 
-    // Calculate derived ranges and options from data
-    const ranges = useMemo(() => {
-        if (initialTraces.length === 0) return {
-            minDist: 0, maxDist: 100, minElev: 0, maxElev: 1000,
-            starts: [], surfaces: [], directions: []
-        };
+  const entries = useMemo(() => buildEntries(initialTraces), [initialTraces]);
+  const summary = useMemo(() => catalogueSummary(entries), [entries]);
+  const options = useMemo(() => facetOptions(entries), [entries]);
 
-        const dists = initialTraces.map(t => t.distance);
-        const elevs = initialTraces.map(t => t.elevation || 0);
-        const starts = Array.from(new Set(initialTraces.map(t => t.start).filter(Boolean) as string[])).sort();
-        const surfaces = Array.from(new Set(initialTraces.map(t => t.surface))).sort();
-        const directions = Array.from(new Set(initialTraces.map(t => t.direction).filter(Boolean) as string[])).sort();
+  const { filters, sort, view } = state;
+  const shown = useMemo(() => sortEntries(filterEntries(entries, filters), sort), [entries, filters, sort]);
+  const counts = useMemo(() => facetCounts(entries, filters), [entries, filters]);
+  const chips = useMemo(() => activeChips(filters, options), [filters, options]);
+  const activeCount = activeFilterCount(filters);
+  const facetCount = activeCount - (filters.query.trim() ? 1 : 0);
 
-        return {
-            minDist: Math.floor(Math.min(...dists) / 10) * 10,
-            maxDist: Math.ceil(Math.max(...dists) / 10) * 10,
-            minElev: 0,
-            maxElev: Math.ceil(Math.max(...elevs) / 100) * 100,
-            starts,
-            surfaces,
-            directions
-        };
-    }, [initialTraces]);
+  // Restore the state from the URL once, after hydration (the page itself is static).
+  useEffect(() => {
+    const fromUrl = parseCatalogueParams(new URLSearchParams(window.location.search));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- syncs filters from the URL query on mount
+    setState(fromUrl);
+    urlRead.current = true;
+  }, []);
 
-    const [filters, setFilters] = useState<FilterState>({
-        minDist: ranges.minDist,
-        maxDist: ranges.maxDist,
-        minElev: ranges.minElev,
-        maxElev: ranges.maxElev,
-        selectedStarts: [],
-        selectedSurfaces: [],
-        selectedDirections: [],
-        minQuality: 0
-    });
+  // Mirror the state in the URL (debounced: typing must not flood the history API).
+  useEffect(() => {
+    if (!urlRead.current) return;
+    const timer = window.setTimeout(() => {
+      const qs = serializeCatalogueParams(state).toString();
+      const next = `${window.location.pathname}${qs ? `?${qs}` : ''}`;
+      if (next !== `${window.location.pathname}${window.location.search}`) {
+        window.history.replaceState(null, '', next);
+      }
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [state]);
 
-    const filteredTraces = useMemo(() => {
-        const result = initialTraces.filter(trace => {
-            if (trace.distance < filters.minDist || trace.distance > filters.maxDist) return false;
-            const elev = trace.elevation || 0;
-            if (elev < filters.minElev || elev > filters.maxElev) return false;
-            if (filters.selectedStarts.length > 0 && (!trace.start || !filters.selectedStarts.includes(trace.start))) return false;
-            if (filters.selectedSurfaces.length > 0 && !filters.selectedSurfaces.includes(trace.surface)) return false;
-            if (filters.selectedDirections.length > 0 && (!trace.direction || !filters.selectedDirections.includes(trace.direction))) return false;
-            if (filters.minQuality > 0 && trace.quality < filters.minQuality) return false;
-            return true;
-        });
+  const setFilters = (next: CatalogueFilters): void => setState((s) => ({ ...s, filters: next }));
+  const clearFilters = (): void => setState((s) => ({ ...s, filters: EMPTY_FILTERS }));
 
-        switch (sort) {
-            case 'distance_asc': result.sort((a, b) => a.distance - b.distance); break;
-            case 'distance_desc': result.sort((a, b) => b.distance - a.distance); break;
-            case 'elevation_asc': result.sort((a, b) => (a.elevation || 0) - (b.elevation || 0)); break;
-            case 'elevation_desc': result.sort((a, b) => (b.elevation || 0) - (a.elevation || 0)); break;
-            case 'start': result.sort((a, b) => (a.start || '').localeCompare(b.start || '')); break;
-            case 'newest': default: break;
-        }
-        return result;
-    }, [initialTraces, sort, filters]);
+  const filterPanel = (idPrefix: string): React.ReactElement => (
+    <TraceFilters filters={filters} counts={counts} options={options} onChange={setFilters} idPrefix={idPrefix} />
+  );
 
-    return (
-        <main className="min-h-screen bg-paper dark:bg-night transition-colors duration-200">
-            <SheetHeader
-                sheet="Catalogue des parcours"
-                focus={{ x: 50, y: 50 }}
-                title="Les parcours du peloton"
-                description="Explorez notre sélection de traces GPX officielles, des routes vallonnées du Brabant aux sentiers VTT."
-                legend={[
-                    { term: 'Catalogue officiel', value: `${initialTraces.length} parcours` },
-                    { term: 'Sélection actuelle', value: `${filteredTraces.length} affichés` },
-                    { term: 'Format & GPS', value: 'Fichiers GPX' },
-                ]}
+  const legend =
+    summary.count > 0
+      ? [
+          { term: 'Au catalogue', value: plural(summary.count, 'parcours', 'parcours') },
+          ...(summary.minKm !== null && summary.maxKm !== null
+            ? [{ term: 'Distances', value: `${formatRange(summary.minKm, summary.maxKm)} km` }]
+            : []),
+          ...(summary.startCount > 0
+            ? [{ term: 'Départs', value: plural(summary.startCount, 'lieu', 'lieux') }]
+            : []),
+        ]
+      : [{ term: 'Au catalogue', value: loadFailed ? 'Indisponible' : 'Aucun parcours' }];
+
+  return (
+    <main className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night">
+      <SheetHeader
+        sheet="Catalogue des parcours"
+        focus={{ x: 50, y: 50 }}
+        title="Les parcours du peloton"
+        description="Les traces roulées par le club, de la boucle du samedi aux grandes sorties. Filtrez par distance, dénivelé ou départ, puis ouvrez la fiche pour la carte et le GPX."
+        legend={legend}
+      />
+
+      {summary.count === 0 ? (
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+          {loadFailed ? (
+            <EmptyState
+              icon={ArrowPathIcon}
+              title="Catalogue indisponible"
+              description="Les parcours n’ont pas pu être chargés. Réessayez dans un instant."
+              primaryAction={{ label: 'Réessayer', icon: ArrowPathIcon, onClick: () => window.location.reload() }}
             />
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
-                {/* Controls Bar */}
-                <div className="flex items-center justify-between border-b border-line dark:border-night-line pb-6">
-                    <h2 className="text-base font-bold text-ink dark:text-white tabular-nums">
-                        {filteredTraces.length} parcours disponibles
-                    </h2>
-                    <div className="flex items-center">
-                        <Menu as="div" className="relative inline-block text-left">
-                            <div>
-                                <Menu.Button className="group inline-flex items-center justify-center min-h-[44px] px-2 text-sm font-medium text-ink-2 dark:text-snow-3 hover:text-ink dark:hover:text-white">
-                                    Trier
-                                    <ChevronDownIcon
-                                        className="-mr-1 ml-1 h-5 w-5 flex-shrink-0 text-gray-400 group-hover:text-ink-3 dark:group-hover:text-white"
-                                        aria-hidden="true"
-                                    />
-                                </Menu.Button>
-                            </div>
-
-                            <Transition
-                                as={Fragment}
-                                enter="transition ease-out duration-100"
-                                enterFrom="transform opacity-0 scale-95"
-                                enterTo="transform opacity-100 scale-100"
-                                leave="transition ease-in duration-75"
-                                leaveFrom="transform opacity-100 scale-100"
-                                leaveTo="transform opacity-0 scale-95"
-                            >
-                                <Menu.Items className="absolute right-0 z-10 mt-2 w-48 origin-top-right rounded-md bg-white dark:bg-night-2 border border-line dark:border-night-line shadow-2xl ring-1 ring-black ring-opacity-5 focus:outline-none">
-                                    <div className="py-1">
-                                        {sortOptions.map((option) => (
-                                            <Menu.Item key={option.name}>
-                                                {({ active }) => (
-                                                    <button
-                                                        onClick={() => setSort(option.value as SortOption)}
-                                                        className={cn(
-                                                            option.value === sort ? 'font-bold text-brand' : 'text-ink-2 dark:text-snow-3',
-                                                            active ? 'bg-paper-2 dark:bg-night-3' : '',
-                                                            'flex items-center px-4 py-2.5 text-xs w-full text-left transition-colors min-h-[44px]'
-                                                        )}
-                                                    >
-                                                        {option.name}
-                                                    </button>
-                                                )}
-                                            </Menu.Item>
-                                        ))}
-                                    </div>
-                                </Menu.Items>
-                            </Transition>
-                        </Menu>
-
-                        <button type="button" className="-m-2 ml-4 flex h-11 w-11 items-center justify-center text-gray-400 hover:text-ink-3 dark:hover:text-white sm:ml-6" aria-label="Affichage en grille">
-                            <span className="sr-only">Affichage en grille</span>
-                            <Squares2X2Icon className="h-5 w-5" aria-hidden="true" />
-                        </button>
-                        <button
-                            type="button"
-                            className="-m-2 ml-2 flex h-11 w-11 items-center justify-center text-gray-400 hover:text-ink-3 dark:hover:text-white sm:ml-4 lg:hidden"
-                            onClick={() => setMobileFiltersOpen(true)}
-                            aria-label="Filtres de recherche"
-                        >
-                            <span className="sr-only">Filtres</span>
-                            <FunnelIcon className="h-5 w-5" aria-hidden="true" />
-                        </button>
-                    </div>
-                </div>
-
-                <section aria-labelledby="traces-heading" className="pb-24 pt-6">
-                    <h2 id="traces-heading" className="sr-only">
-                        Liste des parcours
-                    </h2>
-
-                    <div className="grid grid-cols-1 gap-x-8 gap-y-10 lg:grid-cols-4">
-                        {/* Desktop Filters */}
-                        <div className="hidden lg:block">
-                            <FilterPanel
-                                minDist={ranges.minDist}
-                                maxDist={ranges.maxDist}
-                                minElev={ranges.minElev}
-                                maxElev={ranges.maxElev}
-                                availableStarts={ranges.starts}
-                                availableSurfaces={ranges.surfaces}
-                                availableDirections={ranges.directions}
-                                filters={filters}
-                                onFilterChange={setFilters}
-                                mobileFiltersOpen={mobileFiltersOpen}
-                                setMobileFiltersOpen={setMobileFiltersOpen}
-                            />
-                        </div>
-
-                        {/* Product grid */}
-                        <div className="lg:col-span-3">
-                            {filteredTraces.length > 0 ? (
-                                <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:gap-x-8">
-                                    {filteredTraces.map((trace) => (
-                                        <TraceCard key={trace.id} trace={trace} />
-                                    ))}
-                                </div>
-                            ) : (
-                                <div className="text-center py-16 bg-white dark:bg-night-2 rounded-lg border border-line dark:border-night-line p-8 space-y-4">
-                                    <p className="text-xs sm:text-sm text-ink-3 dark:text-snow-3">Aucun parcours ne correspond aux filtres sélectionnés.</p>
-                                    <button
-                                        type="button"
-                                        onClick={() => setFilters({
-                                            minDist: ranges.minDist, maxDist: ranges.maxDist,
-                                            minElev: ranges.minElev, maxElev: ranges.maxElev,
-                                            selectedStarts: [], selectedSurfaces: [], selectedDirections: [], minQuality: 0
-                                        })}
-                                        className="inline-flex items-center justify-center rounded-md bg-brand hover:bg-brand-strong text-white px-5 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors min-h-[44px]"
-                                    >
-                                        Effacer tous les filtres
-                                    </button>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </section>
+          ) : (
+            <EmptyState
+              icon={MapIcon}
+              title="Aucun parcours au catalogue"
+              description="Les traces ajoutées par le club apparaîtront ici. En attendant, les sorties prévues sont au calendrier."
+              primaryAction={{ label: 'Voir le calendrier', href: '/calendrier', icon: CalendarDaysIcon }}
+            />
+          )}
+        </div>
+      ) : (
+        <div className="mx-auto max-w-7xl px-4 pb-24 sm:px-6 lg:px-8">
+          {/* ── Toolbar ── */}
+          <div className="flex flex-col gap-4 border-b border-line py-6 sm:flex-row sm:items-end dark:border-night-line">
+            <div className="min-w-0 flex-1">
+              <label htmlFor="traces-recherche" className={fieldLabel}>
+                Rechercher
+              </label>
+              <div className="relative">
+                <MagnifyingGlassIcon
+                  className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3 dark:text-snow-3"
+                  aria-hidden="true"
+                />
+                <input
+                  id="traces-recherche"
+                  type="search"
+                  value={filters.query}
+                  onChange={(e) => setFilters({ ...filters, query: e.target.value })}
+                  placeholder="Nom, commune, direction…"
+                  autoComplete="off"
+                  enterKeyHint="search"
+                  className={cn(fieldBox, 'pl-9 pr-10 [&::-webkit-search-cancel-button]:hidden')}
+                />
+                {filters.query && (
+                  <button
+                    type="button"
+                    onClick={() => setFilters({ ...filters, query: '' })}
+                    aria-label="Effacer la recherche"
+                    className="absolute right-0 top-0 flex size-11 items-center justify-center text-ink-3 hover:text-ink dark:text-snow-3 dark:hover:text-snow"
+                  >
+                    <XMarkIcon className="size-4" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
             </div>
-        </main>
-    );
+
+            <div className="flex items-end gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDrawerOpen(true)}
+                className="lg:hidden"
+                aria-haspopup="dialog"
+              >
+                <AdjustmentsHorizontalIcon className="size-4" aria-hidden="true" />
+                Filtres
+                {facetCount > 0 && (
+                  <span className="ml-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] leading-5 tabular-nums text-white">
+                    {facetCount}
+                  </span>
+                )}
+              </Button>
+
+              <div className="min-w-0 flex-1 sm:w-56 sm:flex-none">
+                <label htmlFor="traces-tri" className={fieldLabel}>
+                  Trier par
+                </label>
+                <select
+                  id="traces-tri"
+                  value={sort}
+                  onChange={(e) => setState((s) => ({ ...s, sort: e.target.value as CatalogueSort }))}
+                  className={cn(fieldBox, 'cursor-pointer px-3')}
+                >
+                  {SORT_OPTIONS.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-6 lg:grid lg:grid-cols-12 lg:gap-10">
+            {/* ── Filters (desktop) ── */}
+            <aside aria-labelledby="traces-filtres-titre" className="hidden lg:col-span-3 lg:block">
+              <h2 id="traces-filtres-titre" className="sr-only">
+                Filtres
+              </h2>
+              <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto overscroll-contain pb-6 pr-3 [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin] dark:[scrollbar-color:var(--color-night-line)_transparent]">
+                {filterPanel('desktop')}
+              </div>
+            </aside>
+
+            {/* ── Results ── */}
+            <section aria-labelledby="traces-resultats" className="lg:col-span-9">
+              <div className="mb-5 space-y-3">
+                <div className="flex items-center justify-between gap-4">
+                  <div aria-live="polite" className="flex items-baseline gap-1.5">
+                    <h2 id="traces-resultats" className="font-semiwide text-lg font-extrabold tabular-nums text-ink dark:text-snow">
+                      {plural(shown.length, 'parcours', 'parcours')}
+                    </h2>
+                    {shown.length !== summary.count && (
+                      <span className="text-sm tabular-nums text-ink-3 dark:text-snow-3">sur {formatNumber(summary.count)}</span>
+                    )}
+                  </div>
+                  <div role="group" aria-label="Affichage" className="inline-flex shrink-0 rounded-md border border-line bg-white p-0.5 dark:border-night-line dark:bg-night-2">
+                    {VIEWS.map(({ id, label, icon: Icon }) => (
+                      <button
+                        key={id}
+                        type="button"
+                        aria-pressed={view === id}
+                        onClick={() => setState((s) => ({ ...s, view: id }))}
+                        title={`Affichage en ${label.toLowerCase()}`}
+                        className={cn(
+                          'flex min-h-11 items-center gap-1.5 rounded-sm px-3 font-narrow sm:min-h-9 text-xs font-bold uppercase tracking-[0.08em] transition-colors duration-150',
+                          'focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand',
+                          view === id
+                            ? 'bg-ink text-white dark:bg-snow dark:text-night'
+                            : 'text-ink-3 hover:text-ink dark:text-snow-3 dark:hover:text-snow'
+                        )}
+                      >
+                        <Icon className="size-4" aria-hidden="true" />
+                        <span className="sr-only sm:not-sr-only">{label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {chips.length > 0 && (
+                  <ul className="flex flex-wrap items-center gap-2" aria-label="Filtres actifs">
+                    {chips.map((chip) => (
+                      <li key={`${chip.facet}-${chip.value}`}>
+                        <button
+                          type="button"
+                          onClick={() => setFilters(removeChip(filters, chip))}
+                          aria-label={`Retirer le filtre ${chip.label}`}
+                          className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-ink py-1 pl-3 pr-2 font-narrow text-xs font-bold uppercase tracking-[0.06em] text-white transition-colors hover:bg-ink-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:bg-snow dark:text-night dark:hover:bg-snow-2"
+                        >
+                          {chip.label}
+                          <XMarkIcon className="size-3.5" aria-hidden="true" />
+                        </button>
+                      </li>
+                    ))}
+                    <li>
+                      <button
+                        type="button"
+                        onClick={clearFilters}
+                        className="min-h-9 px-1 text-sm font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink dark:text-snow dark:decoration-night-line dark:hover:decoration-snow"
+                      >
+                        Tout effacer
+                      </button>
+                    </li>
+                  </ul>
+                )}
+              </div>
+
+              {shown.length === 0 ? (
+                <EmptyState
+                  icon={MagnifyingGlassIcon}
+                  title="Aucun parcours ne correspond"
+                  description="Élargissez la distance, retirez un départ ou essayez un autre mot."
+                  primaryAction={{ label: 'Effacer les filtres', onClick: clearFilters }}
+                />
+              ) : view === 'liste' ? (
+                <TraceTable entries={shown} />
+              ) : (
+                <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                  {shown.map((entry) => (
+                    <li key={entry.trace.id} className="flex">
+                      <TraceCard trace={entry.trace} entry={entry} className="w-full" />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        </div>
+      )}
+
+      {/* ── Filters (phone and tablet) ── */}
+      <Dialog open={drawerOpen} onClose={setDrawerOpen} className="relative z-50 lg:hidden">
+        <DialogBackdrop
+          transition
+          className="fixed inset-0 bg-ink/40 transition-opacity duration-300 ease-out data-closed:opacity-0 motion-reduce:transition-none"
+        />
+        <div className="fixed inset-0 flex justify-end">
+          <DialogPanel
+            transition
+            className="flex h-full w-full max-w-sm flex-col border-l border-line bg-paper shadow-xl transition-transform duration-300 ease-(--ease-plot) data-closed:translate-x-full motion-reduce:transition-none dark:border-night-line dark:bg-night"
+          >
+            <div className="flex items-center justify-between border-b border-line px-4 py-3 dark:border-night-line">
+              <DialogTitle className="font-semiwide text-lg font-extrabold uppercase text-ink dark:text-snow">Filtres</DialogTitle>
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                aria-label="Fermer les filtres"
+                className="-mr-2 flex size-11 items-center justify-center rounded-sm text-ink-3 hover:text-ink dark:text-snow-3 dark:hover:text-snow"
+              >
+                <XMarkIcon className="size-6" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-4 py-5">{filterPanel('tiroir')}</div>
+            <div className="flex items-center gap-3 border-t border-line px-4 py-3 dark:border-night-line">
+              <Button type="button" variant="ghost" onClick={clearFilters} disabled={facetCount === 0}>
+                Effacer
+              </Button>
+              <Button type="button" className="flex-1" onClick={() => setDrawerOpen(false)}>
+                {shown.length === 0 ? 'Aucun parcours' : `Voir ${plural(shown.length, 'parcours', 'parcours')}`}
+              </Button>
+            </div>
+          </DialogPanel>
+        </div>
+      </Dialog>
+    </main>
+  );
 }
