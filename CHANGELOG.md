@@ -57,6 +57,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.55.0] - 2026-11-29
+
+### Added
+- ✨ [feat] members, home: Nom/Prénom split, cotisation labels, mobile hero (#362, #359) (#364) (`c0567f3`)
 ## [0.54.1] - 2026-11-29
 
 ### Fixed
