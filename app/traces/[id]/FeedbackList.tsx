@@ -2,115 +2,124 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
-import { cloudinaryRendition, PHOTO_WIDTH } from '@/app/lib/cloudinary-url';
-import { useRouter } from 'next/navigation';
-import { Feedback, Member } from '../../types';
 import { PencilSquareIcon, StarIcon } from '@heroicons/react/20/solid';
+import { ChatBubbleLeftRightIcon } from '@heroicons/react/24/outline';
+import { cloudinaryRendition, PHOTO_WIDTH } from '@/app/lib/cloudinary-url';
+import { useAuth } from '@/app/context/AuthContext';
+import { formatShortDate } from '@/app/utils/date';
+import type { Feedback } from '../../types';
+
+/** What a review shows of its author: never the rest of the member record. */
+export interface ReviewAuthor {
+  name: string;
+  photoUrl?: string;
+}
 
 interface FeedbackListProps {
   feedbackList: Feedback[];
-  members: Member[];
+  authors: Record<string, ReviewAuthor>;
 }
 
 function getInitials(name: string): string {
-  if (!name) return 'CC';
   const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'CC';
   if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-export default function FeedbackList({
-  feedbackList,
-  members,
-}: FeedbackListProps): React.ReactElement {
-  const router = useRouter();
+/** Five stars, the first `rating` filled; read as "4 sur 5". */
+export function StarRow({ rating, className = 'size-4' }: { rating: number; className?: string }): React.ReactElement {
+  return (
+    <span className="inline-flex items-center" role="img" aria-label={`${rating} sur 5`}>
+      {[1, 2, 3, 4, 5].map((star) => (
+        <StarIcon
+          key={star}
+          aria-hidden="true"
+          className={`${className} ${star <= rating ? 'text-ambre' : 'text-line dark:text-night-line'}`}
+        />
+      ))}
+    </span>
+  );
+}
+
+/** Jumps to the review form and puts the caret in the comment. */
+function editOwnReview(): void {
+  const form = document.getElementById('feedback-form');
+  form?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  document.getElementById('trace-avis-commentaire')?.focus({ preventScroll: true });
+}
+
+/**
+ * The members' reviews of a route, newest first. The edit shortcut appears on the
+ * signed-in member's own review only (#309).
+ */
+export default function FeedbackList({ feedbackList, authors }: FeedbackListProps): React.ReactElement {
+  const { user } = useAuth();
   const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
-
-  const handleEdit = (memberId: string): void => {
-    const params = new URLSearchParams(window.location.search);
-    params.set('editMemberId', memberId);
-    router.replace(`?${params.toString()}`, { scroll: false });
-
-    const form = document.getElementById('feedback-form');
-    if (form) {
-      form.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
 
   if (feedbackList.length === 0) {
     return (
-      <div className="rounded-md border border-line dark:border-night-line bg-white dark:bg-night-2 p-8 text-center text-xs text-ink-3 dark:text-snow-3">
-        Aucun retour d&apos;expérience pour le moment sur ce parcours.
+      <div className="corner-ticks flex items-start gap-3 border border-line bg-white p-5 text-sm text-ink-2 dark:border-night-line dark:bg-night-2 dark:text-snow-2 dark:[--tick:var(--color-snow-3)]">
+        <ChatBubbleLeftRightIcon className="mt-0.5 size-5 shrink-0 text-ink-3 dark:text-snow-3" aria-hidden="true" />
+        <p>Aucun avis pour l’instant. Vous avez roulé ce parcours ? Dites au peloton ce qu’il faut savoir.</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
+    <ul className="divide-y divide-line rounded-md border border-line bg-white dark:divide-night-line dark:border-night-line dark:bg-night-2">
       {feedbackList.map((fb) => {
-        const authorMember = members.find((m) => m.id === fb.memberId);
-        const authorName = authorMember?.name || 'Cycliste du club';
-        const avatarUrl = authorMember?.photoUrl;
-        const hasPhoto = Boolean(avatarUrl) && !imgErrors[fb.id];
-        const initials = getInitials(authorName);
+        const author = (fb.memberId && authors[fb.memberId]) || null;
+        const name = author?.name || fb.memberName || 'Membre du club';
+        const hasPhoto = Boolean(author?.photoUrl) && !imgErrors[fb.id];
+        const isOwn = Boolean(user?.id && fb.memberId === user.id);
+        const date = fb.createdAt ? formatShortDate(fb.createdAt) : null;
 
         return (
-          <div
-            key={fb.id}
-            className="rounded-md border border-line dark:border-night-line bg-white dark:bg-night-2 p-4 sm:p-5 shadow-xs hover:border-line-strong dark:hover:border-night-line-strong transition-all duration-150 ease-out"
-          >
-            <div className="flex items-start gap-3.5">
-              <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full bg-night-2 dark:bg-night-line border border-line dark:border-night-line flex items-center justify-center text-xs font-bold text-white">
-                {hasPhoto ? (
-                  <Image
-                    src={cloudinaryRendition(avatarUrl!, PHOTO_WIDTH.avatar)}
-                    alt={authorName}
-                    fill
-                    unoptimized
-                    sizes="40px"
-                    onError={() => setImgErrors((prev) => ({ ...prev, [fb.id]: true }))}
-                    className="object-cover"
-                  />
-                ) : (
-                  <span>{initials}</span>
-                )}
-              </div>
-
-              <div className="flex-1 space-y-1 min-w-0">
-                <div className="flex items-center justify-between gap-2">
-                  <h4 className="text-sm font-bold text-ink dark:text-white truncate">{authorName}</h4>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <div className="flex text-amber-400">
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <StarIcon
-                          key={star}
-                          className={`h-4 w-4 ${
-                            star <= fb.rating ? 'text-amber-400' : 'text-line dark:text-night-line'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                    {fb.memberId && (
-                      <button
-                        type="button"
-                        onClick={() => handleEdit(fb.memberId!)}
-                        className="rounded-md p-1 min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-ink-3 dark:text-snow-3 hover:text-brand hover:bg-paper-2 dark:hover:bg-night-3 transition-colors duration-150 cursor-pointer"
-                        title="Modifier mon avis"
-                      >
-                        <PencilSquareIcon className="h-4 w-4" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <p className="text-xs sm:text-sm text-ink-2 dark:text-snow-2 leading-relaxed whitespace-pre-line break-words">
-                  {fb.comment}
-                </p>
-              </div>
+          <li key={fb.id} className="flex items-start gap-3.5 p-4 sm:p-5">
+            <div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-ink text-xs font-bold text-white dark:border-night-line dark:bg-night-3">
+              {hasPhoto ? (
+                <Image
+                  src={cloudinaryRendition(author!.photoUrl!, PHOTO_WIDTH.avatar)}
+                  alt=""
+                  fill
+                  unoptimized
+                  sizes="40px"
+                  onError={() => setImgErrors((prev) => ({ ...prev, [fb.id]: true }))}
+                  className="object-cover"
+                />
+              ) : (
+                <span aria-hidden="true">{getInitials(name)}</span>
+              )}
             </div>
-          </div>
+
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <h3 className="truncate text-sm font-bold text-ink dark:text-snow">
+                  {name}
+                  {isOwn && <span className="ml-1.5 font-normal text-ink-3 dark:text-snow-3">(vous)</span>}
+                </h3>
+                <div className="flex items-center gap-2">
+                  <StarRow rating={fb.rating} />
+                  {isOwn && (
+                    <button
+                      type="button"
+                      onClick={editOwnReview}
+                      aria-label="Modifier mon avis"
+                      title="Modifier mon avis"
+                      className="-my-2 inline-flex size-11 items-center justify-center rounded-sm text-ink-3 transition-colors duration-150 hover:bg-paper-2 hover:text-ink dark:text-snow-3 dark:hover:bg-night-3 dark:hover:text-snow"
+                    >
+                      <PencilSquareIcon className="size-4" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              </div>
+              {date && <p className="text-xs tabular-nums text-ink-3 dark:text-snow-3">{date}</p>}
+              <p className="whitespace-pre-line break-words text-sm leading-relaxed text-ink-2 dark:text-snow-2">{fb.comment}</p>
+            </div>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 }

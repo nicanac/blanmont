@@ -38,7 +38,8 @@ Sidereal Satellite is a web application for the **Club de Blanmont**. It serves 
   /login/             # Feature: User Login page
   /saturday-ride/     # Feature: Weekly voting system interactions
   /traces/            # Feature: Route browsing and details
-    [id]/FeedbackForm.tsx # Component for submitting trace feedback
+    [id]/page.tsx     # Route sheet (static, ISR)
+    [id]/FeedbackForm.tsx, FeedbackList.tsx, AdminTraceTools.tsx # Session-aware client parts
   /features/traces/
     lib/catalogue.ts  # Pure catalogue logic: French labels, bands, facet counts, sort, URL state
     lib/route-shape.ts # Encoded polyline → SVG path for cards without a photo
@@ -61,7 +62,7 @@ Sidereal Satellite is a web application for the **Club de Blanmont**. It serves 
   - Catalogue `/traces`: search (name, place, direction; accents ignored), filters by distance band, climb band, departure, compass direction and road condition, each option with a live count; sort (best rated by default, recently added, recently ridden, distance, climb, name); grid or table view. The whole state is in the URL (`?q=&distance=&denivele=&depart=&direction=&revetement=&tri=&vue=`), so a filtered view can be shared and survives the round trip to a route sheet.
   - Stored values are normalised for display only (`app/features/traces/lib/catalogue.ts`): `surface` holds either a Notion road-condition score ("4 - good" → « Bon ») or a type ("Road" → « Route »), directions ("North", "↗ Nord Ouest") become compass points, a 0 distance or elevation reads as unknown, numbers use fr-BE (`app/utils/format.ts`). Nothing is rewritten in RTDB.
   - An empty catalogue and a failed read are told apart (`getTraceCatalogue`); a failed read is never cached (#318).
-  - viewing details (Map URL, GPX link).
+  - Route sheet `/traces/[id]`: the cartouche carries the facts and two actions, « Télécharger le GPX » (built from the stored polyline, else the stored `gpxUrl`) and the online map named after its service (« Voir sur Komoot »). The body shows the photo or the drawn track, the album previews and the members' reviews. The page is static: the review form, the edit shortcut on one's own review and the admin tools are decided client-side from the session, and the server actions check again. Reviews go through `submitTraceReview` (`app/actions/traces.ts`), which takes the author from the session, never from the form. Only review authors' name and photo reach the browser.
   - "Google Photos" integration (scraping album previews).
 
 ### 2. Saturday Ride (Voting System) & Weekend Attendance Polls

@@ -1,0 +1,91 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const getSessionUser = vi.fn();
+const getTrace = vi.fn();
+const getFeedbackForTrace = vi.fn();
+const submitFeedback = vi.fn();
+const revalidatePath = vi.fn();
+
+vi.mock('next/cache', () => ({ unstable_cache: (fn: unknown) => fn, revalidatePath: (...a: unknown[]) => revalidatePath(...a) }));
+vi.mock('next/navigation', () => ({ redirect: vi.fn() }));
+vi.mock('@/app/lib/auth/session', () => ({
+  getSessionUser: (...args: unknown[]) => getSessionUser(...args),
+  requireAdminSession: vi.fn(),
+}));
+vi.mock('@/app/lib/firebase', () => ({
+  getTrace: (...args: unknown[]) => getTrace(...args),
+  getFeedbackForTrace: (...args: unknown[]) => getFeedbackForTrace(...args),
+  submitFeedback: (...args: unknown[]) => submitFeedback(...args),
+  submitMapPreview: vi.fn(),
+  getKomootImage: vi.fn(),
+}));
+
+import { submitTraceReview } from '@/app/actions/traces';
+
+function form(fields: Record<string, string>): FormData {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(fields)) fd.set(k, v);
+  return fd;
+}
+
+const member = { id: 'm-julie', name: 'Julie Renard', role: ['Member'], isAdmin: false, email: null, iat: 0, exp: 0 };
+
+describe('submitTraceReview (route sheet reviews)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getTrace.mockResolvedValue({ id: 'trace_01', name: 'Boucle' });
+    getFeedbackForTrace.mockResolvedValue([]);
+    submitFeedback.mockResolvedValue(undefined);
+  });
+
+  it('refuses a visitor without writing anything', async () => {
+    getSessionUser.mockResolvedValue(null);
+    const result = await submitTraceReview(form({ traceId: 'trace_01', rating: '5', comment: 'Top' }));
+    expect(result).toEqual({ ok: false, message: 'Connectez-vous pour donner votre avis.' });
+    expect(submitFeedback).not.toHaveBeenCalled();
+  });
+
+  it('always posts as the session member, ignoring a member or review id sent by the browser', async () => {
+    getSessionUser.mockResolvedValue(member);
+    getFeedbackForTrace.mockResolvedValue([{ id: 'fb_owner', traceId: 'trace_01', memberId: 'm-nicolas', rating: 5, comment: 'x' }]);
+
+    const result = await submitTraceReview(
+      form({ traceId: 'trace_01', rating: '4', comment: ' Belle boucle ', memberId: 'm-nicolas', feedbackId: 'fb_owner' })
+    );
+
+    expect(result).toEqual({ ok: true, updated: false });
+    expect(submitFeedback).toHaveBeenCalledWith('trace_01', 'm-julie', 4, 'Belle boucle', undefined);
+    expect(revalidatePath).toHaveBeenCalledWith('/traces/trace_01');
+  });
+
+  it("updates the member's own review", async () => {
+    getSessionUser.mockResolvedValue(member);
+    getFeedbackForTrace.mockResolvedValue([{ id: 'fb_julie', traceId: 'trace_01', memberId: 'm-julie', rating: 3, comment: 'x' }]);
+    const result = await submitTraceReview(form({ traceId: 'trace_01', rating: '5', comment: 'Mieux en été' }));
+    expect(result).toEqual({ ok: true, updated: true });
+    expect(submitFeedback).toHaveBeenCalledWith('trace_01', 'm-julie', 5, 'Mieux en été', 'fb_julie');
+  });
+
+  it('checks the rating, the comment and the route', async () => {
+    getSessionUser.mockResolvedValue(member);
+    expect((await submitTraceReview(form({ traceId: 'trace_01', rating: '0', comment: 'x' }))).ok).toBe(false);
+    expect((await submitTraceReview(form({ traceId: 'trace_01', rating: '6', comment: 'x' }))).ok).toBe(false);
+    expect((await submitTraceReview(form({ traceId: 'trace_01', rating: '3', comment: '   ' }))).ok).toBe(false);
+    expect((await submitTraceReview(form({ traceId: 'trace_01', rating: '3', comment: 'x'.repeat(1001) }))).ok).toBe(false);
+    getTrace.mockResolvedValue(null);
+    expect(await submitTraceReview(form({ traceId: 'nope', rating: '3', comment: 'x' }))).toEqual({
+      ok: false,
+      message: 'Ce parcours n’existe plus.',
+    });
+    expect(submitFeedback).not.toHaveBeenCalled();
+  });
+
+  it('reports a failed write in French', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    getSessionUser.mockResolvedValue(member);
+    submitFeedback.mockRejectedValue(new Error('RTDB down'));
+    const result = await submitTraceReview(form({ traceId: 'trace_01', rating: '3', comment: 'x' }));
+    expect(result.ok).toBe(false);
+    expect(result.message).toMatch(/pas pu être enregistré/);
+  });
+});
