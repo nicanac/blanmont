@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { cloudinaryRendition, PHOTO_WIDTH } from '@/app/lib/cloudinary-url';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/app/context/AuthContext';
+import { loginUrlFor } from '@/app/lib/auth/safe-redirect';
 import { getMemberProfileAction, updateMemberEmergencyAction } from '@/app/actions';
 import { generateQrCodeSvg, generateQrCodeDataUrl } from '@/app/lib/qrcode';
 import { Spinner } from '@/app/components/ui/Spinner';
@@ -84,7 +85,7 @@ export default function MemberPassClient(): React.ReactElement {
   // Load member data with offline cache fallback
   useEffect(() => {
     if (!isAuthLoading && !isAuthenticated) {
-      router.push('/login');
+      router.replace(loginUrlFor('/profile/pass'));
       return;
     }
 
