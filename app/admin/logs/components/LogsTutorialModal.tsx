@@ -36,9 +36,10 @@ export default function LogsTutorialModal({ isOpen, onClose }: Props): React.Rea
           <button
             type="button"
             onClick={onClose}
+            aria-label="Fermer le guide"
             className="p-1.5 rounded-md text-ink-3 hover:text-ink dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
           >
-            <XMarkIcon className="h-5 w-5" />
+            <XMarkIcon className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 

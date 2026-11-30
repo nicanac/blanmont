@@ -322,8 +322,9 @@ export default function ReviewTriageTab({
             disabled={isLoading}
             className="p-1.5 rounded-md border border-line dark:border-night-line text-ink-3 hover:text-ink dark:hover:text-white bg-paper dark:bg-night hover:bg-paper-2 dark:hover:bg-night-2 transition-colors disabled:opacity-50"
             title="Rafraîchir"
+            aria-label="Rafraîchir la liste"
           >
-            <ArrowPathIcon className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+            <ArrowPathIcon className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -379,9 +380,10 @@ export default function ReviewTriageTab({
         <div className="flex flex-col md:flex-row gap-3">
           {/* Search Bar */}
           <div className="relative flex-1">
-            <MagnifyingGlassIcon className="absolute left-3 top-2.5 h-4 w-4 text-ink-3 dark:text-snow-3" />
+            <MagnifyingGlassIcon className="absolute left-3 top-2.5 h-4 w-4 text-ink-3 dark:text-snow-3" aria-hidden="true" />
             <input
               type="text"
+              aria-label="Rechercher dans la file de modération"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Rechercher par titre, action, utilisateur, IP ou note..."
@@ -417,10 +419,11 @@ export default function ReviewTriageTab({
 
         {/* Detailed Dropdowns */}
         <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-line/60 dark:border-night-line/60 text-xs">
-          <FunnelIcon className="h-3.5 w-3.5 text-ink-3 dark:text-snow-3 mr-1" />
+          <FunnelIcon className="h-3.5 w-3.5 text-ink-3 dark:text-snow-3 mr-1" aria-hidden="true" />
 
           {/* Category Dropdown */}
           <select
+            aria-label="Filtrer par catégorie"
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value as LogCategory | 'all')}
             className="px-2.5 py-1 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night text-ink dark:text-snow text-xs font-narrow font-semibold focus:outline-hidden"
@@ -435,6 +438,7 @@ export default function ReviewTriageTab({
 
           {/* Severity Dropdown */}
           <select
+            aria-label="Filtrer par gravité"
             value={selectedSeverity}
             onChange={(e) => setSelectedSeverity(e.target.value as LogSeverity | 'all')}
             className="px-2.5 py-1 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night text-ink dark:text-snow text-xs font-narrow font-semibold focus:outline-hidden"
@@ -448,6 +452,7 @@ export default function ReviewTriageTab({
 
           {/* User Segment Dropdown */}
           <select
+            aria-label="Filtrer par profil utilisateur"
             value={selectedUserSegment}
             onChange={(e) => setSelectedUserSegment(e.target.value as UserSegment | 'all')}
             className="px-2.5 py-1 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night text-ink dark:text-snow text-xs font-narrow font-semibold focus:outline-hidden"
@@ -524,6 +529,7 @@ export default function ReviewTriageTab({
                       <input
                         type="checkbox"
                         checked={isSelected}
+                        aria-label={`Sélectionner ${log.title}`}
                         onChange={(e) => handleToggleRow(log.id, e)}
                         className="rounded-xs border-line dark:border-night-line text-brand focus:ring-0"
                       />
@@ -616,17 +622,19 @@ export default function ReviewTriageTab({
                           type="button"
                           onClick={() => onUpdateReview(log.id, 'reviewed')}
                           title="Marquer comme examiné"
+                          aria-label={`Marquer « ${log.title} » comme examiné`}
                           className="p-1 rounded-md text-ink-3 hover:text-vert hover:bg-vert/10 transition-colors"
                         >
-                          <CheckIcon className="w-4 h-4" />
+                          <CheckIcon className="w-4 h-4" aria-hidden="true" />
                         </button>
                         <button
                           type="button"
                           onClick={() => onUpdateReview(log.id, 'flagged')}
                           title="Signaler pour enquête"
+                          aria-label={`Signaler « ${log.title} » pour enquête`}
                           className="p-1 rounded-md text-ink-3 hover:text-brand hover:bg-brand/10 transition-colors"
                         >
-                          <FlagIcon className="w-4 h-4" />
+                          <FlagIcon className="w-4 h-4" aria-hidden="true" />
                         </button>
                       </div>
                     </td>

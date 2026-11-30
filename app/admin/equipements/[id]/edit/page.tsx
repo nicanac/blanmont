@@ -258,9 +258,10 @@ export default function EditEquipmentPage() {
             <div className="flex items-center gap-4">
                 <Link
                     href="/admin/equipements"
+                    aria-label="Retour à la liste des équipements"
                     className="rounded-md p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-white/10 transition-colors duration-150"
                 >
-                    <ArrowLeftIcon className="h-5 w-5" />
+                    <ArrowLeftIcon className="h-5 w-5" aria-hidden="true" />
                 </Link>
                 <div>
                     <h1 className="text-2xl font-bold text-gray-900">Modifier l&apos;équipement</h1>
@@ -331,9 +332,10 @@ export default function EditEquipmentPage() {
                                                     e.stopPropagation();
                                                     removeImage();
                                                 }}
+                                                aria-label="Retirer l’image"
                                                 className="absolute top-3 right-3 rounded-full bg-brand p-1.5 text-white shadow-lg hover:bg-brand-strong transition-colors duration-150"
                                             >
-                                                <XMarkIcon className="h-4 w-4" />
+                                                <XMarkIcon className="h-4 w-4" aria-hidden="true" />
                                             </button>
                                         </>
                                     ) : isUploading ? (
@@ -495,6 +497,9 @@ export default function EditEquipmentPage() {
                                     <button
                                         type="button"
                                         onClick={() => setFormData(prev => ({ ...prev, isAvailable: !prev.isAvailable }))}
+                                        role="switch"
+                                        aria-checked={formData.isAvailable}
+                                        aria-label="Disponibilité"
                                         className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-150 ${formData.isAvailable ? 'bg-brand' : 'bg-gray-300 dark:bg-night-line'
                                             }`}
                                     >

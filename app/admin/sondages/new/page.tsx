@@ -192,8 +192,9 @@ function NewWeekendPollForm() {
           href="/admin/sondages"
           className="rounded-sm p-2 text-ink-3 hover:bg-paper-2 hover:text-ink dark:hover:bg-night-2 dark:hover:text-snow-1 transition-colors duration-150"
           title="Retour à la liste des sondages"
+          aria-label="Retour à la liste des sondages"
         >
-          <ArrowLeftIcon className="h-5 w-5" />
+          <ArrowLeftIcon className="h-5 w-5" aria-hidden="true" />
         </Link>
         <div>
           <h1 className="text-2xl font-bold text-ink dark:text-snow-1 font-semiwide">

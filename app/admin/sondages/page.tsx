@@ -180,8 +180,9 @@ export default async function AdminSondagesPage(): Promise<React.ReactElement> {
                     href={`/admin/sondages/${p.id}/edit`}
                     className="rounded-sm p-1.5 text-ink-3 dark:text-snow-3 hover:text-brand dark:hover:text-brand-light hover:bg-paper-2 dark:hover:bg-night transition-colors"
                     title="Modifier les paramètres"
+                    aria-label="Modifier les paramètres du sondage"
                   >
-                    <PencilSquareIcon className="h-4 w-4" />
+                    <PencilSquareIcon className="h-4 w-4" aria-hidden="true" />
                   </Link>
                 </div>
               </div>
