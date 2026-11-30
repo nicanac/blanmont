@@ -234,6 +234,41 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
     expect(within(legend).queryAllByRole('link')).toHaveLength(0);
   });
 
+  it('prints the announced riders per group in the groups list when the poll is open', () => {
+    render(
+      <HomeCover
+        nextRide={sampleRide}
+        weather={null}
+        heroSettings={sampleSettings}
+        schedule={sampleSchedule}
+        groupNames="GR1, GR2 & VTT"
+        activePoll={samplePoll}
+        ridersAnnounced={5}
+        groupCounts={{ A: 4, B: 1 }}
+      />
+    );
+    const list = screen.getByRole('list', { name: /Groupes/i });
+    expect(within(list).getAllByText(/annoncé/)).toHaveLength(5);
+    expect(list.textContent).toMatch(/4\s+annoncés/);
+  });
+
+  it('prints no group counts when the poll is closed', () => {
+    render(
+      <HomeCover
+        nextRide={sampleRide}
+        weather={null}
+        heroSettings={sampleSettings}
+        schedule={sampleSchedule}
+        groupNames="GR1, GR2 & VTT"
+        activePoll={null}
+        ridersAnnounced={0}
+        groupCounts={{ A: 4 }}
+      />
+    );
+    const list = screen.getByRole('list', { name: /Groupes/i });
+    expect(within(list).queryByText(/annoncé/)).toBeNull();
+  });
+
   it('renders calendar CTA when poll is inactive', () => {
     render(
       <HomeCover

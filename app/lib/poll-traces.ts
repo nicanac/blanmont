@@ -17,10 +17,10 @@ const normalize = (s: string | undefined): string =>
  * there or at a separator, so "GR1" never matches a trace called "GR10". A trace without
  * a label belongs to no group: the page keeps its own download button.
  */
-export function traceForGroup(
-  traces: readonly WeekendTrace[],
+export function traceForGroup<T extends { label?: string }>(
+  traces: readonly T[],
   names: readonly string[]
-): WeekendTrace | null {
+): T | null {
   const wanted = names.map(normalize).filter(Boolean);
   if (wanted.length === 0) return null;
   return (

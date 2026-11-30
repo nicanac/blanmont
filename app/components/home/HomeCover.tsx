@@ -5,10 +5,9 @@ import TerritoryMap from '@/app/components/carte/TerritoryMap';
 import WindField from '@/app/components/carte/WindField';
 import { WindRose } from '@/app/components/carte/WindRose';
 import { WeatherGlyph } from '@/app/components/carte/WeatherGlyph';
-import { RoadSwatch } from '@/app/components/carte/RoadSwatch';
 import { ScaleBar, NorthArrow } from '@/app/components/carte/ScaleBar';
 import { DEPARTURE_POINT, MAP_CREDITS } from '@/app/components/carte/territory';
-import { PACE_GROUPS } from '@/app/constants/cycling';
+import type { PaceGroupCode } from '@/app/constants/cycling';
 import type { RideWeather } from '@/app/lib/weather';
 import type { HeroSettings, WeekendPoll } from '@/app/types';
 import type { ScheduledRideInfo } from '@/app/lib/firebase/calendar';
@@ -23,8 +22,8 @@ import {
 } from './homeData';
 import { cn } from '@/app/utils/cn';
 import type { WeekendSchedule } from '@/app/lib/weekendSchedule';
-import GroupName from '@/app/components/shared/GroupName';
 import TraceDownloads from './TraceDownloads';
+import CoverGroups from './CoverGroups';
 
 /** The club's geodetic point, printed in the margin of the sheet. */
 const COORDINATES = '50°37′23″ N · 4°38′32″ E';
@@ -55,6 +54,8 @@ interface HomeCoverProps {
   groupNames: string;
   activePoll: WeekendPoll | null;
   ridersAnnounced: number;
+  /** Riders announced per group in the open poll (`tallyPoll().byGroup`). */
+  groupCounts?: Partial<Record<PaceGroupCode, number>>;
 }
 
 /** "BLANMONT / Place de la Féchère" lettered beside the departure mark, with the map's halo. */
@@ -95,6 +96,7 @@ export default function HomeCover({
   groupNames,
   activePoll,
   ridersAnnounced,
+  groupCounts,
 }: HomeCoverProps): React.ReactElement {
   const date = departureDateParts(nextRide.isoDate);
   const forecast = weather?.isAvailable ? weather : null;
@@ -302,20 +304,7 @@ export default function HomeCover({
           >
             Groupes{distance ? ` · ${distance}` : ''}
           </p>
-          <ul aria-labelledby="cover-groups">
-            {PACE_GROUPS.map((g) => (
-              <li
-                key={g.id}
-                className="flex min-h-11 items-center gap-3.5 border-b border-line last:border-b-0 lg:min-h-10 dark:border-night-line"
-              >
-                <RoadSwatch group={g.id} className="w-8" />
-                <span className="min-w-12 font-bold text-ink dark:text-snow">
-                  <GroupName code={g.id} />
-                </span>
-                <span className="text-sm tabular-nums text-ink-3 dark:text-snow-3">{g.speed}</span>
-              </li>
-            ))}
-          </ul>
+          <CoverGroups traces={traces} counts={pollOpen ? groupCounts : undefined} />
 
           <div className="corner-ticks mt-8 p-4 dark:[--tick:var(--color-snow-3)] lg:-mx-9 lg:mt-5 lg:flex lg:items-center lg:justify-between lg:gap-6 lg:border-t lg:border-line lg:bg-paper-2 lg:bg-none lg:px-9 lg:pb-6 lg:pt-4 dark:lg:border-night-line dark:lg:bg-night-3">
             <p className="text-sm text-ink-2 dark:text-snow-2">
