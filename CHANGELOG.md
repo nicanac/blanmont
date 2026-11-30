@@ -87,6 +87,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.69.0] - 2026-11-30
+
+### Added
+- feat(home): sheet choreography, scroll and load motion on the home page (#400) (`2d6a3d3`)
 ## [0.68.0] - 2026-11-30
 
 ### Added
