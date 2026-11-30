@@ -83,6 +83,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.65.1] - 2026-11-30
+
+### Changed
+- perf(traces): cut map tile storm, slim RSC payloads, cache assets & fix Komoot thumbs (#393) (`29206d5`)
 ## [0.65.0] - 2026-11-30
 
 ### Added
