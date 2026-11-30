@@ -58,6 +58,67 @@ describe('POST /api/rejoindre', () => {
     expect(json.request.id).toBe('trial-1');
   });
 
+  describe('Nom / Prénom', () => {
+    const rest = {
+      email: 'pierre.dupont@example.com',
+      phone: '+32475123456',
+      preferredGroup: 'B',
+      bikeType: 'Route',
+      experienceLevel: 'Confirmé',
+    };
+    const post = (body: unknown) =>
+      POST(
+        new Request('http://localhost:3000/api/rejoindre', {
+          method: 'POST',
+          body: JSON.stringify(body),
+          headers: { 'Content-Type': 'application/json' },
+        })
+      );
+
+    it('stores the first and last name the form sends, and the display name "Prénom Nom"', async () => {
+      const create = vi
+        .spyOn(trialRequestsDb, 'createTrialRequest')
+        .mockResolvedValue({ id: 'trial-3' } as any);
+
+      const response = await post({ ...rest, firstName: '  Jean ', lastName: 'Van Den Broeck' });
+
+      expect(response.status).toBe(200);
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({ firstName: 'Jean', lastName: 'Van Den Broeck', name: 'Jean Van Den Broeck' })
+      );
+    });
+
+    it('refuses a request without a first name or without a last name', async () => {
+      const create = vi.spyOn(trialRequestsDb, 'createTrialRequest');
+
+      const noLast = await post({ ...rest, firstName: 'Jean', lastName: '  ' });
+      const noFirst = await post({ ...rest, lastName: 'Dupont' });
+
+      expect(noLast.status).toBe(400);
+      expect((await noLast.json()).details.fieldErrors.lastName).toBeDefined();
+      expect(noFirst.status).toBe(400);
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it('still reads a client that only sends `name` (page open before the split)', async () => {
+      const create = vi
+        .spyOn(trialRequestsDb, 'createTrialRequest')
+        .mockResolvedValue({ id: 'trial-4' } as any);
+
+      const response = await post({ ...rest, name: 'Pierre Dupont' });
+
+      expect(response.status).toBe(200);
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({ firstName: 'Pierre', lastName: 'Dupont', name: 'Pierre Dupont' })
+      );
+    });
+
+    it('refuses a one-word `name`: the last name is missing', async () => {
+      vi.spyOn(trialRequestsDb, 'createTrialRequest');
+      expect((await post({ ...rest, name: 'Pierre' })).status).toBe(400);
+    });
+  });
+
   it.each([
     ['BC', 200],
     ['D', 400],

@@ -11,6 +11,7 @@ import {
   UsersIcon,
 } from '@heroicons/react/24/outline';
 import { TrialRideRequest } from '@/app/types';
+import { memberNameParts } from '@/app/lib/member-name';
 import AdminPageHeader from '@/app/admin/components/AdminPageHeader';
 import ProspectsTutorialModal from './ProspectsTutorialModal';
 import { useAdminTours } from '@/app/admin/components/tours/adminTours';
@@ -38,6 +39,7 @@ export default function ProspectsHeader({ prospects }: ProspectsHeaderProps): Re
       'ID',
       'Date demande',
       'Nom',
+      'Prénom',
       'Email',
       'Téléphone',
       'Groupe souhaité',
@@ -53,7 +55,8 @@ export default function ProspectsHeader({ prospects }: ProspectsHeaderProps): Re
     const rows = prospects.map((p) => [
       p.id,
       p.createdAt ? new Date(p.createdAt).toLocaleDateString('fr-BE') : '',
-      `"${(p.name || '').replace(/"/g, '""')}"`,
+      `"${memberNameParts(p).lastName.replace(/"/g, '""')}"`,
+      `"${memberNameParts(p).firstName.replace(/"/g, '""')}"`,
       p.email || '',
       p.phone || '',
       p.preferredGroup || '',

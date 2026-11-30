@@ -3,6 +3,7 @@ import { isMockMode, getFirebaseDatabase, ref, get, set, update, remove, snapsho
 import { getAdminDatabase } from './admin';
 import type { Database as AdminDatabase } from 'firebase-admin/database';
 import type { Database as ClientDatabase } from 'firebase/database';
+import { memberNameParts } from '../member-name';
 
 export const MOCK_TRIAL_REQUESTS: TrialRideRequest[] = [
   {
@@ -242,9 +243,13 @@ export async function convertTrialRequestToMember(
     }
 
     const newMemberId = `member_${Date.now()}`;
+    // The member keeps the split the prospect gave (guessed from `name` for older requests).
+    const { firstName, lastName } = memberNameParts(prospect);
     const newMemberData: Member = {
       id: newMemberId,
       name: prospect.name,
+      firstName,
+      lastName,
       email: prospect.email,
       phone: prospect.phone,
       role: ['Membre'],

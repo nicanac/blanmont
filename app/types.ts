@@ -384,7 +384,12 @@ export type TrialRideStatus =
 
 export interface TrialRideRequest {
   id: string;
+  /** Display name, "Prénom Nom". Requests made before the Nom/Prénom split only have this. */
   name: string;
+  /** First name, asked separately by the form (#362 follow-up). Derived from `name` when absent. */
+  firstName?: string;
+  /** Last name, asked separately by the form. Derived from `name` when absent. */
+  lastName?: string;
   email: string;
   phone: string;
   preferredGroup: CyclingGroup;
