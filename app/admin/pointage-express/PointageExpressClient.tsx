@@ -691,6 +691,12 @@ export default function PointageExpressClient({
         </div>
       </div>
 
+      {/* Key to the green dot after a name (a hover title is no use on a tablet) */}
+      <p className="flex items-center gap-2 text-xs text-ink-3 dark:text-snow-3">
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-vert" aria-hidden="true" />
+        Point vert après le nom : cotisation en règle
+      </p>
+
       {/* Member Cards Grid */}
       <div id="pointage-express-roster" className="space-y-2">
         {filteredMembers.length === 0 ? (
@@ -744,7 +750,8 @@ export default function PointageExpressClient({
                       {member.cotisation2026Status === 'paid' && (
                         <span
                           className="h-1.5 w-1.5 rounded-full bg-vert shrink-0"
-                          title="Cotisation 2026 en règle"
+                          role="img"
+                          aria-label="Cotisation en règle"
                         />
                       )}
                       {respondent && (
@@ -788,9 +795,9 @@ export default function PointageExpressClient({
         )}
       </div>
 
-      {/* Sticky Bottom Bar for Mobile */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-paper dark:bg-night border-t border-line dark:border-night-line p-3 shadow-2xl">
-        <div className="max-w-4xl mx-auto flex items-center justify-between gap-4 font-mono">
+      {/* Sticky summary bar: sticks inside the content column (never over the sidebar), hairline only */}
+      <div className="sticky bottom-0 z-30 rounded-sm bg-paper dark:bg-night border border-line dark:border-night-line p-3">
+        <div className="flex items-center justify-between gap-4 font-mono">
           <div className="flex items-center gap-2">
             <span className="flex h-2.5 w-2.5 rounded-full bg-vert animate-pulse" />
             <span className="text-xs font-bold text-ink dark:text-snow-1 tabular-nums">
