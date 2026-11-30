@@ -79,6 +79,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.63.4] - 2026-11-30
+
+### Fixed
+- fix(leaderboard): keep the rider drawer inside the phone viewport (#270) (#389) (`5644986`)
 ## [0.63.3] - 2026-11-30
 
 ### Fixed
