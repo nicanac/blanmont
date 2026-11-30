@@ -176,7 +176,7 @@ a {
   container-type: inline-size;
 }
 @container (width < 640px) {
-  .table-stack :is(table, tbody, tr, td) {
+  .table-stack :is(table, tbody, tr, th, td) {
     display: block;
   }
   .table-stack table {
@@ -188,7 +188,7 @@ a {
   .table-stack tbody tr {
     padding: 0.75rem 1rem;
   }
-  .table-stack td {
+  .table-stack :is(th, td) {
     padding: 0.25rem 0;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -216,6 +216,47 @@ a {
   }
   .dark .table-stack td[data-label]::before {
     color: var(--color-snow-3);
+  }
+}
+
+/* Branded customizable select (progressive enhancement: falls back to native picker where unsupported) */
+@supports (appearance: base-select) {
+  .ign-select,
+  .ign-select::picker(select) {
+    appearance: base-select;
+  }
+  .ign-select {
+    display: inline-flex;
+    align-items: center;
+  }
+  .ign-select::picker-icon {
+    display: none;
+  }
+  .ign-select::picker(select) {
+    background-color: #ffffff;
+    color: var(--color-ink);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-md);
+    padding: 0.25rem;
+    box-shadow: var(--shadow-lg);
+  }
+  .dark .ign-select::picker(select) {
+    background-color: var(--color-night-2);
+    color: var(--color-snow);
+    border-color: var(--color-night-line-strong);
+  }
+  .ign-select option {
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+  }
+  .ign-select option:hover,
+  .ign-select option:checked {
+    background-color: var(--color-paper-2);
+  }
+  .dark .ign-select option:hover,
+  .dark .ign-select option:checked {
+    background-color: var(--color-night-3);
   }
 }
 

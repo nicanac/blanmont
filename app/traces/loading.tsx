@@ -6,7 +6,7 @@ const bar = 'rounded-sm bg-paper-2 dark:bg-night-3';
 /** Skeleton of the catalogue: toolbar, legend column and a grid of cards. */
 export default function TracesLoading(): React.ReactElement {
   return (
-    <main className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night" aria-busy="true">
+    <div className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night" aria-busy="true">
       <SheetHeaderSkeleton />
       <span className="sr-only" role="status">
         Chargement des parcours…
@@ -45,6 +45,6 @@ export default function TracesLoading(): React.ReactElement {
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

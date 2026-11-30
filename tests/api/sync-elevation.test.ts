@@ -18,8 +18,10 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }
 import {
   GET,
   extractElevation,
+  extractKomootOgImage,
   isKomootUrl,
   needsElevation,
+  needsPhoto,
   ELEVATION_BATCH_SIZE,
 } from '@/app/api/cron/sync-elevation/route';
 
@@ -48,6 +50,19 @@ describe('sync-elevation helpers', () => {
     expect(extractElevation('kmtBoot("{\\"elevation_up\\":812.2}")')).toBe(812);
     expect(extractElevation('<html>no data</html>')).toBeNull();
   });
+
+  it('flags missing or web-page photoUrl and extracts valid og:image URLs', () => {
+    expect(needsPhoto(undefined)).toBe(true);
+    expect(needsPhoto('https://www.komoot.com/tour/123')).toBe(true);
+    expect(needsPhoto('https://tourpic-vector.maps.komoot.net/x.jpg')).toBe(false);
+
+    expect(
+      extractKomootOgImage('<meta property="og:image" content="https://tourpic.maps.komoot.net/r.jpg" />')
+    ).toBe('https://tourpic.maps.komoot.net/r.jpg');
+    expect(
+      extractKomootOgImage('<meta property="og:image" content="https://www.komoot.com/tour/99" />')
+    ).toBeNull();
+  });
 });
 
 describe('GET /api/cron/sync-elevation', () => {
@@ -69,21 +84,30 @@ describe('GET /api/cron/sync-elevation', () => {
     return pending;
   }
 
-  it('updates only Komoot traces with no elevation, in Firebase', async () => {
+  it('updates only Komoot traces missing elevation or usable photoUrl, in Firebase', async () => {
     tracesData = {
-      a: { mapUrl: KOMOOT, elevation: 0 },
-      b: { mapUrl: KOMOOT, elevation: 600 },
+      a: { mapUrl: KOMOOT, elevation: 0, photoUrl: 'https://tourpic.maps.komoot.net/ok.jpg' },
+      b: { mapUrl: KOMOOT, elevation: 600, photoUrl: 'https://tourpic.maps.komoot.net/b.jpg' },
       c: { mapUrl: 'https://maps.google.com/x', elevation: 0 },
+      d: { mapUrl: KOMOOT, elevation: 420, photoUrl: KOMOOT },
     };
-    global.fetch = vi.fn().mockResolvedValue({ ok: true, text: async () => '"elevation_up":321.4' } as Response);
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      text: async () =>
+        '"elevation_up":321.4 <meta property="og:image" content="https://tourpic.maps.komoot.net/new.jpg">',
+    } as Response);
 
     const res = await run();
     const data = await res.json();
 
     expect(res.status).toBe(200);
-    expect(data).toMatchObject({ total: 3, missing: 1, updated: 1, failed: 0, remaining: 0 });
-    expect(updateMock).toHaveBeenCalledTimes(1);
+    expect(data).toMatchObject({ total: 4, missing: 2, updated: 2, failed: 0, remaining: 0 });
+    expect(updateMock).toHaveBeenCalledTimes(2);
     expect(updateMock).toHaveBeenCalledWith('traces/a', expect.objectContaining({ elevation: 321 }));
+    expect(updateMock).toHaveBeenCalledWith(
+      'traces/d',
+      expect.objectContaining({ photoUrl: 'https://tourpic.maps.komoot.net/new.jpg' })
+    );
   });
 
   it('counts failures when Komoot has no elevation and limits the batch size', async () => {

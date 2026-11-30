@@ -9,10 +9,13 @@
  * 13 decimals and a missing elevation is stored as 0. Everything is normalised here so the
  * components only print.
  */
-import type { Trace } from '@/app/types';
+import type { Trace, TraceCatalogueItem } from '@/app/types';
 import { LABELS as DIRECTION_LABELS, parseDirection, type ParsedDirection } from '@/app/utils/direction';
 import { stripSuffix } from '@/app/utils/string.utils';
 import { measured } from '@/app/utils/format';
+import { isWebPageUrl } from '@/app/lib/urlUtils';
+
+export type AnyCatalogueTrace = Trace | TraceCatalogueItem;
 
 // ─── Text helpers ────────────────────────────────────────────────────────────
 
@@ -71,8 +74,30 @@ const SURFACE_TYPES: ReadonlyArray<{ match: RegExp; key: string; label: string }
   { match: /^(mixed|mixte)$/, key: 'mixte', label: 'Mixte' },
 ];
 
-/** Reads the stored `surface` text into a French label and a filter key. */
-export function parseSurface(surface: string | null | undefined): SurfaceInfo | null {
+const EXPLICIT_SURFACE_LABELS: Record<NonNullable<Trace['surfaceType']>, { key: string; label: string }> = {
+  route: { key: 'route', label: 'Route' },
+  gravel: { key: 'gravier', label: 'Gravier' },
+  vtt: { key: 'vtt', label: 'VTT' },
+  mixte: { key: 'mixte', label: 'Mixte' },
+};
+
+/** Reads explicit `surfaceType` / `roadCondition` or legacy `surface` text into a French label and filter key. */
+export function parseSurface(
+  surface: string | null | undefined,
+  explicit?: { surfaceType?: Trace['surfaceType']; roadCondition?: number | null }
+): SurfaceInfo | null {
+  if (explicit?.roadCondition && SCORE_LABELS[explicit.roadCondition]) {
+    return {
+      key: `etat-${explicit.roadCondition}`,
+      label: SCORE_LABELS[explicit.roadCondition],
+      score: explicit.roadCondition,
+    };
+  }
+  if (explicit?.surfaceType && EXPLICIT_SURFACE_LABELS[explicit.surfaceType]) {
+    const info = EXPLICIT_SURFACE_LABELS[explicit.surfaceType];
+    return { ...info, score: null };
+  }
+
   const text = surface?.trim();
   if (!text) return null;
 
@@ -91,8 +116,16 @@ export function parseSurface(surface: string | null | undefined): SurfaceInfo | 
 
 // ─── Other fields ────────────────────────────────────────────────────────────
 
-/** Star rating 1–5: the stars of the record, nothing for a route still "To rate". */
-export function traceRating(trace: Pick<Trace, 'rating' | 'quality' | 'status'>): number | null {
+/**
+ * Star rating 1–5: prefers aggregated member reviews (`averageRating` when `reviewCount > 0`),
+ * else falls back to the stored stars / quality; returns null when still "To rate".
+ */
+export function traceRating(
+  trace: Pick<Trace, 'rating' | 'quality' | 'status' | 'reviewCount' | 'averageRating'>
+): number | null {
+  if ((trace.reviewCount ?? 0) > 0 && typeof trace.averageRating === 'number' && Number.isFinite(trace.averageRating)) {
+    return Math.max(1, Math.min(5, Math.round(trace.averageRating * 10) / 10));
+  }
   const stars = (trace.rating ?? '').match(/⭐/g)?.length ?? 0;
   if (stars > 0) return Math.min(stars, 5);
   if (trace.status === 'To rate') return null;
@@ -100,19 +133,46 @@ export function traceRating(trace: Pick<Trace, 'rating' | 'quality' | 'status'>)
   return q === null ? null : Math.min(Math.round(q), 5);
 }
 
-/** Cover picture worth showing: Garmin's generic logo and empty values are dropped. */
+/** Cover picture worth showing: Garmin's generic logo, HTML tour pages and non-http(s) URLs are dropped. */
 export function tracePhoto(photoUrl: string | null | undefined): string | null {
   const url = photoUrl?.trim();
   if (!url) return null;
   if (/static\.garmincdn\.com/i.test(url)) return null;
-  return url.startsWith('//') ? `https:${url}` : url;
+  const normalized = url.startsWith('//') ? `https:${url}` : url;
+  try {
+    const parsed = new URL(normalized);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+  } catch {
+    return null;
+  }
+  if (isWebPageUrl(normalized)) return null;
+  return normalized;
 }
 
-/** "Boucle au départ de Blanmont", "De Blanmont à Namur" or null. */
+const MUTE_H_PLACES = new Set(['helecine', 'hees', 'heverlee', 'herve', 'herstal', 'hannut']);
+
+/** Applies French elision (`d’Achêne`, `d’Incourt`, `de Blanmont`). */
+export function dePlace(place: string): string {
+  const trimmed = capitalise(place.trim());
+  if (!trimmed) return '';
+  const first = trimmed.charAt(0).toLowerCase();
+  if (/^[aeiouyàâäéèêëîïôöùûüœæ]$/.test(first)) {
+    return `d’${trimmed}`;
+  }
+  if (first === 'h') {
+    const token = fold(trimmed).split(' ')[0];
+    if (MUTE_H_PLACES.has(token)) {
+      return `d’${trimmed}`;
+    }
+  }
+  return `de ${trimmed}`;
+}
+
+/** "Boucle au départ de Blanmont", "Boucle au départ d’Incourt", "De Achêne à Blanmont" or null. */
 export function traceEndpoints(start?: string | null, end?: string | null): string | null {
   const from = start?.trim();
   const to = end?.trim();
-  if (from && (!to || fold(from) === fold(to))) return `Boucle au départ de ${capitalise(from)}`;
+  if (from && (!to || fold(from) === fold(to))) return `Boucle au départ ${dePlace(from)}`;
   if (from && to) return `De ${capitalise(from)} à ${capitalise(to)}`;
   if (to) return `Arrivée à ${capitalise(to)}`;
   return null;
@@ -153,7 +213,7 @@ export const DIRECTION_ORDER: ReadonlyArray<ParsedDirection['code']> = ['N', 'NE
 // ─── Entries ─────────────────────────────────────────────────────────────────
 
 export interface CatalogueEntry {
-  trace: Trace;
+  trace: AnyCatalogueTrace;
   name: string;
   endpoints: string | null;
   startKey: string | null;
@@ -165,6 +225,9 @@ export interface CatalogueEntry {
   direction: ParsedDirection | null;
   surface: SurfaceInfo | null;
   rating: number | null;
+  reviewCount: number;
+  hasGpx: boolean;
+  startCoords: [number, number] | null;
   photo: string | null;
   addedAt: number | null;
   riddenAt: number | null;
@@ -172,15 +235,22 @@ export interface CatalogueEntry {
 }
 
 /** Normalises every stored trace once; components and filters read entries only. */
-export function buildEntries(traces: Trace[]): CatalogueEntry[] {
+export function buildEntries(traces: AnyCatalogueTrace[]): CatalogueEntry[] {
   return traces.map((trace) => {
     const distance = measured(trace.distance);
     const elevation = measured(trace.elevation);
     const direction = parseDirection(trace.direction);
-    const surface = parseSurface(trace.surface);
+    const surface = parseSurface(trace.surface, {
+      surfaceType: trace.surfaceType,
+      roadCondition: trace.roadCondition,
+    });
     const name = traceDisplayName(trace.name);
     const start = trace.start?.trim() || null;
     const endpoints = traceEndpoints(trace.start, trace.end);
+    const hasGpx =
+      'hasGpx' in trace
+        ? trace.hasGpx
+        : Boolean(trace.gpxStorageUrl || trace.gpxContent || trace.gpxUrl || trace.polyline);
     return {
       trace,
       name,
@@ -194,6 +264,9 @@ export function buildEntries(traces: Trace[]): CatalogueEntry[] {
       direction,
       surface,
       rating: traceRating(trace),
+      reviewCount: trace.reviewCount ?? 0,
+      hasGpx,
+      startCoords: trace.startCoords ?? null,
       photo: tracePhoto(trace.photoUrl),
       addedAt: timestamp(trace.createdAt),
       riddenAt: timestamp(trace.lastDone),
@@ -202,6 +275,72 @@ export function buildEntries(traces: Trace[]): CatalogueEntry[] {
           .filter(Boolean)
           .join(' ')
       ),
+    };
+  });
+}
+
+// ─── Wind & Pace helpers ─────────────────────────────────────────────────────
+
+export type WindCompatibility = 'favorable' | 'lateral' | 'contraire';
+
+/**
+ * Compares the route's outbound bearing (`0–360°`) against the meteorological wind origin (`windFromDeg`).
+ * When heading into the wind on the outbound leg (`diff <= 45°`), the peloton rides home with a tailwind.
+ */
+export function windCompatibility(
+  routeBearing: number | null | undefined,
+  windFromDeg: number | null | undefined
+): WindCompatibility | null {
+  if (
+    typeof routeBearing !== 'number' ||
+    !Number.isFinite(routeBearing) ||
+    typeof windFromDeg !== 'number' ||
+    !Number.isFinite(windFromDeg)
+  ) {
+    return null;
+  }
+  const rawDiff = Math.abs((((routeBearing - windFromDeg) % 360) + 360) % 360);
+  const diff = rawDiff > 180 ? 360 - rawDiff : rawDiff;
+  if (diff <= 45) return 'favorable';
+  if (diff >= 135) return 'contraire';
+  return 'lateral';
+}
+
+export interface GroupDurationEstimate {
+  code: string;
+  label: string;
+  speedKmh: number;
+  duration: string;
+}
+
+const GROUP_PACE_PRESETS = [
+  { code: 'GR1', label: 'GR1 · Sportif', speedKmh: 30 },
+  { code: 'GR2', label: 'GR2 · Régulier', speedKmh: 26.5 },
+  { code: 'GR3', label: 'GR3 · Intermédiaire', speedKmh: 24.5 },
+  { code: 'GR4', label: 'GR4 · Convivial', speedKmh: 22.5 },
+] as const;
+
+export function estimateGroupDurations(
+  distanceKm: number | null | undefined,
+  elevationM?: number | null
+): GroupDurationEstimate[] {
+  if (typeof distanceKm !== 'number' || !Number.isFinite(distanceKm) || distanceKm <= 0) {
+    return [];
+  }
+  const climbPenaltyMin =
+    typeof elevationM === 'number' && Number.isFinite(elevationM) && elevationM > 0
+      ? elevationM / 25
+      : 0;
+
+  return GROUP_PACE_PRESETS.map((g) => {
+    const totalMinutes = Math.round((distanceKm / g.speedKmh) * 60 + climbPenaltyMin);
+    const h = Math.floor(totalMinutes / 60);
+    const m = totalMinutes % 60;
+    return {
+      code: g.code,
+      label: g.label,
+      speedKmh: g.speedKmh,
+      duration: `${h}h${String(m).padStart(2, '0')}`,
     };
   });
 }
@@ -215,6 +354,9 @@ export interface CatalogueFilters {
   starts: string[];
   directions: ParsedDirection['code'][];
   surfaces: string[];
+  minRating: number | null;
+  gpxOnly: boolean;
+  windMatch: boolean;
 }
 
 export type FacetKey = 'distance' | 'climb' | 'starts' | 'directions' | 'surfaces';
@@ -226,6 +368,9 @@ export const EMPTY_FILTERS: CatalogueFilters = {
   starts: [],
   directions: [],
   surfaces: [],
+  minRating: null,
+  gpxOnly: false,
+  windMatch: false,
 };
 
 export function activeFilterCount(filters: CatalogueFilters): number {
@@ -235,7 +380,10 @@ export function activeFilterCount(filters: CatalogueFilters): number {
     filters.climb.length +
     filters.starts.length +
     filters.directions.length +
-    filters.surfaces.length
+    filters.surfaces.length +
+    (filters.minRating !== null ? 1 : 0) +
+    (filters.gpxOnly ? 1 : 0) +
+    (filters.windMatch ? 1 : 0)
   );
 }
 
@@ -243,8 +391,15 @@ function inFacet<T>(selected: readonly T[], value: T | null): boolean {
   return selected.length === 0 || (value !== null && selected.includes(value));
 }
 
+export type FilterExcept = FacetKey | 'minRating' | 'gpxOnly' | 'windMatch';
+
 /** One facet is OR, facets combine with AND; `except` skips one facet (for its counts). */
-export function matchesFilters(entry: CatalogueEntry, filters: CatalogueFilters, except?: FacetKey): boolean {
+export function matchesFilters(
+  entry: CatalogueEntry,
+  filters: CatalogueFilters,
+  except?: FilterExcept,
+  windFromDeg?: number | null
+): boolean {
   const words = fold(filters.query).split(' ').filter(Boolean);
   if (words.length && !words.every((w) => entry.haystack.includes(w))) return false;
   if (except !== 'distance' && !inFacet(filters.distance, entry.distanceBand)) return false;
@@ -252,32 +407,78 @@ export function matchesFilters(entry: CatalogueEntry, filters: CatalogueFilters,
   if (except !== 'starts' && !inFacet(filters.starts, entry.startKey)) return false;
   if (except !== 'directions' && !inFacet(filters.directions, entry.direction?.code ?? null)) return false;
   if (except !== 'surfaces' && !inFacet(filters.surfaces, entry.surface?.key ?? null)) return false;
+  if (except !== 'minRating' && filters.minRating !== null && (entry.rating === null || entry.rating < filters.minRating)) {
+    return false;
+  }
+  if (except !== 'gpxOnly' && filters.gpxOnly && !entry.hasGpx) return false;
+  if (
+    except !== 'windMatch' &&
+    filters.windMatch &&
+    windCompatibility(entry.direction?.bearing, windFromDeg) !== 'favorable'
+  ) {
+    return false;
+  }
   return true;
 }
 
-export function filterEntries(entries: CatalogueEntry[], filters: CatalogueFilters): CatalogueEntry[] {
-  return entries.filter((e) => matchesFilters(e, filters));
+export function filterEntries(
+  entries: CatalogueEntry[],
+  filters: CatalogueFilters,
+  windFromDeg?: number | null
+): CatalogueEntry[] {
+  return entries.filter((e) => matchesFilters(e, filters, undefined, windFromDeg));
 }
 
-export type FacetCounts = Record<FacetKey, Record<string, number>>;
+export type FacetCounts = Record<FacetKey, Record<string, number>> & {
+  minRating: Record<number, number>;
+  gpxOnly: number;
+  windMatch: number;
+};
 
 /** How many routes each option would show, given every other active filter. */
-export function facetCounts(entries: CatalogueEntry[], filters: CatalogueFilters): FacetCounts {
+export function facetCounts(
+  entries: CatalogueEntry[],
+  filters: CatalogueFilters,
+  windFromDeg?: number | null
+): FacetCounts {
   const count = (facet: FacetKey, keyOf: (e: CatalogueEntry) => string | null | undefined): Record<string, number> => {
     const out: Record<string, number> = {};
     for (const e of entries) {
-      if (!matchesFilters(e, filters, facet)) continue;
+      if (!matchesFilters(e, filters, facet, windFromDeg)) continue;
       const key = keyOf(e);
       if (key) out[key] = (out[key] ?? 0) + 1;
     }
     return out;
   };
+
+  let gpxOnly = 0;
+  let windMatch = 0;
+  let r4 = 0;
+  let r5 = 0;
+
+  for (const e of entries) {
+    if (matchesFilters(e, filters, 'gpxOnly', windFromDeg) && e.hasGpx) gpxOnly++;
+    if (
+      matchesFilters(e, filters, 'windMatch', windFromDeg) &&
+      windCompatibility(e.direction?.bearing, windFromDeg) === 'favorable'
+    ) {
+      windMatch++;
+    }
+    if (matchesFilters(e, filters, 'minRating', windFromDeg) && e.rating !== null) {
+      if (e.rating >= 4) r4++;
+      if (e.rating >= 5) r5++;
+    }
+  }
+
   return {
     distance: count('distance', (e) => e.distanceBand),
     climb: count('climb', (e) => e.climbBand),
     starts: count('starts', (e) => e.startKey),
     directions: count('directions', (e) => e.direction?.code),
     surfaces: count('surfaces', (e) => e.surface?.key),
+    minRating: { 4: r4, 5: r5 },
+    gpxOnly,
+    windMatch,
   };
 }
 
@@ -345,7 +546,7 @@ export function sortEntries(entries: CatalogueEntry[], sort: CatalogueSort): Cat
 
 // ─── URL state ───────────────────────────────────────────────────────────────
 
-export type CatalogueView = 'grille' | 'liste';
+export type CatalogueView = 'grille' | 'liste' | 'carte';
 
 export interface CatalogueState {
   filters: CatalogueFilters;
@@ -363,6 +564,8 @@ function pick<T extends string>(values: string[], allowed: readonly T[]): T[] {
 export function parseCatalogueParams(params: URLSearchParams): CatalogueState {
   const sort = params.get('tri');
   const view = params.get('vue');
+  const noteRaw = params.get('note');
+  const noteNum = noteRaw === '4' || noteRaw === '5' ? Number(noteRaw) : null;
   return {
     filters: {
       query: (params.get('q') ?? '').slice(0, 80),
@@ -371,9 +574,12 @@ export function parseCatalogueParams(params: URLSearchParams): CatalogueState {
       starts: [...new Set(params.getAll('depart').map(fold).filter(Boolean))],
       directions: pick(params.getAll('direction'), DIRECTION_ORDER),
       surfaces: [...new Set(params.getAll('revetement').filter((v) => /^[a-z0-9-]{1,40}$/.test(v)))],
+      minRating: noteNum,
+      gpxOnly: params.get('gpx') === '1',
+      windMatch: params.get('vent') === '1',
     },
     sort: SORT_OPTIONS.some((o) => o.id === sort) ? (sort as CatalogueSort) : DEFAULT_SORT,
-    view: view === 'liste' ? 'liste' : 'grille',
+    view: view === 'liste' ? 'liste' : view === 'carte' ? 'carte' : 'grille',
   };
 }
 
@@ -387,6 +593,9 @@ export function serializeCatalogueParams(state: CatalogueState): URLSearchParams
   filters.starts.forEach((v) => params.append('depart', v));
   filters.directions.forEach((v) => params.append('direction', v));
   filters.surfaces.forEach((v) => params.append('revetement', v));
+  if (filters.minRating !== null) params.set('note', String(filters.minRating));
+  if (filters.gpxOnly) params.set('gpx', '1');
+  if (filters.windMatch) params.set('vent', '1');
   if (state.sort !== DEFAULT_SORT) params.set('tri', state.sort);
   if (state.view !== 'grille') params.set('vue', state.view);
   return params;
@@ -395,7 +604,7 @@ export function serializeCatalogueParams(state: CatalogueState): URLSearchParams
 // ─── Active filter chips ─────────────────────────────────────────────────────
 
 export interface ActiveChip {
-  facet: FacetKey | 'query';
+  facet: FacetKey | 'query' | 'minRating' | 'gpxOnly' | 'windMatch';
   value: string;
   label: string;
 }
@@ -425,6 +634,11 @@ export function activeChips(
     ...filters.starts.map((v) => ({ facet: 'starts' as const, value: v, label: `Départ ${labelOf(options.starts, v)}` })),
     ...filters.directions.map((v) => ({ facet: 'directions' as const, value: v, label: `Cap ${directionLabel(v)}` })),
     ...filters.surfaces.map((v) => ({ facet: 'surfaces' as const, value: v, label: labelOf(options.surfaces, v) })),
+    ...(filters.minRating !== null
+      ? [{ facet: 'minRating' as const, value: String(filters.minRating), label: `${filters.minRating}★ et plus` }]
+      : []),
+    ...(filters.gpxOnly ? [{ facet: 'gpxOnly' as const, value: '1', label: 'GPX disponible' }] : []),
+    ...(filters.windMatch ? [{ facet: 'windMatch' as const, value: '1', label: 'Retour vent dans le dos' }] : []),
   ];
 }
 
@@ -435,9 +649,12 @@ export function toggleFacet(filters: CatalogueFilters, facet: FacetKey, value: s
   return { ...filters, [facet]: next };
 }
 
-/** Removes one chip (a facet value or the search text). */
+/** Removes one chip (a facet value, boolean toggle, or the search text). */
 export function removeChip(filters: CatalogueFilters, chip: ActiveChip): CatalogueFilters {
   if (chip.facet === 'query') return { ...filters, query: '' };
+  if (chip.facet === 'minRating') return { ...filters, minRating: null };
+  if (chip.facet === 'gpxOnly') return { ...filters, gpxOnly: false };
+  if (chip.facet === 'windMatch') return { ...filters, windMatch: false };
   return toggleFacet(filters, chip.facet, chip.value);
 }
 

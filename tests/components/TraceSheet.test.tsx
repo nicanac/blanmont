@@ -2,14 +2,20 @@
  * @vitest-environment jsdom
  */
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Feedback } from '@/app/types';
 
 const auth = vi.hoisted(() => ({
   value: { user: null as null | { id: string; name: string }, isAuthenticated: false, isAdmin: false, isLoading: false },
 }));
+const adminAccess = vi.hoisted(() => ({
+  value: null as null | { isAdmin: boolean; isOwner: boolean; sections: string[] },
+}));
 vi.mock('@/app/context/AuthContext', () => ({ useAuth: () => auth.value }));
+vi.mock('@/app/admin/components/useMyAdminAccess', () => ({
+  useMyAdminAccess: () => adminAccess.value,
+}));
 vi.mock('@/app/actions/traces', () => ({
   uploadMapPreview: vi.fn(),
   generateMapPreview: vi.fn(),
@@ -23,6 +29,7 @@ import FeedbackList from '@/app/traces/[id]/FeedbackList';
 import FeedbackForm from '@/app/traces/[id]/FeedbackForm';
 import AdminTraceTools from '@/app/traces/[id]/AdminTraceTools';
 import TraceActions, { gpxFileName } from '@/app/features/traces/components/TraceActions';
+import ElevationProfile from '@/app/features/traces/components/ElevationProfile';
 
 const reviews: Feedback[] = [
   { id: 'fb_1', traceId: 'trace_01', memberId: 'm-julie', rating: 5, comment: 'Superbe parcours.', createdAt: '2026-11-08T15:00:00.000Z' },
@@ -32,6 +39,7 @@ const authors = { 'm-julie': { name: 'Julie Renard' }, 'm-marc': { name: 'Marc L
 
 function signIn(user: { id: string; name: string } | null, isAdmin = false): void {
   auth.value = { user, isAuthenticated: Boolean(user), isAdmin, isLoading: false };
+  adminAccess.value = null;
 }
 
 describe('Route sheet: reviews (#309)', () => {
@@ -80,37 +88,86 @@ describe('Route sheet: admin tools (#309)', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('gives an admin the edit link and the picture tools', () => {
+  it('gives an admin or delegated traces officer the edit link and the picture tools', () => {
     signIn({ id: 'm-nicolas', name: 'Nicolas' }, true);
     render(<AdminTraceTools traceId="trace_01" canGenerateFromKomoot={false} />);
     expect(screen.getByRole('link', { name: /modifier le parcours/i })).toHaveAttribute('href', '/traces/trace_01/edit');
     expect(screen.getByLabelText('Image de la carte (URL)')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /komoot/i })).not.toBeInTheDocument();
+
+    signIn({ id: 'm-cap', name: 'Capitaine' }, false);
+    adminAccess.value = { isAdmin: false, isOwner: false, sections: ['traces'] };
+    render(<AdminTraceTools traceId="trace_01" canGenerateFromKomoot />);
+    expect(screen.getAllByRole('link', { name: /modifier le parcours/i })).toHaveLength(2);
   });
 });
 
 describe('Route sheet: actions (#315)', () => {
-  it('falls back to the stored GPX file when there is no track', () => {
-    render(<TraceActions name="Boucle" gpxUrl="https://example.org/a.gpx" mapUrl="https://www.komoot.com/tour/1" />);
-    expect(screen.getByRole('link', { name: /télécharger le gpx/i })).toHaveAttribute('href', 'https://example.org/a.gpx');
-    expect(screen.getByRole('link', { name: /voir sur komoot/i })).toHaveAttribute('href', 'https://www.komoot.com/tour/1');
+  it('links GPX downloads to /api/traces/[id]/gpx and shows the map & share trigger', () => {
+    render(
+      <TraceActions
+        traceId="trace_01"
+        name="Boucle"
+        hasGpx
+        mapUrl="https://www.komoot.com/tour/1"
+      />
+    );
+    expect(screen.getByRole('link', { name: /télécharger le gpx/i })).toHaveAttribute(
+      'href',
+      '/api/traces/trace_01/gpx'
+    );
+    expect(screen.getByRole('link', { name: /voir sur komoot/i })).toHaveAttribute(
+      'href',
+      'https://www.komoot.com/tour/1'
+    );
+    expect(screen.getByRole('button', { name: /partager/i })).toBeInTheDocument();
   });
 
-  it('builds the GPX from the track when there is one', () => {
-    render(<TraceActions name="Boucle" polyline="_p~iF~ps|U_ulLnnqC" mapUrl="https://www.strava.com/routes/9" />);
-    expect(screen.getByRole('button', { name: /télécharger le gpx/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /voir sur strava/i })).toBeInTheDocument();
-  });
-
-  it('makes the map the primary action when there is no GPX, and renders nothing without links', () => {
-    const { container, rerender } = render(<TraceActions name="Boucle" mapUrl="https://connect.garmin.com/modern/course/1" />);
+  it('makes the map the primary action when there is no GPX, and omits both when unsafe', () => {
+    const { rerender } = render(
+      <TraceActions
+        traceId="trace_02"
+        name="Boucle"
+        hasGpx={false}
+        mapUrl="https://connect.garmin.com/modern/course/1"
+      />
+    );
     expect(screen.getByRole('link', { name: /voir sur garmin connect/i })).toHaveClass('bg-brand');
-    rerender(<TraceActions name="Boucle" mapUrl="javascript:alert(1)" />);
-    expect(container).toBeEmptyDOMElement();
+    expect(screen.queryByRole('link', { name: /télécharger le gpx/i })).not.toBeInTheDocument();
+
+    rerender(<TraceActions traceId="trace_02" name="Boucle" hasGpx={false} mapUrl="javascript:alert(1)" />);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /partager/i })).toBeInTheDocument();
   });
 
   it('names the GPX file after the route', () => {
     expect(gpxFileName('Boucle de l’Orne et de la Thyle')).toBe('boucle_de_l_orne_et_de_la_thyle.gpx');
     expect(gpxFileName('—')).toBe('parcours.gpx');
+  });
+});
+
+describe('Route sheet: ElevationProfile', () => {
+  it('renders an SVG elevation chart, sr-only summary table, and responds to keyboard scrub', () => {
+    const onHover = vi.fn();
+    render(
+      <ElevationProfile
+        points={[
+          [0, 110],
+          [10, 160],
+          [20, 210],
+          [30, 140],
+        ]}
+        totalDistanceKm={30}
+        onHoverIndex={onHover}
+      />
+    );
+
+    expect(screen.getByRole('img', { name: /profil altimétrique entre 110 et 210 mètres/i })).toBeInTheDocument();
+    expect(screen.getByText('Mi-parcours')).toBeInTheDocument();
+
+    const scrubber = screen.getByRole('region', { name: /profil altimétrique/i });
+    fireEvent.keyDown(scrubber, { key: 'ArrowRight' });
+    expect(onHover).toHaveBeenCalledWith(1);
+    expect(screen.getByText(/10 km/i)).toBeInTheDocument();
   });
 });

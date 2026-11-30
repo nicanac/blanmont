@@ -7,9 +7,16 @@ import { SheetHeader, type SheetLegendRow } from '../../components/carte/SheetHe
 import { parseDirection } from '../../utils/direction';
 import { formatKm, formatMeters, formatNumber } from '../../utils/format';
 import { formatShortDate } from '../../utils/date';
-import { mapLink, parseSurface, traceDisplayName, traceEndpoints, tracePhoto } from '../../features/traces/lib/catalogue';
+import {
+  estimateGroupDurations,
+  mapLink,
+  parseSurface,
+  traceDisplayName,
+  traceEndpoints,
+  tracePhoto,
+} from '../../features/traces/lib/catalogue';
 import TraceActions from '../../features/traces/components/TraceActions';
-import TraceArtwork from '../../features/traces/components/TraceArtwork';
+import TraceInteractiveRoute from '../../features/traces/components/TraceInteractiveRoute';
 import BackToCatalogue from '../../features/traces/components/BackToCatalogue';
 import FeedbackForm from './FeedbackForm';
 import FeedbackList, { type ReviewAuthor } from './FeedbackList';
@@ -36,9 +43,18 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
   const facts = [km && `${km} km`, dplus && `${dplus} m D+`, traceEndpoints(trace.start, trace.end)]
     .filter(Boolean)
     .join(' · ');
+  const ogPhoto = tracePhoto(trace.photoUrl);
+  const descText = facts
+    ? `${name} : ${facts}. Parcours du CC Saint-Martin Blanmont.`
+    : `${name}, parcours du CC Saint-Martin Blanmont.`;
   return {
     title: name,
-    description: facts ? `${name} : ${facts}. Parcours du CC Saint-Martin Blanmont.` : `${name}, parcours du CC Saint-Martin Blanmont.`,
+    description: descText,
+    openGraph: {
+      title: name,
+      description: descText,
+      ...(ogPhoto ? { images: [{ url: ogPhoto, alt: `Aperçu du parcours ${name}` }] } : {}),
+    },
   };
 }
 
@@ -63,23 +79,38 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
   const name = traceDisplayName(trace.name);
   const km = formatKm(trace.distance);
   const dplus = formatMeters(trace.elevation);
-  const surface = parseSurface(trace.surface);
+  const surface = parseSurface(trace.surface, {
+    surfaceType: trace.surfaceType,
+    roadCondition: trace.roadCondition,
+  });
   const direction = parseDirection(trace.direction);
   const endpoints = traceEndpoints(trace.start, trace.end);
   const photo = tracePhoto(trace.photoUrl);
   const map = mapLink(trace.mapUrl);
+  const hasGpx = Boolean(trace.gpxStorageUrl || trace.gpxContent || trace.gpxUrl || trace.polyline);
+  const groupDurations = estimateGroupDurations(trace.distance, trace.elevation);
 
   const feedbackList = await getFeedbackForTrace(trace.id);
-  // Only what a review prints of its author reaches the browser, never the member records.
-  const authorIds = new Set(feedbackList.map((f) => f.memberId).filter((id): id is string => Boolean(id)));
-  const authors: Record<string, ReviewAuthor> =
-    authorIds.size > 0
-      ? Object.fromEntries(
-          (await getMembers())
-            .filter((m) => authorIds.has(m.id))
-            .map((m) => [m.id, m.photoUrl ? { name: m.name, photoUrl: m.photoUrl } : { name: m.name }])
-        )
-      : {};
+  // Prefer denormalized author fields on feedback; only fetch members when older reviews lack them.
+  const authors: Record<string, ReviewAuthor> = {};
+  const missingAuthorIds = new Set<string>();
+  for (const fb of feedbackList) {
+    if (!fb.memberId) continue;
+    if (fb.memberName) {
+      authors[fb.memberId] = fb.memberPhotoUrl
+        ? { name: fb.memberName, photoUrl: fb.memberPhotoUrl }
+        : { name: fb.memberName };
+    } else {
+      missingAuthorIds.add(fb.memberId);
+    }
+  }
+  if (missingAuthorIds.size > 0) {
+    for (const m of await getMembers()) {
+      if (missingAuthorIds.has(m.id)) {
+        authors[m.id] = m.photoUrl ? { name: m.name, photoUrl: m.photoUrl } : { name: m.name };
+      }
+    }
+  }
   const average = feedbackList.length
     ? feedbackList.reduce((sum, f) => sum + (Number(f.rating) || 0), 0) / feedbackList.length
     : null;
@@ -89,11 +120,16 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
     dplus && `${dplus} m D+`,
     direction && `cap au ${direction.label}`,
   ].filter(Boolean);
+  const ctaSummary = hasGpx && map
+    ? 'Ouvrez la carte ou téléchargez le GPX, puis donnez votre avis au peloton.'
+    : hasGpx
+      ? 'Téléchargez le GPX, puis donnez votre avis au peloton.'
+      : map
+        ? 'Consultez la carte en ligne, puis donnez votre avis au peloton.'
+        : 'Donnez votre avis au peloton.';
   const description =
     trace.description?.trim() ||
-    `${endpoints ?? 'Parcours du club'}${facts.length ? `, ${facts.join(', ')}` : ''}. ${
-      map || trace.polyline || trace.gpxUrl ? 'Ouvrez la carte ou téléchargez le GPX, puis donnez votre avis au peloton.' : 'Donnez votre avis au peloton.'
-    }`;
+    `${endpoints ?? 'Parcours du club'}${facts.length ? `, ${facts.join(', ')}` : ''}. ${ctaSummary}`;
 
   const legend: SheetLegendRow[] = [
     { term: 'Distance', value: km ? `${km} km` : '—' },
@@ -104,18 +140,29 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
     ...(trace.lastDone ? [{ term: 'Dernière sortie', value: formatShortDate(trace.lastDone) }] : []),
   ];
 
-  const hasArtwork = Boolean(photo || trace.polyline);
+  const hasRouteVisual = Boolean(
+    photo || trace.polyline || (trace.elevationProfile && trace.elevationProfile.length >= 2)
+  );
   const previews = (trace.photoPreviews ?? []).filter(Boolean);
 
   return (
-    <main className="min-h-screen bg-paper text-ink transition-colors duration-200 dark:bg-night dark:text-snow">
+    <div className="min-h-screen bg-paper text-ink transition-colors duration-200 dark:bg-night dark:text-snow">
       <SheetHeader
         sheet="Parcours & GPX"
         focus={{ x: 50, y: 50 }}
         title={name}
         description={description}
         legend={legend}
-        actions={<TraceActions name={name} polyline={trace.polyline} gpxUrl={trace.gpxUrl} mapUrl={trace.mapUrl} />}
+        actions={
+          <TraceActions
+            traceId={trace.id}
+            name={name}
+            hasGpx={hasGpx}
+            mapUrl={trace.mapUrl}
+            distanceKm={trace.distance}
+            elevationM={trace.elevation}
+          />
+        }
       />
 
       <div className="mx-auto max-w-7xl px-4 pb-24 pt-6 sm:px-6 lg:px-8">
@@ -123,23 +170,48 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
 
         <div className="mt-4 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
           <div className="space-y-12 lg:col-span-8">
-            {hasArtwork && (
-              <figure className="overflow-hidden rounded-md border border-line dark:border-night-line">
-                <TraceArtwork
-                  name={name}
-                  photo={photo}
-                  polyline={trace.polyline}
-                  sizes="(max-width: 1024px) 100vw, 66vw"
-                  hoverZoom={false}
-                  priority
-                  className="aspect-[16/9]"
-                />
-                {!photo && (
-                  <figcaption className="border-t border-line bg-white px-4 py-2.5 text-xs text-ink-3 dark:border-night-line dark:bg-night-2 dark:text-snow-3">
-                    Tracé du parcours · départ au triangle
-                  </figcaption>
-                )}
-              </figure>
+            {hasRouteVisual && (
+              <TraceInteractiveRoute
+                name={name}
+                polyline={trace.polyline}
+                bounds={trace.bounds}
+                elevationProfile={trace.elevationProfile}
+                photo={photo}
+                distanceKm={trace.distance}
+              />
+            )}
+
+            {groupDurations.length > 0 && (
+              <section aria-labelledby="trace-temps-groupes" className="space-y-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <h2 id="trace-temps-groupes" className={sectionTitle}>
+                    Temps estimés par groupe
+                  </h2>
+                  <p className="text-xs text-ink-3 dark:text-snow-3">
+                    Allure moyenne incluant le dénivelé
+                  </p>
+                </div>
+                <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {groupDurations.map((g) => (
+                    <div
+                      key={g.code}
+                      className="rounded-md border border-line bg-white px-3.5 py-3 dark:border-night-line dark:bg-night-2"
+                    >
+                      <dt className="font-narrow text-[11px] font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
+                        {g.label}
+                      </dt>
+                      <dd className="mt-1 flex items-baseline justify-between gap-2 tabular-nums">
+                        <span className="font-wide text-lg font-extrabold text-ink dark:text-snow">
+                          {g.duration}
+                        </span>
+                        <span className="font-narrow text-xs text-ink-3 dark:text-snow-3">
+                          {g.speedKmh} km/h
+                        </span>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
             )}
 
             {(previews.length > 0 || trace.photoAlbumUrl) && (
@@ -213,6 +285,6 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
           </aside>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

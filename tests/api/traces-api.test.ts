@@ -33,6 +33,27 @@ describe('Trace API Endpoints (/api/traces/[id])', () => {
       expect(data.name).toBe('Tour du Brabant');
     });
 
+    it('strips gpxContent by default and returns it when includeGpx=1 is set', async () => {
+      const mockTrace = {
+        id: 'trace-gpx',
+        name: 'Route GPX',
+        distance: 80,
+        gpxContent: '<gpx>xml</gpx>',
+      };
+      vi.spyOn(firebaseRoot, 'getTrace').mockResolvedValue(mockTrace as any);
+
+      const defaultRes = await GET(new NextRequest('http://localhost:3000/api/traces/trace-gpx'), {
+        params: Promise.resolve({ id: 'trace-gpx' }),
+      });
+      expect((await defaultRes.json()).gpxContent).toBeUndefined();
+
+      const fullRes = await GET(
+        new NextRequest('http://localhost:3000/api/traces/trace-gpx?includeGpx=1'),
+        { params: Promise.resolve({ id: 'trace-gpx' }) }
+      );
+      expect((await fullRes.json()).gpxContent).toBe('<gpx>xml</gpx>');
+    });
+
     it('returns 404 when trace is not found', async () => {
       vi.spyOn(firebaseRoot, 'getTrace').mockResolvedValue(null);
 
@@ -100,6 +121,24 @@ describe('Trace API Endpoints (/api/traces/[id])', () => {
           distance: 92,
         })
       );
+    });
+
+    it('rejects invalid PATCH payloads via Zod validation', async () => {
+      vi.spyOn(sessionModule, 'verifyAdminRequest').mockResolvedValue({
+        authorized: true,
+        user: { id: 'admin-1', isAdmin: true },
+      } as any);
+
+      const req = new NextRequest('http://localhost:3000/api/traces/trace-123', {
+        method: 'PATCH',
+        body: JSON.stringify({
+          distance: -10,
+          mapUrl: 'javascript:alert(1)',
+        }),
+      });
+
+      const res = await PATCH(req, mockContext);
+      expect(res.status).toBe(400);
     });
   });
 

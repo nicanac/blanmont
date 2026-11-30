@@ -34,6 +34,7 @@ import { revalidatePath } from 'next/cache';
 // Mock next/cache
 vi.mock('next/cache', () => ({
   revalidatePath: vi.fn(),
+  revalidateTag: vi.fn(),
   unstable_cache: vi.fn((fn) => fn),
 }));
 
@@ -427,7 +428,7 @@ describe('Server Actions (app/actions.ts)', () => {
 
   describe('uploadMapPreview & generateMapPreview Actions', () => {
     it('uploadMapPreview validates form and updates preview before redirecting', async () => {
-      vi.spyOn(sessionModule, 'requireAdminSession').mockResolvedValue({ id: 'admin-1', isAdmin: true } as any);
+      vi.spyOn(adminAccessModule, 'requireSectionAccess').mockResolvedValue({ id: 'admin-1', isAdmin: true } as any);
       vi.spyOn(firebaseRoot, 'submitMapPreview').mockResolvedValue(undefined as any);
 
       const formData = new FormData();
@@ -436,12 +437,13 @@ describe('Server Actions (app/actions.ts)', () => {
 
       await uploadMapPreview(formData);
 
+      expect(adminAccessModule.requireSectionAccess).toHaveBeenCalledWith('traces');
       expect(firebaseRoot.submitMapPreview).toHaveBeenCalledWith('trace-123', 'https://example.com/preview.png');
       expect(redirect).toHaveBeenCalledWith('/traces/trace-123');
     });
 
     it('generateMapPreview fetches trace, scrapes Komoot image and submits preview', async () => {
-      vi.spyOn(sessionModule, 'requireAdminSession').mockResolvedValue({ id: 'admin-1', isAdmin: true } as any);
+      vi.spyOn(adminAccessModule, 'requireSectionAccess').mockResolvedValue({ id: 'admin-1', isAdmin: true } as any);
       vi.spyOn(firebaseRoot, 'getTrace').mockResolvedValue({
         id: 'trace-456',
         mapUrl: 'https://www.komoot.com/tour/456',
@@ -454,6 +456,7 @@ describe('Server Actions (app/actions.ts)', () => {
 
       await generateMapPreview(formData);
 
+      expect(adminAccessModule.requireSectionAccess).toHaveBeenCalledWith('traces');
       expect(firebaseRoot.getTrace).toHaveBeenCalledWith('trace-456');
       expect(firebaseRoot.getKomootImage).toHaveBeenCalledWith('https://www.komoot.com/tour/456');
       expect(firebaseRoot.submitMapPreview).toHaveBeenCalledWith('trace-456', 'https://images.komoot.com/scraped.jpg');
@@ -461,7 +464,7 @@ describe('Server Actions (app/actions.ts)', () => {
     });
 
     it('generateMapPreview throws if trace has no Komoot URL', async () => {
-      vi.spyOn(sessionModule, 'requireAdminSession').mockResolvedValue({ id: 'admin-1', isAdmin: true } as any);
+      vi.spyOn(adminAccessModule, 'requireSectionAccess').mockResolvedValue({ id: 'admin-1', isAdmin: true } as any);
       vi.spyOn(firebaseRoot, 'getTrace').mockResolvedValue({ id: 'trace-789' } as any);
 
       const formData = new FormData();

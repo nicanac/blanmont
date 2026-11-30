@@ -4,23 +4,35 @@ const getSessionUser = vi.fn();
 const getTrace = vi.fn();
 const getFeedbackForTrace = vi.fn();
 const submitFeedback = vi.fn();
+const syncTraceRatingStats = vi.fn();
+const submitMapPreview = vi.fn();
 const revalidatePath = vi.fn();
+const revalidateTag = vi.fn();
+const requireSectionAccess = vi.fn();
 
-vi.mock('next/cache', () => ({ unstable_cache: (fn: unknown) => fn, revalidatePath: (...a: unknown[]) => revalidatePath(...a) }));
+vi.mock('next/cache', () => ({
+  unstable_cache: (fn: unknown) => fn,
+  revalidatePath: (...a: unknown[]) => revalidatePath(...a),
+  revalidateTag: (...a: unknown[]) => revalidateTag(...a),
+}));
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }));
 vi.mock('@/app/lib/auth/session', () => ({
   getSessionUser: (...args: unknown[]) => getSessionUser(...args),
   requireAdminSession: vi.fn(),
 }));
+vi.mock('@/app/lib/auth/admin-access', () => ({
+  requireSectionAccess: (...args: unknown[]) => requireSectionAccess(...args),
+}));
 vi.mock('@/app/lib/firebase', () => ({
   getTrace: (...args: unknown[]) => getTrace(...args),
   getFeedbackForTrace: (...args: unknown[]) => getFeedbackForTrace(...args),
   submitFeedback: (...args: unknown[]) => submitFeedback(...args),
-  submitMapPreview: vi.fn(),
+  syncTraceRatingStats: (...args: unknown[]) => syncTraceRatingStats(...args),
+  submitMapPreview: (...args: unknown[]) => submitMapPreview(...args),
   getKomootImage: vi.fn(),
 }));
 
-import { submitTraceReview } from '@/app/actions/traces';
+import { submitTraceReview, uploadMapPreview } from '@/app/actions/traces';
 
 function form(fields: Record<string, string>): FormData {
   const fd = new FormData();
@@ -54,8 +66,14 @@ describe('submitTraceReview (route sheet reviews)', () => {
     );
 
     expect(result).toEqual({ ok: true, updated: false });
-    expect(submitFeedback).toHaveBeenCalledWith('trace_01', 'm-julie', 4, 'Belle boucle', undefined);
+    expect(submitFeedback).toHaveBeenCalledWith('trace_01', 'm-julie', 4, 'Belle boucle', undefined, {
+      memberName: 'Julie Renard',
+      memberPhotoUrl: undefined,
+    });
+    expect(syncTraceRatingStats).toHaveBeenCalledWith('trace_01');
+    expect(revalidateTag).toHaveBeenCalledWith('traces', { expire: 0 });
     expect(revalidatePath).toHaveBeenCalledWith('/traces/trace_01');
+    expect(revalidatePath).toHaveBeenCalledWith('/traces');
   });
 
   it("updates the member's own review", async () => {
@@ -63,7 +81,10 @@ describe('submitTraceReview (route sheet reviews)', () => {
     getFeedbackForTrace.mockResolvedValue([{ id: 'fb_julie', traceId: 'trace_01', memberId: 'm-julie', rating: 3, comment: 'x' }]);
     const result = await submitTraceReview(form({ traceId: 'trace_01', rating: '5', comment: 'Mieux en été' }));
     expect(result).toEqual({ ok: true, updated: true });
-    expect(submitFeedback).toHaveBeenCalledWith('trace_01', 'm-julie', 5, 'Mieux en été', 'fb_julie');
+    expect(submitFeedback).toHaveBeenCalledWith('trace_01', 'm-julie', 5, 'Mieux en été', 'fb_julie', {
+      memberName: 'Julie Renard',
+      memberPhotoUrl: undefined,
+    });
   });
 
   it('checks the rating, the comment and the route', async () => {
@@ -87,5 +108,18 @@ describe('submitTraceReview (route sheet reviews)', () => {
     const result = await submitTraceReview(form({ traceId: 'trace_01', rating: '3', comment: 'x' }));
     expect(result.ok).toBe(false);
     expect(result.message).toMatch(/pas pu être enregistré/);
+  });
+
+  it('rejects HTML page URLs in uploadMapPreview', async () => {
+    requireSectionAccess.mockResolvedValue(undefined);
+    await expect(
+      uploadMapPreview(
+        form({
+          traceId: 'trace_01',
+          imageUrl: 'https://www.komoot.com/tour/968833009',
+        })
+      )
+    ).rejects.toThrow(/page web/i);
+    expect(submitMapPreview).not.toHaveBeenCalled();
   });
 });

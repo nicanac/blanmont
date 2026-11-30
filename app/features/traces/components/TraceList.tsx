@@ -1,18 +1,20 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react';
 import {
   AdjustmentsHorizontalIcon,
   ArrowPathIcon,
   CalendarDaysIcon,
+  ChevronDownIcon,
   ListBulletIcon,
   MagnifyingGlassIcon,
   MapIcon,
+  MapPinIcon,
   Squares2X2Icon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
-import type { Trace } from '../../../types';
 import { SheetHeader } from '../../../components/carte/SheetHeader';
 import EmptyState from '@/app/components/ui/EmptyState';
 import { Button } from '@/app/components/ui/Button';
@@ -33,6 +35,7 @@ import {
   serializeCatalogueParams,
   SORT_OPTIONS,
   sortEntries,
+  type AnyCatalogueTrace,
   type CatalogueFilters,
   type CatalogueSort,
   type CatalogueState,
@@ -43,42 +46,93 @@ import { CATALOGUE_QUERY_KEY } from './BackToCatalogue';
 import TraceFilters from './TraceFilters';
 import TraceTable from './TraceTable';
 
+const TraceCatalogueMap = dynamic(() => import('./TraceCatalogueMap'), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-[460px] sm:h-[540px] w-full items-center justify-center rounded-md border border-line bg-paper-2 text-xs font-narrow font-bold uppercase tracking-wider text-ink-3 dark:border-night-line dark:bg-night-3 dark:text-snow-3">
+      Chargement de la carte…
+    </div>
+  ),
+});
+
+export interface CatalogueWind {
+  speed: number;
+  direction: number;
+  cardinal: string;
+}
+
 interface TraceListProps {
-  initialTraces: Trace[];
+  initialTraces: AnyCatalogueTrace[];
   /** The catalogue read failed (not the same as an empty catalogue). */
   loadFailed?: boolean;
+  /** Live wind telemetry at Blanmont, when available. */
+  wind?: CatalogueWind | null;
 }
 
 const fieldLabel = 'mb-1.5 block font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3';
 const fieldBox =
-  'min-h-11 w-full rounded-md border border-line bg-white text-sm text-ink transition-colors duration-150 placeholder:text-ink-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand dark:border-night-line dark:bg-night-2 dark:text-snow dark:placeholder:text-snow-3';
+  'h-11 w-full rounded-md border border-line bg-white text-sm text-ink transition-colors duration-150 placeholder:text-ink-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand dark:border-night-line dark:bg-night-2 dark:text-snow dark:placeholder:text-snow-3';
 
 const VIEWS: { id: CatalogueView; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'grille', label: 'Grille', icon: Squares2X2Icon },
   { id: 'liste', label: 'Liste', icon: ListBulletIcon },
+  { id: 'carte', label: 'Carte', icon: MapPinIcon },
 ];
 
 function plural(n: number, one: string, many: string): string {
   return `${formatNumber(n)} ${n > 1 ? many : one}`;
 }
 
+function syncCatalogueUrl(state: CatalogueState): void {
+  const qs = serializeCatalogueParams(state).toString();
+  try {
+    // The route sheet's « Tous les parcours » link comes back to this view.
+    window.sessionStorage.setItem(CATALOGUE_QUERY_KEY, qs);
+  } catch {
+    // Storage blocked (private mode): the link falls back to the plain catalogue.
+  }
+  const next = `${window.location.pathname}${qs ? `?${qs}` : ''}`;
+  if (next !== `${window.location.pathname}${window.location.search}`) {
+    window.history.replaceState(null, '', next);
+  }
+}
+
 /**
  * The route catalogue (/traces): search, legend-style filters with live counts, sort,
- * grid or table view. The state lives in the URL so a filtered view can be shared and
+ * grid, table or map view. The state lives in the URL so a filtered view can be shared and
  * survives the round trip to a route sheet.
  */
-export default function TraceList({ initialTraces, loadFailed = false }: TraceListProps): React.ReactElement {
+export default function TraceList({
+  initialTraces,
+  loadFailed = false,
+  wind = null,
+}: TraceListProps): React.ReactElement {
   const [state, setState] = useState<CatalogueState>(DEFAULT_STATE);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const urlRead = useRef(false);
+  const prevQuery = useRef('');
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const entries = useMemo(() => buildEntries(initialTraces), [initialTraces]);
   const summary = useMemo(() => catalogueSummary(entries), [entries]);
   const options = useMemo(() => facetOptions(entries), [entries]);
+  const missingCounts = useMemo(
+    () => ({
+      climb: entries.filter((e) => e.climbBand === null).length,
+      direction: entries.filter((e) => e.direction === null).length,
+    }),
+    [entries]
+  );
 
   const { filters, sort, view } = state;
-  const shown = useMemo(() => sortEntries(filterEntries(entries, filters), sort), [entries, filters, sort]);
-  const counts = useMemo(() => facetCounts(entries, filters), [entries, filters]);
+  const shown = useMemo(
+    () => sortEntries(filterEntries(entries, filters, wind?.direction), sort),
+    [entries, filters, sort, wind?.direction]
+  );
+  const counts = useMemo(
+    () => facetCounts(entries, filters, wind?.direction),
+    [entries, filters, wind?.direction]
+  );
   const chips = useMemo(() => activeChips(filters, options), [filters, options]);
   const activeCount = activeFilterCount(filters);
   const facetCount = activeCount - (filters.query.trim() ? 1 : 0);
@@ -86,35 +140,59 @@ export default function TraceList({ initialTraces, loadFailed = false }: TraceLi
   // Restore the state from the URL once, after hydration (the page itself is static).
   useEffect(() => {
     const fromUrl = parseCatalogueParams(new URLSearchParams(window.location.search));
+    prevQuery.current = fromUrl.filters.query;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- syncs filters from the URL query on mount
     setState(fromUrl);
     urlRead.current = true;
   }, []);
 
-  // Mirror the state in the URL (debounced: typing must not flood the history API).
+  // Mirror state in the URL: debounce typing in the search box, flush discrete changes immediately.
   useEffect(() => {
     if (!urlRead.current) return;
-    const timer = window.setTimeout(() => {
-      const qs = serializeCatalogueParams(state).toString();
-      try {
-        // The route sheet's « Tous les parcours » link comes back to this view.
-        window.sessionStorage.setItem(CATALOGUE_QUERY_KEY, qs);
-      } catch {
-        // Storage blocked (private mode): the link falls back to the plain catalogue.
-      }
-      const next = `${window.location.pathname}${qs ? `?${qs}` : ''}`;
-      if (next !== `${window.location.pathname}${window.location.search}`) {
-        window.history.replaceState(null, '', next);
-      }
-    }, 250);
+    const queryChanged = filters.query !== prevQuery.current;
+    prevQuery.current = filters.query;
+    if (!queryChanged) {
+      syncCatalogueUrl(state);
+      return;
+    }
+    const timer = window.setTimeout(() => syncCatalogueUrl(state), 250);
     return () => window.clearTimeout(timer);
-  }, [state]);
+  }, [state, filters.query]);
+
+  // '/' keyboard shortcut focuses search input.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      searchInputRef.current?.focus();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const setFilters = (next: CatalogueFilters): void => setState((s) => ({ ...s, filters: next }));
   const clearFilters = (): void => setState((s) => ({ ...s, filters: EMPTY_FILTERS }));
 
   const filterPanel = (idPrefix: string): React.ReactElement => (
-    <TraceFilters filters={filters} counts={counts} options={options} onChange={setFilters} idPrefix={idPrefix} />
+    <TraceFilters
+      filters={filters}
+      counts={counts}
+      options={options}
+      onChange={setFilters}
+      idPrefix={idPrefix}
+      wind={wind}
+      missingCounts={missingCounts}
+    />
   );
 
   const legend =
@@ -131,7 +209,7 @@ export default function TraceList({ initialTraces, loadFailed = false }: TraceLi
       : [{ term: 'Au catalogue', value: loadFailed ? 'Indisponible' : 'Aucun parcours' }];
 
   return (
-    <main className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night">
+    <div className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night">
       <SheetHeader
         sheet="Catalogue des parcours"
         focus={{ x: 50, y: 50 }}
@@ -172,11 +250,18 @@ export default function TraceList({ initialTraces, loadFailed = false }: TraceLi
                   aria-hidden="true"
                 />
                 <input
+                  ref={searchInputRef}
                   id="traces-recherche"
                   type="search"
                   value={filters.query}
                   onChange={(e) => setFilters({ ...filters, query: e.target.value })}
-                  placeholder="Nom, commune, direction…"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape' && filters.query) {
+                      e.preventDefault();
+                      setFilters({ ...filters, query: '' });
+                    }
+                  }}
+                  placeholder="Nom, commune, direction… ( / )"
                   autoComplete="off"
                   enterKeyHint="search"
                   className={cn(fieldBox, 'pl-9 pr-10 [&::-webkit-search-cancel-button]:hidden')}
@@ -215,18 +300,24 @@ export default function TraceList({ initialTraces, loadFailed = false }: TraceLi
                 <label htmlFor="traces-tri" className={fieldLabel}>
                   Trier par
                 </label>
-                <select
-                  id="traces-tri"
-                  value={sort}
-                  onChange={(e) => setState((s) => ({ ...s, sort: e.target.value as CatalogueSort }))}
-                  className={cn(fieldBox, 'cursor-pointer px-3')}
-                >
-                  {SORT_OPTIONS.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative">
+                  <select
+                    id="traces-tri"
+                    value={sort}
+                    onChange={(e) => setState((s) => ({ ...s, sort: e.target.value as CatalogueSort }))}
+                    className={cn(fieldBox, 'ign-select cursor-pointer appearance-none py-0 pl-3 pr-9 leading-[44px]')}
+                  >
+                    {SORT_OPTIONS.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDownIcon
+                    className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-ink-3 dark:text-snow-3"
+                    aria-hidden="true"
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -313,11 +404,13 @@ export default function TraceList({ initialTraces, loadFailed = false }: TraceLi
                 />
               ) : view === 'liste' ? (
                 <TraceTable entries={shown} />
+              ) : view === 'carte' ? (
+                <TraceCatalogueMap entries={shown} />
               ) : (
                 <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
                   {shown.map((entry) => (
                     <li key={entry.trace.id} className="flex">
-                      <TraceCard trace={entry.trace} entry={entry} className="w-full" />
+                      <TraceCard trace={entry.trace} entry={entry} wind={wind} className="w-full" />
                     </li>
                   ))}
                 </ul>
@@ -361,6 +454,6 @@ export default function TraceList({ initialTraces, loadFailed = false }: TraceLi
           </DialogPanel>
         </div>
       </Dialog>
-    </main>
+    </div>
   );
 }

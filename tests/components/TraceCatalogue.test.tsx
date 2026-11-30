@@ -148,10 +148,10 @@ describe('Trace catalogue (/traces)', () => {
 });
 
 describe('TraceCard', () => {
-  it('links the whole card to the route sheet and offers the GPX file when there is one', () => {
+  it('links the whole card to the route sheet and offers the GPX file via /api/traces/[id]/gpx', () => {
     render(<TraceCard trace={trace({ id: 'g1', name: 'Avec GPX', gpxUrl: 'https://example.org/a.gpx' })} />);
     expect(screen.getByRole('link', { name: 'Avec GPX' })).toHaveAttribute('href', '/traces/g1');
-    expect(screen.getByRole('link', { name: /télécharger le gpx/i })).toHaveAttribute('href', 'https://example.org/a.gpx');
+    expect(screen.getByRole('link', { name: /télécharger le gpx/i })).toHaveAttribute('href', '/api/traces/g1/gpx');
   });
 
   it('keeps a custom footer (Saturday ride vote)', () => {

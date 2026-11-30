@@ -9,7 +9,8 @@ import { DASHBOARD, OWNER_ONLY, sectionForPath } from './app/constants/admin-sec
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
   const isApi = pathname === '/api/admin' || pathname.startsWith('/api/admin/');
-  if (!isApi && pathname !== '/admin' && !pathname.startsWith('/admin/')) {
+  const isTraceEdit = /^\/traces\/[^/]+\/edit\/?$/.test(pathname);
+  if (!isApi && !isTraceEdit && pathname !== '/admin' && !pathname.startsWith('/admin/')) {
     return NextResponse.next();
   }
 
@@ -23,7 +24,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return NextResponse.redirect(loginUrl);
   }
 
-  const target = sectionForPath(pathname); // null = unknown path: denied
+  const target = isTraceEdit ? 'traces' : sectionForPath(pathname); // null = unknown path: denied
   const isAdmin = isSessionAdmin(session);
   const allowed = isAdmin ? [] : await allowedAdminSections(session);
   let permitted: boolean;
@@ -45,5 +46,5 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/api/admin/:path*'],
+  matcher: ['/admin/:path*', '/api/admin/:path*', '/traces/:id/edit'],
 };

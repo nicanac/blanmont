@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getTrace, updateTrace, deleteTrace } from '@/app/lib/firebase';
-import { verifyAdminRequest } from '@/app/lib/auth/session';
+import { verifySectionRequest } from '@/app/lib/auth/admin-access';
+import { PatchTraceApiSchema, safeValidate } from '@/app/lib/validation';
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -11,6 +12,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.json({ error: 'Trace not found' }, { status: 404 });
     }
 
+    const includeGpx = request.nextUrl.searchParams.get('includeGpx') === '1';
+    if (!includeGpx && 'gpxContent' in trace) {
+      const { gpxContent: _omitGpx, ...safeTrace } = trace;
+      return NextResponse.json(safeTrace);
+    }
+
     return NextResponse.json(trace);
   } catch (error) {
     console.error('Failed to fetch trace:', error);
@@ -19,7 +26,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 }
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const authCheck = await verifyAdminRequest(request);
+  const authCheck = await verifySectionRequest(request, 'traces');
   if (!authCheck.authorized) {
     return authCheck.response;
   }
@@ -28,16 +35,15 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     const resolvedParams = await params;
     const body = await request.json();
 
-    const result = await updateTrace(resolvedParams.id, {
-      name: body.name,
-      distance: body.distance,
-      elevation: body.elevation,
-      direction: body.direction,
-      surface: body.surface,
-      rating: body.rating,
-      description: body.description,
-      mapUrl: body.mapUrl,
-    });
+    const validation = safeValidate(PatchTraceApiSchema, body);
+    if (!validation.success) {
+      return NextResponse.json(
+        { error: 'Validation failed', details: validation.errors },
+        { status: 400 }
+      );
+    }
+
+    const result = await updateTrace(resolvedParams.id, validation.data);
 
     if (!result.success) {
       return NextResponse.json({ error: result.error }, { status: 500 });
@@ -54,7 +60,7 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const authCheck = await verifyAdminRequest(request);
+  const authCheck = await verifySectionRequest(request, 'traces');
   if (!authCheck.authorized) {
     return authCheck.response;
   }

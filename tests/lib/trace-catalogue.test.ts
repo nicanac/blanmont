@@ -7,6 +7,7 @@ import {
   catalogueSummary,
   DEFAULT_STATE,
   EMPTY_FILTERS,
+  estimateGroupDurations,
   facetCounts,
   facetOptions,
   filterEntries,
@@ -21,6 +22,7 @@ import {
   traceEndpoints,
   tracePhoto,
   traceRating,
+  windCompatibility,
 } from '@/app/features/traces/lib/catalogue';
 
 function trace(over: Partial<Trace>): Trace {
@@ -189,14 +191,41 @@ describe('URL state', () => {
     expect(parseCatalogueParams(params)).toEqual(state);
   });
 
-  it('leaves defaults out and ignores unknown values', () => {
+  it('leaves defaults out and ignores unknown values while supporting carte view and extra facets', () => {
     expect(serializeCatalogueParams(DEFAULT_STATE).toString()).toBe('');
-    const parsed = parseCatalogueParams(new URLSearchParams('distance=x&distance=court&direction=Z&tri=hack&vue=carte&revetement=<b>'));
+    const parsed = parseCatalogueParams(
+      new URLSearchParams('distance=x&distance=court&direction=Z&tri=hack&vue=invalide&revetement=<b>')
+    );
     expect(parsed.filters.distance).toEqual(['court']);
     expect(parsed.filters.directions).toEqual([]);
     expect(parsed.filters.surfaces).toEqual([]);
     expect(parsed.sort).toBe(DEFAULT_STATE.sort);
     expect(parsed.view).toBe('grille');
+
+    const mapAndFacets = parseCatalogueParams(
+      new URLSearchParams('vue=carte&note=4&gpx=1&vent=1')
+    );
+    expect(mapAndFacets.view).toBe('carte');
+    expect(mapAndFacets.filters.minRating).toBe(4);
+    expect(mapAndFacets.filters.gpxOnly).toBe(true);
+    expect(mapAndFacets.filters.windMatch).toBe(true);
+  });
+
+  it('rejects Komoot tour HTML pages in tracePhoto and handles French elision & wind/pace helpers', () => {
+    expect(tracePhoto('https://www.komoot.com/tour/968833009')).toBeNull();
+    expect(tracePhoto('https://www.komoot.fr/tour/123/embed')).toBeNull();
+    expect(tracePhoto('https://tourpic-vector.maps.komoot.net/x.jpg')).toBe(
+      'https://tourpic-vector.maps.komoot.net/x.jpg'
+    );
+    expect(traceEndpoints('Achêne', 'Achêne')).toBe('Boucle au départ d’Achêne');
+    expect(traceEndpoints('Blanmont', 'Blanmont')).toBe('Boucle au départ de Blanmont');
+    expect(windCompatibility(45, 50)).toBe('favorable');
+    expect(windCompatibility(225, 45)).toBe('contraire');
+    expect(windCompatibility(135, 45)).toBe('lateral');
+    const durations = estimateGroupDurations(90, 900);
+    expect(durations).toHaveLength(4);
+    expect(durations[0].code).toBe('GR1');
+    expect(durations[0].duration).toBe('3h36');
   });
 });
 

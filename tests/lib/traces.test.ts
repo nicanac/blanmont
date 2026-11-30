@@ -21,6 +21,7 @@ import * as cacheModule from 'next/cache';
 
 vi.mock('next/cache', () => ({
   revalidatePath: vi.fn(),
+  revalidateTag: vi.fn(),
   unstable_cache: vi.fn((fn) => fn),
 }));
 
@@ -102,7 +103,7 @@ describe('Firebase Traces Service (app/lib/firebase/traces.ts)', () => {
       expect(trace?.name).toBe('Boucle Brabant Wallon');
     });
 
-    it('fetches komoot image when trace has mapUrl but no photoUrl', async () => {
+    it('does not scrape Komoot HTTP endpoints during getTrace reads', async () => {
       const mockTraceData = {
         name: 'Komoot Ride',
         distance: 70,
@@ -119,12 +120,10 @@ describe('Firebase Traces Service (app/lib/firebase/traces.ts)', () => {
       const refMock = vi.fn().mockReturnValue({ once: onceMock });
       vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
 
-      global.fetch = vi.fn().mockResolvedValue({
-        text: async () => '<meta property="og:image" content="https://komoot.com/pic.jpg">',
-      } as any);
-
+      global.fetch = vi.fn();
       const trace = await getTrace('trace-komoot');
-      expect(trace?.photoUrl).toBe('https://komoot.com/pic.jpg');
+      expect(trace?.photoUrl).toBe('');
+      expect(global.fetch).not.toHaveBeenCalled();
     });
 
     it('returns null when trace snapshot does not exist', async () => {
@@ -139,7 +138,7 @@ describe('Firebase Traces Service (app/lib/firebase/traces.ts)', () => {
   });
 
   describe('getTraces', () => {
-    it('fetches all traces and populates missing photos for komoot urls', async () => {
+    it('fetches all traces without scraping Komoot on the read path', async () => {
       const mockItems = [
         {
           key: 't1',
@@ -160,14 +159,13 @@ describe('Firebase Traces Service (app/lib/firebase/traces.ts)', () => {
       const refMock = vi.fn().mockReturnValue({ once: onceMock });
       vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
 
-      global.fetch = vi.fn().mockResolvedValue({
-        text: async () => '<meta property="og:image" content="https://komoot.com/image1.jpg">',
-      } as any);
+      global.fetch = vi.fn();
 
       const traces = await getTraces();
       expect(traces).toHaveLength(2);
-      expect(traces[0].photoUrl).toBe('https://komoot.com/image1.jpg');
+      expect(traces[0].photoUrl).toBe('');
       expect(traces[1].photoUrl).toBe('https://my.photo.jpg');
+      expect(global.fetch).not.toHaveBeenCalled();
     });
 
     it('returns empty array when error occurs', async () => {
@@ -205,6 +203,41 @@ describe('Firebase Traces Service (app/lib/firebase/traces.ts)', () => {
       } as any);
       expect(await getTraceCatalogue()).toEqual({ traces: [], failed: false });
     });
+
+    it('projects heavy trace payloads into slim TraceCatalogueItem records', async () => {
+      const mockItems = [
+        {
+          key: 't1',
+          val: () => ({
+            name: 'Heavy Route',
+            distance: 82,
+            gpxContent: '<gpx>HUGE XML</gpx>',
+            photoPreviews: ['https://example.org/p1.jpg'],
+            elevationProfile: [
+              [0, 100],
+              [10, 150],
+            ],
+            polyline: '_p~iF~ps|U_ulLnnqC',
+          }),
+        },
+      ];
+      const snapshot = {
+        exists: () => true,
+        forEach: (cb: (item: any) => void) => mockItems.forEach(cb),
+      };
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({
+        ref: vi.fn().mockReturnValue({ once: vi.fn().mockResolvedValue(snapshot) }),
+      } as any);
+
+      const { traces, failed } = await getTraceCatalogue();
+      expect(failed).toBe(false);
+      expect(traces).toHaveLength(1);
+      expect(traces[0].hasGpx).toBe(true);
+      expect('gpxContent' in traces[0]).toBe(false);
+      expect('photoPreviews' in traces[0]).toBe(false);
+      expect('elevationProfile' in traces[0]).toBe(false);
+      expect(traces[0].startCoords).toEqual([38.5, -120.2]);
+    });
   });
 
   describe('getTracesSchema', () => {
@@ -224,7 +257,11 @@ describe('Firebase Traces Service (app/lib/firebase/traces.ts)', () => {
     const set = vi.fn().mockResolvedValue(undefined);
     const update = vi.fn().mockResolvedValue(undefined);
     const remove = vi.fn().mockResolvedValue(undefined);
-    const ref = vi.fn().mockReturnValue({ set, update, remove });
+    const once = vi.fn().mockResolvedValue({ exists: () => false });
+    const orderByChild = vi.fn().mockReturnValue({
+      equalTo: vi.fn().mockReturnValue({ once }),
+    });
+    const ref = vi.fn().mockReturnValue({ set, update, remove, orderByChild, once });
     vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref } as any);
     const web = {
       set: vi.spyOn(clientModule, 'set'),
@@ -367,8 +404,9 @@ describe('Firebase Traces Service (app/lib/firebase/traces.ts)', () => {
   });
 
   describe('Cache Revalidation', () => {
-    it('revalidates traces cache paths', async () => {
+    it('revalidates traces cache tag and paths', async () => {
       await revalidateTracesCache();
+      expect(cacheModule.revalidateTag).toHaveBeenCalledWith('traces', { expire: 0 });
       expect(cacheModule.revalidatePath).toHaveBeenCalledWith('/traces');
 
       await revalidateTraceCache('trace-id-123');
