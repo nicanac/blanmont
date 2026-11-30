@@ -1,4 +1,5 @@
 import React from 'react';
+import { TRIAL_RIDES_WORD_CAPITAL } from '@/app/constants/trial-rides';
 import Link from 'next/link';
 import { ArrowRightIcon, MapPinIcon } from '@heroicons/react/24/outline';
 import TerritoryMap from '@/app/components/carte/TerritoryMap';
@@ -374,7 +375,7 @@ export default function HomeCover({
               <strong className="block font-semibold text-ink dark:text-snow">
                 Première sortie avec nous ?
               </strong>
-              Trois sorties d&apos;essai offertes, sans engagement.
+              {TRIAL_RIDES_WORD_CAPITAL} sorties d&apos;essai offertes, sans engagement.
             </p>
             <Link
               href="/rejoindre"

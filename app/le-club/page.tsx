@@ -8,6 +8,7 @@ import { getCachedGroupSettings } from '../lib/firebase/group-settings';
 import { groupLabel } from '../lib/groupLabels';
 import { groupSummaryText } from '../lib/groupSummary';
 import { weekendSchedule, weekendTimes } from '../lib/weekendSchedule';
+import { TRIAL_RIDES_WORD } from '../constants/trial-rides';
 
 /** Static page, so the season behind the printed times is refreshed hourly (summer ↔ winter time). */
 export const revalidate = 3600;
@@ -222,7 +223,7 @@ export default async function LeClubPage(): Promise<React.ReactElement> {
             </h2>
             <p className="mt-3 text-base leading-relaxed text-ink-2 dark:text-snow-2">
               Venez nous rejoindre un samedi ou un dimanche sur la Place de Blanmont. Vous
-              pouvez tester 1 ou 2 sorties librement avant toute décision d&apos;adhésion.
+              pouvez tester {TRIAL_RIDES_WORD} sorties librement avant toute décision d&apos;adhésion.
             </p>
           </div>
 
