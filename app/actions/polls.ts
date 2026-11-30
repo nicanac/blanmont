@@ -17,6 +17,12 @@ import { POLL_SLOT_IDS } from '../lib/poll-slots';
 import { CYCLING_GROUP_CHOICES } from '../constants/cycling';
 import { recordActivity } from '../lib/logging/activityLogger';
 
+/** Pages that print poll answers: the poll itself, and the calendar's "Peloton au départ". */
+function revalidatePollPages(): void {
+  revalidatePath('/sondage');
+  revalidatePath('/calendrier');
+}
+
 /**
  * Server Action to submit or update a member's response for the weekend poll.
  */
@@ -91,7 +97,7 @@ export async function submitWeekendPollResponseAction(payload: {
     },
   });
 
-  revalidatePath('/sondage');
+  revalidatePollPages();
   revalidatePath(`/admin/sondages/${payload.pollId}`);
   return { success: true };
 }
@@ -112,7 +118,7 @@ export async function deleteWeekendPollResponseAction(pollId: string, memberId: 
     throw new Error(result.error || 'Erreur lors de la suppression.');
   }
 
-  revalidatePath('/sondage');
+  revalidatePollPages();
   revalidatePath(`/admin/sondages/${pollId}`);
   return { success: true };
 }
@@ -126,7 +132,7 @@ export async function createWeekendPollAction(data: Omit<WeekendPoll, 'id' | 'cr
   if (!result.success) {
     throw new Error(result.error || 'Échec de la création du sondage.');
   }
-  revalidatePath('/sondage');
+  revalidatePollPages();
   revalidatePath('/admin/sondages');
   return result;
 }
@@ -140,7 +146,7 @@ export async function updateWeekendPollAction(id: string, updates: Partial<Weeke
   if (!result.success) {
     throw new Error(result.error || 'Échec de la mise à jour du sondage.');
   }
-  revalidatePath('/sondage');
+  revalidatePollPages();
   revalidatePath('/admin/sondages');
   revalidatePath(`/admin/sondages/${id}`);
   return result;
@@ -155,7 +161,7 @@ export async function deleteWeekendPollAction(id: string) {
   if (!result.success) {
     throw new Error(result.error || 'Échec de la suppression du sondage.');
   }
-  revalidatePath('/sondage');
+  revalidatePollPages();
   revalidatePath('/admin/sondages');
   return result;
 }
@@ -179,7 +185,7 @@ export async function triggerAutoCreateWeekendPollAction(
   if (!result.success) {
     throw new Error(result.error || result.message || 'Échec de la génération automatique.');
   }
-  revalidatePath('/sondage');
+  revalidatePollPages();
   revalidatePath('/admin/sondages');
   return result;
 }

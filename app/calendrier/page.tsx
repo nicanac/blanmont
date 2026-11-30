@@ -2,6 +2,9 @@ import { Suspense } from 'react';
 import { getCalendarEvents, getNextScheduledRide } from '../lib/firebase/calendar';
 import { getAllAttendance } from '../lib/firebase/attendance';
 import { getAllEventReviews } from '../lib/firebase/event-reviews';
+import { pollRespondentsByEvent } from '../lib/poll-attendance-loader';
+import { calendarAttendees, type PollRespondent } from '../lib/poll-attendance';
+import { getTodayIso } from '../utils/date';
 import CalendarView from './CalendarView';
 import CalendarSubscribeButton from './CalendarSubscribeButton';
 import { Spinner } from '../components/ui/Spinner';
@@ -9,8 +12,8 @@ import { withMemberTraceLinks } from '../lib/member-trace';
 import { hasRideTrace } from '../lib/ride-traces';
 import { SheetHeader } from '../components/carte/SheetHeader';
 
-// Admin edits refresh the page at once (revalidateCalendarPages); this only bounds edits made
-// outside the app (Firebase console).
+// Admin edits refresh the page at once (revalidateCalendarPages), and so does every poll vote
+// (app/actions/polls.ts); this only bounds edits made outside the app (Firebase console).
 export const revalidate = 300;
 
 export default async function CalendarPage() {
@@ -23,16 +26,22 @@ export default async function CalendarPage() {
   // Traces are for members: the page only carries their member links (#252).
   const events = withMemberTraceLinks(rawEvents);
 
-  // Build attendance map: eventId -> { name, group }[]
-  const attendanceMap: Record<string, { name: string; group: string }[]> = {};
-  allAttendance.forEach((att) => {
-    if (att.members) {
-      attendanceMap[att.eventId] = Object.values(att.members).map((m) => ({
-        name: m.name,
-        group: m.group,
-      }));
-    }
+  // Weekend poll answers of the rides around today: members who voted show in the drawer at once.
+  const pollRespondents: Record<string, PollRespondent[]> = await pollRespondentsByEvent(
+    events,
+    getTodayIso()
+  ).catch((error) => {
+    console.error('Poll respondents not loaded for the calendar:', error);
+    return {};
   });
+
+  // Build attendance map: eventId -> { name, group }[] (check-in list completed by the poll).
+  const attendanceMap: Record<string, { name: string; group: string }[]> = {};
+  const attendanceByEvent = new Map(allAttendance.map((att) => [att.eventId, att]));
+  for (const eventId of new Set([...attendanceByEvent.keys(), ...Object.keys(pollRespondents)])) {
+    const attendees = calendarAttendees(attendanceByEvent.get(eventId), pollRespondents[eventId]);
+    if (attendees.length > 0) attendanceMap[eventId] = attendees;
+  }
 
   const nextRide = getNextScheduledRide(events);
   const totalEvents = events.length;
