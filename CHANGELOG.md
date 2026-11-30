@@ -75,6 +75,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.63.0] - 2026-11-30
+
+### Added
+- feat(home): riders announced and GPX link in each group row of the cover (#384) (`93ec956`)
+
+### Fixed
+- fix(commandes): name campaign stock lines from the catalogue (#268) (#383) (`eea8db4`)
+- fix(schedule): derive rendez-vous and departure copy from the seasonal schedule (#271) (#385) (`d5cb378`)
 ## [0.62.4] - 2026-11-30
 
 ### Fixed
