@@ -166,7 +166,7 @@ export default async function AdminDashboardPage({
         description="Poste de commandement des opérations du club, coordination du peloton hebdomadaire et suivi communautaire."
         legend={legendRows}
         actionsSlot={
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="action-row flex flex-wrap items-center gap-2.5">
             <DashboardTutorialButton />
             <Link href="/admin/sondages/new" className={buttonVariants({ variant: 'admin-secondary', size: 'sm' })}>
               <ChatBubbleLeftRightIcon className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />

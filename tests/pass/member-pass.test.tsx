@@ -245,24 +245,23 @@ describe('MemberPassClient (/profile/pass)', () => {
   it('lays out the header actions as two aligned rows on phones, in visual order', async () => {
     render(<MemberPassClient />);
 
-    const group = await screen.findByTestId('pass-header-actions');
-    // Phone: a 2-column grid (« Mon profil » + share icon, then the edit action across both
-    // columns); from `sm` the same buttons sit inline again.
-    expect(group).toHaveClass('grid', 'grid-cols-[minmax(0,1fr)_auto]', 'sm:flex', 'sm:flex-wrap');
+    const back = await screen.findByRole('link', { name: /Mon profil/ });
+    // The cartouche's action-row (globals.css) does the phone layout: labelled buttons grow to
+    // fill each line, the icon button keeps its square.
+    const group = back.parentElement as HTMLElement;
+    expect(group).toHaveClass('action-row');
 
-    // DOM order = visual order, so keyboard and screen-reader order match the phone rows.
+    // DOM order = visual order: « Mon profil » + share icon on the first line, the edit action
+    // on the second, so keyboard and screen-reader order match what is seen.
     const controls = Array.from(group.querySelectorAll('a, button'));
     expect(controls.map((c) => c.getAttribute('aria-label') ?? c.textContent?.trim())).toEqual([
       'Mon profil',
       'Partager la carte de membre',
       'Modifier mes coordonnées',
     ]);
-
-    // The edit action spans the second row, and both labelled buttons may wrap on a 320px
-    // screen instead of overflowing the cartouche (fixed height dropped below `sm`).
-    const edit = within(group).getByRole('button', { name: 'Modifier mes coordonnées' });
-    expect(edit).toHaveClass('col-span-2', 'max-sm:h-auto');
-    expect(within(group).getByRole('link', { name: /Mon profil/ })).toHaveClass('max-sm:h-auto');
+    expect(within(group).getByRole('button', { name: 'Partager la carte de membre' })).toHaveClass(
+      'flex-none'
+    );
   });
 
   it('prints French copy: role label, long dates, season validity, no internal ID (#300)', async () => {

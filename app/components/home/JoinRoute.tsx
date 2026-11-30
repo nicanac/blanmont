@@ -80,7 +80,7 @@ export default function JoinRoute({ times }: { times: WeekendTimes }): React.Rea
           </ol>
         </div>
 
-        <div className="mt-14 flex flex-wrap items-center gap-4">
+        <div className="action-row mt-14 flex flex-wrap items-center gap-4">
           <Link href="/rejoindre" className={cn(buttonVariants({ size: 'lg' }), 'group gap-2.5')}>
             Réserver ma sortie d&apos;essai
             <ArrowRightIcon

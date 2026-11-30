@@ -213,7 +213,7 @@ export default function OrdersTable({
                     {order.deliveredAt && ` · Remis ${formatDate(order.deliveredAt)}`}
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="action-row flex flex-wrap items-center gap-2">
                   {next.includes('paid') && (
                     <Button size="sm" variant="admin-secondary" disabled={busy} onClick={() => handlePaid(order)}>
                       Marquer payé
@@ -234,7 +234,7 @@ export default function OrdersTable({
                     onClick={() => handleDelete(order)}
                     disabled={busy}
                     aria-label={`Supprimer la commande de ${order.memberName}`}
-                    className="inline-flex size-11 cursor-pointer items-center justify-center rounded-md border border-line text-ink-3 hover:border-brand hover:text-brand dark:border-night-line"
+                    className="inline-flex size-11 flex-none cursor-pointer items-center justify-center rounded-md border border-line text-ink-3 hover:border-brand hover:text-brand dark:border-night-line"
                   >
                     <TrashIcon className="size-5" aria-hidden="true" />
                   </button>

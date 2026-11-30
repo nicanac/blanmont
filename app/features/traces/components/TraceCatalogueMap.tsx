@@ -173,7 +173,7 @@ export default function TraceCatalogueMap({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="action-row flex flex-wrap items-center gap-2.5 shrink-0">
             {active.entry.hasGpx && (
               <a
                 href={`/api/traces/${active.entry.trace.id}/gpx`}

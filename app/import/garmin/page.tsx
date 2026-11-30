@@ -429,7 +429,7 @@ export default function GarminImportPage() {
                                 </div>
                             </div>
                             {createdTraceId && (
-                                <div className="mt-4 flex gap-3 flex-wrap">
+                                <div className="action-row mt-4 flex gap-3 flex-wrap">
                                     <Link
                                         href={`/traces/${createdTraceId}`}
                                         className="inline-flex items-center justify-center px-4 py-2 min-h-[44px] text-sm font-medium text-white bg-green-600 rounded-md hover:bg-green-700 transition-colors duration-150"

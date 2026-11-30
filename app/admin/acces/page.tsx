@@ -211,7 +211,7 @@ export default function AdminAccesPage(): React.ReactElement {
                 ? `Dernière modification le ${new Date(data.matrix.updatedAt).toLocaleString('fr-BE')}${data.matrix.updatedBy ? ` par ${data.matrix.updatedBy.name}` : ''}.`
                 : 'Valeurs suggérées, jamais modifiées.'}
             </p>
-            <div className="flex flex-wrap gap-2.5">
+            <div className="action-row flex flex-wrap gap-2.5">
               <button
                 type="button"
                 onClick={reset}

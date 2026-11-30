@@ -300,7 +300,7 @@ export default function TraceEditPage({ params }: { params: Promise<{ id: string
             La modification d’un parcours est réservée aux administrateurs et aux responsables de la
             section Parcours.
           </p>
-          <div className="mt-5 flex flex-wrap gap-3">
+          <div className="action-row mt-5 flex flex-wrap gap-3">
             <Link href={`/traces/${id}`} className={buttonVariants({ variant: 'secondary' })}>
               <ArrowLeftIcon className="size-4" aria-hidden="true" />
               Retour à la fiche
@@ -689,7 +689,7 @@ export default function TraceEditPage({ params }: { params: Promise<{ id: string
             </div>
           </fieldset>
 
-          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line pt-5 dark:border-night-line">
+          <div className="action-row flex flex-wrap items-center justify-end gap-3 border-t border-line pt-5 dark:border-night-line">
             <Link
               href={`/traces/${trace?.id ?? id}`}
               className={buttonVariants({ variant: 'outline' })}
@@ -725,7 +725,7 @@ export default function TraceEditPage({ params }: { params: Promise<{ id: string
             </p>
           </div>
         </div>
-        <div className="mt-6 flex flex-wrap justify-end gap-3">
+        <div className="action-row mt-6 flex flex-wrap justify-end gap-3">
           <Button
             type="button"
             variant="outline"
