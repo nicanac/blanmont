@@ -1,15 +1,11 @@
 import type { EquipmentOrderStatus } from '@/app/types/equipment';
 
-export const formatEuro = (value: number): string => `${value.toFixed(2).replace('.', ',')} €`;
+import { formatCents, formatDateShort, formatEuro } from '@/app/utils/format';
 
-export const formatCents = (cents: number): string => formatEuro(cents / 100);
+export { formatCents, formatEuro };
 
-/** DD/MM/YYYY from a YYYY-MM-DD day or an ISO timestamp (Europe/Brussels). Empty when missing. */
-export function formatDate(value?: string): string {
-  if (!value) return '';
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value.split('-').reverse().join('/');
-  return new Date(value).toLocaleDateString('fr-BE', { timeZone: 'Europe/Brussels' });
-}
+/** "20 nov. 2026" from a YYYY-MM-DD day or an ISO timestamp (Europe/Brussels). Empty when missing. */
+export const formatDate = (value?: string): string => formatDateShort(value);
 
 export const STATUS_LABELS: Record<EquipmentOrderStatus, string> = {
   pending: 'En attente de paiement',

@@ -13,6 +13,8 @@ import AdminEmptyState from '../components/AdminEmptyState';
 import SondagesHeader from './components/SondagesHeader';
 import { getCachedGroupSettings } from '@/app/lib/firebase/group-settings';
 import { groupSummaryText } from '@/app/lib/groupSummary';
+import { humanizePollTitle } from '@/app/components/home/homeData';
+import { formatDateShort } from '@/app/utils/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -139,7 +141,7 @@ export default async function AdminSondagesPage(): Promise<React.ReactElement> {
                         : 'Clôturé'}
                     </span>
                     <span className="text-xs text-ink-3 dark:text-snow-3 font-mono tabular-nums">
-                      Weekend du {p.weekendIsoDate}
+                      Week-end du {formatDateShort(p.weekendIsoDate)}
                     </span>
                   </div>
 
@@ -147,7 +149,7 @@ export default async function AdminSondagesPage(): Promise<React.ReactElement> {
                     href={`/admin/sondages/${p.id}`}
                     className="text-base font-bold text-ink dark:text-snow-1 hover:text-brand dark:hover:text-brand-light transition-colors block"
                   >
-                    {p.title}
+                    {humanizePollTitle(p.title)}
                   </Link>
 
                   <div className="flex items-center gap-3 text-xs text-ink-3 dark:text-snow-3 flex-wrap">

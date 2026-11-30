@@ -11,6 +11,7 @@ import {
     XCircleIcon,
 } from '@heroicons/react/24/outline';
 import { JerseyIcon } from '@/app/components/ui/CyclingIcons';
+import { formatEuro, pluralize } from '@/app/utils/format';
 import { Equipment } from '../../../types/equipment';
 import { EQUIPMENT_DATA } from '../../../data/equipment';
 
@@ -145,7 +146,7 @@ export default function ViewEquipmentPage() {
                             </div>
                             <div>
                                 <dt className="text-sm font-medium text-gray-500">Prix</dt>
-                                <dd className="mt-1 text-2xl font-bold text-gray-900">{equipment.price.toFixed(2)} €</dd>
+                                <dd className="mt-1 text-2xl font-bold text-gray-900">{formatEuro(equipment.price)}</dd>
                             </div>
                             <div>
                                 <dt className="text-sm font-medium text-gray-500">Statut</dt>
@@ -165,7 +166,7 @@ export default function ViewEquipmentPage() {
                             </div>
                             <div>
                                 <dt className="text-sm font-medium text-gray-500">Stock total</dt>
-                                <dd className="mt-1 text-2xl font-bold text-gray-900">{getTotalStock(equipment.stock)} pièces</dd>
+                                <dd className="mt-1 text-2xl font-bold text-gray-900">{pluralize(getTotalStock(equipment.stock), 'pièce')}</dd>
                             </div>
                             {equipment.productCode && (
                                 <div>

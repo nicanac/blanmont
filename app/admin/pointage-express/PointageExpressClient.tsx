@@ -17,6 +17,7 @@ import {
 import { CheckIcon } from '@heroicons/react/24/solid';
 import { toast } from 'sonner';
 import { getTodayIso } from '@/app/utils/date';
+import { formatDateWeekday, formatDistances } from '@/app/utils/format';
 import { pollPrefillCandidates, type PollRespondent } from '@/app/lib/poll-attendance';
 
 interface PointageExpressClientProps {
@@ -455,8 +456,8 @@ export default function PointageExpressClient({
                 <optgroup label="Sorties du jour & à venir">
                   {upcomingEvents.map((evt) => (
                     <option key={evt.id} value={evt.id}>
-                      {evt.isoDate} — {evt.location || evt.group || 'Sortie Club'}{' '}
-                      {evt.distances ? `(${evt.distances})` : ''}
+                      {formatDateWeekday(evt.isoDate)} — {evt.location || evt.group || 'Sortie Club'}{' '}
+                      {evt.distances ? `(${formatDistances(evt.distances)})` : ''}
                     </option>
                   ))}
                 </optgroup>
@@ -465,8 +466,8 @@ export default function PointageExpressClient({
                 <optgroup label="Sorties passées">
                   {pastEvents.map((evt) => (
                     <option key={evt.id} value={evt.id}>
-                      {evt.isoDate} — {evt.location || evt.group || 'Sortie Club'}{' '}
-                      {evt.distances ? `(${evt.distances})` : ''}
+                      {formatDateWeekday(evt.isoDate)} — {evt.location || evt.group || 'Sortie Club'}{' '}
+                      {evt.distances ? `(${formatDistances(evt.distances)})` : ''}
                     </option>
                   ))}
                 </optgroup>
@@ -475,8 +476,8 @@ export default function PointageExpressClient({
                 <optgroup label="Autres événements">
                   {otherEvents.map((evt) => (
                     <option key={evt.id} value={evt.id}>
-                      {evt.isoDate || 'Date indéfinie'} — {evt.location || evt.group || 'Sortie Club'}{' '}
-                      {evt.distances ? `(${evt.distances})` : ''}
+                      {formatDateWeekday(evt.isoDate) || 'Date indéfinie'} — {evt.location || evt.group || 'Sortie Club'}{' '}
+                      {evt.distances ? `(${formatDistances(evt.distances)})` : ''}
                     </option>
                   ))}
                 </optgroup>

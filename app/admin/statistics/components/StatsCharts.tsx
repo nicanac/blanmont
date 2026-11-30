@@ -26,6 +26,7 @@ import {
   generateClubAgSummaryCsv,
 } from '@/app/lib/clubStatistics';
 
+import { formatLooseDate, formatMultiple, formatNumber } from '@/app/utils/format';
 import AnimatedCounter from './AnimatedCounter';
 import StatsAgSummary from './StatsAgSummary';
 import {
@@ -453,7 +454,7 @@ export default function StatsCharts({
                 <span className="text-sm font-bold text-ink-3 dark:text-snow-3">m D+</span>
               </div>
               <p className="mt-2 text-xs text-ink-3 dark:text-snow-3">
-                Équivaut à <strong className="text-ink dark:text-snow-1 font-mono">{stats.telemetry.everestEquivalent}x</strong> l&apos;Everest
+                Équivaut à <strong className="text-ink dark:text-snow-1 font-mono">{formatMultiple(stats.telemetry.everestEquivalent, 1)}</strong> l&apos;Everest
               </p>
             </div>
 
@@ -507,7 +508,7 @@ export default function StatsCharts({
                 </span>
               </div>
               <p className="mt-2 text-xs text-ink-3 dark:text-snow-3">
-                Moyenne de <strong className="text-ink dark:text-snow-1 font-mono">{stats.carreVert.averageRidesPerActive}</strong> sorties / actif
+                Moyenne de <strong className="text-ink dark:text-snow-1 font-mono">{formatNumber(stats.carreVert.averageRidesPerActive, 1)}</strong> sorties / actif
               </p>
             </div>
           </div>
@@ -604,7 +605,7 @@ export default function StatsCharts({
                 </p>
                 <p className="mt-1.5 text-xs text-ink-3 dark:text-snow-3 font-sans truncate">
                   {stats.telemetry.biggestPelotonEvent
-                    ? `${stats.telemetry.biggestPelotonEvent.date} (${stats.telemetry.biggestPelotonEvent.location})`
+                    ? `${formatLooseDate(stats.telemetry.biggestPelotonEvent.date)} (${stats.telemetry.biggestPelotonEvent.location})`
                     : 'Aucun record'}
                 </p>
               </div>
@@ -621,7 +622,7 @@ export default function StatsCharts({
                 </p>
                 <p className="mt-1.5 text-xs text-ink-3 dark:text-snow-3 font-sans truncate">
                   {stats.telemetry.longestRideEvent
-                    ? `${stats.telemetry.longestRideEvent.date} (${stats.telemetry.longestRideEvent.location})`
+                    ? `${formatLooseDate(stats.telemetry.longestRideEvent.date)} (${stats.telemetry.longestRideEvent.location})`
                     : 'Aucune donnée'}
                 </p>
               </div>
@@ -638,7 +639,7 @@ export default function StatsCharts({
                 </p>
                 <p className="mt-1.5 text-xs text-ink-3 dark:text-snow-3 font-sans truncate">
                   {stats.telemetry.toughestRideEvent
-                    ? `${stats.telemetry.toughestRideEvent.date} (${stats.telemetry.toughestRideEvent.location})`
+                    ? `${formatLooseDate(stats.telemetry.toughestRideEvent.date)} (${stats.telemetry.toughestRideEvent.location})`
                     : 'Aucune donnée'}
                 </p>
               </div>

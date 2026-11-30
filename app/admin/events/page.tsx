@@ -11,7 +11,8 @@ import {
 import { getCalendarEvents } from '@/app/lib/firebase/calendar';
 import { rideTraceLinks } from '@/app/lib/ride-traces';
 import DeleteEventButton from './components/DeleteEventButton';
-import { formatFrenchDate, getTodayIso } from '@/app/utils/date';
+import { getTodayIso } from '@/app/utils/date';
+import { formatDistances, formatRideDay } from '@/app/utils/format';
 import AdminEmptyState from '../components/AdminEmptyState';
 import EventsHeader from './components/EventsHeader';
 
@@ -76,10 +77,7 @@ export default async function AdminEventsPage(): Promise<React.ReactElement> {
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-sm text-ink dark:text-snow-1 font-semiwide">
-                        {formatFrenchDate(event.isoDate)}
-                      </span>
-                      <span className="rounded-full bg-paper-2 dark:bg-night border border-line dark:border-night-line px-2.5 py-0.5 text-xs font-semibold text-ink-3 dark:text-snow-3 font-mono tabular-nums">
-                        {event.isoDate}
+                        {formatRideDay(event.isoDate)}
                       </span>
                     </div>
 
@@ -95,7 +93,7 @@ export default async function AdminEventsPage(): Promise<React.ReactElement> {
                         </span>
                       )}
                       {event.distances && (
-                        <span className="font-mono tabular-nums">• {event.distances}</span>
+                        <span className="font-mono tabular-nums">• {formatDistances(event.distances)}</span>
                       )}
                     </div>
 
@@ -156,7 +154,7 @@ export default async function AdminEventsPage(): Promise<React.ReactElement> {
               >
                 <div className="flex items-center gap-3">
                   <span className="text-xs font-semibold text-ink dark:text-snow-1">
-                    {formatFrenchDate(event.isoDate)}
+                    {formatRideDay(event.isoDate)}
                   </span>
                   <span className="text-xs text-ink-3 dark:text-snow-3 font-mono">• {event.location}</span>
                 </div>

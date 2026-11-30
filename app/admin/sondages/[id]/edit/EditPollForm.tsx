@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { updateWeekendPollAction, getSaturdaySortieInfoAction } from '@/app/actions';
 import { WeekendPoll, PollCustomQuestion } from '@/app/types';
+import { formatRideDay } from '@/app/utils/format';
 import {
   ArrowLeftIcon,
   PlusIcon,
@@ -59,7 +60,7 @@ export default function EditPollForm({ poll }: EditPollFormProps): React.ReactEl
         );
       } else {
         toast.info(
-          `Aucune sortie spécifique trouvée au calendrier pour le samedi ${weekendIsoDate}.`
+          `Aucune sortie spécifique trouvée au calendrier pour le ${formatRideDay(weekendIsoDate)}.`
         );
       }
     } catch (_err) {

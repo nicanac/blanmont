@@ -8,6 +8,8 @@ import {
   EyeIcon,
 } from '@heroicons/react/24/outline';
 import PollWhatsAppExport from './components/PollWhatsAppExport';
+import { humanizePollTitle } from '@/app/components/home/homeData';
+import { formatDateShort, formatDateTimeShort } from '@/app/utils/format';
 import GroupName from '@/app/components/shared/GroupName';
 import AdminDeletePollButton from './components/AdminDeletePollButton';
 import AdminDeleteResponseButton from './components/AdminDeleteResponseButton';
@@ -80,11 +82,11 @@ export default async function AdminPollDetailPage({ params }: AdminPollDetailPag
                     : 'Clôturé'}
               </span>
               <span className="text-xs text-ink-3 dark:text-snow-3 font-mono">
-                Weekend du {poll.weekendIsoDate}
+                Week-end du {formatDateShort(poll.weekendIsoDate)}
               </span>
             </div>
             <h1 className="text-2xl font-bold text-ink dark:text-snow-1 tracking-tight mt-1 font-semiwide">
-              {poll.title}
+              {humanizePollTitle(poll.title)}
             </h1>
           </div>
         </div>
@@ -282,7 +284,7 @@ export default async function AdminPollDetailPage({ params }: AdminPollDetailPag
                       )}
                     </td>
                     <td data-label="Date" className="px-4 py-3.5 text-ink-3 dark:text-snow-3 font-mono text-xs tabular-nums">
-                      {r.updatedAt ? new Date(r.updatedAt).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—'}
+                      {r.updatedAt ? formatDateTimeShort(r.updatedAt) : '—'}
                     </td>
                     <td data-label="Action" className="px-4 py-3.5 text-center">
                       <AdminDeleteResponseButton pollId={poll.id} memberId={r.memberId} />

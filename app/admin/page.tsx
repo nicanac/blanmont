@@ -35,6 +35,7 @@ import { allowedAdminSections } from '../lib/auth/admin-access';
 import DelegatedDashboard from './components/DelegatedDashboard';
 import { rideTraceLinks } from '@/app/lib/ride-traces';
 import { weekendSchedule, weekendTimes } from '@/app/lib/weekendSchedule';
+import { formatDistanceLabel, formatDistances } from '@/app/utils/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -249,7 +250,7 @@ export default async function AdminDashboardPage({
                 ]}
                 departureLocation={nextRide?.location}
                 departureTime={nextRide?.departure}
-                distance={nextRide?.distances}
+                distance={formatDistances(nextRide?.distances) ?? undefined}
                 traces={rideTraceLinks(nextRide)}
               />
             </div>
@@ -297,14 +298,14 @@ export default async function AdminDashboardPage({
                           rel="noopener noreferrer"
                           className="font-semibold text-brand hover:underline truncate inline-flex items-center gap-1"
                         >
-                          <span>{trace.title || nextRide?.distances || 'Télécharger la trace'}</span>
+                          <span>{formatDistanceLabel(trace.title) || formatDistances(nextRide?.distances) || 'Télécharger la trace'}</span>
                           <span aria-hidden="true">↗</span>
                         </a>
                       ))}
                     </span>
                   ) : (
                     <span className="text-ink-3 dark:text-snow-3 italic">
-                      {nextRide?.distances ? `${nextRide.distances} (GPX à venir)` : 'À définir'}
+                      {nextRide?.distances ? `${formatDistances(nextRide.distances)} (GPX à venir)` : 'À définir'}
                     </span>
                   )}
                 </div>

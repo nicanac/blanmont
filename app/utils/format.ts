@@ -43,3 +43,129 @@ export function formatRange(min: number, max: number, maxFractionDigits = 0): st
   const b = formatNumber(max, maxFractionDigits);
   return a === b ? a : `${a}–${b}`;
 }
+
+// ---------------------------------------------------------------------------
+// Dates, money, plurals and ride distances (fr-BE, Europe/Brussels)
+// One helper per shape so every admin list prints the same thing.
+// ---------------------------------------------------------------------------
+
+const BRUSSELS = 'Europe/Brussels';
+const DAY_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T/;
+
+const dateFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function dateFormatter(key: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  let fmt = dateFormatters.get(key);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('fr-BE', { timeZone: BRUSSELS, ...options });
+    dateFormatters.set(key, fmt);
+  }
+  return fmt;
+}
+
+/** A bare YYYY-MM-DD day is read at noon UTC so no timezone moves it; a timestamp is read as is. */
+function toDate(value: string | number | Date | null | undefined): Date | null {
+  if (value === null || value === undefined || value === '') return null;
+  // Free text ("Semaine 3") must stay invalid: Date would read it as a day in 2001.
+  if (typeof value === 'string' && !DAY_ONLY.test(value) && !ISO_TIMESTAMP.test(value)) return null;
+  const date =
+    typeof value === 'string' && DAY_ONLY.test(value) ? new Date(`${value}T12:00:00Z`) : new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/** "20 nov. 2026": the one date shape for admin lists. Empty string when the date is missing or invalid. */
+export function formatDateShort(value: string | number | Date | null | undefined): string {
+  const date = toDate(value);
+  return date ? dateFormatter('short', { day: 'numeric', month: 'short', year: 'numeric' }).format(date) : '';
+}
+
+/** "sam. 28 nov. 2026": same shape as the public pages. */
+export function formatDateWeekday(value: string | number | Date | null | undefined): string {
+  const date = toDate(value);
+  return date
+    ? dateFormatter('weekday', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(date)
+    : '';
+}
+
+/** "samedi 28 novembre": how a ride day reads, no year. */
+export function formatRideDay(value: string | number | Date | null | undefined): string {
+  const date = toDate(value);
+  return date ? dateFormatter('ride', { weekday: 'long', day: 'numeric', month: 'long' }).format(date) : '';
+}
+
+/** "20 nov. 2026, 14:05": a timestamp with its hour. */
+export function formatDateTimeShort(value: string | number | Date | null | undefined): string {
+  const date = toDate(value);
+  return date
+    ? dateFormatter('datetime', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(date)
+    : '';
+}
+
+const euroFormatter = new Intl.NumberFormat('fr-BE', {
+  style: 'currency',
+  currency: 'EUR',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/** "83,00 €" (decimal comma, no-break space before the sign). */
+export function formatEuro(value: number): string {
+  return euroFormatter.format(value);
+}
+
+/** Euro cents to "83,00 €". */
+export function formatCents(cents: number): string {
+  return formatEuro(cents / 100);
+}
+
+/** "1 pièce", "2 pièces": zero and one take the singular, as in French. */
+export function pluralize(count: number, singular: string, plural = `${singular}s`): string {
+  return `${formatNumber(count)} ${Math.abs(count) < 2 ? singular : plural}`;
+}
+
+/**
+ * A ride's announced distances as stored ("75-95", "65-85-105", "70 km / 95 km") printed with an en dash
+ * and its unit: "75–95 km". Null when nothing is announced.
+ */
+export function formatDistances(raw: string | null | undefined): string | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+  const dashed = trimmed.replace(/(\d)\s*-\s*(?=\d)/g, '$1–');
+  return /km/i.test(dashed) ? dashed : `${dashed} km`;
+}
+
+/** A ratio such as "1,16 ×": fr-BE decimal comma, a no-break space and the multiplication sign. */
+export function formatMultiple(value: number, maxFractionDigits = 2): string {
+  return `${formatNumber(value, maxFractionDigits)} ×`;
+}
+
+/** A trace label: formatted as distances when it is only numbers ("75-95"), left alone when it is a name ("GR1"). */
+export function formatDistanceLabel(label: string | null | undefined): string | null {
+  const trimmed = label?.trim();
+  if (!trimmed) return null;
+  return /^[\d\s\-–/,.]+$/.test(trimmed) ? formatDistances(trimmed) : trimmed;
+}
+
+const SLASH_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
+
+/**
+ * Date of unknown shape ("4/4/2026" display strings stored by the importers, "2026-11-28" days,
+ * ISO timestamps) printed as "4 avr. 2026". Anything else comes back unchanged.
+ */
+export function formatLooseDate(value: string | null | undefined): string {
+  const raw = value?.trim();
+  if (!raw) return '';
+  const slash = SLASH_DATE.exec(raw);
+  if (slash) {
+    const [, day, month, year] = slash;
+    return formatDateShort(`${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`) || raw;
+  }
+  return formatDateShort(raw) || raw;
+}

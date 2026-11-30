@@ -11,6 +11,7 @@ import {
   MagnifyingGlassIcon,
 } from '@heroicons/react/24/outline';
 import { JerseyIcon } from '@/app/components/ui/CyclingIcons';
+import { formatEuro, pluralize } from '@/app/utils/format';
 import { Equipment } from '../../types/equipment';
 import { EQUIPMENT_CATEGORIES } from '../../data/equipment';
 import { toast } from 'sonner';
@@ -168,13 +169,13 @@ export default function AdminEquipementsPage() {
         <div className="rounded-lg border border-line bg-white p-5 shadow-xs">
           <p className="text-xs font-bold uppercase tracking-wider text-ink-3">Stock Total</p>
           <p className="mt-1 text-2xl font-extrabold text-ink tabular-nums">
-            {equipment.reduce((sum, e) => sum + getTotalStock(e.stock), 0)} pièces
+            {pluralize(equipment.reduce((sum, e) => sum + getTotalStock(e.stock), 0), 'pièce')}
           </p>
         </div>
         <div className="rounded-lg border border-line bg-white p-5 shadow-xs">
           <p className="text-xs font-bold uppercase tracking-wider text-ink-3">Valeur Stock</p>
           <p className="mt-1 text-2xl font-extrabold text-ink tabular-nums">
-            {equipment.reduce((sum, e) => sum + e.price * getTotalStock(e.stock), 0).toLocaleString('fr-BE')} €
+            {formatEuro(equipment.reduce((sum, e) => sum + e.price * getTotalStock(e.stock), 0))}
           </p>
         </div>
       </div>
@@ -238,11 +239,11 @@ export default function AdminEquipementsPage() {
                     </span>
                   </td>
                   <td data-label="Prix" className="whitespace-nowrap px-6 py-4 text-xs font-bold text-ink tabular-nums">
-                    {item.price.toFixed(2)} €
+                    {formatEuro(item.price)}
                   </td>
                   <td data-label="Stock" className="whitespace-nowrap px-6 py-4">
                     <div className="text-xs font-bold text-ink tabular-nums">
-                      {getTotalStock(item.stock)} pièces
+                      {pluralize(getTotalStock(item.stock), 'pièce')}
                     </div>
                     <div className="mt-1 flex flex-wrap gap-1">
                       {item.sizes.slice(0, 4).map((size) => (
@@ -254,7 +255,7 @@ export default function AdminEquipementsPage() {
                               : 'bg-rose-50 text-rose-700 border border-rose-200'
                           }`}
                         >
-                          {size}: {item.stock[size] || 0}
+                          {size} : {item.stock[size] || 0}
                         </span>
                       ))}
                     </div>

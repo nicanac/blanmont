@@ -2,6 +2,7 @@
 
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { mergeGroupStats } from '@/app/lib/groupLabels';
+import { formatLooseDate, formatNumber } from '@/app/utils/format';
 
 import React, { useState, useMemo } from 'react';
 import {
@@ -447,7 +448,7 @@ export function TelemetryTimelineChart({
             Peloton Moyen
           </span>
           <p className="font-extrabold text-ink dark:text-snow-1 text-sm tabular-nums font-mono">
-            {summary.avgSize}{' '}
+            {formatNumber(summary.avgSize, 1)}{' '}
             <span className="text-[11px] font-normal text-ink-3 dark:text-snow-3 font-sans">cyclos/sortie</span>
           </p>
         </div>
@@ -458,7 +459,7 @@ export function TelemetryTimelineChart({
           <p className="font-extrabold text-ink dark:text-snow-1 text-sm tabular-nums font-mono">
             {summary.peakCount}{' '}
             <span className="text-[11px] font-normal text-ink-3 dark:text-snow-3 font-sans">
-              cyclos {summary.peakDate ? `(${summary.peakDate})` : ''}
+              cyclos {summary.peakDate ? `(${formatLooseDate(summary.peakDate)})` : ''}
             </span>
           </p>
         </div>

@@ -9,6 +9,7 @@ import { createWeekendPollAction, getSaturdaySortieInfoAction } from '@/app/acti
 import { PollCustomQuestion } from '@/app/types';
 import type { SaturdaySortieInfo } from '@/app/lib/sondage-helpers';
 import { weekendPollTitle } from '@/app/lib/pollTitle';
+import { formatRideDay } from '@/app/utils/format';
 import {
   ArrowLeftIcon,
   PlusIcon,
@@ -311,7 +312,7 @@ function NewWeekendPollForm() {
             <div className="flex items-center gap-2 text-xs text-ink-2 dark:text-snow-2">
               <InformationCircleIcon className="h-4 w-4 text-ink-3 shrink-0" />
               <span>
-                Aucune sortie spécifique enregistrée au calendrier pour le samedi <strong className="font-mono">{weekendIsoDate}</strong>.
+                Aucune sortie spécifique enregistrée au calendrier pour le <strong className="font-mono">{formatRideDay(weekendIsoDate)}</strong>.
               </span>
             </div>
 

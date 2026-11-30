@@ -10,6 +10,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { BicycleIcon } from '@/app/components/ui/CyclingIcons';
 import type { ClubAggregatedStatistics } from '@/app/lib/clubStatistics';
+import { formatDateShort, formatMultiple, formatNumber } from '@/app/utils/format';
 import {
   generateCarreVertCsv,
   generateClubAgSummaryCsv,
@@ -152,7 +153,7 @@ export default function StatsAgSummary({ stats }: StatsAgSummaryProps): React.Re
                 <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 font-sans">km</span>
               </p>
               <p className="mt-1 text-xs text-ink-3 dark:text-snow-3">
-                {stats.telemetry.earthLapsEquivalent}x le tour de la Terre
+                {formatMultiple(stats.telemetry.earthLapsEquivalent)} le tour de la Terre
               </p>
             </div>
 
@@ -165,7 +166,7 @@ export default function StatsAgSummary({ stats }: StatsAgSummaryProps): React.Re
                 <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 font-sans">m D+</span>
               </p>
               <p className="mt-1 text-xs text-ink-3 dark:text-snow-3">
-                {stats.telemetry.everestEquivalent} ascensions de l&apos;Everest
+                {formatNumber(stats.telemetry.everestEquivalent, 1)} ascensions de l&apos;Everest
               </p>
             </div>
 
@@ -348,7 +349,7 @@ export default function StatsAgSummary({ stats }: StatsAgSummaryProps): React.Re
             Validé pour l&apos;Assemblée Générale statutaire du CC Saint-Martin Blanmont.
           </p>
           <p className="font-semibold text-ink dark:text-snow-1">
-            Fait à Blanmont, le {new Date().toLocaleDateString('fr-BE')}
+            Fait à Blanmont, le {formatDateShort(new Date())}
           </p>
         </div>
       </div>
