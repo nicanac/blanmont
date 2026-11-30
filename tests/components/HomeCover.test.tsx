@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import { describe, it, expect, vi, beforeAll } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import React from 'react';
 import HomeCover from '@/app/components/home/HomeCover';
 import type { ScheduledRideInfo } from '@/app/lib/firebase/calendar';
@@ -88,8 +88,10 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
     // Next departure indicator
     expect(screen.getByText(/Prochain départ/i)).toBeInTheDocument();
 
-    // Title and departure time
-    expect(screen.getByText(/Départ 09h00/i)).toBeInTheDocument();
+    // Title reads as one sentence: day, then the departure hour
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      /Départ\s+Dimanche 27 septembre\s+à\s+09h00/i
+    );
     expect(screen.getByText(/Place de Blanmont/i)).toBeInTheDocument();
   });
 
@@ -129,10 +131,30 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
       />
     );
 
-    expect(screen.getByText(/Météo au départ/i)).toBeInTheDocument();
-    expect(screen.getByText(/18 °C/i)).toBeInTheDocument();
+    expect(screen.getByText(/Au départ · 09h00/i)).toBeInTheDocument();
+    expect(screen.getByText('Météo', { selector: 'dt' })).toBeInTheDocument();
+    expect(screen.getByText(/18\s°C/)).toBeInTheDocument();
     expect(screen.getByText('Vent', { selector: 'dt' })).toBeInTheDocument();
-    expect(screen.getByText(/15 km\/h/i)).toBeInTheDocument();
+    expect(screen.getByText(/15\skm\/h/)).toBeInTheDocument();
+    expect(screen.getByText('Du sud-ouest')).toBeInTheDocument();
+    expect(screen.getByText(/Partir face au vent, vers le sud-ouest/)).toBeInTheDocument();
+  });
+
+  it('says when the forecast is not out yet', () => {
+    render(
+      <HomeCover
+        nextRide={sampleRide}
+        weather={null}
+        heroSettings={sampleSettings}
+        schedule={sampleSchedule}
+        groupNames="GR1, GR2 & VTT"
+        activePoll={null}
+        ridersAnnounced={0}
+      />
+    );
+
+    expect(screen.getByText('Prévisions disponibles à J-14')).toBeInTheDocument();
+    expect(screen.getByText('À venir')).toBeInTheDocument();
   });
 
   it('renders the action buttons and announced riders count', () => {
@@ -172,9 +194,44 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
     expect(cta.textContent?.trim()).toBe('Je roule');
 
     const title = screen.getByRole('heading', { level: 1 });
-    const weather = screen.getByText(/Météo au départ/i);
+    const gpx = screen.getByRole('link', { name: 'Télécharger la trace GPX' });
+    const weather = screen.getByText('Météo', { selector: 'dt' });
     expect(title.compareDocumentPosition(cta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(cta.compareDocumentPosition(weather) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The GPX download sits right beside the action, ahead of the conditions.
+    expect(cta.compareDocumentPosition(gpx) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(gpx.compareDocumentPosition(weather) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('shows every trace beside the action and keeps the group legend free of downloads', () => {
+    render(
+      <HomeCover
+        nextRide={{
+          ...sampleRide,
+          traceLabel: 'GR1',
+          extraTraces: [{ gpxUrl: '/api/trace/evt-1?t=1', label: 'GR2' }],
+        }}
+        weather={sampleWeather}
+        heroSettings={sampleSettings}
+        schedule={sampleSchedule}
+        groupNames="GR1, GR2 & VTT"
+        activePoll={samplePoll}
+        ridersAnnounced={3}
+      />
+    );
+
+    const traces = screen.getByRole('group', { name: 'Traces GPX' });
+    expect(within(traces).getByRole('link', { name: 'Télécharger la trace GPX · GR1' })).toHaveAttribute(
+      'href',
+      '/api/trace/evt-1'
+    );
+    expect(within(traces).getByRole('link', { name: 'Télécharger la trace GPX · GR2' })).toHaveAttribute(
+      'href',
+      '/api/trace/evt-1?t=1'
+    );
+
+    const legend = screen.getByRole('list', { name: 'Groupes · 85 km' });
+    expect(within(legend).getAllByRole('listitem')).toHaveLength(5);
+    expect(within(legend).queryAllByRole('link')).toHaveLength(0);
   });
 
   it('renders calendar CTA when poll is inactive', () => {

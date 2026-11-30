@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRightIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline';
+import { ArrowRightIcon, MapPinIcon } from '@heroicons/react/24/outline';
 import TerritoryMap from '@/app/components/carte/TerritoryMap';
 import WindField from '@/app/components/carte/WindField';
 import { WindRose } from '@/app/components/carte/WindRose';
@@ -12,14 +12,38 @@ import { PACE_GROUPS } from '@/app/constants/cycling';
 import type { RideWeather } from '@/app/lib/weather';
 import type { HeroSettings, WeekendPoll } from '@/app/types';
 import type { ScheduledRideInfo } from '@/app/lib/firebase/calendar';
-import { rideTraceLinks, traceDownloadLabel } from '@/app/lib/ride-traces';
-import { departureDateParts, windAdvice, cardinalName, formatDistance } from './homeData';
+import { rideTraceLinks } from '@/app/lib/ride-traces';
+import {
+  departureDateParts,
+  departureHourScale,
+  formatDistance,
+  windAdvice,
+  windFrom,
+  type HourScale,
+} from './homeData';
 import { cn } from '@/app/utils/cn';
 import type { WeekendSchedule } from '@/app/lib/weekendSchedule';
 import GroupName from '@/app/components/shared/GroupName';
+import TraceDownloads from './TraceDownloads';
 
-const outlineButton =
-  'inline-flex min-h-[48px] items-center gap-2 rounded-md border border-ink px-5 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-ink transition-colors hover:bg-ink hover:text-white dark:border-snow-2 dark:text-snow dark:hover:bg-snow dark:hover:text-night';
+/** The club's geodetic point, printed in the margin of the sheet. */
+const COORDINATES = '50°37′23″ N · 4°38′32″ E';
+
+/**
+ * The departure hour is the poster of the cover. Its size follows the title's width
+ * (container units) and the hour's length, so "13h" and "08h15" both hold on one line;
+ * phones keep it small enough to show "Je roule" without scrolling (#359).
+ */
+const HOUR_SIZE: Record<HourScale, string> = {
+  short: 'text-[clamp(3.5rem,34cqi,5rem)] lg:text-[clamp(4rem,34cqi,9.5rem)]',
+  medium: 'text-[clamp(3rem,26cqi,5rem)] lg:text-[clamp(3.5rem,26cqi,8rem)]',
+  long: 'text-[clamp(2.75rem,20cqi,4.5rem)] lg:text-[clamp(3rem,20cqi,6.5rem)]',
+};
+
+const primaryButton =
+  'group inline-flex min-h-11 items-center gap-2 rounded-md bg-brand px-5 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] transition-colors hover:bg-brand-strong lg:min-h-12';
+const marginLabel =
+  'font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3';
 
 interface HomeCoverProps {
   nextRide: ScheduledRideInfo;
@@ -33,11 +57,35 @@ interface HomeCoverProps {
   ridersAnnounced: number;
 }
 
+/** "BLANMONT / Place de la Féchère" lettered beside the departure mark, with the map's halo. */
+function DepartureLabel({ small = false }: { small?: boolean }): React.ReactElement {
+  return (
+    <span className="absolute left-1/2 top-1/2 ml-5 -translate-y-[85%] whitespace-nowrap">
+      <span
+        className={cn(
+          'map-label block font-wide font-extrabold uppercase leading-none tracking-[0.12em] text-(--map-label)',
+          small ? 'text-[13px]' : 'text-[15px]'
+        )}
+      >
+        Blanmont
+      </span>
+      <span
+        className={cn(
+          'map-label mt-1 block font-medium italic leading-none text-(--map-label)',
+          small ? 'text-[10px]' : 'text-[11px]'
+        )}
+      >
+        {DEPARTURE_POINT.name}
+      </span>
+    </span>
+  );
+}
 
 /**
- * The cover of the sheet: the club's real territory, the forecast wind streaming
- * across it from the departure bearing, and the next departure printed as the
- * sheet's title cartouche.
+ * The cover of the sheet. On a large screen the club's territory fills it, the wind
+ * streams across it, the departure is printed in a cartouche and the conditions hang
+ * from the departure mark. On a phone the departure comes first, then the framed map
+ * with its conditions, then the groups.
  */
 export default function HomeCover({
   nextRide,
@@ -52,6 +100,7 @@ export default function HomeCover({
   const forecast = weather?.isAvailable ? weather : null;
   const advice = windAdvice(forecast);
   const distance = formatDistance(nextRide.distances);
+  const traces = rideTraceLinks(nextRide);
   // The default cards (ids card-2..4) are computed, not stored text.
   const dynamicCards: Record<string, Partial<HeroSettings['cards'][number]>> = {
     'card-2': schedule.saturday,
@@ -65,51 +114,60 @@ export default function HomeCover({
   return (
     <section
       aria-labelledby="depart-title"
-      className="relative isolate border-b border-ink bg-(--map-paper) dark:border-night-line-strong"
+      className="relative isolate border-b border-ink bg-(--map-paper) lg:[--ax:71%] lg:[--ay:46%] dark:border-night-line-strong"
     >
-      {/* The territory sheet. On phones it is a short strip and the cartouche overlaps it, so the departure is visible without scrolling (#359). */}
-      <div className="relative h-[26svh] min-h-[180px] overflow-hidden sm:h-[46svh] sm:min-h-[300px] [--ax:57%] [--ay:50%] [--sheet:1400px] sm:[--sheet:1900px] lg:absolute lg:inset-0 lg:h-auto lg:[--ax:71%] lg:[--ay:46%] lg:[--sheet:max(2700px,calc(var(--ax)*2+100px))]">
+      {/* Large screens: the territory sheet fills the cover, behind the cartouche. */}
+      <div
+        className="absolute inset-0 -z-10 hidden overflow-hidden lg:block [--sheet:max(2700px,calc(var(--ax)*2+100px))]"
+        aria-hidden="true"
+      >
         <TerritoryMap
           develop
           labels={3}
           marker="hero"
           sheetClassName="w-(--sheet) left-[calc(var(--ax)-var(--sheet)/2)] top-[calc(var(--ay)-var(--sheet)/2)]"
         >
-          <span className="absolute left-1/2 top-1/2 ml-5 -translate-y-[85%] whitespace-nowrap">
-            <span className="map-label block font-wide text-[15px] font-extrabold uppercase leading-none tracking-[0.12em] text-(--map-label)">
-              Blanmont
-            </span>
-            <span className="map-label mt-1 block text-[11px] font-medium italic leading-none text-(--map-label)">
-              {DEPARTURE_POINT.name}
-            </span>
-          </span>
+          <DepartureLabel />
         </TerritoryMap>
-        <div
-          className="map-grid pointer-events-none absolute inset-0 [--grid:calc(var(--sheet)/16)] [--grid-x:calc(var(--ax)-var(--sheet)/2)] [--grid-y:calc(var(--ay)-var(--sheet)/2)]"
-          aria-hidden="true"
-        />
+        <div className="map-grid pointer-events-none absolute inset-0 [--grid:calc(var(--sheet)/16)] [--grid-x:calc(var(--ax)-var(--sheet)/2)] [--grid-y:calc(var(--ay)-var(--sheet)/2)]" />
         {forecast && <WindField fromDeg={forecast.windDirection} speedKmh={forecast.windSpeed} />}
+        {/* Leader line from the departure mark down to the conditions callout. */}
+        <span className="absolute left-(--ax) top-[calc(var(--ay)+0.875rem)] h-[3.125rem] w-px bg-ink dark:bg-snow-2" />
       </div>
 
-      {/* Title cartouche */}
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:flex lg:min-h-[calc(100svh-4rem-5.5rem)] lg:items-center lg:px-8 lg:py-12">
-        <div className="neatline relative -mt-14 w-full max-w-[37rem] bg-white/[0.97] p-5 shadow-lg sm:-mt-12 sm:p-9 lg:mt-0 dark:bg-night-2/[0.97]">
-          <h1 id="depart-title" className="text-ink dark:text-snow">
+      <div className="mx-auto max-w-7xl px-4 pb-8 pt-5 sm:px-6 lg:grid lg:min-h-[calc(100svh-4rem-5.5rem)] lg:grid-cols-[minmax(0,37rem)] lg:content-center lg:px-8 lg:py-12">
+        {/* Large screens: the cartouche paper, drawn behind both halves of its content. */}
+        <div
+          className="neatline hidden bg-white shadow-md lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:block dark:bg-night-2"
+          aria-hidden="true"
+        />
+
+        <div className="lg:relative lg:col-start-1 lg:row-start-1 lg:mx-px lg:mt-px lg:px-9 lg:pt-9">
+          <h1 id="depart-title" className="@container text-ink dark:text-snow">
             <span className="sr-only">Prochain départ du CC Saint-Martin Blanmont : </span>
-            <span className="block font-wide text-[clamp(1.35rem,2.5vw,2rem)] font-extrabold uppercase leading-none tracking-[0.01em]">
+            <span className="block text-balance font-semiwide text-[1.0625rem] font-extrabold uppercase leading-[1.1] sm:text-xl lg:text-[1.625rem]">
+              <span className="text-brand-strong dark:text-brand-soft">Départ</span>{' '}
               {date.weekday} {date.dayMonth}
             </span>
-            <span className="mt-2 block text-balance font-wide text-[clamp(1.9rem,6.4vw,5.5rem)] font-extrabold uppercase leading-[0.9] tracking-[-0.015em] tabular-nums">
-              Départ {nextRide.departure}
+            <span className="sr-only"> à </span>
+            <span
+              className={cn(
+                '-ml-[0.07em] mt-1 block whitespace-nowrap font-wide font-extrabold uppercase leading-[0.82] tracking-[-0.03em] tabular-nums lg:mt-2',
+                HOUR_SIZE[departureHourScale(nextRide.departure)]
+              )}
+            >
+              {nextRide.departure}
             </span>
           </h1>
-          <div className="mt-4 flex flex-wrap items-center gap-3 sm:mt-5">
+
+          {/* The action sits right under the title, with the traces beside it (#359). */}
+          <div className="mt-4 flex flex-wrap items-center gap-2.5 lg:mt-6">
             {pollOpen ? (
               <Link
                 href="/sondage"
                 // Short on screen (#359); the full name keeps the visible label inside it (WCAG 2.5.3).
                 aria-label="Je roule ce week-end"
-                className="group inline-flex min-h-[44px] items-center gap-2 rounded-md bg-brand px-5 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] transition-colors hover:bg-brand-strong"
+                className={primaryButton}
               >
                 Je roule
                 <ArrowRightIcon
@@ -118,10 +176,7 @@ export default function HomeCover({
                 />
               </Link>
             ) : (
-              <Link
-                href="/calendrier"
-                className="group inline-flex min-h-[44px] items-center gap-2 rounded-md bg-brand px-5 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] transition-colors hover:bg-brand-strong"
-              >
+              <Link href="/calendrier" className={primaryButton}>
                 Voir le calendrier
                 <ArrowRightIcon
                   className="size-4 transition-transform duration-300 ease-(--ease-plot) group-hover:translate-x-1"
@@ -129,126 +184,157 @@ export default function HomeCover({
                 />
               </Link>
             )}
-            {rideTraceLinks(nextRide).map((trace) => (
-              // Member links (/api/trace/<id>): a Garmin course downloads as GPX (#246), guests log in (#252).
-              // One button per trace when the ride has one per group or distance.
-              <a key={trace.index} href={trace.href} className={outlineButton}>
-                <ArrowDownTrayIcon className="size-4 shrink-0" aria-hidden="true" />
-                {traceDownloadLabel(trace.title)}
-              </a>
-            ))}
-            {pollOpen && ridersAnnounced > 0 && (
-              <span className="font-narrow text-sm text-ink-3 dark:text-snow-3">
-                <strong className="tabular-nums text-ink dark:text-snow">{ridersAnnounced}</strong>{' '}
+            <TraceDownloads traces={traces} />
+          </div>
+          {pollOpen && ridersAnnounced > 0 && (
+            <p className="mt-3 flex items-center gap-2 text-sm text-ink-3 dark:text-snow-3">
+              <span className="size-2 shrink-0 rounded-full bg-vert" aria-hidden="true" />
+              <span>
+                <strong className="font-semibold tabular-nums text-ink dark:text-snow">
+                  {ridersAnnounced}
+                </strong>{' '}
                 déjà annoncé{ridersAnnounced > 1 ? 's' : ''}
               </span>
-            )}
-          </div>
+            </p>
+          )}
 
-          <p className="mt-4 text-sm text-ink-2 sm:text-base dark:text-snow-2">
+          <p className="mt-3.5 flex items-start gap-2 text-sm text-ink-2 sm:text-base lg:mt-4 dark:text-snow-2">
+            <MapPinIcon
+              className="mt-0.5 size-4 shrink-0 text-ink sm:size-[1.125rem] dark:text-snow"
+              aria-hidden="true"
+            />
             {atClubSquare ? (
-              <>
+              <span>
                 <span className="font-semibold text-ink dark:text-snow">
                   {DEPARTURE_POINT.clubName}
-                </span>
-                <span className="italic"> · la Féchère, {DEPARTURE_POINT.commune}</span>
-              </>
+                </span>{' '}
+                · <span className="italic">la Féchère, {DEPARTURE_POINT.commune}</span>
+              </span>
             ) : (
-              <>
+              <span>
                 <span className="font-semibold text-ink dark:text-snow">{nextRide.location}</span>
-                <span> · {nextRide.address}</span>
-              </>
+                {nextRide.address ? ` · ${nextRide.address}` : ''}
+              </span>
             )}
           </p>
+        </div>
 
-          <dl className="mt-6 grid grid-cols-1 border-t border-ink sm:grid-cols-2 dark:border-snow-3">
-            <div className="flex items-center gap-3 border-b border-line py-3.5 sm:border-r sm:pr-4 dark:border-night-line">
-              <WeatherGlyph
-                code={forecast?.weatherCode}
-                className="size-8 text-ink dark:text-snow"
+        {/* Phones: the territory framed as a sheet, its conditions printed under it. */}
+        <div className="mt-7 lg:hidden" aria-hidden="true">
+          <div className="flex items-center justify-between font-narrow text-[11px] font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
+            <span className="tabular-nums">{COORDINATES}</span>
+            <span className="flex items-center gap-1 text-ink dark:text-snow">
+              <NorthArrow className="h-3.5" />N
+            </span>
+          </div>
+          <div className="neatline isolate mt-2 h-52 overflow-hidden [--sheet:1400px] sm:h-64 sm:[--sheet:1900px]">
+            <TerritoryMap labels={1} marker="hero" className="-z-10">
+              <DepartureLabel small />
+            </TerritoryMap>
+            {forecast && (
+              <WindField
+                fromDeg={forecast.windDirection}
+                speedKmh={forecast.windSpeed}
+                className="-z-10"
               />
-              <div className="min-w-0">
-                <dt className="font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
-                  Météo au départ
-                </dt>
-                <dd className="text-sm font-semibold text-ink dark:text-snow">
-                  {forecast ? (
-                    <>
-                      <span className="tabular-nums">{forecast.temperature} °C</span> ·{' '}
-                      {forecast.condition}
-                      {forecast.precipitationProb > 0 && (
-                        <span className="font-normal text-hydro dark:text-hydro-soft">
-                          {' '}
-                          · pluie {forecast.precipitationProb} %
-                        </span>
-                      )}
-                    </>
-                  ) : (
-                    <span className="font-normal text-ink-3 dark:text-snow-3">
-                      Prévisions disponibles à J-14
-                    </span>
-                  )}
-                </dd>
-              </div>
-            </div>
-            <div className="flex items-center gap-3 border-b border-line py-3.5 sm:pl-4 dark:border-night-line">
-              {forecast ? (
-                <WindRose fromDeg={forecast.windDirection} />
-              ) : (
-                <WindRose fromDeg={0} className="opacity-40" />
-              )}
-              <div className="min-w-0">
-                <dt className="font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
-                  Vent
-                </dt>
-                <dd className="text-sm font-semibold text-ink dark:text-snow">
-                  {forecast ? (
-                    <>
-                      De {cardinalName(forecast.windCardinal)} ·{' '}
-                      <span className="tabular-nums">{forecast.windSpeed} km/h</span>
-                    </>
-                  ) : (
-                    <span className="font-normal text-ink-3 dark:text-snow-3">À venir</span>
-                  )}
-                </dd>
-              </div>
-            </div>
-            {advice && (
-              <div className="border-b border-line py-3 sm:col-span-2 dark:border-night-line">
-                <dt className="sr-only">Conseil de route</dt>
-                <dd className="text-sm italic text-ink-2 dark:text-snow-2">{advice}</dd>
-              </div>
             )}
-            <div className="py-3.5 sm:col-span-2">
-              <dt className="font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
-                Groupes{distance ? ` · ${distance}` : ''}
+          </div>
+        </div>
+
+        {/* Conditions at the departure: under the framed map on phones, hung from the mark on large screens. */}
+        <div className="border border-t-0 border-line-strong bg-white lg:absolute lg:left-[calc(var(--ax)-1.5rem)] lg:top-[calc(var(--ay)+4rem)] lg:w-[18.5rem] lg:rounded-sm lg:border-t lg:shadow-md xl:w-80 dark:border-night-line-strong dark:bg-night-2">
+          <p className={cn(marginLabel, 'px-4 pt-3')}>Au départ · {nextRide.departure}</p>
+          <dl className="grid grid-cols-2 px-4 pb-3.5 pt-2">
+            <div className="min-w-0 border-r border-line pr-3 dark:border-night-line">
+              <dt className={cn(marginLabel, 'flex items-center gap-2')}>
+                <WeatherGlyph
+                  code={forecast?.weatherCode}
+                  className="size-5 text-ink dark:text-snow"
+                />
+                Météo
               </dt>
-              {/* Each group keeps swatch, name and speed on one line; whole groups wrap (#249). */}
-              <dd className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
-                {PACE_GROUPS.map((g) => (
-                  <span key={g.id} className="flex items-center gap-2 whitespace-nowrap">
-                    <RoadSwatch group={g.id} className="w-8" />
-                    <span className="font-narrow text-sm font-bold text-ink dark:text-snow">
-                      <GroupName code={g.id} />
-                    </span>
-                    <span className="font-narrow text-xs tabular-nums text-ink-3 dark:text-snow-3">
-                      {g.speed.replace(' km/h', '')}
-                    </span>
-                  </span>
-                ))}
+              <dd className="mt-1.5 font-semiwide text-2xl font-extrabold leading-none tabular-nums text-ink lg:text-[1.75rem] dark:text-snow">
+                {forecast ? `${forecast.temperature} °C` : '—'}
+              </dd>
+              <dd className="mt-1 text-[13px] text-ink-2 lg:text-sm dark:text-snow-2">
+                {forecast ? (
+                  <>
+                    {forecast.condition}
+                    {forecast.precipitationProb > 0 && (
+                      <span className="text-hydro dark:text-hydro-soft">
+                        {' '}
+                        · pluie {forecast.precipitationProb}&nbsp;%
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  'Prévisions disponibles à J-14'
+                )}
+              </dd>
+            </div>
+            <div className="min-w-0 pl-3.5">
+              <dt className={cn(marginLabel, 'flex items-center gap-2')}>
+                <WindRose
+                  fromDeg={forecast?.windDirection ?? 0}
+                  className={cn('size-5', !forecast && 'opacity-40')}
+                />
+                Vent
+              </dt>
+              <dd className="mt-1.5 font-semiwide text-2xl font-extrabold leading-none tabular-nums text-ink lg:text-[1.75rem] dark:text-snow">
+                {forecast ? `${forecast.windSpeed} km/h` : '—'}
+              </dd>
+              <dd className="mt-1 text-[13px] text-ink-2 lg:text-sm dark:text-snow-2">
+                {forecast ? windFrom(forecast.windCardinal) : 'À venir'}
               </dd>
             </div>
           </dl>
+          {advice && (
+            <p className="border-t border-line px-4 py-2.5 text-[13px] italic text-ink-2 lg:text-sm dark:border-night-line dark:text-snow-2">
+              {advice}
+            </p>
+          )}
+        </div>
 
-          <p className="mt-6 border-t border-line pt-4 text-sm text-ink-2 dark:border-night-line dark:text-snow-2">
-            Première sortie avec nous ? Trois sorties d&apos;essai offertes, sans engagement.{' '}
+        <div className="mt-8 lg:relative lg:col-start-1 lg:row-start-2 lg:mx-px lg:mb-px lg:mt-7 lg:px-9">
+          <p
+            id="cover-groups"
+            className={cn(marginLabel, 'border-b border-ink pb-2 dark:border-snow-3')}
+          >
+            Groupes{distance ? ` · ${distance}` : ''}
+          </p>
+          <ul aria-labelledby="cover-groups">
+            {PACE_GROUPS.map((g) => (
+              <li
+                key={g.id}
+                className="flex min-h-11 items-center gap-3.5 border-b border-line last:border-b-0 lg:min-h-10 dark:border-night-line"
+              >
+                <RoadSwatch group={g.id} className="w-8" />
+                <span className="min-w-12 font-bold text-ink dark:text-snow">
+                  <GroupName code={g.id} />
+                </span>
+                <span className="text-sm tabular-nums text-ink-3 dark:text-snow-3">{g.speed}</span>
+              </li>
+            ))}
+          </ul>
+
+          <div className="corner-ticks mt-8 p-4 dark:[--tick:var(--color-snow-3)] lg:-mx-9 lg:mt-5 lg:flex lg:items-center lg:justify-between lg:gap-6 lg:border-t lg:border-line lg:bg-paper-2 lg:bg-none lg:px-9 lg:pb-6 lg:pt-4 dark:lg:border-night-line dark:lg:bg-night-3">
+            <p className="text-sm text-ink-2 dark:text-snow-2">
+              <strong className="block font-semibold text-ink dark:text-snow">
+                Première sortie avec nous ?
+              </strong>
+              Trois sorties d&apos;essai offertes, sans engagement.
+            </p>
             <Link
               href="/rejoindre"
-              className="font-bold text-brand underline decoration-brand/40 underline-offset-[0.25em] transition-colors hover:decoration-brand dark:text-brand-soft"
+              className="group mt-2 inline-flex shrink-0 items-center gap-1.5 text-sm font-bold text-brand-strong transition-colors hover:text-brand lg:mt-0 dark:text-brand-soft"
             >
               Rejoindre le club
+              <ArrowRightIcon
+                className="size-4 transition-transform duration-300 ease-(--ease-plot) group-hover:translate-x-1"
+                aria-hidden="true"
+              />
             </Link>
-          </p>
+          </div>
         </div>
       </div>
 
@@ -265,9 +351,7 @@ export default function HomeCover({
                   idx < 3 && 'lg:pr-5'
                 )}
               >
-                <dt className="truncate font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
-                  {card.label}
-                </dt>
+                <dt className={cn(marginLabel, 'truncate')}>{card.label}</dt>
                 <dd className="truncate text-sm font-semibold text-ink dark:text-snow">
                   {card.value}
                   {card.detail ? (
