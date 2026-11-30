@@ -75,7 +75,7 @@ export function buildTraceCleanupPatch(trace: Trace): Record<string, unknown> {
     patch.name = cleanedName;
   }
 
-  if (trace.photoUrl && isWebPageUrl(trace.photoUrl)) {
+  if (trace.photoUrl && (isWebPageUrl(trace.photoUrl) || /static\.garmincdn\.com/i.test(trace.photoUrl))) {
     patch.photoUrl = '';
   }
 

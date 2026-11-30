@@ -3,7 +3,7 @@ import polylineCodec from '@mapbox/polyline';
 import { getTrace } from '@/app/lib/firebase';
 import { buildGpx, gpxFileName, interpolateElevation } from '@/app/lib/gpx-build';
 import { isAllowedGpxUrl, isWebPageUrl, readTextCapped } from '@/app/lib/gpx-track';
-import { fetchGarminCourseGpx, garminCourseId } from '@/app/lib/trace-route';
+import { fetchGarminCourseGpx, fetchKomootTourGpx, garminCourseId, komootTourId } from '@/app/lib/trace-route';
 
 const GPX_CACHE_HEADERS = {
   'Cache-Control': 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=3600',
@@ -63,6 +63,16 @@ export async function GET(
       for (const candidateUrl of candidates) {
         gpxBody = await fetchExternalGpx(candidateUrl.trim());
         if (gpxBody) break;
+      }
+    }
+
+    if (!gpxBody && trace.mapUrl?.trim()) {
+      const mapUrl = trace.mapUrl.trim();
+      const courseId = garminCourseId(mapUrl);
+      if (courseId) {
+        gpxBody = (await fetchGarminCourseGpx(courseId))?.gpx ?? null;
+      } else if (komootTourId(mapUrl)) {
+        gpxBody = (await fetchKomootTourGpx(mapUrl))?.gpx ?? null;
       }
     }
 

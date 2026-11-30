@@ -354,6 +354,20 @@ export const createTrace = async (traceData: Partial<Trace> & {
       traceRecord.photoPreviews = traceData.photos;
     }
 
+    if (validData.mapUrl || validData.gpxUrl || validData.polyline) {
+      const { enrichTraceFromSources } = await import('../trace-enrichment');
+      const enriched = await enrichTraceFromSources({
+        name: validData.name,
+        distance: validData.distance,
+        elevation: validData.elevation,
+        polyline: validData.polyline,
+        mapUrl: validData.mapUrl,
+        gpxUrl: validData.gpxUrl,
+        photoUrl: traceData.photoUrl,
+      });
+      Object.assign(traceRecord, enriched);
+    }
+
     await saveRecord('traces', newId, traceRecord);
     await revalidateTracesCache();
 
@@ -413,6 +427,18 @@ export const updateTrace = async (
     if (gpxContent) {
       const derived = await extractGpxMetadata(traceId, gpxContent);
       Object.assign(updates, derived);
+    } else if (traceData.mapUrl || traceData.gpxUrl || traceData.polyline || traceData.photoUrl) {
+      const { enrichTraceFromSources } = await import('../trace-enrichment');
+      const enriched = await enrichTraceFromSources({
+        name: traceData.name,
+        distance: traceData.distance,
+        elevation: traceData.elevation,
+        polyline: traceData.polyline,
+        mapUrl: traceData.mapUrl,
+        gpxUrl: traceData.gpxUrl,
+        photoUrl: traceData.photoUrl,
+      });
+      Object.assign(updates, enriched);
     }
 
     await updateRecord('traces', traceId, updates);
@@ -513,6 +539,15 @@ export const createTraceFromAdmin = async (traceData: {
       createdAt: new Date().toISOString(),
     };
 
+    if (traceData.polyline) {
+      const { enrichTraceFromSources } = await import('../trace-enrichment');
+      const derived = await enrichTraceFromSources(
+        { polyline: traceData.polyline },
+        { fetchRemote: false }
+      );
+      Object.assign(traceRecord, derived);
+    }
+
     await saveRecord('traces', newId, traceRecord);
     await revalidateTracesCache();
 
@@ -597,6 +632,28 @@ export const createTraceWithGPX = async (
       Object.assign(traceRecord, restDerived);
       if (!traceData.distance && gpxDist !== undefined) traceRecord.distance = gpxDist;
       if (!traceData.elevation && gpxElev !== undefined) traceRecord.elevation = gpxElev;
+    }
+
+    if (
+      traceRecord.mapUrl ||
+      traceRecord.gpxUrl ||
+      traceRecord.polyline ||
+      traceRecord.photoUrl
+    ) {
+      const { enrichTraceFromSources } = await import('../trace-enrichment');
+      const enriched = await enrichTraceFromSources({
+        name: String(traceRecord.name || ''),
+        distance: typeof traceRecord.distance === 'number' ? traceRecord.distance : undefined,
+        elevation: typeof traceRecord.elevation === 'number' ? traceRecord.elevation : undefined,
+        polyline: typeof traceRecord.polyline === 'string' ? traceRecord.polyline : undefined,
+        elevationProfile: traceRecord.elevationProfile as [number, number][] | undefined,
+        startCoords: traceRecord.startCoords as [number, number] | undefined,
+        bounds: traceRecord.bounds as [[number, number], [number, number]] | undefined,
+        mapUrl: typeof traceRecord.mapUrl === 'string' ? traceRecord.mapUrl : undefined,
+        gpxUrl: typeof traceRecord.gpxUrl === 'string' ? traceRecord.gpxUrl : undefined,
+        photoUrl: typeof traceRecord.photoUrl === 'string' ? traceRecord.photoUrl : undefined,
+      });
+      Object.assign(traceRecord, enriched);
     }
 
     await saveRecord('traces', newId, traceRecord);

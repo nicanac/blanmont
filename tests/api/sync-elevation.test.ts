@@ -84,10 +84,24 @@ describe('GET /api/cron/sync-elevation', () => {
     return pending;
   }
 
-  it('updates only Komoot traces missing elevation or usable photoUrl, in Firebase', async () => {
+  it('updates Komoot/Garmin traces missing geometry, elevation or photoUrl, in Firebase', async () => {
     tracesData = {
       a: { mapUrl: KOMOOT, elevation: 0, photoUrl: 'https://tourpic.maps.komoot.net/ok.jpg' },
-      b: { mapUrl: KOMOOT, elevation: 600, photoUrl: 'https://tourpic.maps.komoot.net/b.jpg' },
+      b: {
+        mapUrl: KOMOOT,
+        elevation: 600,
+        polyline: '_p~iF~ps|U_ulLnnqC',
+        elevationProfile: [
+          [0, 100],
+          [10, 200],
+        ],
+        startCoords: [38.5, -120.2],
+        bounds: [
+          [38.5, -120.2],
+          [40.7, -120.95],
+        ],
+        photoUrl: 'https://tourpic.maps.komoot.net/b.jpg',
+      },
       c: { mapUrl: 'https://maps.google.com/x', elevation: 0 },
       d: { mapUrl: KOMOOT, elevation: 420, photoUrl: KOMOOT },
     };

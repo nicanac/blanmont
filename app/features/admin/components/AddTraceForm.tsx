@@ -517,6 +517,14 @@ export default function AddTraceForm() {
                                 <p className="mt-1 text-xs text-ink-3 dark:text-snow-3">
                                     Si vide, la carte au-dessus se basera sur l&apos;import GPX.
                                 </p>
+                                {/komoot\.[a-z]+/i.test(formData.komootLink) &&
+                                  /\/tour\/\d+/i.test(formData.komootLink) &&
+                                  !/share_token=/i.test(formData.komootLink) &&
+                                  !gpxContent && (
+                                    <p className="mt-2 rounded-sm border border-ambre/40 bg-ambre/10 px-3 py-2 text-xs text-ink dark:text-snow">
+                                      Astuce : ce lien Komoot ne contient pas de <code className="font-mono">share_token</code>. Si la sortie est privée sur Komoot, utilisez le lien « Partager » ou importez un fichier <code className="font-mono">.gpx</code> pour générer la carte interactive et le profil d&apos;altitude.
+                                    </p>
+                                  )}
                             </div>
                             <div className="sm:col-span-3">
                                 <label htmlFor="trace-gpx-link" className="block text-sm font-medium text-ink dark:text-white">Fichier GPX (URL de référence)</label>
