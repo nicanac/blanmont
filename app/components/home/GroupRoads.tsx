@@ -152,7 +152,7 @@ export default function GroupRoads(): React.ReactElement {
     <section
       ref={root}
       aria-labelledby="groupes-title"
-      className="border-b border-line bg-paper py-20 sm:pt-28 sm:pb-16 dark:border-night-line dark:bg-night"
+      className="border-b border-line bg-paper py-12 sm:pt-28 sm:pb-16 dark:border-night-line dark:bg-night"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
@@ -169,7 +169,7 @@ export default function GroupRoads(): React.ReactElement {
         </div>
 
         {/* Label column sized to the widest (admin-renamable) group name, shared by every row via subgrid. */}
-        <ol className="mt-12 grid grid-cols-[minmax(6rem,max-content)_minmax(0,1fr)] gap-x-4 border-t border-ink sm:gap-x-6 lg:grid-cols-[max-content_minmax(0,1fr)_17rem_minmax(0,22rem)] lg:gap-x-10 dark:border-snow-3">
+        <ol className="mt-8 grid sm:mt-12 grid-cols-[minmax(6rem,max-content)_minmax(0,1fr)] gap-x-4 border-t border-ink sm:gap-x-6 lg:grid-cols-[max-content_minmax(0,1fr)_17rem_minmax(0,22rem)] lg:gap-x-10 dark:border-snow-3">
           {PACE_GROUPS.map((g) => (
             <li
               key={g.id}
