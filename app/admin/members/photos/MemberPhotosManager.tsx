@@ -106,7 +106,10 @@ export default function MemberPhotosManager({
 
   // Filter & Search state
   const [search, setSearch] = useState('');
-  const [roleFilter, setRoleFilter] = useState<RoleFilter>('with-photo');
+  // Open on « Avec photo » only when at least one member has a portrait; otherwise list everyone (#295).
+  const [roleFilter, setRoleFilter] = useState<RoleFilter>(() =>
+    initialMembers.some((m) => isValidPhotoUrl(m.photoUrl)) ? 'with-photo' : 'all'
+  );
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
   const [tutorialOpen, setTutorialOpen] = useState(false);
@@ -885,24 +888,51 @@ export default function MemberPhotosManager({
         </div>
       )}
 
-      {/* Empty State */}
+      {/* Empty State: only talks about filters when one is active */}
       {filteredMembers.length === 0 && (
         <div className="rounded-lg border border-line bg-white p-12 text-center space-y-3">
           <PhotoIcon className="mx-auto h-12 w-12 text-ink-3" />
-          <h3 className="text-base font-bold text-ink">Aucun membre trouvé</h3>
-          <p className="text-xs sm:text-sm text-ink-3 max-w-sm mx-auto">
-            Aucun membre ne correspond aux critères de filtre ou de recherche sélectionnés.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setSearch('');
-              setRoleFilter('all');
-            }}
-            className="inline-flex items-center gap-2 rounded-md bg-brand text-white px-4 py-2 text-xs font-semibold uppercase tracking-wider hover:bg-brand-strong transition-colors"
-          >
-            Réinitialiser les filtres
-          </button>
+          {search.trim() || roleFilter !== 'all' ? (
+            roleFilter === 'with-photo' && !search.trim() && withPhotoCount === 0 ? (
+              <>
+                <h3 className="text-base font-bold text-ink">Aucune photo de membre pour le moment</h3>
+                <p className="text-xs sm:text-sm text-ink-3 max-w-sm mx-auto">
+                  Ajoutez un portrait depuis la fiche d&apos;un membre sans photo.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setRoleFilter('without-photo')}
+                  className="inline-flex items-center gap-2 rounded-md bg-brand text-white px-4 py-2 text-xs font-semibold uppercase tracking-wider hover:bg-brand-strong transition-colors"
+                >
+                  Voir les membres sans photo
+                </button>
+              </>
+            ) : (
+              <>
+                <h3 className="text-base font-bold text-ink">Aucun membre trouvé</h3>
+                <p className="text-xs sm:text-sm text-ink-3 max-w-sm mx-auto">
+                  Aucun membre ne correspond aux critères de filtre ou de recherche sélectionnés.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('');
+                    setRoleFilter('all');
+                  }}
+                  className="inline-flex items-center gap-2 rounded-md bg-brand text-white px-4 py-2 text-xs font-semibold uppercase tracking-wider hover:bg-brand-strong transition-colors"
+                >
+                  Réinitialiser les filtres
+                </button>
+              </>
+            )
+          ) : (
+            <>
+              <h3 className="text-base font-bold text-ink">Aucun membre enregistré</h3>
+              <p className="text-xs sm:text-sm text-ink-3 max-w-sm mx-auto">
+                Créez d&apos;abord des membres pour pouvoir cadrer leurs portraits.
+              </p>
+            </>
+          )}
         </div>
       )}
 

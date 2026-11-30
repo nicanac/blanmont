@@ -150,6 +150,15 @@ describe('Standardized AdminPageHeader across Admin Surfaces', () => {
     expect(screen.getByRole('link', { name: /Annuaire Membres/i })).toBeInTheDocument();
   });
 
+  it('lists every member when nobody has a portrait yet (#295)', () => {
+    const noPhoto = mockMembers.map((m) => ({ ...m, photoUrl: '' }));
+    render(<MemberPhotosManager initialMembers={noPhoto} />);
+
+    expect(screen.queryByText('Aucun membre trouvé')).toBeNull();
+    expect(screen.getByRole('button', { name: /^Tous \(/ })).toBeInTheDocument();
+    expect(screen.getAllByText(noPhoto[0].name).length).toBeGreaterThan(0);
+  });
+
   it('renders standard SheetHeader cartouche on Hero page', async () => {
     render(<AdminHeroPage />);
 
