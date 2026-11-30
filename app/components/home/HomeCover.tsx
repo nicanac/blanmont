@@ -67,8 +67,8 @@ export default function HomeCover({
       aria-labelledby="depart-title"
       className="relative isolate border-b border-ink bg-(--map-paper) dark:border-night-line-strong"
     >
-      {/* The territory sheet */}
-      <div className="relative h-[46svh] min-h-[300px] overflow-hidden [--ax:57%] [--ay:50%] [--sheet:1400px] sm:[--sheet:1900px] lg:absolute lg:inset-0 lg:h-auto lg:[--ax:71%] lg:[--ay:46%] lg:[--sheet:max(2700px,calc(var(--ax)*2+100px))]">
+      {/* The territory sheet. On phones it is a short strip and the cartouche overlaps it, so the departure is visible without scrolling (#359). */}
+      <div className="relative h-[26svh] min-h-[180px] overflow-hidden sm:h-[46svh] sm:min-h-[300px] [--ax:57%] [--ay:50%] [--sheet:1400px] sm:[--sheet:1900px] lg:absolute lg:inset-0 lg:h-auto lg:[--ax:71%] lg:[--ay:46%] lg:[--sheet:max(2700px,calc(var(--ax)*2+100px))]">
         <TerritoryMap
           develop
           labels={3}
@@ -93,7 +93,7 @@ export default function HomeCover({
 
       {/* Title cartouche */}
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:flex lg:min-h-[calc(100svh-4rem-5.5rem)] lg:items-center lg:px-8 lg:py-12">
-        <div className="neatline relative -mt-12 w-full max-w-[37rem] bg-white/[0.97] p-5 shadow-lg sm:p-9 lg:mt-0 dark:bg-night-2/[0.97]">
+        <div className="neatline relative -mt-14 w-full max-w-[37rem] bg-white/[0.97] p-5 shadow-lg sm:-mt-12 sm:p-9 lg:mt-0 dark:bg-night-2/[0.97]">
           <h1 id="depart-title" className="text-ink dark:text-snow">
             <span className="sr-only">Prochain départ du CC Saint-Martin Blanmont : </span>
             <span className="block font-wide text-[clamp(1.35rem,2.5vw,2rem)] font-extrabold uppercase leading-none tracking-[0.01em]">
