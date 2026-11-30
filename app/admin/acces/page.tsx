@@ -8,6 +8,8 @@ import { CLUB_ROLES } from '@/app/constants/roles';
 import type { AdminSection } from '@/app/constants/admin-sections';
 import type { AdminAccessMatrix } from '@/app/lib/auth/admin-access';
 import { getAdminAccessAction, resetAdminAccessAction, saveAdminAccessAction } from './actions';
+import { buttonVariants } from '@/app/components/ui/Button';
+import { adminCheckboxClass } from '../components/admin-field-classes';
 
 type Roles = Record<string, string[]>;
 interface Loaded {
@@ -19,9 +21,6 @@ interface Loaded {
 const ADMIN_ROLE_LABELS = CLUB_ROLES.filter((r) => r.isAdmin).map((r) => r.label).join(' · ');
 const sameRoles = (a: Roles, b: Roles): boolean =>
   Object.keys({ ...a, ...b }).every((k) => [...(a[k] ?? [])].sort().join() === [...(b[k] ?? [])].sort().join());
-
-const buttonClass =
-  'inline-flex items-center gap-1.5 rounded-md px-3.5 py-2 text-xs font-narrow font-bold uppercase tracking-[0.07em] transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 
 /** Admin-only matrix: which club role opens which back-office section (spec: docs/admin-rbac.md). */
 export default function AdminAccesPage(): React.ReactElement {
@@ -138,18 +137,22 @@ export default function AdminAccesPage(): React.ReactElement {
                         {s.label}
                       </th>
                       <td className="px-3 py-2 text-center border-t border-line dark:border-night-line">
-                        <input type="checkbox" checked disabled aria-label={`${ADMIN_ROLE_LABELS} — ${s.label} (toujours)`} className="h-4 w-4 accent-brand" />
+                        <span className="inline-flex min-h-11 min-w-11 items-center justify-center">
+                          <input type="checkbox" checked disabled aria-label={`${ADMIN_ROLE_LABELS} — ${s.label} (toujours)`} className={adminCheckboxClass} />
+                        </span>
                       </td>
                       {data.roles.map((r) => (
                         <td key={r.key} className="px-3 py-2 text-center border-t border-line dark:border-night-line">
-                          <input
-                            type="checkbox"
-                            checked={draft[r.key]?.includes(s.id) ?? false}
-                            onChange={() => toggle(r.key, s.id)}
-                            disabled={busy}
-                            aria-label={`${r.label} — ${s.label}`}
-                            className="h-4 w-4 accent-brand cursor-pointer"
-                          />
+                          <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
+                            <input
+                              type="checkbox"
+                              checked={draft[r.key]?.includes(s.id) ?? false}
+                              onChange={() => toggle(r.key, s.id)}
+                              disabled={busy}
+                              aria-label={`${r.label} — ${s.label}`}
+                              className={adminCheckboxClass}
+                            />
+                          </label>
                         </td>
                       ))}
                     </tr>
@@ -213,7 +216,7 @@ export default function AdminAccesPage(): React.ReactElement {
                 type="button"
                 onClick={reset}
                 disabled={busy}
-                className={`${buttonClass} border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 text-ink dark:text-snow hover:bg-line dark:hover:bg-night-3`}
+                className={buttonVariants({ variant: 'admin-secondary', size: 'sm' })}
               >
                 <ArrowUturnLeftIcon className="h-4 w-4" aria-hidden="true" />
                 Rétablir les valeurs suggérées
@@ -222,7 +225,7 @@ export default function AdminAccesPage(): React.ReactElement {
                 type="button"
                 onClick={save}
                 disabled={busy || !dirty}
-                className={`${buttonClass} bg-brand hover:bg-brand-strong text-white`}
+                className={buttonVariants({ variant: 'admin-primary', size: 'sm' })}
               >
                 {busy ? 'Enregistrement…' : 'Enregistrer'}
               </button>

@@ -21,6 +21,13 @@ describe('SheetHeader Component (app/components/carte/SheetHeader.tsx)', () => {
     expect(screen.getByText(/Parcours & GPX/)).toBeDefined();
   });
 
+  it('prints the title badge beside the h1, outside the heading', () => {
+    render(<SheetHeader sheet="Boutique" title="Commandes" titleBadge={<span>3 à payer</span>} />);
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Commandes$/);
+    expect(screen.getByText('3 à payer')).toBeInTheDocument();
+  });
+
   it('renders legend rows when provided', () => {
     render(
       <SheetHeader

@@ -5,6 +5,8 @@ import { TrashIcon } from '@heroicons/react/24/outline';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { cn } from '@/app/utils/cn';
+import { buttonVariants } from '@/app/components/ui/Button';
+import { adminRowActionClass } from './AdminRowActions';
 
 export interface AdminDeleteButtonProps {
   /**
@@ -86,31 +88,30 @@ export default function AdminDeleteButton({
         type="button"
         onClick={handlePromptDelete}
         disabled={isDeleting || isPending}
-        className={cn(
-          'inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 transition-colors disabled:opacity-50 cursor-pointer',
-          className
-        )}
+        className={cn(buttonVariants({ variant: 'admin-danger', size: 'sm' }), className)}
         aria-label={ariaLabel}
       >
-        <TrashIcon className="h-4 w-4" />
-        <span>{isDeleting || isPending ? 'Suppression...' : 'Supprimer'}</span>
+        <TrashIcon className="h-4 w-4" aria-hidden="true" />
+        <span>{isDeleting || isPending ? 'Suppression…' : 'Supprimer'}</span>
       </button>
     );
   }
 
   if (showConfirm) {
     return (
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1.5" role="group" aria-label={`${ariaLabel} : confirmation`}>
         <button
+          type="button"
           onClick={executeDelete}
           disabled={isDeleting}
-          className="rounded-md px-2.5 py-1 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 transition-colors cursor-pointer"
+          className={buttonVariants({ variant: 'admin-danger', size: 'sm' })}
         >
-          {isDeleting ? '...' : 'Oui'}
+          {isDeleting ? 'Suppression…' : 'Oui'}
         </button>
         <button
+          type="button"
           onClick={() => setShowConfirm(false)}
-          className="rounded-md px-2.5 py-1 text-xs font-semibold text-ink-3 bg-paper-2 hover:bg-line transition-colors cursor-pointer"
+          className={buttonVariants({ variant: 'admin-secondary', size: 'sm' })}
         >
           Non
         </button>
@@ -120,15 +121,13 @@ export default function AdminDeleteButton({
 
   return (
     <button
+      type="button"
       onClick={() => setShowConfirm(true)}
-      className={cn(
-        'rounded-md p-2 text-ink-3 hover:bg-red-50 hover:text-red-600 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-red-500 transition-colors cursor-pointer',
-        className
-      )}
+      className={cn(adminRowActionClass, 'hover:border-brand/30 hover:bg-brand-tint hover:text-brand-strong', className)}
       title={ariaLabel}
       aria-label={ariaLabel}
     >
-      <TrashIcon className="h-4 w-4" />
+      <TrashIcon className="h-4 w-4" aria-hidden="true" />
     </button>
   );
 }

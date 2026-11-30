@@ -9,7 +9,7 @@ import { CLUB_ROLES } from './roles';
 export const ADMIN_SECTIONS = [
   { id: 'statistics', label: 'Statistiques', group: "Vue d'ensemble", pages: ['/admin/statistics'], apis: [] },
   { id: 'retours', label: 'Retours visuels', group: "Vue d'ensemble", pages: ['/admin/retours'], apis: [] },
-  { id: 'sondages', label: 'Sondages Weekend', group: 'Rituels & Sorties', pages: ['/admin/sondages'], apis: [] },
+  { id: 'sondages', label: 'Sondages week-end', group: 'Rituels & Sorties', pages: ['/admin/sondages'], apis: [] },
   { id: 'events', label: 'Événements & Sorties', group: 'Rituels & Sorties', pages: ['/admin/events'], apis: ['/api/admin/events'] },
   {
     id: 'traces',

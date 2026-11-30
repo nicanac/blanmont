@@ -17,6 +17,8 @@ import { DEFAULT_FILTERS, countByStatus, filterReports, type Filters, type Tab }
 import { GITHUB_TOKEN_MISSING } from '@/app/lib/feedback/token-missing';
 import ReportCard from './ReportCard';
 import ReportDialog from './ReportDialog';
+import FilterChips from '@/app/admin/components/FilterChips';
+import { buttonVariants } from '@/app/components/ui/Button';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'open', label: STATUS_LABELS.open },
@@ -122,36 +124,18 @@ export default function ReportsBoard(): React.ReactElement {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Statut des retours">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            aria-pressed={filters.tab === t.id}
-            onClick={() => patch({ tab: t.id })}
-            className={cn(
-              'inline-flex items-center gap-2 rounded-sm border px-3.5 py-2 text-xs font-bold uppercase tracking-wider focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
-              filters.tab === t.id
-                ? 'border-brand bg-brand text-white'
-                : 'border-line bg-white text-ink hover:border-brand dark:border-night-line dark:bg-night-2 dark:text-snow'
-            )}
-          >
-            {t.label}
-            <span
-              className={cn(
-                'rounded-full px-1.5 py-px text-[11px] tabular-nums',
-                filters.tab === t.id ? 'bg-white/20' : 'bg-paper-2 dark:bg-night'
-              )}
-            >
-              {reports ? counts[t.id] : '—'}
-            </span>
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center gap-2">
+        <FilterChips
+          label="Statut des retours"
+          value={filters.tab}
+          onChange={(tab) => patch({ tab })}
+          options={TABS.map((t) => ({ value: t.id, label: t.label, count: reports ? counts[t.id] : '—' }))}
+        />
         <button
           type="button"
           onClick={() => load()}
           disabled={refreshing}
-          className="ml-auto inline-flex items-center gap-1.5 rounded-sm border border-line px-3 py-2 text-xs font-semibold text-ink-2 hover:border-brand disabled:opacity-60 dark:border-night-line dark:text-snow-2"
+          className={cn(buttonVariants({ variant: 'admin-secondary', size: 'sm' }), 'ml-auto')}
         >
           <ArrowPathIcon className={cn('h-4 w-4', refreshing && 'animate-spin')} aria-hidden="true" />
           Actualiser

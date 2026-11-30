@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ArrowsUpDownIcon } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 import { useImageUpload } from '@/app/hooks/useImageUpload';
+import { AdminFileInput, adminInputClass } from '@/app/admin/components/AdminFields';
 import {
   parseVerticalPosition,
   formatVerticalPosition,
@@ -47,9 +48,9 @@ export default function MemberPhotoField({
   };
 
   return (
-    <div className="md:col-span-2 space-y-4 pt-2 border-t border-line">
+    <div className="md:col-span-2 space-y-4 pt-2 border-t border-line dark:border-night-line">
       <div className="flex items-center justify-between">
-        <label htmlFor="photoUrl" className="block text-xs sm:text-sm font-semibold text-ink">
+        <label htmlFor="photoUrl" className="block text-xs sm:text-sm font-semibold text-ink dark:text-snow">
           Photo de profil &amp; Cadrage
         </label>
         <Link href="/admin/members/photos" className="text-xs font-semibold text-brand hover:underline">
@@ -60,8 +61,8 @@ export default function MemberPhotoField({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 items-start">
         {/* 4:5 Portrait Live Preview */}
         <div className="sm:col-span-1">
-          <p className="text-xs font-bold uppercase tracking-wider text-ink-3 mb-1.5">Aperçu rendu /members (4:5)</p>
-          <div className="relative aspect-[4/5] w-full max-w-[200px] mx-auto sm:mx-0 overflow-hidden rounded-lg border border-line bg-night-2 shadow-xs">
+          <p className="text-xs font-bold uppercase tracking-wider text-ink-3 mb-1.5 dark:text-snow-3">Aperçu rendu /members (4:5)</p>
+          <div className="relative aspect-[4/5] w-full max-w-[200px] mx-auto sm:mx-0 overflow-hidden rounded-lg border border-line bg-night-2 shadow-xs dark:border-night-line">
             {photoUrl ? (
               <Image
                 src={photoUrl}
@@ -86,18 +87,16 @@ export default function MemberPhotoField({
         {/* Upload & Position Controls */}
         <div className="sm:col-span-2 space-y-4">
           <div className="flex flex-col gap-3">
-            <input
+            <AdminFileInput
               id="member-photo-file-upload"
-              type="file"
               accept="image/*"
               aria-label="Téléverser une nouvelle photo de profil"
               onChange={handleImageSelect}
               disabled={isUploading}
-              className="block w-full text-xs text-ink-3 file:mr-4 file:rounded-md file:border file:border-line file:bg-paper file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-ink hover:file:bg-paper-2 cursor-pointer"
             />
 
             {isUploading && (
-              <div className="h-1.5 w-full rounded-full bg-paper-2 overflow-hidden">
+              <div className="h-1.5 w-full rounded-full bg-paper-2 overflow-hidden dark:bg-night-3">
                 <div
                   className="h-full bg-brand transition-all duration-300"
                   style={{ width: `${progress}%` }}
@@ -112,15 +111,15 @@ export default function MemberPhotoField({
               placeholder="Ou entrer une URL manuelle (https://...)"
               value={photoUrl}
               onChange={(e) => onChange({ photoUrl: e.target.value })}
-              className="w-full rounded-md border border-line bg-white px-3.5 py-2 text-xs text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors shadow-xs"
+              className={adminInputClass}
             />
           </div>
 
           {/* Positioning slider and presets */}
           {photoUrl && (
-            <div className="rounded-md border border-line bg-paper p-3.5 space-y-3">
+            <div className="rounded-md border border-line bg-paper p-3.5 space-y-3 dark:bg-night dark:border-night-line">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-ink flex items-center gap-1.5">
+                <span className="font-bold text-ink flex items-center gap-1.5 dark:text-snow">
                   <ArrowsUpDownIcon className="h-3.5 w-3.5 text-brand" />
                   <span>Alignement vertical</span>
                 </span>
@@ -137,7 +136,7 @@ export default function MemberPhotoField({
                       Math.abs(parseVerticalPosition(photoPosition) - preset.percent) <= 12
                         ? 'bg-ink text-white border-ink'
                         : 'bg-white text-ink border-line hover:bg-paper-2'
-                    }`}
+                    } dark:text-snow dark:border-night-line`}
                   >
                     {preset.label}
                   </button>

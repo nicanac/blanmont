@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import { ArrowPathIcon, CalendarDaysIcon, LinkIcon } from '@heroicons/react/24/outline';
 import { Spinner } from '@/app/components/ui/Spinner';
+import { Button } from '@/app/components/ui/Button';
+import { adminInputClass } from '@/app/admin/components/AdminFields';
 import { formatFrenchDate } from '@/app/utils/date';
 import type { CatalogTraceOption, EventTraceRow } from '@/app/lib/event-trace';
 import type { BackfillReport } from '@/app/lib/event-trace-catalog';
@@ -13,8 +15,7 @@ import { traceOptionLabel, useTraceLinks } from '../../events/components/useTrac
 /** Rides listed before "show all": about two months of weekends. */
 const FIRST_ROWS = 8;
 
-const selectClass =
-  'w-full min-h-[44px] rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-3 py-2 text-sm text-ink dark:text-snow focus:border-brand focus:outline-hidden transition-colors duration-150';
+const selectClass = adminInputClass;
 
 /** What the ride follows now, in words. */
 function currentTraceText(row: EventTraceRow, traces: CatalogTraceOption[]): string {
@@ -123,14 +124,9 @@ function EventTraceRowForm({ row, traces, onSaved }: RowProps): React.ReactEleme
           </select>
         </div>
 
-        <button
-          type="submit"
-          disabled={unchanged || saving}
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-sm bg-brand px-5 py-2 text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <LinkIcon className="h-4 w-4" aria-hidden="true" />
+        <Button type="submit" size="sm" variant="admin-secondary" disabled={unchanged || saving} leftIcon={LinkIcon}>
           {saving ? 'Enregistrement…' : selected || !current ? 'Lier' : 'Retirer'}
-        </button>
+        </Button>
       </form>
     </li>
   );

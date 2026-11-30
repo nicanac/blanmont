@@ -89,7 +89,7 @@ export default function CampaignDetail({
     <div className="space-y-6">
       <MaillotsPageHeader
         initialTab="order"
-        sheet="Feuille · Commande groupée"
+        sheet="Commande groupée"
         title={campaign.title}
         badge={{ icon: UserGroupIcon, label: CAMPAIGN_STATUS_LABELS[campaign.status] }}
         description={`Clôture le ${formatDate(campaign.closesAt)}`}

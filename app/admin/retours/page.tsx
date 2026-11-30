@@ -11,7 +11,7 @@ export default function AdminRetoursPage(): React.ReactElement {
       <AdminPageHeader
         id="retours-header-section"
         title="Retours des utilisateurs"
-        sheet="Feuille · Retours"
+        sheet="Retours"
         badge={{ icon: ChatBubbleBottomCenterTextIcon, label: 'Retours visuels' }}
         description="Captures et remarques envoyées depuis le site. Ouvrez un retour, répondez, puis marquez-le résolu ou écartez-le. Les responsables du club y ont aussi accès."
         actions={[

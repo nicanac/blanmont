@@ -24,7 +24,7 @@ export default async function AdminBankPage(): Promise<React.ReactElement> {
     <div className="space-y-6">
       <MaillotsPageHeader
         initialTab="payments"
-        sheet="Feuille · Banque"
+        sheet="Banque"
         title="Banque du club"
         badge={{ icon: 'bank', label: `${unmatched.length} à traiter` }}
         description="Importez l'extrait CODA de la banque : les paiements reconnus marquent les commandes payées."

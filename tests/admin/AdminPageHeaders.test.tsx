@@ -155,7 +155,7 @@ describe('Standardized AdminPageHeader across Admin Surfaces', () => {
     render(<MemberPhotosManager initialMembers={noPhoto} />);
 
     expect(screen.queryByText('Aucun membre trouvé')).toBeNull();
-    expect(screen.getByRole('button', { name: /^Tous \(/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: new RegExp(`^Tous ${noPhoto.length}$`) })).toBeInTheDocument();
     expect(screen.getAllByText(noPhoto[0].name).length).toBeGreaterThan(0);
   });
 

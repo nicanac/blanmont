@@ -22,6 +22,8 @@ import {
   UserSegment,
 } from '@/app/types/logging';
 import LogDetailModal from './LogDetailModal';
+import FilterChips from '../../components/FilterChips';
+import { logCategoryLabel, logSeverityLabel } from '../labels';
 
 interface Props {
   logs: ActivityLog[];
@@ -232,69 +234,21 @@ export default function ReviewTriageTab({
     <div className="space-y-4">
       {/* Triage Status Pills Navigation */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg bg-paper-2 dark:bg-night-2 border border-line dark:border-night-line">
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <span className="w-full whitespace-nowrap text-xs font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 sm:mr-2 sm:w-auto">
-            File de tri :
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="w-full whitespace-nowrap font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 sm:w-auto">
+            File de tri
           </span>
-          <button
-            type="button"
-            onClick={() => setReviewFilter('all')}
-            className={`px-3 py-1.5 rounded-md text-xs font-narrow font-bold uppercase tracking-wider border transition-colors flex items-center gap-1.5 ${
-              reviewFilter === 'all'
-                ? 'bg-paper dark:bg-night border-line-2 dark:border-night-line-2 text-ink dark:text-white shadow-xs'
-                : 'border-transparent text-ink-3 hover:text-ink dark:hover:text-snow'
-            }`}
-          >
-            Tous
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums bg-black/10 dark:bg-white/10">
-              {reviewCounts.all}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setReviewFilter('unreviewed')}
-            className={`px-3 py-1.5 rounded-md text-xs font-narrow font-bold uppercase tracking-wider border transition-colors flex items-center gap-1.5 ${
-              reviewFilter === 'unreviewed'
-                ? 'bg-paper dark:bg-night border-line-2 dark:border-night-line-2 text-ink dark:text-white shadow-xs'
-                : 'border-transparent text-ink-3 hover:text-ink dark:hover:text-snow'
-            }`}
-          >
-            <ClockIcon className="w-3.5 h-3.5 text-ink-3" />
-            À examiner
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums bg-ambre/20 text-ambre font-extrabold">
-              {reviewCounts.unreviewed}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setReviewFilter('reviewed')}
-            className={`px-3 py-1.5 rounded-md text-xs font-narrow font-bold uppercase tracking-wider border transition-colors flex items-center gap-1.5 ${
-              reviewFilter === 'reviewed'
-                ? 'bg-vert/15 border-vert/40 text-vert font-extrabold shadow-xs'
-                : 'border-transparent text-vert/80 hover:text-vert'
-            }`}
-          >
-            <CheckCircleIcon className="w-3.5 h-3.5 text-vert" />
-            Examinés
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums bg-vert/20 text-vert">
-              {reviewCounts.reviewed}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setReviewFilter('flagged')}
-            className={`px-3 py-1.5 rounded-md text-xs font-narrow font-bold uppercase tracking-wider border transition-colors flex items-center gap-1.5 ${
-              reviewFilter === 'flagged'
-                ? 'bg-brand/15 border-brand/40 text-brand dark:text-brand-vif font-extrabold shadow-xs'
-                : 'border-transparent text-brand/80 hover:text-brand'
-            }`}
-          >
-            <FlagIcon className="w-3.5 h-3.5 text-brand" />
-            Signalés
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums bg-brand/20 text-brand dark:text-brand-vif font-extrabold">
-              {reviewCounts.flagged}
-            </span>
-          </button>
+          <FilterChips<ReviewStatus | 'all'>
+            label="Filtrer par état d’examen"
+            value={reviewFilter}
+            onChange={setReviewFilter}
+            options={[
+              { value: 'all', label: 'Tous', count: reviewCounts.all },
+              { value: 'unreviewed', label: 'À examiner', count: reviewCounts.unreviewed, icon: ClockIcon },
+              { value: 'reviewed', label: 'Examinés', count: reviewCounts.reviewed, icon: CheckCircleIcon },
+              { value: 'flagged', label: 'Signalés', count: reviewCounts.flagged, icon: FlagIcon },
+            ]}
+          />
         </div>
 
         {/* Live sync & manual refresh controls */}
@@ -310,7 +264,7 @@ export default function ReviewTriageTab({
           >
             <span
               className={`h-2 w-2 rounded-full ${
-                isLive ? 'bg-vert animate-pulse' : 'bg-ink-4 dark:bg-snow-4'
+                isLive ? 'bg-vert animate-pulse' : 'bg-ink-3 dark:bg-snow-3'
               }`}
             />
             {isLive ? 'Flux Direct (8s)' : 'Direct Désactivé'}
@@ -387,7 +341,7 @@ export default function ReviewTriageTab({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Rechercher par titre, action, utilisateur, IP ou note..."
-              className="w-full pl-9 pr-4 py-2 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night text-xs font-sans text-ink dark:text-snow placeholder:text-ink-4 focus:outline-hidden focus:border-brand"
+              className="w-full pl-9 pr-4 py-2 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night text-xs font-sans text-ink dark:text-snow placeholder:text-ink-3 focus:outline-hidden focus:border-brand"
             />
           </div>
 
@@ -479,7 +433,7 @@ export default function ReviewTriageTab({
                   type="checkbox"
                   checked={filteredLogs.length > 0 && selectedIds.size === filteredLogs.length}
                   onChange={handleSelectAll}
-                  className="rounded-xs border-line dark:border-night-line text-brand focus:ring-0"
+                  className="rounded-xs border-line dark:border-night-line accent-brand"
                   aria-label="Sélectionner tout"
                 />
               </th>
@@ -499,7 +453,7 @@ export default function ReviewTriageTab({
                   <p className="font-narrow font-bold uppercase tracking-wider">
                     Aucun événement correspondant aux critères de tri
                   </p>
-                  <p className="text-[11px] mt-1 text-ink-4">
+                  <p className="text-[11px] mt-1 text-ink-3">
                     Modifiez les filtres de file d&apos;attente ou la recherche.
                   </p>
                 </td>
@@ -531,7 +485,7 @@ export default function ReviewTriageTab({
                         checked={isSelected}
                         aria-label={`Sélectionner ${log.title}`}
                         onChange={(e) => handleToggleRow(log.id, e)}
-                        className="rounded-xs border-line dark:border-night-line text-brand focus:ring-0"
+                        className="rounded-xs border-line dark:border-night-line accent-brand"
                       />
                     </td>
 
@@ -562,7 +516,7 @@ export default function ReviewTriageTab({
                           log.category
                         )}`}
                       >
-                        {log.category}
+                        {logCategoryLabel(log.category)}
                       </span>
                     </td>
 
@@ -574,7 +528,7 @@ export default function ReviewTriageTab({
                             log.severity
                           )}`}
                         >
-                          {log.severity}
+                          {logSeverityLabel(log.severity)}
                         </span>
                         <span className="font-semibold text-ink dark:text-white line-clamp-1">
                           {log.title}
@@ -583,13 +537,13 @@ export default function ReviewTriageTab({
                       <div className="text-[10px] text-ink-3 dark:text-snow-3 font-mono mt-0.5 line-clamp-1 flex items-center gap-2">
                         <span>{log.action}</span>
                         {log.context.path && (
-                          <span className="text-ink-4 dark:text-snow-4">
+                          <span className="text-ink-3 dark:text-snow-3">
                             · {log.context.path}
                           </span>
                         )}
                         {log.review?.notes && (
                           <span className="text-bistre dark:text-ambre font-sans font-semibold">
-                            💬 {log.review.notes}
+                            « {log.review.notes} »
                           </span>
                         )}
                       </div>
@@ -607,7 +561,7 @@ export default function ReviewTriageTab({
                           {log.user.userName || 'Anonyme'}
                         </span>
                       </div>
-                      <div className="text-[10px] font-mono text-ink-4 dark:text-snow-4 mt-0.5">
+                      <div className="text-[10px] font-mono text-ink-3 dark:text-snow-3 mt-0.5">
                         {log.context.ip || '—'}
                       </div>
                     </td>

@@ -12,6 +12,8 @@ import {
 } from '@heroicons/react/24/outline';
 import { ActivityLog, LogCategory, LogSeverity, UserSegment } from '@/app/types/logging';
 import LogDetailModal from './LogDetailModal';
+import FilterChips from '../../components/FilterChips';
+import { LOG_CATEGORY_LABELS, LOG_SEVERITY_LABELS, logCategoryLabel, logSeverityLabel } from '../labels';
 
 interface Props {
   logs: ActivityLog[];
@@ -109,11 +111,11 @@ export default function LogsTable({
 
   const categories: { id: LogCategory | 'all'; label: string }[] = [
     { id: 'all', label: 'Toutes catégories' },
-    { id: 'auth', label: 'Authentification' },
-    { id: 'navigation', label: 'Navigation & GPX' },
-    { id: 'participation', label: 'Sorties & Votes' },
-    { id: 'admin', label: 'Administration' },
-    { id: 'security', label: 'Sécurité' },
+    { id: 'auth', label: LOG_CATEGORY_LABELS.auth },
+    { id: 'navigation', label: LOG_CATEGORY_LABELS.navigation },
+    { id: 'participation', label: LOG_CATEGORY_LABELS.participation },
+    { id: 'admin', label: LOG_CATEGORY_LABELS.admin },
+    { id: 'security', label: LOG_CATEGORY_LABELS.security },
   ];
 
   const getCategoryInkClass = (cat: LogCategory) => {
@@ -138,7 +140,7 @@ export default function LogsTable({
         return (
           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-[10px] font-narrow font-bold uppercase tracking-wider bg-brand/15 text-brand dark:text-brand-vif border border-brand/30">
             <ShieldExclamationIcon className="h-3 w-3" />
-            {severity}
+            {logSeverityLabel(severity)}
           </span>
         );
       case 'warn':
@@ -214,27 +216,17 @@ export default function LogsTable({
             <span className="text-[11px] font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
               Période :
             </span>
-            {(
-              [
-                { id: 'all', label: 'Mois' },
-                { id: 'today', label: 'Aujourd\'hui' },
-                { id: '7d', label: '7 jours' },
-                { id: '30d', label: '30 jours' },
-              ] as const
-            ).map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTimeFilter(t.id)}
-                className={`px-2 py-1 rounded text-xs font-semibold uppercase tracking-wider transition-colors ${
-                  timeFilter === t.id
-                    ? 'bg-ink dark:bg-white text-white dark:text-ink font-bold'
-                    : 'bg-paper dark:bg-night text-ink-3 hover:text-ink dark:hover:text-white border border-line dark:border-night-line'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
+            <FilterChips<'all' | 'today' | '7d' | '30d'>
+              label="Filtrer par période"
+              value={timeFilter}
+              onChange={setTimeFilter}
+              options={[
+                { value: 'all', label: 'Mois' },
+                { value: 'today', label: 'Aujourd’hui' },
+                { value: '7d', label: '7 jours' },
+                { value: '30d', label: '30 jours' },
+              ]}
+            />
           </div>
 
           {/* User Segment */}
@@ -242,27 +234,17 @@ export default function LogsTable({
             <span className="text-[11px] font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
               Profil :
             </span>
-            {(
-              [
-                { id: 'all', label: 'Tous' },
-                { id: 'anonymous', label: 'Invités' },
-                { id: 'member', label: 'Membres' },
-                { id: 'admin', label: 'Admins' },
-              ] as const
-            ).map((seg) => (
-              <button
-                key={seg.id}
-                type="button"
-                onClick={() => setSelectedUserSegment(seg.id)}
-                className={`px-2 py-1 rounded text-xs font-semibold uppercase tracking-wider transition-colors ${
-                  selectedUserSegment === seg.id
-                    ? 'bg-brand text-white font-bold'
-                    : 'bg-paper dark:bg-night text-ink-3 hover:text-ink dark:hover:text-white border border-line dark:border-night-line'
-                }`}
-              >
-                {seg.label}
-              </button>
-            ))}
+            <FilterChips<UserSegment | 'all'>
+              label="Filtrer par type d’utilisateur"
+              value={selectedUserSegment}
+              onChange={setSelectedUserSegment}
+              options={[
+                { value: 'all', label: 'Tous' },
+                { value: 'anonymous', label: 'Invités' },
+                { value: 'member', label: 'Membres' },
+                { value: 'admin', label: 'Admins' },
+              ]}
+            />
           </div>
 
           {/* Severity selector */}
@@ -281,7 +263,7 @@ export default function LogsTable({
             >
               <option value="all">Toutes</option>
               <option value="info">Info</option>
-              <option value="warn">Avertissement</option>
+              <option value="warn">{LOG_SEVERITY_LABELS.warn}</option>
               <option value="error">Erreur</option>
               <option value="security">Sécurité</option>
             </select>
@@ -390,7 +372,7 @@ export default function LogsTable({
                             log.category
                           )}`}
                         >
-                          {log.category}
+                          {logCategoryLabel(log.category)}
                         </span>
                       </td>
 

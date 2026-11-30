@@ -27,7 +27,7 @@ export default function PointageExpressHeader({
     },
     {
       term: 'VALIDATION',
-      value: '1-Tap & Scan QR',
+      value: 'Un geste ou scan du QR',
       hint: 'Enregistrement direct',
     },
     ...(memberCount !== undefined && eventCount !== undefined

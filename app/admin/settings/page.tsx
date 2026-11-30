@@ -2,19 +2,17 @@
 
 import React, { useState } from 'react';
 import {
-  PaintBrushIcon,
-  InformationCircleIcon,
   CheckCircleIcon,
   EyeIcon,
   SunIcon,
   MoonIcon,
   Cog6ToothIcon,
-  ShieldCheckIcon,
 } from '@heroicons/react/24/outline';
 import { Button } from '@/app/components/ui/Button';
 import ThemeToggle from '../../components/layout/ThemeToggle';
 import { useTheme } from '../../context/ThemeContext';
 import AdminPageHeader from '../components/AdminPageHeader';
+import { ADMIN_SECTION_HEADING } from '../components/AdminSection';
 import SettingsTutorialModal from './components/SettingsTutorialModal';
 import VisualFeedbackCard from './components/VisualFeedbackCard';
 import { useAdminTours } from '../components/tours/adminTours';
@@ -30,7 +28,7 @@ export default function AdminSettingsPage(): React.ReactElement {
       <AdminPageHeader
         id="settings-header-section"
         title="Paramètres du Site & du Club"
-        sheet="Feuille · Configuration"
+        sheet="Configuration"
         badge={{ icon: Cog6ToothIcon, label: 'Administration · Configuration' }}
         description="Gérez l'apparence visuelle globale du site (thème clair ou sombre) et consultez les paramètres officiels du CC Saint-Martin Blanmont."
         onOpenTutorial={() => setTutorialOpen(true)}
@@ -61,15 +59,12 @@ export default function AdminSettingsPage(): React.ReactElement {
       <section id="settings-theme-section" className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand/10 text-brand border border-brand/20">
-              <PaintBrushIcon className="h-5 w-5" />
-            </div>
             <div>
-              <h2 className="text-lg font-bold text-ink dark:text-white uppercase tracking-tight">
+              <h2 className={ADMIN_SECTION_HEADING}>
                 Apparence &amp; Thème Visuel
               </h2>
               <p className="text-xs text-ink-3 dark:text-snow-3">
-                Basculez l&apos;apparence du site public entre la version claire et sombre. L&apos;administration reste quant à elle en mode clair.
+                Basculez l&apos;apparence du site public et de l&apos;administration entre la feuille de jour et la feuille de nuit.
               </p>
             </div>
           </div>
@@ -100,7 +95,7 @@ export default function AdminSettingsPage(): React.ReactElement {
               Sélectionnez votre mode d&apos;affichage
             </h3>
             <p className="text-xs text-ink-3 dark:text-snow-3">
-              Le choix est mémorisé sur votre navigateur et appliqué au site public (accueil, parcours, membres, footer). L&apos;espace d&apos;administration reste quant à lui exclusivement en mode clair pour un confort de gestion optimal.
+              Le choix est mémorisé sur votre navigateur et appliqué au site public (accueil, parcours, membres, footer). L&apos;espace d&apos;administration suit la même feuille : le bouton lune / soleil de sa barre du haut la change aussi.
             </p>
           </div>
 
@@ -150,11 +145,8 @@ export default function AdminSettingsPage(): React.ReactElement {
       {/* ── Section 2 : Paramètres & Métadonnées du Club ── */}
       <section id="settings-club-identity-section" className="space-y-6 pt-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-hydro/10 text-hydro border border-hydro/30">
-            <InformationCircleIcon className="h-5 w-5" />
-          </div>
           <div>
-            <h2 className="text-lg font-bold text-ink dark:text-white uppercase tracking-tight">
+            <h2 className={ADMIN_SECTION_HEADING}>
               Informations du Club
             </h2>
             <p className="text-xs text-ink-3 dark:text-snow-3">
@@ -223,11 +215,8 @@ export default function AdminSettingsPage(): React.ReactElement {
       {/* ── Section 3 : Réglementation Fédérale & Sécurité ── */}
       <section id="settings-federation-section" className="space-y-6 pt-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-vert/10 text-vert dark:text-vert-strong border border-vert/30">
-            <ShieldCheckIcon className="h-5 w-5" />
-          </div>
           <div>
-            <h2 className="text-lg font-bold text-ink dark:text-white uppercase tracking-tight">
+            <h2 className={ADMIN_SECTION_HEADING}>
               Réglementation Fédérale FFBC &amp; Sécurité
             </h2>
             <p className="text-xs text-ink-3 dark:text-snow-3">
