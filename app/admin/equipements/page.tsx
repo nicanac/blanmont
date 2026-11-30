@@ -276,23 +276,26 @@ export default function AdminEquipementsPage() {
                         href={`/admin/equipements/${item.id}`}
                         className="rounded-md p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink transition-colors"
                         title="Voir"
+                        aria-label={`Voir « ${item.name} »`}
                       >
-                        <EyeIcon className="h-4 w-4" />
+                        <EyeIcon className="h-4 w-4" aria-hidden="true" />
                       </Link>
                       <Link
                         href={`/admin/equipements/${item.id}/edit`}
                         className="rounded-md p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink transition-colors"
                         title="Modifier"
+                        aria-label={`Modifier « ${item.name} »`}
                       >
-                        <PencilIcon className="h-4 w-4" />
+                        <PencilIcon className="h-4 w-4" aria-hidden="true" />
                       </Link>
                       <button
                         onClick={() => handleDelete(item.id)}
                         className="rounded-md p-1.5 text-ink-3 hover:bg-rose-50 hover:text-rose-600 transition-colors"
                         title="Supprimer"
+                        aria-label={`Supprimer « ${item.name} »`}
                         disabled={isLoading}
                       >
-                        <TrashIcon className="h-4 w-4" />
+                        <TrashIcon className="h-4 w-4" aria-hidden="true" />
                       </button>
                     </div>
                   </td>

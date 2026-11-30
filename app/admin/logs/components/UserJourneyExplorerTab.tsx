@@ -227,6 +227,7 @@ export default function UserJourneyExplorerTab({
           <MagnifyingGlassIcon className="absolute left-3 top-2.5 h-4 w-4 text-ink-3 dark:text-snow-3" />
           <input
             type="text"
+            aria-label="Rechercher une session"
             value={sessionSearch}
             onChange={(e) => setSessionSearch(e.target.value)}
             placeholder="Rechercher par internaute, IP masquée, ou contenu..."

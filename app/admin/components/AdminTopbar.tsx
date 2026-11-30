@@ -184,7 +184,7 @@ export default function AdminTopbar({
           title="Ouvrir la navigation"
         >
           <span className="sr-only">Ouvrir le menu</span>
-          <Bars3Icon className="h-5 w-5" />
+          <Bars3Icon className="h-5 w-5" aria-hidden="true" />
         </button>
 
         {/* Desktop sidebar collapse button */}
@@ -193,11 +193,13 @@ export default function AdminTopbar({
           onClick={onToggleSidebar}
           className="hidden md:flex items-center justify-center h-8 w-8 rounded-md text-ink-3 dark:text-snow-3 hover:bg-black/5 dark:hover:bg-white/5 hover:text-ink dark:hover:text-white transition-colors"
           title={isSidebarCollapsed ? 'Déplier la barre latérale (Ctrl+B)' : 'Replier la barre latérale (Ctrl+B)'}
+          aria-label={isSidebarCollapsed ? 'Déplier la barre latérale' : 'Replier la barre latérale'}
+          aria-keyshortcuts="Control+B"
         >
           {isSidebarCollapsed ? (
-            <ArrowsPointingOutIcon className="h-4 w-4" />
+            <ArrowsPointingOutIcon className="h-4 w-4" aria-hidden="true" />
           ) : (
-            <ArrowsPointingInIcon className="h-4 w-4" />
+            <ArrowsPointingInIcon className="h-4 w-4" aria-hidden="true" />
           )}
         </button>
 
@@ -205,13 +207,13 @@ export default function AdminTopbar({
         <div className="hidden md:block h-4 w-px bg-line dark:bg-night-line" />
 
         {/* Breadcrumbs */}
-        <nav className="flex items-center gap-1.5 text-xs font-semibold overflow-hidden" aria-label="Breadcrumb">
+        <nav className="flex items-center gap-1.5 text-xs font-semibold overflow-hidden" aria-label="Fil d’Ariane">
           {breadcrumbs.map((crumb, idx) => {
             const isLast = idx === breadcrumbs.length - 1;
             return (
               <React.Fragment key={crumb.label + idx}>
                 {idx > 0 && (
-                  <ChevronRightIcon className="h-3 w-3 text-ink-3 shrink-0" />
+                  <ChevronRightIcon className="h-3 w-3 text-ink-3 shrink-0" aria-hidden="true" />
                 )}
                 {isLast ? (
                   <span className="font-bold text-ink dark:text-white truncate">
@@ -243,8 +245,9 @@ export default function AdminTopbar({
           onClick={onOpenCommandPalette}
           className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 text-xs font-medium text-ink-3 dark:text-snow-3 hover:border-ink/30 dark:hover:border-white/30 hover:text-ink dark:hover:text-white transition-all"
           title="Rechercher (⌘K)"
+          aria-label="Rechercher"
         >
-          <MagnifyingGlassIcon className="h-3.5 w-3.5 text-ink-3" />
+          <MagnifyingGlassIcon className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
           <span className="hidden sm:inline">Rechercher...</span>
           <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded-sm bg-paper dark:bg-night-line border border-line dark:border-night-line-strong font-mono text-xs text-ink-3">
             ⌘K
@@ -256,12 +259,15 @@ export default function AdminTopbar({
           <button
             type="button"
             onClick={() => setIsNewMenuOpen((prev) => !prev)}
+            aria-label="Nouveau"
+            aria-expanded={isNewMenuOpen}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-brand hover:bg-brand-strong text-white text-xs font-narrow font-bold uppercase tracking-[0.07em] transition-colors active:translate-y-px"
           >
-            <PlusIcon className="h-3.5 w-3.5 stroke-[2.5]" />
+            <PlusIcon className="h-3.5 w-3.5 stroke-[2.5]" aria-hidden="true" />
             <span className="hidden sm:inline">Nouveau</span>
             <ChevronDownIcon
               className={`h-3 w-3 transition-transform ${isNewMenuOpen ? 'rotate-180' : ''}`}
+              aria-hidden="true"
             />
           </button>
 
@@ -279,7 +285,7 @@ export default function AdminTopbar({
                     className="flex items-center gap-2.5 px-3 py-2 rounded-md text-xs hover:bg-paper-2 dark:hover:bg-night-3 transition-colors group"
                   >
                     <div className="flex h-7 w-7 md:h-7 md:w-7 shrink-0 items-center justify-center rounded-sm bg-paper-2 dark:bg-night-3 border border-line dark:border-night-line text-ink-3 dark:text-snow-3 group-hover:text-brand group-hover:border-brand/30 transition-colors">
-                      <action.icon className="h-3.5 w-3.5" />
+                      <action.icon className="h-3.5 w-3.5" aria-hidden="true" />
                     </div>
                     <div>
                       <div className="font-bold text-ink dark:text-white">
@@ -305,8 +311,9 @@ export default function AdminTopbar({
           onClick={onOpenHelpModal}
           className="p-1.5 rounded-md text-ink-3 dark:text-snow-3 hover:bg-black/5 dark:hover:bg-white/5 hover:text-ink dark:hover:text-white transition-colors"
           title="Guide & Raccourcis d'administration"
+          aria-label="Guide et raccourcis d’administration"
         >
-          <AcademicCapIcon className="h-4 w-4 text-brand" />
+          <AcademicCapIcon className="h-4 w-4 text-brand" aria-hidden="true" />
         </button>
 
         {/* Public Site Link */}
@@ -315,9 +322,10 @@ export default function AdminTopbar({
           target="_blank"
           className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 text-xs font-narrow font-semibold uppercase tracking-wider text-ink dark:text-snow hover:bg-line dark:hover:bg-night-3 transition-colors"
           title="Ouvrir le site public dans un nouvel onglet"
+          aria-label="Voir le site (nouvel onglet)"
         >
           <span className="hidden lg:inline">Voir le site</span>
-          <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5 text-ink-3" />
+          <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
         </Link>
 
         {/* User Pill / Role */}

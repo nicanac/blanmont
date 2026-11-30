@@ -339,7 +339,7 @@ Full-pill status chips in narrow uppercase lettering, the only pill shape (`app/
 - **Back-office:** sidebar of the sections the user's role can open (`app/constants/admin-sections.ts`), command palette.
 
 ### SheetHeader (signature)
-The page cartouche (`app/components/carte/SheetHeader.tsx`): map band of the territory with the 2 km grid, a neatline panel pulled over it (shadow-md), the display title (max 20ch), optional description (62ch), children and actions, a legend column of term / value / hint rows (4 of 12 columns from 1024px), and the sheet margin "Feuille · <sheet>" with the coordinates. Tones: `paper` (default), `vert` (Carré Vert pages), `rouge` (club moments, sparingly), `nuit` (ink panel). Props `title`, `sheet`, `description`, `legend`, `actions`, `focus`, `tone`, `size`, `legendFooter`.
+The page cartouche (`app/components/carte/SheetHeader.tsx`): map band of the territory with the 2 km grid, a neatline panel pulled over it (shadow-md), the display title (max 20ch; `lang="fr"`, `hyphens-auto` and `wrap-anywhere` so long French words break inside the panel), optional description (62ch), children and actions, a legend column of term / value / hint rows (4 of 12 columns from 1024px), and the sheet margin "Feuille · <sheet>" with the coordinates. Tones: `paper` (default), `vert` (Carré Vert pages), `rouge` (club moments, sparingly), `nuit` (ink panel). Props `title`, `sheet`, `description`, `legend`, `actions`, `focus`, `tone`, `size`, `legendFooter`.
 
 ### Sheet primitives (signature)
 `neatline`, `corner-ticks`, `scale-strip`, `map-grid` and `map-label` utilities in `app/globals.css`, with their inks `--neat`, `--tick`, `--strip` (ink by day, snow-2/snow-3 by night). They replace shadows and gradients as the way to frame.

@@ -19,6 +19,7 @@ import { useFocusTrap } from '@/app/hooks/useFocusTrap';
 import { memberNameParts } from '@/app/lib/member-name';
 import GroupName from '@/app/components/shared/GroupName';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
+import { weekendSchedule, weekendTimes } from '@/app/lib/weekendSchedule';
 
 interface ProspectDetailModalProps {
   isOpen: boolean;
@@ -143,8 +144,9 @@ export default function ProspectDetailModal({
     ? `C'est ${currentMentor.name}, capitaine référent du CC Saint-Martin Blanmont`
     : `C'est le secrétariat du CC Saint-Martin Blanmont`;
 
+  const { saturdayDeparture, sundayDeparture } = weekendTimes(weekendSchedule(new Date()));
   const waMessage = encodeURIComponent(
-    `Bonjour ${firstName} ! 👋\n${mentorGreeting}.\n\nNous avons bien reçu ta demande pour une sortie d'essai dans le ${groupFullName(prospect.preferredGroup)} (${prospect.bikeType}).\n\nNos sorties partent le samedi à 9h00 (ou dimanche selon météo) depuis la place de Blanmont. Serais-tu disponible pour rouler avec nous prochainement ?\n\nAu plaisir d'échanger et de rouler ensemble ! 🚴‍♂️`
+    `Bonjour ${firstName} ! 👋\n${mentorGreeting}.\n\nNous avons bien reçu ta demande pour une sortie d'essai dans le ${groupFullName(prospect.preferredGroup)} (${prospect.bikeType}).\n\nNos sorties partent le samedi à ${saturdayDeparture} (ou le dimanche à ${sundayDeparture}) depuis la place de Blanmont. Serais-tu disponible pour rouler avec nous prochainement ?\n\nAu plaisir d'échanger et de rouler ensemble ! 🚴‍♂️`
   );
   // Not wa.me: its redirect turns 4-byte emoji (👋, 🚴) into �.
   const waUrl = `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${waMessage}`;

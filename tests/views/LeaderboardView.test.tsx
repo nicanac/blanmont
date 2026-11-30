@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import LeaderboardView from '@/app/leaderboard/LeaderboardView';
 import { HallOfFameMember } from '@/app/lib/carreVert';
@@ -378,6 +378,45 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
       expect(screen.getByText('28 Carrés Verts')).toBeInTheDocument();
       expect(screen.getByText('Saison 2025')).toBeInTheDocument();
       expect(screen.getByText('26 Carrés Verts')).toBeInTheDocument();
+    });
+
+    // Regression #270: `w-screen` (100vw) inside a `pl-10` wrapper made the panel 40px wider
+    // than a 390px phone, clipping the close cross, stat tiles and « Fermer ».
+    it('keeps the drawer panel within the viewport on phones and capped at 448px on desktop', () => {
+      render(
+        <LeaderboardView
+          entries={mockSeasonalEntries}
+          events={mockEvents}
+          totalPossibleRides={30}
+          selectedYear={2026}
+          availableYears={mockAvailableYears}
+          isHallOfFame={false}
+          hallOfFame={mockHallOfFame}
+          initialMemberId="m1"
+          isAuthenticated={true}
+        />
+      );
+
+      // The panel is the flex column that contains the drawer title.
+      const panel = within(screen.getByRole('dialog')).getByRole('heading', { level: 2 }).closest('.flex-col') as HTMLElement;
+      const wrapper = panel.parentElement as HTMLElement;
+      const panelClasses = panel.className.split(/\s+/);
+      const wrapperClasses = wrapper.className.split(/\s+/);
+
+      // The viewport-width unit must not be used on the panel nor on its padded wrapper.
+      expect(panelClasses).not.toContain('w-screen');
+      expect(wrapperClasses).not.toContain('w-screen');
+
+      // Wrapper: 40px backdrop strip + panel, shrinks to the viewport (width: 100%).
+      expect(wrapperClasses).toContain('pl-10');
+      expect(wrapperClasses).toContain('w-full');
+      // 28rem panel (max-w-md = 448px) + 2.5rem strip (pl-10).
+      expect(wrapperClasses).toContain('max-w-[30.5rem]');
+
+      // Panel: fills the wrapper's content box, may shrink below its content, never above 448px.
+      expect(panelClasses).toContain('w-full');
+      expect(panelClasses).toContain('min-w-0');
+      expect(panelClasses).toContain('max-w-md');
     });
 
     it('closes drawer on Escape key', () => {

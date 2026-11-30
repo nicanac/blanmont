@@ -71,6 +71,60 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+
+
+
+
+
+
+
+
+
+## [0.63.5] - 2026-11-30
+
+### Fixed
+- fix(auth): wait for the session before redirecting on add-trace and the member pass (#273) (#390) (`570030d`)
+## [0.63.4] - 2026-11-30
+
+### Fixed
+- fix(leaderboard): keep the rider drawer inside the phone viewport (#270) (#389) (`5644986`)
+## [0.63.3] - 2026-11-30
+
+### Fixed
+- fix(carte): long French words in cartouche titles no longer overflow the panel (#272) (#388) (`1784be0`)
+## [0.63.2] - 2026-11-30
+
+### Fixed
+- fix(profile): wait for the session check before redirecting to login (#273) (#387) (`2af0808`)
+## [0.63.1] - 2026-11-30
+
+### Fixed
+- fix(a11y): name icon buttons, links, fields and row checkboxes (#274) (#386) (`05d7781`)
+## [0.63.0] - 2026-11-30
+
+### Added
+- feat(home): riders announced and GPX link in each group row of the cover (#384) (`93ec956`)
+
+### Fixed
+- fix(commandes): name campaign stock lines from the catalogue (#268) (#383) (`eea8db4`)
+- fix(schedule): derive rendez-vous and departure copy from the seasonal schedule (#271) (#385) (`d5cb378`)
+## [0.62.4] - 2026-11-30
+
+### Fixed
+- fix(admin): keep the members table Actions column and ICE chips visible (#269) (#382) (`65e8042`)
+## [0.62.3] - 2026-11-30
+
+### Fixed
+- fix(calendar): show "J'ai déjà voté" once the weekend poll is answered (#379) (`2eafa47`)
+## [0.62.2] - 2026-11-30
+
+### Fixed
+- fix(pointage-express): pre-check the poll voters of today's and upcoming rides (#380) (`5335cb0`)
+## [0.62.1] - 2026-11-30
+
+### Fixed
+- fix(traces): auto-enrich route geometry, backfill all traces & unify sheet render (#381) (`f4c8207`)
 ## [0.62.0] - 2026-11-30
 
 ### Added

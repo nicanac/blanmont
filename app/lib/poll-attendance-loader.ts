@@ -30,6 +30,18 @@ export async function pollRespondentsForRide(isoDate: string): Promise<PollRespo
 }
 
 /**
+ * True when the member answered the weekend poll of the ride's weekend (an "absent" answer
+ * counts: they did vote). False for a weekday ride or a weekend without poll.
+ */
+export async function memberAnsweredPollForRide(memberId: string, isoDate: string): Promise<boolean> {
+  const weekend = pollWeekendFor(isoDate);
+  if (!memberId || !weekend) return false;
+  const poll = pollsByWeekend(await getAllWeekendPolls()).get(weekend);
+  if (!poll) return false;
+  return (await getPollResponses(poll.id)).some((r) => r?.memberId === memberId);
+}
+
+/**
  * Poll respondents of each weekend ride around today (`POLL_PREFILL_WINDOW_DAYS`), by event id.
  * One read of the polls, then one per poll needed.
  */

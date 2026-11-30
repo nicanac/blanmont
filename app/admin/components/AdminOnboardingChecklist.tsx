@@ -270,11 +270,13 @@ export default function AdminOnboardingChecklist({
               onClick={toggleCollapse}
               className="rounded-md p-1.5 text-ink-3 hover:bg-paper-2 dark:hover:bg-night-3 hover:text-ink dark:hover:text-white transition-colors"
               title={isCollapsed ? 'Développer' : 'Réduire'}
+              aria-label={isCollapsed ? 'Développer le guide' : 'Réduire le guide'}
+              aria-expanded={!isCollapsed}
             >
               {isCollapsed ? (
-                <ChevronDownIcon className="h-5 w-5" />
+                <ChevronDownIcon className="h-5 w-5" aria-hidden="true" />
               ) : (
-                <ChevronUpIcon className="h-5 w-5" />
+                <ChevronUpIcon className="h-5 w-5" aria-hidden="true" />
               )}
             </button>
 
@@ -283,8 +285,9 @@ export default function AdminOnboardingChecklist({
               onClick={handleDismiss}
               className="rounded-md p-1.5 text-ink-3 hover:bg-paper-2 dark:hover:bg-night-3 hover:text-ink dark:hover:text-white transition-colors"
               title="Masquer le guide"
+              aria-label="Masquer le guide"
             >
-              <XMarkIcon className="h-5 w-5" />
+              <XMarkIcon className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -338,11 +341,12 @@ export default function AdminOnboardingChecklist({
                     onClick={(e) => toggleTask(step.id, e)}
                     className="mt-0.5 shrink-0 rounded text-ink-3 hover:text-brand transition-colors focus:outline-none"
                     title={completed ? 'Marquer comme non fait' : 'Marquer comme complété'}
+                    aria-label={`${completed ? 'Marquer comme non fait' : 'Marquer comme complété'} : ${step.title}`}
                   >
                     {completed ? (
-                      <CheckCircleSolidIcon className="h-5 w-5 text-vert dark:text-vert-strong" />
+                      <CheckCircleSolidIcon className="h-5 w-5 text-vert dark:text-vert-strong" aria-hidden="true" />
                     ) : (
-                      <div className="flex h-5 w-5 items-center justify-center rounded-full border border-line dark:border-night-line-strong hover:border-brand text-xs font-bold text-ink-3 dark:text-snow-3">
+                      <div aria-hidden="true" className="flex h-5 w-5 items-center justify-center rounded-full border border-line dark:border-night-line-strong hover:border-brand text-xs font-bold text-ink-3 dark:text-snow-3">
                         {index + 1}
                       </div>
                     )}

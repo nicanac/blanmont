@@ -186,9 +186,10 @@ export default function AdminGalerieClient({
       {/* Search & Season Filter Bar */}
       <div id="galerie-search-filter" className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 bg-paper-2 dark:bg-night-2 rounded-md border border-line dark:border-night-line">
         <div className="relative flex-1">
-          <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-3 dark:text-snow-3" />
+          <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-3 dark:text-snow-3" aria-hidden="true" />
           <input
             type="text"
+            aria-label="Rechercher un album"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Rechercher par titre, description, lieu..."
@@ -196,8 +197,9 @@ export default function AdminGalerieClient({
           />
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-xs font-semibold text-ink-3 dark:text-snow-3">Saison :</span>
+          <label htmlFor="galerie-season-filter" className="text-xs font-semibold text-ink-3 dark:text-snow-3">Saison :</label>
           <select
+            id="galerie-season-filter"
             value={selectedSeason}
             onChange={(e) => setSelectedSeason(e.target.value === 'all' ? 'all' : Number(e.target.value))}
             className="px-2.5 py-2 text-xs font-semibold bg-paper dark:bg-night-3 border border-line dark:border-night-line rounded-md text-ink dark:text-white focus:outline-none focus:border-brand"

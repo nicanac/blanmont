@@ -30,6 +30,7 @@ import FeedbackForm from '@/app/traces/[id]/FeedbackForm';
 import AdminTraceTools from '@/app/traces/[id]/AdminTraceTools';
 import TraceActions, { gpxFileName } from '@/app/features/traces/components/TraceActions';
 import ElevationProfile from '@/app/features/traces/components/ElevationProfile';
+import TraceInteractiveRoute from '@/app/features/traces/components/TraceInteractiveRoute';
 
 const reviews: Feedback[] = [
   { id: 'fb_1', traceId: 'trace_01', memberId: 'm-julie', rating: 5, comment: 'Superbe parcours.', createdAt: '2026-11-08T15:00:00.000Z' },
@@ -169,5 +170,27 @@ describe('Route sheet: ElevationProfile', () => {
     fireEvent.keyDown(scrubber, { key: 'ArrowRight' });
     expect(onHover).toHaveBeenCalledWith(1);
     expect(screen.getByText(/10 km/i)).toBeInTheDocument();
+  });
+});
+
+describe('Route sheet: TraceInteractiveRoute uniform fallback', () => {
+  it('always renders a uniform IGN topographic card even when polyline, photo and elevationProfile are missing', () => {
+    render(
+      <TraceInteractiveRoute
+        name="Vers Zolder #150"
+        distanceKm={150}
+        directionLabel="Nord-Est"
+        endpoints="Boucle au départ de Blanmont"
+        mapUrl="https://www.komoot.fr/tour/999423013"
+      />
+    );
+
+    expect(screen.getByText(/carte topographique indisponible/i)).toBeInTheDocument();
+    expect(screen.getByText('Vers Zolder #150')).toBeInTheDocument();
+    expect(screen.getByText(/150 km · Nord-Est · Boucle au départ de Blanmont/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /voir sur komoot/i })).toHaveAttribute(
+      'href',
+      'https://www.komoot.fr/tour/999423013'
+    );
   });
 });

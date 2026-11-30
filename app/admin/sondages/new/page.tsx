@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { createWeekendPollAction, getSaturdaySortieInfoAction } from '@/app/actions';
 import { PollCustomQuestion } from '@/app/types';
 import type { SaturdaySortieInfo } from '@/app/lib/sondage-helpers';
+import { weekendPollTitle } from '@/app/lib/pollTitle';
 import {
   ArrowLeftIcon,
   PlusIcon,
@@ -46,9 +47,9 @@ function NewWeekendPollForm() {
 
   const defaultSat = urlDate || getNextSaturdayIso();
   const [weekendIsoDate, setWeekendIsoDate] = useState(defaultSat);
-  const [title, setTitle] = useState(`Sortie du Weekend - ${defaultSat}`);
+  const [title, setTitle] = useState(weekendPollTitle(defaultSat));
   const [description, setDescription] = useState(
-    'Indiquez vos disponibilités et votre groupe de niveau pour les sorties de ce weekend !'
+    'Indiquez vos disponibilités et votre groupe de niveau pour les sorties de ce week-end !'
   );
   const [status, setStatus] = useState<'active' | 'draft' | 'closed'>('active');
   const [customQuestions, setCustomQuestions] = useState<PollCustomQuestion[]>([]);
@@ -192,8 +193,9 @@ function NewWeekendPollForm() {
           href="/admin/sondages"
           className="rounded-sm p-2 text-ink-3 hover:bg-paper-2 hover:text-ink dark:hover:bg-night-2 dark:hover:text-snow-1 transition-colors duration-150"
           title="Retour à la liste des sondages"
+          aria-label="Retour à la liste des sondages"
         >
-          <ArrowLeftIcon className="h-5 w-5" />
+          <ArrowLeftIcon className="h-5 w-5" aria-hidden="true" />
         </Link>
         <div>
           <h1 className="text-2xl font-bold text-ink dark:text-snow-1 font-semiwide">
@@ -320,7 +322,7 @@ function NewWeekendPollForm() {
                   onClick={() => {
                     const nextDate = sortieInfo.nextAvailableSaturdayIso!;
                     setWeekendIsoDate(nextDate);
-                    setTitle(`Sortie du Weekend - ${nextDate}`);
+                    setTitle(weekendPollTitle(nextDate));
                     setHasAppliedInfo(false);
                   }}
                   className="inline-flex items-center gap-1.5 rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-3 py-1.5 text-xs font-semibold text-ink dark:text-snow-1 hover:bg-paper-3 dark:hover:bg-night-line transition-colors duration-150 cursor-pointer"
@@ -353,7 +355,7 @@ function NewWeekendPollForm() {
                 onChange={(e) => {
                   const val = e.target.value;
                   setWeekendIsoDate(val);
-                  setTitle(`Sortie du Weekend - ${val}`);
+                  setTitle(weekendPollTitle(val));
                   setHasAppliedInfo(false);
                 }}
                 className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night text-ink dark:text-snow-1 p-2.5 text-xs font-mono focus:border-brand focus:outline-hidden transition-colors duration-150"

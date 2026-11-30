@@ -57,9 +57,10 @@ export default async function AdminPollDetailPage({ params }: AdminPollDetailPag
         <div className="flex items-center gap-3">
           <Link
             href="/admin/sondages"
+            aria-label="Retour à la liste des sondages"
             className="rounded-sm p-2 text-ink-3 hover:bg-paper-2 hover:text-ink dark:hover:bg-night-2 dark:hover:text-snow-1 transition-colors duration-150"
           >
-            <ArrowLeftIcon className="h-5 w-5" />
+            <ArrowLeftIcon className="h-5 w-5" aria-hidden="true" />
           </Link>
           <div>
             <div className="flex items-center gap-2">

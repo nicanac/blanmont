@@ -1,26 +1,21 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import AddTraceForm from '../../features/admin/components/AddTraceForm';
-import { useAuth } from '../../context/AuthContext';
+import { Spinner } from '@/app/components/ui/Spinner';
+import { useRequireAuth } from '@/app/hooks/useRequireAuth';
 
 export default function AddTracePage() {
-    const { user, isAuthenticated } = useAuth();
-    const router = useRouter();
+    // Waits for the session check before redirecting a visitor, so a signed-in member who reloads
+    // the page is not bounced to the login page (#273 pattern).
+    const { user, ready } = useRequireAuth('/admin/add-trace');
 
-    useEffect(() => {
-        if (!isAuthenticated) {
-            router.push('/login');
-        }
-    }, [isAuthenticated, router]);
-
-    if (!isAuthenticated) {
-        // Optionally render a loading state or nothing while redirecting
-        return null;
+    if (!ready) {
+        return (
+            <div className="min-h-screen flex items-center justify-center p-8">
+                <Spinner size="lg" label="Vérification de votre session..." />
+            </div>
+        );
     }
-
-    if (!isAuthenticated) return null; // Will redirect
 
     return (
         <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">

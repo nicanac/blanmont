@@ -541,7 +541,7 @@ export function useAdminTours(): {
         popover: {
           title: 'Pointage Express Mobile',
           description:
-            'L’interface conçue pour les capitaines de route sur le terrain (Place de la Féchère) le samedi et dimanche matin avant le départ.',
+            'L’interface conçue pour les capitaines de route sur le terrain (Place de la Féchère) le samedi et le dimanche avant le départ.',
           side: 'bottom',
           align: 'start',
         },

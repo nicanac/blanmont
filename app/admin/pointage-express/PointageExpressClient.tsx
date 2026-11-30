@@ -378,17 +378,18 @@ export default function PointageExpressClient({
     }
   };
 
-  // On the ride's day, the poll's respondents start ticked: once per ride, the first time it opens.
+  // The poll's respondents start ticked on today's and upcoming rides: once per ride, the first
+  // time it opens. A past ride is not touched automatically (the button ticks it on demand).
   const autoPrefillTried = React.useRef(new Set<string>());
-  const isRideDay = currentEvent?.isoDate === todayIso;
+  const isAutoPrefillRide = Boolean(currentEvent?.isoDate) && (currentEvent?.isoDate ?? '') >= todayIso;
   const neverPrefilled = Boolean(currentEvent) && !(selectedEventId in pollPrefilled);
-  const prefillRideDay = useEffectEvent(() => void prefillFromPoll(true));
+  const prefillOnOpen = useEffectEvent(() => void prefillFromPoll(true));
   useEffect(() => {
-    if (!currentEvent || !isRideDay || !neverPrefilled || prefillCandidates.length === 0) return;
+    if (!currentEvent || !isAutoPrefillRide || !neverPrefilled || prefillCandidates.length === 0) return;
     if (autoPrefillTried.current.has(currentEvent.id)) return;
     autoPrefillTried.current.add(currentEvent.id);
-    prefillRideDay();
-  }, [currentEvent, isRideDay, neverPrefilled, prefillCandidates.length]);
+    prefillOnOpen();
+  }, [currentEvent, isAutoPrefillRide, neverPrefilled, prefillCandidates.length]);
 
   // Handle express QR scan parameter (?memberId=...)
   const hasHandledQrRef = React.useRef(false);
@@ -521,7 +522,7 @@ export default function PointageExpressClient({
         </div>
       </div>
 
-      {/* Weekend poll: its respondents start ticked on the ride's day */}
+      {/* Weekend poll: its respondents start ticked on today's and upcoming rides */}
       {respondentById.size > 0 && currentEvent && (
         <section
           aria-labelledby="poll-prefill-title"
@@ -546,15 +547,13 @@ export default function PointageExpressClient({
                     'pointés'
                   )}
                 </span>
-                {currentEvent.isoDate > todayIso
-                  ? '. Ils seront pré-cochés le jour de la sortie.'
-                  : prefillCandidates.length > 0
-                    ? `. ${plural(prefillCandidates.length, 'pas encore coché', 'pas encore cochés')}.`
-                    : '. Décochez les absents, cochez les autres coureurs présents.'}
+                {prefillCandidates.length > 0
+                  ? `. ${plural(prefillCandidates.length, 'pas encore coché', 'pas encore cochés')}.`
+                  : '. Décochez les absents, cochez les autres coureurs présents.'}
               </p>
             </div>
           </div>
-          {currentEvent.isoDate <= todayIso && prefillCandidates.length > 0 && (
+          {prefillCandidates.length > 0 && (
             <button
               type="button"
               onClick={() => void prefillFromPoll(false)}

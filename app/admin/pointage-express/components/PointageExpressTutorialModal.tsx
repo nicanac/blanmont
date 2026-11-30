@@ -34,7 +34,7 @@ export default function PointageExpressTutorialModal({
       content: (
         <div className="space-y-4">
           <div className="rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 p-4 text-xs sm:text-sm text-ink dark:text-snow leading-relaxed">
-            Le <strong>Pointage Express</strong> est conçu pour une utilisation tactile sur le terrain (Place de la Féchère, Blanmont) depuis un smartphone ou une tablette entre 08h45 et 09h00 avant le départ du peloton.
+            Le <strong>Pointage Express</strong> est conçu pour une utilisation tactile sur le terrain (Place de la Féchère, Blanmont) depuis un smartphone ou une tablette dans le quart d&apos;heure qui précède le départ du peloton.
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -72,7 +72,7 @@ export default function PointageExpressTutorialModal({
               Répondants du sondage pré-cochés
             </h4>
             <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-              Le jour de la sortie, les membres qui ont répondu au sondage du week-end pour ce jour-là sont déjà cochés (badge « Sondage »). Décochez les absents, cochez les autres coureurs présents. « Annuler » dans la notification retire ce pré-cochage ; un membre décoché n&apos;est jamais recoché par le sondage. Pour une sortie passée, le bouton « Cocher les répondants » fait la même chose.
+              Pour la sortie du jour et les sorties à venir, les membres qui ont répondu au sondage du week-end pour ce jour-là sont déjà cochés (badge « Sondage »). Décochez les absents, cochez les autres coureurs présents. « Annuler » dans la notification retire ce pré-cochage ; un membre décoché n&apos;est jamais recoché par le sondage. Les votes arrivés après, et les sorties passées, passent par le bouton « Cocher les répondants ».
             </p>
           </div>
 
@@ -187,7 +187,7 @@ export default function PointageExpressTutorialModal({
       } : undefined}
       title="Guide du Pointage Express"
       badge="Terrain & Départ"
-      subtitle="Émargement fluide au rassemblement du samedi matin, scan QR et gestion des urgences ICE."
+      subtitle="Émargement fluide au rassemblement du samedi, scan QR et gestion des urgences ICE."
       icon={BoltIcon}
       iconColorClass="bg-brand/10 text-brand border-brand/30"
       tabs={tabs}

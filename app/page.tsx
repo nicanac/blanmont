@@ -26,7 +26,7 @@ import { getSessionUser } from './lib/auth/session';
 import { withMemberTraceLinks } from './lib/member-trace';
 import { getCachedGroupSettings } from './lib/firebase/group-settings';
 import { groupSummaryText } from './lib/groupSummary';
-import { weekendSchedule } from './lib/weekendSchedule';
+import { weekendSchedule, weekendTimes } from './lib/weekendSchedule';
 
 /**
  * Home — La Feuille de Blanmont: the next departure printed as the title of the
@@ -107,7 +107,7 @@ export default async function Home(): Promise<React.ReactElement> {
         photoCount={photoTotal}
       />
       <HomeBlogSection posts={posts} />
-      <JoinRoute />
+      <JoinRoute times={weekendTimes(schedule)} />
     </div>
   );
 }
