@@ -66,7 +66,7 @@ export default function CarreVertBand({
       aria-labelledby="carre-vert-title"
       className="bg-vert text-white dark:bg-vert-strong"
     >
-      <div className="mx-auto grid max-w-7xl gap-12 px-4 py-20 sm:px-6 sm:py-24 lg:grid-cols-12 lg:px-8">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:gap-12 sm:px-6 sm:py-24 lg:grid-cols-12 lg:px-8">
         <div className="lg:col-span-5">
           <h2
             id="carre-vert-title"

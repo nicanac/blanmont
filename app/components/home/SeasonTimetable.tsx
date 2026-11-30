@@ -22,7 +22,7 @@ export default function SeasonTimetable({
   return (
     <section
       aria-labelledby="saison-title"
-      className="border-b border-line bg-paper py-20 sm:pt-16 sm:pb-24 dark:border-night-line dark:bg-night"
+      className="border-b border-line bg-paper py-12 sm:pt-16 sm:pb-24 dark:border-night-line dark:bg-night"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
@@ -38,7 +38,7 @@ export default function SeasonTimetable({
           </p>
         </div>
 
-        <div className="mt-10 border-t-2 border-ink dark:border-snow-2">
+        <div className="mt-8 border-t-2 sm:mt-10 border-ink dark:border-snow-2">
           <div className="hidden grid-cols-[9rem_minmax(0,1fr)_8rem_6rem_7rem] gap-6 border-b border-ink py-2.5 font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 md:grid dark:border-snow-3 dark:text-snow-3">
             <span>Date</span>
             <span>Rendez-vous</span>

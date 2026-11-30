@@ -40,7 +40,7 @@ export default function HomeBlogSection({
   return (
     <section
       aria-labelledby="carnet-title"
-      className="border-b border-line bg-paper py-20 transition-colors duration-200 sm:py-24 dark:border-night-line dark:bg-night"
+      className="border-b border-line bg-paper py-12 transition-colors duration-200 sm:py-24 dark:border-night-line dark:bg-night"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">

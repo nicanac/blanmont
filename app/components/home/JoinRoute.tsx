@@ -36,7 +36,7 @@ export default function JoinRoute(): React.ReactElement {
       aria-labelledby="rejoindre-title"
       className="relative overflow-hidden bg-brand text-white"
     >
-      <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-24 lg:px-8">
         <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
           <h2
             id="rejoindre-title"
