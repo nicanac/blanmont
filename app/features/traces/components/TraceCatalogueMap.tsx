@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { CircleMarker, MapContainer, Polyline, TileLayer, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -22,8 +22,13 @@ const BLANMONT_CENTER: [number, number] = [50.6231, 4.6422];
 
 function FitAllRoutes({ plotted }: { plotted: PlottedEntry[] }): null {
   const map = useMap();
+  const mountedRef = useRef(false);
 
   useEffect(() => {
+    if (!mountedRef.current) {
+      mountedRef.current = true;
+      return;
+    }
     const pts = plotted.flatMap((p) => (p.positions.length > 0 ? p.positions : [p.start]));
     if (pts.length > 1) {
       map.fitBounds(L.latLngBounds(pts), { padding: [36, 36], maxZoom: 13 });
@@ -75,6 +80,14 @@ export default function TraceCatalogueMap({
     [plotted, selectedId]
   );
 
+  const initialBounds = useMemo<L.LatLngBoundsExpression | undefined>(() => {
+    const pts = plotted.flatMap((p) => (p.positions.length > 0 ? p.positions : [p.start]));
+    return pts.length > 1 ? L.latLngBounds(pts) : undefined;
+  }, [plotted]);
+
+  const fallbackCenter = plotted.length === 1 ? plotted[0].start : BLANMONT_CENTER;
+  const fallbackZoom = plotted.length === 1 ? 12 : 10;
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-3 dark:text-snow-3">
@@ -86,15 +99,16 @@ export default function TraceCatalogueMap({
 
       <div className="relative h-[460px] sm:h-[540px] w-full overflow-hidden rounded-md border border-line bg-paper-2 dark:border-night-line dark:bg-night-3">
         <MapContainer
-          center={BLANMONT_CENTER}
-          zoom={10}
+          {...(initialBounds
+            ? { bounds: initialBounds, boundsOptions: { padding: [36, 36], maxZoom: 13 } }
+            : { center: fallbackCenter, zoom: fallbackZoom })}
           scrollWheelZoom={false}
           className="z-0 h-full w-full"
           style={{ height: '100%', width: '100%' }}
         >
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
           {plotted.map((item) => {
             const isSelected = active?.entry.trace.id === item.entry.trace.id;

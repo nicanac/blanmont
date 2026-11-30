@@ -408,9 +408,18 @@ export default function TraceList({
                 <TraceCatalogueMap entries={shown} />
               ) : (
                 <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                  {shown.map((entry) => (
-                    <li key={entry.trace.id} className="flex">
-                      <TraceCard trace={entry.trace} entry={entry} wind={wind} className="w-full" />
+                  {shown.map((entry, index) => (
+                    <li
+                      key={entry.trace.id}
+                      className={cn('flex', index >= 6 && 'trace-card-deferred')}
+                    >
+                      <TraceCard
+                        trace={entry.trace}
+                        entry={entry}
+                        wind={wind}
+                        priority={index < 2}
+                        className="w-full"
+                      />
                     </li>
                   ))}
                 </ul>

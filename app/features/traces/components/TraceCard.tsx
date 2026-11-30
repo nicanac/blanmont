@@ -8,6 +8,7 @@ import { formatKm, formatMeters, formatNumber } from '@/app/utils/format';
 import { cn } from '@/app/utils/cn';
 import {
   buildEntries,
+  traceCardPhoto,
   windCompatibility,
   type AnyCatalogueTrace,
   type CatalogueEntry,
@@ -20,6 +21,8 @@ interface TraceCardProps {
   entry?: CatalogueEntry;
   /** Live wind telemetry, used to mark routes with a tailwind home. */
   wind?: { speed: number; direction: number; cardinal: string } | null;
+  /** True for the first 1-2 above-the-fold cards to boost LCP image fetch priority. */
+  priority?: boolean;
   className?: string;
   children?: React.ReactNode;
   /** Replaces the default footer (the GPX download when the route has a file). */
@@ -65,12 +68,14 @@ export default function TraceCard({
   trace,
   entry: given,
   wind,
+  priority = false,
   className,
   children,
   footer,
   imageOverlay,
 }: TraceCardProps): React.ReactElement {
   const entry = useMemo(() => given ?? buildEntries([trace])[0], [given, trace]);
+  const cardPhoto = useMemo(() => traceCardPhoto(entry.photo), [entry.photo]);
   const { direction, surface, rating } = entry;
   const showSurface = surface && !(surface.score === null && surface.key === 'route');
   const tailwindHome =
@@ -87,8 +92,9 @@ export default function TraceCard({
       <div className="relative border-b border-line dark:border-night-line">
         <TraceArtwork
           name={entry.name}
-          photo={entry.photo}
+          photo={cardPhoto}
           polyline={trace.polyline}
+          priority={priority}
           sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
           className="aspect-[3/2]"
         />
@@ -121,6 +127,7 @@ export default function TraceCard({
         <h3 className="font-semiwide text-base font-extrabold leading-snug text-ink transition-colors duration-150 group-hover:text-brand dark:text-snow dark:group-hover:text-brand-soft">
           <Link
             href={`/traces/${trace.id}`}
+            prefetch={false}
             className="focus-visible:outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand"
           >
             <span className="line-clamp-2">{entry.name}</span>

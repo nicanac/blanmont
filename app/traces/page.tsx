@@ -3,7 +3,7 @@ import { getTraceCatalogue } from '../lib/firebase';
 import { getRideWeather } from '../lib/weather';
 import TraceList, { type CatalogueWind } from '../features/traces/components/TraceList';
 
-export const revalidate = 60;
+export const revalidate = 900;
 
 export const metadata: Metadata = {
   title: 'Les parcours du peloton',

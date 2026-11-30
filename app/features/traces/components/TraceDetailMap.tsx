@@ -1,11 +1,12 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import polylineCodec from '@mapbox/polyline';
 import { ArrowsPointingInIcon } from '@heroicons/react/24/outline';
+import { decimate } from '@/app/lib/polyline';
 import { cn } from '@/app/utils/cn';
 
 type BaseLayer = 'osm' | 'topo';
@@ -23,7 +24,7 @@ const TILE_LAYERS: Record<
 > = {
   osm: {
     label: 'Route OSM',
-    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     maxZoom: 19,
   },
@@ -40,14 +41,24 @@ function BoundsController({
   positions,
   bounds,
   resetSignal,
+  encoded,
 }: {
   positions: [number, number][];
   bounds?: [[number, number], [number, number]];
   resetSignal: number;
+  encoded: string;
 }): null {
   const map = useMap();
+  const prevEncodedRef = useRef(encoded);
+  const prevResetRef = useRef(resetSignal);
 
   useEffect(() => {
+    const encodedChanged = prevEncodedRef.current !== encoded;
+    const resetTriggered = prevResetRef.current !== resetSignal;
+    prevEncodedRef.current = encoded;
+    prevResetRef.current = resetSignal;
+    if (!encodedChanged && !resetTriggered) return;
+
     if (bounds) {
       map.fitBounds(bounds, { padding: [28, 28] });
       return;
@@ -57,7 +68,7 @@ function BoundsController({
     } else if (positions.length === 1) {
       map.setView(positions[0], 13);
     }
-  }, [map, positions, bounds, resetSignal]);
+  }, [map, positions, bounds, resetSignal, encoded]);
 
   return null;
 }
@@ -77,13 +88,19 @@ export default function TraceDetailMap({
 
   const positions = useMemo<[number, number][]>(() => {
     try {
-      return (polylineCodec.decode(encoded) as [number, number][]).filter(
+      const decoded = (polylineCodec.decode(encoded) as [number, number][]).filter(
         ([lat, lon]) => Number.isFinite(lat) && Number.isFinite(lon)
       );
+      return decimate(decoded, 450);
     } catch {
       return [];
     }
   }, [encoded]);
+
+  const initialBounds = useMemo<L.LatLngBoundsExpression | undefined>(() => {
+    if (bounds) return bounds;
+    return positions.length > 1 ? L.latLngBounds(positions) : undefined;
+  }, [bounds, positions]);
 
   const start = positions[0] ?? [50.6231, 4.6422];
   const finish = positions.length > 1 ? positions[positions.length - 1] : null;
@@ -127,8 +144,9 @@ export default function TraceDetailMap({
       </div>
 
       <MapContainer
-        center={start}
-        zoom={12}
+        {...(initialBounds
+          ? { bounds: initialBounds, boundsOptions: { padding: [28, 28] } }
+          : { center: start, zoom: 12 })}
         scrollWheelZoom={false}
         className="z-0 h-full w-full"
         style={{ height: '100%', width: '100%' }}
@@ -199,7 +217,12 @@ export default function TraceDetailMap({
           />
         )}
 
-        <BoundsController positions={positions} bounds={bounds} resetSignal={resetSignal} />
+        <BoundsController
+          positions={positions}
+          bounds={bounds}
+          resetSignal={resetSignal}
+          encoded={encoded}
+        />
       </MapContainer>
     </div>
   );

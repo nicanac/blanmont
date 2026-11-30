@@ -52,6 +52,7 @@ export default function TraceTable({ entries }: { entries: CatalogueEntry[] }): 
                 <th scope="row" className={`${td} max-w-[16rem] text-left font-normal`}>
                   <Link
                     href={`/traces/${e.trace.id}`}
+                    prefetch={false}
                     className="block font-semibold text-ink group-hover:text-brand focus-visible:outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand dark:text-snow dark:group-hover:text-brand-soft"
                   >
                     {e.name}

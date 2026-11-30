@@ -49,6 +49,8 @@ export default function TraceArtwork({
           fill
           unoptimized
           priority={priority}
+          fetchPriority={priority ? 'high' : undefined}
+          decoding="async"
           sizes={sizes}
           onError={() => setFailedPhoto(activePhoto)}
           className={cn(

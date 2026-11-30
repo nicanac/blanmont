@@ -125,6 +125,7 @@ export async function getRideWeather(
 
     const response = await fetch(url, {
       next: { revalidate: 1800 }, // Cache for 30 minutes
+      signal: AbortSignal.timeout(3000),
     });
 
     if (!response.ok) {

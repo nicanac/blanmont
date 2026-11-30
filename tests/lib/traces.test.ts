@@ -218,6 +218,12 @@ describe('Firebase Traces Service (app/lib/firebase/traces.ts)', () => {
               [10, 150],
             ],
             polyline: '_p~iF~ps|U_ulLnnqC',
+            bounds: [
+              [38.5, -120.95],
+              [40.7, -120.2],
+            ],
+            ratingColor: 'pink',
+            notionId: 'abc',
           }),
         },
       ];
@@ -236,6 +242,9 @@ describe('Firebase Traces Service (app/lib/firebase/traces.ts)', () => {
       expect('gpxContent' in traces[0]).toBe(false);
       expect('photoPreviews' in traces[0]).toBe(false);
       expect('elevationProfile' in traces[0]).toBe(false);
+      expect('bounds' in traces[0]).toBe(false);
+      expect('ratingColor' in traces[0]).toBe(false);
+      expect('notionId' in traces[0]).toBe(false);
       expect(traces[0].startCoords).toEqual([38.5, -120.2]);
     });
   });

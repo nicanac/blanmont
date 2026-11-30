@@ -21,6 +21,7 @@ import {
   traceDisplayName,
   traceEndpoints,
   tracePhoto,
+  traceCardPhoto,
   traceRating,
   windCompatibility,
 } from '@/app/features/traces/lib/catalogue';
@@ -211,12 +212,16 @@ describe('URL state', () => {
     expect(mapAndFacets.filters.windMatch).toBe(true);
   });
 
-  it('rejects Komoot tour HTML pages in tracePhoto and handles French elision & wind/pace helpers', () => {
+  it('rejects Komoot tour HTML pages, decodes &amp;, and resizes card thumbnails', () => {
     expect(tracePhoto('https://www.komoot.com/tour/968833009')).toBeNull();
     expect(tracePhoto('https://www.komoot.fr/tour/123/embed')).toBeNull();
-    expect(tracePhoto('https://tourpic-vector.maps.komoot.net/x.jpg')).toBe(
-      'https://tourpic-vector.maps.komoot.net/x.jpg'
+    expect(tracePhoto('https://tourpic-vector.maps.komoot.net/r/big/abc?width=768&amp;height=576&amp;crop=true')).toBe(
+      'https://tourpic-vector.maps.komoot.net/r/big/abc?width=768&height=576&crop=true'
     );
+    expect(
+      traceCardPhoto('https://tourpic-vector.maps.komoot.net/r/big/abc?width=768&height=576&crop=true')
+    ).toBe('https://tourpic-vector.maps.komoot.net/r/big/abc?width=480&height=320&crop=true');
+    expect(traceCardPhoto('https://example.org/photo.jpg')).toBe('https://example.org/photo.jpg');
     expect(traceEndpoints('Achêne', 'Achêne')).toBe('Boucle au départ d’Achêne');
     expect(traceEndpoints('Blanmont', 'Blanmont')).toBe('Boucle au départ de Blanmont');
     expect(windCompatibility(45, 50)).toBe('favorable');
