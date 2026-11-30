@@ -164,8 +164,8 @@ export default function TraceCatalogueMap({
             <p className="text-sm text-ink-3 dark:text-snow-3">
               {[
                 active.entry.endpoints,
-                formatKm(active.entry.distance) && `${formatKm(active.entry.distance)} km`,
-                formatMeters(active.entry.elevation) && `${formatMeters(active.entry.elevation)} m D+`,
+                formatKm(active.entry.distance) && `${formatKm(active.entry.distance)} km`,
+                formatMeters(active.entry.elevation) && `${formatMeters(active.entry.elevation)} m D+`,
                 active.entry.direction?.label,
               ]
                 .filter(Boolean)

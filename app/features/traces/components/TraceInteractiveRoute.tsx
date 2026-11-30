@@ -81,8 +81,8 @@ export default function TraceInteractiveRoute({
   const kmLabel = formatKm(distanceKm);
   const eleLabel = formatMeters(elevationM);
   const factLine = [
-    kmLabel && `${kmLabel} km`,
-    eleLabel && `${eleLabel} m D+`,
+    kmLabel && `${kmLabel} km`,
+    eleLabel && `${eleLabel} m D+`,
     directionLabel,
     endpoints,
   ]
