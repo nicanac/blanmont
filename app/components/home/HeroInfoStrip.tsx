@@ -27,8 +27,9 @@ export default function HeroInfoStrip({
             idx < 3 && 'lg:pr-5'
           )}
         >
-          <dt className={cn(marginLabel, 'truncate')}>{card.label}</dt>
-          <dd className="truncate text-sm font-semibold text-ink dark:text-snow">
+          <dt className={marginLabel}>{card.label}</dt>
+          {/* Wraps: a long value ("GR1, GR2, GR3, GR4 & VTT") must never hide its tail (#346). */}
+          <dd className="text-pretty text-sm font-semibold text-ink dark:text-snow">
             {card.value}
             {card.detail ? (
               <span className="font-normal text-ink-3 dark:text-snow-3"> {card.detail}</span>

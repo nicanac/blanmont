@@ -24,9 +24,9 @@ describe('navbar menus (app/components/layout/navigation.ts)', () => {
     const topBar = [...buildOutingsNavigation(GROUPS), ...communityNavigation];
     expect(topBar.map((item) => item.name)).toEqual([
       'Calendrier',
-      'Sondage Weekend',
+      'Sondage du week-end',
       'Membres',
-      'Les News',
+      'Actualités',
     ]);
   });
 

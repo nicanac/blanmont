@@ -1,5 +1,6 @@
 'use client';
 
+import { TRIAL_RIDES_WORD_CAPITAL } from '@/app/constants/trial-rides';
 import { Fragment } from 'react';
 import { usePathname } from 'next/navigation';
 import {
@@ -249,7 +250,7 @@ export default function Navbar(): React.ReactElement {
                                 <div className="flex flex-col justify-between gap-3 border-t border-line bg-paper p-4 sm:flex-row sm:items-center sm:px-5 dark:border-night-line dark:bg-night">
                                   <div className="min-w-0">
                                     <p className="text-[0.8125rem] font-bold text-ink dark:text-snow">
-                                      Nouveau cycliste ? Trois sorties d&apos;essai offertes
+                                      Nouveau cycliste ? {TRIAL_RIDES_WORD_CAPITAL} sorties d&apos;essai offertes
                                     </p>
                                     <p className="mt-0.5 text-xs leading-snug text-ink-3 dark:text-snow-3">
                                       Venez rouler avec le peloton sans engagement avant
@@ -319,7 +320,7 @@ export default function Navbar(): React.ReactElement {
                               </span>
                             )}
                             <span className="select-none font-narrow text-[0.8125rem] font-semibold uppercase tracking-[0.07em]">
-                              Mon Compte
+                              Mon compte
                             </span>
                             <ChevronDownIcon
                               className={cn(
@@ -525,7 +526,7 @@ export default function Navbar(): React.ReactElement {
                             Rejoindre le club
                           </span>
                           <span className="block text-xs text-white/85">
-                            Trois sorties d&apos;essai offertes
+                            {TRIAL_RIDES_WORD_CAPITAL} sorties d&apos;essai offertes
                           </span>
                         </span>
                         <ArrowRightIcon className="size-4 shrink-0" aria-hidden="true" />

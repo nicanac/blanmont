@@ -13,6 +13,7 @@ import EmptyState from '../../../components/ui/EmptyState';
 import { loginUrlFor } from '../../../lib/auth/safe-redirect';
 import { LockClosedIcon } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
+import GroupList from '../../../components/shared/GroupList';
 
 interface Props {
     traces: Trace[];
@@ -69,7 +70,7 @@ export default function SaturdayRideView({ traces, members, activeRides, votes }
                 description="Votez pour le parcours de la prochaine sortie club et consultez les propositions en direct."
                 legend={[
                     { term: 'Rendez-vous', value: 'Place de la Féchère' },
-                    { term: 'Groupes', value: 'A · B · C · VTT' },
+                    { term: 'Groupes', value: <GroupList /> },
                     { term: 'Vote peloton', value: activeRides.length > 0 ? 'En cours' : 'Clôturé' },
                 ]}
             />

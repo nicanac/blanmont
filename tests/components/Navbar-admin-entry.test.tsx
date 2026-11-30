@@ -25,7 +25,7 @@ const access = vi.mocked(getMyAdminAccessAction);
 
 /** Opens the desktop "Mon Compte" panel. */
 function openAccountMenu(): void {
-  const button = screen.getAllByText('Mon Compte')[0].closest('button');
+  const button = screen.getAllByText('Mon compte')[0].closest('button');
   if (!button) throw new Error('Mon Compte button not found');
   fireEvent.click(button);
 }

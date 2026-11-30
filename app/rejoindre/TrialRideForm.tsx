@@ -8,10 +8,11 @@ import React, { useState } from 'react';
 import {
   CheckCircleIcon,
   PaperAirplaneIcon,
-  ArrowPathIcon,
   MapPinIcon,
 } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
+import { Button } from '../components/ui/Button';
+import { TRIAL_RIDES_WORD_CAPITAL } from '../constants/trial-rides';
 import {
   BIKE_TYPES,
   EXPERIENCE_LEVELS,
@@ -21,12 +22,15 @@ import {
 } from '@/app/constants/cycling';
 
 const GROUPS = [
-  { id: 'A', name: 'Groupe A', speed: '> 30 km/h', desc: 'Sportif & rythmé' },
+  { id: 'A', name: 'Groupe A', speed: '> 30 km/h', desc: 'Sportif et rythmé' },
   { id: 'B', name: 'Groupe B', speed: '25 – 28 km/h', desc: 'Cœur du peloton' },
   { id: 'BC', name: 'Groupe BC', speed: '24 – 27 km/h', desc: 'Allure intermédiaire' },
-  { id: 'C', name: 'Groupe C', speed: '< 25 km/h', desc: 'Rando & progression' },
-  { id: 'VTT', name: 'Groupe VTT', speed: 'Chemins & bois', desc: 'Sentiers techniques' },
+  { id: 'C', name: 'Groupe C', speed: '< 25 km/h', desc: 'Rando et progression' },
+  { id: 'VTT', name: 'Groupe VTT', speed: 'Chemins et bois', desc: 'Sentiers techniques' },
 ] as const;
+
+/** Selected option of a radio group: the ink pill-active pair, never red (one red action per view). */
+const SELECTED_PILL = 'border-ink bg-ink text-white dark:border-snow dark:bg-snow dark:text-night';
 
 export default function TrialRideForm({ times }: { times: WeekendTimes }): React.ReactElement {
   const { fullName: groupFullName, label: groupLabel } = useGroupLabels();
@@ -73,7 +77,7 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
       }
 
       setIsSubmitted(true);
-      toast.success('Demande enregistrée ! Un capitaine de route va vous contacter.');
+      toast.success('Demande enregistrée. Un capitaine de route va vous contacter.');
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Impossible d\'enregistrer votre demande. Veuillez réessayer.';
       toast.error(message);
@@ -151,7 +155,7 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
           Réservez votre première sortie d&apos;essai gratuite
         </h3>
         <p className="text-xs sm:text-sm text-ink-3 dark:text-snow-3">
-          Sans engagement &bull; 3 sorties test gratuites &bull; Encadré par un capitaine de route
+          Sans engagement &bull; {TRIAL_RIDES_WORD_CAPITAL} sorties d&apos;essai gratuites &bull; Encadré par un capitaine de route
         </p>
       </div>
 
@@ -172,17 +176,17 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
                 onClick={() => setFormData({ ...formData, preferredGroup: g.id })}
                 className={`flex flex-col text-left p-3.5 rounded-md border transition-all cursor-pointer min-h-[44px] ${
                   isSelected
-                    ? 'border-brand bg-brand/5 dark:bg-brand/10 text-ink dark:text-white shadow-xs'
+                    ? 'border-ink bg-white text-ink ring-1 ring-ink dark:border-snow dark:bg-night-2 dark:text-snow dark:ring-snow'
                     : 'border-line dark:border-night-line bg-paper dark:bg-ink text-ink-3 dark:text-snow-3 hover:border-ink/30 dark:hover:border-white/30'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
                   <span className="font-bold text-sm text-ink dark:text-white">{groupFullName(g.id)}</span>
                   <span
-                    className={`h-2 w-2 rounded-full ${isSelected ? 'bg-brand' : 'bg-transparent'}`}
+                    className={`h-2 w-2 rounded-full ${isSelected ? 'bg-ink dark:bg-snow' : 'bg-transparent'}`}
                   />
                 </div>
-                <span className="text-xs font-semibold text-brand tabular-nums">{g.speed}</span>
+                <span className="text-xs font-semibold tabular-nums text-ink-2 dark:text-snow-2">{g.speed}</span>
                 <span className="text-xs text-ink-3 dark:text-snow-3 mt-0.5">{g.desc}</span>
               </button>
             );
@@ -208,7 +212,7 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
                   onClick={() => setFormData({ ...formData, bikeType: b })}
                   className={`px-3 py-2.5 text-xs font-semibold rounded-md border text-center transition-colors cursor-pointer min-h-[44px] flex items-center justify-center ${
                     isSelected
-                      ? 'border-brand bg-brand text-white'
+                      ? SELECTED_PILL
                       : 'border-line dark:border-night-line bg-paper dark:bg-ink text-ink-2 dark:text-snow-2 hover:bg-paper-2'
                   }`}
                 >
@@ -235,7 +239,7 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
                   onClick={() => setFormData({ ...formData, experienceLevel: lvl })}
                   className={`px-3 py-2.5 text-xs font-semibold rounded-md border text-center transition-colors cursor-pointer min-h-[44px] flex items-center justify-center ${
                     isSelected
-                      ? 'border-brand bg-brand text-white'
+                      ? SELECTED_PILL
                       : 'border-line dark:border-night-line bg-paper dark:bg-ink text-ink-2 dark:text-snow-2 hover:bg-paper-2'
                   }`}
                 >
@@ -288,7 +292,7 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
 
           <div>
             <label htmlFor="trial-email" className={labelClass}>
-              Adresse Email *
+              Adresse e-mail *
             </label>
             <input
               id="trial-email"
@@ -347,23 +351,14 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
 
       {/* Submit Button */}
       <div className="pt-2">
-        <button
+        <Button
           type="submit"
-          disabled={isSubmitting}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-md bg-brand hover:bg-brand-strong text-white px-8 py-3.5 min-h-[44px] text-xs font-semibold uppercase tracking-[0.06em] transition-all disabled:opacity-50 cursor-pointer shadow-lg shadow-brand/20"
+          className="w-full sm:w-auto"
+          isLoading={isSubmitting}
+          rightIcon={PaperAirplaneIcon}
         >
-          {isSubmitting ? (
-            <>
-              <ArrowPathIcon className="h-4 w-4 animate-spin" />
-              <span>Enregistrement en cours...</span>
-            </>
-          ) : (
-            <>
-              <span>Confirmer ma demande d&apos;essai gratuite</span>
-              <PaperAirplaneIcon className="h-4 w-4" />
-            </>
-          )}
-        </button>
+          {isSubmitting ? 'Enregistrement en cours...' : "Confirmer ma demande d'essai gratuite"}
+        </Button>
       </div>
     </form>
   );

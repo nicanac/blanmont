@@ -118,6 +118,26 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
     expect(screen.queryByText(/Groupes A, B, C/)).not.toBeInTheDocument();
   });
 
+  it('lets the Allures value wrap instead of cutting it with an ellipsis (#346)', () => {
+    const cards = [
+      { id: 'card-4', icon: 'group', label: 'Allures', value: 'x', detail: '' },
+    ] as HeroSettings['cards'];
+    render(
+      <HomeCover
+        nextRide={sampleRide}
+        weather={null}
+        heroSettings={{ ...sampleSettings, cards }}
+        schedule={sampleSchedule}
+        groupNames="GR1, GR2, GR3, GR4 & VTT"
+        activePoll={null}
+        ridersAnnounced={0}
+      />
+    );
+    const value = screen.getByText('GR1, GR2, GR3, GR4 & VTT');
+    expect(value.className).not.toContain('truncate');
+    expect(value.previousElementSibling?.className).not.toContain('truncate');
+  });
+
   it('renders weather and wind telemetry in the cartouche', () => {
     render(
       <HomeCover
