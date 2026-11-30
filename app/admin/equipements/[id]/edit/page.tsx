@@ -544,7 +544,7 @@ export default function EditEquipmentPage() {
                                     <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                         Stock par taille
                                     </label>
-                                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+                                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                                         {formData.sizes.map(size => (
                                             <div
                                                 key={size}
@@ -558,7 +558,7 @@ export default function EditEquipmentPage() {
                                                     onChange={(e) => handleStockChange(size, e.target.value)}
                                                     min="0"
                                                     aria-label={`Stock taille ${size}`}
-                                                    className="w-full rounded-md border border-line dark:border-night-line bg-white dark:bg-night text-ink dark:text-snow px-2 py-1 text-sm text-center focus:border-brand focus:outline-hidden focus:ring-1 focus:ring-brand transition-colors duration-150"
+                                                    className="w-full min-w-[4.5rem] [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none rounded-md border border-line dark:border-night-line bg-white dark:bg-night text-ink dark:text-snow px-2 py-1 text-sm text-center tabular-nums focus:border-brand focus:outline-hidden focus:ring-1 focus:ring-brand transition-colors duration-150"
                                                 />
                                             </div>
                                         ))}
