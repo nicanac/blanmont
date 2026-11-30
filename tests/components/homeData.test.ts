@@ -4,6 +4,8 @@ import {
   departureDateParts,
   windAdvice,
   cardinalName,
+  windFrom,
+  departureHourScale,
   tallyPoll,
   localTodayIso,
   upcomingEvents,
@@ -116,5 +118,21 @@ describe('home sheet data helpers', () => {
     expect(humanizeAddress(' Féchère ')).toBe('Place de la Féchère');
     expect(humanizeAddress('Salle St Eloi - Rue du Blanc Bois 29')).toBe('Salle St Eloi - Rue du Blanc Bois 29');
     expect(humanizeAddress('')).toBeNull();
+  });
+
+  it('says where the wind comes from in French (du / de l’)', () => {
+    expect(windFrom('S')).toBe('Du sud');
+    expect(windFrom('SO')).toBe('Du sud-ouest');
+    expect(windFrom('NE')).toBe('Du nord-est');
+    expect(windFrom('O')).toBe("De l'ouest");
+    expect(windFrom('E')).toBe("De l'est");
+  });
+
+  it('scales the departure hour by its printed length', () => {
+    expect(departureHourScale('13h')).toBe('short');
+    expect(departureHourScale('9h')).toBe('short');
+    expect(departureHourScale('8h15')).toBe('medium');
+    expect(departureHourScale('09h00')).toBe('long');
+    expect(departureHourScale(' 8h 15 ')).toBe('medium');
   });
 });
