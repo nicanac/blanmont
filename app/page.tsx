@@ -64,6 +64,8 @@ export default async function Home(): Promise<React.ReactElement> {
   );
   const groupNames = groupSummaryText(await getCachedGroupSettings());
   const tally = tallyPoll(responses);
+  // An "absent" answer counts: the member did vote.
+  const hasVoted = Boolean(sessionUser) && responses.some((r) => r?.memberId === sessionUser?.id);
   const today = localTodayIso();
   const year = Number(today.slice(0, 4));
   const upcoming = upcomingEvents(events, today, 6);
@@ -91,11 +93,12 @@ export default async function Home(): Promise<React.ReactElement> {
         activePoll={activePoll}
         ridersAnnounced={tally.riders}
         groupCounts={tally.byGroup}
+        hasVoted={hasVoted}
       />
       <HomeSlider heroSettings={heroSettings} />
       <GroupRoads />
       <SeasonTimetable events={upcoming} totalThisSeason={seasonTotal} />
-      <WeekendBoard poll={activePoll} tally={tally} />
+      <WeekendBoard poll={activePoll} tally={tally} hasVoted={hasVoted} />
       <CarreVertBand year={year} possible={possible} riders={riders} isAuthenticated={isMember} />
       <PhotoPlates
         albums={albums}

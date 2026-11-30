@@ -39,6 +39,10 @@ const HOUR_SIZE: Record<HourScale, string> = {
   long: 'text-[clamp(2.75rem,20cqi,4.5rem)] lg:text-[clamp(3rem,20cqi,6.5rem)]',
 };
 
+/** Source order is title, riders and place, action; this prints title, action, riders, place. */
+const ORDER = ['', 'order-1', 'order-2', 'order-3', 'order-4'];
+const ORDER_LG = ['', 'lg:order-1', 'lg:order-2', 'lg:order-3', 'lg:order-4'];
+
 const primaryButton =
   'group inline-flex min-h-11 items-center gap-2 rounded-md bg-brand px-5 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] transition-colors hover:bg-brand-strong lg:min-h-12';
 const marginLabel =
@@ -56,6 +60,8 @@ interface HomeCoverProps {
   ridersAnnounced: number;
   /** Riders announced per group in the open poll (`tallyPoll().byGroup`). */
   groupCounts?: Partial<Record<PaceGroupCode, number>>;
+  /** The signed-in member already answered the open poll: the action becomes "Contrôler mon vote". */
+  hasVoted?: boolean;
 }
 
 /** "BLANMONT / Place de la Féchère" lettered beside the departure mark, with the map's halo. */
@@ -97,6 +103,7 @@ export default function HomeCover({
   activePoll,
   ridersAnnounced,
   groupCounts,
+  hasVoted = false,
 }: HomeCoverProps): React.ReactElement {
   const date = departureDateParts(nextRide.isoDate);
   const forecast = weather?.isAvailable ? weather : null;
@@ -112,6 +119,9 @@ export default function HomeCover({
   const cards = heroSettings.cards.map((card) => ({ ...card, ...dynamicCards[card.id] }));
   const pollOpen = activePoll?.status === 'active';
   const atClubSquare = !nextRide.address || /f[ée]ch[èe]re/i.test(nextRide.address);
+  // A long hour ("08h15") leaves no room beside it: the note then stays under the action.
+  const sideNote = departureHourScale(nextRide.departure) !== 'long';
+  const order = (n: 1 | 2 | 3 | 4): string => (sideNote ? ORDER_LG : ORDER)[n];
 
   return (
     <section
@@ -145,80 +155,133 @@ export default function HomeCover({
         />
 
         <div className="lg:relative lg:col-start-1 lg:row-start-1 lg:mx-px lg:mt-px lg:px-9 lg:pt-9">
-          <h1 id="depart-title" className="@container text-ink dark:text-snow">
-            <span className="sr-only">Prochain départ du CC Saint-Martin Blanmont : </span>
-            <span className="block text-balance font-semiwide text-[1.0625rem] font-extrabold uppercase leading-[1.1] sm:text-xl lg:text-[1.625rem]">
-              <span className="text-brand-strong dark:text-brand-soft">Départ</span>{' '}
-              {date.weekday} {date.dayMonth}
-            </span>
-            <span className="sr-only"> à </span>
-            <span
+          {/*
+            Phones: when the hour is short enough, the riders already announced and the meeting
+            place sit in the free space beside it; the hour's own grid rows are shared (subgrid)
+            so the note lines up with it. Long hours ("08h15") and large screens stack as before.
+          */}
+          <div
+            className={cn(
+              '@container',
+              sideNote
+                ? 'grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 lg:flex lg:flex-col lg:gap-x-0'
+                : 'flex flex-col'
+            )}
+          >
+            <h1
+              id="depart-title"
               className={cn(
-                '-ml-[0.07em] mt-1 block whitespace-nowrap font-wide font-extrabold uppercase leading-[0.82] tracking-[-0.03em] tabular-nums lg:mt-2',
-                HOUR_SIZE[departureHourScale(nextRide.departure)]
+                'text-ink dark:text-snow',
+                order(1),
+                sideNote &&
+                  'col-span-2 col-start-1 row-span-2 row-start-1 grid grid-cols-subgrid grid-rows-subgrid lg:block'
               )}
             >
-              {nextRide.departure}
-            </span>
-          </h1>
-
-          {/* The action sits right under the title, with the traces beside it (#359). */}
-          <div className="mt-4 flex flex-wrap items-center gap-2.5 lg:mt-6">
-            {pollOpen ? (
-              <Link
-                href="/sondage"
-                // Short on screen (#359); the full name keeps the visible label inside it (WCAG 2.5.3).
-                aria-label="Je roule ce week-end"
-                className={primaryButton}
+              <span className="sr-only">Prochain départ du CC Saint-Martin Blanmont : </span>
+              <span className="col-span-2 block text-balance font-semiwide text-[1.0625rem] font-extrabold uppercase leading-[1.1] sm:text-xl lg:text-[1.625rem]">
+                <span className="text-brand-strong dark:text-brand-soft">Départ</span>{' '}
+                {date.weekday} {date.dayMonth}
+              </span>
+              <span className="sr-only"> à </span>
+              <span
+                className={cn(
+                  '-ml-[0.07em] mt-1 block whitespace-nowrap font-wide font-extrabold uppercase leading-[0.82] tracking-[-0.03em] tabular-nums lg:mt-2',
+                  HOUR_SIZE[departureHourScale(nextRide.departure)]
+                )}
               >
-                Je roule
-                <ArrowRightIcon
-                  className="size-4 transition-transform duration-300 ease-(--ease-plot) group-hover:translate-x-1"
-                  aria-hidden="true"
-                />
-              </Link>
-            ) : (
-              <Link href="/calendrier" className={primaryButton}>
-                Voir le calendrier
-                <ArrowRightIcon
-                  className="size-4 transition-transform duration-300 ease-(--ease-plot) group-hover:translate-x-1"
-                  aria-hidden="true"
-                />
-              </Link>
-            )}
-            <TraceDownloads traces={traces} />
-          </div>
-          {pollOpen && ridersAnnounced > 0 && (
-            <p className="mt-3 flex items-center gap-2 text-sm text-ink-3 dark:text-snow-3">
-              <span className="size-2 shrink-0 rounded-full bg-vert" aria-hidden="true" />
-              <span>
-                <strong className="font-semibold tabular-nums text-ink dark:text-snow">
-                  {ridersAnnounced}
-                </strong>{' '}
-                déjà annoncé{ridersAnnounced > 1 ? 's' : ''}
+                {nextRide.departure}
               </span>
-            </p>
-          )}
+            </h1>
 
-          <p className="mt-3.5 flex items-start gap-2 text-sm text-ink-2 sm:text-base lg:mt-4 dark:text-snow-2">
-            <MapPinIcon
-              className="mt-0.5 size-4 shrink-0 text-ink sm:size-[1.125rem] dark:text-snow"
-              aria-hidden="true"
-            />
-            {atClubSquare ? (
-              <span>
-                <span className="font-semibold text-ink dark:text-snow">
-                  {DEPARTURE_POINT.clubName}
-                </span>{' '}
-                · <span className="italic">la Féchère, {DEPARTURE_POINT.commune}</span>
-              </span>
-            ) : (
-              <span>
-                <span className="font-semibold text-ink dark:text-snow">{nextRide.location}</span>
-                {nextRide.address ? ` · ${nextRide.address}` : ''}
-              </span>
-            )}
-          </p>
+            {/* Riders announced and meeting place: beside the hour on phones, under the action on large screens. */}
+            <div
+              className={cn(
+                'min-w-0',
+                sideNote ? 'col-start-2 row-start-2 self-center lg:contents' : 'contents'
+              )}
+            >
+              {pollOpen && ridersAnnounced > 0 && (
+                <p
+                  className={cn(
+                    'flex items-center gap-2 text-[13px] text-ink-3 sm:text-sm lg:mt-3 dark:text-snow-3',
+                    order(3),
+                    !sideNote && 'mt-3'
+                  )}
+                >
+                  <span className="size-2 shrink-0 rounded-full bg-vert" aria-hidden="true" />
+                  <span>
+                    <strong className="font-semibold tabular-nums text-ink dark:text-snow">
+                      {ridersAnnounced}
+                    </strong>{' '}
+                    déjà annoncé{ridersAnnounced > 1 ? 's' : ''}
+                  </span>
+                </p>
+              )}
+
+              <p
+                className={cn(
+                  'flex items-start gap-2 text-[13px] leading-snug text-ink-2 sm:text-base lg:mt-4 dark:text-snow-2',
+                  order(4),
+                  sideNote ? 'mt-2' : 'mt-3.5'
+                )}
+              >
+                <MapPinIcon
+                  className="mt-0.5 size-4 shrink-0 text-ink sm:size-[1.125rem] dark:text-snow"
+                  aria-hidden="true"
+                />
+                {atClubSquare ? (
+                  <span>
+                    <span className="font-semibold text-ink dark:text-snow">
+                      {DEPARTURE_POINT.clubName}
+                    </span>{' '}
+                    · <span className="italic">la Féchère, {DEPARTURE_POINT.commune}</span>
+                  </span>
+                ) : (
+                  <span>
+                    <span className="font-semibold text-ink dark:text-snow">
+                      {nextRide.location}
+                    </span>
+                    {nextRide.address ? ` · ${nextRide.address}` : ''}
+                  </span>
+                )}
+              </p>
+            </div>
+
+            {/* The action sits right under the title, with the traces beside it (#359). */}
+            <div
+              className={cn(
+                'mt-4 flex flex-wrap items-center gap-2.5 lg:mt-6',
+                order(2),
+                sideNote && 'col-span-2 row-start-3'
+              )}
+            >
+              {pollOpen ? (
+                <Link
+                  href="/sondage"
+                  // Short on screen (#359); the full name keeps the visible label inside it (WCAG 2.5.3).
+                  aria-label={
+                    hasVoted ? 'Contrôler mon vote pour ce week-end' : 'Je roule ce week-end'
+                  }
+                  className={primaryButton}
+                >
+                  {hasVoted ? 'Contrôler mon vote' : 'Je roule'}
+                  <ArrowRightIcon
+                    className="size-4 transition-transform duration-300 ease-(--ease-plot) group-hover:translate-x-1"
+                    aria-hidden="true"
+                  />
+                </Link>
+              ) : (
+                <Link href="/calendrier" className={primaryButton}>
+                  Voir le calendrier
+                  <ArrowRightIcon
+                    className="size-4 transition-transform duration-300 ease-(--ease-plot) group-hover:translate-x-1"
+                    aria-hidden="true"
+                  />
+                </Link>
+              )}
+              <TraceDownloads traces={traces} />
+            </div>
+          </div>
         </div>
 
         {/* Phones: the territory framed as a sheet, its conditions printed under it. */}
