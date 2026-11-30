@@ -72,6 +72,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.62.2] - 2026-11-30
+
+### Fixed
+- fix(pointage-express): pre-check the poll voters of today's and upcoming rides (#380) (`5335cb0`)
 ## [0.62.1] - 2026-11-30
 
 ### Fixed
