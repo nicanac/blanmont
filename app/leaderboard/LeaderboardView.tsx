@@ -546,7 +546,7 @@ export default function LeaderboardView({
                 >
                     <nav
                         aria-label="Sélection de la saison ou Hall of Fame"
-                        className="no-scrollbar inline-flex max-w-full items-center gap-1 overflow-x-auto border border-white/40 p-1"
+                        className="no-scrollbar inline-flex max-w-full items-center gap-1 overflow-x-auto whitespace-nowrap border border-white/40 p-1"
                     >
                         {availableYears.map((year) => {
                             const isSelected = !isHallOfFame && year === selectedYear;
@@ -556,7 +556,7 @@ export default function LeaderboardView({
                                     href={`/leaderboard?year=${year}`}
                                     prefetch={true}
                                     aria-current={isSelected ? 'page' : undefined}
-                                    className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm px-3.5 font-narrow text-sm font-bold tabular-nums transition-colors duration-150 ${
+                                    className={`inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-sm px-3.5 font-narrow text-sm font-bold tabular-nums transition-colors duration-150 ${
                                         isSelected ? 'bg-white text-vert-strong' : 'text-white hover:bg-white/15'
                                     }`}
                                 >
@@ -571,7 +571,7 @@ export default function LeaderboardView({
                             href="/leaderboard?year=all"
                             prefetch={true}
                             aria-current={isHallOfFame ? 'page' : undefined}
-                            className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-sm px-3.5 font-narrow text-sm font-bold uppercase tracking-[0.06em] transition-colors duration-150 ${
+                            className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-sm px-3.5 font-narrow text-sm font-bold uppercase tracking-[0.06em] transition-colors duration-150 ${
                                 isHallOfFame ? 'bg-white text-ink' : 'text-white hover:bg-white/15'
                             }`}
                         >
