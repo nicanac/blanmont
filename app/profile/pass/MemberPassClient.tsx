@@ -660,7 +660,7 @@ END:VCARD`;
 
               <p className="text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
                 Présentez ce QR code aux capitaines de route ou organisateurs à Blanmont le samedi /
-                dimanche matin pour enregistrer instantanément votre présence au peloton.
+                dimanche pour enregistrer instantanément votre présence au peloton.
               </p>
 
               {/* QR Mode Selector Tabs */}

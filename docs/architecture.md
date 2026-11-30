@@ -94,6 +94,7 @@ Sidereal Satellite is a web application for the **Club de Blanmont**. It serves 
 
 - **Language**: French (Français) is the primary language for all public-facing text.
 - **Scope**: Navbar, Footer, Home, Traces, Voting, Feedback.
+- **Ride times in copy**: never type a departure or meeting time (« 8h30 », « 13h00 », « samedi matin ») in a page or message. Read them from `weekendSchedule()` (`app/lib/weekendSchedule.ts`: summer morning, winter 13h00, Sunday 9h00) and derive the rendez-vous with `weekendTimes()` / `meetingTime()` (meeting = departure − 15 min). Static pages that print them export `revalidate = 3600` so the season flips with the clock change. Poll titles come from `weekendPollTitle()` (`app/lib/pollTitle.ts`).
 
 ### 6. Calendar & Weather System
 

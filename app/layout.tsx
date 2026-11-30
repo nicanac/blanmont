@@ -44,7 +44,7 @@ export async function generateMetadata(): Promise<Metadata> {
       template: '%s | CC Saint-Martin Blanmont',
     },
     description:
-      `Club cycliste cyclo sur route et VTT à Blanmont (Chastre, Brabant Wallon). Sorties encadrées le samedi et dimanche matin en groupes de niveau (${groups}). Affilié FFBC.`,
+      `Club cycliste cyclo sur route et VTT à Blanmont (Chastre, Brabant Wallon). Sorties encadrées le week-end en groupes de niveau (${groups}). Affilié FFBC.`,
     keywords: [
       'club cycliste brabant wallon',
       'cyclo club blanmont',

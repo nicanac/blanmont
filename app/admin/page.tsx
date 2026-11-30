@@ -34,6 +34,7 @@ import { getSessionUser, isSessionAdmin } from '../lib/auth/session';
 import { allowedAdminSections } from '../lib/auth/admin-access';
 import DelegatedDashboard from './components/DelegatedDashboard';
 import { rideTraceLinks } from '@/app/lib/ride-traces';
+import { weekendSchedule, weekendTimes } from '@/app/lib/weekendSchedule';
 
 export const dynamic = 'force-dynamic';
 
@@ -65,6 +66,7 @@ export default async function AdminDashboardPage({
     return <DelegatedDashboard sections={await allowedAdminSections(session)} denied={acces === 'refuse'} />;
   }
 
+  const { saturdayDeparture, sundayDeparture } = weekendTimes(weekendSchedule(new Date()));
   const [blogPosts, members, events, activePoll, trialRequests] = await Promise.all([
     getBlogPosts(),
     getMembers(),
@@ -273,7 +275,7 @@ export default async function AdminDashboardPage({
                     Rendez-vous
                   </span>
                   <span className="font-semibold text-ink dark:text-snow">
-                    {nextRide?.departure || '09h00'}
+                    {nextRide?.departure || saturdayDeparture}
                     {nextRide?.isoDate && ` · ${formatDate(nextRide.isoDate)}`}
                   </span>
                 </div>
@@ -579,7 +581,7 @@ export default async function AdminDashboardPage({
                       Pointage Express
                     </span>
                     <span className="text-xs text-ink-3 dark:text-snow-3 block">
-                      Roll-call départ samedi matin
+                      Roll-call au départ du week-end
                     </span>
                   </div>
                 </div>
@@ -699,7 +701,7 @@ export default async function AdminDashboardPage({
               </span>
             </div>
             <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-              Point de rassemblement fédéral du CC Saint-Martin Blanmont. Les départs des sorties officielles du samedi s&apos;organisent à 09h00 (hiver 09h30).
+              Point de rassemblement fédéral du CC Saint-Martin Blanmont. Départs de saison : samedi {saturdayDeparture}, dimanche {sundayDeparture}.
             </p>
           </div>
         </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
+import type { WeekendTimes } from '@/app/lib/weekendSchedule';
 
 import React, { useState } from 'react';
 import {
@@ -26,7 +27,7 @@ const GROUPS = [
   { id: 'VTT', name: 'Groupe VTT', speed: 'Chemins & bois', desc: 'Sentiers techniques' },
 ] as const;
 
-export default function TrialRideForm(): React.ReactElement {
+export default function TrialRideForm({ times }: { times: WeekendTimes }): React.ReactElement {
   const { fullName: groupFullName, label: groupLabel } = useGroupLabels();
   const [formData, setFormData] = useState<{
     firstName: string;
@@ -105,7 +106,10 @@ export default function TrialRideForm(): React.ReactElement {
             • <strong>Lieu</strong> : Place de Blanmont (en face de l&apos;église Saint-Martin)
           </p>
           <p>
-            • <strong>Horaire</strong> : Samedi à 8h15 (départ du peloton à 8h30 précises)
+            • <strong>Horaire</strong> :{' '}
+            {times.saturdayMeeting
+              ? `Samedi à ${times.saturdayMeeting} (départ du peloton à ${times.saturdayDeparture} précises)`
+              : `Samedi, départ du peloton à ${times.saturdayDeparture} précises`}
           </p>
           <p>
             • <strong>Équipement indispensable</strong> : Casque rigide obligatoire, vélo en ordre mécanique, 2 chambres à air de rechange.

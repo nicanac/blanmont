@@ -47,7 +47,7 @@ export default function PointageExpressHeader({
         id="pointage-express-header"
         title="Pointage Express"
         badge={{ icon: BoltIcon, label: 'Départ Peloton' }}
-        description="Émargement tactile rapide et pointage des présences au départ du samedi et dimanche matin."
+        description="Émargement tactile rapide et pointage des présences au départ du samedi et du dimanche."
         legend={legend}
         onOpenTutorial={() => setModalOpen(true)}
         tutorialLabel="Guide & Secours ICE"

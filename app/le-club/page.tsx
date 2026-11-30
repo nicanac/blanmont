@@ -7,6 +7,10 @@ import { PACE_GROUPS, type CyclingGroup } from '../constants/cycling';
 import { getCachedGroupSettings } from '../lib/firebase/group-settings';
 import { groupLabel } from '../lib/groupLabels';
 import { groupSummaryText } from '../lib/groupSummary';
+import { weekendSchedule, weekendTimes } from '../lib/weekendSchedule';
+
+/** Static page, so the season behind the printed times is refreshed hourly (summer ↔ winter time). */
+export const revalidate = 3600;
 
 /** Club-specific detail of each group; paces, road classes and BC copy come from PACE_GROUPS. */
 const GROUP_EXTRAS: Record<
@@ -56,6 +60,7 @@ const PLATES = [
 
 export default async function LeClubPage(): Promise<React.ReactElement> {
   const settings = await getCachedGroupSettings();
+  const { saturdayDeparture, sundayDeparture } = weekendTimes(weekendSchedule(new Date()));
   return (
     <main className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night">
       <SheetHeader
@@ -65,7 +70,7 @@ export default async function LeClubPage(): Promise<React.ReactElement> {
         description="« On part ensemble, on rentre ensemble ». Un club cyclo convivial fondé sur le plaisir de rouler en groupe, le respect des allures et l’entraide sur les routes du Brabant wallon."
         legend={[
           { term: 'Allures', value: groupSummaryText(settings) },
-          { term: 'Rendez-vous', value: 'Place de Blanmont', hint: 'Samedi 8h30 · Dimanche 9h00' },
+          { term: 'Rendez-vous', value: 'Place de Blanmont', hint: `Samedi ${saturdayDeparture} · Dimanche ${sundayDeparture}` },
           { term: 'Essai libre', value: 'Sans engagement' },
         ]}
         actions={
@@ -216,7 +221,7 @@ export default async function LeClubPage(): Promise<React.ReactElement> {
               Prêt à rouler avec nous&nbsp;?
             </h2>
             <p className="mt-3 text-base leading-relaxed text-ink-2 dark:text-snow-2">
-              Venez nous rejoindre un samedi ou un dimanche matin sur la Place de Blanmont. Vous
+              Venez nous rejoindre un samedi ou un dimanche sur la Place de Blanmont. Vous
               pouvez tester 1 ou 2 sorties librement avant toute décision d&apos;adhésion.
             </p>
           </div>

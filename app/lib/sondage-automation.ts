@@ -7,6 +7,7 @@ import {
 } from './firebase/polls';
 import { getUpcomingSaturdayIso, getSaturdaySortieDetails, SaturdaySortieInfo } from './sondage-helpers';
 import { WeekendPoll } from '../types';
+import { weekendPollTitle } from './pollTitle';
 
 export interface AutoCreatePollOptions {
   force?: boolean;
@@ -80,11 +81,11 @@ export async function autoCreateUpcomingWeekendPoll(
 
     // 5. Build poll payload
     const pollData: Omit<WeekendPoll, 'id' | 'createdAt'> = {
-      title: sortieInfo.suggestedTitle || `Sortie du Weekend - ${targetSaturdayIso}`,
+      title: sortieInfo.suggestedTitle || weekendPollTitle(targetSaturdayIso),
       weekendIsoDate: targetSaturdayIso,
       description:
         sortieInfo.suggestedDescription ||
-        'Indiquez vos disponibilités et votre groupe de niveau pour les sorties de ce weekend !',
+        'Indiquez vos disponibilités et votre groupe de niveau pour les sorties de ce week-end !',
       status: 'active',
     };
 

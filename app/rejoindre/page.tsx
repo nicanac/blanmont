@@ -6,6 +6,12 @@ import TrialRideForm from './TrialRideForm';
 import { SheetHeader } from '../components/carte/SheetHeader';
 import GroupList from '../components/shared/GroupList';
 import GroupName from '../components/shared/GroupName';
+import {
+  meetingHeadline,
+  weekendSchedule,
+  weekendTimes,
+  type WeekendTimes,
+} from '../lib/weekendSchedule';
 
 export const metadata: Metadata = {
   title: "Rejoindre le Club · Sorties d'essai gratuites | CC Saint-Martin Blanmont",
@@ -56,31 +62,37 @@ const FAQS: Array<{ q: string; a: React.ReactNode }> = [
   },
 ];
 
-const STEPS: Array<{ title: string; text: React.ReactNode }> = [
-  {
-    title: 'Choisissez votre groupe',
-    text: (
-      <>
-        Repérez le peloton correspondant à votre niveau : <GroupList withPaces />. En cas
-        d’hésitation, optez toujours pour le groupe le plus modéré.
-      </>
-    ),
-  },
-  {
-    title: 'Rendez-vous à 8h15',
-    text: 'Rendez-vous un samedi matin sur la Place de Blanmont, 15 minutes avant le départ. Présentez-vous aux cyclistes présents : les membres du comité vous accueilleront chaleureusement.',
-  },
-  {
-    title: 'Encadrement capitaine',
-    text: 'Un capitaine de route vous parraine pendant la sortie, vous explique les relais, les trajectoires et veille à ce que vous soyez toujours à l’abri du vent dans les roues.',
-  },
-  {
-    title: 'Adhésion & assurance',
-    text: 'Après vos 3 sorties d’essai concluantes, vous pouvez officialiser votre affiliation FFBC, commander la tenue Gobik du club et participer au challenge du Carré Vert.',
-  },
-];
+/** Static page, so the season behind the printed times is refreshed hourly (summer ↔ winter time). */
+export const revalidate = 3600;
+
+function steps(times: WeekendTimes): Array<{ title: string; text: React.ReactNode }> {
+  return [
+    {
+      title: 'Choisissez votre groupe',
+      text: (
+        <>
+          Repérez le peloton correspondant à votre niveau : <GroupList withPaces />. En cas
+          d’hésitation, optez toujours pour le groupe le plus modéré.
+        </>
+      ),
+    },
+    {
+      title: meetingHeadline(times),
+      text: `Retrouvez-nous un samedi sur la Place de Blanmont, 15 minutes avant le départ de ${times.saturdayDeparture}. Présentez-vous aux cyclistes présents : les membres du comité vous accueilleront chaleureusement.`,
+    },
+    {
+      title: 'Encadrement capitaine',
+      text: 'Un capitaine de route vous parraine pendant la sortie, vous explique les relais, les trajectoires et veille à ce que vous soyez toujours à l’abri du vent dans les roues.',
+    },
+    {
+      title: 'Adhésion & assurance',
+      text: 'Après vos 3 sorties d’essai concluantes, vous pouvez officialiser votre affiliation FFBC, commander la tenue Gobik du club et participer au challenge du Carré Vert.',
+    },
+  ];
+}
 
 export default function RejoindrePage(): React.ReactElement {
+  const times = weekendTimes(weekendSchedule(new Date()));
   return (
     <main className="min-h-screen bg-paper text-ink transition-colors duration-200 dark:bg-night dark:text-snow">
       <SheetHeader
@@ -100,7 +112,13 @@ export default function RejoindrePage(): React.ReactElement {
         }
         legend={[
           { term: 'Essai libre & gratuit', value: '3 sorties' },
-          { term: 'Rendez-vous', value: 'Place de Blanmont', hint: 'Samedi 8h15 (départ 8h30)' },
+          {
+            term: 'Rendez-vous',
+            value: 'Place de Blanmont',
+            hint: times.saturdayMeeting
+              ? `Samedi ${times.saturdayMeeting} (départ ${times.saturdayDeparture})`
+              : `Samedi · départ ${times.saturdayDeparture}`,
+          },
           { term: 'Allures', value: <GroupList /> },
         ]}
         actions={
@@ -139,7 +157,7 @@ export default function RejoindrePage(): React.ReactElement {
             className="absolute left-[15px] top-4 block h-[calc(100%-2rem)] border-l-2 border-dashed border-ink/60 sm:hidden lg:left-4 lg:right-4 lg:top-[15px] lg:block lg:h-0 lg:border-l-0 lg:border-t-2 dark:border-snow-3"
           />
           <ol className="relative grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
-            {STEPS.map((step, i) => (
+            {steps(times).map((step, i) => (
               <li key={step.title} className="relative pl-12 lg:pl-0 lg:pt-14">
                 <span
                   aria-hidden="true"
@@ -164,7 +182,7 @@ export default function RejoindrePage(): React.ReactElement {
         className="scroll-mt-24 border-y border-line bg-white py-16 sm:py-20 dark:border-night-line dark:bg-night-2"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <TrialRideForm />
+          <TrialRideForm times={times} />
         </div>
       </section>
 
