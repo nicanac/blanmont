@@ -23,11 +23,13 @@ export interface FieldProps extends Omit<React.InputHTMLAttributes<HTMLInputElem
   error?: string;
   /** Leading icon (heroicon), decorative. */
   icon?: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>;
+  /** Control laid over the right end of the field (a show/hide password button). */
+  trailing?: React.ReactNode;
 }
 
 /** Label + input (+ icon, hint, error) wired together. */
 export const Field = React.forwardRef<HTMLInputElement, FieldProps>(function Field(
-  { label, id, hint, error, icon: Icon, className, ...props },
+  { label, id, hint, error, icon: Icon, trailing, className, ...props },
   ref
 ) {
   const autoId = React.useId();
@@ -53,9 +55,10 @@ export const Field = React.forwardRef<HTMLInputElement, FieldProps>(function Fie
           id={inputId}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy || undefined}
-          className={cn(fieldClass, Icon && 'pl-10', className)}
+          className={cn(fieldClass, Icon && 'pl-10', trailing && 'pr-12', className)}
           {...props}
         />
+        {trailing && <div className="absolute right-0 top-0 flex h-full items-center">{trailing}</div>}
       </div>
       {hint && (
         <p id={`${inputId}-hint`} className="mt-1.5 text-xs text-ink-3 dark:text-snow-3">
