@@ -27,8 +27,8 @@ describe('member form (#362)', () => {
     const select = screen.getByLabelText('Statut Cotisation Annuelle') as HTMLSelectElement;
     const options = Array.from(select.options).map((o) => [o.value, o.textContent]);
     expect(options).toEqual([
-      ['pending', '⏳ En attente de paiement'],
-      ['paid', '✓ À jour (Payée)'],
+      ['pending', 'En attente de paiement'],
+      ['paid', 'À jour (payée)'],
       ['exempt', 'Non affilié'],
       ['honorary', "Membre d'Honneur"],
     ]);

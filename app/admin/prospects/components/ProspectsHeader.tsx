@@ -91,8 +91,8 @@ export default function ProspectsHeader({ prospects }: ProspectsHeaderProps): Re
       <AdminPageHeader
         id="prospects-header-section"
         title="Candidatures & Sorties d'essai"
-        sheet="CRM Prospects"
-        badge={{ icon: UserPlusIcon, label: 'CRM Prospects' }}
+        sheet="Candidatures"
+        badge={{ icon: UserPlusIcon, label: 'Suivi des candidatures' }}
         description={
           <span>
             Suivi des demandes d&apos;essai reçues via{' '}

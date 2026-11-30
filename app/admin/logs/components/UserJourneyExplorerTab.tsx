@@ -231,7 +231,7 @@ export default function UserJourneyExplorerTab({
             value={sessionSearch}
             onChange={(e) => setSessionSearch(e.target.value)}
             placeholder="Rechercher par internaute, IP masquée, ou contenu..."
-            className="w-full pl-9 pr-4 py-2 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night text-xs font-sans text-ink dark:text-snow placeholder:text-ink-4 focus:outline-hidden focus:border-brand"
+            className="w-full pl-9 pr-4 py-2 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night text-xs font-sans text-ink dark:text-snow placeholder:text-ink-3 focus:outline-hidden focus:border-brand"
           />
         </div>
 
@@ -255,7 +255,7 @@ export default function UserJourneyExplorerTab({
               onClick={() => setIntentFilter(it.id)}
               className={`px-2.5 py-1 rounded-md text-xs font-narrow font-bold uppercase tracking-wider border transition-colors ${
                 intentFilter === it.id
-                  ? 'bg-paper dark:bg-night border-line-2 dark:border-night-line-2 text-ink dark:text-white shadow-xs font-extrabold'
+                  ? 'bg-paper dark:bg-night border-line-strong dark:border-night-line-strong text-ink dark:text-white shadow-xs font-extrabold'
                   : 'border-transparent text-ink-3 hover:text-ink'
               }`}
             >
@@ -284,7 +284,7 @@ export default function UserJourneyExplorerTab({
                   className={`p-3.5 rounded-lg border cursor-pointer transition-all ${
                     isSelected
                       ? 'bg-paper dark:bg-night border-brand shadow-md'
-                      : 'bg-paper-2/60 dark:bg-night-2/60 border-line dark:border-night-line hover:border-line-2'
+                      : 'bg-paper-2/60 dark:bg-night-2/60 border-line dark:border-night-line hover:border-line-strong'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2 mb-1.5">
@@ -316,7 +316,7 @@ export default function UserJourneyExplorerTab({
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between text-[10px] font-sans text-ink-4 dark:text-snow-4 mt-2 pt-2 border-t border-line/40 dark:border-night-line/40">
+                  <div className="flex items-center justify-between text-[10px] font-sans text-ink-3 dark:text-snow-3 mt-2 pt-2 border-t border-line/40 dark:border-night-line/40">
                     <span className="font-mono">{session.ip || '—'}</span>
                     <span className="capitalize">{session.deviceType || 'Desktop'}</span>
                   </div>
@@ -396,7 +396,7 @@ export default function UserJourneyExplorerTab({
                           <span className="font-mono text-[10px] font-bold text-vert tabular-nums">
                             {formatDeltaTime(deltaMs)}
                           </span>
-                          <span className="text-[10px] font-narrow font-bold uppercase tracking-wider text-ink-4">
+                          <span className="text-[10px] font-narrow font-bold uppercase tracking-wider text-ink-3">
                             {new Date(event.timestamp).toLocaleTimeString('fr-BE')}
                           </span>
                         </div>
@@ -415,10 +415,10 @@ export default function UserJourneyExplorerTab({
                             </span>
                           )}
                           {event.review?.status === 'reviewed' && (
-                            <span className="text-vert font-sans font-bold">✓ Modéré</span>
+                            <span className="text-vert font-sans font-bold">Modéré</span>
                           )}
                           {event.review?.status === 'flagged' && (
-                            <span className="text-brand font-sans font-bold">🚩 Signalé</span>
+                            <span className="text-brand font-sans font-bold">Signalé</span>
                           )}
                         </div>
 
@@ -426,7 +426,7 @@ export default function UserJourneyExplorerTab({
                           <div className="mt-2 pt-2 border-t border-line/40 dark:border-night-line/40 text-[10px] font-mono text-ink-3 dark:text-snow-3">
                             {Object.entries(event.metadata).map(([k, v]) => (
                               <div key={k} className="truncate">
-                                <span className="text-ink-4">{k}:</span> {String(v)}
+                                <span className="text-ink-3">{k}:</span> {String(v)}
                               </div>
                             ))}
                           </div>

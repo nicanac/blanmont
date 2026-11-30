@@ -169,3 +169,10 @@ export function formatLooseDate(value: string | null | undefined): string {
   }
   return formatDateShort(raw) || raw;
 }
+
+const EMOJI = /[\p{Extended_Pictographic}‍️]/gu;
+
+/** On-screen copy carries no emoji: strips pictographs (and the leftover space) from a stored answer or label. */
+export function withoutEmoji(text: string): string {
+  return text.replace(EMOJI, '').replace(/\s{2,}/g, ' ').trim();
+}

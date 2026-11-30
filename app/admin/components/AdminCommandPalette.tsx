@@ -215,7 +215,7 @@ const COMMAND_ITEMS: CommandItem[] = [
     id: 'action-new-poll',
     name: 'Lancer un Nouveau Sondage',
     category: 'Actions Rapides',
-    description: 'Créer le sondage de présence pour le weekend à venir',
+    description: 'Créer le sondage de présence pour le week-end à venir',
     href: '/admin/sondages/new',
     icon: PlusCircleIcon,
     keywords: ['creer', 'nouveau', 'sondage', 'weekend', 'lancer'],
@@ -345,7 +345,7 @@ function CommandPaletteModal({ onClose, access }: Omit<AdminCommandPaletteProps,
       />
 
       {/* Modal Dialog */}
-      <div className="relative w-full max-w-2xl rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 text-ink dark:text-snow-1 shadow-2xl overflow-hidden z-10">
+      <div className="relative w-full max-w-2xl rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 text-ink dark:text-snow shadow-2xl overflow-hidden z-10">
         {/* Search Header */}
         <div className="flex items-center gap-3 px-4 py-3.5 border-b border-line dark:border-night-line bg-paper-2 dark:bg-night">
           <MagnifyingGlassIcon className="h-5 w-5 text-ink-3 dark:text-snow-3 shrink-0" />
@@ -360,13 +360,13 @@ function CommandPaletteModal({ onClose, access }: Omit<AdminCommandPaletteProps,
               setSelectedIndex(0);
             }}
             placeholder="Rechercher une section, une action, un module... (ou taper 'sondage', 'trace')"
-            className="w-full bg-transparent border-none text-sm font-medium text-ink dark:text-snow-1 placeholder-ink-3 dark:placeholder-snow-3 focus:outline-hidden focus:ring-0"
+            className="w-full bg-transparent border-none text-sm font-medium text-ink dark:text-snow placeholder-ink-3 dark:placeholder-snow-3 focus:outline-hidden focus:ring-0"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Fermer la recherche"
-            className="p-1 rounded-sm text-ink-3 hover:text-ink dark:text-snow-3 dark:hover:text-snow-1 hover:bg-paper-3 dark:hover:bg-night-3 transition-colors"
+            className="p-1 rounded-sm text-ink-3 hover:text-ink dark:text-snow-3 dark:hover:text-snow hover:bg-line dark:hover:bg-night-3 transition-colors"
           >
             <XMarkIcon className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -397,7 +397,7 @@ function CommandPaletteModal({ onClose, access }: Omit<AdminCommandPaletteProps,
                     onMouseEnter={() => setSelectedIndex(idx)}
                     className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-sm text-left transition-colors text-xs ${
                       isSelected
-                        ? 'bg-brand/10 text-brand dark:bg-brand/20 dark:text-snow-1 font-semibold'
+                        ? 'bg-brand/10 text-brand dark:bg-brand/20 dark:text-snow font-semibold'
                         : 'text-ink-3 dark:text-snow-3 hover:bg-paper-2 dark:hover:bg-night-3'
                     }`}
                   >
@@ -413,7 +413,7 @@ function CommandPaletteModal({ onClose, access }: Omit<AdminCommandPaletteProps,
                       </div>
                       <div className="truncate">
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-sm text-ink dark:text-snow-1 truncate">
+                          <span className="font-bold text-sm text-ink dark:text-snow truncate">
                             {item.name}
                           </span>
                           <span className="text-xs font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-xs bg-paper-2 dark:bg-night border border-line/50 dark:border-night-line text-ink-3 dark:text-snow-3">
@@ -428,7 +428,7 @@ function CommandPaletteModal({ onClose, access }: Omit<AdminCommandPaletteProps,
 
                     <div className="flex items-center gap-2 shrink-0">
                       {isSelected && (
-                        <ArrowRightIcon className="h-3.5 w-3.5 text-brand dark:text-snow-1" />
+                        <ArrowRightIcon className="h-3.5 w-3.5 text-brand dark:text-snow" />
                       )}
                     </div>
                   </button>

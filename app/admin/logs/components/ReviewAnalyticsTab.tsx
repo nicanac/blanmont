@@ -161,7 +161,7 @@ export default function ReviewAnalyticsTab({ logs }: Props): React.ReactElement 
                 style={{ height: `${Math.max(d.pct, 4)}%` }}
                 title={`${d.date} : ${d.count} événements`}
               />
-              <span className="text-[10px] font-mono text-ink-4 dark:text-snow-4 mt-2 -rotate-45 sm:rotate-0 origin-top">
+              <span className="text-[10px] font-mono text-ink-3 dark:text-snow-3 mt-2 -rotate-45 sm:rotate-0 origin-top">
                 {d.date}
               </span>
             </div>
@@ -209,7 +209,7 @@ export default function ReviewAnalyticsTab({ logs }: Props): React.ReactElement 
           <div className="space-y-3 pt-2">
             <div className="space-y-1">
               <div className="flex justify-between text-xs font-sans">
-                <span className="font-semibold text-ink dark:text-white">🚴 Week-end (Samedi &amp; Dimanche)</span>
+                <span className="font-semibold text-ink dark:text-white">Week-end (samedi et dimanche)</span>
                 <span className="font-mono tabular-nums font-bold text-vert">
                   {weekendVsWeekday.weekend.count} ({weekendVsWeekday.weekend.pct}%)
                 </span>
@@ -227,7 +227,7 @@ export default function ReviewAnalyticsTab({ logs }: Props): React.ReactElement 
 
             <div className="space-y-1 pt-1">
               <div className="flex justify-between text-xs font-sans">
-                <span className="font-semibold text-ink dark:text-white">💼 Semaine (Lundi au Vendredi)</span>
+                <span className="font-semibold text-ink dark:text-white">Semaine (lundi au vendredi)</span>
                 <span className="font-mono tabular-nums font-bold text-hydro">
                   {weekendVsWeekday.weekday.count} ({weekendVsWeekday.weekday.pct}%)
                 </span>

@@ -69,7 +69,7 @@ export default function AdminOnboardingChecklist({
   const steps: StepItem[] = [
     {
       id: 'poll',
-      title: 'Lancer le Sondage Weekend',
+      title: 'Lancer le sondage du week-end',
       category: 'Rituel Hebdomadaire',
       description:
         `Créez le sondage pour sonder les présences (Samedi / Dimanche) et former les groupes (${groupNames}).`,

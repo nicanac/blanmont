@@ -24,7 +24,7 @@ describe('PointageExpressHeader component', () => {
 
     // Topographic cartouche legend facts
     expect(screen.getByText('Tablette & Smartphone')).toBeInTheDocument();
-    expect(screen.getByText('1-Tap & Scan QR')).toBeInTheDocument();
+    expect(screen.getByText('Un geste ou scan du QR')).toBeInTheDocument();
     expect(screen.getByText('118 membres')).toBeInTheDocument();
     expect(screen.getByText('24 sorties au calendrier')).toBeInTheDocument();
 
