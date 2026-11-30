@@ -2,6 +2,7 @@ import type { CalendarEvent, PollResponse } from '@/app/types';
 import type { RideWeather } from '@/app/lib/weather';
 import type { CyclingGroup } from '@/app/constants/cycling';
 import { isAbsent, tallySlots } from '@/app/lib/poll-slots';
+import { humanizePollTitle } from '@/app/lib/pollTitle';
 
 const CARDINAL_NAMES: Record<string, string> = {
   N: 'nord',
@@ -141,16 +142,8 @@ export function formatDistance(distances?: string): string | null {
   return /km/i.test(trimmed) ? trimmed : `${trimmed} km`;
 }
 
-/** Replaces machine ISO dates in auto-generated poll titles with a French date. */
-export function humanizePollTitle(title: string): string {
-  return title
-    .replace(/(\d{4})-(\d{2})-(\d{2})/g, (_, y: string, m: string, d: string) => {
-      const date = new Date(Number(y), Number(m) - 1, Number(d));
-      return date.toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' });
-    })
-    .replace(/weekend/gi, 'week-end')
-    .replace(/\s+-\s+/g, ' · ');
-}
+// Poll titles are humanized in app/lib/pollTitle (shared with /sondage); kept importable from here.
+export { humanizePollTitle };
 
 /** Expands the club's shorthand for its meeting point ("FECHERE") into its place name. */
 export function humanizeAddress(address?: string): string | null {
