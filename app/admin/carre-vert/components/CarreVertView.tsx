@@ -91,7 +91,7 @@ export default function CarreVertView({ events, members, attendanceMap }: CarreV
                 placeholder="Rechercher un lieu ou une date..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-3 text-ink dark:text-snow-1 px-3 py-2 text-sm placeholder-ink-3 focus:border-brand focus:ring-1 focus:ring-brand focus:outline-hidden transition-colors duration-150"
+                className="w-full rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-3 text-ink dark:text-snow px-3 py-2 text-sm placeholder-ink-3 focus:border-brand focus:ring-1 focus:ring-brand focus:outline-hidden transition-colors duration-150"
               />
             </div>
 
@@ -132,7 +132,7 @@ export default function CarreVertView({ events, members, attendanceMap }: CarreV
                             >
                               {dayType === 'weekend' ? 'WE' : 'Sem'}
                             </span>
-                            <span className="text-sm font-medium text-ink dark:text-snow-1 truncate">
+                            <span className="text-sm font-medium text-ink dark:text-snow truncate">
                               {formatDate(event.isoDate)}
                             </span>
                             {!isPast && (

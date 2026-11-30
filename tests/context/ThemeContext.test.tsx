@@ -140,7 +140,7 @@ describe('ThemeContext & ThemeProvider', () => {
     expect(screen.getByTestId('resolved-theme')).toHaveTextContent('light');
   });
 
-  it('forces light theme when on an /admin route even if dark is selected', () => {
+  it('applies the chosen night sheet on /admin routes too (no admin lock)', () => {
     vi.mocked(usePathname).mockReturnValue('/admin/members');
 
     render(
@@ -151,10 +151,10 @@ describe('ThemeContext & ThemeProvider', () => {
 
     fireEvent.click(screen.getByTestId('set-dark'));
 
-    // State tracks dark, but DOM root is forced to light mode for admin safety
     expect(screen.getByTestId('theme')).toHaveTextContent('dark');
-    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
-    expect(document.documentElement.classList.contains('light')).toBe(true);
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(document.documentElement.classList.contains('light')).toBe(false);
   });
 
   it('responds to system theme changes when theme is set to system', () => {

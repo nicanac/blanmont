@@ -16,6 +16,9 @@ vi.mock('next/link', () => ({
     </a>
   ),
 }));
+vi.mock('@/app/context/ThemeContext', () => ({
+  useTheme: () => ({ theme: 'light', resolvedTheme: 'light', setTheme: vi.fn(), toggleTheme: vi.fn(), isMounted: true }),
+}));
 vi.mock('@/app/context/AuthContext', () => ({ useAuth: () => ({ user: { name: 'Julie', role: 'Admin' } }) }));
 
 function renderTopbar(): ReturnType<typeof render> {

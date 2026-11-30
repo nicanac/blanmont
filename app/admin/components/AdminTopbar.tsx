@@ -22,6 +22,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { useAuth } from '../../context/AuthContext';
 import { getAdminBreadcrumbs } from './admin-nav';
+import ThemeToggle from '@/app/components/layout/ThemeToggle';
 
 interface AdminTopbarProps {
   isSidebarCollapsed: boolean;
@@ -69,7 +70,7 @@ export default function AdminTopbar({
     },
     {
       name: 'Nouveau Sondage',
-      desc: 'Créer le sondage de présence weekend',
+      desc: 'Créer le sondage de présence du week-end',
       href: '/admin/sondages/new',
       icon: ChatBubbleLeftRightIcon,
     },
@@ -248,6 +249,9 @@ export default function AdminTopbar({
         >
           <AcademicCapIcon className="h-4 w-4 text-brand" aria-hidden="true" />
         </button>
+
+        {/* Day / night sheet: the back-office follows the sheet chosen on the public site */}
+        <ThemeToggle variant="icon" />
 
         {/* Public Site Link */}
         <Link

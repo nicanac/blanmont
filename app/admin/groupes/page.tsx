@@ -272,14 +272,14 @@ export default function AdminGroupesPage(): React.ReactElement {
 
       {loading ? (
         <div
-          className="rounded-md border border-line bg-paper p-6 text-sm text-ink-3"
+          className="rounded-md border border-line bg-paper p-6 text-sm text-ink-3 dark:bg-night dark:text-snow-3 dark:border-night-line"
           aria-busy="true"
         >
           Chargement des groupes…
         </div>
       ) : loadError ? (
         <div className="rounded-md border border-brand/40 bg-brand/5 p-6 space-y-3">
-          <p className="text-sm text-ink">{loadError}</p>
+          <p className="text-sm text-ink dark:text-snow">{loadError}</p>
           <button
             type="button"
             onClick={() => {
@@ -287,7 +287,7 @@ export default function AdminGroupesPage(): React.ReactElement {
               setLoadError(null);
               setReloadKey((k) => k + 1);
             }}
-            className="rounded-md border border-line bg-paper px-4 py-2 text-xs font-bold uppercase tracking-wider text-ink hover:border-ink-3"
+            className="rounded-md border border-line bg-paper px-4 py-2 text-xs font-bold uppercase tracking-wider text-ink hover:border-ink-3 dark:bg-night dark:text-snow dark:border-night-line"
           >
             Réessayer
           </button>
@@ -297,7 +297,7 @@ export default function AdminGroupesPage(): React.ReactElement {
           {proposalPending && (
             <section
               aria-labelledby="groupes-proposal-title"
-              className="space-y-3 rounded-md border border-line bg-paper px-4 py-4 corner-ticks sm:px-5"
+              className="space-y-3 rounded-md border border-line bg-paper px-4 py-4 corner-ticks sm:px-5 dark:bg-night dark:border-night-line"
             >
               <div>
                 <h2
@@ -306,7 +306,7 @@ export default function AdminGroupesPage(): React.ReactElement {
                 >
                   Proposition de regroupement
                 </h2>
-                <p className="mt-1 text-sm text-ink-2">
+                <p className="mt-1 text-sm text-ink-2 dark:text-snow-2">
                   Le club roule désormais en quatre groupes route et un groupe VTT. Les anciens
                   codes sont fusionnés dans le groupe correspondant. Vous pourrez renommer chaque
                   groupe avant d&apos;enregistrer.
@@ -318,18 +318,18 @@ export default function AdminGroupesPage(): React.ReactElement {
                   return (
                     <li
                       key={g.code}
-                      className="flex items-baseline justify-between gap-3 rounded-sm border border-line bg-paper-2 px-3 py-2 text-sm"
+                      className="flex items-baseline justify-between gap-3 rounded-sm border border-line bg-paper-2 px-3 py-2 text-sm dark:bg-night-3 dark:border-night-line"
                     >
                       <span className="min-w-0">
-                        <span className="font-narrow font-bold text-ink">{g.label}</span>
+                        <span className="font-narrow font-bold text-ink dark:text-snow">{g.label}</span>
                         <span className="sr-only"> regroupe </span>
-                        <span aria-hidden="true" className="text-ink-3">
+                        <span aria-hidden="true" className="text-ink-3 dark:text-snow-3">
                           {' '}
                           ←{' '}
                         </span>
-                        <span className="break-words font-mono text-ink-2">{codeList(g)}</span>
+                        <span className="break-words font-mono text-ink-2 dark:text-snow-2">{codeList(g)}</span>
                       </span>
-                      <span className="shrink-0 font-mono text-xs text-ink-3 tabular-nums">
+                      <span className="shrink-0 font-mono text-xs text-ink-3 tabular-nums dark:text-snow-3">
                         {n} {n > 1 ? 'fiches' : 'fiche'}
                       </span>
                     </li>
@@ -337,9 +337,9 @@ export default function AdminGroupesPage(): React.ReactElement {
                 })}
               </ul>
               {proposal.unmatched.length > 0 && (
-                <p className="text-xs text-ink-3">
+                <p className="text-xs text-ink-3 dark:text-snow-3">
                   Codes non reconnus, laissés tels quels :{' '}
-                  <span className="font-mono text-ink-2">{proposal.unmatched.join(', ')}</span>
+                  <span className="font-mono text-ink-2 dark:text-snow-2">{proposal.unmatched.join(', ')}</span>
                 </p>
               )}
               <button
@@ -355,9 +355,9 @@ export default function AdminGroupesPage(): React.ReactElement {
 
           <section
             aria-labelledby="groupes-list-title"
-            className="rounded-md border border-line bg-paper corner-ticks"
+            className="rounded-md border border-line bg-paper corner-ticks dark:bg-night dark:border-night-line"
           >
-            <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
+            <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line px-4 py-3 sm:px-5 dark:border-night-line">
               <div>
                 <h2
                   id="groupes-list-title"
@@ -365,22 +365,22 @@ export default function AdminGroupesPage(): React.ReactElement {
                 >
                   Légende des groupes
                 </h2>
-                <p className="text-xs text-ink-3">
+                <p className="text-xs text-ink-3 dark:text-snow-3">
                   L&apos;ordre ci-dessous est celui des filtres, légendes et statistiques.
                 </p>
               </div>
-              <span className="font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 tabular-nums">
+              <span className="font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 tabular-nums dark:text-snow-3">
                 {rows.length} / {GROUP_MAX_COUNT} groupes
               </span>
             </div>
 
             {rows.length === 0 ? (
-              <p className="px-5 py-6 text-sm text-ink-3">
+              <p className="px-5 py-6 text-sm text-ink-3 dark:text-snow-3">
                 Aucun groupe configuré : les codes s&apos;affichent tels quels. Ajoutez un groupe
                 ci-dessous.
               </p>
             ) : (
-              <ol className="divide-y divide-line">
+              <ol className="divide-y divide-line dark:divide-night-line">
                 {rows.map((row, index) => {
                   const count = usageOf(row);
                   const isSavedCode = saved.some((g) => groupKey(g.code) === groupKey(row.code));
@@ -417,14 +417,14 @@ export default function AdminGroupesPage(): React.ReactElement {
                       <div className="min-w-0">
                         <label
                           htmlFor={`code-${row.id}`}
-                          className="block font-narrow text-xs font-bold uppercase tracking-wider text-ink-3"
+                          className="block font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3"
                         >
                           Code
                         </label>
                         {isSavedCode ? (
                           <p
                             id={`code-${row.id}`}
-                            className="py-2 font-mono text-sm font-bold text-ink tabular-nums"
+                            className="py-2 font-mono text-sm font-bold text-ink tabular-nums dark:text-snow"
                           >
                             {row.code}
                           </p>
@@ -454,7 +454,7 @@ export default function AdminGroupesPage(): React.ReactElement {
                       <div className="col-start-2 col-span-2 min-w-0 sm:col-span-1 sm:col-start-auto">
                         <label
                           htmlFor={`label-${row.id}`}
-                          className="block font-narrow text-xs font-bold uppercase tracking-wider text-ink-3"
+                          className="block font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3"
                         >
                           Nom affiché
                         </label>
@@ -479,8 +479,8 @@ export default function AdminGroupesPage(): React.ReactElement {
                       </div>
 
                       {/* Usage */}
-                      <p className="col-start-2 text-xs text-ink-3 sm:col-start-auto sm:text-right">
-                        <span className="font-mono text-sm font-bold text-ink tabular-nums">
+                      <p className="col-start-2 text-xs text-ink-3 sm:col-start-auto sm:text-right dark:text-snow-3">
+                        <span className="font-mono text-sm font-bold text-ink tabular-nums dark:text-snow">
                           {count}
                         </span>{' '}
                         {count > 1 ? 'fiches' : 'fiche'}
@@ -499,26 +499,26 @@ export default function AdminGroupesPage(): React.ReactElement {
                       {/* Merged codes */}
                       {(row.aliases.length > 0 || unconfigured.length > 0) && (
                         <div className="col-span-full flex flex-wrap items-center gap-2 sm:col-start-2 sm:col-end-5">
-                          <span className="font-narrow text-xs font-bold uppercase tracking-wider text-ink-3">
+                          <span className="font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
                             Codes fusionnés
                           </span>
                           {row.aliases.length === 0 && (
-                            <span className="text-xs text-ink-3">aucun</span>
+                            <span className="text-xs text-ink-3 dark:text-snow-3">aucun</span>
                           )}
                           {row.aliases.map((alias) => (
                             <span
                               key={alias}
-                              className="inline-flex items-center gap-1 rounded-full border border-line bg-paper-2 py-0.5 pl-2.5 pr-1 text-xs"
+                              className="inline-flex items-center gap-1 rounded-full border border-line bg-paper-2 py-0.5 pl-2.5 pr-1 text-xs dark:bg-night-3 dark:border-night-line"
                             >
-                              <span className="font-mono font-bold text-ink">{alias}</span>
-                              <span className="text-ink-3 tabular-nums">
+                              <span className="font-mono font-bold text-ink dark:text-snow">{alias}</span>
+                              <span className="text-ink-3 tabular-nums dark:text-snow-3">
                                 · {usage[groupKey(alias)]?.count ?? 0}
                               </span>
                               <button
                                 type="button"
                                 onClick={() => detachCode(row, alias)}
                                 aria-label={`Détacher le code ${alias} de ${row.label || row.code}`}
-                                className="inline-flex h-6 w-6 items-center justify-center rounded-full text-ink-3 hover:bg-line hover:text-ink focus-visible:outline-2 focus-visible:outline-brand"
+                                className="inline-flex h-6 w-6 items-center justify-center rounded-full text-ink-3 hover:bg-line hover:text-ink focus-visible:outline-2 focus-visible:outline-brand dark:text-snow-3 dark:hover:text-snow"
                               >
                                 <XMarkIcon className="h-3.5 w-3.5" aria-hidden="true" />
                               </button>
@@ -533,7 +533,7 @@ export default function AdminGroupesPage(): React.ReactElement {
                                 id={`attach-${row.id}`}
                                 value=""
                                 onChange={(e) => attachCode(row, e.target.value)}
-                                className="rounded-md border border-dashed border-line bg-paper px-2 py-1 text-xs text-ink-2 hover:border-ink-3 focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/30"
+                                className="rounded-md border border-dashed border-line bg-paper px-2 py-1 text-xs text-ink-2 hover:border-ink-3 focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 dark:bg-night dark:text-snow-2 dark:border-night-line"
                               >
                                 <option value="">+ Fusionner un code…</option>
                                 {unconfigured.map((u) => (
@@ -552,10 +552,10 @@ export default function AdminGroupesPage(): React.ReactElement {
               </ol>
             )}
 
-            <div className="space-y-3 border-t border-line bg-paper-2 px-4 py-4 sm:px-5">
+            <div className="space-y-3 border-t border-line bg-paper-2 px-4 py-4 sm:px-5 dark:bg-night-3 dark:border-night-line">
               {unconfigured.length > 0 && (
                 <div className="space-y-2">
-                  <p className="text-xs text-ink-2">
+                  <p className="text-xs text-ink-2 dark:text-snow-2">
                     Codes trouvés dans les fiches mais rattachés à aucun groupe (affichés tels
                     quels). Ajoutez-en un comme nouveau groupe, ou fusionnez-le dans un groupe
                     existant ci-dessus :
@@ -567,11 +567,11 @@ export default function AdminGroupesPage(): React.ReactElement {
                         type="button"
                         onClick={() => addRow(u.code)}
                         disabled={rows.length >= GROUP_MAX_COUNT}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-bold text-ink hover:border-ink-3 disabled:opacity-40"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-bold text-ink hover:border-ink-3 disabled:opacity-40 dark:bg-night dark:text-snow dark:border-night-line"
                       >
                         <PlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
                         <span className="font-mono">{u.code}</span>
-                        <span className="text-ink-3 tabular-nums">· {u.count}</span>
+                        <span className="text-ink-3 tabular-nums dark:text-snow-3">· {u.count}</span>
                       </button>
                     ))}
                   </div>
@@ -582,7 +582,7 @@ export default function AdminGroupesPage(): React.ReactElement {
                 <div className="min-w-[8rem]">
                   <label
                     htmlFor="new-group-code"
-                    className="block font-narrow text-xs font-bold uppercase tracking-wider text-ink-3"
+                    className="block font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3"
                   >
                     Nouveau code
                   </label>
@@ -612,7 +612,7 @@ export default function AdminGroupesPage(): React.ReactElement {
                     setNewCode('');
                   }}
                   disabled={!newCode.trim() || rows.length >= GROUP_MAX_COUNT}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-line bg-paper px-4 py-2 text-xs font-bold uppercase tracking-wider text-ink hover:border-ink-3 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-line bg-paper px-4 py-2 text-xs font-bold uppercase tracking-wider text-ink hover:border-ink-3 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-night dark:text-snow dark:border-night-line"
                 >
                   <PlusIcon className="h-4 w-4" aria-hidden="true" />
                   Ajouter le groupe
@@ -624,7 +624,7 @@ export default function AdminGroupesPage(): React.ReactElement {
           {/* Preview */}
           <section
             aria-labelledby="groupes-preview-title"
-            className="rounded-md border border-line bg-paper px-4 py-4 sm:px-5"
+            className="rounded-md border border-line bg-paper px-4 py-4 sm:px-5 dark:bg-night dark:border-night-line"
           >
             <h2
               id="groupes-preview-title"
@@ -636,14 +636,14 @@ export default function AdminGroupesPage(): React.ReactElement {
               {rows.map((row) => (
                 <li
                   key={row.id}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper-2 px-3 py-1 text-xs"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper-2 px-3 py-1 text-xs dark:bg-night-3 dark:border-night-line"
                 >
-                  <span className="font-mono text-ink-3">{codeList(row).trim() || '?'}</span>
-                  <span aria-hidden="true" className="text-ink-3">
+                  <span className="font-mono text-ink-3 dark:text-snow-3">{codeList(row).trim() || '?'}</span>
+                  <span aria-hidden="true" className="text-ink-3 dark:text-snow-3">
                     →
                   </span>
                   <span className="sr-only">s&apos;affiche</span>
-                  <span className="font-narrow font-bold text-ink">
+                  <span className="font-narrow font-bold text-ink dark:text-snow">
                     {row.label.trim() || row.code.trim() || '?'}
                   </span>
                 </li>
@@ -652,7 +652,7 @@ export default function AdminGroupesPage(): React.ReactElement {
           </section>
 
           <div className="flex flex-wrap items-center justify-end gap-3">
-            {dirty && <p className="mr-auto text-xs text-ink-2">Modifications non enregistrées.</p>}
+            {dirty && <p className="mr-auto text-xs text-ink-2 dark:text-snow-2">Modifications non enregistrées.</p>}
             <button
               type="button"
               onClick={() => {
@@ -661,7 +661,7 @@ export default function AdminGroupesPage(): React.ReactElement {
                 setStatus('Modifications annulées.');
               }}
               disabled={!dirty || saving}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-line bg-paper px-4 py-2 text-xs font-bold uppercase tracking-wider text-ink hover:border-ink-3 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-line bg-paper px-4 py-2 text-xs font-bold uppercase tracking-wider text-ink hover:border-ink-3 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-night dark:text-snow dark:border-night-line"
             >
               <ArrowUturnLeftIcon className="h-4 w-4" aria-hidden="true" />
               Annuler les modifications

@@ -235,9 +235,9 @@ export default function RichTextEditor({
   };
 
   return (
-    <div className="rounded-md border border-line bg-white overflow-hidden focus-within:border-brand shadow-xs transition-colors">
+    <div className="rounded-md border border-line bg-white overflow-hidden focus-within:border-brand shadow-xs transition-colors dark:bg-night-2 dark:border-night-line">
       {/* ──── Toolbar ──── */}
-      <div className="flex flex-wrap items-center gap-1 border-b border-line bg-paper-2 p-2 text-xs text-ink">
+      <div className="flex flex-wrap items-center gap-1 border-b border-line bg-paper-2 p-2 text-xs text-ink dark:bg-night-3 dark:text-snow dark:border-night-line">
         {/* Text Weight & Styles */}
         <button
           type="button"
@@ -304,7 +304,7 @@ export default function RichTextEditor({
           title="Citation en encadré"
           aria-label="Insérer une citation"
         >
-          <ChatBubbleBottomCenterTextIcon className="h-3.5 w-3.5 text-ink-3" />
+          <ChatBubbleBottomCenterTextIcon className="h-3.5 w-3.5 text-ink-3 dark:text-snow-3" />
           <span>Citation</span>
         </button>
 
@@ -358,7 +358,7 @@ export default function RichTextEditor({
           type="button"
           onClick={openImageModal}
           disabled={isUploading}
-          className="min-h-[32px] inline-flex items-center justify-center gap-1.5 rounded bg-white px-3 py-1.5 font-bold text-brand border border-line hover:border-brand shadow-2xs hover:bg-paper transition-colors disabled:opacity-50"
+          className="min-h-[32px] inline-flex items-center justify-center gap-1.5 rounded bg-white px-3 py-1.5 font-bold text-brand border border-line hover:border-brand shadow-2xs hover:bg-paper transition-colors disabled:opacity-50 dark:bg-night-2 dark:border-night-line"
           title="Insérer ou téléverser une image (Cloudinary)"
           aria-label="Insérer une image Cloudinary"
         >
@@ -372,7 +372,7 @@ export default function RichTextEditor({
         <button
           type="button"
           onClick={() => execCommand('insertHorizontalRule')}
-          className="min-h-[32px] inline-flex items-center justify-center rounded px-2 py-1.5 text-ink-3 hover:bg-white transition-colors"
+          className="min-h-[32px] inline-flex items-center justify-center rounded px-2 py-1.5 text-ink-3 hover:bg-white transition-colors dark:text-snow-3"
           title="Ligne de séparation"
           aria-label="Insérer une ligne de séparation"
         >
@@ -381,7 +381,7 @@ export default function RichTextEditor({
         <button
           type="button"
           onClick={() => execCommand('undo')}
-          className="min-h-[32px] inline-flex items-center justify-center rounded px-2 py-1.5 text-ink-3 hover:bg-white transition-colors"
+          className="min-h-[32px] inline-flex items-center justify-center rounded px-2 py-1.5 text-ink-3 hover:bg-white transition-colors dark:text-snow-3"
           title="Annuler (Ctrl+Z)"
           aria-label="Annuler la dernière action"
         >
@@ -390,7 +390,7 @@ export default function RichTextEditor({
         <button
           type="button"
           onClick={() => execCommand('redo')}
-          className="min-h-[32px] inline-flex items-center justify-center rounded px-2 py-1.5 text-ink-3 hover:bg-white transition-colors"
+          className="min-h-[32px] inline-flex items-center justify-center rounded px-2 py-1.5 text-ink-3 hover:bg-white transition-colors dark:text-snow-3"
           title="Rétablir (Ctrl+Y)"
           aria-label="Rétablir la dernière action"
         >
@@ -405,7 +405,7 @@ export default function RichTextEditor({
             <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand border-t-transparent" />
             <span className="font-semibold">Téléversement de l&apos;image vers Cloudinary... ({progress}%)</span>
           </div>
-          <div className="h-1.5 w-28 rounded-full bg-white overflow-hidden">
+          <div className="h-1.5 w-28 rounded-full bg-white overflow-hidden dark:bg-night-2">
             <div
               className="h-full bg-brand transition-all duration-200"
               style={{ width: `${progress}%` }}
@@ -429,7 +429,7 @@ export default function RichTextEditor({
         data-placeholder={placeholder}
         className={`prose prose-sm prose-editor max-w-none min-h-[300px] p-6 text-sm text-ink-2 bg-white focus:outline-none leading-relaxed transition-colors ${
           isDraggingOver ? 'bg-brand-tint/30 ring-2 ring-dashed ring-brand' : ''
-        }`}
+        } dark:bg-night-2 dark:text-snow-2`}
         style={{ minHeight: '300px' }}
       />
 
@@ -448,14 +448,14 @@ export default function RichTextEditor({
           aria-labelledby="image-modal-title"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn"
         >
-          <div className="relative w-full max-w-lg rounded-lg border border-line bg-white shadow-2xl overflow-hidden animate-scaleIn">
+          <div className="relative w-full max-w-lg rounded-lg border border-line bg-white shadow-2xl overflow-hidden animate-scaleIn dark:bg-night-2 dark:border-night-line">
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-line bg-paper px-5 py-3.5">
+            <div className="flex items-center justify-between border-b border-line bg-paper px-5 py-3.5 dark:bg-night dark:border-night-line">
               <div className="flex items-center gap-2">
                 <div className="p-1 rounded bg-brand-tint text-brand">
                   <PhotoIcon className="h-4 w-4" />
                 </div>
-                <h3 id="image-modal-title" className="text-sm font-bold uppercase tracking-wider text-ink">
+                <h3 id="image-modal-title" className="text-sm font-bold uppercase tracking-wider text-ink dark:text-snow">
                   Insérer une Image (Cloudinary)
                 </h3>
               </div>
@@ -467,7 +467,7 @@ export default function RichTextEditor({
                   if (previewUrl) URL.revokeObjectURL(previewUrl);
                   setPreviewUrl(null);
                 }}
-                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink transition-colors"
+                className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink transition-colors dark:text-snow-3 dark:hover:bg-night-3 dark:hover:text-snow"
                 aria-label="Fermer la boîte de dialogue"
               >
                 <XMarkIcon className="h-5 w-5" />
@@ -475,7 +475,7 @@ export default function RichTextEditor({
             </div>
 
             {/* Modal Tabs */}
-            <div className="flex border-b border-line bg-paper-2 text-xs font-semibold">
+            <div className="flex border-b border-line bg-paper-2 text-xs font-semibold dark:bg-night-3 dark:border-night-line">
               <button
                 type="button"
                 onClick={() => setImageTab('upload')}
@@ -483,7 +483,7 @@ export default function RichTextEditor({
                   imageTab === 'upload'
                     ? 'border-brand bg-white text-brand font-bold'
                     : 'border-transparent text-ink-3 hover:text-ink'
-                }`}
+                } dark:bg-night-2 dark:text-snow-3`}
               >
                 Téléverser sur Cloudinary
               </button>
@@ -494,7 +494,7 @@ export default function RichTextEditor({
                   imageTab === 'url'
                     ? 'border-brand bg-white text-brand font-bold'
                     : 'border-transparent text-ink-3 hover:text-ink'
-                }`}
+                } dark:bg-night-2 dark:text-snow-3`}
               >
                 Coller une URL
               </button>
@@ -507,7 +507,7 @@ export default function RichTextEditor({
                   {/* File Dropzone */}
                   <div
                     onClick={() => fileInputRef.current?.click()}
-                    className="cursor-pointer border-2 border-dashed border-line hover:border-brand rounded-lg p-6 text-center bg-paper hover:bg-brand-tint/20 transition-all flex flex-col items-center justify-center gap-2"
+                    className="cursor-pointer border-2 border-dashed border-line hover:border-brand rounded-lg p-6 text-center bg-paper hover:bg-brand-tint/20 transition-all flex flex-col items-center justify-center gap-2 dark:bg-night dark:border-night-line"
                   >
                     <input
                       ref={fileInputRef}
@@ -522,10 +522,10 @@ export default function RichTextEditor({
                     />
                     <ArrowUpTrayIcon className="h-8 w-8 text-brand" />
                     <div>
-                      <p className="text-xs font-bold uppercase tracking-wider text-ink">
+                      <p className="text-xs font-bold uppercase tracking-wider text-ink dark:text-snow">
                         Cliquez ou déposez votre photo ici
                       </p>
-                      <p className="text-xs text-ink-3 mt-0.5">
+                      <p className="text-xs text-ink-3 mt-0.5 dark:text-snow-3">
                         Formats supportés : JPG, PNG, WebP (téléversé automatiquement sur Cloudinary)
                       </p>
                     </div>
@@ -533,8 +533,8 @@ export default function RichTextEditor({
 
                   {/* Selected Preview */}
                   {selectedFile && previewUrl && (
-                    <div className="flex items-center gap-3 p-3 rounded-md border border-line bg-white">
-                      <div className="relative h-14 w-20 rounded overflow-hidden bg-black shrink-0 border border-line">
+                    <div className="flex items-center gap-3 p-3 rounded-md border border-line bg-white dark:bg-night-2 dark:border-night-line">
+                      <div className="relative h-14 w-20 rounded overflow-hidden bg-black shrink-0 border border-line dark:border-night-line">
                         <Image
                           src={previewUrl}
                           alt="Prévisualisation"
@@ -544,8 +544,8 @@ export default function RichTextEditor({
                         />
                       </div>
                       <div className="flex-1 min-w-0 text-xs">
-                        <p className="font-bold text-ink truncate">{selectedFile.name}</p>
-                        <p className="text-ink-3 mt-0.5">
+                        <p className="font-bold text-ink truncate dark:text-snow">{selectedFile.name}</p>
+                        <p className="text-ink-3 mt-0.5 dark:text-snow-3">
                           {(selectedFile.size / 1024).toFixed(1)} Ko
                         </p>
                       </div>
@@ -556,7 +556,7 @@ export default function RichTextEditor({
                           if (previewUrl) URL.revokeObjectURL(previewUrl);
                           setPreviewUrl(null);
                         }}
-                        className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-ink-3 hover:text-brand transition-colors"
+                        className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-ink-3 hover:text-brand transition-colors dark:text-snow-3"
                         aria-label="Retirer l'image sélectionnée"
                       >
                         <XMarkIcon className="h-4 w-4" />
@@ -566,7 +566,7 @@ export default function RichTextEditor({
 
                   {/* Alt text input */}
                   <div>
-                    <label htmlFor="image-alt-input" className="block text-xs font-bold uppercase tracking-wider text-ink mb-1">
+                    <label htmlFor="image-alt-input" className="block text-xs font-bold uppercase tracking-wider text-ink mb-1 dark:text-snow">
                       Légende ou description de l&apos;image (Alt text)
                     </label>
                     <input
@@ -575,18 +575,18 @@ export default function RichTextEditor({
                       value={imageAlt}
                       onChange={(e) => setImageAlt(e.target.value)}
                       placeholder="Ex: Le groupe réuni au sommet de la côte"
-                      className="w-full rounded-md border border-line bg-paper px-3.5 py-2 text-xs text-ink placeholder:text-snow-3 focus:border-brand focus:bg-white focus:outline-none transition-colors"
+                      className="w-full rounded-md border border-line bg-paper px-3.5 py-2 text-xs text-ink placeholder:text-snow-3 focus:border-brand focus:bg-white focus:outline-none transition-colors dark:bg-night dark:text-snow dark:border-night-line"
                     />
                   </div>
 
                   {/* Progress */}
                   {isUploading && (
                     <div className="space-y-1.5">
-                      <div className="flex justify-between text-xs text-ink font-semibold">
+                      <div className="flex justify-between text-xs text-ink font-semibold dark:text-snow">
                         <span>Émission vers Cloudinary...</span>
                         <span>{progress}%</span>
                       </div>
-                      <div className="h-2 w-full rounded-full bg-paper-2 overflow-hidden">
+                      <div className="h-2 w-full rounded-full bg-paper-2 overflow-hidden dark:bg-night-3">
                         <div
                           className="h-full bg-brand transition-all duration-300"
                           style={{ width: `${progress}%` }}
@@ -598,7 +598,7 @@ export default function RichTextEditor({
               ) : (
                 <div className="space-y-4">
                   <div>
-                    <label htmlFor="image-url-input" className="block text-xs font-bold uppercase tracking-wider text-ink mb-1">
+                    <label htmlFor="image-url-input" className="block text-xs font-bold uppercase tracking-wider text-ink mb-1 dark:text-snow">
                       URL de l&apos;image *
                     </label>
                     <input
@@ -607,11 +607,11 @@ export default function RichTextEditor({
                       value={imageUrl}
                       onChange={(e) => setImageUrl(e.target.value)}
                       placeholder="https://res.cloudinary.com/... ou https://..."
-                      className="w-full rounded-md border border-line bg-paper px-3.5 py-2 text-xs text-ink placeholder:text-snow-3 focus:border-brand focus:bg-white focus:outline-none transition-colors"
+                      className="w-full rounded-md border border-line bg-paper px-3.5 py-2 text-xs text-ink placeholder:text-snow-3 focus:border-brand focus:bg-white focus:outline-none transition-colors dark:bg-night dark:text-snow dark:border-night-line"
                     />
                   </div>
                   <div>
-                    <label htmlFor="image-url-alt-input" className="block text-xs font-bold uppercase tracking-wider text-ink mb-1">
+                    <label htmlFor="image-url-alt-input" className="block text-xs font-bold uppercase tracking-wider text-ink mb-1 dark:text-snow">
                       Légende ou description (Alt text)
                     </label>
                     <input
@@ -620,7 +620,7 @@ export default function RichTextEditor({
                       value={imageAlt}
                       onChange={(e) => setImageAlt(e.target.value)}
                       placeholder="Ex: Vue sur le Brabant wallon"
-                      className="w-full rounded-md border border-line bg-paper px-3.5 py-2 text-xs text-ink placeholder:text-snow-3 focus:border-brand focus:bg-white focus:outline-none transition-colors"
+                      className="w-full rounded-md border border-line bg-paper px-3.5 py-2 text-xs text-ink placeholder:text-snow-3 focus:border-brand focus:bg-white focus:outline-none transition-colors dark:bg-night dark:text-snow dark:border-night-line"
                     />
                   </div>
                 </div>
@@ -628,7 +628,7 @@ export default function RichTextEditor({
             </div>
 
             {/* Modal Footer */}
-            <div className="flex items-center justify-end gap-2.5 border-t border-line bg-paper px-5 py-3">
+            <div className="flex items-center justify-end gap-2.5 border-t border-line bg-paper px-5 py-3 dark:bg-night dark:border-night-line">
               <button
                 type="button"
                 onClick={() => {
@@ -638,7 +638,7 @@ export default function RichTextEditor({
                   setPreviewUrl(null);
                 }}
                 disabled={isUploading}
-                className="min-h-[44px] rounded-md border border-line bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wider text-ink hover:bg-paper-2 transition-colors disabled:opacity-50"
+                className="min-h-[44px] rounded-md border border-line bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wider text-ink hover:bg-paper-2 transition-colors disabled:opacity-50 dark:bg-night-2 dark:text-snow dark:border-night-line dark:hover:bg-night-3"
               >
                 Annuler
               </button>

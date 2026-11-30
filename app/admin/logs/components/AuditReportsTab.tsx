@@ -208,7 +208,7 @@ Sur la période de référence, la plateforme du club a enregistré **${reportMe
               onClick={() => setPeriod(p.id)}
               className={`px-3 py-1.5 rounded-md text-xs font-narrow font-bold uppercase tracking-wider border transition-colors ${
                 period === p.id
-                  ? 'bg-paper dark:bg-night border-line-2 dark:border-night-line-2 text-ink dark:text-white shadow-xs font-extrabold'
+                  ? 'bg-paper dark:bg-night border-line-strong dark:border-night-line-strong text-ink dark:text-white shadow-xs font-extrabold'
                   : 'border-transparent text-ink-3 hover:text-ink dark:hover:text-snow'
               }`}
             >

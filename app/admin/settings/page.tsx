@@ -64,7 +64,7 @@ export default function AdminSettingsPage(): React.ReactElement {
                 Apparence &amp; Thème Visuel
               </h2>
               <p className="text-xs text-ink-3 dark:text-snow-3">
-                Basculez l&apos;apparence du site public entre la version claire et sombre. L&apos;administration reste quant à elle en mode clair.
+                Basculez l&apos;apparence du site public et de l&apos;administration entre la feuille de jour et la feuille de nuit.
               </p>
             </div>
           </div>
@@ -95,7 +95,7 @@ export default function AdminSettingsPage(): React.ReactElement {
               Sélectionnez votre mode d&apos;affichage
             </h3>
             <p className="text-xs text-ink-3 dark:text-snow-3">
-              Le choix est mémorisé sur votre navigateur et appliqué au site public (accueil, parcours, membres, footer). L&apos;espace d&apos;administration reste quant à lui exclusivement en mode clair pour un confort de gestion optimal.
+              Le choix est mémorisé sur votre navigateur et appliqué au site public (accueil, parcours, membres, footer). L&apos;espace d&apos;administration suit la même feuille : le bouton lune / soleil de sa barre du haut la change aussi.
             </p>
           </div>
 

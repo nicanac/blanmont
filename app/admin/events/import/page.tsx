@@ -188,7 +188,7 @@ export default function ImportEventsPage() {
             </div>
 
             <div className="space-y-1">
-              <h2 className="text-lg font-bold text-ink dark:text-snow-1 font-semiwide">
+              <h2 className="text-lg font-bold text-ink dark:text-snow font-semiwide">
                 Sélectionnez le fichier PDF officiel
               </h2>
               <p className="text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
@@ -247,21 +247,21 @@ export default function ImportEventsPage() {
               <button
                 type="button"
                 onClick={() => toggleSelectAll(true)}
-                className="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-3 py-1.5 rounded-md border border-line dark:border-night-line hover:bg-slate-50 dark:hover:bg-white/5 transition-colors duration-150"
+                className="text-xs font-semibold text-slate-600 dark:text-snow-2 hover:text-slate-900 dark:hover:text-white px-3 py-1.5 rounded-md border border-line dark:border-night-line hover:bg-slate-50 dark:hover:bg-white/5 transition-colors duration-150"
               >
                 Tout cocher
               </button>
               <button
                 type="button"
                 onClick={() => toggleSelectAll(false)}
-                className="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-3 py-1.5 rounded-md border border-line dark:border-night-line hover:bg-slate-50 dark:hover:bg-white/5 transition-colors duration-150"
+                className="text-xs font-semibold text-slate-600 dark:text-snow-2 hover:text-slate-900 dark:hover:text-white px-3 py-1.5 rounded-md border border-line dark:border-night-line hover:bg-slate-50 dark:hover:bg-white/5 transition-colors duration-150"
               >
                 Tout décocher
               </button>
               <button
                 type="button"
                 onClick={handleAddManualRow}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white px-3 py-1.5 rounded-md border border-line dark:border-night-line bg-paper dark:bg-ink hover:bg-slate-100 dark:hover:bg-white/10 transition-colors duration-150"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 dark:text-snow hover:text-slate-900 dark:hover:text-white px-3 py-1.5 rounded-md border border-line dark:border-night-line bg-paper dark:bg-ink hover:bg-slate-100 dark:hover:bg-white/10 transition-colors duration-150"
               >
                 <PlusIcon className="h-3.5 w-3.5" />
                 <span>Ajouter une ligne</span>
@@ -288,25 +288,25 @@ export default function ImportEventsPage() {
                     <th className="px-3 py-3 w-10 text-center">
                       <span className="sr-only">Sélectionner</span>
                     </th>
-                    <th className="px-3 py-3 font-bold text-ink dark:text-snow-1 min-w-[130px]">
+                    <th className="px-3 py-3 font-bold text-ink dark:text-snow min-w-[130px]">
                       Date (YYYY-MM-DD)
                     </th>
-                    <th className="px-3 py-3 font-bold text-ink dark:text-snow-1 min-w-[180px]">
+                    <th className="px-3 py-3 font-bold text-ink dark:text-snow min-w-[180px]">
                       Destination / Lieu
                     </th>
-                    <th className="px-3 py-3 font-bold text-ink dark:text-snow-1 min-w-[100px]">
+                    <th className="px-3 py-3 font-bold text-ink dark:text-snow min-w-[100px]">
                       Distances
                     </th>
-                    <th className="px-3 py-3 font-bold text-ink dark:text-snow-1 min-w-[90px]">
+                    <th className="px-3 py-3 font-bold text-ink dark:text-snow min-w-[90px]">
                       Départ
                     </th>
-                    <th className="px-3 py-3 font-bold text-ink dark:text-snow-1 min-w-[150px]">
+                    <th className="px-3 py-3 font-bold text-ink dark:text-snow min-w-[150px]">
                       Lieu RDV / Adresse
                     </th>
-                    <th className="px-3 py-3 font-bold text-ink dark:text-snow-1 min-w-[160px]">
+                    <th className="px-3 py-3 font-bold text-ink dark:text-snow min-w-[160px]">
                       Remarques
                     </th>
-                    <th className="px-3 py-3 font-bold text-ink dark:text-snow-1 min-w-[160px]">
+                    <th className="px-3 py-3 font-bold text-ink dark:text-snow min-w-[160px]">
                       Trace GPX (Lien)
                     </th>
                     <th className="px-3 py-3 w-12 text-center">
@@ -330,7 +330,7 @@ export default function ImportEventsPage() {
                           aria-label={`Sélectionner l'événement du ${event.isoDate || event.location || 'nouveau'}`}
                           checked={event.selected}
                           onChange={() => toggleSelectEvent(event.id)}
-                          className="h-4 w-4 rounded-xs border-line dark:border-night-line text-brand focus:ring-brand"
+                          className="h-4 w-4 rounded-xs border-line dark:border-night-line accent-brand"
                         />
                       </td>
 
@@ -344,7 +344,7 @@ export default function ImportEventsPage() {
                           onChange={(e) =>
                             handleFieldChange(event.id, 'isoDate', e.target.value)
                           }
-                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs font-mono text-ink dark:text-snow-1 focus:border-brand focus:outline-hidden transition-colors duration-150"
+                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs font-mono text-ink dark:text-snow focus:border-brand focus:outline-hidden transition-colors duration-150"
                         />
                       </td>
 
@@ -358,7 +358,7 @@ export default function ImportEventsPage() {
                           onChange={(e) =>
                             handleFieldChange(event.id, 'location', e.target.value)
                           }
-                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs font-medium text-ink dark:text-snow-1 focus:border-brand focus:outline-hidden transition-colors duration-150"
+                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs font-medium text-ink dark:text-snow focus:border-brand focus:outline-hidden transition-colors duration-150"
                         />
                       </td>
 
@@ -373,7 +373,7 @@ export default function ImportEventsPage() {
                           onChange={(e) =>
                             handleFieldChange(event.id, 'distances', e.target.value)
                           }
-                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs font-mono text-ink dark:text-snow-1 focus:border-brand focus:outline-hidden transition-colors duration-150"
+                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs font-mono text-ink dark:text-snow focus:border-brand focus:outline-hidden transition-colors duration-150"
                         />
                       </td>
 
@@ -388,7 +388,7 @@ export default function ImportEventsPage() {
                           onChange={(e) =>
                             handleFieldChange(event.id, 'departure', e.target.value)
                           }
-                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs font-mono text-ink dark:text-snow-1 focus:border-brand focus:outline-hidden transition-colors duration-150"
+                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs font-mono text-ink dark:text-snow focus:border-brand focus:outline-hidden transition-colors duration-150"
                         />
                       </td>
 
@@ -403,7 +403,7 @@ export default function ImportEventsPage() {
                           onChange={(e) =>
                             handleFieldChange(event.id, 'address', e.target.value)
                           }
-                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs text-ink dark:text-snow-1 focus:border-brand focus:outline-hidden transition-colors duration-150"
+                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs text-ink dark:text-snow focus:border-brand focus:outline-hidden transition-colors duration-150"
                         />
                       </td>
 
@@ -456,7 +456,7 @@ export default function ImportEventsPage() {
           </div>
 
           {/* Sticky Confirmation Bar */}
-          <div className="sticky bottom-4 z-20 rounded-md bg-ink border border-night-line p-4 text-snow-1 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-4 font-mono">
+          <div className="sticky bottom-4 z-20 rounded-md bg-ink border border-night-line p-4 text-snow shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-4 font-mono">
             <div className="text-xs sm:text-sm">
               <span className="font-bold text-white tabular-nums">{selectedCount}</span> sortie{selectedCount > 1 ? 's' : ''} prête{selectedCount > 1 ? 's' : ''} à être ajoutée{selectedCount > 1 ? 's' : ''} au calendrier.
             </div>
@@ -500,7 +500,7 @@ export default function ImportEventsPage() {
           </div>
 
           <div className="space-y-2">
-            <h2 className="text-2xl font-bold text-ink dark:text-snow-1 font-semiwide">
+            <h2 className="text-2xl font-bold text-ink dark:text-snow font-semiwide">
               Importation réussie !
             </h2>
             <p className="text-sm text-ink-2 dark:text-snow-3 max-w-md mx-auto">
@@ -511,7 +511,7 @@ export default function ImportEventsPage() {
           <div className="pt-4 flex flex-wrap justify-center gap-3">
             <Link
               href="/admin/events"
-              className="inline-flex items-center rounded-sm bg-ink dark:bg-paper-2 dark:text-ink px-6 py-3 text-xs sm:text-sm font-semibold text-white hover:bg-ink-2 dark:hover:bg-paper-3 transition-colors duration-150 font-mono"
+              className="inline-flex items-center rounded-sm bg-ink dark:bg-paper-2 dark:text-ink px-6 py-3 text-xs sm:text-sm font-semibold text-white hover:bg-ink-2 dark:hover:bg-line transition-colors duration-150 font-mono"
             >
               Voir les événements dans l&apos;admin
             </Link>

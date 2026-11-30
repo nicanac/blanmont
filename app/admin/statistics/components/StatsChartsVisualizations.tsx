@@ -360,7 +360,7 @@ export function TelemetryTimelineChart({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-line dark:border-night-line pb-4 mb-4">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow-1 font-semiwide">
+            <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow font-semiwide">
               Affluence &amp; Volume Kilométrique du Peloton
             </h3>
             <span className="rounded-full bg-brand/10 text-brand px-2 py-0.5 text-xs font-bold uppercase tracking-wider border border-brand/20 font-mono">
@@ -398,8 +398,8 @@ export function TelemetryTimelineChart({
               onClick={() => setMode('sortie')}
               className={`rounded-sm px-2.5 py-1 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer font-narrow ${
                 mode === 'sortie'
-                  ? 'bg-paper dark:bg-night text-ink dark:text-snow-1 shadow-xs border border-line/60 dark:border-night-line'
-                  : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow-1'
+                  ? 'bg-paper dark:bg-night text-ink dark:text-snow shadow-xs border border-line/60 dark:border-night-line'
+                  : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow'
               }`}
             >
               Sortie
@@ -409,8 +409,8 @@ export function TelemetryTimelineChart({
               onClick={() => setMode('mois')}
               className={`rounded-sm px-2.5 py-1 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer font-narrow ${
                 mode === 'mois'
-                  ? 'bg-paper dark:bg-night text-ink dark:text-snow-1 shadow-xs border border-line/60 dark:border-night-line'
-                  : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow-1'
+                  ? 'bg-paper dark:bg-night text-ink dark:text-snow shadow-xs border border-line/60 dark:border-night-line'
+                  : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow'
               }`}
             >
               Mois
@@ -420,8 +420,8 @@ export function TelemetryTimelineChart({
               onClick={() => setMode('km')}
               className={`rounded-sm px-2.5 py-1 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer font-narrow ${
                 mode === 'km'
-                  ? 'bg-paper dark:bg-night text-ink dark:text-snow-1 shadow-xs border border-line/60 dark:border-night-line'
-                  : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow-1'
+                  ? 'bg-paper dark:bg-night text-ink dark:text-snow shadow-xs border border-line/60 dark:border-night-line'
+                  : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow'
               }`}
             >
               Km-Peloton
@@ -431,8 +431,8 @@ export function TelemetryTimelineChart({
               onClick={() => setMode('cumul')}
               className={`rounded-sm px-2.5 py-1 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer font-narrow ${
                 mode === 'cumul'
-                  ? 'bg-paper dark:bg-night text-ink dark:text-snow-1 shadow-xs border border-line/60 dark:border-night-line'
-                  : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow-1'
+                  ? 'bg-paper dark:bg-night text-ink dark:text-snow shadow-xs border border-line/60 dark:border-night-line'
+                  : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow'
               }`}
             >
               Cumul
@@ -447,7 +447,7 @@ export function TelemetryTimelineChart({
           <span className="font-narrow uppercase tracking-wider font-bold text-ink-3 dark:text-snow-3 text-[10px]">
             Peloton Moyen
           </span>
-          <p className="font-extrabold text-ink dark:text-snow-1 text-sm tabular-nums font-mono">
+          <p className="font-extrabold text-ink dark:text-snow text-sm tabular-nums font-mono">
             {formatNumber(summary.avgSize, 1)}{' '}
             <span className="text-[11px] font-normal text-ink-3 dark:text-snow-3 font-sans">cyclos/sortie</span>
           </p>
@@ -456,7 +456,7 @@ export function TelemetryTimelineChart({
           <span className="font-narrow uppercase tracking-wider font-bold text-ink-3 dark:text-snow-3 text-[10px]">
             Pic de la Saison
           </span>
-          <p className="font-extrabold text-ink dark:text-snow-1 text-sm tabular-nums font-mono">
+          <p className="font-extrabold text-ink dark:text-snow text-sm tabular-nums font-mono">
             {summary.peakCount}{' '}
             <span className="text-[11px] font-normal text-ink-3 dark:text-snow-3 font-sans">
               cyclos {summary.peakDate ? `(${formatLooseDate(summary.peakDate)})` : ''}
@@ -467,7 +467,7 @@ export function TelemetryTimelineChart({
           <span className="font-narrow uppercase tracking-wider font-bold text-ink-3 dark:text-snow-3 text-[10px]">
             Sorties au Compteur
           </span>
-          <p className="font-extrabold text-ink dark:text-snow-1 text-sm tabular-nums font-mono">
+          <p className="font-extrabold text-ink dark:text-snow text-sm tabular-nums font-mono">
             {summary.ridesCount}{' '}
             <span className="text-[11px] font-normal text-ink-3 dark:text-snow-3 font-sans">
               ({summary.totalAttendances} cyclos)
@@ -478,7 +478,7 @@ export function TelemetryTimelineChart({
           <span className="font-narrow uppercase tracking-wider font-bold text-ink-3 dark:text-snow-3 text-[10px]">
             Effort Collectif
           </span>
-          <p className="font-extrabold text-ink dark:text-snow-1 text-sm tabular-nums font-mono">
+          <p className="font-extrabold text-ink dark:text-snow text-sm tabular-nums font-mono">
             {summary.totalKm.toLocaleString('fr-FR')}{' '}
             <span className="text-[11px] font-normal text-ink-3 dark:text-snow-3 font-sans">km</span>
           </p>
@@ -564,7 +564,7 @@ export function RidesHistogramChart({
   return (
     <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 sm:p-6">
       <div className="border-b border-line dark:border-night-line pb-3 mb-4">
-        <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow-1 font-semiwide">
+        <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow font-semiwide">
           Distribution de l&apos;Assiduité
         </h3>
         <p className="text-xs text-ink-3 dark:text-snow-3">
@@ -736,7 +736,7 @@ export function GroupCompositionChart({
   return (
     <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 sm:p-6">
       <div className="border-b border-line dark:border-night-line pb-3 mb-4">
-        <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow-1 font-semiwide">
+        <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow font-semiwide">
           Répartition de l&apos;Affluence par Groupe
         </h3>
         <p className="text-xs text-ink-3 dark:text-snow-3">
@@ -750,7 +750,7 @@ export function GroupCompositionChart({
             <Doughnut data={data} options={options} />
           </div>
           <div className="pointer-events-none absolute flex flex-col items-center justify-center text-center">
-            <span className="text-2xl font-extrabold text-ink dark:text-snow-1 tabular-nums font-mono">
+            <span className="text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-mono">
               {total}
             </span>
             <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
@@ -770,12 +770,12 @@ export function GroupCompositionChart({
                   className="h-2.5 w-2.5 rounded-full shrink-0"
                   style={{ backgroundColor: groupColorMap.get(g.group) || getGroupColor(g.group) }}
                 />
-                <span className="font-bold text-ink dark:text-snow-1 truncate" title={g.group}>
+                <span className="font-bold text-ink dark:text-snow truncate" title={g.group}>
                   {groupLabel(g.group)}
                 </span>
               </div>
               <div className="text-right shrink-0 font-mono whitespace-nowrap">
-                <span className="font-extrabold text-ink dark:text-snow-1 tabular-nums">
+                <span className="font-extrabold text-ink dark:text-snow tabular-nums">
                   {g.totalAttendances}
                 </span>{' '}
                 <span className="text-[11px] text-ink-3 dark:text-snow-3 font-sans">
@@ -844,7 +844,7 @@ export function TracesDistanceChart({
   return (
     <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 sm:p-6">
       <div className="border-b border-line dark:border-night-line pb-3 mb-4">
-        <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow-1 font-semiwide">
+        <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow font-semiwide">
           Profils Kilométriques du Catalogue
         </h3>
         <p className="text-xs text-ink-3 dark:text-snow-3">
@@ -860,7 +860,7 @@ export function TracesDistanceChart({
             key={b.label}
             className="flex flex-col rounded-md border border-line dark:border-night-line bg-paper-2/60 dark:bg-night-3/50 p-2 text-center"
           >
-            <span className="font-extrabold text-ink dark:text-snow-1 font-mono">{b.label}</span>
+            <span className="font-extrabold text-ink dark:text-snow font-mono">{b.label}</span>
             <span className="text-[11px] text-ink-3 dark:text-snow-3 mt-0.5 font-sans leading-tight">
               {b.description}
             </span>
@@ -908,7 +908,7 @@ export function TracesDirectionChart({
   return (
     <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 sm:p-6">
       <div className="border-b border-line dark:border-night-line pb-3 mb-4">
-        <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow-1 font-semiwide">
+        <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow font-semiwide">
           Orientation &amp; Terroirs Explorés
         </h3>
         <p className="text-xs text-ink-3 dark:text-snow-3">
@@ -922,7 +922,7 @@ export function TracesDirectionChart({
             <Doughnut data={data} options={options} />
           </div>
           <div className="pointer-events-none absolute flex flex-col items-center justify-center text-center">
-            <span className="text-2xl font-extrabold text-ink dark:text-snow-1 tabular-nums font-mono">
+            <span className="text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-mono">
               {tracesStats.totalTraces}
             </span>
             <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
@@ -947,9 +947,9 @@ export function TracesDirectionChart({
                       ],
                   }}
                 />
-                <span className="font-semibold text-ink dark:text-snow-1 truncate">{d.direction}</span>
+                <span className="font-semibold text-ink dark:text-snow truncate">{d.direction}</span>
               </div>
-              <span className="font-extrabold text-ink dark:text-snow-1 tabular-nums font-mono shrink-0">
+              <span className="font-extrabold text-ink dark:text-snow tabular-nums font-mono shrink-0">
                 {d.count} <span className="font-normal font-sans text-ink-3 dark:text-snow-3 text-[11px]">parcours</span>
               </span>
             </div>
@@ -1018,7 +1018,7 @@ export function DemocracyPopularChart({
   return (
     <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 sm:p-6">
       <div className="border-b border-line dark:border-night-line pb-3 mb-4">
-        <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow-1 font-semiwide">
+        <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow font-semiwide">
           Tracés Plébiscités par le Club
         </h3>
         <p className="text-xs text-ink-3 dark:text-snow-3">
