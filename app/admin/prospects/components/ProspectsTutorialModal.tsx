@@ -127,7 +127,7 @@ export default function ProspectsTutorialModal({
               Désigner un Capitaine Mentor
             </h4>
             <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-              Dans la fiche détaillée du candidat, assignez un capitaine de route référent. C&apos;est lui qui accueillera le cycliste le samedi matin à la Féchère et veillera sur son intégration en peloton.
+              Dans la fiche détaillée du candidat, assignez un capitaine de route référent. C&apos;est lui qui accueillera le cycliste le samedi à la Féchère et veillera sur son intégration en peloton.
             </p>
           </div>
         </div>

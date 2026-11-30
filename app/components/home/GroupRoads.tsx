@@ -196,7 +196,7 @@ export default function GroupRoads(): React.ReactElement {
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
           <p className="text-sm text-ink-3 dark:text-snow-3">
-            Samedi matin : route. Dimanche matin : route et VTT. Vélos électriques bienvenus en{' '}
+            Samedi : route. Dimanche : route et VTT. Vélos électriques bienvenus en{' '}
             <GroupName code="C" />.
           </p>
           <Link

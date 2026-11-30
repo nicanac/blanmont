@@ -46,7 +46,7 @@ export default function DashboardTutorialModal({
                 </h4>
               </div>
               <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-                Le club vit au rythme de la semaine : sondage lancé le lundi, votes du peloton jusqu&apos;au vendredi 18h, briefing WhatsApp partagé en soirée, et rassemblement à 09h00 le samedi matin Place de la Féchère.
+                Le club vit au rythme de la semaine : sondage lancé le lundi, votes du peloton jusqu&apos;au vendredi 18h, briefing WhatsApp partagé en soirée, et rassemblement le samedi Place de la Féchère, 15 minutes avant le départ.
               </p>
             </div>
 

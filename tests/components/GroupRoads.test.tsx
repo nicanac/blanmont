@@ -60,6 +60,12 @@ describe('GroupRoads Component (app/components/home/GroupRoads.tsx)', () => {
     );
   });
 
+  it('does not claim a morning departure: Saturday is 13h00 in winter (#271)', () => {
+    const { container } = render(<GroupRoads />);
+    expect(container.textContent).toContain('Samedi : route. Dimanche : route et VTT.');
+    expect(container.textContent).not.toMatch(/matin/i);
+  });
+
   it('allocates sufficient column width for pace groups on mobile to prevent overflow', () => {
     const { container } = render(<GroupRoads />);
     // Label column grows to the widest group name (no overlap with the road), min 6rem on mobile.

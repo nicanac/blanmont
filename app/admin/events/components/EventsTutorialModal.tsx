@@ -52,7 +52,7 @@ export default function EventsTutorialModal({
                 <span>Horaires &amp; Distances par Groupe</span>
               </div>
               <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-                Précisez l&apos;heure de rassemblement (ex. 09h00 en été, 09h30 en hiver) et les options de distances (ex. <em>70 km / 95 km</em>) pour orienter le choix des cyclistes.
+                Précisez l&apos;heure de rassemblement (ex. 8h30 en été, 13h00 en hiver) et les options de distances (ex. <em>70 km / 95 km</em>) pour orienter le choix des cyclistes.
               </p>
             </div>
           </div>

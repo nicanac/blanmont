@@ -16,7 +16,7 @@ export default function LocalClubJsonLd({ groups }: { groups: string }): React.R
         name: 'Cyclo Club Saint-Martin Blanmont',
         alternateName: ['CC Saint-Martin Blanmont', 'Cyclo Blanmont'],
         description:
-          `Club de cyclisme sur route et VTT basé à Blanmont (Chastre, Brabant Wallon). Sorties hebdomadaires encadrées le samedi et dimanche matin en groupes de niveau (${groups}). Affilié FFBC.`,
+          `Club de cyclisme sur route et VTT basé à Blanmont (Chastre, Brabant Wallon). Sorties hebdomadaires encadrées le samedi et le dimanche en groupes de niveau (${groups}). Affilié FFBC.`,
         url: 'https://cc-blanmont.be',
         telephone: '+32 470 00 00 00',
         sport: ['Road Cycling', 'Cyclisme sur route', 'VTT', 'Gravel'],

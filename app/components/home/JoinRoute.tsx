@@ -2,35 +2,39 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowRightIcon } from '@heroicons/react/24/outline';
 import GroupList from '../shared/GroupList';
+import { meetingHeadline, type WeekendTimes } from '@/app/lib/weekendSchedule';
 
-const WAYPOINTS: Array<{ title: string; text: React.ReactNode }> = [
-  {
-    title: 'Choisissez votre groupe',
-    text: (
-      <>
-        <GroupList withPaces />. En cas d’hésitation, le groupe le plus modéré.
-      </>
-    ),
-  },
-  {
-    title: 'Rendez-vous à 8h15',
-    text: 'Un samedi matin, Place de Blanmont, un quart d’heure avant le départ : le comité vous accueille.',
-  },
-  {
-    title: 'Un capitaine vous parraine',
-    text: 'Il vous explique les relais et les trajectoires, et vous garde à l’abri du vent dans les roues.',
-  },
-  {
-    title: 'Vous décidez',
-    text: 'Après trois sorties d’essai gratuites : affiliation FFBC, tenue du club et Carré Vert.',
-  },
-];
+function waypoints(times: WeekendTimes): Array<{ title: string; text: React.ReactNode }> {
+  return [
+    {
+      title: 'Choisissez votre groupe',
+      text: (
+        <>
+          <GroupList withPaces />. En cas d’hésitation, le groupe le plus modéré.
+        </>
+      ),
+    },
+    {
+      title: meetingHeadline(times),
+      text: `Un samedi, Place de Blanmont, un quart d’heure avant le départ de ${times.saturdayDeparture} : le comité vous accueille.`,
+    },
+    {
+      title: 'Un capitaine vous parraine',
+      text: 'Il vous explique les relais et les trajectoires, et vous garde à l’abri du vent dans les roues.',
+    },
+    {
+      title: 'Vous décidez',
+      text: 'Après trois sorties d’essai gratuites : affiliation FFBC, tenue du club et Carré Vert.',
+    },
+  ];
+}
 
 /**
  * The trial-ride path drawn as a route with four waypoints, printed on a full
- * field of club red: the one drenched panel of the home sheet.
+ * field of club red: the one drenched panel of the home sheet. The meeting step
+ * follows the seasonal Saturday departure (summer morning, winter 13h00).
  */
-export default function JoinRoute(): React.ReactElement {
+export default function JoinRoute({ times }: { times: WeekendTimes }): React.ReactElement {
   return (
     <section
       aria-labelledby="rejoindre-title"
@@ -56,7 +60,7 @@ export default function JoinRoute(): React.ReactElement {
             className="absolute left-[11px] top-3 block h-[calc(100%-1.5rem)] border-l-2 border-dashed border-white/70 sm:hidden lg:left-3 lg:right-3 lg:top-[11px] lg:block lg:h-0 lg:border-l-0 lg:border-t-2"
           />
           <ol className="relative grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
-            {WAYPOINTS.map((step, i) => (
+            {waypoints(times).map((step, i) => (
               <li key={step.title} className="relative pl-10 lg:pl-0 lg:pt-12">
                 <span
                   aria-hidden="true"

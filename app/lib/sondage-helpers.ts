@@ -2,6 +2,8 @@ import { getCalendarEvents } from './firebase/calendar';
 import { getAllRides } from './firebase/saturday-ride';
 import { getTrace } from './firebase/traces';
 import { formatFrenchDate, getTodayIso } from '../utils/date';
+import { weekendPollTitle } from './pollTitle';
+import { weekendSchedule } from './weekendSchedule';
 import { CalendarEvent, SaturdayRide, Trace } from '../types';
 
 export interface SaturdaySortieInfo {
@@ -165,7 +167,9 @@ export async function getSaturdaySortieDetails(
   });
 
   const location = calendarEvent?.location || 'Blanmont';
-  const departure = calendarEvent?.departure || '8h30';
+  // No calendar time: the standing Saturday departure of that date's season (summer 8h30, winter 13h00).
+  const departure =
+    calendarEvent?.departure || weekendSchedule(new Date(`${isoDate}T12:00:00Z`)).saturday.value;
   const address = calendarEvent?.address || '';
   const remarks = calendarEvent?.remarks || '';
   const gpxUrl = calendarEvent?.gpxUrl || '';
@@ -191,7 +195,7 @@ export async function getSaturdaySortieDetails(
   }
 
   // Build suggested title
-  const suggestedTitle = `Sortie du Weekend - ${isoDate} (${location})`;
+  const suggestedTitle = weekendPollTitle(isoDate, location);
 
   // Build suggested description
   const descriptionLines: string[] = [];
@@ -211,7 +215,7 @@ export async function getSaturdaySortieDetails(
   }
 
   descriptionLines.push(
-    `\nIndiquez vos disponibilités et votre groupe de niveau pour les sorties de ce weekend !`
+    `\nIndiquez vos disponibilités et votre groupe de niveau pour les sorties de ce week-end !`
   );
 
   const suggestedDescription = descriptionLines.join('\n');

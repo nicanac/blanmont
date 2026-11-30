@@ -31,7 +31,7 @@ describe('autoCreateUpcomingWeekendPoll', () => {
       distanceList: [70, 95],
       distanceOptions: ['Parcours court (~70 km)', 'Parcours long (~95 km)'],
       suggestedQuestionTitle: 'Option de distance / parcours (Samedi)',
-      suggestedTitle: 'Sortie du Weekend - 2026-09-19 (Blanmont)',
+      suggestedTitle: 'Sortie du samedi 19 septembre – Blanmont',
       suggestedDescription: 'Sortie officielle du club.',
       source: 'both',
     });
@@ -54,7 +54,7 @@ describe('autoCreateUpcomingWeekendPoll', () => {
 
     expect(createSpy).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: 'Sortie du Weekend - 2026-09-19 (Blanmont)',
+        title: 'Sortie du samedi 19 septembre – Blanmont',
         weekendIsoDate: targetDate,
         status: 'active',
       })
@@ -63,13 +63,46 @@ describe('autoCreateUpcomingWeekendPoll', () => {
     expect(createSpy.mock.calls[0][0]).not.toHaveProperty('customQuestions');
   });
 
+  it('falls back to a French title without ISO date or English « Weekend »', async () => {
+    const targetDate = '2026-11-28';
+
+    vi.spyOn(helpersModule, 'getUpcomingSaturdayIso').mockReturnValue(targetDate);
+    vi.spyOn(helpersModule, 'getSaturdaySortieDetails').mockResolvedValue({
+      found: false,
+      isoDate: targetDate,
+      formattedDate: 'Samedi 28 novembre 2026',
+      location: 'Blanmont',
+      departure: '13h00',
+      distanceList: [],
+      distanceOptions: [],
+      suggestedQuestionTitle: '',
+      suggestedTitle: '',
+      suggestedDescription: '',
+      source: 'none',
+    });
+    vi.spyOn(pollsModule, 'getWeekendPollByDate').mockResolvedValue(null);
+    vi.spyOn(pollsModule, 'getAllWeekendPolls').mockResolvedValue([]);
+    const createSpy = vi
+      .spyOn(pollsModule, 'createWeekendPoll')
+      .mockResolvedValue({ success: true, id: 'poll-fallback' });
+
+    await autoCreateUpcomingWeekendPoll();
+
+    expect(createSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Sortie du samedi 28 novembre',
+        description: expect.stringContaining('week-end'),
+      })
+    );
+  });
+
   it('is idempotent: skips creation if a poll already exists for that weekend', async () => {
     const targetDate = '2026-09-19';
 
     vi.spyOn(helpersModule, 'getUpcomingSaturdayIso').mockReturnValue(targetDate);
     vi.spyOn(pollsModule, 'getWeekendPollByDate').mockResolvedValue({
       id: 'existing-poll-456',
-      title: 'Sortie du Weekend - 2026-09-19 (Blanmont)',
+      title: 'Sortie du samedi 19 septembre – Blanmont',
       weekendIsoDate: targetDate,
       status: 'active',
       createdAt: '2026-09-14T06:00:00.000Z',

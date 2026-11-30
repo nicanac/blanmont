@@ -30,3 +30,53 @@ export function weekendSchedule(now: Date, saturdayEventDeparture?: string): Wee
     sunday,
   };
 }
+
+/** Riders meet this long before the departure. */
+export const MEETING_LEAD_MINUTES = 15;
+
+/** Parses « 8h30 », « 08h30 », « 8 h 30 » or « 9h » (also with a non-breaking space) into minutes since midnight. */
+function parseClock(time: string): number | null {
+  const match = /^\s*(\d{1,2})\s*h\s*(\d{2})?\s*$/i.exec(time.replace(/[  ]/g, ' '));
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = match[2] ? Number(match[2]) : 0;
+  return hours < 24 && minutes < 60 ? hours * 60 + minutes : null;
+}
+
+function formatClock(totalMinutes: number): string {
+  const minutes = ((totalMinutes % 1440) + 1440) % 1440;
+  return `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, '0')}`;
+}
+
+/** A departure in the club's house style (« 08h30 » → « 8h30 »); text that is not a clock time is returned as typed. */
+export function clockLabel(time: string): string {
+  const minutes = parseClock(time);
+  return minutes === null ? time.trim() : formatClock(minutes);
+}
+
+/** Meeting time = departure − 15 min (« 13h00 » → « 12h45 »), or null when the departure is not a clock time. */
+export function meetingTime(departure: string): string | null {
+  const minutes = parseClock(departure);
+  return minutes === null ? null : formatClock(minutes - MEETING_LEAD_MINUTES);
+}
+
+/** The Saturday and Sunday times printed in the public copy, derived from the seasonal schedule. */
+export interface WeekendTimes {
+  saturdayDeparture: string;
+  /** Saturday meeting time, or null when the departure is not a clock time. */
+  saturdayMeeting: string | null;
+  sundayDeparture: string;
+}
+
+/** « Rendez-vous à 12h45 », or « Rendez-vous avant le départ » when the departure is not a clock time. */
+export function meetingHeadline({ saturdayMeeting }: WeekendTimes): string {
+  return saturdayMeeting ? `Rendez-vous à ${saturdayMeeting}` : 'Rendez-vous avant le départ';
+}
+
+export function weekendTimes(schedule: WeekendSchedule): WeekendTimes {
+  return {
+    saturdayDeparture: clockLabel(schedule.saturday.value),
+    saturdayMeeting: meetingTime(schedule.saturday.value),
+    sundayDeparture: clockLabel(schedule.sunday.value),
+  };
+}

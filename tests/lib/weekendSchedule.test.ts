@@ -1,5 +1,12 @@
-import { describe, it, expect } from 'vitest';
-import { isSummerTime, weekendSchedule } from '@/app/lib/weekendSchedule';
+import { describe, it, expect, vi } from 'vitest';
+import {
+  clockLabel,
+  isSummerTime,
+  meetingHeadline,
+  meetingTime,
+  weekendSchedule,
+  weekendTimes,
+} from '@/app/lib/weekendSchedule';
 
 describe('isSummerTime (Europe/Brussels DST)', () => {
   it('switches on the last Sunday of March at 01:00 UTC', () => {
@@ -34,5 +41,73 @@ describe('weekendSchedule', () => {
     expect(s.saturday.value).toBe('13h00');
     expect(s.saturday.detail).not.toContain(', ou');
     expect(s.sunday.value).toBe('9h00');
+  });
+});
+
+describe('meeting time = departure − 15 min', () => {
+  it('derives the meeting time from a departure', () => {
+    expect(meetingTime('13h00')).toBe('12h45');
+    expect(meetingTime('8h30')).toBe('8h15');
+    expect(meetingTime('08h30')).toBe('8h15');
+    expect(meetingTime('9h00')).toBe('8h45');
+    expect(meetingTime('8 h 30')).toBe('8h15');
+    expect(meetingTime('9h')).toBe('8h45');
+  });
+  it('crosses the hour and midnight boundaries', () => {
+    expect(meetingTime('10h10')).toBe('9h55');
+    expect(meetingTime('0h10')).toBe('23h55');
+  });
+  it('returns null when the departure is not a clock time', () => {
+    expect(meetingTime('matin')).toBeNull();
+    expect(meetingTime('')).toBeNull();
+    expect(meetingTime('25h00')).toBeNull();
+  });
+  it('writes departures in the house style', () => {
+    expect(clockLabel('08h30')).toBe('8h30');
+    expect(clockLabel('13h00')).toBe('13h00');
+    expect(clockLabel(' après le café ')).toBe('après le café');
+  });
+});
+
+describe('weekendTimes (public copy)', () => {
+  it('winter, pinned on 2026-11-28: Saturday 13h00, meeting 12h45, Sunday 9h00', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-11-28T09:00:00Z'));
+    try {
+      const times = weekendTimes(weekendSchedule(new Date()));
+      expect(times).toEqual({
+        saturdayDeparture: '13h00',
+        saturdayMeeting: '12h45',
+        sundayDeparture: '9h00',
+      });
+      expect(meetingHeadline(times)).toBe('Rendez-vous à 12h45');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('summer, pinned on 2026-07-11: Saturday 8h30, meeting 8h15, Sunday 9h00', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-07-11T07:00:00Z'));
+    try {
+      const times = weekendTimes(weekendSchedule(new Date()));
+      expect(times).toEqual({
+        saturdayDeparture: '8h30',
+        saturdayMeeting: '8h15',
+        sundayDeparture: '9h00',
+      });
+      expect(meetingHeadline(times)).toBe('Rendez-vous à 8h15');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it('summer follows the Saturday calendar time, normalised', () => {
+    const times = weekendTimes(weekendSchedule(new Date('2026-07-11T07:00:00Z'), '08h00'));
+    expect(times.saturdayDeparture).toBe('8h00');
+    expect(times.saturdayMeeting).toBe('7h45');
+  });
+  it('falls back to a generic headline without a clock time', () => {
+    const times = weekendTimes(weekendSchedule(new Date('2026-07-11T07:00:00Z'), 'au lever du soleil'));
+    expect(times.saturdayMeeting).toBeNull();
+    expect(meetingHeadline(times)).toBe('Rendez-vous avant le départ');
   });
 });

@@ -157,7 +157,7 @@ export default function AdminHelpModal({
                 <div className="relative pl-6 border-l-2 border-vert space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="font-narrow font-extrabold uppercase tracking-wider text-white text-xs bg-vert px-2 py-0.5 rounded-xs">
-                      Samedi 09h00
+                      Samedi
                     </span>
                     <h4 className="font-bold text-ink dark:text-white text-sm">Départ &amp; Pointage Express</h4>
                   </div>
