@@ -237,18 +237,18 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
         />
       );
 
-      // 1st place Champion
-      expect(screen.getByText('Champion')).toBeInTheDocument();
+      // 1st place (French ordinals, #305)
+      expect(screen.getByText('1er')).toBeInTheDocument();
       expect(screen.getAllByText('Luciano Szustak').length).toBe(2);
       expect(screen.getByText('24')).toBeInTheDocument();
 
       // 2nd place
-      expect(screen.getByText('2ème Place')).toBeInTheDocument();
+      expect(screen.getByText('2e')).toBeInTheDocument();
       expect(screen.getByText('Michaël Moreaux')).toBeInTheDocument();
       expect(screen.getByText('22')).toBeInTheDocument();
 
       // 3rd place
-      expect(screen.getByText('3ème Place')).toBeInTheDocument();
+      expect(screen.getByText('3e')).toBeInTheDocument();
       expect(screen.getByText('Ludovic Gustin')).toBeInTheDocument();
       expect(screen.getByText('19')).toBeInTheDocument();
 
@@ -257,6 +257,77 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
       expect(screen.getByText('Alain D')).toBeInTheDocument();
       expect(screen.getByText('#5')).toBeInTheDocument();
       expect(screen.getByText('Bernard C')).toBeInTheDocument();
+    });
+
+    it('names every rider tied for first place and says ex æquo (#305)', () => {
+      const tied = [
+        { id: 'e1', name: 'Éric Bastin', group: 'A', rides: 39, dates: [] },
+        { id: 'e2', name: 'David Wauters', group: 'A', rides: 39, dates: [] },
+        { id: 'e3', name: 'Julie Renard', group: 'B', rides: 30, dates: [] },
+      ];
+      render(
+        <LeaderboardView
+          entries={tied}
+          events={mockEvents}
+          totalPossibleRides={40}
+          selectedYear={2026}
+          availableYears={mockAvailableYears}
+          isHallOfFame={false}
+          hallOfFame={[]}
+          isAuthenticated={true}
+        />
+      );
+
+      // Legend: both names, one ex æquo hint
+      expect(screen.getByText('Éric Bastin, David Wauters')).toBeInTheDocument();
+      expect(screen.getByText(/Ex æquo \(39 sorties\)/)).toBeInTheDocument();
+      // Podium labels: both cards say 1er ex æquo, the third rider is 3e
+      expect(screen.getAllByText('1er ex æquo')).toHaveLength(2);
+      expect(screen.getByText('3e')).toBeInTheDocument();
+      // One reading order on every width: the podium wrapper of the first card is first on phones and on desktop
+      const first = screen.getByRole('button', { name: /Éric Bastin, 1er ex æquo/ }).parentElement as HTMLElement;
+      const second = screen.getByRole('button', { name: /David Wauters, 1er ex æquo/ }).parentElement as HTMLElement;
+      expect(first.className).toContain('order-1');
+      expect(first.className).toContain('lg:order-1');
+      expect(second.className).toContain('order-2');
+      expect(second.className).toContain('lg:order-2');
+    });
+
+    it('keeps the winner in the middle on wide screens when first place is not shared (#305)', () => {
+      render(
+        <LeaderboardView
+          entries={mockSeasonalEntries}
+          events={mockEvents}
+          totalPossibleRides={30}
+          selectedYear={2026}
+          availableYears={mockAvailableYears}
+          isHallOfFame={false}
+          hallOfFame={mockHallOfFame}
+          isAuthenticated={true}
+        />
+      );
+
+      const winner = screen.getByRole('button', { name: /Luciano Szustak, 1er$/ }).parentElement as HTMLElement;
+      expect(winner.className).toContain('order-1');
+      expect(winner.className).toContain('lg:order-2');
+    });
+
+    it('does not bold names or counts of the table without explaining it (#344)', () => {
+      render(
+        <LeaderboardView
+          entries={mockSeasonalEntries}
+          events={mockEvents}
+          totalPossibleRides={30}
+          selectedYear={2026}
+          availableYears={mockAvailableYears}
+          isHallOfFame={false}
+          hallOfFame={mockHallOfFame}
+          isAuthenticated={true}
+        />
+      );
+
+      const names = ['Alain D', 'Bernard C'].map((n) => screen.getByText(n).className);
+      expect(names[0]).toBe(names[1]);
     });
 
     it('renders empty state when season has no recorded rides', () => {
