@@ -418,9 +418,9 @@ export function useAdminTours(): {
       {
         element: '#traces-action-grid',
         popover: {
-          title: 'Passerelles d’Importation & Création',
+          title: 'Importer ou reprendre un parcours',
           description:
-            'Importez des fichiers .GPX depuis Garmin/Wahoo, synchronisez vos activités Strava, ou créez un itinéraire personnalisé manuellement.',
+            'Importez un fichier .GPX ou un lien Strava, Komoot ou Garmin Connect, ou reprenez un parcours déjà publié sur la plateforme.',
           side: 'bottom',
           align: 'center',
         },
