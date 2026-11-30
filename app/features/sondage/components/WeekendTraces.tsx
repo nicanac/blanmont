@@ -6,6 +6,8 @@ import { ArrowDownTrayIcon } from '@heroicons/react/24/outline';
 import { buttonVariants } from '@/app/components/ui/Button';
 import { memberTraceHref } from '@/app/lib/member-trace';
 import type { WeekendTrace } from '@/app/lib/poll-share';
+import { traceKey } from '@/app/lib/poll-traces';
+import { traceDownloadLabel } from '@/app/lib/ride-traces';
 import type { TraceRoute } from '@/app/lib/trace-route';
 import { formatFrenchDate } from '@/app/utils/date';
 import { cn } from '@/app/utils/cn';
@@ -41,7 +43,38 @@ export function traceFacts(route: Pick<TraceRoute, 'distanceKm' | 'elevationM'>)
 /** Same label as the home page, the calendar and the next-ride card (#252, #259). */
 export const TRACE_DOWNLOAD_LABEL = 'Télécharger la trace GPX';
 
-function TraceFigure({ trace }: { trace: WeekendTrace }): React.ReactElement {
+/**
+ * Light "GPX" download link printed at the end of a group row of the poll breakdown (a link,
+ * not a button). Same member route as the button below the map; its name carries the group.
+ * The hit area grows to 44 px on touch screens without making the row taller.
+ */
+export function TraceGpxLink({
+  trace,
+  groupName,
+}: {
+  trace: Pick<WeekendTrace, 'eventId' | 'index'>;
+  groupName: string;
+}): React.ReactElement {
+  return (
+    <a
+      href={memberTraceHref(trace.eventId, trace.index)}
+      aria-label={traceDownloadLabel(groupName)}
+      className="relative inline-flex items-center gap-1 font-narrow text-xs font-bold tracking-[0.04em] text-brand-strong underline decoration-1 underline-offset-[3px] transition-colors hover:text-brand focus-visible:rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand after:absolute after:-inset-x-1 after:-inset-y-1.5 after:content-[''] pointer-coarse:after:-inset-y-3.5 dark:text-brand-soft dark:hover:text-white"
+    >
+      <ArrowDownTrayIcon className="size-3.5 shrink-0" aria-hidden="true" />
+      GPX
+    </a>
+  );
+}
+
+function TraceFigure({
+  trace,
+  linked,
+}: {
+  trace: WeekendTrace;
+  /** The download sits in a group row of the breakdown: no button under the map. */
+  linked: boolean;
+}): React.ReactElement {
   const { route } = trace;
   const day = traceDayLabel(trace.isoDate);
   // "Samedi 28 novembre · GR1" when the ride has one trace per group or distance.
@@ -83,14 +116,16 @@ function TraceFigure({ trace }: { trace: WeekendTrace }): React.ReactElement {
       </figcaption>
       {/* Member link, as on the home page: a Garmin course downloads as GPX (#246),
           any other source redirects to it; a guest is sent to the login page (#252). */}
-      <a
-        href={memberTraceHref(trace.eventId, trace.index)}
-        aria-label={`${TRACE_DOWNLOAD_LABEL} · ${heading}`}
-        className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'w-full')}
-      >
-        <ArrowDownTrayIcon className="size-4 shrink-0" aria-hidden="true" />
-        {TRACE_DOWNLOAD_LABEL}
-      </a>
+      {!linked && (
+        <a
+          href={memberTraceHref(trace.eventId, trace.index)}
+          aria-label={`${TRACE_DOWNLOAD_LABEL} · ${heading}`}
+          className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'w-full')}
+        >
+          <ArrowDownTrayIcon className="size-4 shrink-0" aria-hidden="true" />
+          {TRACE_DOWNLOAD_LABEL}
+        </a>
+      )}
     </figure>
   );
 }
@@ -101,8 +136,11 @@ function TraceFigure({ trace }: { trace: WeekendTrace }): React.ReactElement {
  */
 export default function WeekendTraces({
   traces,
+  linkedKeys,
 }: {
   traces: readonly WeekendTrace[];
+  /** `traceKey()` of the traces whose GPX link already sits in a group row of the breakdown. */
+  linkedKeys?: ReadonlySet<string>;
 }): React.ReactElement | null {
   if (traces.length === 0) return null;
   return (
@@ -116,7 +154,7 @@ export default function WeekendTraces({
       <ul className="space-y-6">
         {traces.map((t) => (
           <li key={`${t.eventId}-${t.index}`}>
-            <TraceFigure trace={t} />
+            <TraceFigure trace={t} linked={linkedKeys?.has(traceKey(t)) ?? false} />
           </li>
         ))}
       </ul>
