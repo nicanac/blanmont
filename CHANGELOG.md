@@ -63,6 +63,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.57.0] - 2026-11-30
+
+### Added
+- feat(ui): heartbeat loader built from the app's Heart Line logo (#370) (`0cf05eb`)
 ## [0.56.0] - 2026-11-30
 
 ### Added
