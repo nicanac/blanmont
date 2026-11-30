@@ -76,6 +76,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.63.1] - 2026-11-30
+
+### Fixed
+- fix(a11y): name icon buttons, links, fields and row checkboxes (#274) (#386) (`05d7781`)
 ## [0.63.0] - 2026-11-30
 
 ### Added
