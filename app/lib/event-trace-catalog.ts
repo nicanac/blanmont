@@ -12,8 +12,8 @@
  * Server only (Admin SDK).
  */
 import { randomUUID } from 'node:crypto';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { getAdminDatabase } from './firebase/admin';
-import { revalidateTracesCache } from './firebase/traces';
 import { resolveEventTraceId, traceLink } from './event-trace';
 import { MAX_RIDE_TRACES, RIDE_TRACE_LABEL_MAX } from './ride-traces';
 import { garminCourseId, resolveTraceRoute, type TraceRoute } from './trace-route';
@@ -153,9 +153,11 @@ export function rideTraceRecord(
  * A trace added from a ride shows on /traces now, not when the catalogue's 5-minute cache
  * expires: refresh its data cache (tag `traces`) and the page. Never throws: the trace is saved.
  */
-async function refreshCatalogue(): Promise<void> {
+function refreshCatalogue(): void {
   try {
-    await revalidateTracesCache();
+    // Same pair as `revalidateTracesCache` (firebase/traces.ts), without loading that module here.
+    revalidateTag('traces', { expire: 0 });
+    revalidatePath('/traces');
   } catch (error) {
     console.warn('Catalogue pages not refreshed:', error instanceof Error ? error.message : error);
   }
@@ -179,7 +181,7 @@ export async function catalogTraceForRide(
   const route = await resolveTraceRoute(url);
   const traceId = `trace_${Date.now()}_${randomUUID().slice(0, 8)}`;
   await getAdminDatabase().ref(`traces/${traceId}`).set(rideTraceRecord(url, ride, route));
-  await refreshCatalogue();
+  refreshCatalogue();
 
   const entry = { traceId, gpxUrl: url };
   index.set(key, entry);
