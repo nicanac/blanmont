@@ -86,6 +86,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.68.0] - 2026-11-30
+
+### Added
+- feat(traces): two-block admin page, import from GPX or Strava/Komoot/Garmin link (#399) (`4e39939`)
+- feat(shop): member catalogue with cart and checkout ending on the payment card (#398) (`dd2dc70`)
 ## [0.67.0] - 2026-11-30
 
 ### Added
