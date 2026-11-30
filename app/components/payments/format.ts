@@ -1,3 +1,5 @@
+import { formatPriceEur } from '@/app/utils/format';
+
 const BRUSSELS = 'Europe/Brussels';
 
 /** fr-BE long date. A bare YYYY-MM-DD (bank value date) is read at noon UTC so no timezone shifts it. */
@@ -14,5 +16,5 @@ export function formatCampaignDeadline(iso: string): string {
 }
 
 export function formatEuro(value: number): string {
-  return `${value.toFixed(2).replace('.', ',')} €`;
+  return formatPriceEur(value);
 }

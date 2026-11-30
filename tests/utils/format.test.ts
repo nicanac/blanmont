@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatKm, formatMeters, formatNumber, formatRange, measured } from '@/app/utils/format';
+import { formatKm, formatMeters, formatNumber, formatPriceEur, formatRange, measured } from '@/app/utils/format';
 
 describe('fr-BE number formatting', () => {
   it('uses a decimal comma and a narrow no-break space for thousands', () => {
@@ -28,5 +28,13 @@ describe('fr-BE number formatting', () => {
   it('prints ranges with an en dash', () => {
     expect(formatRange(10, 321)).toBe('10–321');
     expect(formatRange(80, 80)).toBe('80');
+  });
+});
+
+describe('fr-BE price formatting', () => {
+  it('prints two decimals with a comma and a no-break space before the euro sign', () => {
+    expect(formatPriceEur(83)).toBe('83,00 €');
+    expect(formatPriceEur(79.5)).toBe('79,50 €');
+    expect(formatPriceEur(0)).toBe('0,00 €');
   });
 });

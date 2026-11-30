@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import {
   PlusIcon,
   PencilIcon,
@@ -17,6 +16,10 @@ import { toast } from 'sonner';
 import EquipementsTutorialModal from './components/EquipementsTutorialModal';
 import { useAdminTours } from '../components/tours/adminTours';
 import AdminPageHeader from '../components/AdminPageHeader';
+import Badge from '@/app/components/ui/Badge';
+import EquipmentPhoto from '@/app/components/equipment/EquipmentPhoto';
+import { availabilityOf, totalStock } from '@/app/utils/equipment';
+import { formatPriceEur } from '@/app/utils/format';
 
 export default function AdminEquipementsPage() {
   const [equipment, setEquipment] = useState<Equipment[]>([]);
@@ -50,10 +53,6 @@ export default function AdminEquipementsPage() {
     const matchesCategory = selectedCategory === 'Tous' || item.category === selectedCategory;
     return matchesSearch && matchesCategory;
   });
-
-  const getTotalStock = (stock: Record<string, number>) => {
-    return Object.values(stock).reduce((sum, qty) => sum + qty, 0);
-  };
 
   const handleDelete = async (id: string) => {
     if (!confirm('Êtes-vous sûr de vouloir supprimer cet équipement ?')) return;
@@ -127,16 +126,6 @@ export default function AdminEquipementsPage() {
 
         {/* Category Pills */}
         <div className="flex flex-wrap gap-1.5">
-          <button
-            onClick={() => setSelectedCategory('Tous')}
-            className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider transition-colors ${
-              selectedCategory === 'Tous'
-                ? 'bg-ink text-white'
-                : 'bg-paper-2 text-ink-3 hover:bg-line hover:text-ink'
-            }`}
-          >
-            Tous
-          </button>
           {EQUIPMENT_CATEGORIES.map((category) => (
             <button
               key={category}
@@ -162,19 +151,19 @@ export default function AdminEquipementsPage() {
         <div className="rounded-lg border border-line bg-white p-5 shadow-xs">
           <p className="text-xs font-bold uppercase tracking-wider text-ink-3">Disponibles</p>
           <p className="mt-1 text-2xl font-extrabold text-emerald-600 tabular-nums">
-            {equipment.filter((e) => e.isAvailable).length}
+            {equipment.filter((e) => availabilityOf(e) === 'in-stock').length}
           </p>
         </div>
         <div className="rounded-lg border border-line bg-white p-5 shadow-xs">
           <p className="text-xs font-bold uppercase tracking-wider text-ink-3">Stock Total</p>
           <p className="mt-1 text-2xl font-extrabold text-ink tabular-nums">
-            {equipment.reduce((sum, e) => sum + getTotalStock(e.stock), 0)} pièces
+            {equipment.reduce((sum, e) => sum + totalStock(e), 0)} pièces
           </p>
         </div>
         <div className="rounded-lg border border-line bg-white p-5 shadow-xs">
           <p className="text-xs font-bold uppercase tracking-wider text-ink-3">Valeur Stock</p>
           <p className="mt-1 text-2xl font-extrabold text-ink tabular-nums">
-            {equipment.reduce((sum, e) => sum + e.price * getTotalStock(e.stock), 0).toLocaleString('fr-BE')} €
+            {formatPriceEur(equipment.reduce((sum, e) => sum + e.price * totalStock(e), 0))}
           </p>
         </div>
       </div>
@@ -210,19 +199,13 @@ export default function AdminEquipementsPage() {
                 <tr key={item.id} className="hover:bg-paper transition-colors">
                   <td className="whitespace-nowrap px-6 py-4">
                     <div className="flex items-center gap-3">
-                      <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md bg-night-2 border border-line flex items-center justify-center text-white">
-                        {item.imageUrl ? (
-                          <Image
-                            src={item.imageUrl}
-                            alt={item.name}
-                            fill
-                            unoptimized
-                            sizes="40px"
-                            className="object-cover"
-                          />
-                        ) : (
-                          <JerseyIcon className="h-5 w-5 text-ink-3" />
-                        )}
+                      <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md bg-paper-2 border border-line flex items-center justify-center">
+                        <EquipmentPhoto
+                          src={item.imageUrl}
+                          alt={item.name}
+                          sizes="40px"
+                          fallback={<JerseyIcon className="h-5 w-5 text-ink-3" />}
+                        />
                       </div>
                       <div>
                         <p className="font-bold text-ink">{item.name}</p>
@@ -238,37 +221,32 @@ export default function AdminEquipementsPage() {
                     </span>
                   </td>
                   <td data-label="Prix" className="whitespace-nowrap px-6 py-4 text-xs font-bold text-ink tabular-nums">
-                    {item.price.toFixed(2)} €
+                    {formatPriceEur(item.price)}
                   </td>
                   <td data-label="Stock" className="whitespace-nowrap px-6 py-4">
                     <div className="text-xs font-bold text-ink tabular-nums">
-                      {getTotalStock(item.stock)} pièces
+                      {totalStock(item)} pièces
                     </div>
-                    <div className="mt-1 flex flex-wrap gap-1">
-                      {item.sizes.slice(0, 4).map((size) => (
-                        <span
+                    <div className="mt-1 flex max-w-[16rem] flex-wrap gap-1">
+                      {item.sizes.map((size) => (
+                        <Badge
                           key={size}
-                          className={`inline-flex rounded px-1.5 py-0.5 text-xs font-medium ${
-                            item.stock[size] > 0
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                              : 'bg-rose-50 text-rose-700 border border-rose-200'
-                          }`}
+                          size="sm"
+                          variant={(item.stock[size] ?? 0) > 0 ? 'success' : 'paper'}
+                          className="tabular-nums"
                         >
-                          {size}: {item.stock[size] || 0}
-                        </span>
+                          {size} · {item.stock[size] ?? 0}
+                        </Badge>
                       ))}
                     </div>
                   </td>
                   <td data-label="Statut" className="whitespace-nowrap px-6 py-4">
-                    <span
-                      className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider border ${
-                        item.isAvailable
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : 'bg-rose-50 text-rose-700 border-rose-200'
-                      }`}
-                    >
-                      {item.isAvailable ? 'En stock' : 'Épuisé'}
-                    </span>
+                    {(() => {
+                      const availability = availabilityOf(item);
+                      if (availability === 'unlisted') return <Badge variant="neutral" size="sm">Masqué</Badge>;
+                      if (availability === 'sold-out') return <Badge variant="danger" size="sm">Épuisé</Badge>;
+                      return <Badge variant="success" size="sm">En stock</Badge>;
+                    })()}
                   </td>
                   <td data-label="Actions" className="whitespace-nowrap px-6 py-4 text-right">
                     <div className="flex items-center justify-end gap-1">

@@ -1,6 +1,7 @@
 import type { EquipmentOrderStatus } from '@/app/types/equipment';
+import { formatPriceEur } from '@/app/utils/format';
 
-export const formatEuro = (value: number): string => `${value.toFixed(2).replace('.', ',')} €`;
+export const formatEuro = (value: number): string => formatPriceEur(value);
 
 export const formatCents = (cents: number): string => formatEuro(cents / 100);
 

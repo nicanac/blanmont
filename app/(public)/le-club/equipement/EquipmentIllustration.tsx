@@ -5,6 +5,8 @@ interface EquipmentIllustrationProps {
   name: string;
   productCode?: string;
   className?: string;
+  /** Thumbnail size: no reference strip, tighter padding. */
+  compact?: boolean;
 }
 
 export default function EquipmentIllustration({
@@ -12,15 +14,22 @@ export default function EquipmentIllustration({
   name,
   productCode,
   className = '',
+  compact = false,
 }: EquipmentIllustrationProps) {
   const isVest = /veste|gilet|coupe[- ]?vent/i.test(name) || category === 'Veste';
   const isShort = /cuissard court|short/i.test(name) || category === 'Short';
   const isTight = /cuissard long|collant/i.test(name) || category === 'Collant';
   const isLongSleeve = /manche longue|hyder/i.test(name);
-  const isWomen = /femme|women/i.test(name);
+  const isSock = /chaussette/i.test(name);
+  // Any other accessory (cap, gloves, bottle...) gets the club mark, never a garment it is not.
+  const isOtherAccessory = !isSock && !isVest && !isShort && !isTight && category === 'Accessoire';
+  const isJersey = !isSock && !isOtherAccessory && !isShort && !isTight && !isVest;
 
   return (
-    <div className={`relative h-full w-full bg-gradient-to-br from-night via-night-3 to-night flex flex-col items-center justify-between p-6 select-none overflow-hidden ${className}`}>
+    <div
+      aria-hidden="true"
+      className={`relative h-full w-full bg-night-2 flex flex-col items-center justify-center ${compact ? 'p-2' : 'p-6 pt-14 pb-16'} select-none overflow-hidden ${className}`}
+    >
       {/* Background watermark club crest */}
       <svg
         className="pointer-events-none absolute -right-12 -bottom-12 h-64 w-64 text-white/[0.03] transform rotate-12"
@@ -33,21 +42,11 @@ export default function EquipmentIllustration({
         <polygon points="50,15 62,38 85,42 68,58 72,82 50,70 28,82 32,58 15,42 38,38" fill="none" stroke="currentColor" strokeWidth="2" />
       </svg>
 
-      {/* Top Brand Label */}
-      <div className="w-full flex items-center justify-between z-10">
-        <span className="text-xs font-bold uppercase tracking-[0.15em] text-ink-3">
-          GOBIK CUSTOM
-        </span>
-        <span className="text-xs font-extrabold uppercase tracking-[0.1em] text-brand">
-          {isWomen ? 'COUPE FEMME' : 'COUPE HOMME'}
-        </span>
-      </div>
-
       {/* Centerpiece Vector Illustration */}
-      <div className="relative z-10 my-auto flex items-center justify-center w-full max-h-[180px]">
+      <div className={`relative z-10 flex items-center justify-center w-full ${compact ? 'h-full' : 'max-h-[180px]'}`}>
         {/* 1. BIB SHORTS (Cuissard Court) */}
         {isShort && (
-          <svg viewBox="0 0 200 240" className="h-44 w-auto drop-shadow-[0_10px_20px_rgba(0,0,0,0.5)]" fill="none">
+          <svg viewBox="0 0 200 240" className={compact ? 'h-full w-auto' : 'h-44 w-auto'} fill="none">
             {/* Straps */}
             <path d="M70 20 L80 90 M130 20 L120 90" stroke="#5c6370" strokeWidth="12" strokeLinecap="round" opacity="0.6" />
             <path d="M70 20 C70 40 80 80 85 95 L115 95 C120 80 130 40 130 20" stroke="#e03e3e" strokeWidth="4" strokeLinecap="round" opacity="0.8" />
@@ -70,7 +69,7 @@ export default function EquipmentIllustration({
 
         {/* 2. BIB TIGHTS (Cuissard Long / Collant) */}
         {isTight && (
-          <svg viewBox="0 0 200 240" className="h-44 w-auto drop-shadow-[0_10px_20px_rgba(0,0,0,0.5)]" fill="none">
+          <svg viewBox="0 0 200 240" className={compact ? 'h-full w-auto' : 'h-44 w-auto'} fill="none">
             {/* Straps */}
             <path d="M75 15 L82 70 M125 15 L118 70" stroke="#5c6370" strokeWidth="10" strokeLinecap="round" opacity="0.5" />
             {/* Main Long Leg Body */}
@@ -90,7 +89,7 @@ export default function EquipmentIllustration({
 
         {/* 3. JACKET / WINDSTOPPER (Veste / Coupe-Vent) */}
         {isVest && (
-          <svg viewBox="0 0 200 240" className="h-44 w-auto drop-shadow-[0_10px_20px_rgba(0,0,0,0.5)]" fill="none">
+          <svg viewBox="0 0 200 240" className={compact ? 'h-full w-auto' : 'h-44 w-auto'} fill="none">
             {/* High collar */}
             <path d="M85 30 L115 30 L118 45 L82 45 Z" fill="#e03e3e" />
             {/* Body */}
@@ -119,9 +118,35 @@ export default function EquipmentIllustration({
           </svg>
         )}
 
+        {/* 5. SOCK (Chaussettes) */}
+        {isSock && (
+          <svg viewBox="0 0 200 240" className={compact ? 'h-full w-auto' : 'h-44 w-auto'} fill="none">
+            {/* Leg and foot in one outline */}
+            <path d="M76 30 H124 V128 C124 144 132 150 150 160 C170 172 174 200 156 208 C140 214 104 214 88 208 C72 200 76 184 76 164 Z" fill="#161922" stroke="#2e3547" strokeWidth="2" />
+            {/* Ribbed cuff */}
+            <rect x="76" y="30" width="48" height="18" fill="#e03e3e" />
+            <rect x="76" y="56" width="48" height="6" fill="#f5f6f8" opacity="0.8" />
+            {/* Heel and toe patches */}
+            <path d="M76 150 C76 176 90 190 108 190 L108 160 Z" fill="#e03e3e" />
+            <path d="M150 160 C170 172 174 200 156 208 L138 206 C148 196 148 178 138 168 Z" fill="#e03e3e" />
+            <text x="100" y="104" fill="#f5f6f8" fontSize="8" fontWeight="bold" textAnchor="middle" letterSpacing="2">
+              BLANMONT
+            </text>
+          </svg>
+        )}
+
+        {/* 6. OTHER ACCESSORIES: the club mark */}
+        {isOtherAccessory && (
+          <svg viewBox="0 0 100 100" className={compact ? 'h-full w-auto' : 'h-36 w-auto'} fill="none" aria-hidden="true">
+            <circle cx="50" cy="50" r="42" stroke="#e03e3e" strokeWidth="3" />
+            <circle cx="50" cy="50" r="28" stroke="#2e3547" strokeWidth="2" />
+            <polygon points="50,24 57,42 76,44 62,56 66,74 50,64 34,74 38,56 24,44 43,42" fill="#e03e3e" />
+          </svg>
+        )}
+
         {/* 4. CYCLING JERSEY (Maillot Manches Courtes / Longues) */}
-        {!isShort && !isTight && !isVest && (
-          <svg viewBox="0 0 200 240" className="h-44 w-auto drop-shadow-[0_10px_20px_rgba(0,0,0,0.5)]" fill="none">
+        {isJersey && (
+          <svg viewBox="0 0 200 240" className={compact ? 'h-full w-auto' : 'h-44 w-auto'} fill="none">
             {/* Aerodynamic Low Collar */}
             <path d="M85 35 Q100 45 115 35 L118 48 Q100 56 82 48 Z" fill="#101216" stroke="#e03e3e" strokeWidth="1.5" />
             {/* Main Jersey Torso */}
@@ -156,16 +181,14 @@ export default function EquipmentIllustration({
         )}
       </div>
 
-      {/* Bottom Footer Info Strip */}
-      <div className="w-full flex items-center justify-between pt-3 border-t border-white/10 z-10">
-        <span className="text-xs font-mono uppercase text-snow-3">
-          {productCode || 'REF-2026'}
-        </span>
-        <span className="text-xs font-semibold text-snow flex items-center gap-1">
-          <span className="h-1.5 w-1.5 rounded-full bg-vert-vif" />
-          Design Officiel
-        </span>
-      </div>
+      {/* Reference strip (full size only): the product code, Archivo narrow like the rest of the sheet */}
+      {!compact && productCode && (
+        <div className="absolute inset-x-6 bottom-6 z-10 border-t border-night-line pt-3">
+          <span className="font-narrow text-xs font-semibold tabular-nums tracking-[0.08em] text-snow-3">
+            {productCode}
+          </span>
+        </div>
+      )}
     </div>
   );
 }
