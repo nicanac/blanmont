@@ -6,7 +6,6 @@ import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import type { CatalogTraceOption } from '@/app/lib/event-trace';
 import {
   MAX_RIDE_TRACES,
-  RIDE_TRACE_LABEL_MAX,
   emptyRideTraceRow,
   traceLabelSuggestions,
   type RideTraceRow,
@@ -27,8 +26,6 @@ interface EventTraceFieldsProps {
 const fieldClass =
   'w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-4 py-2 text-sm text-ink dark:text-snow focus:border-brand focus:outline-hidden transition-colors duration-150';
 
-const LABEL_SUGGESTIONS_ID = 'trace-label-suggestions';
-
 interface TraceRowProps {
   index: number;
   row: EventTraceValue;
@@ -36,6 +33,10 @@ interface TraceRowProps {
   several: boolean;
   status: TraceLinksStatus;
   traces: CatalogTraceOption[];
+  /** Configured group names ("GR1"…): the label choices. */
+  groupNames: string[];
+  /** The ride's announced distances ("60 km"), offered after the groups. */
+  distanceNames: string[];
   onChange: (row: EventTraceValue) => void;
   onRemove: () => void;
 }
@@ -44,10 +45,21 @@ interface TraceRowProps {
  * One trace: a trace of the catalogue, whose link the server copies into the ride (#255), or a
  * link typed by hand (Garmin, Strava, Komoot, .gpx file). Row 0 keeps the historical ids.
  */
-function TraceRow({ index, row, several, status, traces, onChange, onRemove }: TraceRowProps): React.ReactElement {
+function TraceRow({
+  index,
+  row,
+  several,
+  status,
+  traces,
+  groupNames,
+  distanceNames,
+  onChange,
+  onRemove,
+}: TraceRowProps): React.ReactElement {
   const suffix = index === 0 ? '' : `-${index}`;
   const linked = row.traceId ? traces.find((t) => t.id === row.traceId) : undefined;
   const showLabel = several || row.label !== '';
+  const kept = row.label !== '' && !groupNames.includes(row.label) && !distanceNames.includes(row.label);
 
   const pickTrace = (traceId: string): void => {
     const trace = traces.find((t) => t.id === traceId);
@@ -69,18 +81,38 @@ function TraceRow({ index, row, several, status, traces, onChange, onRemove }: T
           <label htmlFor={`traceLabel${suffix}`} className="mb-2 block text-sm font-medium text-ink dark:text-snow">
             Groupe ou distance
           </label>
-          <input
-            type="text"
+          <select
             id={`traceLabel${suffix}`}
             name={`traces[${index}][label]`}
             value={row.label}
-            maxLength={RIDE_TRACE_LABEL_MAX}
-            list={LABEL_SUGGESTIONS_ID}
             onChange={(e) => onChange({ ...row, label: e.target.value })}
             aria-describedby={`traceLabel${suffix}-hint`}
             className={fieldClass}
-            placeholder="ex. GR1 · 110 km, Petit parcours · 60 km"
-          />
+          >
+            <option value="">Choisir un groupe ou une distance</option>
+            {kept && (
+              // Label typed before this list existed: keep it selectable instead of dropping it.
+              <option value={row.label}>{row.label}</option>
+            )}
+            {groupNames.length > 0 && (
+              <optgroup label="Groupes">
+                {groupNames.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            {distanceNames.length > 0 && (
+              <optgroup label="Distances de la sortie">
+                {distanceNames.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+          </select>
           <p id={`traceLabel${suffix}-hint`} className="mt-1 text-xs text-ink-3 dark:text-snow-3">
             Ce que les membres lisent à côté du bouton de téléchargement.
           </p>
@@ -178,10 +210,11 @@ export default function EventTraceFields({ value, onChange, distances }: EventTr
   const { settings } = useGroupLabels();
   const rows = value.length > 0 ? value : [emptyRideTraceRow()];
   const several = rows.length > 1;
-  const suggestions = traceLabelSuggestions(
+  const groupNames = traceLabelSuggestions(
     settings.groups.map((g) => g.label),
-    distances
+    undefined
   );
+  const distanceNames = traceLabelSuggestions([], distances).filter((d) => !groupNames.includes(d));
 
   // Keyboard focus follows the list: a new row's first field, or "Ajouter" after a removal.
   // Set by add/remove, applied once the parent has rendered the new list.
@@ -217,16 +250,12 @@ export default function EventTraceFields({ value, onChange, distances }: EventTr
           several={several}
           status={status}
           traces={traces}
+          groupNames={groupNames}
+          distanceNames={distanceNames}
           onChange={(next) => update(index, next)}
           onRemove={() => remove(index)}
         />
       ))}
-
-      <datalist id={LABEL_SUGGESTIONS_ID}>
-        {suggestions.map((s) => (
-          <option key={s} value={s} />
-        ))}
-      </datalist>
 
       <div className="md:col-span-2">
         <button

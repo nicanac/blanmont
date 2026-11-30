@@ -122,6 +122,10 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
   });
 
   it('renders slot tally and participants when poll is active', () => {
+    mockAuthState = {
+      user: { id: 'm99', name: 'Nouveau Membre', avatarUrl: '' },
+      isAuthenticated: true,
+    };
     const { container } = render(
       <WeekendPollView poll={mockPoll} responses={mockResponses} members={mockMembers} />
     );
@@ -148,6 +152,18 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
     expect(screen.getByText(/Liste des participants/i)).toBeDefined();
     expect(screen.getByText('Nicolas Bruyère')).toBeDefined();
     expect(screen.getByText('Samedi matin + Dimanche matin')).toBeDefined();
+  });
+
+  it('hides the participants (names, photos) from a guest but keeps the counts', () => {
+    const { container } = render(
+      <WeekendPollView poll={mockPoll} responses={mockResponses} members={mockMembers} />
+    );
+
+    expect(screen.queryByRole('heading', { name: /Liste des participants/i })).toBeNull();
+    expect(screen.queryByText('Nicolas Bruyère')).toBeNull();
+    expect(screen.queryByLabelText(/Filtrer par créneau/i)).toBeNull();
+    expect(screen.getByText(/réservée aux membres connectés/)).toBeDefined();
+    expect(container.querySelector('header dl')?.textContent).toContain('2 membres');
   });
 
   it('prints the weekend trace in the legend column, under the group breakdown (#244)', () => {
@@ -368,6 +384,10 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
   });
 
   it('filters participants by slot', () => {
+    mockAuthState = {
+      user: { id: 'm99', name: 'Nouveau Membre', avatarUrl: '' },
+      isAuthenticated: true,
+    };
     render(<WeekendPollView poll={mockPoll} responses={mockResponses} members={mockMembers} />);
 
     fireEvent.change(screen.getByLabelText(/Filtrer par créneau/i), {
