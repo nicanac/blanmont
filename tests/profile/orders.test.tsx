@@ -7,7 +7,8 @@ import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('@/app/lib/qrcode', () => ({ generateQrCodeSvg: vi.fn().mockResolvedValue('<svg></svg>') }));
-vi.mock('next/navigation', () => ({ redirect: vi.fn() }));
+vi.mock('next/navigation', () => ({ redirect: vi.fn(), useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock('@/app/profile/commandes/actions', () => ({ cancelMyOrderAction: vi.fn() }));
 vi.mock('@/app/lib/auth/session', () => ({ getSessionUser: async () => ({ id: 'm1', name: 'Jean' }) }));
 vi.mock('@/app/lib/firebase/equipment-orders', () => ({
   getOrdersByMember: () => Promise.reject(new Error('RTDB down')),
@@ -82,6 +83,16 @@ describe('OrderCard', () => {
     const { container } = render(<ul><OrderCard order={{ ...order, status: 'paid', paidAt: '2026-11-22' }} campaign={campaign} epcPayload={null} /></ul>);
     expect(container.querySelector('details')).toBeNull();
     expect(screen.getByText('Payée')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Annuler' })).toBeNull();
+  });
+
+  it('offers Annuler next to Payer while unpaid, alone without a payment reference, and never once cancelled', () => {
+    const { rerender } = render(<ul><OrderCard order={order} campaign={campaign} epcPayload={null} /></ul>);
+    expect(screen.getByRole('button', { name: 'Annuler' })).toBeInTheDocument();
+    rerender(<ul><OrderCard order={{ ...order, paymentReference: undefined }} campaign={campaign} epcPayload={null} /></ul>);
+    expect(screen.getByRole('button', { name: 'Annuler' })).toBeInTheDocument();
+    rerender(<ul><OrderCard order={{ ...order, status: 'cancelled', cancelledAt: '2026-11-25T09:00:00.000Z' }} campaign={campaign} epcPayload={null} /></ul>);
+    expect(screen.queryByRole('button', { name: 'Annuler' })).toBeNull();
   });
 });
 

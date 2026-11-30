@@ -12,6 +12,7 @@ import { isValidPaymentReference } from '@/app/lib/payments/ogm';
 import {
   MOCK_EQUIPMENT_ORDERS,
   cancelEquipmentOrder,
+  cancelOrderForMember,
   clubToday,
   createEquipmentOrder,
   deleteEquipmentOrder,
@@ -102,6 +103,30 @@ describe('equipment orders (mock mode)', () => {
     expect(cancelled.status).toBe('cancelled');
     expect(cancelled.cancelledAt).toBeTruthy();
     expect(jersey.stock.M).toBe(2);
+  });
+
+  it('lets a member cancel their own unpaid order and gives stock back', async () => {
+    jersey.stock.M = 1;
+    const order = await createEquipmentOrder({ ...base, source: 'stock', items: [item('M', 1)] });
+    expect(jersey.stock.M).toBe(0);
+
+    const cancelled = await cancelOrderForMember(order.id, 'member-1');
+    expect(cancelled.status).toBe('cancelled');
+    expect(cancelled.cancelledAt).toBeTruthy();
+    expect(jersey.stock.M).toBe(1);
+    await expect(cancelOrderForMember(order.id, 'member-1')).rejects.toThrow('déjà payée ou traitée');
+    expect(jersey.stock.M).toBe(1); // not given back twice
+  });
+
+  it('refuses a member cancelling a paid order or another member’s order', async () => {
+    const order = await createEquipmentOrder(base);
+    await expect(cancelOrderForMember(order.id, 'member-2')).rejects.toThrow('Commande introuvable');
+    expect(MOCK_EQUIPMENT_ORDERS[0].status).toBe('pending');
+
+    await markOrderPaid(order.id, '2026-11-20');
+    await expect(cancelOrderForMember(order.id, 'member-1')).rejects.toThrow('déjà payée ou traitée');
+    expect(MOCK_EQUIPMENT_ORDERS[0].status).toBe('paid');
+    await expect(cancelOrderForMember('missing', 'member-1')).rejects.toThrow('Commande introuvable');
   });
 
   it('rolls back a partial reservation', async () => {
