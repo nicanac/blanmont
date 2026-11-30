@@ -2,7 +2,12 @@
 
 import { createTrace } from '../../lib/firebase';
 import { requireAdminSession } from '../../lib/auth/session';
-import { FetchGarminActivitySchema, ImportGpxTraceSchema, safeValidate } from '../../lib/validation';
+import {
+    FetchGarminActivitySchema,
+    FetchKomootTourSchema,
+    ImportGpxTraceSchema,
+    safeValidate,
+} from '../../lib/validation';
 
 export type ImportGpxTraceResult =
     | { success: true; traceId: string }
@@ -98,5 +103,43 @@ export async function fetchGarminActivityAction(urlInput: string) {
     } catch (e) {
         console.error('Garmin Fetch Error:', e);
         return { error: 'Failed to process Garmin URL.' };
+    }
+}
+
+/**
+ * Komoot tour link: Komoot serves no GPX without a login, so only the title is read from the
+ * public page. The admin completes distance and elevation in the preview; the link is kept as mapUrl.
+ */
+export async function fetchKomootTourAction(urlInput: string) {
+    const validation = safeValidate(FetchKomootTourSchema, { url: urlInput });
+    if (!validation.success) {
+        return { error: validation.errors.map((e) => e.message).join(', ') };
+    }
+
+    const tourId = validation.data.url.match(/\/tour\/(\d+)/)?.[1] ?? '';
+
+    try {
+        const pageRes = await fetch(validation.data.url, {
+            headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36' },
+        });
+        if (!pageRes.ok) {
+            return { error: `Could not reach Komoot (Status ${pageRes.status}). The tour might be private.` };
+        }
+
+        const html = await pageRes.text();
+        const title = html.match(/<title>([\s\S]*?)<\/title>/)?.[1]?.split('|')[0]?.trim();
+
+        return {
+            activity: {
+                id: tourId,
+                name: title || `Komoot Tour ${tourId}`,
+                distance: 0,
+                elevation: 0,
+                hasGpx: false,
+            },
+        };
+    } catch (e) {
+        console.error('Komoot Fetch Error:', e);
+        return { error: 'Failed to process Komoot URL.' };
     }
 }

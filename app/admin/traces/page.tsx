@@ -4,7 +4,6 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   PlusCircleIcon,
-  CloudArrowUpIcon,
   MapIcon,
   ArrowTopRightOnSquareIcon,
   DocumentArrowUpIcon,
@@ -22,40 +21,20 @@ export default function AdminTracesPage(): React.ReactElement {
 
   const traceActions = [
     {
-      name: 'Ajouter une Trace Manuellement',
-      category: 'Création',
-      description: 'Définir un nouveau parcours GPS avec distance, dénivelé et lien Komoot/GPX.',
-      href: '/admin/add-trace',
-      icon: PlusCircleIcon,
-      accent: 'bg-brand/10 text-brand border-brand/20',
-      badge: 'Créateur',
-    },
-    {
-      name: 'Importer un fichier GPX',
-      category: 'Import Fichier',
-      description: 'Téléverser un fichier .gpx depuis Garmin, Wahoo ou un site tiers avec calcul automatique du profil.',
+      name: 'Importer un parcours',
+      category: 'Import',
+      description: 'Depuis un fichier GPX (Garmin, Wahoo, Komoot…) ou un lien Strava, Komoot ou Garmin Connect, avec calcul automatique du profil.',
       href: '/import/garmin',
       icon: DocumentArrowUpIcon,
       accent: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20',
-      badge: 'Fichier GPX',
     },
     {
-      name: 'Importer depuis Strava',
-      category: 'Synchronisation',
-      description: 'Synchroniser directement un itinéraire ou une sortie depuis votre compte Strava.',
-      href: '/import/strava',
-      icon: CloudArrowUpIcon,
-      accent: 'bg-amber-500/10 text-amber-600 border-amber-500/20',
-      badge: 'Strava API',
-    },
-    {
-      name: 'Catalogue Public des Traces',
-      category: 'Consultation',
-      description: 'Parcourir, filtrer par dénivelé/distance et tester les tracés sur la carte interactive.',
+      name: 'Prendre depuis la plateforme',
+      category: 'Catalogue',
+      description: 'Reprendre un parcours déjà publié : parcourir le catalogue, filtrer par dénivelé ou distance et le lier à une sortie.',
       href: '/traces',
       icon: MapIcon,
       accent: 'bg-sky-500/10 text-sky-600 border-sky-500/20',
-      badge: 'Vue Membres',
     },
   ];
 

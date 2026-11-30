@@ -6,7 +6,13 @@ import { CloudArrowUpIcon, CheckCircleIcon, XMarkIcon, TrashIcon, PencilIcon } f
 import * as toGeoJSON from '@tmcw/togeojson';
 import { encodeTrackPolyline } from '../../lib/polyline';
 import { importGpxTraceAction } from './actions';
-import { deleteTraceAction } from '../strava/actions';
+import {
+    deleteTraceAction,
+    fetchStravaActivityAction,
+    getStravaAuthLink,
+    importStravaTraceAction,
+} from '../strava/actions';
+import type { StravaActivity } from '../../lib/strava';
 import Link from 'next/link';
 import { toast } from 'sonner';
 
@@ -19,6 +25,9 @@ export default function GarminImportPage() {
     const [createdTraceId, setCreatedTraceId] = useState<string | null>(null);
     const [mode, setMode] = useState<'file' | 'url'>('file');
     const [url, setUrl] = useState('');
+    // Set when the link was a Strava activity: saved through the Strava action (keeps the photos).
+    const [stravaActivity, setStravaActivity] = useState<StravaActivity | null>(null);
+    const [stravaAuthLink, setStravaAuthLink] = useState<string | null>(null);
 
     const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files && e.target.files[0]) {
@@ -27,36 +36,70 @@ export default function GarminImportPage() {
         }
     };
 
+    /** Strava needs the club's Strava connection; every other link is read from its public page. */
+    const loadStravaLink = async (link: string) => {
+        const result = await fetchStravaActivityAction(link);
+        if (result.error === 'Not authenticated with Strava') {
+            setStravaAuthLink(await getStravaAuthLink());
+            setError('Connectez Strava pour importer cette activité, puis revenez ici.');
+            return;
+        }
+        if (result.error || !result.activity) {
+            setError(result.error || 'Impossible de charger cette activité Strava.');
+            return;
+        }
+        setStravaActivity(result.activity);
+        setPreview({
+            name: result.activity.name,
+            distance: result.activity.distance,
+            total_elevation_gain: result.activity.total_elevation_gain,
+            map: { summary_polyline: result.activity.map?.summary_polyline ?? '' },
+            total_photo_count: 0,
+            mapUrl: link,
+        });
+    };
+
+    const loadPageLink = async (link: string, provider: 'Garmin' | 'Komoot') => {
+        const { fetchGarminActivityAction, fetchKomootTourAction } = await import('./actions');
+        const result = provider === 'Komoot'
+            ? await fetchKomootTourAction(link)
+            : await fetchGarminActivityAction(link);
+
+        if (result.error) {
+            setError(result.error);
+            return;
+        }
+        if (result.activity) {
+            setPreview({
+                name: result.activity.name || `Parcours ${provider} importé`,
+                distance: result.activity.distance || 0,
+                total_elevation_gain: result.activity.elevation || 0,
+                map: { summary_polyline: '' }, // the public page gives no track
+                total_photo_count: 0,
+                // Saved as the trace's map link (mapUrl)
+                mapUrl: link,
+            });
+            if (!result.activity.hasGpx) {
+                setSuccessMessage(`Lien chargé. ${provider} ne fournit pas le tracé depuis un lien : vérifiez la distance et le dénivelé ci-dessous. Le lien sera enregistré avec le parcours.`);
+            }
+        }
+    };
+
     const handleUrlSubmit = async () => {
         setLoading(true);
         setError(null);
+        setStravaAuthLink(null);
+        setStravaActivity(null);
+        const link = url.trim();
         try {
-            // dynamic import to avoid server-side issues if needed, or just import at top
-            const { fetchGarminActivityAction } = await import('./actions');
-            const result = await fetchGarminActivityAction(url);
-
-            if (result.error) {
-                setError(result.error);
-                return;
-            }
-
-            if (result.activity) {
-                // We got some data!
-                setPreview({
-                    name: result.activity.name || 'Activité Garmin importée',
-                    distance: result.activity.distance || 0,
-                    total_elevation_gain: result.activity.elevation || 0,
-                    map: {
-                        summary_polyline: '' // Likely empty if we just scraped HTML
-                    },
-                    total_photo_count: 0,
-                    // Saved as the trace's map link (mapUrl)
-                    mapUrl: url
-                });
-
-                if (!result.activity.hasGpx) {
-                    setSuccessMessage('Lien chargé. Garmin ne fournit pas le tracé depuis un lien : vérifiez la distance et le dénivelé ci-dessous. Le lien sera enregistré avec le parcours.');
-                }
+            if (/^https:\/\/(www\.)?strava\.com\/activities\//.test(link)) {
+                await loadStravaLink(link);
+            } else if (/^https:\/\/(www\.)?komoot\./.test(link)) {
+                await loadPageLink(link, 'Komoot');
+            } else if (/^https:\/\/connect\.garmin\.com\//.test(link)) {
+                await loadPageLink(link, 'Garmin');
+            } else {
+                setError('Lien non reconnu. Collez un lien Strava, Komoot ou Garmin Connect, ou utilisez un fichier GPX.');
             }
         } catch {
             setError('Impossible de charger ce lien.');
@@ -159,6 +202,31 @@ export default function GarminImportPage() {
         setError(null);
 
         try {
+            if (stravaActivity) {
+                const stravaResult = await importStravaTraceAction(
+                    {
+                        ...stravaActivity,
+                        distance: details.distance * 1000,
+                        total_elevation_gain: details.elevation,
+                        description: details.description || stravaActivity.description,
+                    },
+                    { name: details.name, direction: details.direction, surface: details.surface, rating: details.rating }
+                );
+                if (stravaResult.success) {
+                    setSuccessMessage('Parcours importé avec succès !');
+                    setCreatedTraceId(stravaResult.traceId || null);
+                    setPreview(null);
+                    setStravaActivity(null);
+                    setUrl('');
+                    toast.success('Parcours ajouté au catalogue.');
+                } else {
+                    const message = stravaResult.error || 'Échec de l’importation.';
+                    setError(message);
+                    toast.error(message);
+                }
+                return;
+            }
+
             // Saved straight to the club's database (Firebase /traces); no Strava connection needed.
             const result = await importGpxTraceAction({
                 name: details.name,
@@ -224,7 +292,7 @@ export default function GarminImportPage() {
                     </Link>
                     <h1 className="text-3xl font-bold text-ink dark:text-snow">Importer un Parcours</h1>
                     <p className="mt-2 text-ink-2 dark:text-snow-3">
-                        Importez un fichier GPX ou entrez une URL Garmin/Komoot.
+                        Importez un fichier GPX ou collez un lien Strava, Komoot ou Garmin Connect.
                     </p>
                 </div>
 
@@ -251,7 +319,7 @@ export default function GarminImportPage() {
                                             ? 'bg-brand text-white'
                                             : 'bg-white dark:bg-night-2 text-ink-2 dark:text-snow-2 border border-line dark:border-night-line hover:bg-paper-2 dark:hover:bg-night-3'}`}
                                     >
-                                        🔗 URL
+                                        🔗 Lien
                                     </button>
                                 </div>
                             </div>
@@ -281,13 +349,13 @@ export default function GarminImportPage() {
 
                     {!preview && !successMessage && mode === 'url' && (
                         <div className="p-6">
-                            <label className="block text-sm font-medium text-ink dark:text-snow mb-2">URL de l&apos;activité</label>
+                            <label className="block text-sm font-medium text-ink dark:text-snow mb-2">Lien du parcours (Strava, Komoot ou Garmin)</label>
                             <div className="flex gap-4">
                                 <input
                                     type="text"
                                     value={url}
                                     onChange={(e) => setUrl(e.target.value)}
-                                    placeholder="https://connect.garmin.com/modern/activity/... ou https://www.komoot.com/tour/..."
+                                    placeholder="https://www.strava.com/activities/… · komoot.com/tour/… · connect.garmin.com/…"
                                     className="flex-1 rounded-md border-line dark:border-night-line bg-white dark:bg-night text-ink dark:text-snow shadow-sm focus:border-brand focus:ring-brand sm:text-sm p-2 border placeholder:text-ink-3 dark:placeholder:text-ink-3 transition-colors duration-150"
                                 />
                                 <button
@@ -299,7 +367,7 @@ export default function GarminImportPage() {
                                 </button>
                             </div>
                             <p className="mt-2 text-xs text-ink-3 dark:text-snow-3">
-                                Note: Les données seront récupérées si l&apos;activité est publique. Sinon, utilisez un fichier GPX.
+                                Les données sont lues si le parcours est public (Strava : compte du club connecté). Sinon, utilisez un fichier GPX.
                             </p>
                         </div>
                     )}
@@ -314,6 +382,14 @@ export default function GarminImportPage() {
                     {error && (
                         <div className="m-6 p-4 bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300 rounded-md border border-red-200 dark:border-red-900/50">
                             {error}
+                            {stravaAuthLink && (
+                                <a
+                                    href={stravaAuthLink}
+                                    className="mt-3 flex w-fit items-center justify-center px-4 py-2 min-h-[44px] rounded-md bg-[#fc4c02] text-sm font-semibold text-white hover:bg-[#e34402] transition-colors duration-150"
+                                >
+                                    Se connecter avec Strava
+                                </a>
+                            )}
                         </div>
                     )}
 
