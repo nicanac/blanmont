@@ -6,6 +6,7 @@ import {
   type EventTraceRow,
   type TraceLinksPayload,
 } from '@/app/lib/event-trace';
+import { rideTraceRows } from '@/app/lib/ride-traces';
 import { getTodayIso } from '@/app/utils/date';
 
 /** Admin data, read fresh on every call. */
@@ -32,8 +33,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         isoDate: e.isoDate,
         location: e.location || '',
         group: e.group || '',
+        ...(e.distances ? { distances: e.distances } : {}),
         ...(e.traceId ? { traceId: e.traceId } : {}),
         ...(e.gpxUrl ? { gpxUrl: e.gpxUrl } : {}),
+        // Only the traces that have a link: the linker adds its own empty row.
+        traces: rideTraceRows(e).filter((t) => t.gpxUrl !== ''),
       }));
 
     const payload: TraceLinksPayload = { traces, events: upcoming };

@@ -24,8 +24,16 @@ const PAYLOAD: TraceLinksPayload = {
     { id: 'villers', name: 'Abbaye de Villers', distance: 62, link: 'https://www.komoot.com/tour/9' },
   ],
   events: [
-    { id: 'sat', isoDate: '2026-11-28', location: 'Blanmont', group: 'Blanmont' },
-    { id: 'sun', isoDate: '2026-11-29', location: 'Gembloux', group: 'Gravel', traceId: 'villers', gpxUrl: 'https://www.komoot.com/tour/9' },
+    { id: 'sat', isoDate: '2026-11-28', location: 'Blanmont', group: 'Blanmont', distances: '60-85', traces: [] },
+    {
+      id: 'sun',
+      isoDate: '2026-11-29',
+      location: 'Gembloux',
+      group: 'Gravel',
+      traceId: 'villers',
+      gpxUrl: 'https://www.komoot.com/tour/9',
+      traces: [{ label: '', traceId: 'villers', gpxUrl: 'https://www.komoot.com/tour/9' }],
+    },
   ],
 };
 
@@ -37,6 +45,12 @@ function stubFetch(links: Response, put: () => Response = () => Response.json({ 
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 }
+
+/** The save button of a ride's form (the only submit button). */
+const saveButton = (form: HTMLElement): HTMLElement =>
+  within(form)
+    .getAllByRole('button')
+    .find((b) => b.getAttribute('type') === 'submit') as HTMLElement;
 
 const putCalls = (fetchMock: ReturnType<typeof vi.fn>) =>
   fetchMock.mock.calls
@@ -65,7 +79,7 @@ describe('Linking a catalog trace to a ride (#255)', () => {
       expect(within(rows[1]).getByText('Abbaye de Villers', { selector: 'span' })).toBeInTheDocument();
       expect(screen.getByText('2 sorties à venir')).toBeInTheDocument();
       // Nothing to save until a different trace is picked.
-      for (const row of rows) expect(within(row).getByRole('button')).toBeDisabled();
+      for (const row of rows) expect(saveButton(row)).toBeDisabled();
     });
 
     it('links the picked trace on submit only, then shows it', async () => {
@@ -79,9 +93,11 @@ describe('Linking a catalog trace to a ride (#255)', () => {
       fireEvent.click(within(saturday).getByRole('button', { name: /Lier/ }));
 
       await waitFor(() => expect(toast.success).toHaveBeenCalled());
-      expect(putCalls(fetchMock)).toEqual([['/api/admin/events/sat', { traceId: 'dyle' }]]);
+      expect(putCalls(fetchMock)).toEqual([
+        ['/api/admin/events/sat', { traces: [{ label: '', traceId: 'dyle' }] }],
+      ]);
       expect(within(saturday).getByText('Vallée de la Dyle', { selector: 'span' })).toBeInTheDocument();
-      expect(within(saturday).getByRole('button')).toBeDisabled();
+      expect(saveButton(saturday)).toBeDisabled();
     });
 
     it('removes a linked trace and its link', async () => {
@@ -90,11 +106,160 @@ describe('Linking a catalog trace to a ride (#255)', () => {
       const [, sunday] = within(await screen.findByRole('list')).getAllByRole('form');
 
       fireEvent.change(within(sunday).getByLabelText('Trace du catalogue'), { target: { value: '' } });
-      fireEvent.click(within(sunday).getByRole('button', { name: /Retirer/ }));
+      fireEvent.click(within(sunday).getByRole('button', { name: 'Retirer' }));
 
       await waitFor(() => expect(toast.success).toHaveBeenCalled());
-      expect(putCalls(fetchMock)).toEqual([['/api/admin/events/sun', { traceId: '', gpxUrl: '' }]]);
+      expect(putCalls(fetchMock)).toEqual([['/api/admin/events/sun', { traces: [] }]]);
       expect(within(sunday).getByText('Aucune trace')).toBeInTheDocument();
+    });
+
+    describe('several traces on one ride', () => {
+      const SUNDAY_TWO: TraceLinksPayload = {
+        ...PAYLOAD,
+        events: [
+          PAYLOAD.events[0],
+          {
+            ...PAYLOAD.events[1],
+            traces: [
+              { label: 'GR1', traceId: 'dyle', gpxUrl: 'https://f.io/dyle.gpx' },
+              { label: 'GR2', traceId: 'villers', gpxUrl: 'https://www.komoot.com/tour/9' },
+            ],
+          },
+        ],
+      };
+
+      it('lists every trace of a ride with its group', async () => {
+        stubFetch(Response.json(SUNDAY_TWO));
+        render(<EventTraceLinker />);
+        const [, sunday] = within(await screen.findByRole('list')).getAllByRole('form');
+
+        expect(within(sunday).getByText('GR1 : Vallée de la Dyle', { selector: 'span' })).toBeInTheDocument();
+        expect(within(sunday).getByText('GR2 : Abbaye de Villers', { selector: 'span' })).toBeInTheDocument();
+        const first = within(sunday).getByRole('group', { name: /Trace 1/ });
+        expect(within(first).getByLabelText('Groupe ou distance')).toHaveValue('GR1');
+        expect(within(first).getByLabelText('Trace du catalogue')).toHaveValue('dyle');
+        expect(within(sunday).getByRole('group', { name: /Trace 2/ })).toBeInTheDocument();
+        expect(saveButton(sunday)).toBeDisabled();
+      });
+
+      it('adds a trace per group or distance and saves the whole list at once', async () => {
+        const fetchMock = stubFetch(Response.json(PAYLOAD));
+        render(<EventTraceLinker />);
+        const [saturday] = within(await screen.findByRole('list')).getAllByRole('form');
+
+        fireEvent.change(within(saturday).getByLabelText('Trace du catalogue'), { target: { value: 'dyle' } });
+        fireEvent.click(within(saturday).getByRole('button', { name: /Ajouter une trace/ }));
+
+        const first = within(saturday).getByRole('group', { name: /Trace 1/ });
+        const second = within(saturday).getByRole('group', { name: /Trace 2/ });
+        // The new row's label field takes the focus; the ride's distances are offered as labels.
+        await waitFor(() => expect(within(second).getByLabelText('Groupe ou distance')).toHaveFocus());
+        const options = Array.from(within(second).getByLabelText('Groupe ou distance').querySelectorAll('option')).map(
+          (o) => (o as HTMLOptionElement).value
+        );
+        expect(options).toEqual(expect.arrayContaining(['60 km', '85 km']));
+
+        fireEvent.change(within(first).getByLabelText('Groupe ou distance'), { target: { value: '85 km' } });
+        fireEvent.change(within(second).getByLabelText('Groupe ou distance'), { target: { value: '60 km' } });
+        fireEvent.change(within(second).getByLabelText('Trace du catalogue'), { target: { value: 'villers' } });
+        expect(putCalls(fetchMock)).toEqual([]);
+        fireEvent.click(saveButton(saturday));
+
+        await waitFor(() =>
+          expect(toast.success).toHaveBeenCalledWith(expect.stringMatching(/^2 traces enregistrées pour la sortie du .*28 novembre 2026$/))
+        );
+        expect(putCalls(fetchMock)).toEqual([
+          [
+            '/api/admin/events/sat',
+            {
+              traces: [
+                { label: '85 km', traceId: 'dyle' },
+                { label: '60 km', traceId: 'villers' },
+              ],
+            },
+          ],
+        ]);
+        expect(within(saturday).getByText('85 km : Vallée de la Dyle', { selector: 'span' })).toBeInTheDocument();
+        expect(saveButton(saturday)).toBeDisabled();
+      });
+
+      it('removes one trace, the next one becoming the main trace', async () => {
+        const fetchMock = stubFetch(Response.json(SUNDAY_TWO));
+        render(<EventTraceLinker />);
+        const [, sunday] = within(await screen.findByRole('list')).getAllByRole('form');
+
+        fireEvent.click(within(sunday).getByRole('button', { name: 'Retirer la trace 1' }));
+        await waitFor(() => expect(within(sunday).getByRole('button', { name: /Ajouter une trace/ })).toHaveFocus());
+        fireEvent.click(saveButton(sunday));
+
+        await waitFor(() => expect(toast.success).toHaveBeenCalled());
+        expect(putCalls(fetchMock)).toEqual([
+          ['/api/admin/events/sun', { traces: [{ label: 'GR2', traceId: 'villers' }] }],
+        ]);
+        // Back to one trace: no remove button, the label stays since it has one.
+        expect(within(sunday).queryByRole('button', { name: /Retirer la trace/ })).not.toBeInTheDocument();
+        expect(within(sunday).getByLabelText('Groupe ou distance')).toHaveValue('GR2');
+      });
+
+      it('keeps a link typed by hand when the other traces change', async () => {
+        const fetchMock = stubFetch(
+          Response.json({
+            ...PAYLOAD,
+            events: [
+              {
+                ...PAYLOAD.events[0],
+                traces: [
+                  { label: 'GR1', traceId: '', gpxUrl: 'https://www.strava.com/routes/1' },
+                  { label: 'GR2', traceId: '', gpxUrl: '' },
+                ],
+              },
+            ],
+          })
+        );
+        render(<EventTraceLinker />);
+        const [saturday] = within(await screen.findByRole('list')).getAllByRole('form');
+        const first = within(saturday).getByRole('group', { name: /Trace 1/ });
+        const second = within(saturday).getByRole('group', { name: /Trace 2/ });
+
+        expect(within(first).getByLabelText('Trace du catalogue')).toHaveDisplayValue('Lien saisi à la main (conservé)');
+        fireEvent.change(within(second).getByLabelText('Trace du catalogue'), { target: { value: 'villers' } });
+        fireEvent.click(saveButton(saturday));
+
+        await waitFor(() => expect(toast.success).toHaveBeenCalled());
+        expect(putCalls(fetchMock)).toEqual([
+          [
+            '/api/admin/events/sat',
+            {
+              traces: [
+                { label: 'GR1', gpxUrl: 'https://www.strava.com/routes/1' },
+                { label: 'GR2', traceId: 'villers' },
+              ],
+            },
+          ],
+        ]);
+      });
+
+      it('stops at the maximum number of traces', async () => {
+        stubFetch(
+          Response.json({
+            ...PAYLOAD,
+            events: [
+              {
+                ...PAYLOAD.events[0],
+                traces: Array.from({ length: 6 }, (_, i) => ({
+                  label: `${60 + i * 10} km`,
+                  traceId: 'dyle',
+                  gpxUrl: 'https://f.io/dyle.gpx',
+                })),
+              },
+            ],
+          })
+        );
+        render(<EventTraceLinker />);
+        const [saturday] = within(await screen.findByRole('list')).getAllByRole('form');
+
+        expect(within(saturday).getByRole('button', { name: '6 traces au plus' })).toBeDisabled();
+      });
     });
 
     it('shows the server reason when the link is refused, and keeps the ride as it was', async () => {
@@ -124,7 +289,15 @@ describe('Linking a catalog trace to a ride (#255)', () => {
     const BUTTON = { name: 'Ajouter les traces des sorties au catalogue' };
     const AFTER: TraceLinksPayload = {
       ...PAYLOAD,
-      events: [{ ...PAYLOAD.events[0], traceId: 'dyle', gpxUrl: 'https://f.io/dyle.gpx' }, PAYLOAD.events[1]],
+      events: [
+        {
+          ...PAYLOAD.events[0],
+          traceId: 'dyle',
+          gpxUrl: 'https://f.io/dyle.gpx',
+          traces: [{ label: '', traceId: 'dyle', gpxUrl: 'https://f.io/dyle.gpx' }],
+        },
+        PAYLOAD.events[1],
+      ],
     };
 
     /** GET trace-links answers `links` in turn; each POST of the backfill answers the next report. */
@@ -282,19 +455,19 @@ describe('Linking a catalog trace to a ride (#255)', () => {
       // The new row's label field takes the focus.
       await waitFor(() => expect(within(second).getByLabelText('Groupe ou distance')).toHaveFocus());
 
-      fireEvent.change(within(first).getByLabelText('Groupe ou distance'), { target: { value: 'GR1' } });
+      fireEvent.change(within(first).getByLabelText('Groupe ou distance'), { target: { value: 'A' } });
       fireEvent.change(within(second).getByLabelText('Groupe ou distance'), { target: { value: '60 km' } });
       fireEvent.change(within(second).getByLabelText('Trace du catalogue'), { target: { value: 'villers' } });
 
       expect(current()).toEqual([
-        row({ label: 'GR1', traceId: 'dyle', gpxUrl: 'https://f.io/dyle.gpx' }),
+        row({ label: 'A', traceId: 'dyle', gpxUrl: 'https://f.io/dyle.gpx' }),
         row({ label: '60 km', traceId: 'villers', gpxUrl: 'https://www.komoot.com/tour/9' }),
       ]);
-      // Distances of the ride are offered as labels.
-      const options = Array.from(document.querySelectorAll('#trace-label-suggestions option')).map(
-        (o) => (o as HTMLOptionElement).value
-      );
-      expect(options).toEqual(expect.arrayContaining(['60 km', '85 km']));
+      // The label is a select: the configured groups, then the ride's distances.
+      const select = within(second).getByLabelText('Groupe ou distance');
+      expect(select.tagName).toBe('SELECT');
+      const options = Array.from(select.querySelectorAll('option')).map((o) => (o as HTMLOptionElement).value);
+      expect(options).toEqual(expect.arrayContaining(['A', 'B', 'VTT', '60 km', '85 km']));
     });
 
     it('removes a trace; the next one becomes the main trace', async () => {
