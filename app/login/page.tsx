@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import TerritoryMap from '../components/carte/TerritoryMap';
 import { requestAccountActivationAction } from '../actions';
 import { LOGIN_FAILURE_MESSAGES } from '../lib/auth/login-messages';
+import { safeRedirectPath } from '../lib/auth/safe-redirect';
 import Link from 'next/link';
 import {
   LockClosedIcon,
@@ -23,7 +24,7 @@ type AuthMode = 'login' | 'activate';
 function LoginForm(): React.ReactElement {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { loginWithReason } = useAuth();
+  const { loginWithReason, isAuthenticated, isLoading: authLoading } = useAuth();
 
   const [mode, setMode] = useState<AuthMode>('login');
   const [email, setEmail] = useState('');
@@ -41,6 +42,14 @@ function LoginForm(): React.ReactElement {
     }
   }, [searchParams]);
 
+  // A signed-in member (after sign-in, or already signed in when landing here) goes back to the
+  // `redirect` target (same-origin relative path only, otherwise home).
+  useEffect(() => {
+    if (!authLoading && isAuthenticated) {
+      router.replace(safeRedirectPath(searchParams.get('redirect')));
+    }
+  }, [authLoading, isAuthenticated, router, searchParams]);
+
   // Handle Login Submission
   const handleLogin = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
@@ -56,10 +65,8 @@ function LoginForm(): React.ReactElement {
       }
 
       const result = await loginWithReason(email.trim(), password);
-      if (result.ok) {
-        const redirect = searchParams.get('redirect') || '/';
-        router.push(redirect);
-      } else {
+      // On success the effect above navigates to the redirect target once the session is set.
+      if (!result.ok) {
         setError(LOGIN_FAILURE_MESSAGES[result.reason]);
       }
     } catch {
