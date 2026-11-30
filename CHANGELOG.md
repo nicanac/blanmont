@@ -78,6 +78,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.63.3] - 2026-11-30
+
+### Fixed
+- fix(carte): long French words in cartouche titles no longer overflow the panel (#272) (#388) (`1784be0`)
 ## [0.63.2] - 2026-11-30
 
 ### Fixed
