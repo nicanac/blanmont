@@ -157,7 +157,7 @@ export default async function AdminDashboardPage({
     <div className="space-y-6">
       {/* Topographic Sheet Cartouche Header */}
       <SheetHeader
-        sheet="Feuille · Quartier Général"
+        sheet="Quartier Général"
         title="Tableau de bord · Quartier Général"
         description="Poste de commandement des opérations du club, coordination du peloton hebdomadaire et suivi communautaire."
         legend={legendRows}

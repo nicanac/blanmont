@@ -354,7 +354,7 @@ export default function AdminHeroPage(): React.ReactElement {
       <AdminPageHeader
         id="hero-header-section"
         title="Bannière Hero & Télémétrie"
-        sheet="Feuille · Bannière Accueil"
+        sheet="Bannière Accueil"
         badge={{ icon: PhotoIcon, label: "Page d'Accueil" }}
         description="Gérez les photos du slider, ajustez précisément leur cadrage et configurez les 4 cartes d'informations sous l'image."
         onOpenTutorial={() => setTutorialOpen(true)}

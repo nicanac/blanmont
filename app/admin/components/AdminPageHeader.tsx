@@ -52,19 +52,15 @@ export default function AdminPageHeader({
   children,
   className = '',
 }: AdminPageHeaderProps): React.ReactElement {
-  const sheetName =
-    sheet || (badge?.label ? `Feuille · ${badge.label}` : 'Feuille · Administration');
+  // SheetHeader prints « Feuille · {sheet} » itself: pass the bare sheet name.
+  const sheetName = sheet || badge?.label || 'Administration';
 
-  const renderedTitle = (
-    <div className="flex items-center gap-2.5 flex-wrap">
-      <span className="min-w-0 font-wide font-extrabold tracking-tight">{title}</span>
-      {badge && (
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-paper-2 dark:bg-night-2 border border-line dark:border-night-line px-2.5 py-0.5 text-xs font-narrow font-bold uppercase tracking-wider text-ink dark:text-snow">
-          <badge.icon className="h-3.5 w-3.5 text-brand" />
-          <span>{badge.label}</span>
-        </span>
-      )}
-    </div>
+  // The chip sits beside the h1, never inside it, so the heading reads as the title alone.
+  const titleBadge = badge && (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-paper-2 dark:bg-night-2 border border-line dark:border-night-line px-2.5 py-0.5 text-xs font-narrow font-bold uppercase tracking-wider text-ink dark:text-snow">
+      <badge.icon className="h-3.5 w-3.5 text-brand" />
+      <span>{badge.label}</span>
+    </span>
   );
 
   const renderedActions = (
@@ -149,7 +145,8 @@ export default function AdminPageHeader({
     <div id={id} className={className}>
       <SheetHeader
         sheet={sheetName}
-        title={renderedTitle}
+        title={title}
+        titleBadge={titleBadge}
         description={description}
         legend={legend}
         actions={renderedActions}

@@ -20,7 +20,7 @@ export default function DelegatedDashboard({
   return (
     <div className="space-y-6">
       <SheetHeader
-        sheet="Feuille · Quartier Général"
+        sheet="Quartier Général"
         title="Tableau de bord"
         description="Les sections de l’administration ouvertes à votre rôle."
       />

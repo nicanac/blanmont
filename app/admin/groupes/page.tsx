@@ -260,7 +260,7 @@ export default function AdminGroupesPage(): React.ReactElement {
       <AdminPageHeader
         id="groupes-header-section"
         title="Groupes & Pelotons"
-        sheet="Feuille · Groupes"
+        sheet="Groupes"
         badge={{ icon: TagIcon, label: 'Administration · Groupes' }}
         description="Choisissez le nom affiché de chaque groupe et fusionnez les anciens codes (A et A- dans GR1, par exemple). Les codes enregistrés ne changent pas : renommer ou fusionner ne modifie aucun historique, et chaque fusion se défait."
       />
