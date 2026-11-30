@@ -537,6 +537,109 @@ export default function WeekendPollView({
     </section>
   );
 
+  // Participants, printed in the form column of the cartouche, under the vote.
+  const participants = (
+      <div className="space-y-4 border-t border-line pt-5 dark:border-night-line">
+        <div className="flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-center sm:justify-between dark:border-night-line">
+          <h2 className="font-semiwide text-sm font-extrabold uppercase tracking-tight tabular-nums text-ink dark:text-snow">
+            Liste des participants ({filteredResponses.length})
+          </h2>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <select
+              value={filterSlot}
+              onChange={(e) => setFilterSlot(e.target.value)}
+              className="min-h-[44px] cursor-pointer rounded-sm border border-line bg-paper px-3 py-1.5 font-narrow text-xs font-bold uppercase tracking-[0.04em] text-ink focus:outline-hidden dark:border-night-line dark:bg-night-3 dark:text-snow"
+              aria-label="Filtrer par créneau"
+            >
+              <option value="all">Tous les créneaux</option>
+              {POLL_SLOTS.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+              <option value="absent">Absents</option>
+            </select>
+            <select
+              value={filterGroup}
+              onChange={(e) => setFilterGroup(e.target.value)}
+              className="min-h-[44px] cursor-pointer rounded-sm border border-line bg-paper px-3 py-1.5 font-narrow text-xs font-bold uppercase tracking-[0.04em] text-ink focus:outline-hidden dark:border-night-line dark:bg-night-3 dark:text-snow"
+              aria-label="Filtrer par groupe"
+            >
+              <option value="all">Tous les groupes</option>
+              {Object.keys(groupCounts).map((grp) => (
+                <option key={grp} value={grp}>
+                  {groupFullName(grp)}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {filteredResponses.length === 0 ? (
+          <p className="py-8 text-center text-xs italic text-ink-3 dark:text-snow-3">
+            Aucune réponse correspondant aux filtres sélectionnés.
+          </p>
+        ) : (
+          <ul className="grid max-h-[460px] grid-cols-1 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-2">
+            {filteredResponses.map((res) => {
+              const slots = responseSlots(res);
+              const isAbsentRow = slots.length === 0;
+              return (
+                <li
+                  key={res.id}
+                  className={`flex items-start gap-3 rounded-sm border border-line p-3 transition-colors dark:border-night-line ${
+                    isAbsentRow
+                      ? 'bg-paper-2/40 opacity-60 dark:bg-night-3/40'
+                      : 'bg-paper hover:border-ink dark:bg-night-3 dark:hover:border-snow-3'
+                  }`}
+                >
+                  <div className="relative flex size-9 shrink-0 select-none items-center justify-center overflow-hidden rounded-sm border border-line bg-night-2 font-narrow text-xs font-bold text-white dark:border-night-line dark:bg-night-line">
+                    <span>{getInitials(res.memberName)}</span>
+                    {res.memberPhotoUrl &&
+                      !res.memberPhotoUrl.includes('placehold') &&
+                      !res.memberPhotoUrl.includes('default-avatar') && (
+                        <Image
+                          src={cloudinaryRendition(res.memberPhotoUrl, PHOTO_WIDTH.avatar)}
+                          alt={res.memberName}
+                          fill
+                          unoptimized
+                          sizes="36px"
+                          className="object-cover"
+                          onError={(e) => {
+                            (e.target as HTMLElement).style.display = 'none';
+                          }}
+                        />
+                      )}
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="truncate font-semiwide text-xs font-extrabold text-ink dark:text-snow">
+                      {res.memberName}
+                    </div>
+                    <div className="font-narrow text-xs text-ink-3 dark:text-snow-3">
+                      <span className="font-bold text-ink dark:text-snow">
+                        {slotsLabel(slots)}
+                      </span>
+                      {!isAbsentRow && res.groupChoice && (
+                        <span className="font-bold text-ink-2 dark:text-snow-2">
+                          {' '}
+                          • {pollGroupName(res, label)}
+                        </span>
+                      )}
+                    </div>
+                    {res.comment && (
+                      <p className="mt-1 line-clamp-2 break-words rounded-sm border border-line bg-paper-2 p-2 text-xs italic text-ink-2 dark:border-night-line dark:bg-night-2 dark:text-snow-2">
+                        &laquo; {res.comment} &raquo;
+                      </p>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+  );
+
   return (
     <>
       <SheetHeader
@@ -575,109 +678,10 @@ export default function WeekendPollView({
             Connectez-vous avec votre compte membre pour indiquer vos créneaux et votre groupe.
           </p>
         )}
+        {participants}
       </SheetHeader>
 
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-        <div className="space-y-4 rounded-sm border border-line bg-white p-5 shadow-2xs sm:p-6 dark:border-night-line dark:bg-night-2">
-          <div className="flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-center sm:justify-between dark:border-night-line">
-            <h2 className="font-semiwide text-sm font-extrabold uppercase tracking-tight tabular-nums text-ink dark:text-snow">
-              Liste des participants ({filteredResponses.length})
-            </h2>
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <select
-                value={filterSlot}
-                onChange={(e) => setFilterSlot(e.target.value)}
-                className="min-h-[44px] cursor-pointer rounded-sm border border-line bg-paper px-3 py-1.5 font-narrow text-xs font-bold uppercase tracking-[0.04em] text-ink focus:outline-hidden dark:border-night-line dark:bg-night-3 dark:text-snow"
-                aria-label="Filtrer par créneau"
-              >
-                <option value="all">Tous les créneaux</option>
-                {POLL_SLOTS.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.label}
-                  </option>
-                ))}
-                <option value="absent">Absents</option>
-              </select>
-              <select
-                value={filterGroup}
-                onChange={(e) => setFilterGroup(e.target.value)}
-                className="min-h-[44px] cursor-pointer rounded-sm border border-line bg-paper px-3 py-1.5 font-narrow text-xs font-bold uppercase tracking-[0.04em] text-ink focus:outline-hidden dark:border-night-line dark:bg-night-3 dark:text-snow"
-                aria-label="Filtrer par groupe"
-              >
-                <option value="all">Tous les groupes</option>
-                {Object.keys(groupCounts).map((grp) => (
-                  <option key={grp} value={grp}>
-                    {groupFullName(grp)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {filteredResponses.length === 0 ? (
-            <p className="py-8 text-center text-xs italic text-ink-3 dark:text-snow-3">
-              Aucune réponse correspondant aux filtres sélectionnés.
-            </p>
-          ) : (
-            <ul className="grid max-h-[500px] grid-cols-1 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredResponses.map((res) => {
-                const slots = responseSlots(res);
-                const isAbsentRow = slots.length === 0;
-                return (
-                  <li
-                    key={res.id}
-                    className={`flex items-start gap-3 rounded-sm border border-line p-3 transition-colors dark:border-night-line ${
-                      isAbsentRow
-                        ? 'bg-paper-2/40 opacity-60 dark:bg-night-3/40'
-                        : 'bg-paper hover:border-ink dark:bg-night-3 dark:hover:border-snow-3'
-                    }`}
-                  >
-                    <div className="relative flex size-9 shrink-0 select-none items-center justify-center overflow-hidden rounded-sm border border-line bg-night-2 font-narrow text-xs font-bold text-white dark:border-night-line dark:bg-night-line">
-                      <span>{getInitials(res.memberName)}</span>
-                      {res.memberPhotoUrl &&
-                        !res.memberPhotoUrl.includes('placehold') &&
-                        !res.memberPhotoUrl.includes('default-avatar') && (
-                          <Image
-                            src={cloudinaryRendition(res.memberPhotoUrl, PHOTO_WIDTH.avatar)}
-                            alt={res.memberName}
-                            fill
-                            unoptimized
-                            sizes="36px"
-                            className="object-cover"
-                            onError={(e) => {
-                              (e.target as HTMLElement).style.display = 'none';
-                            }}
-                          />
-                        )}
-                    </div>
-                    <div className="min-w-0 flex-1 space-y-0.5">
-                      <div className="truncate font-semiwide text-xs font-extrabold text-ink dark:text-snow">
-                        {res.memberName}
-                      </div>
-                      <div className="font-narrow text-xs text-ink-3 dark:text-snow-3">
-                        <span className="font-bold text-ink dark:text-snow">
-                          {slotsLabel(slots)}
-                        </span>
-                        {!isAbsentRow && res.groupChoice && (
-                          <span className="font-bold text-ink-2 dark:text-snow-2">
-                            {' '}
-                            • {pollGroupName(res, label)}
-                          </span>
-                        )}
-                      </div>
-                      {res.comment && (
-                        <p className="mt-1 line-clamp-2 break-words rounded-sm border border-line bg-paper-2 p-2 text-xs italic text-ink-2 dark:border-night-line dark:bg-night-2 dark:text-snow-2">
-                          &laquo; {res.comment} &raquo;
-                        </p>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-
         <ShareGroupCard
           message={buildPollShareMessage({ poll, responses, traces, groupName: label })}
         />

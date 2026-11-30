@@ -2,6 +2,7 @@
 
 import React from 'react';
 import dynamic from 'next/dynamic';
+import Link from 'next/link';
 import { ArrowDownTrayIcon } from '@heroicons/react/24/outline';
 import { buttonVariants } from '@/app/components/ui/Button';
 import { memberTraceHref } from '@/app/lib/member-trace';
@@ -79,18 +80,29 @@ function TraceFigure({
   const day = traceDayLabel(trace.isoDate);
   // "Samedi 28 novembre · GR1" when the ride has one trace per group or distance.
   const heading = trace.label ? `${day} · ${trace.label}` : day;
+  // The catalogue page of the route, when the ride's trace is in the catalogue.
+  const pageHref = trace.traceId ? `/traces/${encodeURIComponent(trace.traceId)}` : null;
 
   return (
     <figure className="space-y-3">
       {route && (
         // Static preview: the caption below carries the facts for assistive tech.
-        <div className="h-56 overflow-hidden rounded-sm border border-line dark:border-night-line">
+        // The map is a pointer shortcut to the route page; the title link is the keyboard one.
+        <div className="relative h-56 overflow-hidden rounded-sm border border-line dark:border-night-line">
           <MapPreview
             summaryPolyline={route.polyline}
             interactive={false}
             strokeWeight={3}
             className="min-h-0 [&_.leaflet-container]:rounded-none"
           />
+          {pageHref && (
+            <Link
+              href={pageHref}
+              tabIndex={-1}
+              aria-hidden="true"
+              className="absolute inset-0 z-[1000] hover:bg-ink/5"
+            />
+          )}
         </div>
       )}
       <figcaption className="space-y-1">
@@ -105,7 +117,17 @@ function TraceFigure({
         </span>
         {route?.name && (
           <span className="block break-words font-semiwide text-sm font-extrabold leading-tight text-ink dark:text-snow">
-            {route.name}
+            {pageHref ? (
+              <Link
+                href={pageHref}
+                className="underline decoration-1 underline-offset-[3px] hover:text-brand focus-visible:rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+              >
+                {route.name}
+                <span className="sr-only"> · voir la fiche du parcours</span>
+              </Link>
+            ) : (
+              route.name
+            )}
           </span>
         )}
         {route && (
