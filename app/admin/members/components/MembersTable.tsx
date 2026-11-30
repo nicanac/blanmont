@@ -304,25 +304,25 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
           <table className="min-w-full divide-y divide-line">
             <thead className="bg-paper-2">
               <tr>
-                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
+                <th className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
                   Nom
                 </th>
-                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
+                <th className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
                   Prénom
                 </th>
-                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
+                <th className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
                   Email &amp; Tél
                 </th>
-                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
+                <th className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
                   Rôle(s)
                 </th>
-                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
+                <th className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
                   Cotisation
                 </th>
-                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
+                <th className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
                   Sécurité ICE
                 </th>
-                <th className="px-6 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-ink-3">
+                <th className="bg-paper-2 px-3 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-ink-3 @min-[640px]:sticky @min-[640px]:right-0">
                   Actions
                 </th>
               </tr>
@@ -339,8 +339,8 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
                 const hasIce = Boolean(member.iceContactPhone);
 
                 return (
-                  <tr key={member.id} className="hover:bg-paper transition-colors">
-                    <td className="whitespace-nowrap px-6 py-4">
+                  <tr key={member.id} className="group hover:bg-paper transition-colors">
+                    <td className="px-3 py-4">
                       <div className="flex items-center gap-3">
                         {/* Avatar with fallback initials */}
                         <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-night-2 border border-line flex items-center justify-center font-bold text-xs text-white">
@@ -361,18 +361,18 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
                             </div>
                           )}
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <p className="font-bold text-ink">{lastName || '-'}</p>
                           {member.bio && (
-                            <p className="text-xs text-ink-3 line-clamp-1 max-w-xs">{member.bio}</p>
+                            <p className="text-xs text-ink-3 line-clamp-2 max-w-xs">{member.bio}</p>
                           )}
                         </div>
                       </div>
                     </td>
-                    <td data-label="Prénom" className="whitespace-nowrap px-6 py-4 font-bold text-ink">
+                    <td data-label="Prénom" className="px-3 py-4 font-bold text-ink">
                       {firstName || '-'}
                     </td>
-                    <td data-label="Email &amp; Tél" className="whitespace-nowrap px-6 py-4 text-ink-3">
+                    <td data-label="Email &amp; Tél" className="px-3 py-4 text-ink-3 wrap-anywhere">
                       <div className="space-y-0.5">
                         <p>{member.email || '-'}</p>
                         {member.phone && (
@@ -380,7 +380,7 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
                         )}
                       </div>
                     </td>
-                    <td data-label="Rôle(s)" className="whitespace-nowrap px-6 py-4">
+                    <td data-label="Rôle(s)" className="px-3 py-4">
                       <div className="flex flex-wrap gap-1">
                         {(Array.isArray(member.role) ? member.role : [member.role].filter(Boolean)).map((r) => {
                           const roleStr = String(r);
@@ -388,7 +388,7 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
                           return (
                             <span
                               key={r}
-                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs border ${getRoleBadgeStyle(
+                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs whitespace-nowrap border ${getRoleBadgeStyle(
                                 roleStr
                               )}`}
                             >
@@ -399,7 +399,7 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
                         })}
                       </div>
                     </td>
-                    <td data-label="Cotisation" className="whitespace-nowrap px-6 py-4">
+                    <td data-label="Cotisation" className="whitespace-nowrap px-3 py-4">
                       {isCotisationPaid ? (
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 text-xs font-bold">
                           <CheckCircleIcon className="h-3.5 w-3.5 text-emerald-600" />
@@ -420,16 +420,16 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
                         </span>
                       )}
                     </td>
-                    <td data-label="Sécurité ICE" className="whitespace-nowrap px-6 py-4">
+                    <td data-label="Sécurité ICE" className="px-3 py-4">
                       {hasIce ? (
                         <button
                           type="button"
                           onClick={() => setSelectedIceMember(member)}
-                          className="inline-flex items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-bold text-amber-900 hover:bg-amber-500/20 transition-colors duration-150 cursor-pointer"
+                          className="inline-flex max-w-44 items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-left text-xs font-bold text-amber-900 hover:bg-amber-500/20 transition-colors duration-150 cursor-pointer"
                           title="Afficher la fiche d'urgence ICE"
                         >
-                          <PhoneIcon className="h-3.5 w-3.5 text-amber-700" />
-                          <span>{member.iceContactName || 'ICE renseigné'}</span>
+                          <PhoneIcon className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+                          <span className="min-w-0 wrap-anywhere">{member.iceContactName || 'ICE renseigné'}</span>
                         </button>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-xs text-ink-3">
@@ -438,7 +438,7 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
                         </span>
                       )}
                     </td>
-                    <td data-label="Actions" className="whitespace-nowrap px-6 py-4 text-right">
+                    <td data-label="Actions" className="whitespace-nowrap bg-white px-3 py-4 text-right group-hover:bg-paper @min-[640px]:sticky @min-[640px]:right-0">
                       <div className="flex items-center justify-end gap-1">
                         <Link
                           href="/admin/members/photos"
