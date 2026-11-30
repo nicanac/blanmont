@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import { ArrowPathIcon, CalendarDaysIcon, LinkIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { Spinner } from '@/app/components/ui/Spinner';
-import { Button } from '@/app/components/ui/Button';
 import { adminInputClass } from '@/app/admin/components/AdminFields';
 import { formatFrenchDate } from '@/app/utils/date';
 import type { CatalogTraceOption, EventTraceRow } from '@/app/lib/event-trace';
