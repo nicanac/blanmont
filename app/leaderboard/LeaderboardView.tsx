@@ -960,10 +960,11 @@ export default function LeaderboardView({
                         aria-hidden="true"
                     />
 
-                    <div className="fixed inset-y-0 right-0 flex max-w-full pl-10">
+                    {/* Wrapper = 40px backdrop strip (pl-10) + panel (max 448px). Never wider than the viewport. */}
+                    <div className="fixed inset-y-0 right-0 flex w-full max-w-[30.5rem] pl-10">
                         <div
                             ref={drawerRef}
-                            className="w-screen max-w-md bg-white dark:bg-ink border-l border-line dark:border-night-line shadow-2xl flex flex-col animate-in slide-in-from-right duration-300 motion-reduce:animate-none transition-colors"
+                            className="w-full min-w-0 max-w-md bg-white dark:bg-ink border-l border-line dark:border-night-line shadow-2xl flex flex-col animate-in slide-in-from-right duration-300 motion-reduce:animate-none transition-colors"
                         >
                             {/* Header: Editorial Dark Panel */}
                             <div className="bg-night-2 border-b border-night-line text-white p-6">
