@@ -28,7 +28,7 @@ export default function ConfidentialitePage(): React.JSX.Element {
       {/* IGN Sheet Header */}
       <SheetHeader
         sheet="Feuille RGPD-1978 · Blanmont"
-        title="Politique de Confidentialité"
+        title="Politique de confidentialité"
         description="Engagements de protection de la vie privée, gestion des traceurs et traçabilité cartographique selon les normes IGN & RGPD."
         legend={legendFacts}
         tone="paper"
