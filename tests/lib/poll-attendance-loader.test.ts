@@ -6,7 +6,11 @@ const { getAllWeekendPolls, getPollResponses } = vi.hoisted(() => ({
 }));
 vi.mock('@/app/lib/firebase/polls', () => ({ getAllWeekendPolls, getPollResponses }));
 
-import { pollRespondentsByEvent, pollRespondentsForRide } from '@/app/lib/poll-attendance-loader';
+import {
+  memberAnsweredPollForRide,
+  pollRespondentsByEvent,
+  pollRespondentsForRide,
+} from '@/app/lib/poll-attendance-loader';
 
 const answer = (memberId: string, slots: string[]) => ({
   id: memberId,
@@ -37,6 +41,21 @@ describe('poll respondents of the rides (server)', () => {
     expect((await pollRespondentsForRide('2026-11-29')).map((r) => r.memberId)).toEqual(['bob']);
     expect(await pollRespondentsForRide('2026-11-25')).toEqual([]);
     expect(await pollRespondentsForRide('2026-11-21')).toEqual([]); // weekend without poll
+  });
+
+  it('tells whether a member answered the poll of the ride weekend', async () => {
+    // p-nov answers: ana (saturday), bob (sunday). An "absent" answer still counts as a vote.
+    getPollResponses.mockImplementation(async (id: string) =>
+      id === 'p-nov' ? [answer('ana', ['samedi-matin']), answer('zoe', [])] : []
+    );
+    expect(await memberAnsweredPollForRide('ana', '2026-11-28')).toBe(true);
+    expect(await memberAnsweredPollForRide('ana', '2026-11-29')).toBe(true); // same weekend poll
+    expect(await memberAnsweredPollForRide('zoe', '2026-11-28')).toBe(true); // absent = voted
+    expect(await memberAnsweredPollForRide('bob', '2026-11-28')).toBe(false);
+    expect(await memberAnsweredPollForRide('ana', '2026-12-05')).toBe(false); // other weekend, no answers
+    expect(await memberAnsweredPollForRide('ana', '2026-11-25')).toBe(false); // weekday ride
+    expect(await memberAnsweredPollForRide('ana', '2026-11-21')).toBe(false); // weekend without poll
+    expect(await memberAnsweredPollForRide('', '2026-11-28')).toBe(false);
   });
 
   it('loads each poll once for the rides around today, and none for older rides', async () => {

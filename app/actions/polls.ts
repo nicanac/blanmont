@@ -16,6 +16,7 @@ import type { WeekendPoll, PollSlot, CyclingGroupChoice, PollGroupVariant, PollR
 import { POLL_SLOT_IDS } from '../lib/poll-slots';
 import { CYCLING_GROUP_CHOICES } from '../constants/cycling';
 import { recordActivity } from '../lib/logging/activityLogger';
+import { memberAnsweredPollForRide } from '../lib/poll-attendance-loader';
 
 /** Pages that print poll answers: the poll itself, and the calendar's "Peloton au départ". */
 function revalidatePollPages(): void {
@@ -164,6 +165,21 @@ export async function deleteWeekendPollAction(id: string) {
   revalidatePollPages();
   revalidatePath('/admin/sondages');
   return result;
+}
+
+/**
+ * Server Action: has the signed-in member already answered the weekend poll of this ride's
+ * weekend? Read per member, so it can't live in the cached calendar page. False for guests.
+ */
+export async function hasAnsweredPollForRideAction(isoDate: string): Promise<boolean> {
+  const session = await getSessionUser();
+  if (!session) return false;
+  try {
+    return await memberAnsweredPollForRide(session.id, isoDate);
+  } catch (error) {
+    console.error('Failed to check the poll answer of the member:', error);
+    return false;
+  }
 }
 
 /**
