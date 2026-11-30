@@ -74,6 +74,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.62.4] - 2026-11-30
+
+### Fixed
+- fix(admin): keep the members table Actions column and ICE chips visible (#269) (#382) (`65e8042`)
 ## [0.62.3] - 2026-11-30
 
 ### Fixed
