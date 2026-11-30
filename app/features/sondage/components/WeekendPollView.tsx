@@ -2,8 +2,8 @@
 
 import React, { useState, useTransition } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { cloudinaryRendition, PHOTO_WIDTH } from '@/app/lib/cloudinary-url';
+import { PHOTO_WIDTH } from '@/app/lib/cloudinary-url';
+import { MemberAvatar } from '@/app/components/ui/MemberAvatar';
 import { toast } from 'sonner';
 import {
   ArrowRightIcon,
@@ -47,13 +47,6 @@ const REMEMBERED_GROUP_KEY = 'blanmont:sondage-group';
 
 /** Questions auto-added before 2026-11 to pick a Saturday distance: the group now decides it. */
 const isDistanceQuestion = (id: string): boolean => id.startsWith('q-distance-');
-
-function getInitials(name: string): string {
-  if (!name) return 'CC';
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
 
 const plural = (n: number): string => (n > 1 ? 's' : '');
 
@@ -612,24 +605,13 @@ export default function WeekendPollView({
                       : 'bg-paper hover:border-ink dark:bg-night-3 dark:hover:border-snow-3'
                   }`}
                 >
-                  <div className="relative flex size-9 shrink-0 select-none items-center justify-center overflow-hidden rounded-sm border border-line bg-night-2 font-narrow text-xs font-bold text-white dark:border-night-line dark:bg-night-line">
-                    <span>{getInitials(res.memberName)}</span>
-                    {res.memberPhotoUrl &&
-                      !res.memberPhotoUrl.includes('placehold') &&
-                      !res.memberPhotoUrl.includes('default-avatar') && (
-                        <Image
-                          src={cloudinaryRendition(res.memberPhotoUrl, PHOTO_WIDTH.avatar)}
-                          alt={res.memberName}
-                          fill
-                          unoptimized
-                          sizes="36px"
-                          className="object-cover"
-                          onError={(e) => {
-                            (e.target as HTMLElement).style.display = 'none';
-                          }}
-                        />
-                      )}
-                  </div>
+                  <MemberAvatar
+                    name={res.memberName}
+                    photoUrl={res.memberPhotoUrl}
+                    width={PHOTO_WIDTH.avatar}
+                    sizes="36px"
+                    className="size-9 text-xs"
+                  />
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="truncate font-semiwide text-xs font-extrabold text-ink dark:text-snow">
                       {res.memberName}
