@@ -42,6 +42,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       phone: data.phone || null,
       bio: data.bio || '',
       photoUrl: data.photoUrl || '/images/default-avatar.png',
+      photoPosition: data.photoPosition || null,
       role: roles.length > 0 ? roles : ['Member'],
       stravaId: data.stravaId || null,
       cotisation2026Status: data.cotisation2026Status || 'pending',
