@@ -63,6 +63,22 @@ export function cardinalName(code: string): string {
   return CARDINAL_NAMES[code] ?? code;
 }
 
+/** Where the wind comes from, as French says it: "Du sud", "De l'ouest", "Du nord-est". */
+export function windFrom(code: string): string {
+  const name = cardinalName(code).toLowerCase();
+  return /^[aeiouyéè]/.test(name) ? `De l'${name}` : `Du ${name}`;
+}
+
+/** How wide the departure hour prints, so it always fits its cartouche on one line. */
+export type HourScale = 'short' | 'medium' | 'long';
+
+/** "13h" is short, "8h15" medium, "08h15" long. */
+export function departureHourScale(departure: string): HourScale {
+  const length = departure.replace(/\s/g, '').length;
+  if (length <= 3) return 'short';
+  return length === 4 ? 'medium' : 'long';
+}
+
 export interface PollTally {
   saturday: number;
   sunday: number;

@@ -22,6 +22,7 @@ import DeleteMemberButton from './DeleteMemberButton';
 import { Member } from '@/app/types';
 import GroupName from '@/app/components/shared/GroupName';
 import MembersCsvActions from './MembersCsvActions';
+import { memberNameParts } from '@/app/lib/member-name';
 
 interface MembersTableProps {
   initialMembers: Member[];
@@ -104,11 +105,15 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
     return initialMembers.filter((member) => {
       const term = searchTerm.toLowerCase().trim();
       const rolesStr = Array.isArray(member.role) ? member.role.join(' ') : String(member.role || '');
+      // "Nom Prénom", the order the two columns read in.
+      const parts = memberNameParts(member);
+      const directoryName = `${parts.lastName} ${parts.firstName}`.toLowerCase();
 
       // Text search match
       const matchesSearch =
         !term ||
         member.name.toLowerCase().includes(term) ||
+        directoryName.includes(term) ||
         (member.email && member.email.toLowerCase().includes(term)) ||
         (member.phone && member.phone.toLowerCase().includes(term)) ||
         (member.iceContactName && member.iceContactName.toLowerCase().includes(term)) ||
@@ -300,7 +305,10 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
             <thead className="bg-paper-2">
               <tr>
                 <th className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
-                  Membre
+                  Nom
+                </th>
+                <th className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
+                  Prénom
                 </th>
                 <th className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
                   Email &amp; Tél
@@ -322,6 +330,7 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
             <tbody className="divide-y divide-paper-2 bg-white text-xs">
               {filteredMembers.map((member) => {
                 const hasPhoto = isValidPhotoUrl(member.photoUrl) && !imgErrors[member.id];
+                const { firstName, lastName } = memberNameParts(member);
                 const initials = getInitials(member.name);
                 const gradient = getAvatarGradient(member.name);
                 const isCotisationPaid = member.cotisation2026Status === 'paid';
@@ -353,12 +362,15 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
                           )}
                         </div>
                         <div className="min-w-0">
-                          <p className="font-bold text-ink">{member.name}</p>
+                          <p className="font-bold text-ink">{lastName || '-'}</p>
                           {member.bio && (
                             <p className="text-xs text-ink-3 line-clamp-2 max-w-xs">{member.bio}</p>
                           )}
                         </div>
                       </div>
+                    </td>
+                    <td data-label="Prénom" className="px-3 py-4 font-bold text-ink">
+                      {firstName || '-'}
                     </td>
                     <td data-label="Email &amp; Tél" className="px-3 py-4 text-ink-3 wrap-anywhere">
                       <div className="space-y-0.5">

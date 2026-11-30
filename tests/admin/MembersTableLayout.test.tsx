@@ -17,6 +17,8 @@ const members = [
   {
     id: 'm1',
     name: 'Christine Dumortier',
+    firstName: 'Christine',
+    lastName: 'Dumortier',
     email: 'christine.dumortier@example.be',
     phone: '0470 12 34 56',
     role: ['Member', 'Capitaine de Route'],
@@ -27,15 +29,15 @@ const members = [
 ] as unknown as Member[];
 
 function actionsCell(): HTMLElement {
-  const row = screen.getByText('Christine Dumortier').closest('tr')!;
+  const row = screen.getByText('Dumortier').closest('tr')!;
   return row.querySelector('td[data-label="Actions"]') as HTMLElement;
 }
 
 describe('MembersTable layout at laptop widths (#269)', () => {
-  it('keeps the six columns, Actions included', () => {
+  it('keeps the seven columns, Actions included', () => {
     render(<MembersTable initialMembers={members} />);
     const headers = screen.getAllByRole('columnheader').map((th) => th.textContent?.trim());
-    expect(headers).toEqual(['Membre', 'Email & Tél', 'Rôle(s)', 'Cotisation', 'Sécurité ICE', 'Actions']);
+    expect(headers).toEqual(['Nom', 'Prénom', 'Email & Tél', 'Rôle(s)', 'Cotisation', 'Sécurité ICE', 'Actions']);
   });
 
   it('renders the row actions (photo, edit, reset password, delete) in the last cell', () => {
@@ -62,12 +64,12 @@ describe('MembersTable layout at laptop widths (#269)', () => {
 
   it('uses tight cell padding and lets text columns wrap instead of widening the table', () => {
     render(<MembersTable initialMembers={members} />);
-    const row = screen.getByText('Christine Dumortier').closest('tr')!;
+    const row = screen.getByText('Dumortier').closest('tr')!;
     const cells = Array.from(row.querySelectorAll('td'));
-    expect(cells).toHaveLength(6);
+    expect(cells).toHaveLength(7);
     for (const td of cells) expect(td.className).not.toContain('px-6');
-    const [member, contact, , , ice] = cells;
-    for (const td of [member, contact, ice]) expect(td.className).not.toContain('whitespace-nowrap');
+    const [nom, prenom, contact, , , ice] = cells;
+    for (const td of [nom, prenom, contact, ice]) expect(td.className).not.toContain('whitespace-nowrap');
     expect(contact.className).toContain('wrap-anywhere');
     expect(row.querySelector('p.line-clamp-2')).not.toBeNull();
   });

@@ -650,6 +650,14 @@ export default function TraceEditPage({ params }: { params: Promise<{ id: string
                   placeholder="https://www.komoot.com/tour/…"
                   className={INPUT_CLASS}
                 />
+                {/komoot\.[a-z]+/i.test(mapUrl) &&
+                  /\/tour\/\d+/i.test(mapUrl) &&
+                  !/share_token=/i.test(mapUrl) &&
+                  !polyline && (
+                    <p className="mt-2 rounded-sm border border-ambre/40 bg-ambre/10 px-3 py-2 text-xs text-ink dark:text-snow">
+                      Astuce : ce lien Komoot n’a pas de <code className="font-mono">share_token</code>. Si la sortie est privée sur Komoot, collez son lien de partage complet ou importez le fichier <code className="font-mono">.gpx</code> ci-dessus pour alimenter la carte et le profil altimétrique.
+                    </p>
+                  )}
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

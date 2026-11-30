@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { parseCsv, toCsv } from '@/app/lib/csv';
 import {
+  MEMBER_CSV_COLUMNS,
   MAX_MEMBER_IMPORT_BYTES,
   MAX_MEMBER_IMPORT_ROWS,
   MEMBER_CSV_SEPARATOR,
@@ -56,17 +57,19 @@ describe('toCsv / parseCsv', () => {
 
 describe('MemberCsvRowSchema', () => {
   it('accepts empty optional cells and checks emails, groups and statuses', () => {
-    expect(MemberCsvRowSchema.safeParse({ name: 'A', email: '', preferredGroup: '' }).success).toBe(true);
+    expect(MemberCsvRowSchema.safeParse({ firstName: 'A', lastName: 'B', email: '', preferredGroup: '' }).success).toBe(true);
     expect(MemberCsvRowSchema.safeParse({ email: 'not-an-email' }).success).toBe(false);
     expect(MemberCsvRowSchema.safeParse({ preferredGroup: 'Z' }).success).toBe(false);
     expect(MemberCsvRowSchema.safeParse({ cotisation2026Status: 'payé' }).success).toBe(false);
-    expect(MemberCsvRowSchema.safeParse({ name: '' }).success).toBe(false);
+    expect(MemberCsvRowSchema.safeParse({ lastName: 'x'.repeat(61) }).success).toBe(false);
   });
 });
 
 describe('planMembersImport', () => {
   const alice = member('m1', {
-    name: 'Alice; "Ali"',
+    name: 'Alice Martin; "Ali"',
+    firstName: 'Alice',
+    lastName: 'Martin; "Ali"',
     email: 'Alice@Example.test',
     phone: '+32 470 12 34 56',
     preferredGroup: 'A',
@@ -81,30 +84,91 @@ describe('planMembersImport', () => {
     expect(plan).toEqual({ creates: [], updates: [], unchanged: 2, rejected: [] });
   });
 
+  it('exports Nom and Prénom as two columns, right after the ID', () => {
+    expect(MEMBER_CSV_COLUMNS.slice(0, 3).map((c) => c.header)).toEqual(['ID', 'Nom', 'Prénom']);
+    const [header, row] = membersToCsvRows([alice, member('m9', { name: 'Jean Van Den Broeck' })]);
+    expect(header.slice(0, 3)).toEqual(['ID', 'Nom', 'Prénom']);
+    expect(row.slice(0, 3)).toEqual(['m1', 'Martin; "Ali"', 'Alice']);
+    // A member created before the split gets its parts derived, like in the list.
+    expect(membersToCsvRows([member('m9', { name: 'Jean Van Den Broeck' })])[1].slice(0, 3)).toEqual([
+      'm9',
+      'Van Den Broeck',
+      'Jean',
+    ]);
+  });
+
   it('plans creates, updates (by id or email, case-insensitive) and rejects with a reason', () => {
     const csv = [
-      'ID;Nom;Email;Groupe',
-      'm1;Alice;alice@example.test;B',
-      ';Bob;BOB@EXAMPLE.TEST;C',
-      ';Carla;carla@example.test;A',
-      'nope;Dan;;A',
-      ';Eve;eve@example;A',
-      ';Fay;;Z',
-      ';Alice bis;alice@example.test;A',
-      ';;;',
+      'ID;Nom;Prénom;Email;Groupe',
+      'm1;Durand;Alice;alice@example.test;B',
+      ';Bob;;BOB@EXAMPLE.TEST;C',
+      ';Martin;Carla;carla@example.test;A',
+      'nope;Dan;Dan;;A',
+      ';Eve;Eve;eve@example;A',
+      ';Fay;Fay;;Z',
+      ';Alice;Bis;alice@example.test;A',
+      ';;;;',
     ].join('\n');
     const plan = planMembersImport(csv, stored(alice, bob));
     expect(plan.updates).toEqual([
-      { line: 2, id: 'm1', name: 'Alice', changes: { name: 'Alice', email: 'alice@example.test', preferredGroup: 'B' } },
-      { line: 3, id: 'm2', name: 'Bob', changes: { email: 'BOB@EXAMPLE.TEST', preferredGroup: 'C' } },
+      {
+        line: 2,
+        id: 'm1',
+        name: 'Alice Durand',
+        changes: { firstName: 'Alice', lastName: 'Durand', name: 'Alice Durand', email: 'alice@example.test', preferredGroup: 'B' },
+      },
+      {
+        line: 3,
+        id: 'm2',
+        name: 'Bob',
+        changes: { firstName: null, lastName: 'Bob', name: 'Bob', email: 'BOB@EXAMPLE.TEST', preferredGroup: 'C' },
+      },
     ]);
-    expect(plan.creates).toEqual([{ line: 4, values: { name: 'Carla', email: 'carla@example.test', preferredGroup: 'A' } }]);
+    expect(plan.creates).toEqual([
+      {
+        line: 4,
+        values: { name: 'Carla Martin', firstName: 'Carla', lastName: 'Martin', email: 'carla@example.test', preferredGroup: 'A' },
+      },
+    ]);
     expect(plan.rejected.map((r) => [r.line, r.reason])).toEqual([
       [5, 'ID inconnu : aucun membre avec cet identifiant.'],
       [6, 'Email : email invalide'],
       [7, expect.stringMatching(/^Groupe : valeurs permises/)],
       [8, 'Même membre que la ligne 2.'],
     ]);
+  });
+
+  it('keeps the stored part when only one name column is in the file', () => {
+    const plan = planMembersImport('ID;Prénom\nm1;Alicia', stored(alice));
+    expect(plan.updates).toEqual([
+      {
+        line: 2,
+        id: 'm1',
+        name: 'Alicia Martin; "Ali"',
+        changes: { firstName: 'Alicia', lastName: 'Martin; "Ali"', name: 'Alicia Martin; "Ali"' },
+      },
+    ]);
+  });
+
+  it('leaves a member created before the split alone when the file repeats its derived parts', () => {
+    const jean = member('m7', { name: 'Jean Van Den Broeck' });
+    const csv = exportCsv([jean]);
+    expect(planMembersImport(csv, stored(jean))).toEqual({ creates: [], updates: [], unchanged: 1, rejected: [] });
+    const plan = planMembersImport('ID;Nom;Prénom\nm7;Peeters;Jean', stored(jean));
+    expect(plan.updates[0].changes).toEqual({ firstName: 'Jean', lastName: 'Peeters', name: 'Jean Peeters' });
+  });
+
+  it('needs a Nom or a Prénom for a new member and never empties both on an update', () => {
+    const plan = planMembersImport('ID;Nom;Prénom;Email\n;;;new@example.test\nm1;;;', stored(alice));
+    expect(plan.rejected.map((r) => [r.line, r.reason])).toEqual([
+      [2, 'Nom ou Prénom : obligatoire pour un nouveau membre'],
+      [3, 'Nom ou Prénom : ne peuvent pas être tous les deux vides'],
+    ]);
+  });
+
+  it('matches the Prénom header without its accent and refuses a file that still has one name column', () => {
+    expect(planMembersImport('ID;Prenom\nm1;Alice', stored(alice)).unchanged).toBe(1);
+    expect(() => planMembersImport('ID;Nom\nm1;Alice Martin', stored(alice))).toThrow(/Prénom/);
   });
 
   it('leaves absent columns unchanged and clears a field on an empty cell', () => {
@@ -120,12 +184,12 @@ describe('planMembersImport', () => {
   it('refuses an email that another row of the same file already assigns', () => {
     const carl = member('m3', { email: 'carl@example.test' });
     const csv = [
-      'ID;Nom;Email',
-      'm1;Alice;new@example.test',
-      'm3;Carl;NEW@example.test',
-      ';Zoé;new@example.test',
-      ';Yan;yan@example.test',
-      'm3;Carl;yan@example.test',
+      'ID;Nom;Prénom;Email',
+      'm1;Alice;Alice;new@example.test',
+      'm3;Carl;Carl;NEW@example.test',
+      ';Zoé;Zoé;new@example.test',
+      ';Yan;Yan;yan@example.test',
+      'm3;Carl;Carl;yan@example.test',
     ].join('\n');
     const plan = planMembersImport(csv, stored(alice, carl));
     expect(plan.updates.map((u) => u.line)).toEqual([2]);
@@ -144,16 +208,18 @@ describe('planMembersImport', () => {
   });
 
   it('ignores role, admin and login columns', () => {
-    const csv = 'ID;Nom;Rôles;role;isAdmin;authUid\nm1;Alice;Admin;Admin;true;x\n;New;Admin;Admin;true;x';
-    const plan = planMembersImport(csv, stored(alice));
-    expect(plan.updates).toEqual([{ line: 2, id: 'm1', name: 'Alice', changes: { name: 'Alice' } }]);
-    expect(plan.creates).toEqual([{ line: 3, values: { name: 'New' } }]);
+    const csv = 'ID;Nom;Prénom;Rôles;role;isAdmin;authUid\nm2;Bob;;Admin;Admin;true;x\n;New;Nina;Admin;Admin;true;x';
+    const plan = planMembersImport(csv, stored(bob));
+    expect(plan.updates).toEqual([
+      { line: 2, id: 'm2', name: 'Bob', changes: { firstName: null, lastName: 'Bob', name: 'Bob' } },
+    ]);
+    expect(plan.creates).toEqual([{ line: 3, values: { name: 'Nina New', firstName: 'Nina', lastName: 'New' } }]);
   });
 
   it('rejects an unknown header, duplicate columns and too many rows', () => {
     expect(() => planMembersImport('foo;bar\n1;2', new Map())).toThrow(/En-tête non reconnu/);
-    expect(() => planMembersImport('Nom;nom\na;b', new Map())).toThrow(/en double/);
-    const many = ['Nom', ...Array.from({ length: MAX_MEMBER_IMPORT_ROWS + 1 }, (_, i) => `M${i}`)].join('\n');
+    expect(() => planMembersImport('Nom;nom;Prénom\na;b;c', new Map())).toThrow(/en double/);
+    const many = ['Nom;Prénom', ...Array.from({ length: MAX_MEMBER_IMPORT_ROWS + 1 }, (_, i) => `M${i};P`)].join('\n');
     expect(() => planMembersImport(many, new Map())).toThrow(/Trop de lignes/);
   });
 });
