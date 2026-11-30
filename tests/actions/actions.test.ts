@@ -29,6 +29,7 @@ import * as adminModule from '@/app/lib/firebase/admin';
 import * as sondageHelpers from '@/app/lib/sondage-helpers';
 import * as sondageAuto from '@/app/lib/sondage-automation';
 import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
 
 // Mock next/cache
 vi.mock('next/cache', () => ({
@@ -142,6 +143,26 @@ describe('Server Actions (app/actions.ts)', () => {
       expect(pollsModule.submitPollResponse).toHaveBeenCalledWith(
         expect.objectContaining({ memberId: 'member-10', slots: ['samedi-matin', 'dimanche-matin'], groupVariant: 'plus' })
       );
+    });
+
+    it('refreshes the calendar drawer when a vote is saved or withdrawn', async () => {
+      vi.spyOn(sessionModule, 'getSessionUser').mockResolvedValue({ id: 'member-10', isAdmin: false } as any);
+      vi.spyOn(pollsModule, 'submitPollResponse').mockResolvedValue({ success: true } as any);
+      vi.spyOn(pollsModule, 'deletePollResponse').mockResolvedValue({ success: true } as any);
+
+      await submitWeekendPollResponseAction({
+        pollId: 'poll-1',
+        memberId: 'member-10',
+        memberName: 'Laurent',
+        slots: ['samedi-matin'],
+        groupChoice: 'Groupe A',
+      });
+      expect(revalidatePath).toHaveBeenCalledWith('/sondage');
+      expect(revalidatePath).toHaveBeenCalledWith('/calendrier');
+
+      vi.mocked(revalidatePath).mockClear();
+      await deleteWeekendPollResponseAction('poll-1', 'member-10');
+      expect(revalidatePath).toHaveBeenCalledWith('/calendrier');
     });
 
     it('rejects unknown slots and a ride without a group', async () => {

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  calendarAttendees,
   inPollPrefillWindow,
   pollGroupCode,
   pollPrefillCandidates,
@@ -72,5 +73,37 @@ describe('poll respondents → Pointage Express', () => {
     expect(inPollPrefillWindow('2026-12-05', '2026-11-28')).toBe(true);
     expect(inPollPrefillWindow('2026-12-06', '2026-11-28')).toBe(false);
     expect(inPollPrefillWindow('', '2026-11-28')).toBe(false);
+  });
+});
+
+describe('riders shown in the public calendar drawer', () => {
+  const member = (memberId: string, group = 'A') => ({ memberId, name: memberId.toUpperCase(), group });
+  const respondent = (memberId: string, group: 'A' | 'B' | null = 'A') => ({
+    memberId,
+    name: memberId.toUpperCase(),
+    group,
+  });
+
+  it('lists the poll respondents of a ride nobody has checked in yet', () => {
+    expect(calendarAttendees(undefined, [respondent('ana'), respondent('bob', null)])).toEqual([
+      { name: 'ANA', group: 'A' },
+      { name: 'BOB', group: '' },
+    ]);
+    expect(calendarAttendees(null)).toEqual([]);
+  });
+
+  it('completes the check-in list with respondents, without duplicating a member', () => {
+    const attendance = { members: { ana: member('ana', 'B') } };
+    expect(calendarAttendees(attendance, [respondent('ana'), respondent('bob')])).toEqual([
+      { name: 'ANA', group: 'B' },
+      { name: 'BOB', group: 'A' },
+    ]);
+  });
+
+  it('keeps the captain list as is once the poll pre-check ran (an unticked no-show stays out)', () => {
+    const attendance = { members: { ana: member('ana') }, pollPrefill: { at: '2026-11-28T08:00:00Z' } };
+    expect(calendarAttendees(attendance, [respondent('ana'), respondent('bob')])).toEqual([
+      { name: 'ANA', group: 'A' },
+    ]);
   });
 });

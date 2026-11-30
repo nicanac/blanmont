@@ -111,6 +111,41 @@ export function pollPrefillCandidates(
   return respondents.map((r) => r.memberId).filter((id) => !skip.has(id));
 }
 
+/** A rider shown in the calendar's "Peloton au départ" list. */
+export interface CalendarAttendee {
+  name: string;
+  /** Group code ('A', 'B', 'BC'...); '' when unknown. */
+  group: string;
+}
+
+/**
+ * Riders of a ride as the public calendar lists them.
+ *
+ * - Once the captain has run the poll pre-check (`pollPrefill` is set) the check-in list is the
+ *   final word: a no-show he unticked must not come back from the poll.
+ * - Before that, the check-in list (often empty) is completed with the poll respondents, so the
+ *   calendar shows who signed up as soon as they vote.
+ */
+export function calendarAttendees(
+  attendance: {
+    members?: Record<string, { memberId: string; name: string; group: string }>;
+    pollPrefill?: PollPrefillRecord;
+  } | null | undefined,
+  respondents: readonly Pick<PollRespondent, 'memberId' | 'name' | 'group'>[] = []
+): CalendarAttendee[] {
+  const checkedIn = Object.values(attendance?.members ?? {});
+  const result: CalendarAttendee[] = checkedIn.map((m) => ({ name: m.name, group: m.group }));
+  if (attendance?.pollPrefill) return result;
+
+  const known = new Set(checkedIn.map((m) => m.memberId));
+  for (const r of respondents) {
+    if (known.has(r.memberId)) continue;
+    known.add(r.memberId);
+    result.push({ name: r.name, group: r.group ?? '' });
+  }
+  return result;
+}
+
 /** Rides whose poll the Pointage Express page loads: from two weeks back to a week ahead. */
 export const POLL_PREFILL_WINDOW_DAYS = { before: 14, after: 7 } as const;
 
