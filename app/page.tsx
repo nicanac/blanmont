@@ -90,6 +90,7 @@ export default async function Home(): Promise<React.ReactElement> {
         groupNames={groupNames}
         activePoll={activePoll}
         ridersAnnounced={tally.riders}
+        groupCounts={tally.byGroup}
       />
       <HomeSlider heroSettings={heroSettings} />
       <GroupRoads />
