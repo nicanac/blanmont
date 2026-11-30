@@ -67,6 +67,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.60.0] - 2026-11-30
+
+### Added
+- feat(traces): upgrade route catalogue, GPX pipeline, map & elevation sheets (#374) (`30e6f3c`)
 ## [0.59.0] - 2026-11-30
 
 ### Added
