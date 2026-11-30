@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import Image from 'next/image';
 import {
   PhotoIcon,
@@ -31,6 +31,11 @@ import { DEFAULT_HERO_SETTINGS } from '@/app/constants/hero';
 import { sanitizeUrl } from '@/app/lib/urlUtils';
 import { useImageUpload } from '@/app/hooks/useImageUpload';
 import HeroTelemetryFrame from '@/app/components/HeroTelemetryFrame';
+import HeroInfoStrip from '@/app/components/home/HeroInfoStrip';
+import { useGroupLabels } from '@/app/context/GroupLabelsContext';
+import { groupSummaryText } from '@/app/lib/groupSummary';
+import { weekendSchedule } from '@/app/lib/weekendSchedule';
+import { isAutomaticHeroCard, resolveHeroCards, AUTOMATIC_HERO_CARD_REASONS } from '@/app/lib/heroCards';
 import { parseVerticalPosition } from '@/app/lib/imagePosition';
 import AdminPageHeader from '../components/AdminPageHeader';
 import HeroTutorialModal from './components/HeroTutorialModal';
@@ -63,6 +68,11 @@ export default function AdminHeroPage(): React.ReactElement {
   const [failedThumbnails, setFailedThumbnails] = useState<Record<string, boolean>>({});
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const { startHeroTour } = useAdminTours();
+  const { settings: groupSettings } = useGroupLabels();
+  // Cards 2 to 4 are computed on the home page: show the officer exactly what visitors read.
+  const automaticSchedule = useMemo(() => weekendSchedule(new Date()), []);
+  const automaticGroupNames = groupSummaryText(groupSettings);
+  const previewCards = resolveHeroCards(formData.cards || [], automaticSchedule, automaticGroupNames);
 
   // Upload Hook & file input
   const { uploadImage, isUploading, progress } = useImageUpload();
@@ -426,8 +436,14 @@ export default function AdminHeroPage(): React.ReactElement {
           </span>
         </div>
 
-        <div className="rounded-xl border border-line bg-night p-4 sm:p-6 shadow-sm">
-          <HeroTelemetryFrame settings={formData} isPreview />
+        {/* Same two pieces as the home: the photo slider, then the information strip of the cover. */}
+        <div className="overflow-hidden rounded-md border border-line dark:border-night-line">
+          <div className="bg-night p-4 sm:p-6">
+            <HeroTelemetryFrame settings={formData} isPreview showCards={false} />
+          </div>
+          <div className="border-t border-ink bg-paper px-4 py-4 sm:px-6 dark:border-night-line-strong dark:bg-night">
+            <HeroInfoStrip cards={previewCards} />
+          </div>
         </div>
       </section>
 
@@ -749,7 +765,7 @@ export default function AdminHeroPage(): React.ReactElement {
             <span>Informations sous l&apos;image (4 Blocs Télémétriques)</span>
           </h2>
           <p className="mt-1 text-xs text-ink-3">
-            Modifiez le lieu de rassemblement, les horaires du samedi et dimanche, ainsi que les allures.
+            Modifiez le lieu de rassemblement et les libellés. Les horaires du samedi et du dimanche et les allures sont calculés automatiquement : ils s’affichent ici tels que les visiteurs les lisent.
           </p>
         </div>
 
@@ -806,35 +822,53 @@ export default function AdminHeroPage(): React.ReactElement {
                 />
               </div>
 
-              {/* Main Value Field */}
-              <div className="space-y-1">
-                <label htmlFor={`stat-card-value-${index}`} className="block text-xs font-bold uppercase tracking-wider text-ink-3">
-                  Valeur Principale (Heure ou Lieu)
-                </label>
-                <input
-                  id={`stat-card-value-${index}`}
-                  type="text"
-                  value={card.value}
-                  onChange={(e) => handleCardChange(index, 'value', e.target.value)}
-                  placeholder="ex: Place de Blanmont, 8h30..."
-                  className="w-full rounded border border-line bg-white px-2.5 py-1.5 text-xs font-bold text-ink focus:border-brand focus:outline-none"
-                />
-              </div>
+              {isAutomaticHeroCard(card.id) ? (
+                /* Computed on the home page: shown as read-only so no edit pretends to change the site. */
+                <div className="space-y-1">
+                  <p className="block text-xs font-bold uppercase tracking-wider text-ink-3">Valeur affichée</p>
+                  <p className="rounded border border-line bg-paper-2 px-2.5 py-1.5 text-xs font-bold text-ink">
+                    {previewCards[index]?.value}
+                    {previewCards[index]?.detail ? (
+                      <span className="font-normal text-ink-3"> {previewCards[index]?.detail}</span>
+                    ) : null}
+                  </p>
+                  <p className="text-xs text-ink-3">
+                    Automatique. {AUTOMATIC_HERO_CARD_REASONS[card.id]}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {/* Main Value Field */}
+                  <div className="space-y-1">
+                    <label htmlFor={`stat-card-value-${index}`} className="block text-xs font-bold uppercase tracking-wider text-ink-3">
+                      Valeur Principale (Heure ou Lieu)
+                    </label>
+                    <input
+                      id={`stat-card-value-${index}`}
+                      type="text"
+                      value={card.value}
+                      onChange={(e) => handleCardChange(index, 'value', e.target.value)}
+                      placeholder="ex: Place de Blanmont, 8h30..."
+                      className="w-full rounded border border-line bg-white px-2.5 py-1.5 text-xs font-bold text-ink focus:border-brand focus:outline-none"
+                    />
+                  </div>
 
-              {/* Detail / Suffix Field */}
-              <div className="space-y-1">
-                <label htmlFor={`stat-card-detail-${index}`} className="block text-xs font-bold uppercase tracking-wider text-ink-3">
-                  Détail additionnel (optionnel)
-                </label>
-                <input
-                  id={`stat-card-detail-${index}`}
-                  type="text"
-                  value={card.detail || ''}
-                  onChange={(e) => handleCardChange(index, 'detail', e.target.value)}
-                  placeholder="ex: · Route, · Route & VTT..."
-                  className="w-full rounded border border-line bg-white px-2.5 py-1.5 text-xs text-ink-3 focus:border-brand focus:outline-none"
-                />
-              </div>
+                  {/* Detail / Suffix Field */}
+                  <div className="space-y-1">
+                    <label htmlFor={`stat-card-detail-${index}`} className="block text-xs font-bold uppercase tracking-wider text-ink-3">
+                      Détail additionnel (optionnel)
+                    </label>
+                    <input
+                      id={`stat-card-detail-${index}`}
+                      type="text"
+                      value={card.detail || ''}
+                      onChange={(e) => handleCardChange(index, 'detail', e.target.value)}
+                      placeholder="ex: · Route, · Route & VTT..."
+                      className="w-full rounded border border-line bg-white px-2.5 py-1.5 text-xs text-ink-3 focus:border-brand focus:outline-none"
+                    />
+                  </div>
+                </>
+              )}
             </div>
           ))}
         </div>
