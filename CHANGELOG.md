@@ -93,6 +93,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.71.3] - 2026-11-30
+
+### Fixed
+- fix(pass): align the member pass header buttons on phones (#407) (`cf19071`)
 ## [0.71.2] - 2026-11-30
 
 ### Fixed
