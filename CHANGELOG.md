@@ -91,6 +91,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.71.1] - 2026-11-30
+
+### Fixed
+- fix(club): keep the two join buttons side by side on narrow screens (#405) (`5fe6e52`)
 ## [0.71.0] - 2026-11-30
 
 ### Added
