@@ -17,6 +17,7 @@ import { useIsMounted } from '../utils/useIsMounted';
 import { cn } from '../utils/cn';
 import RideWeatherBadge from '../components/ui/RideWeatherBadge';
 import { submitEventReviewAction, deleteEventReviewAction } from '../actions';
+import { hasAnsweredPollForRideAction } from '../actions/polls';
 import { toast } from 'sonner';
 import { parseDateInfo } from '../lib/carreVert';
 import { rideTraceLinks, traceDownloadLabel } from '../lib/ride-traces';
@@ -423,6 +424,27 @@ export default function CalendarDrawer({
     return reviews.find((r) => r.memberId === user.id) || null;
   }, [user, reviews]);
 
+  // Has this member already answered the weekend poll of the ride? Per-member, so it is read
+  // when the sheet opens (the calendar page itself is cached). Keyed so a stale answer for
+  // another ride or member is never shown.
+  const pollKey = open && user?.id && event?.isoDate ? `${user.id}:${event.isoDate}` : null;
+  const [pollAnswer, setPollAnswer] = useState<{ key: string; answered: boolean } | null>(null);
+  useEffect(() => {
+    if (!pollKey || !event?.isoDate) return;
+    let cancelled = false;
+    hasAnsweredPollForRideAction(event.isoDate)
+      .then((answered) => {
+        if (!cancelled) setPollAnswer({ key: pollKey, answered });
+      })
+      .catch(() => {
+        // Keep the default "Gérer ma présence" link when the check fails.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [pollKey, event?.isoDate]);
+  const hasVoted = pollKey !== null && pollAnswer?.key === pollKey && pollAnswer.answered;
+
   // Handle Escape key and lock body scroll
   useEffect(() => {
     if (!open) return;
@@ -770,7 +792,9 @@ export default function CalendarDrawer({
                       className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline"
                     >
                       <CheckCircleIcon className="h-4 w-4 shrink-0" />
-                      <span>{eventDone ? 'Consulter le sondage' : 'Gérer ma présence'}</span>
+                      <span>
+                        {eventDone ? 'Consulter le sondage' : hasVoted ? "J'ai déjà voté" : 'Gérer ma présence'}
+                      </span>
                     </Link>
                   </div>
 
