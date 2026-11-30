@@ -263,3 +263,8 @@ export const SUGGESTED_SPECIALTIES = [
   'Resp. section VTT',
   'Sécurité',
 ];
+
+/** French label of a stored role key (« Member » reads « Membre »); an unknown role is shown as stored. */
+export function roleLabel(role: string): string {
+  return CLUB_ROLES.find((d) => d.key === role)?.label ?? role;
+}

@@ -30,6 +30,7 @@ import AdminPageHeader from '../../components/AdminPageHeader';
 import MemberPhotosTutorialModal from './components/MemberPhotosTutorialModal';
 import { useAdminTours } from '../../components/tours/adminTours';
 import { cn } from '@/app/utils/cn';
+import FilterChips from '../../components/FilterChips';
 
 interface MemberPhotosManagerProps {
   initialMembers: Member[];
@@ -344,7 +345,7 @@ export default function MemberPhotosManager({
         tutorialButtonId="member-photos-tutorial-btn"
         actions={[
           {
-            label: 'Voir /members',
+            label: 'Voir le trombinoscope',
             href: '/members',
             icon: ArrowTopRightOnSquareIcon,
             variant: 'secondary',
@@ -401,10 +402,10 @@ export default function MemberPhotosManager({
       />
 
       {/* ── Controls Bar: Filters, Search, View Switcher ── */}
-      <div id="member-photos-controls-bar" className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 p-4 rounded-lg border border-line bg-white shadow-xs">
+      <div id="member-photos-controls-bar" className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 p-4 rounded-lg border border-line bg-white shadow-xs dark:bg-night-2 dark:border-night-line">
         {/* Search input */}
         <div className="relative flex-1 max-w-md">
-          <MagnifyingGlassIcon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-3" />
+          <MagnifyingGlassIcon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-3 dark:text-snow-3" />
           <input
             id="member-photos-search-input"
             type="text"
@@ -412,87 +413,35 @@ export default function MemberPhotosManager({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Rechercher un membre par nom ou rôle..."
-            className="w-full rounded-md border border-line bg-paper pl-10 pr-4 py-2 text-xs sm:text-sm text-ink placeholder:text-ink-3 focus:border-brand focus:bg-white focus:outline-none transition-colors"
+            className="w-full rounded-md border border-line bg-paper pl-10 pr-4 py-2 text-xs sm:text-sm text-ink placeholder:text-ink-3 focus:border-brand focus:bg-white focus:outline-none transition-colors dark:bg-night dark:text-snow dark:border-night-line dark:placeholder:text-snow-3"
           />
           {search && (
             <button
               onClick={() => setSearch('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-ink-3 hover:text-ink"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-ink-3 hover:text-ink dark:text-snow-3 dark:hover:text-snow"
             >
               Effacer
             </button>
           )}
         </div>
 
-        {/* Filter Pills */}
+        {/* Filter chips */}
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <button
-            type="button"
-            onClick={() => setRoleFilter('with-photo')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider transition-colors ${
-              roleFilter === 'with-photo'
-                ? 'bg-ink text-white'
-                : 'bg-paper-2 text-ink-3 hover:bg-line hover:text-ink'
-            }`}
-          >
-            <span>Avec photo</span>
-            <span className={`text-xs tabular-nums ${roleFilter === 'with-photo' ? 'text-snow-3' : 'text-ink-3'}`}>
-              ({withPhotoCount})
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setRoleFilter('bureau')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider transition-colors ${
-              roleFilter === 'bureau'
-                ? 'bg-brand text-white'
-                : 'bg-paper-2 text-ink-3 hover:bg-line hover:text-ink'
-            }`}
-          >
-            <ShieldCheckIcon className="h-3.5 w-3.5" />
-            <span>Bureau</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setRoleFilter('capitaines')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider transition-colors ${
-              roleFilter === 'capitaines'
-                ? 'bg-emerald-700 text-white'
-                : 'bg-paper-2 text-ink-3 hover:bg-line hover:text-ink'
-            }`}
-          >
-            <BicycleIcon className={`h-3.5 w-3.5 ${roleFilter === 'capitaines' ? 'text-white' : 'text-brand'}`} />
-            <span>Capitaines</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setRoleFilter('all')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider transition-colors ${
-              roleFilter === 'all'
-                ? 'bg-ink text-white'
-                : 'bg-paper-2 text-ink-3 hover:bg-line hover:text-ink'
-            }`}
-          >
-            <span>Tous ({memberList.length})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setRoleFilter('without-photo')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider transition-colors ${
-              roleFilter === 'without-photo'
-                ? 'bg-ink text-white'
-                : 'bg-paper-2 text-ink-3 hover:bg-line hover:text-ink'
-            }`}
-          >
-            <span>Sans photo ({memberList.length - withPhotoCount})</span>
-          </button>
+          <FilterChips<RoleFilter>
+            label="Filtrer les portraits"
+            value={roleFilter}
+            onChange={setRoleFilter}
+            options={[
+              { value: 'with-photo', label: 'Avec photo', count: withPhotoCount },
+              { value: 'all', label: 'Tous', count: memberList.length },
+              { value: 'without-photo', label: 'Sans photo', count: memberList.length - withPhotoCount },
+              { value: 'bureau', label: 'Bureau', icon: ShieldCheckIcon },
+              { value: 'capitaines', label: 'Capitaines', icon: BicycleIcon },
+            ]}
+          />
 
           {/* View mode toggle */}
-          <div className="ml-2 pl-2 border-l border-line flex items-center gap-1">
+          <div className="ml-2 pl-2 border-l border-line flex items-center gap-1 dark:border-night-line">
             <button
               type="button"
               onClick={() => setViewMode('grid')}
@@ -500,7 +449,7 @@ export default function MemberPhotosManager({
                 viewMode === 'grid'
                   ? 'bg-ink text-white border-ink'
                   : 'bg-white text-ink-3 border-line hover:bg-paper-2'
-              }`}
+              } dark:text-snow-3 dark:border-night-line`}
               title="Vue Cartes Réelles (Ratio 4:5)"
             >
               <Squares2X2Icon className="h-4 w-4" />
@@ -512,7 +461,7 @@ export default function MemberPhotosManager({
                 viewMode === 'table'
                   ? 'bg-ink text-white border-ink'
                   : 'bg-white text-ink-3 border-line hover:bg-paper-2'
-              }`}
+              } dark:text-snow-3 dark:border-night-line`}
               title="Vue Liste Compacte"
             >
               <ListBulletIcon className="h-4 w-4" />
@@ -540,7 +489,7 @@ export default function MemberPhotosManager({
                   isModified
                     ? 'border-brand ring-2 ring-brand/20'
                     : 'border-line hover:border-ink/40'
-                }`}
+                } dark:bg-night-2`}
               >
                 {/* ──── Portrait Preview Container (Identical 4:5 ratio as /members) ──── */}
                 <div className="relative aspect-[4/5] w-full overflow-hidden bg-night-2 group">
@@ -610,14 +559,14 @@ export default function MemberPhotosManager({
                 </div>
 
                 {/* ──── Controls Panel ──── */}
-                <div className="p-4 flex flex-col flex-grow justify-between space-y-3.5 bg-white border-t border-line">
+                <div className="p-4 flex flex-col flex-grow justify-between space-y-3.5 bg-white border-t border-line dark:bg-night-2 dark:border-night-line">
                   {/* Name and email */}
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <h3 className="text-sm font-bold text-ink truncate">
+                      <h3 className="text-sm font-bold text-ink truncate dark:text-snow">
                         {member.name}
                       </h3>
-                      <p className="text-xs text-ink-3 truncate">
+                      <p className="text-xs text-ink-3 truncate dark:text-snow-3">
                         {member.email || 'Membre actif'}
                       </p>
                     </div>
@@ -634,11 +583,11 @@ export default function MemberPhotosManager({
                       {/* Vertical Alignment Presets */}
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="font-semibold text-ink-3 flex items-center gap-1">
+                          <span className="font-semibold text-ink-3 flex items-center gap-1 dark:text-snow-3">
                             <ArrowsUpDownIcon className="h-3 w-3 text-brand" />
                             <span>Alignement vertical</span>
                           </span>
-                          <span className="font-mono font-bold text-ink">{currentY}%</span>
+                          <span className="font-mono font-bold text-ink dark:text-snow">{currentY}%</span>
                         </div>
 
                         {/* Presets Row */}
@@ -654,7 +603,7 @@ export default function MemberPhotosManager({
                                   isSelected
                                     ? 'bg-ink text-white border-ink'
                                     : 'bg-paper text-ink-3 border-line hover:bg-paper-2 hover:text-ink'
-                                }`}
+                                } dark:text-snow-3 dark:border-night-line dark:hover:bg-night-3`}
                                 title={preset.label}
                               >
                                 {preset.shortLabel}
@@ -680,11 +629,11 @@ export default function MemberPhotosManager({
                       </div>
 
                       {/* Card Action Buttons */}
-                      <div className="pt-2 border-t border-line flex items-center justify-between gap-2">
+                      <div className="pt-2 border-t border-line flex items-center justify-between gap-2 dark:border-night-line">
                         <button
                           type="button"
                           onClick={() => handleOpenRecrop(member.id)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-ink-3 hover:text-ink transition-colors"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-ink-3 hover:text-ink transition-colors dark:text-snow-3 dark:hover:text-snow"
                         >
                           <AdjustmentsHorizontalIcon className="h-3.5 w-3.5 text-brand" />
                           <span>Recadrer</span>
@@ -694,7 +643,7 @@ export default function MemberPhotosManager({
                           type="button"
                           onClick={() => triggerUploadForMember(member.id)}
                           disabled={isUploading}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-ink-3 hover:text-ink transition-colors"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-ink-3 hover:text-ink transition-colors dark:text-snow-3 dark:hover:text-snow"
                         >
                           <ArrowUpTrayIcon className="h-3.5 w-3.5" />
                           <span>Changer</span>
@@ -721,8 +670,8 @@ export default function MemberPhotosManager({
                     </>
                   ) : (
                     /* If no photo: upload trigger */
-                    <div className="pt-2 border-t border-line space-y-2">
-                      <p className="text-xs text-ink-3">
+                    <div className="pt-2 border-t border-line space-y-2 dark:border-night-line">
+                      <p className="text-xs text-ink-3 dark:text-snow-3">
                         Ce membre n&apos;a pas encore de photo de profil.
                       </p>
                       <button
@@ -743,26 +692,26 @@ export default function MemberPhotosManager({
         </div>
       ) : (
         /* ── Compact Table View ── */
-        <div className="overflow-hidden rounded-lg border border-line bg-white shadow-xs">
+        <div className="overflow-hidden rounded-lg border border-line bg-white shadow-xs dark:bg-night-2 dark:border-night-line">
           <div className="overflow-x-auto table-stack">
-            <table className="min-w-full divide-y divide-line">
-              <thead className="bg-paper-2">
+            <table className="min-w-full divide-y divide-line dark:divide-night-line">
+              <thead className="bg-paper-2 dark:bg-night-3">
                 <tr>
-                  <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
+                  <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
                     Portrait &amp; Membre
                   </th>
-                  <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
+                  <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
                     Positionnement Vertical
                   </th>
-                  <th className="px-6 py-3.5 text-center text-xs font-semibold uppercase tracking-wider text-ink-3">
+                  <th className="px-6 py-3.5 text-center text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
                     Valeur
                   </th>
-                  <th className="px-6 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-ink-3">
+                  <th className="px-6 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
                     Actions
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-paper-2 bg-white text-xs">
+              <tbody className="divide-y divide-paper-2 bg-white text-xs dark:bg-night-2">
                 {filteredMembers.map((member) => {
                   const hasPhoto = isValidPhotoUrl(member.photoUrl) && !brokenImages[member.id];
                   const initials = getInitials(member.name);
@@ -794,8 +743,8 @@ export default function MemberPhotosManager({
                           </div>
 
                           <div>
-                            <p className="font-bold text-ink">{member.name}</p>
-                            <p className="text-xs text-ink-3">{member.email || '-'}</p>
+                            <p className="font-bold text-ink dark:text-snow">{member.name}</p>
+                            <p className="text-xs text-ink-3 dark:text-snow-3">{member.email || '-'}</p>
                           </div>
                         </div>
                       </td>
@@ -813,7 +762,7 @@ export default function MemberPhotosManager({
                                   Math.abs(currentY - preset.percent) <= 12
                                     ? 'bg-ink text-white border-ink'
                                     : 'bg-paper text-ink-3 border-line hover:bg-paper-2'
-                                }`}
+                                } dark:text-snow-3 dark:border-night-line`}
                               >
                                 {preset.shortLabel}
                               </button>
@@ -834,11 +783,11 @@ export default function MemberPhotosManager({
                           />
                         </div>
                       ) : (
-                        <span className="text-xs text-ink-3 italic">Pas de photo</span>
+                        <span className="text-xs text-ink-3 italic dark:text-snow-3">Pas de photo</span>
                       )}
                     </td>
 
-                    <td data-label="Valeur" className="whitespace-nowrap px-6 py-3.5 text-center font-mono font-bold text-xs text-ink">
+                    <td data-label="Valeur" className="whitespace-nowrap px-6 py-3.5 text-center font-mono font-bold text-xs text-ink dark:text-snow">
                       {hasPhoto ? `${currentY}%` : '-'}
                     </td>
 
@@ -848,7 +797,7 @@ export default function MemberPhotosManager({
                           <button
                             type="button"
                             onClick={() => handleOpenRecrop(member.id)}
-                            className="rounded-md border border-line bg-white px-2.5 py-1 text-xs font-semibold text-ink hover:bg-paper-2 transition-colors"
+                            className="rounded-md border border-line bg-white px-2.5 py-1 text-xs font-semibold text-ink hover:bg-paper-2 transition-colors dark:bg-night-2 dark:text-snow dark:border-night-line dark:hover:bg-night-3"
                             title="Recadrer l'image"
                           >
                             Recadrer 4:5
@@ -857,7 +806,7 @@ export default function MemberPhotosManager({
                         <button
                           type="button"
                           onClick={() => triggerUploadForMember(member.id)}
-                          className="rounded-md border border-line bg-white px-2.5 py-1 text-xs font-semibold text-ink hover:bg-paper-2 transition-colors"
+                          className="rounded-md border border-line bg-white px-2.5 py-1 text-xs font-semibold text-ink hover:bg-paper-2 transition-colors dark:bg-night-2 dark:text-snow dark:border-night-line dark:hover:bg-night-3"
                           title="Changer l'image"
                         >
                           Téléverser
@@ -887,10 +836,10 @@ export default function MemberPhotosManager({
 
       {/* Empty State */}
       {filteredMembers.length === 0 && (
-        <div className="rounded-lg border border-line bg-white p-12 text-center space-y-3">
-          <PhotoIcon className="mx-auto h-12 w-12 text-ink-3" />
-          <h3 className="text-base font-bold text-ink">Aucun membre trouvé</h3>
-          <p className="text-xs sm:text-sm text-ink-3 max-w-sm mx-auto">
+        <div className="rounded-lg border border-line bg-white p-12 text-center space-y-3 dark:bg-night-2 dark:border-night-line">
+          <PhotoIcon className="mx-auto h-12 w-12 text-ink-3 dark:text-snow-3" />
+          <h3 className="text-base font-bold text-ink dark:text-snow">Aucun membre trouvé</h3>
+          <p className="text-xs sm:text-sm text-ink-3 max-w-sm mx-auto dark:text-snow-3">
             Aucun membre ne correspond aux critères de filtre ou de recherche sélectionnés.
           </p>
           <button

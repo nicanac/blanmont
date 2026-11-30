@@ -23,6 +23,7 @@ import {
 } from '../actions';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { PACE_GROUPS } from '@/app/constants/cycling';
+import FilterChips from '../../components/FilterChips';
 
 interface ProspectsTableProps {
   initialProspects: TrialRideRequest[];
@@ -313,89 +314,18 @@ export default function ProspectsTable({
 
   return (
     <div id="prospects-table-section" className="space-y-4">
-      {/* Tabs Filter Bar */}
-      <div className="flex border-b border-line dark:border-night-3 overflow-x-auto no-scrollbar gap-1 sm:gap-2">
-        <button
-          type="button"
-          onClick={() => setTabFilter('all')}
-          className={`flex items-center gap-2 border-b-2 px-3 sm:px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
-            tabFilter === 'all'
-              ? 'border-brand text-ink dark:text-white'
-              : 'border-transparent text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-white'
-          }`}
-        >
-          <span>Tous</span>
-          <span className="rounded-full bg-paper-2 dark:bg-night-3 px-2 py-0.5 text-xs tabular-nums text-ink-3 dark:text-snow-3">
-            {prospects.length}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setTabFilter('pending')}
-          className={`flex items-center gap-2 border-b-2 px-3 sm:px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
-            tabFilter === 'pending'
-              ? 'border-amber-500 text-amber-900 dark:text-amber-300'
-              : 'border-transparent text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-white'
-          }`}
-        >
-          <span>À contacter</span>
-          <span
-            className={`rounded-full px-2 py-0.5 text-xs tabular-nums font-bold ${
-              pendingCount > 0
-                ? 'bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200'
-                : 'bg-paper-2 dark:bg-night-3 text-ink-3 dark:text-snow-3'
-            }`}
-          >
-            {pendingCount}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setTabFilter('in_trial')}
-          className={`flex items-center gap-2 border-b-2 px-3 sm:px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
-            tabFilter === 'in_trial'
-              ? 'border-sky-500 text-sky-900 dark:text-sky-300'
-              : 'border-transparent text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-white'
-          }`}
-        >
-          <span>En essai</span>
-          <span className="rounded-full bg-paper-2 dark:bg-night-3 px-2 py-0.5 text-xs tabular-nums text-ink-3 dark:text-snow-3">
-            {inTrialCount}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setTabFilter('converted')}
-          className={`flex items-center gap-2 border-b-2 px-3 sm:px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
-            tabFilter === 'converted'
-              ? 'border-emerald-500 text-emerald-900 dark:text-emerald-300'
-              : 'border-transparent text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-white'
-          }`}
-        >
-          <span>Convertis Membres</span>
-          <span className="rounded-full bg-paper-2 dark:bg-night-3 px-2 py-0.5 text-xs tabular-nums text-ink-3 dark:text-snow-3">
-            {convertedCount}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setTabFilter('archived')}
-          className={`flex items-center gap-2 border-b-2 px-3 sm:px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
-            tabFilter === 'archived'
-              ? 'border-ink-3 text-ink dark:text-white'
-              : 'border-transparent text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-white'
-          }`}
-        >
-          <span>Sans suite / Archivés</span>
-          <span className="rounded-full bg-paper-2 dark:bg-night-3 px-2 py-0.5 text-xs tabular-nums text-ink-3 dark:text-snow-3">
-            {archivedCount}
-          </span>
-        </button>
-      </div>
+      <FilterChips<TabFilter>
+        label="Filtrer les candidatures par statut"
+        value={tabFilter}
+        onChange={setTabFilter}
+        options={[
+          { value: 'all', label: 'Tous', count: prospects.length },
+          { value: 'pending', label: 'À contacter', count: pendingCount },
+          { value: 'in_trial', label: 'En essai', count: inTrialCount },
+          { value: 'converted', label: 'Convertis Membres', count: convertedCount },
+          { value: 'archived', label: 'Sans suite / Archivés', count: archivedCount },
+        ]}
+      />
 
       {/* Filter and Search Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">

@@ -29,6 +29,9 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn(), back: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }));
+vi.mock('@/app/context/ThemeContext', () => ({
+  useTheme: () => ({ theme: 'light', resolvedTheme: 'light', setTheme: vi.fn(), toggleTheme: vi.fn(), isMounted: true }),
+}));
 vi.mock('@/app/context/AuthContext', () => ({ useAuth: () => auth.value }));
 vi.mock('@/app/admin/components/useMyAdminAccess', () => ({ useMyAdminAccess: () => null }));
 vi.mock('next/image', () => ({
@@ -264,8 +267,8 @@ describe('Back-office gallery', () => {
   it('names the search box and the season filter', () => {
     render(<AdminGalerieClient initialAlbums={albums} />);
     expect(screen.getByRole('textbox', { name: 'Rechercher un album' })).toBeInTheDocument();
-    const season = screen.getByRole('combobox', { name: 'Saison :' });
-    expect(within(season).getByRole('option', { name: 'Saison 2026' })).toBeInTheDocument();
+    const season = screen.getByRole('group', { name: 'Filtrer par saison' });
+    expect(within(season).getByRole('button', { name: 'Saison 2026' })).toBeInTheDocument();
   });
 
   it('has no unnamed control', async () => {

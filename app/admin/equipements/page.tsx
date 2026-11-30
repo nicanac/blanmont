@@ -1,13 +1,10 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
 import Image from 'next/image';
 import {
   PlusIcon,
-  PencilIcon,
   TrashIcon,
-  EyeIcon,
   MagnifyingGlassIcon,
 } from '@heroicons/react/24/outline';
 import { JerseyIcon } from '@/app/components/ui/CyclingIcons';
@@ -18,6 +15,8 @@ import { toast } from 'sonner';
 import EquipementsTutorialModal from './components/EquipementsTutorialModal';
 import { useAdminTours } from '../components/tours/adminTours';
 import AdminPageHeader from '../components/AdminPageHeader';
+import { AdminEditLink, AdminRowActions, AdminViewLink, adminRowActionClass } from '../components/AdminRowActions';
+import FilterChips from '../components/FilterChips';
 
 export default function AdminEquipementsPage() {
   const [equipment, setEquipment] = useState<Equipment[]>([]);
@@ -114,7 +113,7 @@ export default function AdminEquipementsPage() {
       <div id="equipements-search-filter" className="flex flex-col sm:flex-row sm:items-center gap-4">
         {/* Search */}
         <div className="relative flex-1 max-w-md">
-          <MagnifyingGlassIcon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-3" />
+          <MagnifyingGlassIcon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-3 dark:text-snow-3" />
           <input
             id="equipements-search-input"
             type="text"
@@ -122,96 +121,76 @@ export default function AdminEquipementsPage() {
             aria-label="Rechercher un équipement"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full rounded-md border border-line bg-white py-2 pl-10 pr-4 text-xs sm:text-sm text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none transition-colors shadow-xs"
+            className="w-full rounded-md border border-line bg-white py-2 pl-10 pr-4 text-xs sm:text-sm text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none transition-colors shadow-xs dark:bg-night-2 dark:text-snow dark:border-night-line dark:placeholder:text-snow-3"
           />
         </div>
 
-        {/* Category Pills */}
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            onClick={() => setSelectedCategory('Tous')}
-            className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider transition-colors ${
-              selectedCategory === 'Tous'
-                ? 'bg-ink text-white'
-                : 'bg-paper-2 text-ink-3 hover:bg-line hover:text-ink'
-            }`}
-          >
-            Tous
-          </button>
-          {EQUIPMENT_CATEGORIES.map((category) => (
-            <button
-              key={category}
-              onClick={() => setSelectedCategory(category)}
-              className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider transition-colors ${
-                selectedCategory === category
-                  ? 'bg-ink text-white'
-                  : 'bg-paper-2 text-ink-3 hover:bg-line hover:text-ink'
-              }`}
-            >
-              {category}
-            </button>
-          ))}
-        </div>
+        <FilterChips
+          label="Filtrer par catégorie"
+          value={selectedCategory}
+          onChange={setSelectedCategory}
+          options={EQUIPMENT_CATEGORIES.map((category) => ({ value: category, label: category }))}
+        />
       </div>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-lg border border-line bg-white p-5 shadow-xs">
-          <p className="text-xs font-bold uppercase tracking-wider text-ink-3">Total Articles</p>
-          <p className="mt-1 text-2xl font-extrabold text-ink tabular-nums">{equipment.length}</p>
+        <div className="rounded-lg border border-line bg-white p-5 shadow-xs dark:bg-night-2 dark:border-night-line">
+          <p className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">Total Articles</p>
+          <p className="mt-1 text-2xl font-extrabold text-ink tabular-nums dark:text-snow">{equipment.length}</p>
         </div>
-        <div className="rounded-lg border border-line bg-white p-5 shadow-xs">
-          <p className="text-xs font-bold uppercase tracking-wider text-ink-3">Disponibles</p>
+        <div className="rounded-lg border border-line bg-white p-5 shadow-xs dark:bg-night-2 dark:border-night-line">
+          <p className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">Disponibles</p>
           <p className="mt-1 text-2xl font-extrabold text-emerald-600 tabular-nums">
             {equipment.filter((e) => e.isAvailable).length}
           </p>
         </div>
-        <div className="rounded-lg border border-line bg-white p-5 shadow-xs">
-          <p className="text-xs font-bold uppercase tracking-wider text-ink-3">Stock Total</p>
-          <p className="mt-1 text-2xl font-extrabold text-ink tabular-nums">
+        <div className="rounded-lg border border-line bg-white p-5 shadow-xs dark:bg-night-2 dark:border-night-line">
+          <p className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">Stock Total</p>
+          <p className="mt-1 text-2xl font-extrabold text-ink tabular-nums dark:text-snow">
             {pluralize(equipment.reduce((sum, e) => sum + getTotalStock(e.stock), 0), 'pièce')}
           </p>
         </div>
-        <div className="rounded-lg border border-line bg-white p-5 shadow-xs">
-          <p className="text-xs font-bold uppercase tracking-wider text-ink-3">Valeur Stock</p>
-          <p className="mt-1 text-2xl font-extrabold text-ink tabular-nums">
+        <div className="rounded-lg border border-line bg-white p-5 shadow-xs dark:bg-night-2 dark:border-night-line">
+          <p className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">Valeur Stock</p>
+          <p className="mt-1 text-2xl font-extrabold text-ink tabular-nums dark:text-snow">
             {formatEuro(equipment.reduce((sum, e) => sum + e.price * getTotalStock(e.stock), 0))}
           </p>
         </div>
       </div>
 
       {/* Equipment Table */}
-      <div id="equipements-grid-section" className="overflow-hidden rounded-lg border border-line bg-white shadow-xs">
+      <div id="equipements-grid-section" className="overflow-hidden rounded-lg border border-line bg-white shadow-xs dark:bg-night-2 dark:border-night-line">
         <div className="overflow-x-auto table-stack">
-          <table className="min-w-full divide-y divide-line">
-            <thead className="bg-paper-2">
+          <table className="min-w-full divide-y divide-line dark:divide-night-line">
+            <thead className="bg-paper-2 dark:bg-night-3">
               <tr>
-                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
+                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
                   Équipement
                 </th>
-                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
+                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
                   Catégorie
                 </th>
-                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
+                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
                   Prix
                 </th>
-                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
+                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
                   Stock
                 </th>
-                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
+                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
                   Statut
                 </th>
-                <th className="px-6 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-ink-3">
+                <th className="px-6 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
                   Actions
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-paper-2 bg-white text-xs">
+            <tbody className="divide-y divide-paper-2 bg-white text-xs dark:bg-night-2">
               {filteredEquipment.map((item) => (
                 <tr key={item.id} className="hover:bg-paper transition-colors">
                   <td className="whitespace-nowrap px-6 py-4">
                     <div className="flex items-center gap-3">
-                      <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md bg-night-2 border border-line flex items-center justify-center text-white">
+                      <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md bg-night-2 border border-line flex items-center justify-center text-white dark:border-night-line">
                         {item.imageUrl ? (
                           <Image
                             src={item.imageUrl}
@@ -222,27 +201,27 @@ export default function AdminEquipementsPage() {
                             className="object-cover"
                           />
                         ) : (
-                          <JerseyIcon className="h-5 w-5 text-ink-3" />
+                          <JerseyIcon className="h-5 w-5 text-ink-3 dark:text-snow-3" />
                         )}
                       </div>
                       <div>
-                        <p className="font-bold text-ink">{item.name}</p>
-                        <p className="text-xs text-ink-3 line-clamp-1 max-w-xs">
+                        <p className="font-bold text-ink dark:text-snow">{item.name}</p>
+                        <p className="text-xs text-ink-3 line-clamp-1 max-w-xs dark:text-snow-3">
                           {item.description}
                         </p>
                       </div>
                     </div>
                   </td>
                   <td data-label="Catégorie" className="whitespace-nowrap px-6 py-4">
-                    <span className="inline-flex rounded-full bg-paper-2 border border-line px-2.5 py-0.5 text-xs font-semibold text-ink-3">
+                    <span className="inline-flex rounded-full bg-paper-2 border border-line px-2.5 py-0.5 text-xs font-semibold text-ink-3 dark:bg-night-3 dark:text-snow-3 dark:border-night-line">
                       {item.category}
                     </span>
                   </td>
-                  <td data-label="Prix" className="whitespace-nowrap px-6 py-4 text-xs font-bold text-ink tabular-nums">
+                  <td data-label="Prix" className="whitespace-nowrap px-6 py-4 text-xs font-bold text-ink tabular-nums dark:text-snow">
                     {formatEuro(item.price)}
                   </td>
                   <td data-label="Stock" className="whitespace-nowrap px-6 py-4">
-                    <div className="text-xs font-bold text-ink tabular-nums">
+                    <div className="text-xs font-bold text-ink tabular-nums dark:text-snow">
                       {pluralize(getTotalStock(item.stock), 'pièce')}
                     </div>
                     <div className="mt-1 flex flex-wrap gap-1">
@@ -272,33 +251,20 @@ export default function AdminEquipementsPage() {
                     </span>
                   </td>
                   <td data-label="Actions" className="whitespace-nowrap px-6 py-4 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <Link
-                        href={`/admin/equipements/${item.id}`}
-                        className="rounded-md p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink transition-colors"
-                        title="Voir"
-                        aria-label={`Voir « ${item.name} »`}
-                      >
-                        <EyeIcon className="h-4 w-4" aria-hidden="true" />
-                      </Link>
-                      <Link
-                        href={`/admin/equipements/${item.id}/edit`}
-                        className="rounded-md p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink transition-colors"
-                        title="Modifier"
-                        aria-label={`Modifier « ${item.name} »`}
-                      >
-                        <PencilIcon className="h-4 w-4" aria-hidden="true" />
-                      </Link>
+                    <AdminRowActions>
+                      <AdminViewLink href={`/admin/equipements/${item.id}`} itemName={item.name} />
+                      <AdminEditLink href={`/admin/equipements/${item.id}/edit`} itemName={item.name} />
                       <button
+                        type="button"
                         onClick={() => handleDelete(item.id)}
-                        className="rounded-md p-1.5 text-ink-3 hover:bg-rose-50 hover:text-rose-600 transition-colors"
+                        className={`${adminRowActionClass} hover:border-brand/30 hover:bg-brand-tint hover:text-brand-strong`}
                         title="Supprimer"
                         aria-label={`Supprimer « ${item.name} »`}
                         disabled={isLoading}
                       >
                         <TrashIcon className="h-4 w-4" aria-hidden="true" />
                       </button>
-                    </div>
+                    </AdminRowActions>
                   </td>
                 </tr>
               ))}
@@ -307,7 +273,7 @@ export default function AdminEquipementsPage() {
         </div>
 
         {filteredEquipment.length === 0 && (
-          <div className="px-6 py-12 text-center text-xs text-ink-3">
+          <div className="px-6 py-12 text-center text-xs text-ink-3 dark:text-snow-3">
             Aucun équipement trouvé.
           </div>
         )}
