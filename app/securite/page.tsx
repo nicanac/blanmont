@@ -20,6 +20,40 @@ export const metadata: Metadata = {
     'Règles de sécurité en peloton, Code de la route belge (Art. 43bis), gestuelle normalisée et protocoles d’urgence du Cyclo Club Saint-Martin Blanmont.',
 };
 
+/** Pre-departure checklists: icon, title and one line per check (bold lead + rest of the sentence). */
+const CHECKLISTS = [
+  {
+    title: 'Atelier (Avant le départ)',
+    icon: WrenchScrewdriverIcon,
+    items: [
+      { strong: 'Pression pneus 28–30 mm', text: ' : 4.5–5.5 b (chambre) / 3.5–4.5 b (tubeless).' },
+      { strong: 'Freinage', text: ' : usure des patins/plaquettes et course ferme.' },
+      { strong: 'Axes traversants', text: ' : serrage ferme vérifié au départ.' },
+      { strong: 'Transmission', text: ' : chaîne lubrifiée, zéro saut sous l’effort.' },
+    ],
+  },
+  {
+    title: 'Sacoche (Autonomie)',
+    icon: CheckBadgeIcon,
+    items: [
+      { strong: '1 à 2 chambres à air', text: ' adaptées à la hauteur de vos jantes.' },
+      { strong: 'Démonte-pneus', text: ' + mini-pompe ou 2 cartouches CO2.' },
+      { strong: 'Multi-tool', text: ' avec dérive-chaîne et maillon rapide compatible.' },
+      { strong: 'Mèches tubeless', text: ' pour montage sans chambre.' },
+    ],
+  },
+  {
+    title: 'Sur le Cycliste',
+    icon: ShieldCheckIcon,
+    items: [
+      { strong: 'Casque EN 1078', text: ' jugulaire verrouillée sans jeu.' },
+      { strong: 'Éclairage rouge arrière', text: ' activé par temps sombre ou brume.' },
+      { strong: 'GSM chargé à 100%', text: ' avec fiche ICE à jour dans l’app.' },
+      { strong: '2 bidons + ravitaillement', text: ' (1 bidon et 1 barre par heure).' },
+    ],
+  },
+];
+
 export default function SecuritePage(): React.ReactElement {
   return (
     <main className="min-h-screen bg-paper dark:bg-night text-ink dark:text-snow transition-colors duration-200">
@@ -183,91 +217,24 @@ export default function SecuritePage(): React.ReactElement {
             </p>
           </div>
 
-          {/* 3-Column Editorial Grid (No Box-in-a-Box Bloat) */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
-            {/* Column 1: Atelier */}
-            <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-5 space-y-3 shadow-xs">
-              <div className="flex items-center gap-2.5 pb-2 border-b border-paper-2 dark:border-white/10">
-                <WrenchScrewdriverIcon className="h-4 w-4 text-ink dark:text-snow" />
-                <h3 className="font-bold text-sm text-ink dark:text-white">
-                  Atelier (Avant le départ)
+          {/* Three checklists as open columns under an ink rule, not three bordered cards (#349) */}
+          <div className="grid grid-cols-1 gap-x-10 gap-y-8 pt-2 md:grid-cols-3">
+            {CHECKLISTS.map((list) => (
+              <div key={list.title} className="border-t-2 border-ink dark:border-snow-2">
+                <h3 className="flex items-center gap-2.5 py-3 text-sm font-bold text-ink dark:text-white">
+                  <list.icon className="h-4 w-4 shrink-0 text-ink dark:text-snow" />
+                  {list.title}
                 </h3>
+                <ul role="list" className="divide-y divide-line text-xs text-ink-3 dark:divide-night-line dark:text-snow-3">
+                  {list.items.map((item) => (
+                    <li key={item.strong} className="py-2.5">
+                      <strong className="text-ink-2 dark:text-snow-2">{item.strong}</strong>
+                      {item.text}
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <ul className="space-y-2 text-xs text-ink-3 dark:text-snow-3">
-                <li className="flex items-start gap-2">
-                  <span className="text-ink-3 font-bold shrink-0 dark:text-snow-3">•</span>
-                  <span><strong>Pression pneus 28–30 mm</strong> : 4.5–5.5 b (chambre) / 3.5–4.5 b (tubeless).</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-ink-3 font-bold shrink-0 dark:text-snow-3">•</span>
-                  <span><strong>Freinage</strong> : usure des patins/plaquettes et course ferme.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-ink-3 font-bold shrink-0 dark:text-snow-3">•</span>
-                  <span><strong>Axes traversants</strong> : serrage ferme vérifié au départ.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-ink-3 font-bold shrink-0 dark:text-snow-3">•</span>
-                  <span><strong>Transmission</strong> : chaîne lubrifiée, zéro saut sous l&apos;effort.</span>
-                </li>
-              </ul>
-            </div>
-
-            {/* Column 2: Sacoche */}
-            <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-5 space-y-3 shadow-xs">
-              <div className="flex items-center gap-2.5 pb-2 border-b border-paper-2 dark:border-white/10">
-                <CheckBadgeIcon className="h-4 w-4 text-ink dark:text-snow" />
-                <h3 className="font-bold text-sm text-ink dark:text-white">
-                  Sacoche (Autonomie)
-                </h3>
-              </div>
-              <ul className="space-y-2 text-xs text-ink-3 dark:text-snow-3">
-                <li className="flex items-start gap-2">
-                  <span className="text-ink-3 font-bold shrink-0 dark:text-snow-3">•</span>
-                  <span><strong>1 à 2 chambres à air</strong> adaptées à la hauteur de vos jantes.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-ink-3 font-bold shrink-0 dark:text-snow-3">•</span>
-                  <span><strong>Démonte-pneus</strong> + mini-pompe ou 2 cartouches CO2.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-ink-3 font-bold shrink-0 dark:text-snow-3">•</span>
-                  <span><strong>Multi-tool</strong> avec dérive-chaîne et maillon rapide compatible.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-ink-3 font-bold shrink-0 dark:text-snow-3">•</span>
-                  <span><strong>Mèches tubeless</strong> pour montage sans chambre.</span>
-                </li>
-              </ul>
-            </div>
-
-            {/* Column 3: Sur le cycliste */}
-            <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-5 space-y-3 shadow-xs">
-              <div className="flex items-center gap-2.5 pb-2 border-b border-paper-2 dark:border-white/10">
-                <ShieldCheckIcon className="h-4 w-4 text-ink dark:text-snow" />
-                <h3 className="font-bold text-sm text-ink dark:text-white">
-                  Sur le Cycliste
-                </h3>
-              </div>
-              <ul className="space-y-2 text-xs text-ink-3 dark:text-snow-3">
-                <li className="flex items-start gap-2">
-                  <span className="text-ink-3 font-bold shrink-0 dark:text-snow-3">•</span>
-                  <span><strong>Casque EN 1078</strong> jugulaire verrouillée sans jeu.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-ink-3 font-bold shrink-0 dark:text-snow-3">•</span>
-                  <span><strong>Éclairage rouge arrière</strong> activé par temps sombre ou brume.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-ink-3 font-bold shrink-0 dark:text-snow-3">•</span>
-                  <span><strong>GSM chargé à 100%</strong> avec fiche ICE à jour dans l&apos;app.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <span className="text-ink-3 font-bold shrink-0 dark:text-snow-3">•</span>
-                  <span><strong>2 bidons + ravitaillement</strong> (1 bidon et 1 barre par heure).</span>
-                </li>
-              </ul>
-            </div>
+            ))}
           </div>
         </section>
       </div>

@@ -173,7 +173,7 @@ export function PelotonRoadDiagram(): React.ReactElement {
  */
 export function HalfWheelingDiagram(): React.ReactElement {
   return (
-    <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-6 shadow-xs space-y-4">
+    <div className="space-y-4">
       <div className="space-y-1">
         <h3 className="text-xl font-bold text-ink dark:text-white">
           Le Risque de la Roue Croisée (Half-Wheeling)
