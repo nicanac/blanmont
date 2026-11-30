@@ -492,6 +492,75 @@ time {
   animation: pulse-ring 2.4s var(--ease-plot) infinite;
 }
 
+/* ── Heartbeat loader ───────────────────────────────────────────────────
+   The Heart Line beats while a page loads: the heart swells lub-dub and the
+   pulse trace is drawn across it like a monitor sweep, then erased. One 1.6 s
+   cycle; the spike of the trace (≈ 68 % along it) lands on the first beat.
+   Motion is opt-in: with reduced motion the still mark is shown. */
+@keyframes heartbeat-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Hidden for the first 150 ms so a fast navigation never flashes it */
+.heartbeat-loader {
+  animation: heartbeat-appear 0.2s ease-out 0.15s both;
+}
+
+.heartbeat-beat {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes heartbeat-beat {
+  0%,
+  20% {
+    transform: scale(1);
+  }
+  29% {
+    transform: scale(1.08);
+  }
+  38% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.05);
+  }
+  58%,
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes heartbeat-trace {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  50% {
+    stroke-dashoffset: 0;
+  }
+  76% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -1.05;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .heartbeat-beat {
+    animation: heartbeat-beat 1.6s ease-in-out infinite;
+  }
+  .heartbeat-trace {
+    stroke-dasharray: 1 2;
+    animation: heartbeat-trace 1.6s linear infinite;
+  }
+}
+
 /* The compass arrow swings from north to the forecast bearing */
 @keyframes rose-turn {
   from {
