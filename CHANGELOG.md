@@ -89,6 +89,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.70.1] - 2026-11-30
+
+### Fixed
+- fix(home): balance the vote action and GPX traces on phones (#402) (`f2902b1`)
 ## [0.70.0] - 2026-11-30
 
 ### Added
