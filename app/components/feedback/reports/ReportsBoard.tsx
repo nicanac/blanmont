@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { ArrowPathIcon, ExclamationTriangleIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { cn } from '@/app/utils/cn';
 import type { FeedbackReport } from '@/app/lib/feedback/reports';
@@ -13,6 +14,7 @@ import {
 } from '@/app/lib/feedback/labels';
 import { FEEDBACK_CATEGORIES, FEEDBACK_PRIORITIES } from '@/app/lib/feedback/schema';
 import { DEFAULT_FILTERS, countByStatus, filterReports, type Filters, type Tab } from './filters';
+import { GITHUB_TOKEN_MISSING } from '@/app/lib/feedback/token-missing';
 import ReportCard from './ReportCard';
 import ReportDialog from './ReportDialog';
 
@@ -37,7 +39,14 @@ const selectClass =
 /** Triage board for feedback reports: tabs with counts, search, filters, cards and a detail dialog. */
 export default function ReportsBoard(): React.ReactElement {
   const [reports, setReports] = useState<FeedbackReport[] | null>(null);
-  const [error, setError] = useState<{ status: number; message: string } | null>(null);
+  const [error, setError] = useState<{
+    status: number;
+    message: string;
+    /** The server has no GitHub token: retrying cannot help. */
+    tokenMissing?: boolean;
+    /** The viewer may open Paramètres to add the token. */
+    canConfigure?: boolean;
+  } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   const [selected, setSelected] = useState<number | null>(null);
@@ -47,9 +56,19 @@ export default function ReportsBoard(): React.ReactElement {
     setRefreshing(true);
     try {
       const res = await fetch('/api/feedback/reports', { credentials: 'same-origin' });
-      const data = (await res.json().catch(() => ({}))) as { reports?: FeedbackReport[]; error?: string };
+      const data = (await res.json().catch(() => ({}))) as {
+        reports?: FeedbackReport[];
+        error?: string;
+        code?: string;
+        canConfigure?: boolean;
+      };
       if (!res.ok || !data.reports) {
-        setError({ status: res.status, message: data.error ?? 'Impossible de charger les retours.' });
+        setError({
+          status: res.status,
+          message: data.error ?? 'Impossible de charger les retours.',
+          tokenMissing: data.code === GITHUB_TOKEN_MISSING,
+          canConfigure: data.canConfigure,
+        });
         return;
       }
       setReports(data.reports);
@@ -124,7 +143,7 @@ export default function ReportsBoard(): React.ReactElement {
                 filters.tab === t.id ? 'bg-white/20' : 'bg-paper-2 dark:bg-night'
               )}
             >
-              {counts[t.id]}
+              {reports ? counts[t.id] : '—'}
             </span>
           </button>
         ))}
@@ -188,8 +207,21 @@ export default function ReportsBoard(): React.ReactElement {
           <ExclamationTriangleIcon className="h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
           <p className="flex-1 font-semibold text-brand">
             {error.status === 403 ? 'Cette page est réservée aux responsables et administrateurs.' : error.message}
+            {error.tokenMissing && !error.canConfigure && (
+              <span className="mt-1 block font-normal text-ink-2 dark:text-snow-2">
+                Demandez à un administrateur du club d’ajouter le jeton dans Paramètres.
+              </span>
+            )}
           </p>
-          {error.status !== 403 && (
+          {error.tokenMissing && error.canConfigure && (
+            <Link
+              href="/admin/settings#settings-feedback-section"
+              className="rounded-sm border border-brand px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-brand"
+            >
+              Ajouter le jeton dans Paramètres
+            </Link>
+          )}
+          {error.status !== 403 && !error.tokenMissing && (
             <button type="button" onClick={() => load()} className="rounded-sm border border-brand px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-brand">
               Réessayer
             </button>

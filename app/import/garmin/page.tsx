@@ -2,13 +2,25 @@
 
 import { useState } from 'react';
 import TracePreviewForm, { TraceImportData } from '../../features/import/components/TracePreviewForm';
-import { CloudArrowUpIcon, CheckCircleIcon, XMarkIcon, TrashIcon, PencilIcon } from '@heroicons/react/24/outline';
+import {
+    ArrowLeftIcon,
+    CheckCircleIcon,
+    CloudArrowUpIcon,
+    DocumentArrowUpIcon,
+    LinkIcon,
+    PencilIcon,
+    TrashIcon,
+    XMarkIcon,
+} from '@heroicons/react/24/outline';
 import * as toGeoJSON from '@tmcw/togeojson';
 import { encodeTrackPolyline } from '../../lib/polyline';
 import { importGpxTraceAction } from './actions';
 import { deleteTraceAction } from '../strava/actions';
 import Link from 'next/link';
 import { toast } from 'sonner';
+import { SheetHeader } from '../../components/carte/SheetHeader';
+import { Button, buttonVariants } from '../../components/ui/Button';
+import { Field } from '../../components/ui/Field';
 
 export default function GarminImportPage() {
     const [, setFile] = useState<File | null>(null);
@@ -215,44 +227,48 @@ export default function GarminImportPage() {
     };
 
     return (
-        <div className="min-h-screen bg-paper dark:bg-night py-12 px-4 sm:px-6 lg:px-8">
-            <div className="max-w-5xl mx-auto">
-                {/* Header */}
-                <div className="text-center mb-10">
-                    <Link href="/traces" className="inline-flex items-center text-sm text-ink-2 dark:text-snow-3 hover:text-ink dark:hover:text-white mb-4">
-                        <span className="mr-1">←</span> Retour aux parcours
+        <>
+            <SheetHeader
+                sheet="Import GPX"
+                title="Importer un parcours"
+                description="Importez un fichier GPX ou entrez un lien Garmin ou Komoot."
+                actions={
+                    <Link href="/traces" className={buttonVariants({ variant: 'outline' })}>
+                        <ArrowLeftIcon className="size-4" aria-hidden="true" />
+                        Retour aux parcours
                     </Link>
-                    <h1 className="text-3xl font-bold text-ink dark:text-snow">Importer un Parcours</h1>
-                    <p className="mt-2 text-ink-2 dark:text-snow-3">
-                        Importez un fichier GPX ou entrez une URL Garmin/Komoot.
-                    </p>
-                </div>
-
+                }
+            />
+            <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
                 {/* Main Card */}
-                <div className="bg-white dark:bg-night-2 rounded-xl shadow-lg border border-line dark:border-night-line overflow-hidden">
+                <div className="overflow-hidden rounded-md border border-line bg-white dark:border-night-line dark:bg-night-2">
 
                     {/* Mode Toggle - Section Header */}
                     {!preview && !successMessage && (
-                        <div className="bg-paper-2 dark:bg-night-3 px-6 py-4 border-b border-line dark:border-night-line">
-                            <div className="flex items-center gap-4">
-                                <span className="text-sm font-medium text-ink-2 dark:text-snow-2">Méthode d&apos;import:</span>
-                                <div className="flex gap-2">
-                                    <button
+                        <div className="border-b border-line bg-paper-2 px-6 py-4 dark:border-night-line dark:bg-night-3">
+                            <div className="flex flex-wrap items-center gap-4">
+                                <span className="text-sm font-medium text-ink-2 dark:text-snow-2" id="import-method">Méthode d’import&nbsp;:</span>
+                                <div className="flex gap-2" role="group" aria-labelledby="import-method">
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant={mode === 'file' ? 'secondary' : 'outline'}
+                                        aria-pressed={mode === 'file'}
+                                        leftIcon={DocumentArrowUpIcon}
                                         onClick={() => setMode('file')}
-                                        className={`px-4 py-2 min-h-[44px] inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors duration-150 cursor-pointer ${mode === 'file'
-                                            ? 'bg-brand text-white'
-                                            : 'bg-white dark:bg-night-2 text-ink-2 dark:text-snow-2 border border-line dark:border-night-line hover:bg-paper-2 dark:hover:bg-night-3'}`}
                                     >
-                                        📁 Fichier GPX
-                                    </button>
-                                    <button
+                                        Fichier GPX
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant={mode === 'url' ? 'secondary' : 'outline'}
+                                        aria-pressed={mode === 'url'}
+                                        leftIcon={LinkIcon}
                                         onClick={() => setMode('url')}
-                                        className={`px-4 py-2 min-h-[44px] inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors duration-150 cursor-pointer ${mode === 'url'
-                                            ? 'bg-brand text-white'
-                                            : 'bg-white dark:bg-night-2 text-ink-2 dark:text-snow-2 border border-line dark:border-night-line hover:bg-paper-2 dark:hover:bg-night-3'}`}
                                     >
-                                        🔗 URL
-                                    </button>
+                                        Lien
+                                    </Button>
                                 </div>
                             </div>
                         </div>
@@ -266,14 +282,14 @@ export default function GarminImportPage() {
                                     <div className="mt-4 flex text-sm leading-6 text-ink-2 dark:text-snow-2 justify-center">
                                         <label
                                             htmlFor="file-upload"
-                                            className="relative cursor-pointer rounded-md font-semibold text-brand focus-within:outline-none focus-within:ring-2 focus-within:ring-brand focus-within:ring-offset-2 hover:opacity-80 transition-opacity duration-150"
+                                            className="relative cursor-pointer rounded-md font-semibold text-brand dark:text-brand-soft focus-within:outline-none focus-within:ring-2 focus-within:ring-brand focus-within:ring-offset-2 hover:opacity-80 transition-opacity duration-150"
                                         >
                                             <span>Téléverser un fichier GPX</span>
                                             <input id="file-upload" name="file-upload" type="file" className="sr-only" accept=".gpx" onChange={handleFileChange} />
                                         </label>
                                         <p className="pl-1">ou glisser-déposer</p>
                                     </div>
-                                    <p className="text-xs leading-5 text-ink-3 dark:text-snow-3 mt-1">Fichier .GPX jusqu&apos;à 10MB</p>
+                                    <p className="text-xs leading-5 text-ink-3 dark:text-snow-3 mt-1">Fichier GPX jusqu’à 10&nbsp;Mo</p>
                                 </div>
                             </div>
                         </div>
@@ -281,25 +297,22 @@ export default function GarminImportPage() {
 
                     {!preview && !successMessage && mode === 'url' && (
                         <div className="p-6">
-                            <label className="block text-sm font-medium text-ink dark:text-snow mb-2">URL de l&apos;activité</label>
-                            <div className="flex gap-4">
-                                <input
-                                    type="text"
-                                    value={url}
-                                    onChange={(e) => setUrl(e.target.value)}
-                                    placeholder="https://connect.garmin.com/modern/activity/... ou https://www.komoot.com/tour/..."
-                                    className="flex-1 rounded-md border-line dark:border-night-line bg-white dark:bg-night text-ink dark:text-snow shadow-sm focus:border-brand focus:ring-brand sm:text-sm p-2 border placeholder:text-ink-3 dark:placeholder:text-ink-3 transition-colors duration-150"
-                                />
-                                <button
-                                    onClick={handleUrlSubmit}
-                                    disabled={loading || !url}
-                                    className="bg-brand text-white px-6 py-2 min-h-[44px] inline-flex items-center justify-center rounded-md hover:opacity-90 transition-opacity duration-150 disabled:opacity-50 font-medium cursor-pointer"
-                                >
-                                    {loading ? 'Chargement...' : 'Charger'}
-                                </button>
+                            <div className="flex flex-wrap items-end gap-4">
+                                <div className="min-w-0 flex-1">
+                                    <Field
+                                        label="Lien de l’activité"
+                                        type="url"
+                                        value={url}
+                                        onChange={(e) => setUrl(e.target.value)}
+                                        placeholder="https://connect.garmin.com/modern/activity/… ou https://www.komoot.com/tour/…"
+                                    />
+                                </div>
+                                <Button type="button" onClick={handleUrlSubmit} disabled={loading || !url}>
+                                    {loading ? 'Chargement…' : 'Charger'}
+                                </Button>
                             </div>
                             <p className="mt-2 text-xs text-ink-3 dark:text-snow-3">
-                                Note: Les données seront récupérées si l&apos;activité est publique. Sinon, utilisez un fichier GPX.
+                                Les données seront récupérées si l&apos;activité est publique. Sinon, utilisez un fichier GPX.
                             </p>
                         </div>
                     )}
@@ -376,6 +389,6 @@ export default function GarminImportPage() {
                     )}
                 </div>
             </div>
-        </div>
+        </>
     );
 }

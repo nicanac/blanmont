@@ -9,6 +9,7 @@ import {
   TrashIcon,
 } from '@heroicons/react/24/outline';
 import Link from 'next/link';
+import { avatarUrlOrDefault } from '@/app/lib/avatar';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import type { ComponentType } from 'react';
@@ -90,7 +91,7 @@ export default function NewBlogPostPage(): React.ReactElement {
         body: JSON.stringify({
           ...formData,
           author: user?.name || 'Administrateur',
-          authorAvatar: user?.avatarUrl || '/images/default-avatar.png',
+          authorAvatar: avatarUrlOrDefault(user?.avatarUrl),
         }),
       });
 

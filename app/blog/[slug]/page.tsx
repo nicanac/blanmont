@@ -2,7 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeftIcon, CalendarDaysIcon, ClockIcon, ChatBubbleLeftRightIcon } from '@heroicons/react/24/outline';
+import { ArrowLeftIcon, ChatBubbleLeftRightIcon } from '@heroicons/react/24/outline';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { getBlogPostBySlug, getBlogPosts } from '../../lib/firebase';
@@ -10,7 +10,8 @@ import { getBlogPostBySlug, getBlogPosts } from '../../lib/firebase';
 import Image from 'next/image';
 import { parseDateInfo } from '@/app/lib/carreVert';
 import { sanitizeBlogHtml, isHtmlContent } from '@/app/lib/sanitizeHtml';
-import TerritoryMap from '@/app/components/carte/TerritoryMap';
+import { SheetHeader } from '@/app/components/carte/SheetHeader';
+import { buttonVariants } from '@/app/components/ui/Button';
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
@@ -46,13 +47,6 @@ function isValidImageUrl(url?: string): boolean {
     return false;
   }
   return true;
-}
-
-function getInitials(name: string): string {
-  if (!name) return 'CC';
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
 export async function generateStaticParams(): Promise<{ slug: string }[]> {
@@ -97,7 +91,6 @@ export default async function BlogPostPage({
   }
 
   const hasCoverImage = isValidImageUrl(post.coverImage);
-  const initials = getInitials(post.author);
 
   // Compute estimated reading time (~200 words per minute)
   const wordCount = post.content ? post.content.trim().split(/\s+/).length : 0;
@@ -109,53 +102,24 @@ export default async function BlogPostPage({
 
   return (
     <main className="min-h-screen bg-paper dark:bg-night">
-      <header className="border-b border-line bg-paper dark:border-night-line dark:bg-night">
-        <div className="relative h-20 overflow-hidden border-b border-line [--sheet:1500px] sm:h-24 sm:[--sheet:2300px] dark:border-night-line">
-          <TerritoryMap labels={0} marker="none" layers="relief" sheetClassName="w-(--sheet) left-[calc(50%-var(--sheet)*0.56)] top-[calc(50%-var(--sheet)*0.42)]" />
-        </div>
-        <div className="mx-auto max-w-4xl space-y-6 px-4 pb-10 pt-8 sm:px-6 sm:pb-14 sm:pt-10 lg:px-8">
-          <div className="flex items-center justify-between gap-4">
-            <Link
-              href="/blog"
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-sm font-narrow text-xs font-bold uppercase tracking-[0.1em] text-ink-2 transition-colors hover:text-ink dark:text-snow-2 dark:hover:text-snow"
-            >
-              <ArrowLeftIcon className="size-4" aria-hidden="true" />
-              <span>Retour aux actualités</span>
-            </Link>
-            <span className="inline-flex items-center rounded-full border border-brand/40 px-3 py-1 font-narrow text-xs font-bold uppercase tracking-[0.1em] text-brand dark:text-brand-soft">
-              {post.category || 'Actualité'}
-            </span>
-          </div>
-      
-          <h1 className="text-balance font-semiwide text-[clamp(2.1rem,5vw,3.6rem)] font-extrabold leading-[1.02] tracking-[-0.01em] text-ink dark:text-snow">
-            {post.title}
-          </h1>
-      
-          {post.excerpt && <p className="max-w-[62ch] text-lg leading-relaxed text-ink-2 dark:text-snow-2">{post.excerpt}</p>}
-      
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t-2 border-ink pt-5 text-xs dark:border-snow-2">
-            <div className="flex items-center gap-3">
-              <div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-ink text-xs font-bold text-white dark:bg-night-3">
-                {post.authorAvatar ? <Image src={post.authorAvatar} alt="" fill unoptimized sizes="40px" className="object-cover" /> : <span>{initials}</span>}
-              </div>
-              <div>
-                <p className="text-sm font-bold text-ink dark:text-snow">{post.author}</p>
-                <p className="text-xs text-ink-3 dark:text-snow-3">Membre du Club de Blanmont</p>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-narrow text-xs font-semibold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
-              <span className="inline-flex items-center gap-1.5 tabular-nums">
-                <CalendarDaysIcon className="size-4" aria-hidden="true" />
-                Publié le {formatDate(post.publishedAt)}
-              </span>
-              <span className="inline-flex items-center gap-1.5 tabular-nums">
-                <ClockIcon className="size-4" aria-hidden="true" />
-                {readingTimeMinutes} min de lecture
-              </span>
-            </div>
-          </div>
-        </div>
-      </header>
+      <SheetHeader
+        sheet="Carnet de route"
+        focus={{ x: 56, y: 42 }}
+        title={post.title}
+        description={post.excerpt || undefined}
+        legend={[
+          { term: 'Auteur', value: post.author, hint: 'Membre du Club de Blanmont' },
+          { term: 'Publié le', value: formatDate(post.publishedAt) },
+          { term: 'Lecture', value: `${readingTimeMinutes} min` },
+          { term: 'Rubrique', value: post.category || 'Actualité' },
+        ]}
+        actions={
+          <Link href="/blog" className={buttonVariants({ variant: 'outline' })}>
+            <ArrowLeftIcon className="size-4" aria-hidden="true" />
+            Retour aux actualités
+          </Link>
+        }
+      />
 
       {/* ──── Article Body (Paper) ──── */}
       <article className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">

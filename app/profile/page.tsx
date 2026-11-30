@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
-import Image from 'next/image';
 import { useAuth } from '../context/AuthContext';
 import { useRequireAuth } from '../hooks/useRequireAuth';
 import { updateProfilePhotoAction, getMemberProfileAction, updateMemberEmergencyAction } from '../actions';
@@ -11,7 +10,9 @@ import {
   isLowResolutionCrop,
   SERVER_ACTION_PHOTO_BYTES,
 } from '../lib/canvasUtils';
-import { cloudinaryRendition, PHOTO_WIDTH } from '../lib/cloudinary-url';
+import { PHOTO_WIDTH } from '../lib/cloudinary-url';
+import { MemberAvatar } from '../components/ui/MemberAvatar';
+import { rolesLabel } from '../constants/roles';
 import { SheetHeader } from '../components/carte/SheetHeader';
 import Link from 'next/link';
 import {
@@ -39,13 +40,6 @@ const readFile = (file: File): Promise<string> => {
   });
 };
 
-function getInitials(name: string): string {
-  if (!name) return 'CC';
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
-
 export default function ProfilePage(): React.ReactElement | null {
   const { updateUser } = useAuth();
   // Waits for the session check before redirecting a visitor to /login?redirect=/profile (#273).
@@ -53,7 +47,6 @@ export default function ProfilePage(): React.ReactElement | null {
   const { fullName: groupFullName } = useGroupLabels();
   const [isEditingPhoto, setIsEditingPhoto] = useState(false);
   const [isSavingPhoto, setIsSavingPhoto] = useState(false);
-  const [imgError, setImgError] = useState(false);
 
   // Cropper State
   const [imageSrc, setImageSrc] = useState<string | null>(null);
@@ -109,7 +102,6 @@ export default function ProfilePage(): React.ReactElement | null {
 
       if (newUrl) {
         updateUser({ avatarUrl: newUrl });
-        setImgError(false);
         toast.success('Photo de profil mise à jour avec succès !', { id: toastId });
         if (lowResolution) {
           toast.warning(
@@ -185,11 +177,6 @@ export default function ProfilePage(): React.ReactElement | null {
     );
   }
 
-  const nameParts = user.name.split(' ');
-  const firstName = nameParts[0];
-  const lastName = nameParts.slice(1).join(' ');
-  const initials = getInitials(user.name);
-
   const handleSaveEmergency = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
     setIsSavingEmergency(true);
@@ -206,7 +193,7 @@ export default function ProfilePage(): React.ReactElement | null {
     }
   };
 
-  const hasPhoto = Boolean(user.avatarUrl) && !imgError;
+  const roleText = rolesLabel(user.role);
   const cotisationStatus = profileData?.cotisation2026Status || 'pending';
   const hasIce = Boolean(profileData?.iceContactName && profileData?.iceContactPhone);
 
@@ -221,11 +208,7 @@ export default function ProfilePage(): React.ReactElement | null {
           { term: 'Membre', value: user.name || 'Membre du club' },
           {
             term: 'Rôle',
-            value: user.role
-              ? Array.isArray(user.role)
-                ? user.role.join(', ')
-                : user.role
-              : 'Membre actif',
+            value: roleText,
           },
           { term: 'Club', value: 'CC Saint-Martin Blanmont' },
         ]}
@@ -233,31 +216,16 @@ export default function ProfilePage(): React.ReactElement | null {
       <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6 lg:grid lg:max-w-7xl lg:grid-cols-12 lg:gap-x-12 lg:px-8">
         {/* User Avatar Card & Status */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="rounded-[10px] border border-line bg-white dark:border-night-line dark:bg-night-2 p-6 shadow-xs space-y-5">
-            <div className="relative aspect-square w-full overflow-hidden rounded-[8px] bg-night-2 group border border-line dark:border-night-line">
-              {hasPhoto ? (
-                <Image
-                  src={cloudinaryRendition(user.avatarUrl!, PHOTO_WIDTH.portrait)}
-                  alt={user.name}
-                  fill
-                  unoptimized
-                  onError={() => setImgError(true)}
-                  sizes="(max-width: 1024px) 100vw, 400px"
-                  className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
-                />
-              ) : (
-                <div className="h-full w-full bg-gradient-to-br from-night-2 via-night-3 to-night flex flex-col items-center justify-center text-center p-6 select-none">
-                  <div className="flex h-24 w-24 items-center justify-center rounded-full bg-white/10 border border-white/20 text-3xl font-extrabold text-white">
-                    {initials}
-                  </div>
-                  <span className="mt-3 text-xs font-semibold uppercase tracking-wider text-snow-3">
-                    CC Saint-Martin Blanmont
-                  </span>
-                </div>
-              )}
-
+          <div className="rounded-md border border-line bg-white dark:border-night-line dark:bg-night-2 p-6 space-y-5">
+            <MemberAvatar
+              name={user.name}
+              photoUrl={user.avatarUrl}
+              width={PHOTO_WIDTH.portrait}
+              sizes="(max-width: 1024px) 100vw, 400px"
+              className="group aspect-square w-full text-5xl"
+            >
               {/* Photo Change Action Overlay */}
-              <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center p-4">
+              <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity flex items-center justify-center p-4">
                 <label className="inline-flex items-center gap-2 rounded-md bg-white dark:bg-night-2 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-ink dark:text-snow hover:bg-paper-2 dark:hover:bg-night-3 cursor-pointer transition-colors shadow-md">
                   <CameraIcon className="h-4 w-4 text-brand" />
                   <span>Modifier la photo</span>
@@ -270,11 +238,11 @@ export default function ProfilePage(): React.ReactElement | null {
                   />
                 </label>
               </div>
-            </div>
+            </MemberAvatar>
 
             <div className="text-center space-y-2">
               <span className="inline-flex items-center rounded-full bg-brand/10 text-brand px-3 py-0.5 text-xs font-bold uppercase tracking-wider">
-                {user.role ? (Array.isArray(user.role) ? user.role.join(', ') : user.role) : 'Membre actif'}
+                {roleText}
               </span>
               <p className="text-xs text-ink-3 dark:text-snow-3">
                 Membre du Club Cyclo Saint-Martin de Blanmont
@@ -410,10 +378,10 @@ export default function ProfilePage(): React.ReactElement | null {
         {/* Member Details & Emergency Contact Section */}
         <div className="lg:col-span-7 mt-8 lg:mt-0 space-y-6">
           {/* Identity Card */}
-          <div className="rounded-[10px] border border-line bg-white dark:border-night-line dark:bg-night-2 p-6 sm:p-8 shadow-xs space-y-6">
+          <div className="rounded-md border border-line bg-white dark:border-night-line dark:bg-night-2 p-6 sm:p-8 space-y-6">
             <div>
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink dark:text-snow">
-                {firstName} <span className="text-brand">{lastName}</span>
+                {user.name}
               </h2>
               <p className="mt-1 text-xs sm:text-sm text-ink-3 dark:text-snow-3">
                 Fiche individuelle du coureur et coordonnées de contact.
@@ -442,7 +410,7 @@ export default function ProfilePage(): React.ReactElement | null {
           </div>
 
           {/* ICE Emergency Contact Card */}
-          <div className="rounded-[10px] border border-line bg-white dark:border-night-line dark:bg-night-2 p-6 sm:p-8 shadow-xs space-y-6">
+          <div className="rounded-md border border-line bg-white dark:border-night-line dark:bg-night-2 p-6 sm:p-8 space-y-6">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2">

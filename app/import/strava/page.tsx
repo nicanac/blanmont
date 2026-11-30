@@ -1,8 +1,19 @@
-import { getStravaAuthLink } from './actions';
+import Link from 'next/link';
 import { cookies } from 'next/headers';
+import { ArrowLeftIcon } from '@heroicons/react/24/outline';
+import { SheetHeader } from '@/app/components/carte/SheetHeader';
+import { buttonVariants } from '@/app/components/ui/Button';
+import { getStravaAuthLink } from './actions';
 import ImportForm from './ImportForm'; // Client component
 
-export default async function StravaImportPage() {
+const BackToTraces = (
+    <Link href="/traces" className={buttonVariants({ variant: 'outline' })}>
+        <ArrowLeftIcon className="size-4" aria-hidden="true" />
+        Retour aux parcours
+    </Link>
+);
+
+export default async function StravaImportPage(): Promise<React.ReactElement> {
     const cookieStore = await cookies();
     const accessToken = cookieStore.get('strava_access_token');
 
@@ -10,36 +21,37 @@ export default async function StravaImportPage() {
     if (!accessToken) {
         const authLink = await getStravaAuthLink();
         return (
-            <div className="min-h-screen bg-paper dark:bg-night flex flex-col justify-center items-center p-4">
-                <div className="max-w-md w-full bg-white dark:bg-night-2 border border-line dark:border-night-line p-8 rounded-lg shadow text-center">
-                    <h1 className="text-2xl font-bold mb-4 text-[#fc4c02]">Connexion à Strava</h1>
-                    <p className="text-ink-2 dark:text-snow-2 mb-6 text-sm">
-                        Pour importer vos sorties, vous devez associer votre compte Strava.
-                    </p>
-                    <a
-                        href={authLink}
-                        className="inline-block bg-[#fc4c02] text-white px-6 py-3 rounded-md font-semibold hover:bg-[#e34402] transition-colors text-sm"
-                    >
-                        Se connecter avec Strava
-                    </a>
-                </div>
-            </div>
+            <SheetHeader
+                sheet="Import Strava"
+                title="Connexion à Strava"
+                description="Pour importer vos sorties, associez votre compte Strava."
+                actions={
+                    <>
+                        <a href={authLink} className={buttonVariants()}>
+                            Se connecter avec Strava
+                        </a>
+                        {BackToTraces}
+                    </>
+                }
+            />
         );
     }
 
     return (
-        <div className="min-h-screen bg-paper dark:bg-night py-12 px-4 sm:px-6 lg:px-8">
-            <div className="max-w-3xl mx-auto">
-                <div className="bg-white dark:bg-night-2 border border-line dark:border-night-line shadow sm:rounded-lg overflow-hidden">
-                    <div className="px-4 py-5 sm:px-6 border-b border-line dark:border-night-line">
-                        <h3 className="text-lg leading-6 font-medium text-ink dark:text-snow">Importer depuis Strava</h3>
-                        <p className="mt-1 text-sm text-ink-3 dark:text-snow-3">Collez l&apos;URL d&apos;une activité pour créer un nouveau parcours.</p>
-                    </div>
+        <>
+            <SheetHeader
+                sheet="Import Strava"
+                title="Importer depuis Strava"
+                description="Collez l’URL d’une activité pour créer un nouveau parcours."
+                actions={BackToTraces}
+            />
+            <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
+                <div className="overflow-hidden rounded-md border border-line bg-white dark:border-night-line dark:bg-night-2">
                     <div className="p-6">
                         <ImportForm />
                     </div>
                 </div>
             </div>
-        </div>
+        </>
     );
 }

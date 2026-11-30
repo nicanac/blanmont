@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldClass, labelClass } from '@/app/components/ui/Field';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import type { WeekendTimes } from '@/app/lib/weekendSchedule';
 
@@ -254,7 +255,7 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="trial-lastName" className="block text-xs text-ink-3 dark:text-snow-3 mb-1">
+            <label htmlFor="trial-lastName" className={labelClass}>
               Nom *
             </label>
             <input
@@ -265,12 +266,12 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
               value={formData.lastName}
               onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
               placeholder="ex: Dupont"
-              className="w-full rounded-md border border-line dark:border-night-line bg-white dark:bg-ink px-3.5 py-2.5 text-xs text-ink dark:text-white placeholder-ink-3 dark:placeholder-snow-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand caret-brand min-h-[44px]"
+              className={fieldClass}
             />
           </div>
 
           <div>
-            <label htmlFor="trial-firstName" className="block text-xs text-ink-3 dark:text-snow-3 mb-1">
+            <label htmlFor="trial-firstName" className={labelClass}>
               Prénom *
             </label>
             <input
@@ -281,12 +282,12 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
               value={formData.firstName}
               onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
               placeholder="ex: Jean"
-              className="w-full rounded-md border border-line dark:border-night-line bg-white dark:bg-ink px-3.5 py-2.5 text-xs text-ink dark:text-white placeholder-ink-3 dark:placeholder-snow-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand caret-brand min-h-[44px]"
+              className={fieldClass}
             />
           </div>
 
           <div>
-            <label htmlFor="trial-email" className="block text-xs text-ink-3 dark:text-snow-3 mb-1">
+            <label htmlFor="trial-email" className={labelClass}>
               Adresse Email *
             </label>
             <input
@@ -296,12 +297,12 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
               placeholder="ex: jean.dupont@email.be"
-              className="w-full rounded-md border border-line dark:border-night-line bg-white dark:bg-ink px-3.5 py-2.5 text-xs text-ink dark:text-white placeholder-ink-3 dark:placeholder-snow-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand caret-brand min-h-[44px]"
+              className={fieldClass}
             />
           </div>
 
           <div>
-            <label htmlFor="trial-phone" className="block text-xs text-ink-3 dark:text-snow-3 mb-1">
+            <label htmlFor="trial-phone" className={labelClass}>
               Numéro de Téléphone / GSM *
             </label>
             <input
@@ -311,12 +312,12 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
               value={formData.phone}
               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
               placeholder="ex: +32 470 12 34 56"
-              className="w-full rounded-md border border-line dark:border-night-line bg-white dark:bg-ink px-3.5 py-2.5 text-xs text-ink dark:text-white placeholder-ink-3 dark:placeholder-snow-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand caret-brand min-h-[44px]"
+              className={fieldClass}
             />
           </div>
 
           <div>
-            <label htmlFor="trial-firstRideDate" className="block text-xs text-ink-3 dark:text-snow-3 mb-1">
+            <label htmlFor="trial-firstRideDate" className={labelClass}>
               Date envisagée pour votre premier samedi (optionnel)
             </label>
             <input
@@ -324,13 +325,13 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
               type="date"
               value={formData.firstRideDate}
               onChange={(e) => setFormData({ ...formData, firstRideDate: e.target.value })}
-              className="w-full rounded-md border border-line dark:border-night-line bg-white dark:bg-ink px-3.5 py-2.5 text-xs text-ink dark:text-white placeholder-ink-3 dark:placeholder-snow-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand caret-brand min-h-[44px]"
+              className={fieldClass}
             />
           </div>
         </div>
 
         <div>
-          <label htmlFor="trial-message" className="block text-xs text-ink-3 dark:text-snow-3 mb-1">
+          <label htmlFor="trial-message" className={labelClass}>
             Remarques ou questions éventuelles pour les capitaines
           </label>
           <textarea
@@ -339,7 +340,7 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
             value={formData.message}
             onChange={(e) => setFormData({ ...formData, message: e.target.value })}
             placeholder={`Ex : Je roule habituellement seul à 27 km/h, j'aimerais tester le peloton en groupe ${groupLabel('B')}...`}
-            className="w-full rounded-md border border-line dark:border-night-line bg-white dark:bg-ink px-3.5 py-2.5 text-xs text-ink dark:text-white placeholder-ink-3 dark:placeholder-snow-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand caret-brand"
+            className={fieldClass}
           />
         </div>
       </div>

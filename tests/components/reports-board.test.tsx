@@ -18,14 +18,14 @@ const mk = (over: Partial<FeedbackReport>): FeedbackReport => ({
 
 let reports: FeedbackReport[];
 
-function stubFetch(listStatus = 200) {
+function stubFetch(listStatus = 200, listError: Record<string, unknown> = { error: 'GITHUB_FEEDBACK_TOKEN manquant côté serveur.' }) {
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string, init?: RequestInit) => {
       const ok = (body: unknown, status = 200) =>
         Promise.resolve({ ok: status < 400, status, json: () => Promise.resolve(body) } as Response);
       if (url === '/api/feedback/reports') {
-        return listStatus === 200 ? ok({ reports }) : ok({ error: 'GITHUB_FEEDBACK_TOKEN manquant côté serveur.' }, listStatus);
+        return listStatus === 200 ? ok({ reports }) : ok(listError, listStatus);
       }
       if (url.endsWith('/vote')) return ok({ votes: 3, voted: true });
       const n = Number(url.split('/').pop());
@@ -100,5 +100,30 @@ describe('ReportsBoard', () => {
     render(<ReportsBoard />);
     expect(await screen.findByRole('alert')).toHaveTextContent(/GITHUB_FEEDBACK_TOKEN/);
     await waitFor(() => expect(screen.getByRole('button', { name: /réessayer/i })).toBeInTheDocument());
+  });
+
+  const tokenMissing = { error: 'Jeton GitHub manquant : les retours ne peuvent pas être chargés.', code: 'github-token-missing' };
+
+  it('links an administrator to the token field, with no useless retry and dashed counters (#304)', async () => {
+    stubFetch(503, { ...tokenMissing, canConfigure: true });
+    render(<ReportsBoard />);
+    const alert = await screen.findByRole('alert');
+    expect(within(alert).getByRole('link', { name: /ajouter le jeton dans paramètres/i })).toHaveAttribute(
+      'href',
+      '/admin/settings#settings-feedback-section'
+    );
+    expect(screen.queryByRole('button', { name: /réessayer/i })).toBeNull();
+    const tabs = within(screen.getByRole('group', { name: 'Statut des retours' }));
+    expect(tabs.getByRole('button', { name: /à traiter/i })).toHaveTextContent('—');
+    expect(tabs.getByRole('button', { name: /à traiter/i })).not.toHaveTextContent('0');
+  });
+
+  it('tells a club officer who to ask when the token is missing (#304)', async () => {
+    stubFetch(503, { ...tokenMissing, canConfigure: false });
+    render(<ReportsBoard />);
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(/demandez à un administrateur/i);
+    expect(within(alert).queryByRole('link')).toBeNull();
+    expect(within(alert).queryByRole('button')).toBeNull();
   });
 });

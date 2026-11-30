@@ -170,7 +170,7 @@ describe('Route sheet editor (/traces/[id]/edit)', () => {
     }
     expect(screen.getByRole('spinbutton', { name: 'Distance (km)' })).toHaveValue(95.4);
     expect(screen.getByRole('spinbutton', { name: 'Dénivelé positif (m D+)' })).toHaveValue(800);
-    for (const label of ['Cap / Direction', 'Type de terrain', 'État revêtement (1–7)', 'Note club', 'Statut']) {
+    for (const label of ['Cap / Direction', 'Type de terrain', 'État revêtement (1–7)', 'Qualité (1 à 5)', 'Statut']) {
       expect(screen.getByRole('combobox', { name: label })).toBeInTheDocument();
     }
     expect(screen.getByLabelText('Dernière sortie (YYYY-MM-DD)')).toBeInTheDocument();
