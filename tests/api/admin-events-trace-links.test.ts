@@ -118,8 +118,9 @@ describe('Linking catalog traces to calendar rides (#255)', () => {
           group: 'Blanmont',
           traceId: 'dyle',
           gpxUrl: 'https://f.io/dyle.gpx',
+          traces: [{ label: '', traceId: 'dyle', gpxUrl: 'https://f.io/dyle.gpx' }],
         },
-        { id: 'next', isoDate: '2026-11-29', location: 'Gembloux', group: 'Gravel' },
+        { id: 'next', isoDate: '2026-11-29', location: 'Gembloux', group: 'Gravel', traces: [] },
       ]);
     });
   });
