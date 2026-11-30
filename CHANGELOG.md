@@ -84,6 +84,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.66.0] - 2026-11-30
+
+### Added
+- feat(members): sort members by role importance (président first) (#394) (`c51551f`)
 ## [0.65.1] - 2026-11-30
 
 ### Changed
