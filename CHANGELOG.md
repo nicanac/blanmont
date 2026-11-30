@@ -88,6 +88,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.70.0] - 2026-11-30
+
+### Added
+- feat(admin): link several traces per ride in the trace linker (#397) (`b00237b`)
 ## [0.69.0] - 2026-11-30
 
 ### Added
