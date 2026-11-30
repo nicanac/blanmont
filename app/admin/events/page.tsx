@@ -69,11 +69,11 @@ export default async function AdminEventsPage(): Promise<React.ReactElement> {
                 key={event.id}
                 className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-5 sm:px-6 gap-4 hover:bg-paper-2 dark:hover:bg-night-3 transition-colors"
               >
-                <div className="flex items-start gap-4">
+                <div className="flex min-w-0 items-start gap-4">
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-brand/10 text-brand border border-brand/20 mt-0.5">
                     <CalendarDaysIcon className="h-5 w-5" />
                   </div>
-                  <div className="space-y-1">
+                  <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-bold text-sm text-ink dark:text-snow-1 font-semiwide">
                         {formatFrenchDate(event.isoDate)}
@@ -100,21 +100,21 @@ export default async function AdminEventsPage(): Promise<React.ReactElement> {
                     </div>
 
                     {event.remarks && (
-                      <p className="text-xs text-ambre-dark dark:text-ambre bg-ambre/10 border border-ambre/30 px-2 py-0.5 rounded-xs inline-block font-mono">
+                      <p className="text-xs text-ambre-dark dark:text-ambre bg-ambre/10 border border-ambre/30 px-2 py-0.5 rounded-xs inline-block max-w-full break-words font-mono">
                         {event.remarks}
                       </p>
                     )}
 
                     {rideTraceLinks(event).map((trace) => (
-                      <p key={trace.index} className="text-xs text-brand truncate max-w-md font-mono">
-                        <span className="font-semibold">
+                      <p key={trace.index} className="flex min-w-0 max-w-md gap-1 text-xs text-brand font-mono">
+                        <span className="shrink-0 font-semibold">
                           Trace GPS{trace.title ? ` · ${trace.title}` : ''} :
                         </span>{' '}
                         <a
                           href={trace.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="hover:underline"
+                          className="min-w-0 truncate hover:underline"
                         >
                           {trace.href}
                         </a>
@@ -152,15 +152,15 @@ export default async function AdminEventsPage(): Promise<React.ReactElement> {
             {pastEvents.map((event) => (
               <div
                 key={event.id}
-                className="flex items-center justify-between px-6 py-3.5 hover:bg-paper-2 dark:hover:bg-night-3 transition-colors"
+                className="flex items-center justify-between gap-3 px-6 py-3.5 hover:bg-paper-2 dark:hover:bg-night-3 transition-colors"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
                   <span className="text-xs font-semibold text-ink dark:text-snow-1">
                     {formatFrenchDate(event.isoDate)}
                   </span>
                   <span className="text-xs text-ink-3 dark:text-snow-3 font-mono">• {event.location}</span>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-2">
                   <DeleteEventButton eventId={event.id} eventDate={event.isoDate} />
                 </div>
               </div>
