@@ -36,9 +36,10 @@ const respondent = (memberId: string, name: string, group: PollRespondent['group
   slotsLabel: 'Samedi matin',
 });
 
-const EVENTS = [ride('sat', '2026-11-28'), ride('next-sat', '2026-12-05')];
+const EVENTS = [ride('past-sat', '2026-11-21'), ride('sat', '2026-11-28'), ride('next-sat', '2026-12-05')];
 const MEMBERS = [member('ana', 'Ana Velo'), member('bob', 'Bob Sprint'), member('dan', 'Dan Plat')];
 const RESPONDENTS = {
+  'past-sat': [respondent('ana', 'Ana Velo')],
   sat: [respondent('ana', 'Ana Velo'), respondent('bob', 'Bob Sprint', 'C')],
   'next-sat': [respondent('dan', 'Dan Plat')],
 };
@@ -142,8 +143,14 @@ describe('Pointage Express: weekend poll respondents start ticked', () => {
     expect(bodies(fetchMock)[0]).toEqual({ eventId: 'sat', action: 'prefill-poll', onlyIfFirst: false });
   });
 
-  it('only announces the respondents of an upcoming ride', async () => {
-    const fetchMock = stubFetch();
+  it('ticks the respondents of an upcoming ride as soon as the page opens it', async () => {
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? '{}'));
+      expect(body).toEqual({ eventId: 'next-sat', action: 'prefill-poll', onlyIfFirst: true });
+      const added = [{ memberId: 'dan', name: 'Dan Plat', group: 'A', markedAt: 'now' }];
+      return Response.json({ success: true, added, prefilled: ['dan'], members: { dan: added[0] } });
+    });
+    global.fetch = fetchMock as any;
     window.location.search = '?eventId=next-sat';
     render(
       <PointageExpressClient
@@ -155,14 +162,33 @@ describe('Pointage Express: weekend poll respondents start ticked', () => {
       />
     );
 
-    expect(await screen.findByText(/Ils seront pré-cochés le jour de la sortie/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Cocher/ })).not.toBeInTheDocument();
-    expect(fetchMock).not.toHaveBeenCalled();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByText('Pointés (1)')).toBeInTheDocument());
+    expect(within(rowOf('Dan Plat')).getByText('Sondage')).toBeInTheDocument();
+    expect(screen.queryByText(/Ils seront pré-cochés le jour de la sortie/)).not.toBeInTheDocument();
 
     // The "Sondage" filter lists that ride's respondents.
     fireEvent.click(screen.getByRole('button', { name: 'Sondage (1)' }));
     expect(screen.getByText('Dan Plat')).toBeInTheDocument();
     expect(screen.queryByText('Ana Velo')).not.toBeInTheDocument();
+  });
+
+  it('never ticks a past ride by itself: the button does it on demand', async () => {
+    const fetchMock = stubFetch();
+    window.location.search = '?eventId=past-sat';
+    render(
+      <PointageExpressClient
+        initialEvents={EVENTS}
+        members={MEMBERS}
+        initialAttendanceMap={{}}
+        pollRespondents={RESPONDENTS}
+        initialPollPrefilled={{ sat: ['ana', 'bob'] }}
+      />
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Cocher le répondant' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(bodies(fetchMock)[0]).toEqual({ eventId: 'past-sat', action: 'prefill-poll', onlyIfFirst: false });
   });
 
   it('keeps the other ticks when one tick fails', async () => {

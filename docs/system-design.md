@@ -168,7 +168,7 @@ equipment ──n:m (items[])── equipment-orders
 | `/api/equipements` | GET | public | catalogue |
 | `/api/traces/[id]` | GET / PATCH / DELETE | GET public, writes admin (`verifyAdminRequest`) | route data |
 | `/api/trace/[eventId]` | GET | member (guests → `/login`) | Calendar ride trace: Garmin course as a GPX file, other sources redirected. `?t=<n>` = the ride's n-th trace when it has one per group or distance (0 = main) |
-| `/api/admin/attendance` | GET / POST | section `pointage-express` | Ticks (`add` / `remove`), and the weekend poll pre-check: `prefill-poll` ticks the respondents of the ride's day (automatic once per ride on the ride's day, or the « Cocher les répondants » button), `undo-prefill` unticks them |
+| `/api/admin/attendance` | GET / POST | section `pointage-express` | Ticks (`add` / `remove`), and the weekend poll pre-check: `prefill-poll` ticks the respondents of the ride's day (automatic once per ride when the page opens today's or an upcoming ride, or the « Cocher les répondants » button), `undo-prefill` unticks them |
 | `/api/calendar/ics`, `/api/calendar/subscribe.ics` | GET | public | iCalendar feed |
 | `/api/auth/strava/callback` | GET | OAuth | Strava link |
 | `/api/cron/create-weekend-poll` | GET/POST | `CRON_SECRET` if set | weekly poll |

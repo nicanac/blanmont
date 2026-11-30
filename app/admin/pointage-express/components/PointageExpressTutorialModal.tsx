@@ -72,7 +72,7 @@ export default function PointageExpressTutorialModal({
               Répondants du sondage pré-cochés
             </h4>
             <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-              Le jour de la sortie, les membres qui ont répondu au sondage du week-end pour ce jour-là sont déjà cochés (badge « Sondage »). Décochez les absents, cochez les autres coureurs présents. « Annuler » dans la notification retire ce pré-cochage ; un membre décoché n&apos;est jamais recoché par le sondage. Pour une sortie passée, le bouton « Cocher les répondants » fait la même chose.
+              Pour la sortie du jour et les sorties à venir, les membres qui ont répondu au sondage du week-end pour ce jour-là sont déjà cochés (badge « Sondage »). Décochez les absents, cochez les autres coureurs présents. « Annuler » dans la notification retire ce pré-cochage ; un membre décoché n&apos;est jamais recoché par le sondage. Les votes arrivés après, et les sorties passées, passent par le bouton « Cocher les répondants ».
             </p>
           </div>
 
