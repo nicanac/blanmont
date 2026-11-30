@@ -82,6 +82,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.65.0] - 2026-11-30
+
+### Added
+- feat(home): "Contrôler mon vote", phone note beside the hour, full-width footer card (#391) (`fadd621`)
 ## [0.64.0] - 2026-11-30
 
 ### Added
