@@ -12,6 +12,9 @@ import {
   getAdminEmails,
   uniqueRoles,
   foldRole,
+  roleRank,
+  memberRoleRank,
+  sortMembersByRole,
 } from '@/app/constants/roles';
 
 describe('roles constants & utils', () => {
@@ -179,6 +182,59 @@ describe('roles constants & utils', () => {
         'Traceur',
         'Resp. maillots',
       ]);
+    });
+  });
+
+  describe('role importance order (members page)', () => {
+    it('ranks titles: président, vice-président, trésorier, secrétaire, admin, capitaine, comité, others', () => {
+      const ranked = [
+        'Président',
+        'Vice-Président',
+        'Trésorier',
+        'Secrétaire',
+        'Admin',
+        'Capitaine de Route',
+        'Membre du comité',
+        'Traceur',
+      ].map(roleRank);
+      expect(ranked).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    });
+
+    it('does not mistake a vice-président for the président, and accepts spelling variants', () => {
+      expect(roleRank('vice president')).toBe(1);
+      expect(roleRank('President')).toBe(0);
+      expect(roleRank('Treasurer')).toBe(2);
+      expect(roleRank('WebMaster')).toBe(4);
+    });
+
+    it('uses the best role of a member, and puts role-less members last', () => {
+      expect(memberRoleRank(['Resp. maillots', 'Capitaine de Route'])).toBe(5);
+      expect(memberRoleRank(['Traceur', 'Admin', 'Capitaine de Route'])).toBe(4);
+      expect(memberRoleRank('Président')).toBe(0);
+      expect(memberRoleRank([])).toBeGreaterThan(roleRank('Traceur'));
+    });
+
+    it('sorts members by importance, keeps name order inside a rank and does not mutate the input', () => {
+      const members = [
+        { name: 'Bruno', role: ['Resp. calendrier'] },
+        { name: 'Christian', role: ['Capitaine de Route', 'Membre du comité', 'Admin'] },
+        { name: 'Dany', role: ['Resp. maillots', 'Capitaine de Route'] },
+        { name: 'Jérôme', role: ['Traceur', 'Admin', 'Capitaine de Route'] },
+        { name: 'Zoé', role: ['Président'] },
+        { name: 'Yann', role: ['Vice-Président'] },
+        { name: 'Xavier', role: ['Trésorier'] },
+      ];
+      const copy = [...members];
+      expect(sortMembersByRole(members).map((m) => m.name)).toEqual([
+        'Zoé',
+        'Yann',
+        'Xavier',
+        'Christian',
+        'Jérôme',
+        'Dany',
+        'Bruno',
+      ]);
+      expect(members).toEqual(copy);
     });
   });
 });
