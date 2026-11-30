@@ -54,37 +54,37 @@ export default function SecuritePage(): React.ReactElement {
           </span>
           <a
             href="#art43bis"
-            className="px-3 py-1.5 min-h-[44px] inline-flex items-center justify-center rounded-md bg-paper dark:bg-night-2 border border-line dark:border-night-line font-semibold text-ink dark:text-snow hover:border-brand shrink-0 transition-colors"
+            className="px-3 py-1.5 min-h-[44px] inline-flex items-center justify-center rounded-md bg-paper dark:bg-night-2 border border-line dark:border-night-line font-semibold text-ink dark:text-snow hover:border-ink dark:hover:border-snow-3 shrink-0 transition-colors"
           >
             Code Art. 43bis
           </a>
           <a
             href="#demi-roue"
-            className="px-3 py-1.5 min-h-[44px] inline-flex items-center justify-center rounded-md bg-paper dark:bg-night-2 border border-line dark:border-night-line font-semibold text-ink dark:text-snow hover:border-brand shrink-0 transition-colors"
+            className="px-3 py-1.5 min-h-[44px] inline-flex items-center justify-center rounded-md bg-paper dark:bg-night-2 border border-line dark:border-night-line font-semibold text-ink dark:text-snow hover:border-ink dark:hover:border-snow-3 shrink-0 transition-colors"
           >
             Roue Croisée
           </a>
           <a
             href="#signaux"
-            className="px-3 py-1.5 min-h-[44px] inline-flex items-center justify-center rounded-md bg-paper dark:bg-night-2 border border-line dark:border-night-line font-semibold text-ink dark:text-snow hover:border-brand shrink-0 transition-colors"
+            className="px-3 py-1.5 min-h-[44px] inline-flex items-center justify-center rounded-md bg-paper dark:bg-night-2 border border-line dark:border-night-line font-semibold text-ink dark:text-snow hover:border-ink dark:hover:border-snow-3 shrink-0 transition-colors"
           >
             Signaux
           </a>
           <a
             href="#relais"
-            className="px-3 py-1.5 min-h-[44px] inline-flex items-center justify-center rounded-md bg-paper dark:bg-night-2 border border-line dark:border-night-line font-semibold text-ink dark:text-snow hover:border-brand shrink-0 transition-colors"
+            className="px-3 py-1.5 min-h-[44px] inline-flex items-center justify-center rounded-md bg-paper dark:bg-night-2 border border-line dark:border-night-line font-semibold text-ink dark:text-snow hover:border-ink dark:hover:border-snow-3 shrink-0 transition-colors"
           >
             Relais
           </a>
           <a
             href="#urgence"
-            className="px-3 py-1.5 min-h-[44px] inline-flex items-center justify-center rounded-md bg-paper dark:bg-night-2 border border-line dark:border-night-line font-semibold text-ink dark:text-snow hover:border-brand shrink-0 transition-colors"
+            className="px-3 py-1.5 min-h-[44px] inline-flex items-center justify-center rounded-md bg-paper dark:bg-night-2 border border-line dark:border-night-line font-semibold text-ink dark:text-snow hover:border-ink dark:hover:border-snow-3 shrink-0 transition-colors"
           >
             Urgence 112
           </a>
           <a
             href="#materiel"
-            className="px-3 py-1.5 min-h-[44px] inline-flex items-center justify-center rounded-md bg-paper dark:bg-night-2 border border-line dark:border-night-line font-semibold text-ink dark:text-snow hover:border-brand shrink-0 transition-colors"
+            className="px-3 py-1.5 min-h-[44px] inline-flex items-center justify-center rounded-md bg-paper dark:bg-night-2 border border-line dark:border-night-line font-semibold text-ink dark:text-snow hover:border-ink dark:hover:border-snow-3 shrink-0 transition-colors"
           >
             Checklist
           </a>
@@ -116,7 +116,7 @@ export default function SecuritePage(): React.ReactElement {
                     <h3 className="text-sm font-bold text-ink dark:text-white">
                       Seuil de 15 coureurs &amp; Dispense de piste cyclable
                     </h3>
-                    <span className="text-xs font-semibold text-brand">§1</span>
+                    <span className="text-xs font-semibold text-ink-3 dark:text-snow-3">§1</span>
                   </div>
                   <p className="text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
                     Dès <strong>15 participants</strong>, le peloton n&apos;est plus tenu d&apos;emprunter les pistes
@@ -131,7 +131,7 @@ export default function SecuritePage(): React.ReactElement {
                     <h3 className="text-sm font-bold text-ink dark:text-white">
                       Deux de front permanents sur la voie de droite
                     </h3>
-                    <span className="text-xs font-semibold text-brand">§2</span>
+                    <span className="text-xs font-semibold text-ink-3 dark:text-snow-3">§2</span>
                   </div>
                   <p className="text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
                     Le peloton roule en <strong>double file permanente</strong>. Règle absolue : occuper strictement
@@ -145,7 +145,7 @@ export default function SecuritePage(): React.ReactElement {
                     <h3 className="text-sm font-bold text-ink dark:text-white">
                       Capitaines de route assermentés &amp; Disque C3
                     </h3>
-                    <span className="text-xs font-semibold text-brand">§3</span>
+                    <span className="text-xs font-semibold text-ink-3 dark:text-snow-3">§3</span>
                   </div>
                   <p className="text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
                     Deux capitaines de route minimum équipés du brassard tricolore encadrent le groupe.
@@ -187,26 +187,26 @@ export default function SecuritePage(): React.ReactElement {
             {/* Column 1: Atelier */}
             <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-5 space-y-3 shadow-xs">
               <div className="flex items-center gap-2.5 pb-2 border-b border-paper-2 dark:border-white/10">
-                <WrenchScrewdriverIcon className="h-4 w-4 text-brand" />
+                <WrenchScrewdriverIcon className="h-4 w-4 text-ink dark:text-snow" />
                 <h3 className="font-bold text-sm text-ink dark:text-white">
                   Atelier (Avant le départ)
                 </h3>
               </div>
               <ul className="space-y-2 text-xs text-ink-3 dark:text-snow-3">
                 <li className="flex items-start gap-2">
-                  <span className="text-brand font-bold shrink-0">•</span>
+                  <span className="text-ink-3 font-bold shrink-0 dark:text-snow-3">•</span>
                   <span><strong>Pression pneus 28–30 mm</strong> : 4.5–5.5 b (chambre) / 3.5–4.5 b (tubeless).</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-brand font-bold shrink-0">•</span>
+                  <span className="text-ink-3 font-bold shrink-0 dark:text-snow-3">•</span>
                   <span><strong>Freinage</strong> : usure des patins/plaquettes et course ferme.</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-brand font-bold shrink-0">•</span>
+                  <span className="text-ink-3 font-bold shrink-0 dark:text-snow-3">•</span>
                   <span><strong>Axes traversants</strong> : serrage ferme vérifié au départ.</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-brand font-bold shrink-0">•</span>
+                  <span className="text-ink-3 font-bold shrink-0 dark:text-snow-3">•</span>
                   <span><strong>Transmission</strong> : chaîne lubrifiée, zéro saut sous l&apos;effort.</span>
                 </li>
               </ul>
@@ -215,26 +215,26 @@ export default function SecuritePage(): React.ReactElement {
             {/* Column 2: Sacoche */}
             <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-5 space-y-3 shadow-xs">
               <div className="flex items-center gap-2.5 pb-2 border-b border-paper-2 dark:border-white/10">
-                <CheckBadgeIcon className="h-4 w-4 text-brand" />
+                <CheckBadgeIcon className="h-4 w-4 text-ink dark:text-snow" />
                 <h3 className="font-bold text-sm text-ink dark:text-white">
                   Sacoche (Autonomie)
                 </h3>
               </div>
               <ul className="space-y-2 text-xs text-ink-3 dark:text-snow-3">
                 <li className="flex items-start gap-2">
-                  <span className="text-brand font-bold shrink-0">•</span>
+                  <span className="text-ink-3 font-bold shrink-0 dark:text-snow-3">•</span>
                   <span><strong>1 à 2 chambres à air</strong> adaptées à la hauteur de vos jantes.</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-brand font-bold shrink-0">•</span>
+                  <span className="text-ink-3 font-bold shrink-0 dark:text-snow-3">•</span>
                   <span><strong>Démonte-pneus</strong> + mini-pompe ou 2 cartouches CO2.</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-brand font-bold shrink-0">•</span>
+                  <span className="text-ink-3 font-bold shrink-0 dark:text-snow-3">•</span>
                   <span><strong>Multi-tool</strong> avec dérive-chaîne et maillon rapide compatible.</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-brand font-bold shrink-0">•</span>
+                  <span className="text-ink-3 font-bold shrink-0 dark:text-snow-3">•</span>
                   <span><strong>Mèches tubeless</strong> pour montage sans chambre.</span>
                 </li>
               </ul>
@@ -243,26 +243,26 @@ export default function SecuritePage(): React.ReactElement {
             {/* Column 3: Sur le cycliste */}
             <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-5 space-y-3 shadow-xs">
               <div className="flex items-center gap-2.5 pb-2 border-b border-paper-2 dark:border-white/10">
-                <ShieldCheckIcon className="h-4 w-4 text-brand" />
+                <ShieldCheckIcon className="h-4 w-4 text-ink dark:text-snow" />
                 <h3 className="font-bold text-sm text-ink dark:text-white">
                   Sur le Cycliste
                 </h3>
               </div>
               <ul className="space-y-2 text-xs text-ink-3 dark:text-snow-3">
                 <li className="flex items-start gap-2">
-                  <span className="text-brand font-bold shrink-0">•</span>
+                  <span className="text-ink-3 font-bold shrink-0 dark:text-snow-3">•</span>
                   <span><strong>Casque EN 1078</strong> jugulaire verrouillée sans jeu.</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-brand font-bold shrink-0">•</span>
+                  <span className="text-ink-3 font-bold shrink-0 dark:text-snow-3">•</span>
                   <span><strong>Éclairage rouge arrière</strong> activé par temps sombre ou brume.</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-brand font-bold shrink-0">•</span>
+                  <span className="text-ink-3 font-bold shrink-0 dark:text-snow-3">•</span>
                   <span><strong>GSM chargé à 100%</strong> avec fiche ICE à jour dans l&apos;app.</span>
                 </li>
                 <li className="flex items-start gap-2">
-                  <span className="text-brand font-bold shrink-0">•</span>
+                  <span className="text-ink-3 font-bold shrink-0 dark:text-snow-3">•</span>
                   <span><strong>2 bidons + ravitaillement</strong> (1 bidon et 1 barre par heure).</span>
                 </li>
               </ul>

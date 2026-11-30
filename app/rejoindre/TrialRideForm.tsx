@@ -27,6 +27,9 @@ const GROUPS = [
   { id: 'VTT', name: 'Groupe VTT', speed: 'Chemins & bois', desc: 'Sentiers techniques' },
 ] as const;
 
+/** Selected option of a radio group: the ink pill-active pair, never red (one red action per view). */
+const SELECTED_PILL = 'border-ink bg-ink text-white dark:border-snow dark:bg-snow dark:text-night';
+
 export default function TrialRideForm({ times }: { times: WeekendTimes }): React.ReactElement {
   const { fullName: groupFullName, label: groupLabel } = useGroupLabels();
   const [formData, setFormData] = useState<{
@@ -171,17 +174,17 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
                 onClick={() => setFormData({ ...formData, preferredGroup: g.id })}
                 className={`flex flex-col text-left p-3.5 rounded-md border transition-all cursor-pointer min-h-[44px] ${
                   isSelected
-                    ? 'border-brand bg-brand/5 dark:bg-brand/10 text-ink dark:text-white shadow-xs'
+                    ? 'border-ink bg-white text-ink ring-1 ring-ink dark:border-snow dark:bg-night-2 dark:text-snow dark:ring-snow'
                     : 'border-line dark:border-night-line bg-paper dark:bg-ink text-ink-3 dark:text-snow-3 hover:border-ink/30 dark:hover:border-white/30'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
                   <span className="font-bold text-sm text-ink dark:text-white">{groupFullName(g.id)}</span>
                   <span
-                    className={`h-2 w-2 rounded-full ${isSelected ? 'bg-brand' : 'bg-transparent'}`}
+                    className={`h-2 w-2 rounded-full ${isSelected ? 'bg-ink dark:bg-snow' : 'bg-transparent'}`}
                   />
                 </div>
-                <span className="text-xs font-semibold text-brand tabular-nums">{g.speed}</span>
+                <span className="text-xs font-semibold tabular-nums text-ink-2 dark:text-snow-2">{g.speed}</span>
                 <span className="text-xs text-ink-3 dark:text-snow-3 mt-0.5">{g.desc}</span>
               </button>
             );
@@ -207,7 +210,7 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
                   onClick={() => setFormData({ ...formData, bikeType: b })}
                   className={`px-3 py-2.5 text-xs font-semibold rounded-md border text-center transition-colors cursor-pointer min-h-[44px] flex items-center justify-center ${
                     isSelected
-                      ? 'border-brand bg-brand text-white'
+                      ? SELECTED_PILL
                       : 'border-line dark:border-night-line bg-paper dark:bg-ink text-ink-2 dark:text-snow-2 hover:bg-paper-2'
                   }`}
                 >
@@ -234,7 +237,7 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
                   onClick={() => setFormData({ ...formData, experienceLevel: lvl })}
                   className={`px-3 py-2.5 text-xs font-semibold rounded-md border text-center transition-colors cursor-pointer min-h-[44px] flex items-center justify-center ${
                     isSelected
-                      ? 'border-brand bg-brand text-white'
+                      ? SELECTED_PILL
                       : 'border-line dark:border-night-line bg-paper dark:bg-ink text-ink-2 dark:text-snow-2 hover:bg-paper-2'
                   }`}
                 >

@@ -185,7 +185,7 @@ export default function SecuriteInteractive(): React.ReactElement {
               onClick={() => setActiveCategory('sol')}
               className={`px-3 py-1.5 min-h-[44px] inline-flex items-center justify-center rounded-md font-semibold transition-colors shrink-0 ${
                 activeCategory === 'sol'
-                  ? 'bg-brand text-white'
+                  ? 'bg-ink text-white dark:bg-snow dark:text-night'
                   : 'bg-white dark:bg-night-2 border border-line dark:border-night-line text-ink-3 dark:text-snow-3 hover:border-line-strong'
               }`}
             >
@@ -196,7 +196,7 @@ export default function SecuriteInteractive(): React.ReactElement {
               onClick={() => setActiveCategory('trafic')}
               className={`px-3 py-1.5 min-h-[44px] inline-flex items-center justify-center rounded-md font-semibold transition-colors shrink-0 ${
                 activeCategory === 'trafic'
-                  ? 'bg-brand text-white'
+                  ? 'bg-ink text-white dark:bg-snow dark:text-night'
                   : 'bg-white dark:bg-night-2 border border-line dark:border-night-line text-ink-3 dark:text-snow-3 hover:border-line-strong'
               }`}
             >
@@ -207,7 +207,7 @@ export default function SecuriteInteractive(): React.ReactElement {
               onClick={() => setActiveCategory('groupe')}
               className={`px-3 py-1.5 min-h-[44px] inline-flex items-center justify-center rounded-md font-semibold transition-colors shrink-0 ${
                 activeCategory === 'groupe'
-                  ? 'bg-brand text-white'
+                  ? 'bg-ink text-white dark:bg-snow dark:text-night'
                   : 'bg-white dark:bg-night-2 border border-line dark:border-night-line text-ink-3 dark:text-snow-3 hover:border-line-strong'
               }`}
             >
@@ -227,10 +227,10 @@ export default function SecuriteInteractive(): React.ReactElement {
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-md bg-paper dark:bg-ink border border-line dark:border-night-line text-brand">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-md bg-paper dark:bg-ink border border-line dark:border-night-line text-ink dark:text-snow">
                       <Icon className="h-5 w-5" />
                     </div>
-                    <span className="text-xs font-bold text-brand tracking-tight">
+                    <span className="text-xs font-bold text-ink-2 tracking-tight dark:text-snow-2">
                       {item.voice}
                     </span>
                   </div>
@@ -274,7 +274,7 @@ export default function SecuriteInteractive(): React.ReactElement {
               className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-5 space-y-3 shadow-xs"
             >
               <div className="flex items-center justify-between">
-                <span className="flex h-6 w-6 md:h-6 md:w-6 items-center justify-center rounded-md bg-paper dark:bg-ink border border-line dark:border-night-line text-xs font-bold text-brand">
+                <span className="flex h-6 w-6 md:h-6 md:w-6 items-center justify-center rounded-md bg-paper dark:bg-ink border border-line dark:border-night-line text-xs font-bold text-ink dark:text-snow">
                   {s.step}
                 </span>
                 <span className="text-xs uppercase font-bold text-ink-3">

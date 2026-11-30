@@ -11,6 +11,8 @@ import Image from 'next/image';
 import { parseDateInfo } from '@/app/lib/carreVert';
 import { sanitizeBlogHtml, isHtmlContent } from '@/app/lib/sanitizeHtml';
 import TerritoryMap from '@/app/components/carte/TerritoryMap';
+import { buttonVariants } from '@/app/components/ui/Button';
+import { cn } from '@/app/utils/cn';
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
@@ -202,7 +204,7 @@ export default async function BlogPostPage({
               href={`https://api.whatsapp.com/send?text=${encodedShareText}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-md bg-vert px-5 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-white transition-colors hover:bg-vert-strong"
+              className={cn(buttonVariants({ variant: 'outline' }), 'shrink-0 gap-2')}
             >
               <ChatBubbleLeftRightIcon className="size-4" aria-hidden="true" />
               <span>Partager sur WhatsApp</span>
@@ -212,7 +214,7 @@ export default async function BlogPostPage({
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <Link
               href="/blog"
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-brand px-6 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-white transition-colors hover:bg-brand-strong"
+              className={cn(buttonVariants({ variant: 'ghost' }), 'gap-2')}
             >
               <ArrowLeftIcon className="size-4" aria-hidden="true" />
               <span>Tous les articles</span>
@@ -220,7 +222,7 @@ export default async function BlogPostPage({
 
             <Link
               href="/calendrier"
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border border-ink px-6 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink transition-colors hover:bg-ink hover:text-white dark:border-snow-2 dark:text-snow dark:hover:bg-snow dark:hover:text-night"
+              className={cn(buttonVariants({ variant: 'outline' }), 'gap-2')}
             >
               <span>Consulter le calendrier des sorties</span>
             </Link>

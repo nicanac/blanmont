@@ -9,10 +9,25 @@ vi.mock('@/app/lib/firebase/group-settings', async () => {
   const { DEFAULT_GROUP_SETTINGS } = await import('@/app/constants/groups');
   return { getCachedGroupSettings: vi.fn(async () => DEFAULT_GROUP_SETTINGS) };
 });
+vi.mock('@/app/lib/firebase', () => ({
+  getBlogPostBySlug: vi.fn(async () => ({
+    slug: 'recit',
+    title: 'Récit de sortie',
+    excerpt: 'Un récit.',
+    content: 'Texte.',
+    author: 'Nico Test',
+    category: 'Récit',
+    publishedAt: '2026-11-01',
+    coverImage: '',
+  })),
+  getBlogPosts: vi.fn(async () => []),
+}));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import JoinRoute from '@/app/components/home/JoinRoute';
 import LeClubPage from '@/app/le-club/page';
+import SecuritePage from '@/app/securite/page';
+import BlogPostPage from '@/app/blog/[slug]/page';
 import RejoindrePage from '@/app/rejoindre/page';
 import TrialRideForm from '@/app/rejoindre/TrialRideForm';
 import { TRIAL_RIDES_COUNT, TRIAL_RIDES_WORD } from '@/app/constants/trial-rides';
@@ -79,5 +94,47 @@ describe('public red buttons use the shared Button (#332)', () => {
       expect(el.className).toContain('inset_0_-2px_0');
       expect(el.className).not.toMatch(/shadow-(lg|md)|shadow-brand/);
     }
+  });
+});
+
+/** Controls filled with Route Red (the token, not bg-brand-tint or hover variants). */
+function redFilled(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>('a, button')).filter((el) =>
+    el.className.split(/\s+/).includes('bg-brand')
+  );
+}
+
+describe('one red-filled control per view (#326)', () => {
+  it('/rejoindre: the selected form options are ink, only the actions are red', () => {
+    const { container } = render(
+      <>
+        <RejoindrePage />
+        <TrialRideForm times={weekendTimes(weekendSchedule(new Date()))} />
+      </>
+    );
+    const selected = Array.from(container.querySelectorAll('[role="radio"][aria-checked="true"]'));
+    expect(selected.length).toBeGreaterThan(0);
+    for (const el of selected) expect(el.className).not.toMatch(/\bbg-brand\b|border-brand/);
+    for (const el of selected) expect(el.textContent).not.toBe('');
+  });
+
+  it('/securite: the emergency protocol is the only red control', () => {
+    const { container } = render(<SecuritePage />);
+    const red = redFilled(container);
+    expect(red).toHaveLength(1);
+    expect(red[0].textContent).toContain("Protocole d'urgence (112)");
+    // The § marks are body ink, not red.
+    expect(screen.getByText('§1').className).not.toContain('text-brand');
+  });
+
+  it('article: back link and share are outline / ghost, none red or green', async () => {
+    const { container } = render(
+      await BlogPostPage({ params: Promise.resolve({ slug: 'recit' }) })
+    );
+    expect(redFilled(container)).toHaveLength(0);
+    expect(container.innerHTML).not.toMatch(/\bbg-vert\b/);
+    expect(screen.getByRole('link', { name: /Partager sur WhatsApp/ }).className).toContain(
+      'border-ink'
+    );
   });
 });
