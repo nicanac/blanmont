@@ -176,8 +176,8 @@ export default async function BlogPostPage({
           </figure>
         )}
 
-        {/* Article content set to a comfortable reading measure */}
-        <div className="prose mx-auto max-w-[68ch]">
+        {/* Reading measure, flush left with the header and the cover so title, photo, text and share box share one left edge (#348) */}
+        <div className="prose max-w-[68ch]">
           {isHtmlContent(post.content) ? (
             <div
               dangerouslySetInnerHTML={{
@@ -192,7 +192,7 @@ export default async function BlogPostPage({
         </div>
 
         {/* Share & Footer Strip */}
-        <footer className="mx-auto mt-14 max-w-[68ch] space-y-6 border-t-2 border-ink pt-8 dark:border-snow-2">
+        <footer className="mt-14 max-w-[68ch] space-y-6 border-t-2 border-ink pt-8 dark:border-snow-2">
           <div className="flex flex-col gap-3 border border-line bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 dark:border-night-line dark:bg-night-2">
             <div>
               <h3 className="text-sm font-bold text-ink dark:text-white">Partager cette chronique</h3>
