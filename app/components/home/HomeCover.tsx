@@ -45,6 +45,13 @@ const ORDER_LG = ['', 'lg:order-1', 'lg:order-2', 'lg:order-3', 'lg:order-4'];
 
 const primaryButton =
   'group inline-flex min-h-11 items-center gap-2 rounded-md bg-brand px-5 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] transition-colors hover:bg-brand-strong lg:min-h-12';
+/**
+ * Below the cartouche (phones, tablets) the action and the traces share one block: each
+ * grows, so on one line they fill it together and, once a long label ("Contrôler mon
+ * vote") wraps the traces, both rows run the block's full width instead of two ragged
+ * pills. The cartouche keeps their own widths.
+ */
+const actionFill = 'grow justify-center lg:grow-0';
 const marginLabel =
   'font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3';
 
@@ -250,7 +257,7 @@ export default function HomeCover({
             {/* The action sits right under the title, with the traces beside it (#359). */}
             <div
               className={cn(
-                'rise-in rise-in-3 mt-4 flex flex-wrap items-center gap-2.5 lg:mt-6',
+                'rise-in rise-in-3 mt-4 flex max-w-md flex-wrap items-center gap-2.5 lg:mt-6 lg:max-w-none',
                 order(2),
                 sideNote && 'col-span-2 row-start-3'
               )}
@@ -262,7 +269,7 @@ export default function HomeCover({
                   aria-label={
                     hasVoted ? 'Contrôler mon vote pour ce week-end' : 'Je roule ce week-end'
                   }
-                  className={primaryButton}
+                  className={cn(primaryButton, actionFill)}
                 >
                   {hasVoted ? 'Contrôler mon vote' : 'Je roule'}
                   <ArrowRightIcon
@@ -271,7 +278,7 @@ export default function HomeCover({
                   />
                 </Link>
               ) : (
-                <Link href="/calendrier" className={primaryButton}>
+                <Link href="/calendrier" className={cn(primaryButton, actionFill)}>
                   Voir le calendrier
                   <ArrowRightIcon
                     className="size-4 transition-transform duration-300 ease-(--ease-plot) group-hover:translate-x-1"
@@ -279,7 +286,7 @@ export default function HomeCover({
                   />
                 </Link>
               )}
-              <TraceDownloads traces={traces} />
+              <TraceDownloads traces={traces} className={actionFill} />
             </div>
           </div>
         </div>
