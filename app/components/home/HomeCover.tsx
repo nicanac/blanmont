@@ -174,7 +174,7 @@ export default function HomeCover({
                 'text-ink dark:text-snow',
                 order(1),
                 sideNote &&
-                  'col-span-2 row-span-2 grid grid-cols-subgrid grid-rows-subgrid lg:block'
+                  'col-span-2 col-start-1 row-span-2 row-start-1 grid grid-cols-subgrid grid-rows-subgrid lg:block'
               )}
             >
               <span className="sr-only">Prochain départ du CC Saint-Martin Blanmont : </span>
