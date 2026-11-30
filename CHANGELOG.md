@@ -66,6 +66,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.59.0] - 2026-11-30
+
+### Added
+- feat(sondage): Komoot weekend traces, map and GPX download (`822dcb2`)
 ## [0.58.0] - 2026-11-30
 
 ### Added
