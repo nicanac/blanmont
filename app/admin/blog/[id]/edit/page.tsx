@@ -128,9 +128,10 @@ export default function EditBlogPostPage({ params }: EditBlogPostPageProps): Rea
       <div className="flex items-center gap-4">
         <Link
           href="/admin/blog"
+          aria-label="Retour à la liste des articles"
           className="rounded-md p-2 text-ink-3 dark:text-snow-3 hover:bg-paper-2 dark:hover:bg-night-line transition-colors duration-150 min-h-[44px] min-w-[44px] inline-flex items-center justify-center"
         >
-          <ArrowLeftIcon className="h-5 w-5" />
+          <ArrowLeftIcon className="h-5 w-5" aria-hidden="true" />
         </Link>
         <div>
           <h1 className="text-2xl font-bold text-ink dark:text-white">Modifier l&apos;Article</h1>
@@ -245,8 +246,9 @@ export default function EditBlogPostPage({ params }: EditBlogPostPageProps): Rea
                         onClick={() => setFormData({...formData, coverImage: ''})}
                         className="absolute top-2 right-2 bg-brand text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-150 cursor-pointer"
                         title="Supprimer l'image"
+                        aria-label="Supprimer l’image de couverture"
                     >
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
+                        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-4 h-4">
                           <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
                         </svg>
                     </button>

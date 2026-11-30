@@ -117,15 +117,17 @@ export default async function BlogAdminPage(): Promise<React.ReactElement> {
                           target="_blank"
                           className="rounded-md p-1.5 text-ink-3 dark:text-snow-3 hover:bg-paper-2 dark:hover:bg-night-3 hover:text-ink dark:hover:text-white transition-colors"
                           title="Voir sur le site"
+                          aria-label={`Voir « ${post.title} » sur le site (nouvel onglet)`}
                         >
-                          <ArrowTopRightOnSquareIcon className="h-4 w-4" />
+                          <ArrowTopRightOnSquareIcon className="h-4 w-4" aria-hidden="true" />
                         </Link>
                         <Link
                           href={`/admin/blog/${post.id}/edit`}
                           className="rounded-md p-1.5 text-ink-3 dark:text-snow-3 hover:bg-paper-2 dark:hover:bg-night-3 hover:text-ink dark:hover:text-white transition-colors"
                           title="Modifier"
+                          aria-label={`Modifier « ${post.title} »`}
                         >
-                          <PencilIcon className="h-4 w-4" />
+                          <PencilIcon className="h-4 w-4" aria-hidden="true" />
                         </Link>
                         <DeleteBlogButton postId={post.id} postTitle={post.title} />
                       </div>

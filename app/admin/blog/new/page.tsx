@@ -118,8 +118,9 @@ export default function NewBlogPostPage(): React.ReactElement {
             href="/admin/blog"
             className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-2 text-ink-3 dark:text-snow-3 hover:bg-paper-2 dark:hover:bg-night-3 hover:text-ink dark:hover:text-white transition-colors"
             title="Retour à la liste des articles"
+            aria-label="Retour à la liste des articles"
           >
-            <ArrowLeftIcon className="h-5 w-5" />
+            <ArrowLeftIcon className="h-5 w-5" aria-hidden="true" />
           </Link>
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full bg-ink px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-white mb-1">
@@ -264,8 +265,9 @@ export default function NewBlogPostPage(): React.ReactElement {
                     onClick={() => setFormData({ ...formData, coverImage: '' })}
                     className="absolute top-2 right-2 bg-brand text-white p-1.5 rounded-full opacity-90 hover:opacity-100 hover:bg-brand-strong transition-all shadow-xs"
                     title="Supprimer l'image"
+                    aria-label="Supprimer l’image de couverture"
                   >
-                    <TrashIcon className="h-4 w-4" />
+                    <TrashIcon className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </div>
               )}

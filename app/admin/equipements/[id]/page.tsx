@@ -87,9 +87,10 @@ export default function ViewEquipmentPage() {
                 <div className="flex items-center gap-4">
                     <Link
                         href="/admin/equipements"
+                        aria-label="Retour à la liste des équipements"
                         className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
                     >
-                        <ArrowLeftIcon className="h-5 w-5" />
+                        <ArrowLeftIcon className="h-5 w-5" aria-hidden="true" />
                     </Link>
                     <div>
                         <h1 className="text-2xl font-bold text-gray-900">{equipment.name}</h1>

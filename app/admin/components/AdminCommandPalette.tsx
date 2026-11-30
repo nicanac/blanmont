@@ -365,9 +365,10 @@ function CommandPaletteModal({ onClose, access }: Omit<AdminCommandPaletteProps,
           <button
             type="button"
             onClick={onClose}
+            aria-label="Fermer la recherche"
             className="p-1 rounded-sm text-ink-3 hover:text-ink dark:text-snow-3 dark:hover:text-snow-1 hover:bg-paper-3 dark:hover:bg-night-3 transition-colors"
           >
-            <XMarkIcon className="h-5 w-5" />
+            <XMarkIcon className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 

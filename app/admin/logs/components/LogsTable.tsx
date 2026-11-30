@@ -164,9 +164,10 @@ export default function LogsTable({
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Search Bar */}
           <div className="relative flex-1 min-w-[240px] max-w-md">
-            <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-3 dark:text-snow-3" />
+            <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-3 dark:text-snow-3" aria-hidden="true" />
             <input
               type="text"
+              aria-label="Rechercher dans les journaux"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Rechercher par action, membre, email, URL, IP..."
@@ -198,9 +199,10 @@ export default function LogsTable({
               onClick={onRefresh}
               disabled={isLoading}
               title="Actualiser la liste"
+              aria-label="Actualiser la liste"
               className="p-2 rounded-md bg-paper dark:bg-night border border-line dark:border-night-line text-ink-3 hover:text-ink dark:hover:text-white disabled:opacity-50 transition-colors"
             >
-              <ArrowPathIcon className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
+              <ArrowPathIcon className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -265,10 +267,14 @@ export default function LogsTable({
 
           {/* Severity selector */}
           <div className="flex items-center gap-1.5 ml-auto">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+            <label
+              htmlFor="logs-severity-filter"
+              className="text-[11px] font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3"
+            >
               Gravité :
-            </span>
+            </label>
             <select
+              id="logs-severity-filter"
               value={selectedSeverity}
               onChange={(e) => setSelectedSeverity(e.target.value as LogSeverity | 'all')}
               className="px-2 py-1 rounded text-xs bg-paper dark:bg-night border border-line dark:border-night-line text-ink dark:text-white font-semibold uppercase focus:outline-hidden"
