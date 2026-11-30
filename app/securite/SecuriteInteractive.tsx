@@ -31,7 +31,7 @@ const SIGNALS_DATA: SignalItem[] = [
   {
     id: 'trou',
     category: 'sol',
-    title: 'Nid-de-poule & Gravillons',
+    title: 'Nid-de-poule et gravillons',
     voice: '« TROU ! » ou « GRAVIER ! »',
     gesture: 'Pointer l’index vers le sol du côté du danger.',
     action: 'Relayer le cri et le geste jusqu’en queue.',
@@ -40,7 +40,7 @@ const SIGNALS_DATA: SignalItem[] = [
   {
     id: 'obstacle-lateral',
     category: 'sol',
-    title: 'Obstacle latéral / Véhicule à l’arrêt',
+    title: 'Obstacle latéral ou véhicule à l’arrêt',
     voice: '« À GAUCHE ! » ou « À DROITE ! »',
     gesture: 'Main dans le dos ondulant vers la direction d’évitement.',
     action: 'Décaler la ligne en souplesse sans freiner.',
@@ -49,7 +49,7 @@ const SIGNALS_DATA: SignalItem[] = [
   {
     id: 'ralentissement',
     category: 'groupe',
-    title: 'Ralentissement & Arrêt',
+    title: 'Ralentissement et arrêt',
     voice: '« ÇA RALENTIT ! » ou « ARRÊT ! »',
     gesture: 'Bras droit levé verticalement, paume ouverte.',
     action: 'Freinage progressif à deux mains pour amortir l’accordéon.',
@@ -58,7 +58,7 @@ const SIGNALS_DATA: SignalItem[] = [
   {
     id: 'vehicule-face',
     category: 'trafic',
-    title: 'Véhicule en face (Route étroite)',
+    title: 'Véhicule en face (route étroite)',
     voice: '« VOITURE EN FACE ! »',
     gesture: 'Aucun geste : deux mains fermes sur les cocottes.',
     action: 'Resserrer la double file à droite sans mordre le bas-côté.',
@@ -85,9 +85,9 @@ const SIGNALS_DATA: SignalItem[] = [
   {
     id: 'carrefour',
     category: 'trafic',
-    title: 'Carrefour & Cédez le passage',
+    title: 'Carrefour et cédez le passage',
     voice: '« LIBRE ! » ou « STOP ! »',
-    gesture: 'Bras tendu vers l’avant (Libre) ou main levée haute (Stop).',
+    gesture: 'Bras tendu vers l’avant (libre) ou main levée haute (stop).',
     action: 'Ne crier « Libre » que si la vue est dégagée à 100 %.',
     icon: SignalIntersectionIcon,
   },
@@ -162,7 +162,7 @@ export default function SecuriteInteractive(): React.ReactElement {
         <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-4 pb-4 border-b border-line dark:border-night-line">
           <div className="space-y-1">
             <h2 className={SECTION_HEADLINE}>
-              Signaux Vocaux &amp; Gestuels
+              Signaux vocaux et gestuels
             </h2>
             <p className="text-xs sm:text-sm text-ink-3 dark:text-snow-3">
               Tout signal visuel est doublé immédiatement par une annonce vocale forte.
@@ -261,7 +261,7 @@ export default function SecuriteInteractive(): React.ReactElement {
       <section id="relais" className="space-y-6 scroll-mt-28">
         <div className="space-y-1 max-w-2xl">
           <h2 className={SECTION_HEADLINE}>
-            Rotation du Relais en 4 Temps
+            Rotation du relais en 4 temps
           </h2>
           <p className="text-xs sm:text-sm text-ink-3 dark:text-snow-3">
             La double file permet d&apos;économiser jusqu&apos;à 35 % d&apos;énergie. Les passages s&apos;enchaînent avec une vitesse strictement régulière.
@@ -296,7 +296,7 @@ export default function SecuriteInteractive(): React.ReactElement {
         <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pb-4 border-b border-line dark:border-night-line">
           <div className="space-y-1">
             <h2 className={SECTION_HEADLINE}>
-              Protocole en Cas de Chute
+              Protocole en cas de chute
             </h2>
             <p className="text-xs sm:text-sm text-ink-3 dark:text-snow-3">
               Les 4 priorités réflexes en cas de sinistre sur la chaussée.

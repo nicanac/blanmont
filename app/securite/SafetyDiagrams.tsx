@@ -176,7 +176,7 @@ export function HalfWheelingDiagram(): React.ReactElement {
     <div className="space-y-4">
       <div className="space-y-1">
         <h3 className="text-xl font-bold text-ink dark:text-white">
-          Le Risque de la Roue Croisée (Half-Wheeling)
+          Le risque de la roue croisée
         </h3>
         <p className="text-xs sm:text-sm text-ink-3 dark:text-snow-3 leading-relaxed">
           Croiser sa roue avant avec la roue arrière du cycliste qui précède est la cause n°1 de chute en peloton.

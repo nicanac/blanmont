@@ -11,6 +11,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 import { Button } from '../components/ui/Button';
+import { TRIAL_RIDES_WORD_CAPITAL } from '../constants/trial-rides';
 import {
   BIKE_TYPES,
   EXPERIENCE_LEVELS,
@@ -20,11 +21,11 @@ import {
 } from '@/app/constants/cycling';
 
 const GROUPS = [
-  { id: 'A', name: 'Groupe A', speed: '> 30 km/h', desc: 'Sportif & rythmé' },
+  { id: 'A', name: 'Groupe A', speed: '> 30 km/h', desc: 'Sportif et rythmé' },
   { id: 'B', name: 'Groupe B', speed: '25 – 28 km/h', desc: 'Cœur du peloton' },
   { id: 'BC', name: 'Groupe BC', speed: '24 – 27 km/h', desc: 'Allure intermédiaire' },
-  { id: 'C', name: 'Groupe C', speed: '< 25 km/h', desc: 'Rando & progression' },
-  { id: 'VTT', name: 'Groupe VTT', speed: 'Chemins & bois', desc: 'Sentiers techniques' },
+  { id: 'C', name: 'Groupe C', speed: '< 25 km/h', desc: 'Rando et progression' },
+  { id: 'VTT', name: 'Groupe VTT', speed: 'Chemins et bois', desc: 'Sentiers techniques' },
 ] as const;
 
 /** Selected option of a radio group: the ink pill-active pair, never red (one red action per view). */
@@ -75,7 +76,7 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
       }
 
       setIsSubmitted(true);
-      toast.success('Demande enregistrée ! Un capitaine de route va vous contacter.');
+      toast.success('Demande enregistrée. Un capitaine de route va vous contacter.');
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Impossible d\'enregistrer votre demande. Veuillez réessayer.';
       toast.error(message);
@@ -153,7 +154,7 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
           Réservez votre première sortie d&apos;essai gratuite
         </h3>
         <p className="text-xs sm:text-sm text-ink-3 dark:text-snow-3">
-          Sans engagement &bull; 3 sorties test gratuites &bull; Encadré par un capitaine de route
+          Sans engagement &bull; {TRIAL_RIDES_WORD_CAPITAL} sorties d&apos;essai gratuites &bull; Encadré par un capitaine de route
         </p>
       </div>
 
@@ -290,7 +291,7 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
 
           <div>
             <label htmlFor="trial-email" className="block text-xs text-ink-3 dark:text-snow-3 mb-1">
-              Adresse Email *
+              Adresse e-mail *
             </label>
             <input
               id="trial-email"

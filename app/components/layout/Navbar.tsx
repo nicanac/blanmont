@@ -320,7 +320,7 @@ export default function Navbar(): React.ReactElement {
                               </span>
                             )}
                             <span className="select-none font-narrow text-[0.8125rem] font-semibold uppercase tracking-[0.07em]">
-                              Mon Compte
+                              Mon compte
                             </span>
                             <ChevronDownIcon
                               className={cn(

@@ -159,3 +159,37 @@ describe('one section headline on /rejoindre, /securite and /confidentialite (#3
     expect(headlines.size).toBe(1);
   });
 });
+
+describe('public French copy (#316)', () => {
+  it('/rejoindre and /confidentialite carry no exclamation mark and no Title Case labels', () => {
+    for (const page of [<RejoindrePage key="r" />, <ConfidentialitePage key="c" />]) {
+      const { container } = render(page);
+      expect(container.textContent).not.toContain('!');
+      cleanup();
+    }
+    render(<ConfidentialitePage />);
+    expect(screen.getByText('Rétention de la télémétrie')).toBeInTheDocument();
+    expect(screen.getByText('90 jours')).toBeInTheDocument();
+    expect(screen.getAllByText('6 mois').length).toBeGreaterThan(0);
+    // The margin names the sheet, and IGN is no privacy standard.
+    expect(document.body.textContent).toContain('RGPD · Blanmont');
+    expect(document.body.textContent).not.toMatch(/Feuille RGPD|normes IGN/);
+  });
+
+  it('/rejoindre says the trial-ride count from the shared constant', () => {
+    const { container } = render(<RejoindrePage />);
+    const text = pageText(container);
+    expect(text).toContain(`${TRIAL_RIDES_COUNT} sorties d'essai gratuites`);
+    expect(text).toContain('Adhésion et assurance');
+  });
+
+  it('/securite headings are sentence case, with French numbers and units', () => {
+    const { container } = render(<SecuritePage />);
+    const text = pageText(container);
+    expect(text).toContain('Signaux vocaux et gestuels');
+    expect(text).toContain('Protocole en cas de chute');
+    expect(text).toContain('4,5–5,5 bar');
+    expect(text).toContain('100 %');
+    expect(text).not.toMatch(/Half-Wheeling|Signaux Vocaux|4\.5–5\.5/);
+  });
+});

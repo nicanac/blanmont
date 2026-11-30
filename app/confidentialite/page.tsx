@@ -17,10 +17,10 @@ export const metadata: Metadata = {
 };
 
 const legendFacts: SheetLegendRow[] = [
-  { term: 'Cadre Légal', value: 'RGPD / GDPR', hint: 'Règlement UE 2016/679' },
-  { term: 'Rétention Télémétrie', value: '90 Jours', hint: 'Purge automatique' },
-  { term: 'Validité Consentement', value: '6 Mois', hint: '180 jours max' },
-  { term: 'Cession Commerciale', value: '0 %', hint: 'Aucune revente' },
+  { term: 'Cadre légal', value: 'RGPD / GDPR', hint: 'Règlement UE 2016/679' },
+  { term: 'Rétention de la télémétrie', value: '90 jours', hint: 'Purge automatique' },
+  { term: 'Validité du consentement', value: '6 mois', hint: '180 jours max' },
+  { term: 'Cession commerciale', value: '0 %', hint: 'Aucune revente' },
 ];
 
 export default function ConfidentialitePage(): React.JSX.Element {
@@ -28,9 +28,9 @@ export default function ConfidentialitePage(): React.JSX.Element {
     <div className="min-h-screen bg-paper pb-20 dark:bg-night">
       {/* IGN Sheet Header */}
       <SheetHeader
-        sheet="Feuille RGPD-1978 · Blanmont"
+        sheet="RGPD · Blanmont"
         title="Politique de confidentialité"
-        description="Engagements de protection de la vie privée, gestion des traceurs et traçabilité cartographique selon les normes IGN & RGPD."
+        description="Engagements de protection de la vie privée, gestion des traceurs et des cookies, droits des membres : ce que le club collecte, pourquoi et pour combien de temps."
         legend={legendFacts}
         tone="paper"
         actions={<OpenCookiePreferencesButton />}
@@ -44,7 +44,7 @@ export default function ConfidentialitePage(): React.JSX.Element {
             <div className="flex items-center gap-3 border-b border-line pb-3 dark:border-night-line">
               <ShieldCheckIcon className="size-6 text-brand dark:text-brand-soft" />
               <h2 className={SECTION_HEADLINE}>
-                1. Responsable de Traitement &amp; Engagements
+                1. Responsable de traitement et engagements
               </h2>
             </div>
             <p className="mt-4 text-sm leading-relaxed text-ink-2 dark:text-snow-2">
@@ -61,14 +61,14 @@ export default function ConfidentialitePage(): React.JSX.Element {
             <div className="flex items-center gap-3 border-b border-line pb-3 dark:border-night-line">
               <CircleStackIcon className="size-6 text-hydro" />
               <h2 className={SECTION_HEADLINE}>
-                2. Données Collectées &amp; Finalités
+                2. Données collectées et finalités
               </h2>
             </div>
 
             <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
               <div className="border border-line/70 bg-paper p-4.5 dark:border-night-line/70 dark:bg-night sm:rounded-sm">
                 <h3 className="font-narrow text-xs font-bold uppercase tracking-wider text-ink dark:text-snow">
-                  A. Visiteurs Publics (Consultation &amp; GPX)
+                  A. Visiteurs publics (consultation et GPX)
                 </h3>
                 <ul className="mt-3 space-y-2 text-xs leading-relaxed text-ink-2 dark:text-snow-2">
                   <li>
@@ -91,11 +91,11 @@ export default function ConfidentialitePage(): React.JSX.Element {
 
               <div className="border border-line/70 bg-paper p-4.5 dark:border-night-line/70 dark:bg-night sm:rounded-sm">
                 <h3 className="font-narrow text-xs font-bold uppercase tracking-wider text-ink dark:text-snow">
-                  B. Membres Authentifiés (Espace Membre)
+                  B. Membres authentifiés (espace membre)
                 </h3>
                 <ul className="mt-3 space-y-2 text-xs leading-relaxed text-ink-2 dark:text-snow-2">
                   <li>
-                    <strong>Identification du profil :</strong> Nom, prénom, adresse email et photo
+                    <strong>Identification du profil :</strong> Nom, prénom, adresse e-mail et photo
                     de profil servant à la gestion des pelotons et du classement Carré Vert.
                   </li>
                   <li>
@@ -116,7 +116,7 @@ export default function ConfidentialitePage(): React.JSX.Element {
             <div className="flex items-center gap-3 border-b border-line pb-3 dark:border-night-line">
               <ClockIcon className="size-6 text-ambre" />
               <h2 className={SECTION_HEADLINE}>
-                3. Tableau des Témoins de Connexion (Cookies)
+                3. Tableau des témoins de connexion (cookies)
               </h2>
             </div>
 
@@ -190,12 +190,12 @@ export default function ConfidentialitePage(): React.JSX.Element {
             <div className="flex items-center gap-3 border-b border-line pb-3 dark:border-night-line">
               <UserGroupIcon className="size-6 text-vert" />
               <h2 className={SECTION_HEADLINE}>
-                4. Vos Droits &amp; Gestion de Vos Préférences
+                4. Vos droits et gestion de vos préférences
               </h2>
             </div>
 
             <p className="mt-4 text-xs leading-relaxed text-ink-2 dark:text-snow-2">
-              Conformément au Règlement Général sur la Protection des Données (RGPD), vous disposez
+              Conformément au règlement général sur la protection des données (RGPD), vous disposez
               des droits d&apos;accès, de rectification, de limitation et d&apos;effacement de vos données
               personnelles. Pour toute demande relative à vos données, vous pouvez contacter le
               comité du club.
@@ -204,7 +204,7 @@ export default function ConfidentialitePage(): React.JSX.Element {
             <div className="mt-6 flex flex-col items-start gap-4 border border-line bg-paper p-5 dark:border-night-line dark:bg-night sm:flex-row sm:items-center sm:justify-between sm:rounded-sm">
               <div className="space-y-1">
                 <p className="font-narrow text-xs font-bold uppercase tracking-wider text-ink dark:text-snow">
-                  Préférences Actuelles de Traceurs
+                  Préférences actuelles des traceurs
                 </p>
                 <p className="text-xs text-ink-3 dark:text-snow-3">
                   Vous pouvez révoquer ou accorder votre consentement analytique à tout instant.

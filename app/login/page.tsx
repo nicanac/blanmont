@@ -152,7 +152,7 @@ function LoginForm(): React.ReactElement {
             }`}
           >
             <SparklesIcon className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-            <span>1ère Connexion</span>
+            <span>1re connexion</span>
           </button>
         </div>
 
@@ -187,7 +187,7 @@ function LoginForm(): React.ReactElement {
                 htmlFor="login-email"
                 className="block text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3"
               >
-                Adresse Email
+                Adresse e-mail
               </label>
               <div className="relative">
                 <EnvelopeIcon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-3 dark:text-snow-3" />
@@ -271,7 +271,7 @@ function LoginForm(): React.ReactElement {
                 htmlFor="activate-email"
                 className="block text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3"
               >
-                Adresse Email du Membre
+                Adresse e-mail du membre
               </label>
               <div className="relative">
                 <EnvelopeIcon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-3 dark:text-snow-3" />

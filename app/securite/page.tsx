@@ -23,10 +23,10 @@ export const metadata: Metadata = {
 /** Pre-departure checklists: icon, title and one line per check (bold lead + rest of the sentence). */
 const CHECKLISTS = [
   {
-    title: 'Atelier (Avant le départ)',
+    title: 'Atelier (avant le départ)',
     icon: WrenchScrewdriverIcon,
     items: [
-      { strong: 'Pression pneus 28–30 mm', text: ' : 4.5–5.5 b (chambre) / 3.5–4.5 b (tubeless).' },
+      { strong: 'Pression pneus 28–30 mm', text: ' : 4,5–5,5 bar (chambre) / 3,5–4,5 bar (tubeless).' },
       { strong: 'Freinage', text: ' : usure des patins/plaquettes et course ferme.' },
       { strong: 'Axes traversants', text: ' : serrage ferme vérifié au départ.' },
       { strong: 'Transmission', text: ' : chaîne lubrifiée, zéro saut sous l’effort.' },
@@ -43,12 +43,12 @@ const CHECKLISTS = [
     ],
   },
   {
-    title: 'Sur le Cycliste',
+    title: 'Sur le cycliste',
     icon: ShieldCheckIcon,
     items: [
       { strong: 'Casque EN 1078', text: ' jugulaire verrouillée sans jeu.' },
       { strong: 'Éclairage rouge arrière', text: ' activé par temps sombre ou brume.' },
-      { strong: 'GSM chargé à 100%', text: ' avec fiche ICE à jour dans l’app.' },
+      { strong: 'GSM chargé à 100 %', text: ' avec fiche ICE à jour dans l’app.' },
       { strong: '2 bidons + ravitaillement', text: ' (1 bidon et 1 barre par heure).' },
     ],
   },
@@ -135,7 +135,7 @@ export default function SecuritePage(): React.ReactElement {
             <div className="lg:col-span-7 space-y-6">
               <div className="space-y-2">
                 <h2 className={SECTION_HEADLINE}>
-                  L&apos;Article 43bis du Code Belge
+                  L&apos;article 43bis du code belge
                 </h2>
                 <p className="text-xs sm:text-sm text-ink-3 dark:text-snow-3 leading-relaxed">
                   L&apos;Arrêté Royal du 1er décembre 1975 confère au groupe cycliste un statut spécifique qui
@@ -149,7 +149,7 @@ export default function SecuritePage(): React.ReactElement {
                 <div className="py-4 space-y-1.5">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-ink dark:text-white">
-                      Seuil de 15 coureurs &amp; Dispense de piste cyclable
+                      Seuil de 15 coureurs et dispense de piste cyclable
                     </h3>
                     <span className="text-xs font-semibold text-ink-3 dark:text-snow-3">§1</span>
                   </div>
@@ -178,7 +178,7 @@ export default function SecuritePage(): React.ReactElement {
                 <div className="py-4 space-y-1.5">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-ink dark:text-white">
-                      Capitaines de route assermentés &amp; Disque C3
+                      Capitaines de route assermentés et disque C3
                     </h3>
                     <span className="text-xs font-semibold text-ink-3 dark:text-snow-3">§3</span>
                   </div>
@@ -210,10 +210,10 @@ export default function SecuritePage(): React.ReactElement {
         <section id="materiel" className="space-y-6 pt-8 border-t border-line dark:border-night-line scroll-mt-28">
           <div className="max-w-2xl space-y-1">
             <h2 className={SECTION_HEADLINE}>
-              Checklist Matériel au Départ
+              Liste de contrôle du matériel au départ
             </h2>
             <p className="text-xs sm:text-sm text-ink-3 dark:text-snow-3">
-              Une défaillance mécanique met en jeu la sécurité de tout le peloton. Les 3 vérifications indispensables :
+              Une défaillance mécanique met en jeu la sécurité de tout le peloton. Les trois vérifications indispensables :
             </p>
           </div>
 

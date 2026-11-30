@@ -95,7 +95,7 @@ export default function CarreVertBand({
             className="group mt-8 inline-flex min-h-[48px] items-center gap-2.5 rounded-md border border-white px-6 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-white transition-colors hover:bg-white hover:text-vert-strong"
           >
             {!isAuthed && <LockClosedIcon className="size-4" aria-hidden="true" />}
-            <span>{isAuthed ? 'Voir le classement complet' : 'Espace Membre · Voir le classement'}</span>
+            <span>{isAuthed ? 'Voir le classement complet' : 'Espace membre · voir le classement'}</span>
             <ArrowRightIcon
               className="size-4 transition-transform duration-300 group-hover:translate-x-1"
               aria-hidden="true"

@@ -76,7 +76,7 @@ export default function SaturdayRideView({ traces, members, activeRides, votes }
 
                 {!isAuthenticated && (
                     <div className="rounded-lg bg-white dark:bg-night-2 border border-line dark:border-night-line p-12 text-center shadow-xs">
-                        <h3 className="mt-2 text-sm font-semibold text-ink dark:text-snow">Connexion Requise</h3>
+                        <h3 className="mt-2 text-sm font-semibold text-ink dark:text-snow">Connexion requise</h3>
                         <p className="mt-1 text-sm text-ink-3 dark:text-snow-3">Veuillez vous connecter pour participer au vote.</p>
                         <div className="mt-6">
                             <Link
