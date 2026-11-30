@@ -14,7 +14,7 @@ import MembersTable from '@/app/admin/members/components/MembersTable';
 import type { Member } from '@/app/types';
 
 const members = [
-  { id: 'm1', name: 'Adrien Delforge', email: 'adrien@example.be', role: ['Member'] },
+  { id: 'm1', name: 'Adrien Delforge', firstName: 'Adrien', lastName: 'Delforge', email: 'adrien@example.be', role: ['Member'] },
   { id: 'm2', name: 'Alain Chavée', email: 'alain@example.be', role: ['Member'] },
 ] as unknown as Member[];
 
@@ -38,10 +38,34 @@ describe('MembersTable search bar (#233)', () => {
     fireEvent.change(input, { target: { value: 'Alain' } });
     expect(bar.getAttribute('data-expanded')).toBe('true');
     expect(bar.className).toContain('lg:data-expanded:w-96');
-    expect(screen.queryByText('Adrien Delforge')).toBeNull();
-    expect(screen.getAllByText('Alain Chavée').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Delforge')).toBeNull();
+    expect(screen.getAllByText('Chavée').length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole('button', { name: 'Effacer' }));
     expect(bar.getAttribute('data-expanded')).toBeNull();
+  });
+});
+
+describe('MembersTable Nom / Prénom columns', () => {
+  it('shows the last name and the first name in two separate columns', () => {
+    render(<MembersTable initialMembers={members} />);
+    expect(screen.getByRole('columnheader', { name: 'Nom' })).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'Prénom' })).toBeTruthy();
+    // Stored parts, and parts derived from the display name for a member created before the split.
+    expect(screen.getAllByText('Delforge').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Adrien').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Chavée').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Alain').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Adrien Delforge')).toBeNull();
+  });
+
+  it('finds a member typed as "Nom Prénom" as well as "Prénom Nom"', () => {
+    render(<MembersTable initialMembers={members} />);
+    const input = screen.getByRole('textbox', { name: 'Rechercher par nom, rôle ou email' });
+    fireEvent.change(input, { target: { value: 'Chavée Alain' } });
+    expect(screen.queryByText('Delforge')).toBeNull();
+    expect(screen.getAllByText('Chavée').length).toBeGreaterThan(0);
+    fireEvent.change(input, { target: { value: 'Alain Chavée' } });
+    expect(screen.getAllByText('Chavée').length).toBeGreaterThan(0);
   });
 });

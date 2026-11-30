@@ -47,18 +47,27 @@ describe('members CSV actions', () => {
 
   it('writes updates and creates in one update, a new member always plain Member', async () => {
     as('admin');
-    const res = await importMembersCsvAction('ID;Nom;Email;Rôles\nm1;Alice V;;Admin\n;Neo;neo@example.test;Admin');
+    const res = await importMembersCsvAction('ID;Nom;Prénom;Email;Rôles\nm1;V;Alice;;Admin\n;Neo;Nina;neo@example.test;Admin');
     expect(res).toEqual({ success: true, created: 1, updated: 1, rejected: 0 });
     const paths = update.mock.calls[0][0];
+    // The display name is written with its parts, so they never drift apart.
     expect(paths['m1/name']).toBe('Alice V');
+    expect(paths['m1/firstName']).toBe('Alice');
+    expect(paths['m1/lastName']).toBe('V');
     expect(paths['m1/email']).toBeNull();
     expect(paths['m1/role']).toBeUndefined();
-    expect(paths['new-1']).toMatchObject({ name: 'Neo', email: 'neo@example.test', role: ['Member'] });
+    expect(paths['new-1']).toMatchObject({
+      name: 'Nina Neo',
+      firstName: 'Nina',
+      lastName: 'Neo',
+      email: 'neo@example.test',
+      role: ['Member'],
+    });
   });
 
   it('applies the delegated rules to a non-admin: no admin account, no officer email', async () => {
     as('secretaire');
-    const res = await previewMembersCsvAction('ID;Nom;Email\nm2;Big Boss;boss@example.test\nm3;Tres;new@example.test\nm1;Alice B;alice@example.test');
+    const res = await previewMembersCsvAction('ID;Nom;Prénom;Email\nm2;Boss;Big;boss@example.test\nm3;Tres;Tres;new@example.test\nm1;B;Alice;alice@example.test');
     expect(res.success && res.plan.updates.map((u) => u.id)).toEqual(['m1']);
     expect(res.success && res.plan.rejected.map((r) => r.line)).toEqual([2, 3]);
   });
