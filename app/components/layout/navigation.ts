@@ -111,6 +111,8 @@ export const userNavigation: NavItem[] = [
 export interface FooterLinkColumn {
   title: string;
   items: { name: string; href: string }[];
+  /** Ends the column with the session-aware sign-in / sign-out entry (#301). */
+  sessionLink?: boolean;
 }
 
 /**
@@ -133,7 +135,9 @@ export const footerNavigation: FooterLinkColumn[] = [
   },
   {
     title: 'Espace Membre',
-    items: [...userNavigation, { name: 'Se connecter', href: '/login' }],
+    // « Se connecter » / « Se déconnecter » is added by the footer from the session.
+    items: [...userNavigation],
+    sessionLink: true,
   },
 ];
 
