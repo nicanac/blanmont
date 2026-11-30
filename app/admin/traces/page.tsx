@@ -36,6 +36,14 @@ export default function AdminTracesPage(): React.ReactElement {
       icon: MapIcon,
       accent: 'bg-sky-500/10 text-sky-600 border-sky-500/20',
     },
+    {
+      name: 'Ajouter une trace',
+      category: 'Nouvelle',
+      description: 'Créer une trace à la main : nom, distance, dénivelé, revêtement et lien GPX, sans passer par un import.',
+      href: '/admin/add-trace',
+      icon: PlusCircleIcon,
+      accent: 'bg-brand/10 text-brand border-brand/20',
+    },
   ];
 
   return (
@@ -75,18 +83,11 @@ export default function AdminTracesPage(): React.ReactElement {
             <span>Catalogue public</span>
             <ArrowTopRightOnSquareIcon className="h-4 w-4 text-ink-3 dark:text-snow-3" />
           </Link>
-          <Link
-            href="/admin/add-trace"
-            className="inline-flex items-center gap-2 rounded-md bg-brand hover:bg-brand-strong px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-white transition-colors shadow-xs"
-          >
-            <PlusCircleIcon className="h-4 w-4" />
-            <span>Ajouter une Trace</span>
-          </Link>
         </div>
       </div>
 
       {/* Action Cards Grid */}
-      <div id="traces-action-grid" className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+      <div id="traces-action-grid" className="grid grid-cols-1 gap-5 md:grid-cols-3">
         {traceActions.map((action) => (
           <Link
             key={action.name}

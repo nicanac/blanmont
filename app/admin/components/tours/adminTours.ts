@@ -418,9 +418,9 @@ export function useAdminTours(): {
       {
         element: '#traces-action-grid',
         popover: {
-          title: 'Importer ou reprendre un parcours',
+          title: 'Importer, reprendre ou ajouter un parcours',
           description:
-            'Importez un fichier .GPX ou un lien Strava, Komoot ou Garmin Connect, ou reprenez un parcours déjà publié sur la plateforme.',
+            'Importez un fichier .GPX ou un lien Strava, Komoot ou Garmin Connect, reprenez un parcours déjà publié sur la plateforme, ou ajoutez une trace à la main.',
           side: 'bottom',
           align: 'center',
         },
