@@ -3,17 +3,23 @@
 import { useMemo } from 'react';
 import Link from 'next/link';
 import { ArrowDownTrayIcon, StarIcon } from '@heroicons/react/20/solid';
-import type { Trace } from '../../../types';
 import { buttonVariants } from '@/app/components/ui/Button';
-import { formatKm, formatMeters } from '@/app/utils/format';
+import { formatKm, formatMeters, formatNumber } from '@/app/utils/format';
 import { cn } from '@/app/utils/cn';
-import { buildEntries, type CatalogueEntry } from '../lib/catalogue';
+import {
+  buildEntries,
+  windCompatibility,
+  type AnyCatalogueTrace,
+  type CatalogueEntry,
+} from '../lib/catalogue';
 import TraceArtwork from './TraceArtwork';
 
 interface TraceCardProps {
-  trace: Trace;
+  trace: AnyCatalogueTrace;
   /** Pre-normalised entry (the catalogue builds them once for all cards). */
   entry?: CatalogueEntry;
+  /** Live wind telemetry, used to mark routes with a tailwind home. */
+  wind?: { speed: number; direction: number; cardinal: string } | null;
   className?: string;
   children?: React.ReactNode;
   /** Replaces the default footer (the GPX download when the route has a file). */
@@ -58,6 +64,7 @@ function Metric({ term, value, unit, tone }: { term: string; value: string | nul
 export default function TraceCard({
   trace,
   entry: given,
+  wind,
   className,
   children,
   footer,
@@ -66,6 +73,9 @@ export default function TraceCard({
   const entry = useMemo(() => given ?? buildEntries([trace])[0], [given, trace]);
   const { direction, surface, rating } = entry;
   const showSurface = surface && !(surface.score === null && surface.key === 'route');
+  const tailwindHome =
+    Boolean(wind && wind.speed >= 8) &&
+    windCompatibility(direction?.bearing, wind?.direction) === 'favorable';
 
   return (
     <article
@@ -89,10 +99,18 @@ export default function TraceCard({
             {direction.label}
           </span>
         )}
+        {tailwindHome && (
+          <span className="absolute bottom-2.5 left-2.5 inline-flex items-center rounded-full bg-hydro/90 px-2.5 py-0.5 font-narrow text-[10px] font-bold uppercase tracking-[0.08em] text-white">
+            Vent retour
+          </span>
+        )}
         {rating !== null && (
           <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 rounded-sm bg-ink/85 px-2 py-1 font-narrow text-xs font-bold tabular-nums text-white">
             <StarIcon className="size-3.5 text-jaune" aria-hidden="true" />
-            {rating}
+            {entry.reviewCount > 0 ? formatNumber(rating, 1) : rating}
+            {entry.reviewCount > 0 && (
+              <span className="opacity-75">({entry.reviewCount})</span>
+            )}
             <span className="sr-only"> sur 5</span>
           </span>
         )}
@@ -136,13 +154,11 @@ export default function TraceCard({
       {children}
 
       {footer ??
-        (trace.gpxUrl && (
+        (entry.hasGpx && (
           <div className="relative z-10 border-t border-line px-4 py-3 dark:border-night-line">
             <a
-              href={trace.gpxUrl}
+              href={`/api/traces/${trace.id}/gpx`}
               download
-              target="_blank"
-              rel="noopener noreferrer"
               data-track="gpx-download"
               data-track-title={trace.name}
               className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'w-full')}

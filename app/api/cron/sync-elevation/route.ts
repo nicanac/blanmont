@@ -2,11 +2,11 @@ import { NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { getAdminDatabase, isAdminConfigured } from '@/app/lib/firebase/admin';
 import { verifyCronRequest } from '@/app/lib/auth/cron';
+import { isKomootUrl, isWebPageUrl } from '@/app/lib/gpx-track';
 
 /**
- * Daily cron: fills the elevation (m D+) of traces that have a Komoot link but no elevation yet,
- * by reading `elevation_up` from the public Komoot tour page.
- * Source of truth is Firebase RTDB `/traces` (this job used to target the legacy Notion database).
+ * Daily cron: fills missing elevation (m D+) and missing/broken cover photoUrl for traces
+ * with a Komoot link, persisting results to Firebase RTDB `/traces` so read paths never scrape.
  */
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -19,23 +19,21 @@ const KOMOOT_TIMEOUT_MS = 10_000;
 interface TraceElevationRecord {
   mapUrl?: string | null;
   elevation?: number | string | null;
+  photoUrl?: string | null;
 }
 
-/** Komoot tour URLs only (www.komoot.com / komoot.fr / komoot.de …). */
-export function isKomootUrl(value: unknown): value is string {
-  if (typeof value !== 'string' || !value) return false;
-  try {
-    const { protocol, hostname } = new URL(value);
-    return protocol === 'https:' && /(^|\.)komoot\.[a-z]+$/.test(hostname);
-  } catch {
-    return false;
-  }
-}
+export { isKomootUrl };
 
 /** True when the trace has no usable elevation (missing, null, 0 or not a number). */
 export function needsElevation(elevation: TraceElevationRecord['elevation']): boolean {
   const n = typeof elevation === 'string' ? Number(elevation) : elevation;
   return typeof n !== 'number' || !Number.isFinite(n) || n <= 0;
+}
+
+/** True when the trace has no usable cover picture (missing or mistakenly set to a web page URL). */
+export function needsPhoto(photoUrl: TraceElevationRecord['photoUrl']): boolean {
+  const raw = typeof photoUrl === 'string' ? photoUrl.trim() : '';
+  return !raw || isWebPageUrl(raw);
 }
 
 /** Extracts the positive elevation gain from a Komoot tour page, rounded to metres. */
@@ -45,6 +43,19 @@ export function extractElevation(html: string): number | null {
   if (!match) return null;
   const value = Math.round(parseFloat(match[1]));
   return Number.isFinite(value) && value > 0 ? value : null;
+}
+
+/** Extracts a valid `og:image` URL from a Komoot tour page, rejecting HTML tour links. */
+export function extractKomootOgImage(html: string): string | null {
+  const match = html.match(/og:image['"]\s*content=['"]([^'"]+)['"]/);
+  const candidate = match?.[1]?.trim();
+  if (!candidate || isWebPageUrl(candidate)) return null;
+  try {
+    const parsed = new URL(candidate);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? candidate : null;
+  } catch {
+    return null;
+  }
 }
 
 async function fetchKomootHtml(url: string): Promise<string> {
@@ -73,7 +84,9 @@ export async function GET(request: Request): Promise<NextResponse> {
     const traces = (snapshot.val() ?? {}) as Record<string, TraceElevationRecord>;
 
     const candidates = Object.entries(traces).filter(
-      ([, trace]) => isKomootUrl(trace?.mapUrl) && needsElevation(trace?.elevation)
+      ([, trace]) =>
+        isKomootUrl(trace?.mapUrl) &&
+        (needsElevation(trace?.elevation) || needsPhoto(trace?.photoUrl))
     );
     const batch = candidates.slice(0, ELEVATION_BATCH_SIZE);
 
@@ -82,12 +95,22 @@ export async function GET(request: Request): Promise<NextResponse> {
     for (const [id, trace] of batch) {
       try {
         await new Promise((resolve) => setTimeout(resolve, KOMOOT_DELAY_MS));
-        const elevation = extractElevation(await fetchKomootHtml(trace.mapUrl as string));
-        if (elevation === null) {
+        const html = await fetchKomootHtml(trace.mapUrl as string);
+        const patch: Record<string, unknown> = {};
+        if (needsElevation(trace?.elevation)) {
+          const elevation = extractElevation(html);
+          if (elevation !== null) patch.elevation = elevation;
+        }
+        if (needsPhoto(trace?.photoUrl)) {
+          const photoUrl = extractKomootOgImage(html);
+          if (photoUrl) patch.photoUrl = photoUrl;
+        }
+        if (Object.keys(patch).length === 0) {
           failed++;
           continue;
         }
-        await db.ref(`traces/${id}`).update({ elevation, updatedAt: new Date().toISOString() });
+        patch.updatedAt = new Date().toISOString();
+        await db.ref(`traces/${id}`).update(patch);
         updated++;
       } catch (error) {
         console.error(`[sync-elevation] trace ${id} failed:`, error);

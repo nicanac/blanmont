@@ -191,11 +191,35 @@ export type ImportGpxTraceInput = z.infer<typeof ImportGpxTraceSchema>;
 
 // === Admin API validation ===
 
+const httpUrlSchema = z
+  .string()
+  .trim()
+  .refine(
+    (val) => {
+      if (!val) return true;
+      try {
+        const u = new URL(val);
+        return u.protocol === 'https:' || u.protocol === 'http:';
+      } catch {
+        return false;
+      }
+    },
+    { message: 'Must be a valid http(s) URL' }
+  )
+  .optional()
+  .or(z.literal(''));
+
 export const AddTraceApiSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   date: dateSchema,
-  distance: z.number().positive().optional(),
-  elevation: z.number().nonnegative().optional(),
+  distance: z.preprocess(
+    (v) => (v === '' || v === null || v === undefined ? undefined : v),
+    z.coerce.number().positive().optional()
+  ),
+  elevation: z.preprocess(
+    (v) => (v === '' || v === null || v === undefined ? undefined : v),
+    z.coerce.number().nonnegative().optional()
+  ),
   direction: z.string().optional(),
   start: z.string().optional(),
   end: z.string().optional(),
@@ -203,13 +227,39 @@ export const AddTraceApiSchema = z.object({
   gpxLink: urlSchema,
   photoLink: urlSchema,
   roadQuality: z.string().optional(),
+  surfaceType: z.enum(['route', 'gravel', 'vtt', 'mixte']).optional(),
+  roadCondition: z.coerce.number().int().min(1).max(7).optional(),
   rating: z.string().optional(),
-  status: z.enum(['To Do', 'In Progress', 'Done', 'Archive']).optional(),
+  status: z.enum(['To Do', 'To rate', 'In Progress', 'Done', 'Archive']).optional(),
   note: z.string().max(2000).optional(),
-  gpxContent: z.string().optional(),
+  polyline: z.string().max(100000).optional(),
+  gpxContent: z.string().max(5 * 1024 * 1024).optional(),
 });
 
 export type AddTraceApiInput = z.infer<typeof AddTraceApiSchema>;
+
+export const PatchTraceApiSchema = z.object({
+  name: z.string().trim().min(1, 'Name is required').max(120).optional(),
+  distance: z.coerce.number().nonnegative().max(1500).optional(),
+  elevation: z.coerce.number().nonnegative().max(20000).optional(),
+  direction: z.string().trim().max(50).optional(),
+  surface: z.string().trim().max(80).optional(),
+  surfaceType: z.enum(['route', 'gravel', 'vtt', 'mixte']).optional(),
+  roadCondition: z.coerce.number().int().min(1).max(7).optional().nullable(),
+  rating: z.enum(['', '⭐', '⭐⭐', '⭐⭐⭐', '⭐⭐⭐⭐', '⭐⭐⭐⭐⭐']).optional(),
+  description: z.string().max(2000).optional(),
+  mapUrl: httpUrlSchema,
+  gpxUrl: httpUrlSchema,
+  photoUrl: httpUrlSchema,
+  start: z.string().trim().max(100).optional(),
+  end: z.string().trim().max(100).optional(),
+  lastDone: z.union([dateSchema, z.literal('')]).optional(),
+  status: z.enum(['To Do', 'To rate', 'In Progress', 'Done', 'Archive']).optional(),
+  polyline: z.string().max(100000).optional(),
+  gpxContent: z.string().max(5 * 1024 * 1024).optional(),
+});
+
+export type PatchTraceApiInput = z.infer<typeof PatchTraceApiSchema>;
 
 export const ParseGpxApiSchema = z.object({
   url: z.string().url('Must be a valid URL'),

@@ -45,8 +45,13 @@ export default function AddTraceForm() {
         setMessage('');
 
         try {
-            // Send form data AND the raw GPX content
-            const payload = { ...formData, gpxContent };
+            // Send form data with coerced numeric distance/elevation AND raw GPX content
+            const payload = {
+                ...formData,
+                distance: formData.distance !== '' ? Number(formData.distance) : undefined,
+                elevation: formData.elevation !== '' ? Number(formData.elevation) : undefined,
+                gpxContent,
+            };
 
             const res = await fetch('/api/admin/add-trace', {
                 method: 'POST',

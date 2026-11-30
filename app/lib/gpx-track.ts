@@ -5,6 +5,9 @@
 import * as net from 'net';
 import { DOMParser } from '@xmldom/xmldom';
 import { gpx } from '@tmcw/togeojson';
+import { isKomootUrl, isWebPageUrl } from './urlUtils';
+
+export { isKomootUrl, isWebPageUrl };
 
 /** Largest GPX (or Garmin embed page) read into memory. */
 export const MAX_GPX_BYTES = 10 * 1024 * 1024;
@@ -17,15 +20,26 @@ export function isAllowedGpxUrl(urlString: string): boolean {
   try {
     const parsed = new URL(urlString);
     if (parsed.protocol !== 'https:') return false;
-    const hostname = parsed.hostname;
+    const hostname = parsed.hostname.replace(/^\[|\]$/g, '').toLowerCase();
 
-    if (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1') return false;
-    if (hostname === '169.254.169.254') return false;
+    if (
+      hostname === 'localhost' ||
+      hostname === '127.0.0.1' ||
+      hostname === '0.0.0.0' ||
+      hostname === '::1' ||
+      hostname === '::' ||
+      hostname === '169.254.169.254'
+    ) {
+      return false;
+    }
 
     if (net.isIPv4(hostname)) {
       const parts = hostname.split('.').map(Number);
       if (
         parts[0] === 10 ||
+        parts[0] === 127 ||
+        parts[0] === 0 ||
+        (parts[0] === 169 && parts[1] === 254) ||
         (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) ||
         (parts[0] === 192 && parts[1] === 168)
       ) {
@@ -33,8 +47,15 @@ export function isAllowedGpxUrl(urlString: string): boolean {
       }
     }
     if (net.isIPv6(hostname)) {
-      const h = hostname.toLowerCase();
-      if (h.startsWith('fc') || h.startsWith('fd') || h === '::1') return false;
+      if (
+        hostname.startsWith('fc') ||
+        hostname.startsWith('fd') ||
+        hostname.startsWith('fe80') ||
+        hostname.includes('::ffff:127.') ||
+        hostname === '::1'
+      ) {
+        return false;
+      }
     }
     return true;
   } catch {
@@ -50,7 +71,7 @@ export async function readTextCapped(
   res: Response,
   maxBytes = MAX_GPX_BYTES
 ): Promise<string | null> {
-  const contentLength = res.headers.get('content-length');
+  const contentLength = res.headers?.get?.('content-length');
   if (contentLength && parseInt(contentLength, 10) > maxBytes) return null;
 
   const reader = res.body?.getReader();
@@ -132,4 +153,104 @@ export function trackStats(lines: readonly TrackLine[]): { distanceM: number; el
     }
   });
   return { distanceM, elevationM };
+}
+
+/**
+ * Extracts a compact, lightly smoothed elevation profile `[distanceKm, elevationM][]` from
+ * track lines. Returns `[]` when the track has fewer than 2 points with finite elevation.
+ */
+export function extractElevationProfile(
+  lines: readonly TrackLine[],
+  maxSamples = 150
+): [number, number][] {
+  const raw: { distKm: number; ele: number }[] = [];
+  let cumDistM = 0;
+
+  for (const coords of lines) {
+    for (let i = 0; i < coords.length; i++) {
+      const p = coords[i];
+      if (i > 0) {
+        cumDistM += haversine(coords[i - 1], p);
+      }
+      if (p.length > 2 && typeof p[2] === 'number' && Number.isFinite(p[2])) {
+        raw.push({ distKm: cumDistM / 1000, ele: p[2] });
+      }
+    }
+  }
+
+  if (raw.length < 2) return [];
+
+  // Light 3-point moving average to reduce barometric/DEM jitter while keeping endpoints crisp.
+  const smoothed = raw.map((pt, i) => {
+    if (i === 0 || i === raw.length - 1) return pt;
+    const avg = (raw[i - 1].ele + pt.ele + raw[i + 1].ele) / 3;
+    return { distKm: pt.distKm, ele: avg };
+  });
+
+  const roundPt = (p: { distKm: number; ele: number }): [number, number] => [
+    Math.round(p.distKm * 100) / 100,
+    Math.round(p.ele),
+  ];
+
+  if (smoothed.length <= maxSamples) {
+    return smoothed.map(roundPt);
+  }
+
+  // Always preserve start, end, global min/max peaks, and evenly spaced intermediate samples.
+  const indices = new Set<number>([0, smoothed.length - 1]);
+  let minIdx = 0;
+  let maxIdx = 0;
+  for (let i = 1; i < smoothed.length; i++) {
+    if (smoothed[i].ele < smoothed[minIdx].ele) minIdx = i;
+    if (smoothed[i].ele > smoothed[maxIdx].ele) maxIdx = i;
+  }
+  indices.add(minIdx);
+  indices.add(maxIdx);
+
+  const step = (smoothed.length - 1) / (maxSamples - 1);
+  for (let i = 0; i < maxSamples && indices.size < maxSamples; i++) {
+    indices.add(Math.round(i * step));
+  }
+
+  return [...indices]
+    .sort((a, b) => a - b)
+    .slice(0, maxSamples)
+    .map((idx) => roundPt(smoothed[idx]));
+}
+
+/**
+ * Extracts `[lat, lon]` departure coordinates and `[[south, west], [north, east]]` bounds
+ * from GeoJSON-ordered track lines (`[lon, lat, ele?]`). Returns null when no valid points exist.
+ */
+export function extractTrackBounds(lines: readonly TrackLine[]): {
+  startCoords: [number, number];
+  bounds: [[number, number], [number, number]];
+} | null {
+  let startCoords: [number, number] | null = null;
+  let south = Infinity;
+  let west = Infinity;
+  let north = -Infinity;
+  let east = -Infinity;
+
+  for (const coords of lines) {
+    for (const p of coords) {
+      const lon = p[0];
+      const lat = p[1];
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+      if (!startCoords) startCoords = [lat, lon];
+      if (lat < south) south = lat;
+      if (lat > north) north = lat;
+      if (lon < west) west = lon;
+      if (lon > east) east = lon;
+    }
+  }
+
+  if (!startCoords) return null;
+  return {
+    startCoords,
+    bounds: [
+      [south, west],
+      [north, east],
+    ],
+  };
 }

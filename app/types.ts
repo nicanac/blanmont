@@ -102,13 +102,45 @@ export interface Trace {
   description: string;
   /** Encoded polyline string for the route path. */
   polyline?: string;
+  /** Canonical GPX download URL stored in Firebase Storage. */
+  gpxStorageUrl?: string;
+  /** Legacy/admin-uploaded raw GPX XML content (never sent in slim catalogue projection). */
+  gpxContent?: string;
+  /** Sampled elevation profile points: [distanceKm, elevationM]. */
+  elevationProfile?: [number, number][];
+  /** Route departure coordinates [lat, lon] for map plotting. */
+  startCoords?: [number, number];
+  /** Geographic bounding box [[south, west], [north, east]]. */
+  bounds?: [[number, number], [number, number]];
+  /** Canonical surface type separated from road condition score. */
+  surfaceType?: 'route' | 'gravel' | 'vtt' | 'mixte';
+  /** Road condition rating on 1–7 scale. */
+  roadCondition?: number;
+  /** Aggregated community review count. */
+  reviewCount?: number;
+  /** Aggregated community average rating (1–5, 1 decimal). */
+  averageRating?: number;
   /** Workflow status carried over from Notion ("Done", "To rate"). */
   status?: string;
   /** Day the club last rode it (YYYY-MM-DD), when known. */
   lastDone?: string;
   /** ISO timestamp of the catalogue entry. */
   createdAt?: string;
+  /** ISO timestamp of the last trace update. */
+  updatedAt?: string;
 }
+
+/**
+ * Slim projection of a Trace sent in the /traces RSC payload:
+ * omits heavy fields (`gpxContent`, `photoPreviews`, `elevationProfile`) and
+ * keeps a decimated preview polyline only when no cover photo is present.
+ */
+export type TraceCatalogueItem = Omit<
+  Trace,
+  'gpxContent' | 'photoPreviews' | 'elevationProfile'
+> & {
+  hasGpx: boolean;
+};
 
 /**
  * Represents user feedback on a specific trace.
@@ -124,8 +156,12 @@ export interface Feedback {
   rating: number;
   /** Name of the member who left the feedback (optional). */
   memberName?: string;
+  /** Avatar URL of the member who left the feedback (optional). */
+  memberPhotoUrl?: string;
   /** ISO timestamp of when the feedback was created. */
   createdAt?: string;
+  /** ISO timestamp of when the feedback was last updated. */
+  updatedAt?: string;
   /** ID of the member who left the feedback (optional). */
   memberId?: string;
 }

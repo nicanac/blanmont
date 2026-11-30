@@ -69,7 +69,7 @@ export default function CookieConsentCartouche(): React.JSX.Element | null {
         <aside
           role="region"
           aria-label="Consentement aux traceurs et cookies"
-          className="fixed bottom-4 left-4 right-4 z-40 max-w-xl sm:left-auto sm:right-6 animate-in fade-in slide-in-from-bottom-4 duration-300"
+          className="fixed bottom-4 left-4 right-4 z-40 sm:left-auto sm:right-4 sm:max-w-md animate-in fade-in slide-in-from-bottom-4 duration-300"
         >
           <div className="relative border border-ink bg-paper p-5 shadow-2xl dark:border-snow-3 dark:bg-night-2 sm:rounded-sm">
             {/* Cartouche Header */}

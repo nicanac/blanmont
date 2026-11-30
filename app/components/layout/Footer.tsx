@@ -102,8 +102,8 @@ export default async function Footer(): Promise<React.JSX.Element> {
 
       <div className="mx-auto max-w-7xl px-4 pb-10 pt-14 sm:px-6 lg:px-8">
         {/* Brand and card keep a fixed width; the link columns take the rest (#251). */}
-        <div className="flex flex-col gap-12 lg:flex-row">
-          <div className="space-y-5 lg:w-80 lg:shrink-0">
+        <div className="flex flex-col gap-10 lg:flex-row lg:gap-10">
+          <div className="space-y-5 lg:w-72 lg:shrink-0 xl:w-80">
             <Wordmark size="lg" withSubline={false} />
             <p className="max-w-sm text-sm leading-relaxed text-ink-2 dark:text-snow-2">
               Cyclo Club Saint-Martin Blanmont. Convivialité, passion du cyclisme sur route et
@@ -114,9 +114,12 @@ export default async function Footer(): Promise<React.JSX.Element> {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:flex-1">
+          <div className="grid min-w-0 grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-3 lg:flex-1">
             {footerNavigation.map((column, i) => (
-              <div key={column.title} className={i === 2 ? 'col-span-2 sm:col-span-1' : undefined}>
+              <div
+                key={column.title}
+                className={i === 2 ? 'col-span-2 min-w-0 sm:col-span-1' : 'min-w-0'}
+              >
                 <FooterColumn title={column.title} items={column.items} />
               </div>
             ))}

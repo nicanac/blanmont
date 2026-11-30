@@ -33,9 +33,12 @@ export async function POST(req: NextRequest) {
       gpxLink,
       photoLink,
       roadQuality,
+      surfaceType,
+      roadCondition,
       rating,
       status,
       note,
+      polyline,
       gpxContent,
     } = validation.data;
 
@@ -52,9 +55,12 @@ export async function POST(req: NextRequest) {
         gpxLink,
         photoLink,
         roadQuality,
+        surfaceType,
+        roadCondition,
         rating,
         status,
         note,
+        polyline,
       },
       gpxContent
     );

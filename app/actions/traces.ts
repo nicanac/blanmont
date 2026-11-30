@@ -1,6 +1,6 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { submitMapPreview } from '../lib/firebase';
 import {
@@ -8,7 +8,9 @@ import {
   GenerateMapPreviewSchema,
   validateFormData,
 } from '../lib/validation';
-import { getSessionUser, requireAdminSession } from '../lib/auth/session';
+import { getSessionUser } from '../lib/auth/session';
+import { requireSectionAccess } from '../lib/auth/admin-access';
+import { isWebPageUrl } from '../lib/urlUtils';
 
 /**
  * Server Action to manually upload a map preview image URL for a trace.
@@ -17,7 +19,7 @@ import { getSessionUser, requireAdminSession } from '../lib/auth/session';
  * @param formData - FormData containing 'traceId' and 'imageUrl'.
  */
 export async function uploadMapPreview(formData: FormData) {
-  await requireAdminSession();
+  await requireSectionAccess('traces');
   const validation = validateFormData(formData, UploadMapPreviewSchema);
 
   if (!validation.success) {
@@ -27,11 +29,13 @@ export async function uploadMapPreview(formData: FormData) {
   }
 
   const { traceId, imageUrl } = validation.data;
+  if (isWebPageUrl(imageUrl)) {
+    throw new Error("Cette URL pointe vers une page web et non vers une image directe.");
+  }
 
   try {
-    // We update the Notion page property 'map-preview' with the external URL
-    // Note: Notion API allows updating 'files' property with external URLs
     await submitMapPreview(traceId, imageUrl);
+    revalidateTag?.('traces', { expire: 0 });
     revalidatePath(`/traces/${traceId}`);
     revalidatePath('/traces');
   } catch (error) {
@@ -48,7 +52,7 @@ export async function uploadMapPreview(formData: FormData) {
  * @param formData - FormData containing 'traceId'.
  */
 export async function generateMapPreview(formData: FormData) {
-  await requireAdminSession();
+  await requireSectionAccess('traces');
   const validation = validateFormData(formData, GenerateMapPreviewSchema);
 
   if (!validation.success) {
@@ -77,6 +81,7 @@ export async function generateMapPreview(formData: FormData) {
     // 3. Save to Firebase
     await submitMapPreview(traceId, imageUrl);
 
+    revalidateTag?.('traces', { expire: 0 });
     revalidatePath(`/traces/${traceId}`);
     revalidatePath('/traces');
   } catch (error) {
@@ -121,7 +126,9 @@ export async function submitTraceReview(formData: FormData): Promise<TraceReview
     return { ok: false, message: 'Votre avis dépasse 1 000 caractères.' };
   }
 
-  const { getTrace, getFeedbackForTrace, submitFeedback } = await import('../lib/firebase');
+  const { getTrace, getFeedbackForTrace, submitFeedback, syncTraceRatingStats } = await import(
+    '../lib/firebase'
+  );
   const trace = await getTrace(traceId);
   if (!trace) {
     return { ok: false, message: 'Ce parcours n’existe plus.' };
@@ -129,7 +136,13 @@ export async function submitTraceReview(formData: FormData): Promise<TraceReview
 
   try {
     const existing = (await getFeedbackForTrace(trace.id)).find((f) => f.memberId === session.id);
-    await submitFeedback(trace.id, session.id, rating, comment, existing?.id);
+    await submitFeedback(trace.id, session.id, rating, comment, existing?.id, {
+      memberName: session.name,
+      memberPhotoUrl: session.photoUrl,
+    });
+    await syncTraceRatingStats?.(trace.id);
+    revalidateTag?.('traces', { expire: 0 });
+    revalidatePath('/traces');
     revalidatePath(`/traces/${trace.id}`);
     return { ok: true, updated: Boolean(existing) };
   } catch (error) {

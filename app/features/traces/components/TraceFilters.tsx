@@ -23,6 +23,8 @@ interface TraceFiltersProps {
   onChange: (filters: CatalogueFilters) => void;
   /** Prefix for element ids, so the sidebar and the drawer can both be mounted. */
   idPrefix: string;
+  wind?: { speed: number; direction: number; cardinal: string } | null;
+  missingCounts?: { climb: number; direction: number };
 }
 
 const STARTS_SHOWN = 6;
@@ -43,42 +45,40 @@ function FacetRow({
 }): React.ReactElement {
   const disabled = !active && count === 0;
   return (
-    <li>
-      <button
-        type="button"
-        role="checkbox"
-        aria-checked={active}
-        disabled={disabled}
-        onClick={onToggle}
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={active}
+      disabled={disabled}
+      onClick={onToggle}
+      className={cn(
+        '-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center gap-3 rounded-sm px-2 text-left transition-colors duration-150',
+        'hover:bg-paper-2 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-brand dark:hover:bg-night-3',
+        'disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent'
+      )}
+    >
+      <span
+        aria-hidden="true"
         className={cn(
-          '-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center gap-3 rounded-sm px-2 text-left transition-colors duration-150',
-          'hover:bg-paper-2 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-brand dark:hover:bg-night-3',
-          'disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent'
+          'flex size-4 shrink-0 items-center justify-center rounded-[2px] border transition-colors duration-150',
+          active
+            ? 'border-ink bg-ink text-white dark:border-snow dark:bg-snow dark:text-night'
+            : 'border-ink-3 bg-white dark:border-snow-3 dark:bg-night-2'
         )}
       >
-        <span
-          aria-hidden="true"
-          className={cn(
-            'flex size-4 shrink-0 items-center justify-center rounded-[2px] border transition-colors duration-150',
-            active
-              ? 'border-ink bg-ink text-white dark:border-snow dark:bg-snow dark:text-night'
-              : 'border-ink-3 bg-white dark:border-snow-3 dark:bg-night-2'
-          )}
-        >
-          {active && <CheckIcon className="size-3" />}
+        {active && <CheckIcon className="size-3" />}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className={cn('block truncate text-sm', active ? 'font-semibold text-ink dark:text-snow' : 'text-ink-2 dark:text-snow-2')}>
+          {label}
         </span>
-        <span className="min-w-0 flex-1">
-          <span className={cn('block truncate text-sm', active ? 'font-semibold text-ink dark:text-snow' : 'text-ink-2 dark:text-snow-2')}>
-            {label}
-          </span>
-          {hint && <span className="block text-xs text-ink-3 dark:text-snow-3">{hint}</span>}
-        </span>
-        <span className="font-narrow text-xs font-bold tabular-nums text-ink-3 dark:text-snow-3">
-          {count}
-          <span className="sr-only"> parcours</span>
-        </span>
-      </button>
-    </li>
+        {hint && <span className="block text-xs text-ink-3 dark:text-snow-3">{hint}</span>}
+      </span>
+      <span className="font-narrow text-xs font-bold tabular-nums text-ink-3 dark:text-snow-3">
+        {count}
+        <span className="sr-only"> parcours</span>
+      </span>
+    </button>
   );
 }
 
@@ -88,7 +88,7 @@ function Section({
   aside,
 }: {
   title: string;
-  children: React.ReactNode;
+  children: (headingId: string) => React.ReactNode;
   aside?: React.ReactNode;
 }): React.ReactElement {
   const id = useId();
@@ -100,7 +100,7 @@ function Section({
         </h3>
         {aside}
       </div>
-      {children}
+      {children(id)}
     </section>
   );
 }
@@ -164,7 +164,15 @@ function Compass({
 }
 
 /** Every filter of the catalogue, laid out as the legend of a map sheet. */
-export default function TraceFilters({ filters, counts, options, onChange, idPrefix }: TraceFiltersProps): React.ReactElement {
+export default function TraceFilters({
+  filters,
+  counts,
+  options,
+  onChange,
+  idPrefix,
+  wind,
+  missingCounts,
+}: TraceFiltersProps): React.ReactElement {
   const [allStarts, setAllStarts] = useState(false);
   const toggle = (facet: FacetKey, value: string): void => onChange(toggleFacet(filters, facet, value));
 
@@ -175,79 +183,155 @@ export default function TraceFilters({ filters, counts, options, onChange, idPre
 
   return (
     <div id={`${idPrefix}-filtres`}>
+      {wind && wind.speed >= 8 && (
+        <Section title="Vent du jour">
+          {(headingId) => (
+            <div role="group" aria-labelledby={headingId}>
+              <FacetRow
+                label="Retour vent dans le dos"
+                hint={`Vent ${wind.cardinal} (${wind.speed} km/h)`}
+                count={counts.windMatch}
+                active={filters.windMatch}
+                onToggle={() => onChange({ ...filters, windMatch: !filters.windMatch })}
+              />
+            </div>
+          )}
+        </Section>
+      )}
+
       <Section title="Distance">
-        <ul>
-          {DISTANCE_BANDS.map((b) => (
-            <FacetRow
-              key={b.id}
-              label={b.label}
-              count={counts.distance[b.id] ?? 0}
-              active={filters.distance.includes(b.id)}
-              onToggle={() => toggle('distance', b.id)}
-            />
-          ))}
-        </ul>
+        {(headingId) => (
+          <div role="group" aria-labelledby={headingId}>
+            {DISTANCE_BANDS.map((b) => (
+              <FacetRow
+                key={b.id}
+                label={b.label}
+                count={counts.distance[b.id] ?? 0}
+                active={filters.distance.includes(b.id)}
+                onToggle={() => toggle('distance', b.id)}
+              />
+            ))}
+          </div>
+        )}
       </Section>
 
       <Section title="Dénivelé">
-        <ul>
-          {CLIMB_BANDS.map((b) => (
+        {(headingId) => (
+          <>
+            <div role="group" aria-labelledby={headingId}>
+              {CLIMB_BANDS.map((b) => (
+                <FacetRow
+                  key={b.id}
+                  label={b.label}
+                  hint={b.hint}
+                  count={counts.climb[b.id] ?? 0}
+                  active={filters.climb.includes(b.id)}
+                  onToggle={() => toggle('climb', b.id)}
+                />
+              ))}
+            </div>
+            {missingCounts && missingCounts.climb > 0 && (
+              <p className="mt-2 text-xs text-ink-3 dark:text-snow-3 tabular-nums">
+                {missingCounts.climb} sans dénivelé renseigné
+              </p>
+            )}
+          </>
+        )}
+      </Section>
+
+      <Section title="Note &amp; GPX">
+        {(headingId) => (
+          <div role="group" aria-labelledby={headingId}>
             <FacetRow
-              key={b.id}
-              label={b.label}
-              hint={b.hint}
-              count={counts.climb[b.id] ?? 0}
-              active={filters.climb.includes(b.id)}
-              onToggle={() => toggle('climb', b.id)}
+              label="4★ et plus"
+              count={counts.minRating[4] ?? 0}
+              active={filters.minRating === 4}
+              onToggle={() =>
+                onChange({ ...filters, minRating: filters.minRating === 4 ? null : 4 })
+              }
             />
-          ))}
-        </ul>
+            <FacetRow
+              label="5★ uniquement"
+              count={counts.minRating[5] ?? 0}
+              active={filters.minRating === 5}
+              onToggle={() =>
+                onChange({ ...filters, minRating: filters.minRating === 5 ? null : 5 })
+              }
+            />
+            <FacetRow
+              label="GPX téléchargeable"
+              count={counts.gpxOnly}
+              active={filters.gpxOnly}
+              onToggle={() => onChange({ ...filters, gpxOnly: !filters.gpxOnly })}
+            />
+          </div>
+        )}
       </Section>
 
       {options.starts.length > 0 && (
         <Section title="Départ">
-          <ul id={`${idPrefix}-departs`}>
-            {startsShown.map((o) => (
-              <FacetRow
-                key={o.value}
-                label={o.label}
-                count={counts.starts[o.value] ?? 0}
-                active={filters.starts.includes(o.value)}
-                onToggle={() => toggle('starts', o.value)}
-              />
-            ))}
-          </ul>
-          {options.starts.length > STARTS_SHOWN && (
-            <button
-              type="button"
-              aria-expanded={allStarts}
-              aria-controls={`${idPrefix}-departs`}
-              onClick={() => setAllStarts((v) => !v)}
-              className="mt-1 min-h-11 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink underline decoration-line underline-offset-4 hover:decoration-ink dark:text-snow dark:decoration-night-line dark:hover:decoration-snow"
-            >
-              {allStarts ? 'Afficher moins' : `Afficher les ${options.starts.length} départs`}
-            </button>
+          {(headingId) => (
+            <>
+              <div
+                id={`${idPrefix}-departs`}
+                role="group"
+                aria-labelledby={headingId}
+                className={allStarts ? 'max-h-56 overflow-y-auto pr-1 [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin] dark:[scrollbar-color:var(--color-night-line)_transparent]' : undefined}
+              >
+                {startsShown.map((o) => (
+                  <FacetRow
+                    key={o.value}
+                    label={o.label}
+                    count={counts.starts[o.value] ?? 0}
+                    active={filters.starts.includes(o.value)}
+                    onToggle={() => toggle('starts', o.value)}
+                  />
+                ))}
+              </div>
+              {options.starts.length > STARTS_SHOWN && (
+                <button
+                  type="button"
+                  aria-expanded={allStarts}
+                  aria-controls={`${idPrefix}-departs`}
+                  onClick={() => setAllStarts((v) => !v)}
+                  className="mt-1 min-h-11 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink underline decoration-line underline-offset-4 hover:decoration-ink dark:text-snow dark:decoration-night-line dark:hover:decoration-snow"
+                >
+                  {allStarts ? 'Afficher moins' : `Afficher les ${options.starts.length} départs`}
+                </button>
+              )}
+            </>
           )}
         </Section>
       )}
 
       <Section title="Direction">
-        <Compass selected={filters.directions} counts={counts.directions} onToggle={(c) => toggle('directions', c)} />
+        {() => (
+          <>
+            <Compass selected={filters.directions} counts={counts.directions} onToggle={(c) => toggle('directions', c)} />
+            {missingCounts && missingCounts.direction > 0 && (
+              <p className="mt-2 text-xs text-ink-3 dark:text-snow-3 tabular-nums">
+                {missingCounts.direction} sans direction renseignée
+              </p>
+            )}
+          </>
+        )}
       </Section>
 
       {options.surfaces.length > 0 && (
         <Section title="Revêtement">
-          <ul>
-            {options.surfaces.map((o) => (
-              <FacetRow
-                key={o.value}
-                label={o.label}
-                count={counts.surfaces[o.value] ?? 0}
-                active={filters.surfaces.includes(o.value)}
-                onToggle={() => toggle('surfaces', o.value)}
-              />
-            ))}
-          </ul>
+          {(headingId) => (
+            <div role="group" aria-labelledby={headingId}>
+              {options.surfaces.map((o) => (
+                <FacetRow
+                  key={o.value}
+                  label={o.label}
+                  count={counts.surfaces[o.value] ?? 0}
+                  active={filters.surfaces.includes(o.value)}
+                  onToggle={() => toggle('surfaces', o.value)}
+                />
+              ))}
+            </div>
+          )}
         </Section>
       )}
     </div>

@@ -48,7 +48,7 @@ function isCurrentPath(pathname: string | null, href: string): boolean {
 }
 
 const navLinkBase =
-  'relative inline-flex h-full min-h-[44px] items-center gap-1.5 font-narrow text-[0.8125rem] font-semibold uppercase tracking-[0.07em] transition-colors duration-150 after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:origin-left after:bg-brand after:transition-transform after:duration-300 after:ease-(--ease-plot)';
+  'relative inline-flex h-full min-h-[44px] shrink-0 whitespace-nowrap items-center gap-1.5 font-narrow text-[0.8125rem] font-semibold uppercase tracking-[0.07em] transition-colors duration-150 after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:origin-left after:bg-brand after:transition-transform after:duration-300 after:ease-(--ease-plot)';
 
 function LiveDot(): React.ReactElement {
   return (
@@ -174,14 +174,14 @@ export default function Navbar(): React.ReactElement {
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
               <div className="flex h-16 items-center justify-between">
                 <div className="flex h-full items-center">
-                  <Wordmark />
+                  <Wordmark className="shrink-0 whitespace-nowrap" />
 
                   <div
-                    className="mx-4 hidden h-6 w-px self-center bg-line lg:block xl:mx-6 dark:bg-night-line"
+                    className="mx-3 hidden h-6 w-px self-center bg-line lg:block xl:mx-6 dark:bg-night-line"
                     aria-hidden="true"
                   />
 
-                  <div className="hidden h-full items-center lg:flex lg:gap-4 xl:gap-6">
+                  <div className="hidden h-full items-center lg:flex lg:gap-3 xl:gap-6">
                     <Popover className="relative flex h-full items-center">
                       {({ open: clubOpen }) => (
                         <>
@@ -388,16 +388,16 @@ export default function Navbar(): React.ReactElement {
                       )}
                     </Popover>
                   ) : (
-                    <div className="flex items-center gap-3">
+                    <div className="flex shrink-0 items-center gap-2.5 xl:gap-3">
                       <Link
                         href="/login"
-                        className="inline-flex min-h-[44px] items-center px-2 font-narrow text-[0.8125rem] font-semibold uppercase tracking-[0.07em] text-ink-2 underline-offset-[0.35em] transition-colors hover:text-ink hover:underline dark:text-snow-2 dark:hover:text-snow"
+                        className="inline-flex min-h-[44px] shrink-0 whitespace-nowrap items-center px-2 font-narrow text-[0.8125rem] font-semibold uppercase tracking-[0.07em] text-ink-2 underline-offset-[0.35em] transition-colors hover:text-ink hover:underline dark:text-snow-2 dark:hover:text-snow"
                       >
                         Se connecter
                       </Link>
                       <Link
                         href="/rejoindre"
-                        className="inline-flex min-h-[40px] items-center gap-2 rounded-md bg-brand px-4 font-narrow text-[0.8125rem] font-bold uppercase tracking-[0.07em] text-white transition-colors hover:bg-brand-strong"
+                        className="inline-flex min-h-[40px] shrink-0 whitespace-nowrap items-center gap-2 rounded-md bg-brand px-4 font-narrow text-[0.8125rem] font-bold uppercase tracking-[0.07em] text-white transition-colors hover:bg-brand-strong"
                       >
                         <UserPlusIcon className="size-4" aria-hidden="true" />
                         <span>Rejoindre</span>

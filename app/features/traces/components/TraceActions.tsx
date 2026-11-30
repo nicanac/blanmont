@@ -1,18 +1,18 @@
 'use client';
 
-import polyline from '@mapbox/polyline';
-import { toast } from 'sonner';
 import { ArrowDownTrayIcon, ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
-import { Button, buttonVariants } from '@/app/components/ui/Button';
-import { buildGpx } from '@/app/lib/gpx-build';
+import { buttonVariants } from '@/app/components/ui/Button';
 import { cn } from '@/app/utils/cn';
 import { mapLink } from '../lib/catalogue';
+import TraceSharePanel from './TraceSharePanel';
 
 interface TraceActionsProps {
+  traceId: string;
   name: string;
-  polyline?: string | null;
-  gpxUrl?: string | null;
+  hasGpx: boolean;
   mapUrl?: string | null;
+  distanceKm?: number | null;
+  elevationM?: number | null;
 }
 
 /** File name for a downloaded route: "boucle_de_l_orne.gpx". */
@@ -27,57 +27,32 @@ export function gpxFileName(name: string): string {
 }
 
 /**
- * The actions of a route sheet: « Télécharger le GPX » (built from the stored track, else
- * the stored GPX file) as the primary, and the route's online map, named after its service.
- * Renders nothing when the route has neither.
+ * The actions of a route sheet: unified server GPX download (`/api/traces/[id]/gpx`),
+ * online map link (named after its service), and QR/link share dialog.
  */
-export default function TraceActions({ name, polyline: encoded, gpxUrl, mapUrl }: TraceActionsProps): React.ReactElement | null {
+export default function TraceActions({
+  traceId,
+  name,
+  hasGpx,
+  mapUrl,
+  distanceKm,
+  elevationM,
+}: TraceActionsProps): React.ReactElement {
   const map = mapLink(mapUrl);
-  const file = gpxUrl?.trim() || null;
-  const hasGpx = Boolean(encoded || file);
-  if (!hasGpx && !map) return null;
-
-  const downloadFromTrack = (): void => {
-    try {
-      const points = polyline.decode(encoded!).map(([lat, lon]) => [lon, lat]);
-      const blob = new Blob([buildGpx(name, points)], { type: 'application/gpx+xml' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = gpxFileName(name);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
-      toast.success('GPX téléchargé.');
-    } catch (error) {
-      console.error('Failed to build the GPX', error);
-      toast.error('Le GPX n’a pas pu être créé. Ouvrez la carte pour l’exporter.');
-    }
-  };
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      {encoded ? (
-        <Button type="button" onClick={downloadFromTrack} data-track="gpx-download" data-track-title={name}>
+      {hasGpx && (
+        <a
+          href={`/api/traces/${traceId}/gpx`}
+          download={gpxFileName(name)}
+          data-track="gpx-download"
+          data-track-title={name}
+          className={buttonVariants()}
+        >
           <ArrowDownTrayIcon className="size-4" aria-hidden="true" />
           Télécharger le GPX
-        </Button>
-      ) : (
-        file && (
-          <a
-            href={file}
-            download
-            target="_blank"
-            rel="noopener noreferrer"
-            data-track="gpx-download"
-            data-track-title={name}
-            className={buttonVariants()}
-          >
-            <ArrowDownTrayIcon className="size-4" aria-hidden="true" />
-            Télécharger le GPX
-          </a>
-        )
+        </a>
       )}
       {map && (
         <a
@@ -93,6 +68,13 @@ export default function TraceActions({ name, polyline: encoded, gpxUrl, mapUrl }
           <span className="sr-only"> (nouvel onglet)</span>
         </a>
       )}
+      <TraceSharePanel
+        traceId={traceId}
+        name={name}
+        hasGpx={hasGpx}
+        distanceKm={distanceKm}
+        elevationM={elevationM}
+      />
     </div>
   );
 }

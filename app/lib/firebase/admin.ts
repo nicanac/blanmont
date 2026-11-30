@@ -1,6 +1,7 @@
 import { initializeApp, getApps, cert, App } from 'firebase-admin/app';
 import { getDatabase, Database } from 'firebase-admin/database';
 import { getAuth, Auth } from 'firebase-admin/auth';
+import { getStorage, Storage } from 'firebase-admin/storage';
 
 // Firebase Admin configuration
 export const getAdminApp = (): App => {
@@ -46,6 +47,7 @@ export const getAdminApp = (): App => {
 let adminApp: App;
 let adminDatabase: Database;
 let adminAuth: Auth;
+let adminStorage: Storage;
 
 export function getAdminDatabase(): Database {
   if (!adminApp) {
@@ -65,6 +67,16 @@ export function getAdminAuth(): Auth {
     adminAuth = getAuth(adminApp);
   }
   return adminAuth;
+}
+
+export function getAdminStorage(): Storage {
+  if (!adminApp) {
+    adminApp = getAdminApp();
+  }
+  if (!adminStorage) {
+    adminStorage = getStorage(adminApp);
+  }
+  return adminStorage;
 }
 
 // Helper to check if admin is properly configured

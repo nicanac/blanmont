@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { PencilSquareIcon, PhotoIcon } from '@heroicons/react/24/outline';
 import { useAuth } from '@/app/context/AuthContext';
+import { useMyAdminAccess } from '@/app/admin/components/useMyAdminAccess';
 import { uploadMapPreview, generateMapPreview } from '@/app/actions/traces';
 import { buttonVariants } from '@/app/components/ui/Button';
 import { cn } from '@/app/utils/cn';
@@ -14,12 +15,15 @@ interface AdminTraceToolsProps {
 }
 
 /**
- * Back-office shortcuts on a route sheet. Rendered for admins only (#309): the page itself
- * is static, so the check is the client session; the server actions check it again.
+ * Back-office shortcuts on a route sheet. Rendered for full admins and delegated
+ * `traces` section officers (#309): the page itself is static, so the check uses the
+ * client session; the server actions check section access again.
  */
 export default function AdminTraceTools({ traceId, canGenerateFromKomoot }: AdminTraceToolsProps): React.ReactElement | null {
-  const { isAdmin } = useAuth();
-  if (!isAdmin) return null;
+  const { user, isAdmin } = useAuth();
+  const access = useMyAdminAccess(isAdmin ? null : user?.id);
+  const canManageTraces = Boolean(isAdmin || access?.sections.includes('traces'));
+  if (!canManageTraces) return null;
 
   return (
     <section

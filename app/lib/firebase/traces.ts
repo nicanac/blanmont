@@ -1,5 +1,6 @@
 import { unstable_cache } from 'next/cache';
-import { Trace } from '../../types';
+import polylineCodec from '@mapbox/polyline';
+import { Trace, TraceCatalogueItem } from '../../types';
 import {
   isMockMode,
   getFirebaseDatabase,
@@ -10,50 +11,124 @@ import {
 } from './client';
 // Writes go through the Admin SDK on the server: the RTDB rules deny every Web SDK write (#254).
 import { saveRecord, updateRecord, deleteRecord } from './rtdbService';
+import { deleteFeedbackForTrace } from './feedback';
 import { CreateTraceSchema, safeValidate } from '../validation';
+import { decimate, encodeTrackPolyline } from '../polyline';
+import { isKomootUrl, isWebPageUrl } from '../urlUtils';
 
 // === Cache Revalidation Utilities ===
 
 /**
- * Revalidates the traces cache
+ * Revalidates the traces cache (both route paths and `unstable_cache` tag).
  */
 export const revalidateTracesCache = async () => {
   'use server';
-  const { revalidatePath } = await import('next/cache');
-  revalidatePath('/traces');
+  const cache = await import('next/cache');
+  cache.revalidateTag?.('traces', { expire: 0 });
+  cache.revalidatePath('/traces');
 };
 
 /**
- * Revalidates a specific trace cache
+ * Revalidates a specific trace cache and the catalogue listing.
  */
 export const revalidateTraceCache = async (traceId: string) => {
   'use server';
-  const { revalidatePath } = await import('next/cache');
-  revalidatePath(`/traces/${traceId}`);
-  revalidatePath('/traces');
+  const cache = await import('next/cache');
+  cache.revalidateTag?.('traces', { expire: 0 });
+  cache.revalidatePath(`/traces/${traceId}`);
+  cache.revalidatePath('/traces');
 };
 
 // === Helpers ===
 
+async function uploadTraceGpxToStorage(
+  traceId: string,
+  gpxContent: string
+): Promise<string | undefined> {
+  const bucketName = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
+  if (!bucketName || !gpxContent.trim()) return undefined;
+  try {
+    const { getAdminStorage } = await import('./admin');
+    const bucket = getAdminStorage().bucket(bucketName);
+    const file = bucket.file(`traces/${traceId}/route.gpx`);
+    await file.save(gpxContent, {
+      contentType: 'application/gpx+xml; charset=utf-8',
+      metadata: { cacheControl: 'public, max-age=86400' },
+    });
+    await file.makePublic();
+    return `https://storage.googleapis.com/${bucketName}/traces/${traceId}/route.gpx`;
+  } catch (err) {
+    console.warn('Failed to upload GPX to Firebase Storage, keeping inline content:', err);
+    return undefined;
+  }
+}
+
+async function extractGpxMetadata(traceId: string, gpxContent: string): Promise<Record<string, unknown>> {
+  const derived: Record<string, unknown> = {};
+  try {
+    const { parseGpx, trackStats, extractElevationProfile, extractTrackBounds } = await import(
+      '../gpx-track'
+    );
+    const parsed = parseGpx(gpxContent);
+    if (parsed && parsed.lines.length > 0) {
+      const nonEmpty = parsed.lines.filter((l) => l.length > 0);
+      const latLngs = nonEmpty.flat().map((c) => [c[1], c[0]] as [number, number]);
+      if (latLngs.length >= 2) {
+        derived.polyline = encodeTrackPolyline(latLngs);
+      }
+      const { distanceM, elevationM } = trackStats(nonEmpty);
+      if (distanceM > 0) derived.distance = Math.round((distanceM / 1000) * 10) / 10;
+      if (elevationM > 0) derived.elevation = Math.round(elevationM);
+      const profile = extractElevationProfile(nonEmpty);
+      if (profile.length >= 2) derived.elevationProfile = profile;
+      const boundsInfo = extractTrackBounds(nonEmpty);
+      if (boundsInfo) {
+        derived.startCoords = boundsInfo.startCoords;
+        derived.bounds = boundsInfo.bounds;
+      }
+    }
+  } catch (err) {
+    console.warn('Could not parse GPX metadata:', err);
+  }
+
+  const storageUrl = await uploadTraceGpxToStorage(traceId, gpxContent);
+  if (storageUrl) {
+    derived.gpxStorageUrl = storageUrl;
+  } else {
+    derived.gpxContent = gpxContent;
+  }
+  return derived;
+}
+
 export async function getKomootImage(url: string): Promise<string | undefined> {
-  if (!url || !url.includes('komoot')) return undefined;
+  if (!isKomootUrl(url)) return undefined;
   try {
     const res = await fetch(url, {
       headers: { 'User-Agent': 'Mozilla/5.0' },
       next: { revalidate: 86400 },
-      // A slow Komoot must not hold the whole catalogue page: no picture after 4 s.
+      // A slow Komoot must not hold the caller: no picture after 4 s.
       signal: AbortSignal.timeout(4000),
     });
-    const html = await res.text();
+    const { readTextCapped } = await import('../gpx-track');
+    const html = await readTextCapped(res, 2 * 1024 * 1024);
+    if (!html) return undefined;
     const match = html.match(/og:image['"]\s*content=['"]([^'"]+)['"]/);
-    return match?.[1];
+    const candidate = match?.[1]?.trim();
+    if (!candidate || isWebPageUrl(candidate)) return undefined;
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return undefined;
+    } catch {
+      return undefined;
+    }
+    return candidate;
   } catch {
     return undefined;
   }
 }
 
 /**
- * Fetches a single trace by ID (uncached version)
+ * Fetches a single trace by ID (uncached version). Does not scrape external hosts on read.
  */
 const getTraceUncached = async (id: string): Promise<Trace | null> => {
   if (isMockMode) {
@@ -74,17 +149,7 @@ const getTraceUncached = async (id: string): Promise<Trace | null> => {
 
     if (!snapshot.exists()) return null;
 
-    const trace = snapshotToObject<Trace>(snapshot, id);
-
-    // Fetch Komoot image if needed
-    if (trace && trace.mapUrl && !trace.photoUrl) {
-      const komootImage = await getKomootImage(trace.mapUrl);
-      if (komootImage) {
-        trace.photoUrl = komootImage;
-      }
-    }
-
-    return trace;
+    return snapshotToObject<Trace>(snapshot, id);
   } catch (error) {
     console.error('Failed to fetch trace:', error);
     return null;
@@ -100,7 +165,8 @@ export const getTrace = unstable_cache(getTraceUncached, ['trace'], {
 });
 
 /**
- * Fetches all traces from Firebase (uncached version)
+ * Fetches all traces from Firebase (uncached version).
+ * Does not scrape external hosts on read; enrichment happens in background syncs / admin actions.
  */
 const getTracesUncached = async (): Promise<Trace[]> => {
   if (isMockMode) {
@@ -131,20 +197,7 @@ const getTracesUncached = async (): Promise<Trace[]> => {
       snapshot = await get(tracesRef);
     }
 
-    const traces = snapshotToArray<Trace>(snapshot);
-
-    // Batch fetch Komoot images for traces without photos
-    const komootPromises = traces
-      .filter((t) => t.mapUrl && !t.photoUrl && t.mapUrl.includes('komoot'))
-      .map(async (t) => {
-        const image = await getKomootImage(t.mapUrl!);
-        if (image) t.photoUrl = image;
-        return t;
-      });
-
-    await Promise.allSettled(komootPromises);
-
-    return traces;
+    return snapshotToArray<Trace>(snapshot);
   } catch (error) {
     // Rethrown so the cache below never stores a failed read as an empty catalogue (#318).
     console.error('Failed to fetch traces:', error);
@@ -169,13 +222,65 @@ export const getTraces = async (): Promise<Trace[]> => {
   }
 };
 
-/**
- * The catalogue for /traces: the traces, and whether the read failed (an empty
- * catalogue and an unavailable one are told apart on the page).
- */
-export const getTraceCatalogue = async (): Promise<{ traces: Trace[]; failed: boolean }> => {
+function previewGeometry(
+  rawPolyline: string | undefined,
+  existingStartCoords: [number, number] | undefined,
+  maxPoints = 80
+): { polyline?: string; startCoords?: [number, number] } {
+  if (!rawPolyline) {
+    return existingStartCoords ? { startCoords: existingStartCoords } : {};
+  }
   try {
-    return { traces: await getTracesCached(), failed: false };
+    const coords = polylineCodec.decode(rawPolyline) as [number, number][];
+    if (coords.length === 0) {
+      return existingStartCoords ? { startCoords: existingStartCoords } : {};
+    }
+    const startCoords = existingStartCoords ?? [coords[0][0], coords[0][1]];
+    const preview =
+      coords.length <= maxPoints ? rawPolyline : polylineCodec.encode(decimate(coords, maxPoints));
+    return { polyline: preview, startCoords };
+  } catch {
+    return existingStartCoords ? { startCoords: existingStartCoords } : {};
+  }
+}
+
+/**
+ * Projects a full Trace into a slim `TraceCatalogueItem` for `/traces`.
+ * Keeps a decimated preview polyline (≤80 pts) and `startCoords` for SVG artwork and map view,
+ * while stripping heavy `gpxContent`, `photoPreviews`, and `elevationProfile`.
+ */
+export function toCatalogueItem(t: Trace): TraceCatalogueItem {
+  const {
+    gpxContent,
+    photoPreviews: _omitPreviews,
+    elevationProfile: _omitProfile,
+    polyline: rawPolyline,
+    startCoords: existingStartCoords,
+    ...rest
+  } = t;
+
+  const hasGpx = Boolean(t.gpxStorageUrl || gpxContent || t.gpxUrl || rawPolyline);
+  const { polyline, startCoords } = previewGeometry(rawPolyline, existingStartCoords, 80);
+
+  return {
+    ...rest,
+    ...(polyline ? { polyline } : {}),
+    ...(startCoords ? { startCoords } : {}),
+    hasGpx,
+  };
+}
+
+/**
+ * The slim catalogue for /traces: omits heavy GPX XML and elevation arrays, and tells an
+ * unavailable database apart from an empty catalogue.
+ */
+export const getTraceCatalogue = async (): Promise<{
+  traces: TraceCatalogueItem[];
+  failed: boolean;
+}> => {
+  try {
+    const traces = await getTracesCached();
+    return { traces: traces.map(toCatalogueItem), failed: false };
   } catch {
     return { traces: [], failed: true };
   }
@@ -219,7 +324,7 @@ export const createTrace = async (traceData: Partial<Trace> & {
   }
 
   try {
-    const newId = `trace_${Date.now()}`;
+    const newId = `trace_${crypto.randomUUID().replace(/-/g, '')}`;
 
     // Calculate quality from rating stars
     const ratingStr = validData.rating || '';
@@ -260,7 +365,7 @@ export const createTrace = async (traceData: Partial<Trace> & {
 };
 
 /**
- * Updates an existing trace in Firebase
+ * Updates an existing trace in Firebase (strips undefined values, optionally enriches from GPX).
  */
 export const updateTrace = async (
   traceId: string,
@@ -270,9 +375,19 @@ export const updateTrace = async (
     elevation?: number;
     direction?: string;
     surface?: string;
+    surfaceType?: 'route' | 'gravel' | 'vtt' | 'mixte';
+    roadCondition?: number | null;
     rating?: string;
     description?: string;
     mapUrl?: string;
+    gpxUrl?: string;
+    photoUrl?: string;
+    start?: string;
+    end?: string;
+    lastDone?: string;
+    status?: string;
+    polyline?: string;
+    gpxContent?: string;
   }
 ) => {
   if (isMockMode) {
@@ -281,14 +396,23 @@ export const updateTrace = async (
   }
 
   try {
-    const updates: Record<string, unknown> = {
-      ...traceData,
-      updatedAt: new Date().toISOString(),
-    };
+    const { gpxContent, ...scalarFields } = traceData;
+    const updates: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(scalarFields)) {
+      if (value !== undefined) {
+        updates[key] = value;
+      }
+    }
+    updates.updatedAt = new Date().toISOString();
 
     // Calculate quality from rating if provided
-    if (traceData.rating) {
-      updates.quality = traceData.rating.replace(/[^⭐]/g, '').length || 3;
+    if (traceData.rating !== undefined) {
+      updates.quality = traceData.rating.replace(/[^⭐]/g, '').length || 0;
+    }
+
+    if (gpxContent) {
+      const derived = await extractGpxMetadata(traceId, gpxContent);
+      Object.assign(updates, derived);
     }
 
     await updateRecord('traces', traceId, updates);
@@ -302,7 +426,7 @@ export const updateTrace = async (
 };
 
 /**
- * Deletes a trace from Firebase
+ * Deletes a trace from Firebase and cascades cleanup to associated feedback.
  */
 export const deleteTrace = async (traceId: string) => {
   if (isMockMode) {
@@ -312,6 +436,7 @@ export const deleteTrace = async (traceId: string) => {
 
   try {
     await deleteRecord('traces', traceId);
+    await deleteFeedbackForTrace(traceId);
     await revalidateTraceCache(traceId);
 
     return { success: true };
@@ -366,7 +491,7 @@ export const createTraceFromAdmin = async (traceData: {
   }
 
   try {
-    const newId = `trace_${Date.now()}`;
+    const newId = `trace_${crypto.randomUUID().replace(/-/g, '')}`;
 
     const traceRecord = {
       name: traceData.name,
@@ -410,7 +535,7 @@ export const submitMapPreview = async (traceId: string, imageUrl: string): Promi
 
 /**
  * Creates a trace with complete metadata and optional GPX content
- * GPX content is stored as a string field in Firebase (no block structure needed)
+ * Extracts polyline, elevation profile and bounds, and uploads canonical GPX to Storage when configured.
  */
 export const createTraceWithGPX = async (
   traceData: {
@@ -425,9 +550,12 @@ export const createTraceWithGPX = async (
     gpxLink?: string;
     photoLink?: string;
     roadQuality?: string;
+    surfaceType?: 'route' | 'gravel' | 'vtt' | 'mixte';
+    roadCondition?: number;
     rating?: string;
     status?: string;
     note?: string;
+    polyline?: string;
   },
   gpxContent?: string
 ) => {
@@ -437,7 +565,7 @@ export const createTraceWithGPX = async (
   }
 
   try {
-    const newId = `trace_${Date.now()}`;
+    const newId = `trace_${crypto.randomUUID().replace(/-/g, '')}`;
 
     const traceRecord: Record<string, unknown> = {
       name: traceData.name,
@@ -453,14 +581,22 @@ export const createTraceWithGPX = async (
       direction: traceData.direction || '',
       start: traceData.start || '',
       end: traceData.end || '',
+      polyline: traceData.polyline || '',
       status: traceData.status || 'To Do',
       lastDone: traceData.date,
       createdAt: new Date().toISOString(),
     };
 
-    // Store GPX content directly (Firebase has no 2000 char block limit like Notion)
+    if (traceData.surfaceType) traceRecord.surfaceType = traceData.surfaceType;
+    if (traceData.roadCondition) traceRecord.roadCondition = traceData.roadCondition;
+
     if (gpxContent) {
-      traceRecord.gpxContent = gpxContent;
+      const derived = await extractGpxMetadata(newId, gpxContent);
+      // Keep admin-supplied non-zero distance/elevation if explicitly provided
+      const { distance: gpxDist, elevation: gpxElev, ...restDerived } = derived;
+      Object.assign(traceRecord, restDerived);
+      if (!traceData.distance && gpxDist !== undefined) traceRecord.distance = gpxDist;
+      if (!traceData.elevation && gpxElev !== undefined) traceRecord.elevation = gpxElev;
     }
 
     await saveRecord('traces', newId, traceRecord);

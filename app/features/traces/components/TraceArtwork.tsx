@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import { HeartLineMark } from '@/app/components/brand/HeartLineMark';
 import { polylineToShape } from '../lib/route-shape';
@@ -11,6 +11,7 @@ interface TraceArtworkProps {
   photo: string | null;
   polyline?: string | null;
   sizes: string;
+  alt?: string;
   className?: string;
   /** Zooms the photo slightly when the parent `.group` is hovered. */
   hoverZoom?: boolean;
@@ -19,30 +20,37 @@ interface TraceArtworkProps {
 }
 
 /**
- * The picture of a route: its cover photo, else its own track drawn from the polyline
- * on the kilometric grid, else the grid with the Heart Line mark.
+ * The picture of a route: its cover photo (falling back on error), else its own track
+ * drawn from the polyline on the kilometric grid, else the grid with the Heart Line mark.
  */
 export default function TraceArtwork({
   name,
   photo,
   polyline,
   sizes,
+  alt = '',
   className,
   hoverZoom = true,
   priority = false,
 }: TraceArtworkProps): React.ReactElement {
-  const shape = useMemo(() => (photo ? null : polylineToShape(polyline)), [photo, polyline]);
+  const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
+  const activePhoto = photo && failedPhoto !== photo ? photo : null;
+  const shape = useMemo(
+    () => (activePhoto ? null : polylineToShape(polyline)),
+    [activePhoto, polyline]
+  );
 
-  if (photo) {
+  if (activePhoto) {
     return (
       <div className={cn('relative overflow-hidden bg-paper-2 dark:bg-night-3', className)}>
         <Image
-          src={photo}
-          alt=""
+          src={activePhoto}
+          alt={alt}
           fill
           unoptimized
           priority={priority}
           sizes={sizes}
+          onError={() => setFailedPhoto(activePhoto)}
           className={cn(
             'object-cover object-center',
             hoverZoom && 'transition-transform duration-700 ease-(--ease-plot) group-hover:scale-[1.04] motion-reduce:transition-none'

@@ -1,5 +1,5 @@
 import { Feedback } from '../../types';
-import { isMockMode } from './client';
+import { isMockMode, snapshotToArray } from './client';
 import {
   fetchCollection,
   saveRecord,
@@ -8,12 +8,39 @@ import {
 } from './rtdbService';
 import { SubmitFeedbackSchema, safeValidate } from '../validation';
 
+function sortFeedbackNewestFirst(items: Feedback[]): Feedback[] {
+  return [...items].sort((a, b) => {
+    const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+    const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+    return dateB - dateA;
+  });
+}
+
 /**
  * Fetches all feedback for a specific trace.
+ * Uses an indexed RTDB query on the server when available, falling back to full collection filter.
  */
 export const getFeedbackForTrace = async (traceId: string): Promise<Feedback[]> => {
-  if (isMockMode) {
+  if (isMockMode || !traceId) {
     return [];
+  }
+
+  if (typeof window === 'undefined') {
+    try {
+      const { getAdminDatabase } = await import('./admin');
+      const db = getAdminDatabase();
+      const snap = await db
+        .ref('feedback')
+        .orderByChild('traceId')
+        .equalTo(traceId)
+        .once('value');
+      if (snap.exists()) {
+        return sortFeedbackNewestFirst(snapshotToArray<Feedback>(snap));
+      }
+      return [];
+    } catch {
+      // Fallback if RTDB .indexOn("traceId") is not configured or in unit test mocks.
+    }
   }
 
   return fetchCollection<Feedback>('feedback', {
@@ -34,7 +61,8 @@ export const submitFeedback = async (
   memberId: string,
   rating: number,
   comment: string,
-  feedbackId?: string
+  feedbackId?: string,
+  author?: { memberName?: string; memberPhotoUrl?: string }
 ): Promise<void> => {
   const validation = safeValidate(SubmitFeedbackSchema, {
     traceId,
@@ -64,28 +92,66 @@ export const submitFeedback = async (
     const existingFeedback = await getFeedbackForTrace(validData.traceId);
     const match = existingFeedback.find((f) => f.memberId === validData.memberId);
     if (match) {
-      console.log(
-        `Found existing feedback ${match.id} for member ${validData.memberId}, updating.`
-      );
       targetId = match.id;
     }
   }
+
+  const authorFields: Record<string, unknown> = {};
+  if (author?.memberName) authorFields.memberName = author.memberName;
+  if (author?.memberPhotoUrl) authorFields.memberPhotoUrl = author.memberPhotoUrl;
 
   if (targetId) {
     await updateRecord('feedback', targetId, {
       comment: validData.comment,
       rating: validData.rating,
+      ...authorFields,
       updatedAt: new Date().toISOString(),
     });
   } else {
-    const newId = `feedback_${Date.now()}`;
+    const newId = `feedback_${crypto.randomUUID().replace(/-/g, '')}`;
     await saveRecord('feedback', newId, {
       traceId: validData.traceId,
       memberId: validData.memberId,
       comment: validData.comment,
       rating: validData.rating,
+      ...authorFields,
       createdAt: new Date().toISOString(),
     });
+  }
+};
+
+/**
+ * Recomputes `reviewCount` and `averageRating` from `/feedback` and persists them on `/traces/<id>`.
+ */
+export const syncTraceRatingStats = async (traceId: string): Promise<void> => {
+  if (isMockMode || !traceId) return;
+  try {
+    const list = await getFeedbackForTrace(traceId);
+    const reviewCount = list.length;
+    const sum = list.reduce((acc, f) => acc + (Number(f.rating) || 0), 0);
+    const averageRating =
+      reviewCount > 0 ? Math.round((sum / reviewCount) * 10) / 10 : null;
+
+    await updateRecord('traces', traceId, {
+      reviewCount,
+      averageRating,
+      updatedAt: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error(`Failed to sync rating stats for trace ${traceId}:`, error);
+  }
+};
+
+/**
+ * Deletes all feedback entries associated with a trace (cascade cleanup on trace delete).
+ */
+export const deleteFeedbackForTrace = async (traceId: string): Promise<void> => {
+  if (isMockMode || !traceId) return;
+  try {
+    const list = await getFeedbackForTrace(traceId);
+    await Promise.allSettled(list.map((fb) => deleteRecord('feedback', fb.id)));
+  } catch (error) {
+    console.error(`Failed to cascade-delete feedback for trace ${traceId}:`, error);
   }
 };
 
