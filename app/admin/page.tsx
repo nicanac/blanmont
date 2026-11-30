@@ -15,7 +15,9 @@ import {
   ArrowDownTrayIcon,
 } from '@heroicons/react/24/outline';
 import { JerseyIcon, TrophySquareIcon } from '@/app/components/ui/CyclingIcons';
-import { SheetHeader, SheetLegendRow } from '@/app/components/carte/SheetHeader';
+import type { SheetLegendRow } from '@/app/components/carte/SheetHeader';
+import AdminPageHeader from './components/AdminPageHeader';
+import { buttonVariants } from '@/app/components/ui/Button';
 import { getBlogPosts } from '../lib/firebase/blog';
 import { getMembers } from '../lib/firebase/members';
 import { getCalendarEvents } from '../lib/firebase/calendar';
@@ -157,34 +159,25 @@ export default async function AdminDashboardPage({
   return (
     <div className="space-y-6">
       {/* Topographic Sheet Cartouche Header */}
-      <SheetHeader
+      <AdminPageHeader
         sheet="Quartier Général"
         title="Tableau de bord · Quartier Général"
         description="Poste de commandement des opérations du club, coordination du peloton hebdomadaire et suivi communautaire."
         legend={legendRows}
-        actions={
+        actionsSlot={
           <div className="flex flex-wrap items-center gap-2.5">
             <DashboardTutorialButton />
-            <Link
-              href="/admin/sondages/new"
-              className="inline-flex items-center gap-1.5 rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 px-3 py-1.5 text-xs font-narrow font-semibold uppercase tracking-wider text-ink dark:text-snow hover:bg-line dark:hover:bg-night-3 transition-colors active:translate-y-px"
-            >
-              <ChatBubbleLeftRightIcon className="h-4 w-4 text-brand" />
-              <span>Nouveau Sondage</span>
+            <Link href="/admin/sondages/new" className={buttonVariants({ variant: 'admin-secondary', size: 'sm' })}>
+              <ChatBubbleLeftRightIcon className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+              <span>Nouveau sondage</span>
             </Link>
-            <Link
-              href="/admin/events/new"
-              className="inline-flex items-center gap-1.5 rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 px-3 py-1.5 text-xs font-narrow font-semibold uppercase tracking-wider text-ink dark:text-snow hover:bg-line dark:hover:bg-night-3 transition-colors active:translate-y-px"
-            >
-              <CalendarDaysIcon className="h-4 w-4 text-brand" />
-              <span>Nouvelle Sortie</span>
+            <Link href="/admin/events/new" className={buttonVariants({ variant: 'admin-secondary', size: 'sm' })}>
+              <CalendarDaysIcon className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+              <span>Nouvelle sortie</span>
             </Link>
-            <Link
-              href="/admin/blog/new"
-              className="inline-flex items-center gap-1.5 rounded-md bg-brand hover:bg-brand-strong px-3.5 py-1.5 text-xs font-narrow font-bold uppercase tracking-[0.07em] text-white transition-colors active:translate-y-px shadow-xs"
-            >
-              <PlusIcon className="h-4 w-4 stroke-[2.5]" />
-              <span>Nouvel Article</span>
+            <Link href="/admin/blog/new" className={buttonVariants({ variant: 'admin-primary', size: 'sm' })}>
+              <PlusIcon className="h-4 w-4 shrink-0 stroke-[2.5]" aria-hidden="true" />
+              <span>Nouvel article</span>
             </Link>
           </div>
         }

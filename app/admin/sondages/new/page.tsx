@@ -9,9 +9,10 @@ import { createWeekendPollAction, getSaturdaySortieInfoAction } from '@/app/acti
 import { PollCustomQuestion } from '@/app/types';
 import type { SaturdaySortieInfo } from '@/app/lib/sondage-helpers';
 import { weekendPollTitle } from '@/app/lib/pollTitle';
+import AdminPageHeader from '../../components/AdminPageHeader';
+import { ADMIN_SECTION_HEADING } from '../../components/AdminSection';
 import { formatRideDay } from '@/app/utils/format';
 import {
-  ArrowLeftIcon,
   PlusIcon,
   TrashIcon,
   SparklesIcon,
@@ -188,25 +189,13 @@ function NewWeekendPollForm() {
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto pb-16">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <Link
-          href="/admin/sondages"
-          className="rounded-sm p-2 text-ink-3 hover:bg-paper-2 hover:text-ink dark:hover:bg-night-2 dark:hover:text-snow-1 transition-colors duration-150"
-          title="Retour à la liste des sondages"
-          aria-label="Retour à la liste des sondages"
-        >
-          <ArrowLeftIcon className="h-5 w-5" aria-hidden="true" />
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold text-ink dark:text-snow-1 font-semiwide">
-            Nouveau Sondage de Weekend
-          </h1>
-          <p className="text-xs text-ink-3 dark:text-snow-3">
-            Configurez la session de sondage et synchronisez avec la sortie du samedi.
-          </p>
-        </div>
-      </div>
+      <AdminPageHeader
+        variant="compact"
+        backHref="/admin/sondages"
+        backLabel="Retour à la liste des sondages"
+        title="Nouveau sondage du week-end"
+        description="Configurez la session de sondage et synchronisez avec la sortie du samedi."
+      />
 
       {/* Saturday Sortie Detection & Autofill Card */}
       <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 sm:p-6 space-y-4">
@@ -339,8 +328,8 @@ function NewWeekendPollForm() {
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Basic Information Card */}
         <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-6 sm:p-8 space-y-5">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-ink dark:text-snow-1 font-mono">
-            1. Informations Générales
+          <h2 className={ADMIN_SECTION_HEADING}>
+            Informations générales
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -412,8 +401,8 @@ function NewWeekendPollForm() {
         <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-6 sm:p-8 space-y-6">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-bold uppercase tracking-wider text-ink dark:text-snow-1 font-mono">
-                2. Questions QCM personnalisées (Facultatif)
+              <h2 className={ADMIN_SECTION_HEADING}>
+                Questions QCM personnalisées (facultatif)
               </h2>
               <p className="text-xs text-ink-3 dark:text-snow-3 mt-0.5">
                 Proposez les options de distance du samedi ou d&apos;autres questions spécifiques.

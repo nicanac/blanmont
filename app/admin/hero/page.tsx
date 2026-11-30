@@ -33,6 +33,7 @@ import { useImageUpload } from '@/app/hooks/useImageUpload';
 import HeroTelemetryFrame from '@/app/components/HeroTelemetryFrame';
 import { parseVerticalPosition } from '@/app/lib/imagePosition';
 import AdminPageHeader from '../components/AdminPageHeader';
+import { ADMIN_SECTION_HEADING } from '../components/AdminSection';
 import HeroTutorialModal from './components/HeroTutorialModal';
 import { useAdminTours } from '../components/tours/adminTours';
 import { cn } from '@/app/utils/cn';
@@ -417,9 +418,7 @@ export default function AdminHeroPage(): React.ReactElement {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            <h2 className="text-sm font-bold uppercase tracking-wider text-ink">
-              Aperçu en direct (Rendu public)
-            </h2>
+            <h2 className={ADMIN_SECTION_HEADING}>Aperçu en direct (rendu public)</h2>
           </div>
           <span className="text-xs text-ink-3">
             Le cadrage et les positions s&apos;ajustent en temps réel ci-dessous
@@ -434,10 +433,7 @@ export default function AdminHeroPage(): React.ReactElement {
       {/* ── Section 2 : Gestion du Slider Photo & Cadrage ── */}
       <section id="hero-slides-section" className="space-y-6 rounded-lg border border-line bg-white p-6 shadow-xs">
         <div className="border-b border-line pb-4">
-          <h2 className="text-lg font-bold text-ink flex items-center gap-2">
-            <PhotoIcon className="h-5 w-5 text-brand" />
-            <span>Photos du Slider &amp; Cadrage Panoramique</span>
-          </h2>
+          <h2 className={ADMIN_SECTION_HEADING}>Photos du slider et cadrage panoramique</h2>
           <p className="mt-1 text-xs text-ink-3">
             Vous pouvez ajuster l&apos;alignement vertical de chaque photo (pour bien voir les visages ou les vélos) ou utiliser l&apos;outil de recadrage panoramique 21:9.
           </p>
@@ -744,10 +740,7 @@ export default function AdminHeroPage(): React.ReactElement {
       {/* ── Section 3 : Les 4 Cartes d'Information Télémétriques ── */}
       <section id="hero-telemetry-section" className="space-y-6 rounded-lg border border-line bg-white p-6 shadow-xs">
         <div className="border-b border-line pb-4">
-          <h2 className="text-lg font-bold text-ink flex items-center gap-2">
-            <CalendarDaysIcon className="h-5 w-5 text-brand" />
-            <span>Informations sous l&apos;image (4 Blocs Télémétriques)</span>
-          </h2>
+          <h2 className={ADMIN_SECTION_HEADING}>Informations sous l&apos;image (4 blocs télémétriques)</h2>
           <p className="mt-1 text-xs text-ink-3">
             Modifiez le lieu de rassemblement, les horaires du samedi et dimanche, ainsi que les allures.
           </p>

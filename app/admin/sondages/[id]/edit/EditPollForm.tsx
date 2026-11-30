@@ -5,9 +5,10 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { updateWeekendPollAction, getSaturdaySortieInfoAction } from '@/app/actions';
 import { WeekendPoll, PollCustomQuestion } from '@/app/types';
+import AdminPageHeader from '../../../components/AdminPageHeader';
+import { ADMIN_SECTION_HEADING } from '../../../components/AdminSection';
 import { formatRideDay } from '@/app/utils/format';
 import {
-  ArrowLeftIcon,
   PlusIcon,
   TrashIcon,
   SparklesIcon,
@@ -151,31 +152,20 @@ export default function EditPollForm({ poll }: EditPollFormProps): React.ReactEl
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <Link
-          href={`/admin/sondages/${poll.id}`}
-          aria-label="Retour au sondage"
-          className="rounded-sm p-2 text-ink-3 hover:bg-paper-2 hover:text-ink dark:hover:bg-night-2 dark:hover:text-snow-1 transition-colors duration-150"
-        >
-          <ArrowLeftIcon className="h-5 w-5" aria-hidden="true" />
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold text-ink dark:text-snow-1 font-semiwide">
-            Modifier le Sondage
-          </h1>
-          <p className="text-xs text-ink-3 dark:text-snow-3">
-            Mettez à jour les paramètres, le statut ou les questions QCM.
-          </p>
-        </div>
-      </div>
+      <AdminPageHeader
+        variant="compact"
+        backHref={`/admin/sondages/${poll.id}`}
+        backLabel="Retour au sondage"
+        title="Modifier le sondage"
+        description="Mettez à jour les paramètres, le statut ou les questions QCM."
+      />
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Basic Information Card */}
         <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-6 sm:p-8 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-line dark:border-night-line">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-ink dark:text-snow-1 font-mono">
-              1. Informations Générales
+            <h2 className={ADMIN_SECTION_HEADING}>
+              Informations générales
             </h2>
             <button
               type="button"
@@ -257,8 +247,8 @@ export default function EditPollForm({ poll }: EditPollFormProps): React.ReactEl
         <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-6 sm:p-8 space-y-6">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-bold uppercase tracking-wider text-ink dark:text-snow-1 font-mono">
-                2. Questions QCM personnalisées
+              <h2 className={ADMIN_SECTION_HEADING}>
+                Questions QCM personnalisées
               </h2>
               <p className="text-xs text-ink-3 dark:text-snow-3 mt-0.5">
                 Questions supplémentaires pour ce sondage.

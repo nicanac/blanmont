@@ -1,12 +1,8 @@
 import React from 'react';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getWeekendPollById, getPollResponses } from '@/app/lib/firebase';
-import {
-  ArrowLeftIcon,
-  PencilSquareIcon,
-  EyeIcon,
-} from '@heroicons/react/24/outline';
+import Badge from '@/app/components/ui/Badge';
+import AdminSubpageHeader from '../../components/AdminSubpageHeader';
 import PollWhatsAppExport from './components/PollWhatsAppExport';
 import { humanizePollTitle } from '@/app/components/home/homeData';
 import { formatDateShort, formatDateTimeShort } from '@/app/utils/format';
@@ -54,64 +50,26 @@ export default async function AdminPollDetailPage({ params }: AdminPollDetailPag
 
   return (
     <div className="space-y-8 max-w-7xl mx-auto pb-16">
-      {/* Top Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/admin/sondages"
-            aria-label="Retour à la liste des sondages"
-            className="rounded-sm p-2 text-ink-3 hover:bg-paper-2 hover:text-ink dark:hover:bg-night-2 dark:hover:text-snow-1 transition-colors duration-150"
-          >
-            <ArrowLeftIcon className="h-5 w-5" aria-hidden="true" />
-          </Link>
-          <div>
-            <div className="flex items-center gap-2">
-              <span
-                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                  poll.status === 'active'
-                    ? 'bg-vert/10 border border-vert/30 text-vert dark:text-vert-light font-mono'
-                    : poll.status === 'draft'
-                      ? 'bg-ambre/10 border border-ambre/30 text-ambre-dark dark:text-ambre font-mono'
-                      : 'bg-paper-2 border border-line text-ink-3 dark:bg-night-3 dark:border-night-line dark:text-snow-3 font-mono'
-                }`}
-              >
-                {poll.status === 'active'
-                  ? 'Sondage Actif'
-                  : poll.status === 'draft'
-                    ? 'Brouillon'
-                    : 'Clôturé'}
-              </span>
-              <span className="text-xs text-ink-3 dark:text-snow-3 font-mono">
-                Week-end du {formatDateShort(poll.weekendIsoDate)}
-              </span>
-            </div>
-            <h1 className="text-2xl font-bold text-ink dark:text-snow-1 tracking-tight mt-1 font-semiwide">
-              {humanizePollTitle(poll.title)}
-            </h1>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/sondage"
-            target="_blank"
-            className="inline-flex items-center gap-1.5 rounded-sm border border-line dark:border-night-line bg-paper dark:bg-night px-4 py-2 text-xs font-semibold text-ink dark:text-snow-1 hover:bg-paper-2 dark:hover:bg-night-2 transition-colors duration-150"
-          >
-            <EyeIcon className="h-4 w-4 text-ink-3 dark:text-snow-3" />
-            <span>Vue publique</span>
-          </Link>
-
-          <Link
-            href={`/admin/sondages/${poll.id}/edit`}
-            className="inline-flex items-center gap-1.5 rounded-sm border border-line dark:border-night-line bg-paper dark:bg-night px-4 py-2 text-xs font-semibold text-ink dark:text-snow-1 hover:bg-paper-2 dark:hover:bg-night-2 transition-colors duration-150"
-          >
-            <PencilSquareIcon className="h-4 w-4 text-ink-3 dark:text-snow-3" />
-            <span>Modifier</span>
-          </Link>
-
-          <AdminDeletePollButton pollId={poll.id} />
-        </div>
-      </div>
+      <AdminSubpageHeader
+        backHref="/admin/sondages"
+        backLabel="Retour à la liste des sondages"
+        title={humanizePollTitle(poll.title)}
+        chips={
+          <>
+            <Badge variant={poll.status === 'active' ? 'success' : poll.status === 'draft' ? 'warning' : 'paper'}>
+              {poll.status === 'active' ? 'Sondage actif' : poll.status === 'draft' ? 'Brouillon' : 'Clôturé'}
+            </Badge>
+            <span className="text-xs text-ink-3 dark:text-snow-3 tabular-nums">
+              Week-end du {formatDateShort(poll.weekendIsoDate)}
+            </span>
+          </>
+        }
+        actions={[
+          { label: 'Vue publique', href: '/sondage', external: true, variant: 'secondary' },
+          { label: 'Modifier', href: `/admin/sondages/${poll.id}/edit`, variant: 'secondary' },
+        ]}
+        rightExtra={<AdminDeletePollButton pollId={poll.id} />}
+      />
 
       {/* Metrics & WhatsApp summary card */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

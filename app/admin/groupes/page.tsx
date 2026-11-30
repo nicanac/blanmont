@@ -14,6 +14,7 @@ import {
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 import AdminPageHeader from '../components/AdminPageHeader';
+import { ADMIN_SECTION_HEADING } from '../components/AdminSection';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import {
   GROUP_ALIAS_MAX_COUNT,
@@ -301,7 +302,7 @@ export default function AdminGroupesPage(): React.ReactElement {
               <div>
                 <h2
                   id="groupes-proposal-title"
-                  className="font-semiwide text-base font-extrabold uppercase tracking-tight text-ink"
+                  className={ADMIN_SECTION_HEADING}
                 >
                   Proposition de regroupement
                 </h2>
@@ -360,7 +361,7 @@ export default function AdminGroupesPage(): React.ReactElement {
               <div>
                 <h2
                   id="groupes-list-title"
-                  className="font-semiwide text-base font-extrabold uppercase tracking-tight text-ink"
+                  className={ADMIN_SECTION_HEADING}
                 >
                   Légende des groupes
                 </h2>
@@ -627,7 +628,7 @@ export default function AdminGroupesPage(): React.ReactElement {
           >
             <h2
               id="groupes-preview-title"
-              className="font-narrow text-xs font-bold uppercase tracking-wider text-ink-3"
+              className={ADMIN_SECTION_HEADING}
             >
               Aperçu des étiquettes
             </h2>

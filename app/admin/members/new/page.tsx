@@ -2,10 +2,11 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import MemberRoleSelector from '../components/MemberRoleSelector';
+import AdminPageHeader from '../../components/AdminPageHeader';
+import { ADMIN_SECTION_HEADING } from '../../components/AdminSection';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { PACE_GROUPS, type CyclingGroup } from '@/app/constants/cycling';
 import { composeMemberName } from '@/app/lib/member-name';
@@ -61,20 +62,13 @@ export default function NewMemberPage(): React.ReactElement {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-4 pb-4 border-b border-line">
-        <Link
-          href="/admin/members"
-          className="rounded-md border border-line bg-white p-2 text-ink-3 hover:bg-paper-2 hover:text-ink transition-colors shadow-xs"
-          title="Retour à l'annuaire des membres"
-        >
-          <ArrowLeftIcon className="h-4 w-4" />
-        </Link>
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">Nouveau Membre</h1>
-          <p className="text-xs sm:text-sm text-ink-3">Ajouter un nouveau cycliste ou encadrant au club</p>
-        </div>
-      </div>
+      <AdminPageHeader
+        variant="compact"
+        backHref="/admin/members"
+        backLabel="Retour à l’annuaire des membres"
+        title="Nouveau membre"
+        description="Ajouter un nouveau cycliste ou encadrant au club."
+      />
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -175,9 +169,9 @@ export default function NewMemberPage(): React.ReactElement {
 
             {/* Affiliation, Cotisation & Sécurité (ICE) */}
             <div className="md:col-span-2 pt-6 border-t border-line space-y-4">
-              <h3 className="text-sm font-bold uppercase tracking-wider text-ink">
-                Cotisation, licence FFBC &amp; sécurité (ICE)
-              </h3>
+              <h2 className={ADMIN_SECTION_HEADING}>
+                Cotisation, licence FFBC et sécurité (urgence)
+              </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div>

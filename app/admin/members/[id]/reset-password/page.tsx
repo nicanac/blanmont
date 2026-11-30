@@ -1,11 +1,11 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 import { use } from 'react';
 import { toast } from 'sonner';
 import { Spinner } from '@/app/components/ui/Spinner';
+import AdminPageHeader from '../../../components/AdminPageHeader';
 
 interface ResetPasswordPageProps {
   params: Promise<{ id: string }>;
@@ -79,17 +79,12 @@ export default function ResetPasswordPage({ params }: ResetPasswordPageProps): R
   if (success) {
     return (
       <div className="space-y-6">
-        <div className="flex items-center gap-4">
-          <Link
-            href="/admin/members"
-            className="rounded-md p-2 text-ink-3 dark:text-snow-3 hover:bg-paper-2 dark:hover:bg-night-line transition-colors duration-150 min-h-[44px] min-w-[44px] inline-flex items-center justify-center"
-          >
-            <ArrowLeftIcon className="h-5 w-5" />
-          </Link>
-          <div>
-            <h1 className="text-2xl font-bold text-ink dark:text-white">Mot de passe réinitialisé</h1>
-          </div>
-        </div>
+        <AdminPageHeader
+          variant="compact"
+          backHref="/admin/members"
+          backLabel="Retour à l’annuaire des membres"
+          title="Mot de passe réinitialisé"
+        />
         <div className="rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 p-6">
           <p className="text-emerald-800 dark:text-emerald-200">
             Le mot de passe de <strong>{memberName}</strong> a été réinitialisé avec succès.
@@ -113,19 +108,13 @@ export default function ResetPasswordPage({ params }: ResetPasswordPageProps): R
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-4">
-        <Link
-          href="/admin/members"
-          className="rounded-md p-2 text-ink-3 dark:text-snow-3 hover:bg-paper-2 dark:hover:bg-night-line transition-colors duration-150 min-h-[44px] min-w-[44px] inline-flex items-center justify-center"
-        >
-          <ArrowLeftIcon className="h-5 w-5" />
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold text-ink dark:text-white">Réinitialiser le mot de passe</h1>
-          <p className="text-sm text-ink-3 dark:text-snow-3">Pour {memberName}</p>
-        </div>
-      </div>
+      <AdminPageHeader
+        variant="compact"
+        backHref="/admin/members"
+        backLabel="Retour à l’annuaire des membres"
+        title="Réinitialiser le mot de passe"
+        description={`Pour ${memberName}`}
+      />
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="max-w-md space-y-6">

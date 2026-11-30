@@ -46,3 +46,58 @@ describe('AdminPageHeader cartouche', () => {
     expect(screen.getAllByText('Configuration').length).toBeGreaterThan(0);
   });
 });
+
+describe('AdminPageHeader compact variant (new / edit / detail pages)', () => {
+  it('renders a back link, one h1 and no cartouche map band or eyebrow', () => {
+    const { container } = render(
+      <AdminPageHeader
+        variant="compact"
+        backHref="/admin/blog"
+        backLabel="Articles"
+        title="Nouvel article"
+        description="Rédigez un article."
+      />
+    );
+    expect(screen.getByRole('link', { name: /Articles/ })).toHaveAttribute('href', '/admin/blog');
+    expect(screen.getByRole('heading', { level: 1, name: 'Nouvel article' })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    // The cartouche margin (« Feuille · … ») only exists on index pages.
+    expect(screen.queryByText(/^Feuille/)).not.toBeInTheDocument();
+    expect(container.querySelector('.neatline')).toBeNull();
+  });
+
+  it('renders actions through the shared Button variants and keeps handlers', () => {
+    const onClick = vi.fn();
+    render(
+      <AdminPageHeader
+        variant="compact"
+        backHref="/admin/events"
+        title="Modifier l’événement"
+        actions={[
+          { label: 'Aide', onClick, variant: 'secondary' },
+          { label: 'Enregistrer', href: '/admin/events', variant: 'primary' },
+        ]}
+      />
+    );
+    const secondary = screen.getByRole('button', { name: 'Aide' });
+    secondary.click();
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(secondary.className).toContain('border-line');
+    expect(secondary.className).not.toContain('font-mono');
+    const primary = screen.getByRole('link', { name: 'Enregistrer' });
+    expect(primary.className).toContain('bg-brand');
+  });
+
+  it('keeps the status chip out of the h1', () => {
+    render(
+      <AdminPageHeader
+        variant="compact"
+        backHref="/admin/sondages"
+        title="Sortie du samedi"
+        badge={{ icon: ShieldCheckIcon, label: 'Actif' }}
+      />
+    );
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Sortie du samedi$/);
+    expect(screen.getByText('Actif')).toBeInTheDocument();
+  });
+});

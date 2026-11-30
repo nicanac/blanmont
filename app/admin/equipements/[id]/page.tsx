@@ -12,6 +12,8 @@ import {
 } from '@heroicons/react/24/outline';
 import { JerseyIcon } from '@/app/components/ui/CyclingIcons';
 import { formatEuro, pluralize } from '@/app/utils/format';
+import AdminPageHeader from '../../components/AdminPageHeader';
+import { ADMIN_SECTION_HEADING } from '../../components/AdminSection';
 import { Equipment } from '../../../types/equipment';
 import { EQUIPMENT_DATA } from '../../../data/equipment';
 
@@ -83,29 +85,14 @@ export default function ViewEquipmentPage() {
 
     return (
         <div className="space-y-6">
-            {/* Header */}
-            <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                    <Link
-                        href="/admin/equipements"
-                        aria-label="Retour à la liste des équipements"
-                        className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
-                    >
-                        <ArrowLeftIcon className="h-5 w-5" aria-hidden="true" />
-                    </Link>
-                    <div>
-                        <h1 className="text-2xl font-bold text-gray-900">{equipment.name}</h1>
-                        <p className="text-sm text-gray-500">Détails de l&apos;équipement</p>
-                    </div>
-                </div>
-                <Link
-                    href={`/admin/equipements/${equipment.id}/edit`}
-                    className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-red-700"
-                >
-                    <PencilIcon className="h-4 w-4" />
-                    Modifier
-                </Link>
-            </div>
+            <AdminPageHeader
+                variant="compact"
+                backHref="/admin/equipements"
+                backLabel="Retour à la liste des équipements"
+                title={equipment.name}
+                description="Détails de l’équipement"
+                actions={[{ label: 'Modifier', href: `/admin/equipements/${equipment.id}/edit`, icon: PencilIcon }]}
+            />
 
             {/* Content */}
             <div className="grid gap-6 lg:grid-cols-3">
@@ -134,7 +121,7 @@ export default function ViewEquipmentPage() {
                 <div className="lg:col-span-2 space-y-6">
                     {/* Main Info */}
                     <div className="rounded-xl bg-white p-6 shadow-sm">
-                        <h2 className="text-lg font-semibold text-gray-900 mb-4">Informations générales</h2>
+                        <h2 className={`${ADMIN_SECTION_HEADING} mb-4`}>Informations générales</h2>
                         <dl className="grid gap-4 sm:grid-cols-2">
                             <div>
                                 <dt className="text-sm font-medium text-gray-500">Catégorie</dt>
@@ -185,13 +172,13 @@ export default function ViewEquipmentPage() {
 
                     {/* Description */}
                     <div className="rounded-xl bg-white p-6 shadow-sm">
-                        <h2 className="text-lg font-semibold text-gray-900 mb-4">Description</h2>
+                        <h2 className={`${ADMIN_SECTION_HEADING} mb-4`}>Description</h2>
                         <p className="text-gray-600 leading-relaxed">{equipment.description}</p>
                     </div>
 
                     {/* Stock by Size */}
                     <div className="rounded-xl bg-white p-6 shadow-sm">
-                        <h2 className="text-lg font-semibold text-gray-900 mb-4">Stock par taille</h2>
+                        <h2 className={`${ADMIN_SECTION_HEADING} mb-4`}>Stock par taille</h2>
                         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
                             {equipment.sizes.map((size) => (
                                 <div

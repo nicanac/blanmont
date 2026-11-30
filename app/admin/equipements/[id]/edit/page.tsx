@@ -16,6 +16,8 @@ import { Equipment } from '../../../../types/equipment';
 import { EQUIPMENT_DATA, EQUIPMENT_CATEGORIES } from '../../../../data/equipment';
 import { useImageUpload } from '@/app/hooks/useImageUpload';
 import { Spinner } from '@/app/components/ui/Spinner';
+import AdminPageHeader from '../../../components/AdminPageHeader';
+import { ADMIN_SECTION_HEADING } from '../../../components/AdminSection';
 
 const SIZE_OPTIONS = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'S/M', 'L/XL', 'Unique'];
 
@@ -254,20 +256,13 @@ export default function EditEquipmentPage() {
 
     return (
         <div className="space-y-6">
-            {/* Header */}
-            <div className="flex items-center gap-4">
-                <Link
-                    href="/admin/equipements"
-                    aria-label="Retour à la liste des équipements"
-                    className="rounded-md p-2 text-gray-500 hover:bg-gray-100 dark:hover:bg-white/10 transition-colors duration-150"
-                >
-                    <ArrowLeftIcon className="h-5 w-5" aria-hidden="true" />
-                </Link>
-                <div>
-                    <h1 className="text-2xl font-bold text-gray-900">Modifier l&apos;équipement</h1>
-                    <p className="text-sm text-gray-500">{formData.name}</p>
-                </div>
-            </div>
+            <AdminPageHeader
+                variant="compact"
+                backHref="/admin/equipements"
+                backLabel="Retour à la liste des équipements"
+                title="Modifier l’équipement"
+                description={formData.name}
+            />
 
             {/* Success Message */}
             {success && (
@@ -291,7 +286,7 @@ export default function EditEquipmentPage() {
                     <div className="xl:col-span-4">
                         <div className="xl:sticky xl:top-6">
                             <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-6 shadow-xs">
-                                <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Image du produit</h2>
+                                <h2 className={`${ADMIN_SECTION_HEADING} mb-4`}>Image du produit</h2>
 
                                 {/* Hidden file input */}
                                 <input
@@ -383,7 +378,7 @@ export default function EditEquipmentPage() {
                     <div className="xl:col-span-8 space-y-6">
                         {/* Basic Info Card */}
                         <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-6 shadow-xs">
-                            <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Informations générales</h2>
+                            <h2 className={`${ADMIN_SECTION_HEADING} mb-4`}>Informations générales</h2>
                             <div className="space-y-4">
                                 {/* Name */}
                                 <div>
@@ -514,7 +509,7 @@ export default function EditEquipmentPage() {
 
                         {/* Sizes & Stock Card */}
                         <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-6 shadow-xs">
-                            <h2 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Tailles et Stock</h2>
+                            <h2 className={`${ADMIN_SECTION_HEADING} mb-4`}>Tailles et Stock</h2>
 
                             {/* Size Selection */}
                             <div className="mb-6">

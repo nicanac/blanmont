@@ -2,11 +2,11 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import EventTraceFields, { type EventTraceValue } from '../components/EventTraceFields';
 import { emptyRideTraceRow } from '@/app/lib/ride-traces';
+import AdminPageHeader from '../../components/AdminPageHeader';
 
 export default function NewEventPage(): React.ReactElement {
   const router = useRouter();
@@ -56,19 +56,13 @@ export default function NewEventPage(): React.ReactElement {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-4">
-        <Link
-          href="/admin/events"
-          className="rounded-sm p-2 text-ink-3 dark:text-snow-3 hover:bg-paper-2 dark:hover:bg-night-line transition-colors duration-150 min-h-[44px] min-w-[44px] inline-flex items-center justify-center"
-        >
-          <ArrowLeftIcon className="h-5 w-5" />
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold text-ink dark:text-snow-1 font-semiwide">Nouvel Événement</h1>
-          <p className="text-sm text-ink-3 dark:text-snow-3">Ajouter une sortie au calendrier</p>
-        </div>
-      </div>
+      <AdminPageHeader
+        variant="compact"
+        backHref="/admin/events"
+        backLabel="Retour à la liste des événements"
+        title="Nouvel événement"
+        description="Ajouter une sortie au calendrier."
+      />
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-6">

@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
@@ -10,6 +9,7 @@ import { use } from 'react';
 import { useImageUpload } from '@/app/hooks/useImageUpload';
 import { toast } from 'sonner';
 import { Spinner } from '@/app/components/ui/Spinner';
+import AdminPageHeader from '../../../components/AdminPageHeader';
 
 const RichTextEditor = dynamic(() => import('../../components/RichTextEditor'), {
   ssr: false,
@@ -124,20 +124,13 @@ export default function EditBlogPostPage({ params }: EditBlogPostPageProps): Rea
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-4">
-        <Link
-          href="/admin/blog"
-          aria-label="Retour à la liste des articles"
-          className="rounded-md p-2 text-ink-3 dark:text-snow-3 hover:bg-paper-2 dark:hover:bg-night-line transition-colors duration-150 min-h-[44px] min-w-[44px] inline-flex items-center justify-center"
-        >
-          <ArrowLeftIcon className="h-5 w-5" aria-hidden="true" />
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold text-ink dark:text-white">Modifier l&apos;Article</h1>
-          <p className="text-sm text-ink-3 dark:text-snow-3">Modifier les détails de l&apos;article</p>
-        </div>
-      </div>
+      <AdminPageHeader
+        variant="compact"
+        backHref="/admin/blog"
+        backLabel="Retour à la liste des articles"
+        title="Modifier l’article"
+        description="Modifier les détails de l’article."
+      />
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-6">

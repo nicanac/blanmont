@@ -4,7 +4,6 @@ import React, { useState } from 'react';
 import { parsePdfForPreviewAction, saveImportedEventsAction } from './actions';
 import { CalendarEvent } from '@/app/types';
 import {
-  ArrowLeftIcon,
   DocumentArrowUpIcon,
   CheckCircleIcon,
   ExclamationCircleIcon,
@@ -13,6 +12,8 @@ import {
   ArrowPathIcon,
 } from '@heroicons/react/24/outline';
 import Link from 'next/link';
+import Badge from '@/app/components/ui/Badge';
+import AdminPageHeader from '../../components/AdminPageHeader';
 import { toast } from 'sonner';
 
 interface PreviewEventItem extends CalendarEvent {
@@ -154,50 +155,22 @@ export default function ImportEventsPage() {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-16">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/admin/events"
-            className="rounded-md p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white transition-colors duration-150"
-          >
-            <ArrowLeftIcon className="h-5 w-5" />
-          </Link>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-              Importation du Calendrier (PDF)
-            </h1>
-            <p className="text-xs text-ink-3 dark:text-snow-3">
-              Extraction en 2 étapes : Prévisualisation, correction et enregistrement officiel.
-            </p>
+      <AdminPageHeader
+        variant="compact"
+        backHref="/admin/events"
+        backLabel="Retour à la liste des événements"
+        title="Importation du calendrier (PDF)"
+        description="Extraction en 2 étapes : prévisualisation, correction et enregistrement officiel."
+        rightExtra={
+          <div className="flex items-center gap-2">
+            <Badge variant={step === 'upload' ? 'neutral' : 'success'}>1. Sélection PDF</Badge>
+            <span aria-hidden="true" className="text-ink-3 dark:text-snow-3">→</span>
+            <Badge variant={step === 'preview' ? 'neutral' : step === 'success' ? 'success' : 'paper'}>
+              2. Prévisualisation &amp; validation
+            </Badge>
           </div>
-        </div>
-
-        {/* Step Indicator */}
-        <div className="flex items-center gap-2 text-xs font-semibold font-mono">
-          <span
-            className={`px-3 py-1 rounded-full ${
-              step === 'upload'
-                ? 'bg-brand text-white'
-                : 'bg-vert/10 border border-vert/30 text-vert dark:text-vert-light'
-            }`}
-          >
-            1. Sélection PDF
-          </span>
-          <span className="text-ink-3 dark:text-snow-3">→</span>
-          <span
-            className={`px-3 py-1 rounded-full ${
-              step === 'preview'
-                ? 'bg-brand text-white'
-                : step === 'success'
-                  ? 'bg-vert/10 border border-vert/30 text-vert dark:text-vert-light'
-                  : 'bg-paper-2 dark:bg-night-3 text-ink-3 dark:text-snow-3 border border-line dark:border-night-line'
-            }`}
-          >
-            2. Prévisualisation & Validation
-          </span>
-        </div>
-      </div>
+        }
+      />
 
       {errorMessage && (
         <div className="rounded-sm bg-brand/10 p-4 border border-brand/30 flex items-start gap-3">

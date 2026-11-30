@@ -3,9 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  ArrowLeftIcon,
   AcademicCapIcon,
-  DocumentTextIcon,
   TrashIcon,
 } from '@heroicons/react/24/outline';
 import Link from 'next/link';
@@ -16,6 +14,7 @@ import { useImageUpload } from '@/app/hooks/useImageUpload';
 import { toast } from 'sonner';
 import { useBlogTour } from '../components/BlogTour';
 import BlogTutorialModal from '../components/BlogTutorialModal';
+import AdminPageHeader from '../../components/AdminPageHeader';
 
 // Interface for the editor props
 interface RichTextEditorProps {
@@ -111,51 +110,17 @@ export default function NewBlogPostPage(): React.ReactElement {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-line dark:border-night-line">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/admin/blog"
-            className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-2 text-ink-3 dark:text-snow-3 hover:bg-paper-2 dark:hover:bg-night-3 hover:text-ink dark:hover:text-white transition-colors"
-            title="Retour à la liste des articles"
-            aria-label="Retour à la liste des articles"
-          >
-            <ArrowLeftIcon className="h-5 w-5" aria-hidden="true" />
-          </Link>
-          <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-ink px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-white mb-1">
-              <DocumentTextIcon className="h-3.5 w-3.5 text-brand" />
-              <span>Rédaction</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink dark:text-white">
-              Nouvel Article
-            </h1>
-            <p className="mt-0.5 text-xs sm:text-sm text-ink-3 dark:text-snow-3">
-              Rédigez et publiez une actualité ou un récit pour les membres du club.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={startEditorTour}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 px-3.5 py-2 text-xs font-semibold uppercase tracking-wider text-ink dark:text-white hover:bg-paper-2 dark:hover:bg-night-3 transition-colors"
-            title="Démarrer la visite guidée interactive du formulaire"
-          >
-            <AcademicCapIcon className="h-4 w-4 text-brand" />
-            <span>Visite Guidée</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setTutorialOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 px-3.5 py-2 text-xs font-semibold uppercase tracking-wider text-ink dark:text-white hover:bg-paper-2 dark:hover:bg-night-3 transition-colors"
-            title="Ouvrir le guide complet de rédaction"
-          >
-            <span>Guide Rédaction</span>
-          </button>
-        </div>
-      </div>
+      <AdminPageHeader
+        variant="compact"
+        backHref="/admin/blog"
+        backLabel="Retour à la liste des articles"
+        title="Nouvel article"
+        description="Rédigez et publiez une actualité ou un récit pour les membres du club."
+        actions={[
+          { label: 'Visite guidée', onClick: startEditorTour, icon: AcademicCapIcon, variant: 'secondary', tooltip: 'Démarrer la visite guidée interactive du formulaire' },
+          { label: 'Guide de rédaction', onClick: () => setTutorialOpen(true), variant: 'secondary' },
+        ]}
+      />
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-6">
