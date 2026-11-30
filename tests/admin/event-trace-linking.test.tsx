@@ -282,19 +282,19 @@ describe('Linking a catalog trace to a ride (#255)', () => {
       // The new row's label field takes the focus.
       await waitFor(() => expect(within(second).getByLabelText('Groupe ou distance')).toHaveFocus());
 
-      fireEvent.change(within(first).getByLabelText('Groupe ou distance'), { target: { value: 'GR1' } });
+      fireEvent.change(within(first).getByLabelText('Groupe ou distance'), { target: { value: 'A' } });
       fireEvent.change(within(second).getByLabelText('Groupe ou distance'), { target: { value: '60 km' } });
       fireEvent.change(within(second).getByLabelText('Trace du catalogue'), { target: { value: 'villers' } });
 
       expect(current()).toEqual([
-        row({ label: 'GR1', traceId: 'dyle', gpxUrl: 'https://f.io/dyle.gpx' }),
+        row({ label: 'A', traceId: 'dyle', gpxUrl: 'https://f.io/dyle.gpx' }),
         row({ label: '60 km', traceId: 'villers', gpxUrl: 'https://www.komoot.com/tour/9' }),
       ]);
-      // Distances of the ride are offered as labels.
-      const options = Array.from(document.querySelectorAll('#trace-label-suggestions option')).map(
-        (o) => (o as HTMLOptionElement).value
-      );
-      expect(options).toEqual(expect.arrayContaining(['60 km', '85 km']));
+      // The label is a select: the configured groups, then the ride's distances.
+      const select = within(second).getByLabelText('Groupe ou distance');
+      expect(select.tagName).toBe('SELECT');
+      const options = Array.from(select.querySelectorAll('option')).map((o) => (o as HTMLOptionElement).value);
+      expect(options).toEqual(expect.arrayContaining(['A', 'B', 'VTT', '60 km', '85 km']));
     });
 
     it('removes a trace; the next one becomes the main trace', async () => {
