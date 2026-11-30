@@ -60,6 +60,12 @@ const getEquipmentUncached = async (): Promise<Equipment[]> => {
 };
 
 /**
+ * Fetches all equipment straight from the database. The shop pages use this one: stock moves with every
+ * order, so a 60 s cache would show units a member can no longer get.
+ */
+export const getEquipmentLive = getEquipmentUncached;
+
+/**
  * Fetches all equipment with caching
  */
 export const getEquipment = unstable_cache(getEquipmentUncached, ['equipment'], {

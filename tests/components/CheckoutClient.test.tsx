@@ -2,88 +2,137 @@
  * @vitest-environment jsdom
  */
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const submit = vi.fn();
+const replace = vi.fn();
+let search = '';
 vi.mock('@/app/checkout/actions', () => ({ submitEquipmentOrderAction: (...a: unknown[]) => submit(...a) }));
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('product=m1') }));
+vi.mock('next/navigation', () => ({
+  useSearchParams: () => new URLSearchParams(search),
+  useRouter: () => ({ replace }),
+}));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('@/app/lib/qrcode', () => ({ generateQrCodeSvg: vi.fn().mockResolvedValue('<svg></svg>') }));
-vi.mock('@/app/components/equipment/GobikSizeGuide', () => ({ default: () => null }));
 
 import CheckoutClient from '@/app/checkout/CheckoutClient';
+import { resetCartStore } from '@/app/lib/shop/useCart';
 
-const product = { id: 'm1', name: 'Maillot été', category: 'Maillot', description: 'd', price: 79.5, sizes: ['S', 'M', 'L'], stock: { S: 0, M: 1, L: 5 }, imageUrl: '', isAvailable: true };
+const jersey = {
+  id: 'm1',
+  name: 'Maillot été',
+  category: 'Maillot',
+  description: 'd',
+  price: 79.5,
+  sizes: ['S', 'M', 'L'],
+  stock: { S: 0, M: 1, L: 5 },
+  imageUrl: '',
+  isAvailable: true,
+};
+const bibs = { ...jersey, id: 'b1', name: 'Cuissard', price: 20, stock: { S: 3, M: 3, L: 3 } };
+const equipment = [jersey, bibs];
 const campaign = { id: 'c1', title: 'Hiver', closesAt: '2026-12-12T19:00:00.000Z', equipmentIds: ['m1'] };
+const placedResult = { success: true, orderId: 'abcdef123456', total: 79.5, paymentReference: '123456789002', epcPayload: null };
+
+function seedCart(lines: { productId: string; size: string; quantity: number }[]): void {
+  window.localStorage.setItem('blanmont-cart-v1', JSON.stringify(lines));
+  resetCartStore();
+}
 
 beforeEach(() => {
   submit.mockReset();
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => [product] }));
+  replace.mockReset();
+  search = '';
+  window.localStorage.clear();
+  resetCartStore();
 });
 
 describe('CheckoutClient', () => {
-  it('shows the member name, no name/email inputs, and defaults to the group order', async () => {
-    render(<CheckoutClient memberName="Jean Martin" campaign={campaign} payment={null} />);
-    expect(screen.getByText('Jean Martin')).toBeInTheDocument();
-    expect(screen.queryByLabelText(/adresse email/i)).toBeNull();
-    expect(await screen.findByRole('radio', { name: /commande groupée « hiver »/i }, { timeout: 5000 })).toBeChecked();
-    expect(screen.getByText(/clôture le 12 décembre 2026/i)).toBeInTheDocument();
+  it('shows an empty state with the way back to the catalogue', () => {
+    render(<CheckoutClient memberName="Jean" equipment={equipment} campaign={null} payment={null} />);
+    expect(screen.getByText(/votre bon est vide/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /voir l.équipement/i })).toHaveAttribute('href', '/le-club/equipement');
   });
 
-  it('stock mode: only sizes with enough stock are selectable and show remaining units', async () => {
-    render(<CheckoutClient memberName="Jean" campaign={null} payment={null} />);
-    expect(screen.getByText(/aucune commande groupée ouverte/i)).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('button', { name: /^L\s*5 en stock/ })).toBeEnabled());
-    expect(screen.getByRole('button', { name: /^S\s*0 en stock/ })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Plus' }));
-    expect(screen.getByRole('button', { name: /^M\s*1 en stock/ })).toBeDisabled();
-  });
-
-  it('submits a campaign order and shows the payment card', async () => {
-    submit.mockResolvedValue({ success: true, orderId: 'abcdef123456', total: 79.5, paymentReference: '123456789002', epcPayload: null });
-    render(<CheckoutClient memberName="Jean" campaign={campaign} payment={null} />);
-    await screen.findByRole('radio', { name: /commande groupée/i }, { timeout: 5000 }); // product list loaded
-    expect(screen.getByRole('button', { name: /commander et payer/i })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: /ajouter au bon de commande/i }));
-    fireEvent.click(screen.getByRole('button', { name: /commander et payer/i }));
-    await waitFor(() => expect(screen.getByText('+++123/4567/89002+++')).toBeInTheDocument());
-    expect(submit).toHaveBeenCalledWith(expect.objectContaining({ items: [{ productId: 'm1', size: 'M', quantity: 1 }], source: 'campaign', campaignId: 'c1' }));
-    expect(screen.getByText(/bientôt disponibles/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /commander et payer/i })).toBeNull();
-  });
-
-  it('builds a multi-line order: merges the same size, counts the cart against stock, removes a line', async () => {
-    const bib = { ...product, id: 'b1', name: 'Cuissard', price: 20, stock: { S: 3, M: 3, L: 3 } };
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => [product, bib] }));
-    submit.mockResolvedValue({ success: true, orderId: 'abcdef123456', total: 179, paymentReference: '123456789002', epcPayload: null });
-    render(<CheckoutClient memberName="Jean" campaign={null} payment={null} />);
-    await waitFor(() => expect(screen.getByRole('button', { name: /^L\s*5 en stock/ })).toBeEnabled());
-
-    fireEvent.click(screen.getByRole('button', { name: /^L\s*5 en stock/ }));
-    const add = screen.getByRole('button', { name: /ajouter au bon de commande/i });
-    fireEvent.click(add); // 1 × L
-    fireEvent.click(screen.getByRole('button', { name: 'Plus' }));
-    fireEvent.click(add); // + 2 × L, merged into 3 × L
-    expect(screen.getByText(/3× Maillot été/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Plus' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Plus' }));
-    expect(screen.getByRole('button', { name: /^L\s*5 en stock/ })).toBeDisabled(); // 3 in cart + 3 > 5
-
-    fireEvent.change(screen.getByLabelText(/choisir un modèle/i), { target: { value: 'b1' } });
-    fireEvent.click(screen.getByRole('button', { name: /^M\s*3 en stock/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Moins' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Moins' }));
-    fireEvent.click(add);
-    expect(screen.getAllByText(/258\.50/).length).toBeGreaterThan(0); // 3 × 79.5 + 20
-
-    fireEvent.click(screen.getByRole('button', { name: /retirer cuissard taille m/i }));
-    fireEvent.click(add);
-    fireEvent.click(screen.getByRole('button', { name: /commander et payer/i }));
-    await waitFor(() => expect(submit).toHaveBeenCalled());
-    expect(submit.mock.calls[0][0].items).toEqual([
+  it('lists the cart lines with their total, the member name and no name/email inputs', () => {
+    seedCart([
       { productId: 'm1', size: 'L', quantity: 3 },
       { productId: 'b1', size: 'M', quantity: 1 },
+    ]);
+    render(<CheckoutClient memberName="Jean Martin" equipment={equipment} campaign={null} payment={null} />);
+    expect(screen.getByText('Jean Martin')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/adresse email/i)).toBeNull();
+    expect(screen.getByText('Maillot été')).toBeInTheDocument();
+    expect(screen.getByText('Cuissard')).toBeInTheDocument();
+    expect(screen.getAllByText(/258,50 €/).length).toBeGreaterThan(0); // 3 × 79,50 + 20
+    expect(screen.getByText(/aucune commande groupée ouverte/i)).toBeInTheDocument();
+  });
+
+  it('defaults to the group order when it covers every line, and submits it', async () => {
+    seedCart([{ productId: 'm1', size: 'S', quantity: 1 }]); // no stock in S: only the group order can serve it
+    submit.mockResolvedValue(placedResult);
+    render(<CheckoutClient memberName="Jean" equipment={equipment} campaign={campaign} payment={null} />);
+
+    expect(screen.getByRole('radio', { name: /commande groupée « hiver »/i })).toBeChecked();
+    expect(screen.getByText(/clôture le 12 décembre 2026/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /commander et payer/i }));
+
+    await waitFor(() => expect(screen.getByText('+++123/4567/89002+++')).toBeInTheDocument());
+    expect(submit).toHaveBeenCalledWith(
+      expect.objectContaining({ items: [{ productId: 'm1', size: 'S', quantity: 1 }], source: 'campaign', campaignId: 'c1' })
+    );
+    // The order is saved: payment card, recap, empty cart, no second submit.
+    expect(screen.getByText(/bientôt disponibles/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /suivre ma commande/i })).toHaveAttribute('href', '/profile/commandes');
+    expect(within(screen.getByLabelText('Récapitulatif')).getByText('Maillot été')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /commander et payer/i })).toBeNull();
+    expect(window.localStorage.getItem('blanmont-cart-v1')).toBeNull();
+  });
+
+  it('stock mode: flags a line the stock cannot serve and blocks the order until it is fixed', () => {
+    seedCart([{ productId: 'm1', size: 'M', quantity: 1 }]);
+    render(<CheckoutClient memberName="Jean" equipment={equipment} campaign={null} payment={null} />);
+    expect(screen.getByRole('button', { name: /commander et payer/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /^Plus, Maillot été taille M$/ })).toBeDisabled(); // 1 in stock, 1 in cart
+
+    act(() => seedCart([{ productId: 'm1', size: 'S', quantity: 1 }])); // 0 in stock
+    expect(screen.getByRole('alert')).toHaveTextContent(/stock insuffisant : 0 en stock/i);
+    expect(screen.getByRole('button', { name: /commander et payer/i })).toBeDisabled();
+  });
+
+  it('changes a quantity and removes a line', () => {
+    seedCart([
+      { productId: 'm1', size: 'L', quantity: 1 },
+      { productId: 'b1', size: 'M', quantity: 1 },
+    ]);
+    render(<CheckoutClient memberName="Jean" equipment={equipment} campaign={null} payment={null} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Plus, Maillot été taille L$/ }));
+    expect(screen.getAllByText(/159,00 €/).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('button', { name: /retirer cuissard taille m/i }));
+    expect(screen.queryByText('Cuissard')).toBeNull();
+    expect(JSON.parse(window.localStorage.getItem('blanmont-cart-v1') as string)).toEqual([
+      { productId: 'm1', size: 'L', quantity: 2 },
+    ]);
+  });
+
+  it('keeps the cart and says why when the server refuses the order', async () => {
+    seedCart([{ productId: 'b1', size: 'M', quantity: 1 }]);
+    submit.mockResolvedValue({ success: false, error: 'Stock insuffisant : Cuissard (M)' });
+    render(<CheckoutClient memberName="Jean" equipment={equipment} campaign={null} payment={null} />);
+    fireEvent.click(screen.getByRole('button', { name: /commander et payer/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Stock insuffisant : Cuissard (M)');
+    expect(window.localStorage.getItem('blanmont-cart-v1')).not.toBeNull();
+    expect(screen.getByRole('button', { name: /commander et payer/i })).toBeEnabled();
+  });
+
+  it('turns an old shared link into a cart line, then cleans the URL', async () => {
+    search = 'product=b1&size=M&qty=2';
+    render(<CheckoutClient memberName="Jean" equipment={equipment} campaign={null} payment={null} />);
+    await waitFor(() => expect(screen.getByText('Cuissard')).toBeInTheDocument());
+    expect(replace).toHaveBeenCalledWith('/checkout');
+    expect(JSON.parse(window.localStorage.getItem('blanmont-cart-v1') as string)).toEqual([
+      { productId: 'b1', size: 'M', quantity: 2 },
     ]);
   });
 });
