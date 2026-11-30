@@ -4,12 +4,13 @@ import GroupList from '@/app/components/shared/GroupList';
 
 import React, { useState, useEffect, useTransition, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
 import { createWeekendPollAction, getSaturdaySortieInfoAction } from '@/app/actions';
 import { PollCustomQuestion } from '@/app/types';
 import type { SaturdaySortieInfo } from '@/app/lib/sondage-helpers';
 import { weekendPollTitle } from '@/app/lib/pollTitle';
 import AdminPageHeader from '../../components/AdminPageHeader';
+import AdminFormActions from '../../components/AdminFormActions';
+import { buttonVariants } from '@/app/components/ui/Button';
 import { ADMIN_SECTION_HEADING } from '../../components/AdminSection';
 import { formatRideDay } from '@/app/utils/format';
 import {
@@ -23,6 +24,7 @@ import {
   InformationCircleIcon,
 } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
+import { adminInputClass, adminLabelClass } from '../../components/AdminFields';
 
 function getNextSaturdayIso(): string {
   const now = new Date();
@@ -51,7 +53,7 @@ function NewWeekendPollForm() {
   const [weekendIsoDate, setWeekendIsoDate] = useState(defaultSat);
   const [title, setTitle] = useState(weekendPollTitle(defaultSat));
   const [description, setDescription] = useState(
-    'Indiquez vos disponibilités et votre groupe de niveau pour les sorties de ce week-end !'
+    'Indiquez vos disponibilités et votre groupe de niveau pour les sorties de ce week-end.'
   );
   const [status, setStatus] = useState<'active' | 'draft' | 'closed'>('active');
   const [customQuestions, setCustomQuestions] = useState<PollCustomQuestion[]>([]);
@@ -205,7 +207,7 @@ function NewWeekendPollForm() {
               <SparklesIcon className="h-4 w-4" />
             </span>
             <div>
-              <h3 className="text-sm font-bold text-ink dark:text-snow-1 font-semiwide">
+              <h3 className="text-sm font-bold text-ink dark:text-snow font-semiwide">
                 Sortie du Samedi &amp; Distances au Calendrier
               </h3>
               <p className="text-xs text-ink-3 dark:text-snow-3">
@@ -215,8 +217,8 @@ function NewWeekendPollForm() {
           </div>
 
           {hasAppliedInfo && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-vert/10 border border-vert/30 px-3 py-1 text-xs font-semibold text-vert dark:text-vert-light self-start sm:self-auto font-mono">
-              <CheckCircleIcon className="h-4 w-4 text-vert dark:text-vert-light" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-vert/10 border border-vert/30 px-3 py-1 text-xs font-semibold text-vert dark:text-vert-vif self-start sm:self-auto font-mono">
+              <CheckCircleIcon className="h-4 w-4 text-vert dark:text-vert-vif" />
               <span>Infos du samedi appliquées</span>
             </span>
           )}
@@ -235,7 +237,7 @@ function NewWeekendPollForm() {
                 <MapPinIcon className="h-4 w-4 text-brand shrink-0 mt-0.5" />
                 <div className="min-w-0">
                   <div className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-mono">Lieu &amp; RDV</div>
-                  <div className="text-xs font-bold text-ink dark:text-snow-1 truncate">{sortieInfo.location}</div>
+                  <div className="text-xs font-bold text-ink dark:text-snow truncate">{sortieInfo.location}</div>
                   {sortieInfo.address && (
                     <div className="text-xs text-ink-3 dark:text-snow-3 truncate">{sortieInfo.address}</div>
                   )}
@@ -246,7 +248,7 @@ function NewWeekendPollForm() {
                 <ClockIcon className="h-4 w-4 text-brand shrink-0 mt-0.5" />
                 <div className="min-w-0">
                   <div className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-mono">Départ</div>
-                  <div className="text-xs font-bold text-ink dark:text-snow-1 font-mono">{sortieInfo.departure}</div>
+                  <div className="text-xs font-bold text-ink dark:text-snow font-mono">{sortieInfo.departure}</div>
                   <div className="text-xs text-ink-3 dark:text-snow-3">{sortieInfo.formattedDate}</div>
                 </div>
               </div>
@@ -272,8 +274,8 @@ function NewWeekendPollForm() {
             </div>
 
             {sortieInfo.remarks && (
-              <div className="text-xs text-ambre-dark dark:text-ambre rounded-sm bg-ambre/10 border border-ambre/30 px-3 py-2 font-mono">
-                <strong className="font-semibold text-ambre-dark dark:text-ambre">Note au calendrier :</strong> {sortieInfo.remarks}
+              <div className="text-xs text-ambre-ink dark:text-ambre rounded-sm bg-ambre/10 border border-ambre/30 px-3 py-2 font-mono">
+                <strong className="font-semibold text-ambre-ink dark:text-ambre">Note au calendrier :</strong> {sortieInfo.remarks}
               </div>
             )}
 
@@ -289,7 +291,7 @@ function NewWeekendPollForm() {
               <button
                 type="button"
                 onClick={() => applySortieInfo(sortieInfo)}
-                className="inline-flex items-center justify-center gap-2 rounded-sm bg-brand hover:bg-brand-strong text-white px-5 py-2.5 text-xs font-semibold uppercase tracking-wider transition-colors duration-150 shrink-0 cursor-pointer min-h-[44px]"
+                className={`${buttonVariants({ variant: 'admin-secondary', size: 'sm' })} shrink-0`}
               >
                 <SparklesIcon className="h-4 w-4" />
                 <span>Utiliser les infos de la sortie du samedi</span>
@@ -315,7 +317,7 @@ function NewWeekendPollForm() {
                     setTitle(weekendPollTitle(nextDate));
                     setHasAppliedInfo(false);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-3 py-1.5 text-xs font-semibold text-ink dark:text-snow-1 hover:bg-paper-3 dark:hover:bg-night-line transition-colors duration-150 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-3 py-1.5 text-xs font-semibold text-ink dark:text-snow hover:bg-line dark:hover:bg-night-line transition-colors duration-150 cursor-pointer"
                 >
                   <span>Sélectionner la prochaine sortie programmée ({sortieInfo.nextAvailableSaturdayIso})</span>
                 </button>
@@ -334,8 +336,8 @@ function NewWeekendPollForm() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="poll-weekend-date" className="block text-xs font-semibold text-ink-2 dark:text-snow-2 mb-1">
-                Date cible du weekend (Samedi) *
+              <label htmlFor="poll-weekend-date" className={adminLabelClass}>
+                Date cible du week-end (samedi) *
               </label>
               <input
                 id="poll-weekend-date"
@@ -348,19 +350,19 @@ function NewWeekendPollForm() {
                   setTitle(weekendPollTitle(val));
                   setHasAppliedInfo(false);
                 }}
-                className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night text-ink dark:text-snow-1 p-2.5 text-xs font-mono focus:border-brand focus:outline-hidden transition-colors duration-150"
+                className={adminInputClass}
               />
             </div>
 
             <div>
-              <label htmlFor="poll-status" className="block text-xs font-semibold text-ink-2 dark:text-snow-2 mb-1">
+              <label htmlFor="poll-status" className={adminLabelClass}>
                 Statut initial du sondage *
               </label>
               <select
                 id="poll-status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as 'active' | 'draft' | 'closed')}
-                className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night text-ink dark:text-snow-1 p-2.5 text-xs font-semibold focus:border-brand focus:outline-hidden transition-colors duration-150"
+                className={adminInputClass}
               >
                 <option value="active">Actif (Ouvert aux réponses immédiatement)</option>
                 <option value="draft">Brouillon (Non visible)</option>
@@ -370,7 +372,7 @@ function NewWeekendPollForm() {
           </div>
 
           <div>
-            <label htmlFor="poll-title" className="block text-xs font-semibold text-ink-2 dark:text-snow-2 mb-1">
+            <label htmlFor="poll-title" className={adminLabelClass}>
               Titre du sondage *
             </label>
             <input
@@ -379,12 +381,12 @@ function NewWeekendPollForm() {
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night text-ink dark:text-snow-1 p-2.5 text-xs font-bold focus:border-brand focus:outline-hidden transition-colors duration-150"
+              className={adminInputClass}
             />
           </div>
 
           <div>
-            <label htmlFor="poll-description" className="block text-xs font-semibold text-ink-2 dark:text-snow-2 mb-1">
+            <label htmlFor="poll-description" className={adminLabelClass}>
               Description / Consignes pour le peloton
             </label>
             <textarea
@@ -392,7 +394,7 @@ function NewWeekendPollForm() {
               rows={4}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night text-ink dark:text-snow-1 p-2.5 text-xs focus:border-brand focus:outline-hidden transition-colors duration-150"
+              className={adminInputClass}
             />
           </div>
         </div>
@@ -412,7 +414,7 @@ function NewWeekendPollForm() {
             <button
               type="button"
               onClick={handleAddQuestion}
-              className="inline-flex items-center gap-1.5 rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-4 py-2 text-xs font-semibold text-ink dark:text-snow-1 hover:bg-paper-3 dark:hover:bg-night-line transition-colors duration-150 cursor-pointer min-h-[44px]"
+              className={buttonVariants({ variant: 'admin-secondary', size: 'sm' })}
             >
               <PlusIcon className="h-4 w-4 text-brand" />
               <span>Ajouter une question</span>
@@ -442,7 +444,7 @@ function NewWeekendPollForm() {
                   className="rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night p-5 space-y-4"
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-xs font-bold text-ink dark:text-snow-1 font-mono">
+                    <span className="text-xs font-bold text-ink dark:text-snow font-mono">
                       Question #{qIndex + 1}
                     </span>
                     <button
@@ -463,7 +465,7 @@ function NewWeekendPollForm() {
                     value={q.title}
                     onChange={(e) => handleUpdateQuestionTitle(q.id, e.target.value)}
                     placeholder="Intitulé de la question..."
-                    className="w-full rounded-sm border border-line dark:border-night-line bg-paper dark:bg-night-2 text-ink dark:text-snow-1 p-2.5 text-xs font-bold focus:border-brand focus:outline-hidden transition-colors duration-150"
+                    className={adminInputClass}
                   />
 
                   {/* Options */}
@@ -480,7 +482,7 @@ function NewWeekendPollForm() {
                           aria-label={`Option de réponse #${optIdx + 1} pour ${q.title || 'la question'}`}
                           value={opt}
                           onChange={(e) => handleUpdateOption(q.id, optIdx, e.target.value)}
-                          className="flex-1 rounded-sm border border-line dark:border-night-line bg-paper dark:bg-night-2 text-ink dark:text-snow-1 px-3 py-1.5 text-xs focus:border-brand focus:outline-hidden transition-colors duration-150"
+                          className="flex-1 rounded-sm border border-line dark:border-night-line bg-paper dark:bg-night-2 text-ink dark:text-snow px-3 py-1.5 text-xs focus:border-brand focus:outline-hidden transition-colors duration-150"
                         />
                         {q.options.length > 1 && (
                           <button
@@ -511,7 +513,7 @@ function NewWeekendPollForm() {
                           type="checkbox"
                           checked={q.allowMultiple || false}
                           onChange={() => handleToggleMultiple(q.id)}
-                          className="rounded-xs border-line dark:border-night-line text-brand focus:ring-brand"
+                          className="rounded-xs border-line dark:border-night-line accent-brand"
                         />
                         <span>Autoriser plusieurs choix</span>
                       </label>
@@ -523,22 +525,12 @@ function NewWeekendPollForm() {
           )}
         </div>
 
-        {/* Submit */}
-        <div className="flex items-center justify-end gap-3 pt-2">
-          <Link
-            href="/admin/sondages"
-            className="rounded-sm border border-line dark:border-night-line bg-paper dark:bg-night-2 px-6 py-2.5 text-xs font-semibold text-ink dark:text-snow-1 hover:bg-paper-2 dark:hover:bg-night-3 transition-colors duration-150 min-h-[44px] inline-flex items-center"
-          >
-            Annuler
-          </Link>
-          <button
-            type="submit"
-            disabled={isPending}
-            className="rounded-sm bg-brand hover:bg-brand-strong text-white px-8 py-2.5 text-xs font-semibold uppercase tracking-wider transition-colors duration-150 disabled:opacity-50 min-h-[44px] inline-flex items-center cursor-pointer font-mono"
-          >
-            {isPending ? 'Création en cours...' : 'Créer et publier le sondage'}
-          </button>
-        </div>
+        <AdminFormActions
+          cancelHref="/admin/sondages"
+          submitLabel="Créer et publier le sondage"
+          submittingLabel="Création en cours…"
+          isSubmitting={isPending}
+        />
       </form>
     </div>
   );

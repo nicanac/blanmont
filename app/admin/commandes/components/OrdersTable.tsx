@@ -215,7 +215,7 @@ export default function OrdersTable({
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {next.includes('paid') && (
-                    <Button size="sm" variant="admin-primary" disabled={busy} onClick={() => handlePaid(order)}>
+                    <Button size="sm" variant="admin-secondary" disabled={busy} onClick={() => handlePaid(order)}>
                       Marquer payé
                     </Button>
                   )}

@@ -2,6 +2,7 @@
 
 import React from 'react';
 import AdminDeleteButton from '@/app/admin/components/AdminDeleteButton';
+import { formatRideDay } from '@/app/utils/format';
 
 interface DeleteEventButtonProps {
   eventId: string;
@@ -12,7 +13,7 @@ export default function DeleteEventButton({ eventId, eventDate }: DeleteEventBut
   return (
     <AdminDeleteButton
       endpoint={`/api/admin/events/${eventId}`}
-      itemTitle={eventDate ? `Sortie du ${eventDate}` : undefined}
+      itemTitle={eventDate ? `Sortie du ${formatRideDay(eventDate)}` : undefined}
       successMessage="Événement supprimé avec succès."
       errorMessage="Échec de la suppression de l'événement"
       ariaLabel="Supprimer la sortie"

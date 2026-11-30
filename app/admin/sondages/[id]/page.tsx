@@ -5,7 +5,7 @@ import Badge from '@/app/components/ui/Badge';
 import AdminSubpageHeader from '../../components/AdminSubpageHeader';
 import PollWhatsAppExport from './components/PollWhatsAppExport';
 import { humanizePollTitle } from '@/app/components/home/homeData';
-import { formatDateShort, formatDateTimeShort } from '@/app/utils/format';
+import { formatDateShort, formatDateTimeShort, withoutEmoji } from '@/app/utils/format';
 import GroupName from '@/app/components/shared/GroupName';
 import AdminDeletePollButton from './components/AdminDeletePollButton';
 import AdminDeleteResponseButton from './components/AdminDeleteResponseButton';
@@ -78,14 +78,14 @@ export default async function AdminPollDetailPage({ params }: AdminPollDetailPag
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
             {POLL_SLOTS.map((slot) => (
               <div key={slot.id} className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-4 text-center">
-                <div className="text-2xl font-bold text-ink dark:text-snow-1 font-mono tabular-nums">{tally.bySlot[slot.id]}</div>
+                <div className="text-2xl font-bold text-ink dark:text-snow font-mono tabular-nums">{tally.bySlot[slot.id]}</div>
                 <div className="text-xs font-medium text-ink-3 dark:text-snow-3 uppercase tracking-wider mt-0.5 font-mono">
                   {slot.label}
                 </div>
               </div>
             ))}
             <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-4 text-center">
-              <div className="text-2xl font-bold text-vert dark:text-vert-light font-mono tabular-nums">{activeAttendees.length}</div>
+              <div className="text-2xl font-bold text-vert dark:text-vert-vif font-mono tabular-nums">{activeAttendees.length}</div>
               <div className="text-xs font-medium text-ink-3 dark:text-snow-3 uppercase tracking-wider mt-0.5 font-mono">
                 Total Présents
               </div>
@@ -106,10 +106,10 @@ export default async function AdminPollDetailPage({ params }: AdminPollDetailPag
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
               {['Groupe A', 'Groupe B', 'Groupe BC', 'Groupe C', 'Groupe VTT'].map((grp) => (
                 <div key={grp} className="rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night p-3">
-                  <div className="text-xs font-bold text-ink dark:text-snow-1">
+                  <div className="text-xs font-bold text-ink dark:text-snow">
                     <GroupName code={grp} variant="full" />
                   </div>
-                  <div className="text-lg font-extrabold text-ink dark:text-snow-1 font-mono tabular-nums mt-1">
+                  <div className="text-lg font-extrabold text-ink dark:text-snow font-mono tabular-nums mt-1">
                     {groupCounts[grp] || 0}
                   </div>
                 </div>
@@ -146,7 +146,7 @@ export default async function AdminPollDetailPage({ params }: AdminPollDetailPag
                           key={opt}
                           className="rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night p-3 flex items-center justify-between"
                         >
-                          <span className="text-xs font-semibold text-ink dark:text-snow-1 truncate mr-2">
+                          <span className="text-xs font-semibold text-ink dark:text-snow truncate mr-2">
                             {opt}
                           </span>
                           <span className="rounded-xs bg-paper dark:bg-night-2 border border-line dark:border-night-line px-2 py-0.5 text-xs font-bold text-brand font-mono tabular-nums">
@@ -171,7 +171,7 @@ export default async function AdminPollDetailPage({ params }: AdminPollDetailPag
       {/* Responses Table */}
       <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 overflow-hidden">
         <div className="px-6 py-4 border-b border-line dark:border-night-line bg-paper-2 dark:bg-night flex items-center justify-between">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-ink dark:text-snow-1 font-mono">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-ink dark:text-snow font-mono">
             Toutes les réponses ({responses.length})
           </h2>
         </div>
@@ -196,7 +196,7 @@ export default async function AdminPollDetailPage({ params }: AdminPollDetailPag
               <tbody className="divide-y divide-line/40 dark:divide-night-line">
                 {responses.map((r) => (
                   <tr key={r.id} className="hover:bg-paper-2/60 dark:hover:bg-night-3/60 transition-colors duration-150">
-                    <td className="px-5 py-3.5 font-bold text-ink dark:text-snow-1">
+                    <td className="px-5 py-3.5 font-bold text-ink dark:text-snow">
                       {r.memberName}
                     </td>
                     <td data-label="Disponibilité" className="px-4 py-3.5">
@@ -204,7 +204,7 @@ export default async function AdminPollDetailPage({ params }: AdminPollDetailPag
                         className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                           responseSlots(r).length === 0
                             ? 'bg-paper-2 dark:bg-night text-ink-3 dark:text-snow-3 border border-line dark:border-night-line'
-                            : 'bg-vert/10 text-vert dark:text-vert-light border border-vert/30'
+                            : 'bg-vert/10 text-vert dark:text-vert-vif border border-vert/30'
                         }`}
                       >
                         {slotsLabel(responseSlots(r))}
@@ -228,9 +228,9 @@ export default async function AdminPollDetailPage({ params }: AdminPollDetailPag
                           {Object.values(r.customAnswers).map((ans, idx) => (
                             <span
                               key={idx}
-                              className="inline-flex items-center rounded-xs bg-ambre/10 border border-ambre/30 px-2 py-0.5 text-xs font-semibold text-ambre-dark dark:text-ambre font-mono"
+                              className="inline-flex items-center rounded-xs bg-ambre/10 border border-ambre/30 px-2 py-0.5 text-xs font-semibold text-ambre-ink dark:text-ambre font-mono"
                             >
-                              🚴 {Array.isArray(ans) ? ans.join(', ') : ans}
+                              {withoutEmoji(Array.isArray(ans) ? ans.join(', ') : String(ans))}
                             </span>
                           ))}
                         </div>

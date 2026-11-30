@@ -17,7 +17,5 @@ export const STATUS_LABELS: Record<EquipmentOrderStatus, string> = {
 
 export { toCsv, downloadCsv } from '@/app/lib/csv';
 
-export const INPUT_CLASS =
-  'min-h-[44px] w-full rounded-md border border-line bg-paper px-3.5 py-2.5 text-sm text-ink placeholder-ink-3 focus:border-brand focus:outline-hidden dark:border-night-line dark:bg-night-2 dark:text-white';
-
-export const LABEL_CLASS = 'mb-1 block text-xs font-semibold text-ink-3 dark:text-snow-3';
+/** Shared admin field and label (app/admin/components/admin-field-classes.ts). */
+export { adminInputClass as INPUT_CLASS, adminLabelClass as LABEL_CLASS } from '@/app/admin/components/admin-field-classes';

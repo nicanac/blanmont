@@ -2,14 +2,15 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { toast } from 'sonner';
 import MemberRoleSelector from '../components/MemberRoleSelector';
 import AdminPageHeader from '../../components/AdminPageHeader';
+import AdminFormActions from '../../components/AdminFormActions';
 import { ADMIN_SECTION_HEADING } from '../../components/AdminSection';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { PACE_GROUPS, type CyclingGroup } from '@/app/constants/cycling';
 import { composeMemberName } from '@/app/lib/member-name';
+import { adminInputClass, adminLabelClass } from '../../components/AdminFields';
 
 export default function NewMemberPage(): React.ReactElement {
   const { fullName: groupFullName } = useGroupLabels();
@@ -72,11 +73,11 @@ export default function NewMemberPage(): React.ReactElement {
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="rounded-lg border border-line bg-white p-6 sm:p-8 shadow-xs">
+        <div className="rounded-lg border border-line bg-white p-6 sm:p-8 shadow-xs dark:bg-night-2 dark:border-night-line">
           <div className="grid gap-6 md:grid-cols-2">
             {/* Nom + Prénom (#362): the directory sorts on Nom */}
             <div>
-              <label htmlFor="lastName" className="mb-1.5 block text-xs sm:text-sm font-semibold text-ink">
+              <label htmlFor="lastName" className={adminLabelClass}>
                 Nom *
               </label>
               <input
@@ -86,13 +87,13 @@ export default function NewMemberPage(): React.ReactElement {
                 autoComplete="family-name"
                 value={formData.lastName}
                 onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-                className="w-full rounded-md border border-line bg-white px-3.5 py-2 text-sm text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors shadow-xs"
+                className={adminInputClass}
                 placeholder="ex: Szustak"
               />
             </div>
 
             <div>
-              <label htmlFor="firstName" className="mb-1.5 block text-xs sm:text-sm font-semibold text-ink">
+              <label htmlFor="firstName" className={adminLabelClass}>
                 Prénom *
               </label>
               <input
@@ -102,14 +103,14 @@ export default function NewMemberPage(): React.ReactElement {
                 autoComplete="given-name"
                 value={formData.firstName}
                 onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-                className="w-full rounded-md border border-line bg-white px-3.5 py-2 text-sm text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors shadow-xs"
+                className={adminInputClass}
                 placeholder="ex: Lucien"
               />
             </div>
 
             {/* Email */}
             <div>
-              <label htmlFor="email" className="mb-1.5 block text-xs sm:text-sm font-semibold text-ink">
+              <label htmlFor="email" className={adminLabelClass}>
                 Email
               </label>
               <input
@@ -117,44 +118,44 @@ export default function NewMemberPage(): React.ReactElement {
                 id="email"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                className="w-full rounded-md border border-line bg-white px-3.5 py-2 text-sm text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors shadow-xs"
+                className={adminInputClass}
                 placeholder="membre@blanmont.be"
               />
             </div>
 
             {/* Photo URL */}
             <div>
-              <label htmlFor="photoUrl" className="mb-1.5 block text-xs sm:text-sm font-semibold text-ink">
-                Photo URL
+              <label htmlFor="photoUrl" className={adminLabelClass}>
+                Adresse de la photo
               </label>
               <input
                 type="text"
                 id="photoUrl"
                 value={formData.photoUrl}
                 onChange={(e) => setFormData({ ...formData, photoUrl: e.target.value })}
-                className="w-full rounded-md border border-line bg-white px-3.5 py-2 text-sm text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors shadow-xs"
+                className={adminInputClass}
                 placeholder="https://..."
               />
             </div>
 
             {/* Strava ID */}
             <div>
-              <label htmlFor="stravaId" className="mb-1.5 block text-xs sm:text-sm font-semibold text-ink">
-                Strava Athlete ID
+              <label htmlFor="stravaId" className={adminLabelClass}>
+                Identifiant Strava
               </label>
               <input
                 type="text"
                 id="stravaId"
                 value={formData.stravaId}
                 onChange={(e) => setFormData({ ...formData, stravaId: e.target.value })}
-                className="w-full rounded-md border border-line bg-white px-3.5 py-2 text-sm text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors shadow-xs"
+                className={adminInputClass}
                 placeholder="ex: 12345678"
               />
             </div>
 
             {/* Bio */}
             <div className="md:col-span-2">
-              <label htmlFor="bio" className="mb-1.5 block text-xs sm:text-sm font-semibold text-ink">
+              <label htmlFor="bio" className={adminLabelClass}>
                 Bio &amp; Présentation
               </label>
               <textarea
@@ -162,37 +163,37 @@ export default function NewMemberPage(): React.ReactElement {
                 rows={3}
                 value={formData.bio}
                 onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
-                className="w-full rounded-md border border-line bg-white px-3.5 py-2 text-sm text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors shadow-xs"
+                className={adminInputClass}
                 placeholder="Quelques mots sur le cycliste, ses allures favorites..."
               />
             </div>
 
             {/* Affiliation, Cotisation & Sécurité (ICE) */}
-            <div className="md:col-span-2 pt-6 border-t border-line space-y-4">
+            <div className="md:col-span-2 pt-6 border-t border-line space-y-4 dark:border-night-line">
               <h2 className={ADMIN_SECTION_HEADING}>
                 Cotisation, licence FFBC et sécurité (urgence)
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div>
-                  <label htmlFor="member-new-cotisation" className="mb-1.5 block text-xs font-semibold text-ink">
+                  <label htmlFor="member-new-cotisation" className={adminLabelClass}>
                     Statut Cotisation Annuelle
                   </label>
                   <select
                     id="member-new-cotisation"
                     value={formData.cotisation2026Status}
                     onChange={(e) => setFormData({ ...formData, cotisation2026Status: e.target.value as typeof formData.cotisation2026Status })}
-                    className="w-full rounded-md border border-line bg-white px-3.5 py-2 text-xs font-semibold text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand shadow-xs"
+                    className={adminInputClass}
                   >
-                    <option value="pending">⏳ En attente de paiement</option>
-                    <option value="paid">✓ À jour (Payée)</option>
+                    <option value="pending">En attente de paiement</option>
+                    <option value="paid">À jour (payée)</option>
                     <option value="exempt">Non affilié</option>
                     <option value="honorary">Membre d&apos;Honneur</option>
                   </select>
                 </div>
 
                 <div>
-                  <label htmlFor="member-new-cotisation-date" className="mb-1.5 block text-xs font-semibold text-ink">
+                  <label htmlFor="member-new-cotisation-date" className={adminLabelClass}>
                     Date de règlement
                   </label>
                   <input
@@ -200,12 +201,12 @@ export default function NewMemberPage(): React.ReactElement {
                     type="date"
                     value={formData.cotisation2026PaidAt}
                     onChange={(e) => setFormData({ ...formData, cotisation2026PaidAt: e.target.value })}
-                    className="w-full rounded-md border border-line bg-white px-3.5 py-2 text-xs text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand shadow-xs"
+                    className={adminInputClass}
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="member-new-licence" className="mb-1.5 block text-xs font-semibold text-ink">
+                  <label htmlFor="member-new-licence" className={adminLabelClass}>
                     N° Licence FFBC
                   </label>
                   <input
@@ -214,11 +215,11 @@ export default function NewMemberPage(): React.ReactElement {
                     placeholder="ex: FFBC-2026-8491"
                     value={formData.ffbcLicenseNumber}
                     onChange={(e) => setFormData({ ...formData, ffbcLicenseNumber: e.target.value })}
-                    className="w-full rounded-md border border-line bg-white px-3.5 py-2 text-xs text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand shadow-xs"
+                    className={adminInputClass}
                   />
                 </div>
                 <div>
-                  <label htmlFor="member-new-phone" className="mb-1.5 block text-xs font-semibold text-ink">
+                  <label htmlFor="member-new-phone" className={adminLabelClass}>
                     Mobile ou téléphone
                   </label>
                   <input
@@ -228,7 +229,7 @@ export default function NewMemberPage(): React.ReactElement {
                     placeholder="ex: +32 479 12 34 56"
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                    className="w-full rounded-md border border-line bg-white px-3.5 py-2 text-xs text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand shadow-xs"
+                    className={adminInputClass}
                   />
                 </div>
               </div>
@@ -237,14 +238,14 @@ export default function NewMemberPage(): React.ReactElement {
               <div className="rounded-md border border-amber-500/20 bg-amber-500/5 p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold uppercase tracking-wider text-amber-900">
-                    Contact d&apos;urgence en peloton (ICE - In Case of Emergency)
+                    Contact d&apos;urgence en peloton
                   </span>
                   <span className="text-xs text-amber-800">Accessible aux capitaines</span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label htmlFor="member-new-ice-name" className="mb-1 block text-xs font-semibold text-amber-950">
+                    <label htmlFor="member-new-ice-name" className={adminLabelClass}>
                       Nom du proche
                     </label>
                     <input
@@ -253,12 +254,12 @@ export default function NewMemberPage(): React.ReactElement {
                       placeholder="ex: Marie Dupont"
                       value={formData.iceContactName}
                       onChange={(e) => setFormData({ ...formData, iceContactName: e.target.value })}
-                      className="w-full rounded border border-line bg-white px-3 py-1.5 text-xs text-ink focus:border-brand focus:outline-none shadow-2xs"
+                      className={adminInputClass}
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="member-new-ice-phone" className="mb-1 block text-xs font-semibold text-amber-950">
+                    <label htmlFor="member-new-ice-phone" className={adminLabelClass}>
                       Téléphone d&apos;urgence
                     </label>
                     <input
@@ -267,12 +268,12 @@ export default function NewMemberPage(): React.ReactElement {
                       placeholder="ex: +32 479 98 76 54"
                       value={formData.iceContactPhone}
                       onChange={(e) => setFormData({ ...formData, iceContactPhone: e.target.value })}
-                      className="w-full rounded border border-line bg-white px-3 py-1.5 text-xs text-ink focus:border-brand focus:outline-none shadow-2xs"
+                      className={adminInputClass}
                     />
                   </div>
 
                   <div>
-                    <label htmlFor="member-new-ice-relation" className="mb-1 block text-xs font-semibold text-amber-950">
+                    <label htmlFor="member-new-ice-relation" className={adminLabelClass}>
                       Lien de parenté
                     </label>
                     <input
@@ -281,7 +282,7 @@ export default function NewMemberPage(): React.ReactElement {
                       placeholder="ex: Épouse, Parent, Ami"
                       value={formData.iceRelationship}
                       onChange={(e) => setFormData({ ...formData, iceRelationship: e.target.value })}
-                      className="w-full rounded border border-line bg-white px-3 py-1.5 text-xs text-ink focus:border-brand focus:outline-none shadow-2xs"
+                      className={adminInputClass}
                     />
                   </div>
                 </div>
@@ -289,14 +290,14 @@ export default function NewMemberPage(): React.ReactElement {
 
               {/* Preferred Group */}
               <div className="max-w-xs">
-                <label htmlFor="member-new-group" className="mb-1.5 block text-xs font-semibold text-ink">
+                <label htmlFor="member-new-group" className={adminLabelClass}>
                   Groupe habituel d&apos;allure
                 </label>
                 <select
                   id="member-new-group"
                   value={formData.preferredGroup}
                   onChange={(e) => setFormData({ ...formData, preferredGroup: e.target.value as typeof formData.preferredGroup })}
-                  className="w-full rounded-md border border-line bg-white px-3.5 py-2 text-xs font-semibold text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand shadow-xs"
+                  className={adminInputClass}
                 >
                   {PACE_GROUPS.map((g) => (
                     <option key={g.id} value={g.id}>
@@ -308,7 +309,7 @@ export default function NewMemberPage(): React.ReactElement {
             </div>
 
             {/* Roles Section */}
-            <div className="md:col-span-2 pt-4 border-t border-line">
+            <div className="md:col-span-2 pt-4 border-t border-line dark:border-night-line">
               <MemberRoleSelector
                 roles={formData.role}
                 onChange={(newRoles) => setFormData({ ...formData, role: newRoles })}
@@ -317,22 +318,12 @@ export default function NewMemberPage(): React.ReactElement {
           </div>
         </div>
 
-        {/* Actions */}
-        <div className="flex items-center justify-end gap-3 pt-2">
-          <Link
-            href="/admin/members"
-            className="rounded-md border border-line bg-white px-5 py-2.5 text-xs font-semibold uppercase tracking-wider text-ink hover:bg-paper-2 transition-colors shadow-xs"
-          >
-            Annuler
-          </Link>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="rounded-md bg-brand hover:bg-brand-strong px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-white shadow-xs transition-colors disabled:opacity-50"
-          >
-            {isSubmitting ? 'Création...' : 'Créer le membre'}
-          </button>
-        </div>
+        <AdminFormActions
+          cancelHref="/admin/members"
+          submitLabel="Créer le membre"
+          submittingLabel="Création…"
+          isSubmitting={isSubmitting}
+        />
       </form>
     </div>
   );

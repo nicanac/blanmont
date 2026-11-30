@@ -18,6 +18,7 @@ import { JerseyIcon, TrophySquareIcon } from '@/app/components/ui/CyclingIcons';
 import type { SheetLegendRow } from '@/app/components/carte/SheetHeader';
 import AdminPageHeader from './components/AdminPageHeader';
 import { buttonVariants } from '@/app/components/ui/Button';
+import { AdminEditLink, AdminRowActions } from './components/AdminRowActions';
 import { getBlogPosts } from '../lib/firebase/blog';
 import { getMembers } from '../lib/firebase/members';
 import { getCalendarEvents } from '../lib/firebase/calendar';
@@ -138,7 +139,7 @@ export default async function AdminDashboardPage({
     {
       term: 'Sondage Hebdo',
       value: <span className="tabular-nums font-bold">{activePoll ? `${activeAttendees} inscrits` : 'Inactif'}</span>,
-      hint: activePoll ? 'Weekend en cours' : 'À lancer',
+      hint: activePoll ? 'Week-end en cours' : 'À lancer',
     },
     {
       term: 'Sorties (7j)',
@@ -212,7 +213,7 @@ export default async function AdminDashboardPage({
                     <span>Poste de Commandement</span>
                   </span>
                   <span className="text-xs font-narrow font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                    Peloton du Weekend
+                    Peloton du week-end
                   </span>
                 </div>
                 <h2
@@ -289,7 +290,7 @@ export default async function AdminDashboardPage({
                           href={trace.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="font-semibold text-brand hover:underline truncate inline-flex items-center gap-1"
+                          className="font-semibold text-ink dark:text-snow underline underline-offset-2 hover:text-brand truncate inline-flex items-center gap-1"
                         >
                           <span>{formatDistanceLabel(trace.title) || formatDistances(nextRide?.distances) || 'Télécharger la trace'}</span>
                           <span aria-hidden="true">↗</span>
@@ -357,7 +358,7 @@ export default async function AdminDashboardPage({
               <div className="flex items-center gap-4">
                 <Link
                   href={activePoll ? `/admin/sondages/${activePoll.id}` : '/admin/sondages'}
-                  className="font-bold text-brand hover:underline inline-flex items-center gap-1"
+                  className="font-bold text-ink dark:text-snow underline underline-offset-2 hover:text-brand inline-flex items-center gap-1"
                 >
                   <span>Gérer les réponses au sondage</span>
                   <ArrowRightIcon className="h-3 w-3" />
@@ -430,7 +431,7 @@ export default async function AdminDashboardPage({
                       {trial.experienceLevel || 'Intermédiaire'} · Vélo {trial.bikeType || 'Route'}
                     </p>
                     <div className="flex items-center gap-3 pt-1 text-xs font-mono text-ink-3">
-                      <a href={`mailto:${trial.email}`} className="text-brand hover:underline">
+                      <a href={`mailto:${trial.email}`} className="text-ink dark:text-snow underline underline-offset-2 hover:text-brand">
                         {trial.email}
                       </a>
                       {trial.phone && (
@@ -462,7 +463,7 @@ export default async function AdminDashboardPage({
               </div>
               <Link
                 href="/admin/blog"
-                className="inline-flex items-center gap-1 text-xs font-narrow font-bold uppercase tracking-wider text-brand hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-narrow font-bold uppercase tracking-wider text-ink dark:text-snow underline underline-offset-4 hover:text-brand"
               >
                 <span>Voir tout le blog</span>
                 <ArrowRightIcon className="h-3 w-3" />
@@ -495,7 +496,7 @@ export default async function AdminDashboardPage({
                     <tr>
                       <td colSpan={5} className="px-5 py-8 text-center text-ink-3 dark:text-snow-3">
                         Aucun article publié pour le moment.{' '}
-                        <Link href="/admin/blog/new" className="text-brand font-semibold hover:underline">
+                        <Link href="/admin/blog/new" className="font-semibold text-ink dark:text-snow underline underline-offset-2 hover:text-brand">
                           Créer un premier article
                         </Link>
                       </td>
@@ -531,12 +532,9 @@ export default async function AdminDashboardPage({
                           </span>
                         </td>
                         <td data-label="Action" className="whitespace-nowrap px-5 py-3.5 text-right font-narrow">
-                          <Link
-                            href={`/admin/blog/${post.id}/edit`}
-                            className="text-brand hover:text-brand-strong font-bold uppercase tracking-wider hover:underline"
-                          >
-                            Modifier
-                          </Link>
+                          <AdminRowActions>
+                            <AdminEditLink href={`/admin/blog/${post.id}/edit`} itemName={post.title} />
+                          </AdminRowActions>
                         </td>
                       </tr>
                     ))

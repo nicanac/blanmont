@@ -1,8 +1,6 @@
 import React from 'react';
-import Link from 'next/link';
 import {
   PlusIcon,
-  PencilIcon,
   CalendarDaysIcon,
   MapPinIcon,
   ArrowUpTrayIcon,
@@ -15,6 +13,7 @@ import { getTodayIso } from '@/app/utils/date';
 import { formatDistances, formatRideDay } from '@/app/utils/format';
 import AdminEmptyState from '../components/AdminEmptyState';
 import EventsHeader from './components/EventsHeader';
+import { AdminEditLink, AdminRowActions } from '../components/AdminRowActions';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,7 +35,7 @@ export default async function AdminEventsPage(): Promise<React.ReactElement> {
       {/* Upcoming Events Container */}
       <div id="events-table-section" className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 overflow-hidden">
         <div className="border-b border-line dark:border-night-line px-6 py-4 bg-paper-2 dark:bg-night flex items-center justify-between">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-ink dark:text-snow-1 font-mono">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-ink dark:text-snow font-mono">
             Prochaines Sorties Programmées
           </h2>
           <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 font-mono tabular-nums">
@@ -76,13 +75,13 @@ export default async function AdminEventsPage(): Promise<React.ReactElement> {
                   </div>
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-sm text-ink dark:text-snow-1 font-semiwide">
+                      <span className="font-bold text-sm text-ink dark:text-snow font-semiwide">
                         {formatRideDay(event.isoDate)}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-3 text-xs text-ink-3 dark:text-snow-3 flex-wrap">
-                      <span className="inline-flex items-center gap-1 font-medium text-ink dark:text-snow-1">
+                      <span className="inline-flex items-center gap-1 font-medium text-ink dark:text-snow">
                         <MapPinIcon className="h-3.5 w-3.5 text-brand" />
                         {event.location}
                       </span>
@@ -98,13 +97,13 @@ export default async function AdminEventsPage(): Promise<React.ReactElement> {
                     </div>
 
                     {event.remarks && (
-                      <p className="text-xs text-ambre-dark dark:text-ambre bg-ambre/10 border border-ambre/30 px-2 py-0.5 rounded-xs inline-block font-mono">
+                      <p className="text-xs text-ambre-ink dark:text-ambre bg-ambre/10 border border-ambre/30 px-2 py-0.5 rounded-xs inline-block font-mono">
                         {event.remarks}
                       </p>
                     )}
 
                     {rideTraceLinks(event).map((trace) => (
-                      <p key={trace.index} className="text-xs text-brand truncate max-w-md font-mono">
+                      <p key={trace.index} className="text-xs text-ink-2 dark:text-snow-2 truncate max-w-md">
                         <span className="font-semibold">
                           Trace GPS{trace.title ? ` · ${trace.title}` : ''} :
                         </span>{' '}
@@ -112,7 +111,7 @@ export default async function AdminEventsPage(): Promise<React.ReactElement> {
                           href={trace.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="hover:underline"
+                          className="underline underline-offset-2 hover:text-brand"
                         >
                           {trace.href}
                         </a>
@@ -121,17 +120,10 @@ export default async function AdminEventsPage(): Promise<React.ReactElement> {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
-                  <Link
-                    href={`/admin/events/${event.id}/edit`}
-                    className="inline-flex items-center gap-1 rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-3 py-1.5 text-xs font-semibold text-ink dark:text-snow-1 hover:bg-paper-3 dark:hover:bg-night-line transition-colors"
-                    title="Modifier"
-                  >
-                    <PencilIcon className="h-3.5 w-3.5 text-ink-3 dark:text-snow-3" />
-                    <span>Modifier</span>
-                  </Link>
+                <AdminRowActions className="self-end sm:self-center shrink-0">
+                  <AdminEditLink href={`/admin/events/${event.id}/edit`} itemName={formatRideDay(event.isoDate)} />
                   <DeleteEventButton eventId={event.id} eventDate={event.isoDate} />
-                </div>
+                </AdminRowActions>
               </div>
             ))
           )}
@@ -153,14 +145,14 @@ export default async function AdminEventsPage(): Promise<React.ReactElement> {
                 className="flex items-center justify-between px-6 py-3.5 hover:bg-paper-2 dark:hover:bg-night-3 transition-colors"
               >
                 <div className="flex items-center gap-3">
-                  <span className="text-xs font-semibold text-ink dark:text-snow-1">
+                  <span className="text-xs font-semibold text-ink dark:text-snow">
                     {formatRideDay(event.isoDate)}
                   </span>
                   <span className="text-xs text-ink-3 dark:text-snow-3 font-mono">• {event.location}</span>
                 </div>
-                <div className="flex items-center gap-2">
+                <AdminRowActions>
                   <DeleteEventButton eventId={event.id} eventDate={event.isoDate} />
-                </div>
+                </AdminRowActions>
               </div>
             ))}
           </div>

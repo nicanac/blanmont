@@ -12,6 +12,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { JerseyIcon } from '@/app/components/ui/CyclingIcons';
 import Badge from '@/app/components/ui/Badge';
+import { buttonVariants } from '@/app/components/ui/Button';
 import { formatEuro, pluralize } from '@/app/utils/format';
 import AdminPageHeader from '../../components/AdminPageHeader';
 import { ADMIN_SECTION_HEADING } from '../../components/AdminSection';
@@ -69,13 +70,13 @@ export default function ViewEquipmentPage() {
 
     if (!equipment) {
         return (
-            <div className="rounded-xl bg-white p-12 text-center shadow-sm">
-                <JerseyIcon className="mx-auto h-16 w-16 text-gray-300" />
-                <h2 className="mt-4 text-lg font-semibold text-gray-900">Équipement non trouvé</h2>
-                <p className="mt-2 text-gray-500">L&apos;équipement demandé n&apos;existe pas.</p>
+            <div className="rounded-xl bg-white p-12 text-center shadow-sm dark:bg-night-2">
+                <JerseyIcon className="mx-auto h-16 w-16 text-line-strong" />
+                <h2 className="mt-4 text-lg font-semibold text-ink dark:text-snow">Équipement non trouvé</h2>
+                <p className="mt-2 text-ink-3 dark:text-snow-3">L&apos;équipement demandé n&apos;existe pas.</p>
                 <Link
                     href="/admin/equipements"
-                    className="mt-6 inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-white hover:bg-red-700"
+                    className={`${buttonVariants({ variant: 'admin-primary' })} mt-6`}
                 >
                     <ArrowLeftIcon className="h-4 w-4" />
                     Retour à la liste
@@ -99,8 +100,8 @@ export default function ViewEquipmentPage() {
             <div className="grid gap-6 lg:grid-cols-3">
                 {/* Image */}
                 <div className="lg:col-span-1">
-                    <div className="overflow-hidden rounded-xl bg-white shadow-sm">
-                        <div className="aspect-square bg-gradient-to-br from-gray-100 to-gray-200">
+                    <div className="overflow-hidden rounded-xl bg-white shadow-sm dark:bg-night-2">
+                        <div className="aspect-square bg-paper-2 dark:bg-night-3">
                             {equipment.imageUrl ? (
                                 <Image
                                     src={equipment.imageUrl}
@@ -111,7 +112,7 @@ export default function ViewEquipmentPage() {
                                 />
                             ) : (
                                 <div className="flex h-full w-full items-center justify-center">
-                                    <JerseyIcon className="h-24 w-24 text-gray-300" />
+                                    <JerseyIcon className="h-24 w-24 text-line-strong" />
                                 </div>
                             )}
                         </div>
@@ -121,23 +122,23 @@ export default function ViewEquipmentPage() {
                 {/* Details */}
                 <div className="lg:col-span-2 space-y-6">
                     {/* Main Info */}
-                    <div className="rounded-xl bg-white p-6 shadow-sm">
+                    <div className="rounded-xl bg-white p-6 shadow-sm dark:bg-night-2">
                         <h2 className={`${ADMIN_SECTION_HEADING} mb-4`}>Informations générales</h2>
                         <dl className="grid gap-4 sm:grid-cols-2">
                             <div>
-                                <dt className="text-sm font-medium text-gray-500">Catégorie</dt>
+                                <dt className="text-sm font-medium text-ink-3 dark:text-snow-3">Catégorie</dt>
                                 <dd className="mt-1">
-                                    <span className="inline-flex rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-800">
+                                    <span className="inline-flex rounded-full bg-paper-2 dark:bg-night-3 px-3 py-1 text-sm font-medium text-ink-2 dark:text-snow-2">
                                         {equipment.category}
                                     </span>
                                 </dd>
                             </div>
                             <div>
-                                <dt className="text-sm font-medium text-gray-500">Prix</dt>
-                                <dd className="mt-1 text-2xl font-bold text-gray-900">{formatEuro(equipment.price)}</dd>
+                                <dt className="text-sm font-medium text-ink-3 dark:text-snow-3">Prix</dt>
+                                <dd className="mt-1 text-2xl font-bold text-ink dark:text-snow">{formatEuro(equipment.price)}</dd>
                             </div>
                             <div>
-                                <dt className="text-sm font-medium text-gray-500">Statut</dt>
+                                <dt className="text-sm font-medium text-ink-3 dark:text-snow-3">Statut</dt>
                                 <dd className="mt-1">
                                     {equipment.isAvailable ? (
                                         <Badge variant="success" icon={CheckCircleIcon}>En stock</Badge>
@@ -147,32 +148,32 @@ export default function ViewEquipmentPage() {
                                 </dd>
                             </div>
                             <div>
-                                <dt className="text-sm font-medium text-gray-500">Stock total</dt>
-                                <dd className="mt-1 text-2xl font-bold text-gray-900">{pluralize(getTotalStock(equipment.stock), 'pièce')}</dd>
+                                <dt className="text-sm font-medium text-ink-3 dark:text-snow-3">Stock total</dt>
+                                <dd className="mt-1 text-2xl font-bold text-ink dark:text-snow">{pluralize(getTotalStock(equipment.stock), 'pièce')}</dd>
                             </div>
                             {equipment.productCode && (
                                 <div>
-                                    <dt className="text-sm font-medium text-gray-500">Code produit</dt>
-                                    <dd className="mt-1 font-mono text-sm text-gray-900">{equipment.productCode}</dd>
+                                    <dt className="text-sm font-medium text-ink-3 dark:text-snow-3">Code produit</dt>
+                                    <dd className="mt-1 font-mono text-sm text-ink dark:text-snow">{equipment.productCode}</dd>
                                 </div>
                             )}
                             {equipment.gobikReference && (
                                 <div>
-                                    <dt className="text-sm font-medium text-gray-500">Référence GOBIK</dt>
-                                    <dd className="mt-1 text-sm text-gray-900">{equipment.gobikReference}</dd>
+                                    <dt className="text-sm font-medium text-ink-3 dark:text-snow-3">Référence GOBIK</dt>
+                                    <dd className="mt-1 text-sm text-ink dark:text-snow">{equipment.gobikReference}</dd>
                                 </div>
                             )}
                         </dl>
                     </div>
 
                     {/* Description */}
-                    <div className="rounded-xl bg-white p-6 shadow-sm">
+                    <div className="rounded-xl bg-white p-6 shadow-sm dark:bg-night-2">
                         <h2 className={`${ADMIN_SECTION_HEADING} mb-4`}>Description</h2>
-                        <p className="text-gray-600 leading-relaxed">{equipment.description}</p>
+                        <p className="text-ink-3 dark:text-snow-3 leading-relaxed">{equipment.description}</p>
                     </div>
 
                     {/* Stock by Size */}
-                    <div className="rounded-xl bg-white p-6 shadow-sm">
+                    <div className="rounded-xl bg-white p-6 shadow-sm dark:bg-night-2">
                         <h2 className={`${ADMIN_SECTION_HEADING} mb-4`}>Stock par taille</h2>
                         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
                             {equipment.sizes.map((size) => (
@@ -183,7 +184,7 @@ export default function ViewEquipmentPage() {
                                         : 'bg-red-50 border border-red-200'
                                         }`}
                                 >
-                                    <p className="text-sm font-medium text-gray-900">{size}</p>
+                                    <p className="text-sm font-medium text-ink dark:text-snow">{size}</p>
                                     <p className={`text-lg font-bold ${equipment.stock[size] > 0 ? 'text-green-600' : 'text-red-600'
                                         }`}>
                                         {equipment.stock[size] || 0}

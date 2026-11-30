@@ -14,7 +14,7 @@ import SondagesHeader from './components/SondagesHeader';
 import { getCachedGroupSettings } from '@/app/lib/firebase/group-settings';
 import { groupSummaryText } from '@/app/lib/groupSummary';
 import { humanizePollTitle } from '@/app/components/home/homeData';
-import { formatDateShort } from '@/app/utils/format';
+import { formatDateShort, pluralize } from '@/app/utils/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,12 +46,12 @@ export default async function AdminSondagesPage(): Promise<React.ReactElement> {
           <div className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-mono">
             Sondage en cours
           </div>
-          <div className="text-lg font-bold text-ink dark:text-snow-1 truncate">
+          <div className="text-lg font-bold text-ink dark:text-snow truncate">
             {activePoll ? activePoll.title : 'Aucun sondage actif'}
           </div>
           {activePoll ? (
-            <p className="text-xs font-semibold text-vert dark:text-vert-light font-mono">
-              ✓ {activePoll.attendeeCount} cyclistes inscrits
+            <p className="text-xs font-semibold text-vert dark:text-vert-vif font-mono">
+              {activePoll.attendeeCount} cyclistes inscrits
             </p>
           ) : (
             <p className="text-xs text-ink-3 dark:text-snow-3">Prêt pour la prochaine session</p>
@@ -62,7 +62,7 @@ export default async function AdminSondagesPage(): Promise<React.ReactElement> {
           <div className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-mono">
             Historique Total
           </div>
-          <div className="text-2xl font-extrabold text-ink dark:text-snow-1 tabular-nums font-mono">
+          <div className="text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-mono">
             {polls.length}
           </div>
           <p className="text-xs text-ink-3 dark:text-snow-3">Sondages enregistrés</p>
@@ -78,7 +78,7 @@ export default async function AdminSondagesPage(): Promise<React.ReactElement> {
               target="_blank"
               className="inline-flex items-center gap-1.5 text-xs font-bold text-brand hover:underline"
             >
-              <span>Accéder à /sondage</span>
+              <span>Voir le sondage public</span>
               <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -89,7 +89,7 @@ export default async function AdminSondagesPage(): Promise<React.ReactElement> {
       {/* Polls List */}
       <div id="sondages-list-section" className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 overflow-hidden">
         <div className="px-6 py-4 border-b border-line dark:border-night-line bg-paper-2 dark:bg-night flex items-center justify-between">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-ink dark:text-snow-1 font-mono">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-ink dark:text-snow font-mono">
             Historique des sondages
           </h2>
           <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 font-mono tabular-nums">
@@ -130,7 +130,7 @@ export default async function AdminSondagesPage(): Promise<React.ReactElement> {
                         p.status === 'active'
                           ? 'bg-vert/10 text-vert border-vert/30'
                           : p.status === 'draft'
-                          ? 'bg-ambre/10 text-ambre-dark dark:text-ambre border-ambre/30'
+                          ? 'bg-ambre/10 text-ambre-ink dark:text-ambre border-ambre/30'
                           : 'bg-paper-2 dark:bg-night text-ink-3 dark:text-snow-3 border-line dark:border-night-line'
                       }`}
                     >
@@ -147,21 +147,21 @@ export default async function AdminSondagesPage(): Promise<React.ReactElement> {
 
                   <Link
                     href={`/admin/sondages/${p.id}`}
-                    className="text-base font-bold text-ink dark:text-snow-1 hover:text-brand dark:hover:text-brand-light transition-colors block"
+                    className="text-base font-bold text-ink dark:text-snow hover:text-brand dark:hover:text-brand-soft transition-colors block"
                   >
                     {humanizePollTitle(p.title)}
                   </Link>
 
                   <div className="flex items-center gap-3 text-xs text-ink-3 dark:text-snow-3 flex-wrap">
                     <span>
-                      <strong className="text-ink dark:text-snow-1 font-bold tabular-nums">{p.attendeeCount}</strong> participants déclarés
+                      <strong className="text-ink dark:text-snow font-bold tabular-nums">{p.attendeeCount}</strong> participants déclarés
                     </span>
                     <span>•</span>
                     <span className="tabular-nums">{p.responseCount} réponses totales</span>
                     {p.customQuestions && p.customQuestions.length > 0 && (
                       <>
                         <span>•</span>
-                        <span>{p.customQuestions.length} question(s) QCM</span>
+                        <span>{pluralize(p.customQuestions.length, 'question')} QCM</span>
                       </>
                     )}
                   </div>
@@ -172,7 +172,7 @@ export default async function AdminSondagesPage(): Promise<React.ReactElement> {
 
                   <Link
                     href={`/admin/sondages/${p.id}`}
-                    className="inline-flex items-center gap-1 rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-3 py-1.5 text-xs font-semibold text-ink dark:text-snow-1 hover:bg-paper-3 dark:hover:bg-night-line transition-colors"
+                    className="inline-flex items-center gap-1 rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-3 py-1.5 text-xs font-semibold text-ink dark:text-snow hover:bg-line dark:hover:bg-night-line transition-colors"
                   >
                     <EyeIcon className="h-3.5 w-3.5 text-ink-3 dark:text-snow-3" />
                     <span>Réponses</span>
@@ -180,7 +180,7 @@ export default async function AdminSondagesPage(): Promise<React.ReactElement> {
 
                   <Link
                     href={`/admin/sondages/${p.id}/edit`}
-                    className="rounded-sm p-1.5 text-ink-3 dark:text-snow-3 hover:text-brand dark:hover:text-brand-light hover:bg-paper-2 dark:hover:bg-night transition-colors"
+                    className="rounded-sm p-1.5 text-ink-3 dark:text-snow-3 hover:text-brand dark:hover:text-brand-soft hover:bg-paper-2 dark:hover:bg-night transition-colors"
                     title="Modifier les paramètres"
                     aria-label="Modifier les paramètres du sondage"
                   >
