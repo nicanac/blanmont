@@ -178,14 +178,14 @@ export default function HomeCover({
               )}
             >
               <span className="sr-only">Prochain départ du CC Saint-Martin Blanmont : </span>
-              <span className="col-span-2 block text-balance font-semiwide text-[1.0625rem] font-extrabold uppercase leading-[1.1] sm:text-xl lg:text-[1.625rem]">
+              <span className="rise-in col-span-2 block text-balance font-semiwide text-[1.0625rem] font-extrabold uppercase leading-[1.1] sm:text-xl lg:text-[1.625rem]">
                 <span className="text-brand-strong dark:text-brand-soft">Départ</span>{' '}
                 {date.weekday} {date.dayMonth}
               </span>
               <span className="sr-only"> à </span>
               <span
                 className={cn(
-                  '-ml-[0.07em] mt-1 block whitespace-nowrap font-wide font-extrabold uppercase leading-[0.82] tracking-[-0.03em] tabular-nums lg:mt-2',
+                  'rise-in rise-in-2 -ml-[0.07em] mt-1 block whitespace-nowrap font-wide font-extrabold uppercase leading-[0.82] tracking-[-0.03em] tabular-nums lg:mt-2',
                   HOUR_SIZE[departureHourScale(nextRide.departure)]
                 )}
               >
@@ -203,7 +203,7 @@ export default function HomeCover({
               {pollOpen && ridersAnnounced > 0 && (
                 <p
                   className={cn(
-                    'flex items-center gap-2 text-[13px] text-ink-3 sm:text-sm lg:mt-3 dark:text-snow-3',
+                    'rise-in rise-in-4 flex items-center gap-2 text-[13px] text-ink-3 sm:text-sm lg:mt-3 dark:text-snow-3',
                     order(3),
                     !sideNote && 'mt-3'
                   )}
@@ -220,7 +220,7 @@ export default function HomeCover({
 
               <p
                 className={cn(
-                  'flex items-start gap-2 text-[13px] leading-snug text-ink-2 sm:text-base lg:mt-4 dark:text-snow-2',
+                  'rise-in rise-in-5 flex items-start gap-2 text-[13px] leading-snug text-ink-2 sm:text-base lg:mt-4 dark:text-snow-2',
                   order(4),
                   sideNote ? 'mt-2' : 'mt-3.5'
                 )}
@@ -250,7 +250,7 @@ export default function HomeCover({
             {/* The action sits right under the title, with the traces beside it (#359). */}
             <div
               className={cn(
-                'mt-4 flex flex-wrap items-center gap-2.5 lg:mt-6',
+                'rise-in rise-in-3 mt-4 flex flex-wrap items-center gap-2.5 lg:mt-6',
                 order(2),
                 sideNote && 'col-span-2 row-start-3'
               )}

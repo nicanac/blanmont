@@ -638,6 +638,113 @@ time {
   }
 }
 
+/* ── Sheet choreography ─────────────────────────────────────────────────
+   Studied on opencreator.io (poster headline that settles in order, a product
+   window that opens as it arrives, chapters that reveal in sequence) and printed
+   in the sheet's own terms: things are lettered, laid down and plotted, never
+   bounced. Only transform and opacity move. Everything is opt-in: with reduced
+   motion the page is the finished sheet, and the scroll-driven parts need
+   view() timelines (a browser without them simply shows the sheet printed). */
+@media (prefers-reduced-motion: no-preference) {
+  /* Cover: date, hour, action, then the conditions are lettered one after the other. */
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.6rem);
+    }
+  }
+  .rise-in {
+    animation: rise-in 0.6s var(--ease-plot) backwards;
+  }
+  .rise-in-2 {
+    animation-delay: 70ms;
+  }
+  .rise-in-3 {
+    animation-delay: 150ms;
+  }
+  .rise-in-4 {
+    animation-delay: 220ms;
+  }
+  .rise-in-5 {
+    animation-delay: 280ms;
+  }
+
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    /* A block plotted as it enters the viewport. It is complete at 55 % of its entry,
+       so the last blocks of the page, which can never scroll to the top, still finish. */
+    @keyframes plot-rise {
+      from {
+        opacity: 0;
+        transform: translateY(1.5rem);
+      }
+    }
+    .reveal {
+      animation: plot-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+    /* Items of one row or grid follow each other instead of landing together. */
+    .reveal:nth-child(2) {
+      animation-range: entry 6% entry 61%;
+    }
+    .reveal:nth-child(3) {
+      animation-range: entry 12% entry 67%;
+    }
+    .reveal:nth-child(4) {
+      animation-range: entry 18% entry 73%;
+    }
+    .reveal:nth-child(n + 5) {
+      animation-range: entry 24% entry 79%;
+    }
+
+    /* The photo slider is a window that opens to the full sheet as it comes up. */
+    @keyframes window-open {
+      from {
+        transform: scale(0.9);
+      }
+    }
+    .reveal-window {
+      transform-origin: 50% 100%;
+      animation: window-open linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+
+    /* The lead photo plate is laid on the table: a little askew, then squared. */
+    @keyframes plate-settle {
+      from {
+        opacity: 0;
+        transform: translateY(2rem) rotate(-1.6deg);
+      }
+    }
+    .reveal-plate {
+      transform-origin: 0% 100%;
+      animation: plate-settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+
+    /* The other plates slide in from the margin, one after the other. */
+    @keyframes plate-slide {
+      from {
+        opacity: 0;
+        transform: translateX(1.25rem);
+      }
+    }
+    .reveal-slide {
+      animation: plate-slide linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+    .reveal-slide:nth-child(2) {
+      animation-range: entry 8% entry 63%;
+    }
+    .reveal-slide:nth-child(n + 3) {
+      animation-range: entry 16% entry 71%;
+    }
+  }
+}
+
 /* Legacy cover surfaces now print as a plain sheet */
 .editorial-hero-surface,
 .editorial-hero-surface-red {
