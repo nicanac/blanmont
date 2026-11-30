@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUserFromRequest, type SessionUser } from '@/app/lib/auth/session';
+import { checkIsAdmin } from '@/app/constants/roles';
 import { isFeedbackReviewer } from './access';
 import { isGithubConfigured } from './github';
+import { GITHUB_TOKEN_MISSING } from './token-missing';
 
 type Guard = { ok: true; user: SessionUser } | { ok: false; response: NextResponse };
 
@@ -20,7 +22,15 @@ export async function requireReviewer(request: NextRequest): Promise<Guard> {
   if (!(await isGithubConfigured())) {
     return {
       ok: false,
-      response: NextResponse.json({ error: 'Jeton GitHub manquant : un administrateur doit l’ajouter dans Paramètres.' }, { status: 503 }),
+      // Only an administrator can open Paramètres: the board links the fix or names who to ask.
+      response: NextResponse.json(
+        {
+          error: 'Jeton GitHub manquant : les retours ne peuvent pas être chargés.',
+          code: GITHUB_TOKEN_MISSING,
+          canConfigure: Boolean(user.isAdmin) || checkIsAdmin(user),
+        },
+        { status: 503 }
+      ),
     };
   }
   return { ok: true, user };
