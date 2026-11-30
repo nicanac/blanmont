@@ -8,6 +8,7 @@ import { requestAccountActivationAction } from '../actions';
 import { LOGIN_FAILURE_MESSAGES } from '../lib/auth/login-messages';
 import { safeRedirectPath } from '../lib/auth/safe-redirect';
 import Link from 'next/link';
+import { Button } from '../components/ui/Button';
 import {
   LockClosedIcon,
   EnvelopeIcon,
@@ -243,23 +244,14 @@ function LoginForm(): React.ReactElement {
             </div>
 
             <div className="pt-2">
-              <button
+              <Button
                 type="submit"
-                disabled={isLoading}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-brand hover:bg-brand-strong text-white px-6 py-3.5 text-xs font-bold uppercase tracking-wider transition-colors active:scale-[0.98] shadow-lg shadow-brand/20 disabled:opacity-50 min-h-[44px]"
+                className="w-full"
+                isLoading={isLoading}
+                leftIcon={LockClosedIcon}
               >
-                {isLoading ? (
-                  <>
-                    <ArrowPathIcon className="h-4 w-4 animate-spin" />
-                    <span>Connexion en cours...</span>
-                  </>
-                ) : (
-                  <>
-                    <LockClosedIcon className="h-4 w-4" />
-                    <span>Se connecter</span>
-                  </>
-                )}
-              </button>
+                {isLoading ? 'Connexion en cours...' : 'Se connecter'}
+              </Button>
             </div>
           </form>
         ) : (

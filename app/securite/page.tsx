@@ -4,11 +4,14 @@ import {
   ShieldCheckIcon,
   WrenchScrewdriverIcon,
   CheckBadgeIcon,
-  PhoneIcon,
+  PhoneIcon,
+
 } from '@heroicons/react/24/outline';
 import { PelotonRoadDiagram, HalfWheelingDiagram } from './SafetyDiagrams';
 import SecuriteInteractive from './SecuriteInteractive';
 import { SheetHeader } from '../components/carte/SheetHeader';
+import { buttonVariants } from '../components/ui/Button';
+import { cn } from '../utils/cn';
 
 export const metadata: Metadata = {
   title: 'Sécurité en Peloton & Code 43bis | CC Saint-Martin Blanmont',
@@ -32,7 +35,7 @@ export default function SecuritePage(): React.ReactElement {
         actions={
           <a
             href="#urgence"
-            className="inline-flex min-h-[48px] items-center gap-2.5 rounded-md bg-brand px-6 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] transition-colors hover:bg-brand-strong"
+            className={cn(buttonVariants({ size: 'lg' }), 'gap-2.5')}
           >
             <PhoneIcon className="size-4" aria-hidden="true" />
             <span>Protocole d&apos;urgence (112)</span>

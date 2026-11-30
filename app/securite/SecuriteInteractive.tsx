@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { buttonVariants } from '../components/ui/Button';
+import { cn } from '../utils/cn';
 import {
   SignalPotholeIcon,
   SignalDeviationIcon,
@@ -339,7 +341,7 @@ export default function SecuriteInteractive(): React.ReactElement {
           </span>
           <Link
             href="/profile"
-            className="inline-flex items-center gap-2 rounded-md bg-brand hover:bg-brand-strong text-white px-4 py-2 text-xs font-semibold uppercase tracking-wider transition-colors shrink-0 min-h-[44px]"
+            className={cn(buttonVariants({ variant: 'outline' }), 'shrink-0')}
           >
             <span>Vérifier ma fiche ICE</span>
             <ArrowRightIcon className="h-3.5 w-3.5" />

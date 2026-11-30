@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { Button } from '../../components/ui/Button';
 import { requestAccountActivationAction } from '../../actions';
 import TerritoryMap from '../../components/carte/TerritoryMap';
 import {
@@ -9,7 +10,6 @@ import {
   EnvelopeIcon,
   ExclamationCircleIcon,
   CheckCircleIcon,
-  ArrowPathIcon,
 } from '@heroicons/react/24/outline';
 
 export default function ForgotPasswordPage(): React.ReactElement {
@@ -114,20 +114,14 @@ export default function ForgotPasswordPage(): React.ReactElement {
             </div>
 
             <div className="pt-2">
-              <button
+              <Button
                 type="submit"
-                disabled={isSubmitting || !email.trim()}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-brand hover:bg-brand-strong text-white px-6 py-3.5 text-xs font-semibold uppercase tracking-wider transition-colors active:scale-[0.98] shadow-lg disabled:opacity-50 min-h-[44px]"
+                className="w-full"
+                disabled={!email.trim()}
+                isLoading={isSubmitting}
               >
-                {isSubmitting ? (
-                  <>
-                    <ArrowPathIcon className="h-4 w-4 animate-spin" />
-                    <span>Envoi en cours...</span>
-                  </>
-                ) : (
-                  <span>Recevoir le lien par email</span>
-                )}
-              </button>
+                {isSubmitting ? 'Envoi en cours...' : 'Recevoir le lien par email'}
+              </Button>
             </div>
           </form>
 

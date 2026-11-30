@@ -10,6 +10,7 @@ import TraceCard from '../../traces/components/TraceCard';
 import { cn } from '../../../utils/cn';
 import { SheetHeader } from '../../../components/carte/SheetHeader';
 import { toast } from 'sonner';
+import { buttonVariants } from '../../../components/ui/Button';
 import GroupList from '../../../components/shared/GroupList';
 
 interface Props {
@@ -80,7 +81,7 @@ export default function SaturdayRideView({ traces, members, activeRides, votes }
                         <div className="mt-6">
                             <Link
                                 href="/login"
-                                className="inline-flex items-center justify-center rounded-md bg-brand min-h-[44px] px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-brand-strong transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                                className={buttonVariants()}
                             >
                                 Se connecter pour voter
                             </Link>

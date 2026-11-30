@@ -6,6 +6,8 @@ import TrialRideForm from './TrialRideForm';
 import { SheetHeader } from '../components/carte/SheetHeader';
 import GroupList from '../components/shared/GroupList';
 import GroupName from '../components/shared/GroupName';
+import { buttonVariants } from '../components/ui/Button';
+import { cn } from '../utils/cn';
 import {
   meetingHeadline,
   weekendSchedule,
@@ -124,7 +126,7 @@ export default function RejoindrePage(): React.ReactElement {
         actions={
           <a
             href="#formulaire-essai"
-            className="group inline-flex min-h-[48px] items-center gap-2.5 rounded-md bg-brand px-6 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] transition-colors hover:bg-brand-strong"
+            className={cn(buttonVariants({ size: 'lg' }), 'group gap-2.5')}
           >
             Réserver ma sortie d&apos;essai
             <ArrowRightIcon

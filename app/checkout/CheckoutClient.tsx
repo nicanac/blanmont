@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
+import { Button } from '@/app/components/ui/Button';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import {
@@ -720,15 +721,16 @@ MODALITÉS DE LIVRAISON & PAIEMENT :
                       aria-hidden="true"
                       className="absolute left-[-9999px] h-0 w-0 opacity-0"
                     />
-                    <button
+                    <Button
                       type="button"
                       onClick={handleSubmitOrder}
-                      disabled={isSubmitting || !canOrder}
-                      className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-brand hover:bg-brand-strong disabled:opacity-60 disabled:cursor-not-allowed text-white px-6 py-3.5 text-xs font-bold uppercase tracking-[0.06em] transition-all active:scale-[0.98] shadow-md cursor-pointer"
+                      disabled={!canOrder}
+                      isLoading={isSubmitting}
+                      leftIcon={JerseyIcon}
+                      className="w-full"
                     >
-                      <JerseyIcon className="h-4 w-4" />
-                      <span>{isSubmitting ? 'Envoi…' : 'Commander et payer'}</span>
-                    </button>
+                      {isSubmitting ? 'Envoi…' : 'Commander et payer'}
+                    </Button>
                     {!canOrder && (
                       <p className="text-xs text-ink-3 dark:text-snow-3">
                         {lines.length === 0

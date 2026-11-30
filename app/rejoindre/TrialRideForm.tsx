@@ -7,10 +7,10 @@ import React, { useState } from 'react';
 import {
   CheckCircleIcon,
   PaperAirplaneIcon,
-  ArrowPathIcon,
   MapPinIcon,
 } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
+import { Button } from '../components/ui/Button';
 import {
   BIKE_TYPES,
   EXPERIENCE_LEVELS,
@@ -346,23 +346,14 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
 
       {/* Submit Button */}
       <div className="pt-2">
-        <button
+        <Button
           type="submit"
-          disabled={isSubmitting}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-md bg-brand hover:bg-brand-strong text-white px-8 py-3.5 min-h-[44px] text-xs font-semibold uppercase tracking-[0.06em] transition-all disabled:opacity-50 cursor-pointer shadow-lg shadow-brand/20"
+          className="w-full sm:w-auto"
+          isLoading={isSubmitting}
+          rightIcon={PaperAirplaneIcon}
         >
-          {isSubmitting ? (
-            <>
-              <ArrowPathIcon className="h-4 w-4 animate-spin" />
-              <span>Enregistrement en cours...</span>
-            </>
-          ) : (
-            <>
-              <span>Confirmer ma demande d&apos;essai gratuite</span>
-              <PaperAirplaneIcon className="h-4 w-4" />
-            </>
-          )}
-        </button>
+          {isSubmitting ? 'Enregistrement en cours...' : "Confirmer ma demande d'essai gratuite"}
+        </Button>
       </div>
     </form>
   );

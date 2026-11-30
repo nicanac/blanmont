@@ -3,7 +3,7 @@
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import React from 'react';
-import { render, cleanup } from '@testing-library/react';
+import { render, screen, cleanup } from '@testing-library/react';
 
 vi.mock('@/app/lib/firebase/group-settings', async () => {
   const { DEFAULT_GROUP_SETTINGS } = await import('@/app/constants/groups');
@@ -13,6 +13,8 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import JoinRoute from '@/app/components/home/JoinRoute';
 import LeClubPage from '@/app/le-club/page';
+import RejoindrePage from '@/app/rejoindre/page';
+import TrialRideForm from '@/app/rejoindre/TrialRideForm';
 import { TRIAL_RIDES_COUNT, TRIAL_RIDES_WORD } from '@/app/constants/trial-rides';
 import { weekendSchedule, weekendTimes } from '@/app/lib/weekendSchedule';
 
@@ -55,5 +57,27 @@ describe('home join band (#312)', () => {
     const redFilled = links.filter((a) => /(^|\s)bg-brand(\s|$)/.test(a.className));
     expect(redFilled).toHaveLength(1);
     expect(redFilled[0].textContent).toContain("Réserver ma sortie d'essai");
+  });
+});
+
+describe('public red buttons use the shared Button (#332)', () => {
+  const times = weekendTimes(weekendSchedule(new Date()));
+
+  it('/rejoindre hero action and form submit share lettering, shade and no glow', () => {
+    const { container } = render(
+      <>
+        <RejoindrePage />
+        <TrialRideForm times={times} />
+      </>
+    );
+    const hero = screen.getAllByRole('link', { name: /Réserver ma sortie d'essai/ })[0];
+    const submit = container.querySelector('form button[type="submit"]') as HTMLElement;
+    for (const el of [hero, submit]) {
+      expect(el.className).toContain('font-narrow');
+      expect(el.className).toContain('uppercase');
+      expect(el.className).toContain('bg-brand');
+      expect(el.className).toContain('inset_0_-2px_0');
+      expect(el.className).not.toMatch(/shadow-(lg|md)|shadow-brand/);
+    }
   });
 });
