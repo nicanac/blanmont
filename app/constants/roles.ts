@@ -269,6 +269,43 @@ export function extractCustomRoles(roles: string[] | string | undefined | null):
   return uniqueRoles(roles).filter((r) => !isStandardClubRole(r));
 }
 
+/** Rank of a role that matches no known title: listed after every known one. */
+const OTHER_ROLE_RANK = 7;
+
+/**
+ * Importance of one role for display order, lower = more important:
+ * Président, Vice-Président, Trésorier, Secrétaire, Admin / WebMaster, Capitaine de route,
+ * Membre du comité, then any other role (Traceur, Resp. …).
+ */
+export function roleRank(role: string): number {
+  const folded = foldRole(role);
+  if (folded.startsWith('vice')) return 1;
+  if (folded.includes('president')) return 0;
+  if (folded.includes('tresorier') || folded.includes('treasurer')) return 2;
+  if (folded.includes('secretaire') || folded.includes('secretary')) return 3;
+  if (folded.includes('admin') || folded.includes('webmaster')) return 4;
+  if (folded.includes('capitaine') || folded.includes('captain')) return 5;
+  if (folded.includes('comite')) return 6;
+  return OTHER_ROLE_RANK;
+}
+
+/** Importance of a member's best role (see roleRank); a member with no role goes last. */
+export function memberRoleRank(roles: string[] | string | undefined | null): number {
+  const ranks = normalizeRoles(roles).map(roleRank);
+  return ranks.length > 0 ? Math.min(...ranks) : OTHER_ROLE_RANK + 1;
+}
+
+/**
+ * Members by role importance. Same-rank members keep their incoming order
+ * (getMembers returns them by name), so the sort is stable and the input is not mutated.
+ */
+export function sortMembersByRole<T extends { role?: string[] | string | null }>(members: T[]): T[] {
+  return members
+    .map((member, index) => ({ member, index, rank: memberRoleRank(member.role) }))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map(({ member }) => member);
+}
+
 /**
  * Suggested specialty / custom roles often used in the club.
  */

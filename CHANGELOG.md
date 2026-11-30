@@ -84,6 +84,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+
+
+## [0.68.0] - 2026-11-30
+
+### Added
+- feat(traces): two-block admin page, import from GPX or Strava/Komoot/Garmin link (#399) (`4e39939`)
+- feat(shop): member catalogue with cart and checkout ending on the payment card (#398) (`dd2dc70`)
+## [0.67.0] - 2026-11-30
+
+### Added
+- feat(orders): members can cancel their own unpaid order (#396) (`58ceaac`)
+- feat(sondage): hide participants from guests; trace label is a select (#395) (`1d1282f`)
+## [0.66.0] - 2026-11-30
+
+### Added
+- feat(members): sort members by role importance (président first) (#394) (`c51551f`)
 ## [0.65.1] - 2026-11-30
 
 ### Changed

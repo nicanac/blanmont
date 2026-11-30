@@ -118,3 +118,22 @@ export function buildPollShareMessage({
   );
   return lines.join('\n');
 }
+
+/**
+ * Responses as a guest may see them: slots and groups for the tallies, nothing that names a
+ * member (id, name, photo, comment, custom answers). Stripped on the server, so the details
+ * never reach a logged-out browser.
+ */
+export function anonymizePollResponses(responses: readonly PollResponse[]): PollResponse[] {
+  return responses.map((r, i) => ({
+    id: `anonymous-${i}`,
+    pollId: r.pollId,
+    memberId: '',
+    memberName: '',
+    slots: r.slots,
+    dayChoice: r.dayChoice,
+    groupChoice: r.groupChoice,
+    groupVariant: r.groupVariant,
+    updatedAt: r.updatedAt,
+  }));
+}

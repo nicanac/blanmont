@@ -1,22 +1,68 @@
-import { getEquipment } from '@/app/lib/firebase/equipment';
+import type React from 'react';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { SheetHeader } from '@/app/components/carte/SheetHeader';
+import CartLink from '@/app/components/shop/CartLink';
+import { getSessionUser } from '@/app/lib/auth/session';
+import { getEquipmentLive } from '@/app/lib/firebase/equipment';
 import { getOpenCampaign } from '@/app/lib/firebase/equipment-campaigns';
-import EquipementCatalogue, { type OpenCampaign } from './EquipementCatalogue';
+import type { ShopCampaign } from '@/app/lib/shop/availability';
+import EquipmentCatalogue from './EquipmentCatalogue';
 
+// Stock and the open group order change with every order: never serve this page from a static build.
 export const dynamic = 'force-dynamic';
 
-/** Loads the live catalogue and the open group order on the server: no static data flashes first. */
-export default async function EquipementPage() {
-  const [equipment, campaign] = await Promise.all([
-    getEquipment(),
-    getOpenCampaign().catch((error: unknown) => {
-      console.error('Error fetching open campaign:', error);
-      return null;
-    }),
-  ]);
+export const metadata: Metadata = {
+  title: 'Équipement officiel',
+  description:
+    'Maillots, vestes et cuissards officiels du CC Saint-Martin Blanmont : choisissez votre taille, commandez et payez par virement.',
+};
 
-  const openCampaign: OpenCampaign | null = campaign
-    ? { id: campaign.id, title: campaign.title, closesAt: campaign.closesAt, equipmentIds: campaign.equipmentIds }
+export default async function EquipementPage(): Promise<React.ReactElement> {
+  const [equipment, openCampaign, session] = await Promise.all([
+    getEquipmentLive(),
+    getOpenCampaign().catch((error: unknown) => {
+      console.error('Failed to fetch the open campaign:', error);
+      return null; // the shop still works from the club stock
+    }),
+    getSessionUser(),
+  ]);
+  const campaign: ShopCampaign | null = openCampaign
+    ? {
+        id: openCampaign.id,
+        title: openCampaign.title,
+        closesAt: openCampaign.closesAt,
+        equipmentIds: openCampaign.equipmentIds,
+      }
     : null;
 
-  return <EquipementCatalogue equipment={equipment} campaign={openCampaign} />;
+  return (
+    <main className="min-h-screen bg-paper text-ink transition-colors duration-200 dark:bg-night dark:text-snow">
+      <SheetHeader
+        sheet="Équipement officiel"
+        focus={{ x: 55, y: 44 }}
+        title="Tenues & équipements"
+        description="Portez les couleurs du CC Saint-Martin Blanmont. Choisissez votre taille, remplissez votre bon de commande et payez par virement : la commande est suivie dans votre profil."
+        legend={[
+          { term: 'Catalogue officiel', value: `${equipment.length} articles` },
+          { term: 'Partenaire technique', value: 'Gobik (Espagne)' },
+          { term: 'Distribution club', value: 'Place de Blanmont' },
+        ]}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <CartLink />
+            {session && (
+              <Link
+                href="/profile/commandes"
+                className="inline-flex min-h-[44px] items-center rounded-md border border-line bg-paper px-3.5 py-2 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink transition-colors hover:bg-paper-2 dark:border-night-line dark:bg-night-2 dark:text-snow dark:hover:bg-night-3"
+              >
+                Mes commandes
+              </Link>
+            )}
+          </div>
+        }
+      />
+      <EquipmentCatalogue equipment={equipment} campaign={campaign} isMember={Boolean(session)} />
+    </main>
+  );
 }

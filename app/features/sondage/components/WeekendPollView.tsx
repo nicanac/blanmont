@@ -550,7 +550,12 @@ export default function WeekendPollView({
   );
 
   // Participants, printed in the form column of the cartouche, under the vote.
-  const participants = (
+  // Guests never get the names or photos (left out on the server too): a sign-in prompt instead.
+  const participants = !signedIn ? (
+    <p className="border-t border-line pt-5 text-xs text-ink-3 dark:border-night-line dark:text-snow-3">
+      La liste des participants est réservée aux membres connectés.
+    </p>
+  ) : (
       <div className="space-y-4 border-t border-line pt-5 dark:border-night-line">
         <div className="flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-center sm:justify-between dark:border-night-line">
           <h2 className="font-semiwide text-sm font-extrabold uppercase tracking-tight tabular-nums text-ink dark:text-snow">
