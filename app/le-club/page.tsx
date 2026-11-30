@@ -227,17 +227,17 @@ export default async function LeClubPage(): Promise<React.ReactElement> {
             </p>
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center gap-3">
+          <div className="flex gap-2 sm:gap-3 lg:shrink-0">
             <a
               href="mailto:info@blanmont.be?subject=Demande%20d'adh%C3%A9sion%20au%20Club%20de%20Blanmont&body=Bonjour,%0A%0AJe%20souhaite%20rejoindre%20le%20club%20ou%20faire%20une%20sortie%20d'essai.%0A%0ANom%20et%20pr%C3%A9nom%20:%0AT%C3%A9l%C3%A9phone%20:%0AGroupe%20souhait%C3%A9%20:%0A%0AMerci%20d'avance."
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-md bg-brand px-6 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-white transition-colors hover:bg-brand-strong"
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-md bg-brand px-4 text-center font-narrow text-xs font-bold sm:flex-none sm:px-6 sm:text-sm uppercase tracking-[0.08em] text-white transition-colors hover:bg-brand-strong"
             >
               <EnvelopeIcon className="size-4" aria-hidden="true" />
               <span>Contacter le club</span>
             </a>
             <Link
               href="/calendrier"
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-md border border-ink px-6 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-ink transition-colors hover:bg-ink hover:text-white dark:border-snow-2 dark:text-snow dark:hover:bg-snow dark:hover:text-night"
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-md border border-ink px-4 text-center font-narrow text-xs font-bold sm:flex-none sm:px-6 sm:text-sm uppercase tracking-[0.08em] text-ink transition-colors hover:bg-ink hover:text-white dark:border-snow-2 dark:text-snow dark:hover:bg-snow dark:hover:text-night"
             >
               <span>Voir le calendrier</span>
               <ArrowRightIcon className="size-4" aria-hidden="true" />
