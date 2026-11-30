@@ -8,6 +8,7 @@ import GroupList from '../components/shared/GroupList';
 import GroupName from '../components/shared/GroupName';
 import { buttonVariants } from '../components/ui/Button';
 import { cn } from '../utils/cn';
+import { SECTION_HEADLINE } from '../components/ui/sectionHeadline';
 import {
   meetingHeadline,
   weekendSchedule,
@@ -144,7 +145,7 @@ export default function RejoindrePage(): React.ReactElement {
         <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
           <h2
             id="arrivee-title"
-            className="text-balance font-wide text-[clamp(1.8rem,3.6vw,3rem)] font-extrabold uppercase leading-[0.95] text-ink lg:col-span-7 dark:text-snow"
+            className={cn(SECTION_HEADLINE, 'lg:col-span-7')}
           >
             Comment se déroule votre arrivée au club&nbsp;?
           </h2>
@@ -196,7 +197,7 @@ export default function RejoindrePage(): React.ReactElement {
           <div className="lg:col-span-4">
             <h2
               id="faq-title"
-              className="text-balance font-wide text-[clamp(1.7rem,3vw,2.5rem)] font-extrabold uppercase leading-[0.95] text-ink dark:text-snow"
+              className={SECTION_HEADLINE}
             >
               Questions fréquentes des nouveaux cyclos
             </h2>

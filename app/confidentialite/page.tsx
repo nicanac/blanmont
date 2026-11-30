@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import SheetHeader, { SheetLegendRow } from '@/app/components/carte/SheetHeader';
+import { SECTION_HEADLINE } from '@/app/components/ui/sectionHeadline';
 import OpenCookiePreferencesButton from '@/app/components/consent/OpenCookiePreferencesButton';
 import {
   ShieldCheckIcon,
@@ -42,7 +43,7 @@ export default function ConfidentialitePage(): React.JSX.Element {
           <section className="border border-line bg-paper-2 p-6 dark:border-night-line dark:bg-night-2 sm:rounded-sm">
             <div className="flex items-center gap-3 border-b border-line pb-3 dark:border-night-line">
               <ShieldCheckIcon className="size-6 text-brand dark:text-brand-soft" />
-              <h2 className="font-wide text-base font-extrabold uppercase tracking-tight text-ink dark:text-snow">
+              <h2 className={SECTION_HEADLINE}>
                 1. Responsable de Traitement &amp; Engagements
               </h2>
             </div>
@@ -59,7 +60,7 @@ export default function ConfidentialitePage(): React.JSX.Element {
           <section className="border border-line bg-white p-6 dark:border-night-line dark:bg-night-2/70 sm:rounded-sm">
             <div className="flex items-center gap-3 border-b border-line pb-3 dark:border-night-line">
               <CircleStackIcon className="size-6 text-hydro" />
-              <h2 className="font-wide text-base font-extrabold uppercase tracking-tight text-ink dark:text-snow">
+              <h2 className={SECTION_HEADLINE}>
                 2. Données Collectées &amp; Finalités
               </h2>
             </div>
@@ -114,7 +115,7 @@ export default function ConfidentialitePage(): React.JSX.Element {
           <section className="border border-line bg-paper-2 p-6 dark:border-night-line dark:bg-night-2 sm:rounded-sm">
             <div className="flex items-center gap-3 border-b border-line pb-3 dark:border-night-line">
               <ClockIcon className="size-6 text-ambre" />
-              <h2 className="font-wide text-base font-extrabold uppercase tracking-tight text-ink dark:text-snow">
+              <h2 className={SECTION_HEADLINE}>
                 3. Tableau des Témoins de Connexion (Cookies)
               </h2>
             </div>
@@ -188,7 +189,7 @@ export default function ConfidentialitePage(): React.JSX.Element {
           <section className="border border-line bg-white p-6 dark:border-night-line dark:bg-night-2/70 sm:rounded-sm">
             <div className="flex items-center gap-3 border-b border-line pb-3 dark:border-night-line">
               <UserGroupIcon className="size-6 text-vert" />
-              <h2 className="font-wide text-base font-extrabold uppercase tracking-tight text-ink dark:text-snow">
+              <h2 className={SECTION_HEADLINE}>
                 4. Vos Droits &amp; Gestion de Vos Préférences
               </h2>
             </div>

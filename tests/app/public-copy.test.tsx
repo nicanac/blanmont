@@ -26,6 +26,7 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import JoinRoute from '@/app/components/home/JoinRoute';
 import LeClubPage from '@/app/le-club/page';
+import ConfidentialitePage from '@/app/confidentialite/page';
 import SecuritePage from '@/app/securite/page';
 import BlogPostPage from '@/app/blog/[slug]/page';
 import RejoindrePage from '@/app/rejoindre/page';
@@ -136,5 +137,25 @@ describe('one red-filled control per view (#326)', () => {
     expect(screen.getByRole('link', { name: /Partager sur WhatsApp/ }).className).toContain(
       'border-ink'
     );
+  });
+});
+
+describe('one section headline on /rejoindre, /securite and /confidentialite (#333)', () => {
+  it('every section h2 shares the same type classes', () => {
+    const headlines = new Set<string>();
+    for (const page of [<RejoindrePage key="r" />, <SecuritePage key="s" />, <ConfidentialitePage key="c" />]) {
+      const { container } = render(page);
+      const h2s = Array.from(container.querySelectorAll('h2'));
+      expect(h2s.length).toBeGreaterThan(0);
+      for (const h2 of h2s) {
+        for (const token of ['font-semiwide', 'uppercase', 'font-extrabold']) {
+          expect(h2.className).toContain(token);
+        }
+        expect(h2.className).toContain('clamp(1.5rem,3vw,2.25rem)');
+        headlines.add(h2.className.split(/\s+/).filter((c) => !c.startsWith('lg:')).sort().join(' '));
+      }
+      cleanup();
+    }
+    expect(headlines.size).toBe(1);
   });
 });

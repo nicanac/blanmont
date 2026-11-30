@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { buttonVariants } from '../components/ui/Button';
 import { cn } from '../utils/cn';
+import { SECTION_HEADLINE } from '../components/ui/sectionHeadline';
 import {
   SignalPotholeIcon,
   SignalDeviationIcon,
@@ -159,7 +160,7 @@ export default function SecuriteInteractive(): React.ReactElement {
       <section id="signaux" className="space-y-6 scroll-mt-28">
         <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-4 pb-4 border-b border-line dark:border-night-line">
           <div className="space-y-1">
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink dark:text-white">
+            <h2 className={SECTION_HEADLINE}>
               Signaux Vocaux &amp; Gestuels
             </h2>
             <p className="text-xs sm:text-sm text-ink-3 dark:text-snow-3">
@@ -258,7 +259,7 @@ export default function SecuriteInteractive(): React.ReactElement {
       {/* ──── Section : Déroulé Linéaire du Relais (Paceline) ──── */}
       <section id="relais" className="space-y-6 scroll-mt-28">
         <div className="space-y-1 max-w-2xl">
-          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink dark:text-white">
+          <h2 className={SECTION_HEADLINE}>
             Rotation du Relais en 4 Temps
           </h2>
           <p className="text-xs sm:text-sm text-ink-3 dark:text-snow-3">
@@ -298,7 +299,7 @@ export default function SecuriteInteractive(): React.ReactElement {
       <section id="urgence" className="space-y-6 scroll-mt-28">
         <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pb-4 border-b border-line dark:border-night-line">
           <div className="space-y-1">
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink dark:text-white">
+            <h2 className={SECTION_HEADLINE}>
               Protocole en Cas de Chute
             </h2>
             <p className="text-xs sm:text-sm text-ink-3 dark:text-snow-3">

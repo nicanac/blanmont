@@ -12,6 +12,7 @@ import SecuriteInteractive from './SecuriteInteractive';
 import { SheetHeader } from '../components/carte/SheetHeader';
 import { buttonVariants } from '../components/ui/Button';
 import { cn } from '../utils/cn';
+import { SECTION_HEADLINE } from '../components/ui/sectionHeadline';
 
 export const metadata: Metadata = {
   title: 'Sécurité en Peloton & Code 43bis | CC Saint-Martin Blanmont',
@@ -99,7 +100,7 @@ export default function SecuritePage(): React.ReactElement {
             {/* Left Col (7 cols): Linear Editorial Clauses (No Nested Cards) */}
             <div className="lg:col-span-7 space-y-6">
               <div className="space-y-2">
-                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink dark:text-white">
+                <h2 className={SECTION_HEADLINE}>
                   L&apos;Article 43bis du Code Belge
                 </h2>
                 <p className="text-xs sm:text-sm text-ink-3 dark:text-snow-3 leading-relaxed">
@@ -174,7 +175,7 @@ export default function SecuritePage(): React.ReactElement {
         {/* ──── Section 4 : Checklist Vélo & Matériel Requis ──── */}
         <section id="materiel" className="space-y-6 pt-8 border-t border-line dark:border-night-line scroll-mt-28">
           <div className="max-w-2xl space-y-1">
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink dark:text-white">
+            <h2 className={SECTION_HEADLINE}>
               Checklist Matériel au Départ
             </h2>
             <p className="text-xs sm:text-sm text-ink-3 dark:text-snow-3">
