@@ -7,6 +7,7 @@ import { StravaActivity } from '../../lib/strava';
 import { CheckCircleIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import TracePreviewForm from '../../features/import/components/TracePreviewForm';
 import { toast } from 'sonner';
+import { Button } from '../../components/ui/Button';
 
 export default function ImportForm() {
     const [url, setUrl] = useState('');
@@ -108,15 +109,11 @@ export default function ImportForm() {
                     value={url}
                     onChange={(e) => setUrl(e.target.value)}
                     placeholder="https://www.strava.com/activities/123456789"
-                    className="flex-1 rounded-md border border-line dark:border-night-line bg-white dark:bg-night px-4 py-2 text-ink dark:text-snow shadow-xs placeholder:text-ink-3 focus:border-[#fc4c02] focus:ring-1 focus:ring-[#fc4c02] focus:outline-hidden text-sm transition-colors duration-150"
+                    className="flex-1 rounded-md border border-line dark:border-night-line bg-white dark:bg-night px-4 py-2 text-ink dark:text-snow shadow-xs placeholder:text-ink-3 focus:border-brand focus:ring-1 focus:ring-brand focus:outline-hidden text-sm transition-colors duration-150"
                 />
-                <button
-                    onClick={handlePreview}
-                    disabled={loading || !url}
-                    className="rounded-md bg-[#fc4c02] px-5 py-2.5 min-h-[44px] inline-flex items-center justify-center text-sm font-semibold text-white shadow-xs hover:bg-[#e03d00] transition-colors duration-150 disabled:opacity-50 cursor-pointer"
-                >
-                    {loading ? 'Chargement...' : 'Prévisualiser'}
-                </button>
+                <Button type="button" onClick={handlePreview} disabled={loading || !url}>
+                    {loading ? 'Chargement…' : 'Prévisualiser'}
+                </Button>
             </div>
 
             {error && (

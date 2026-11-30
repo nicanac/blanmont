@@ -14,6 +14,7 @@ import {
 import { useAuth } from '@/app/context/AuthContext';
 import { useMyAdminAccess } from '@/app/admin/components/useMyAdminAccess';
 import { Button, buttonVariants } from '@/app/components/ui/Button';
+import { SheetHeader } from '@/app/components/carte/SheetHeader';
 import { encodeTrackPolyline } from '@/app/lib/polyline';
 import { cn } from '@/app/utils/cn';
 import { LABELS, parseDirection } from '@/app/utils/direction';
@@ -279,7 +280,7 @@ export default function TraceEditPage({ params }: { params: Promise<{ id: string
 
   if (isLoadingPage) {
     return (
-      <div className="min-h-screen bg-paper px-4 py-12 text-ink dark:bg-night dark:text-snow">
+      <div className="px-4 py-12 text-ink dark:text-snow">
         <div className="mx-auto max-w-3xl animate-pulse space-y-4">
           <div className="h-7 w-48 rounded bg-paper-2 dark:bg-night-3" />
           <div className="h-96 rounded-md border border-line bg-white dark:border-night-line dark:bg-night-2" />
@@ -290,7 +291,7 @@ export default function TraceEditPage({ params }: { params: Promise<{ id: string
 
   if (!canManage) {
     return (
-      <div className="min-h-screen bg-paper px-4 py-16 text-ink dark:bg-night dark:text-snow">
+      <div className="px-4 py-16 text-ink dark:text-snow">
         <div className="mx-auto max-w-lg rounded-md border border-line bg-white p-6 dark:border-night-line dark:bg-night-2">
           <h1 className="font-wide text-xl font-extrabold uppercase text-ink dark:text-snow">
             Accès restreint
@@ -317,7 +318,7 @@ export default function TraceEditPage({ params }: { params: Promise<{ id: string
 
   if (error && !trace) {
     return (
-      <div className="min-h-screen bg-paper px-4 py-12 text-ink dark:bg-night dark:text-snow">
+      <div className="px-4 py-12 text-ink dark:text-snow">
         <div className="mx-auto max-w-2xl space-y-4">
           <div
             role="alert"
@@ -337,34 +338,30 @@ export default function TraceEditPage({ params }: { params: Promise<{ id: string
   const directionOptions = Object.values(LABELS);
 
   return (
-    <div className="min-h-screen bg-paper px-4 py-10 text-ink transition-colors duration-200 sm:px-6 lg:px-8 dark:bg-night dark:text-snow">
-      <div className="mx-auto max-w-3xl space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-5 dark:border-night-line">
-          <div>
-            <Link
-              href={`/traces/${trace?.id ?? id}`}
-              className="mb-2 inline-flex items-center gap-1.5 font-narrow text-xs font-bold uppercase tracking-[0.1em] text-ink-3 hover:text-ink dark:text-snow-3 dark:hover:text-snow"
-            >
-              <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
+    <div className="text-ink transition-colors duration-200 dark:text-snow">
+      <SheetHeader
+        sheet="Parcours"
+        title="Modifier le parcours"
+        description={trace?.name}
+        actions={
+          <>
+            <Link href={`/traces/${trace?.id ?? id}`} className={buttonVariants({ variant: 'outline' })}>
+              <ArrowLeftIcon className="size-4" aria-hidden="true" />
               Retour au parcours
             </Link>
-            <h1 className="font-wide text-2xl font-extrabold uppercase text-ink sm:text-3xl dark:text-snow">
-              Modifier le parcours
-            </h1>
-          </div>
-
-          <Button
-            type="button"
-            variant="admin-danger"
-            size="sm"
-            onClick={() => deleteDialogRef.current?.showModal()}
-            disabled={deleting}
-          >
-            <TrashIcon className="size-4" aria-hidden="true" />
-            Supprimer
-          </Button>
-        </div>
-
+            <Button
+              type="button"
+              variant="admin-danger"
+              onClick={() => deleteDialogRef.current?.showModal()}
+              disabled={deleting}
+            >
+              <TrashIcon className="size-4" aria-hidden="true" />
+              Supprimer
+            </Button>
+          </>
+        }
+      />
+      <div className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
         {success && (
           <div
             role="status"
@@ -539,7 +536,7 @@ export default function TraceEditPage({ params }: { params: Promise<{ id: string
 
               <div>
                 <label htmlFor="edit-rating" className={LABEL_CLASS}>
-                  Note club
+                  Qualité (1 à 5)
                 </label>
                 <select
                   id="edit-rating"
@@ -548,11 +545,12 @@ export default function TraceEditPage({ params }: { params: Promise<{ id: string
                   className={INPUT_CLASS}
                 >
                   <option value="">Non noté</option>
-                  <option value="⭐">⭐</option>
-                  <option value="⭐⭐">⭐⭐</option>
-                  <option value="⭐⭐⭐">⭐⭐⭐</option>
-                  <option value="⭐⭐⭐⭐">⭐⭐⭐⭐</option>
-                  <option value="⭐⭐⭐⭐⭐">⭐⭐⭐⭐⭐</option>
+                  {/* The stored value stays the emoji string; only the label is plain French. */}
+                  {[1, 2, 3, 4, 5].map((score) => (
+                    <option key={score} value={'⭐'.repeat(score)}>
+                      {score} sur 5
+                    </option>
+                  ))}
                 </select>
               </div>
 
