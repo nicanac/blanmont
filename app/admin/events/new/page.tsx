@@ -2,11 +2,12 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeftIcon } from '@heroicons/react/24/outline';
-import Link from 'next/link';
 import { toast } from 'sonner';
 import EventTraceFields, { type EventTraceValue } from '../components/EventTraceFields';
 import { emptyRideTraceRow } from '@/app/lib/ride-traces';
+import AdminPageHeader from '../../components/AdminPageHeader';
+import AdminFormActions from '../../components/AdminFormActions';
+import { adminInputClass, adminLabelClass } from '../../components/AdminFields';
 
 export default function NewEventPage(): React.ReactElement {
   const router = useRouter();
@@ -56,19 +57,13 @@ export default function NewEventPage(): React.ReactElement {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-4">
-        <Link
-          href="/admin/events"
-          className="rounded-sm p-2 text-ink-3 dark:text-snow-3 hover:bg-paper-2 dark:hover:bg-night-line transition-colors duration-150 min-h-[44px] min-w-[44px] inline-flex items-center justify-center"
-        >
-          <ArrowLeftIcon className="h-5 w-5" />
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold text-ink dark:text-snow-1 font-semiwide">Nouvel Événement</h1>
-          <p className="text-sm text-ink-3 dark:text-snow-3">Ajouter une sortie au calendrier</p>
-        </div>
-      </div>
+      <AdminPageHeader
+        variant="compact"
+        backHref="/admin/events"
+        backLabel="Retour à la liste des événements"
+        title="Nouvel événement"
+        description="Ajouter une sortie au calendrier."
+      />
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-6">
@@ -76,7 +71,7 @@ export default function NewEventPage(): React.ReactElement {
           <div className="grid gap-6 md:grid-cols-2">
             {/* Date */}
             <div>
-              <label htmlFor="isoDate" className="mb-2 block text-sm font-medium text-ink dark:text-snow-1 font-mono">
+              <label htmlFor="isoDate" className={adminLabelClass}>
                 Date *
               </label>
               <input
@@ -85,13 +80,13 @@ export default function NewEventPage(): React.ReactElement {
                 required
                 value={formData.isoDate}
                 onChange={(e) => setFormData({ ...formData, isoDate: e.target.value })}
-                className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-4 py-2 text-sm text-ink dark:text-snow-1 font-mono focus:border-brand focus:outline-hidden transition-colors duration-150"
+                className={adminInputClass}
               />
             </div>
 
             {/* Location */}
             <div>
-              <label htmlFor="location" className="mb-2 block text-sm font-medium text-ink dark:text-snow-1">
+              <label htmlFor="location" className={adminLabelClass}>
                 Lieu *
               </label>
               <input
@@ -100,14 +95,14 @@ export default function NewEventPage(): React.ReactElement {
                 required
                 value={formData.location}
                 onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-4 py-2 text-sm text-ink dark:text-snow-1 focus:border-brand focus:outline-hidden transition-colors duration-150"
+                className={adminInputClass}
                 placeholder="Blanmont"
               />
             </div>
 
             {/* Departure */}
             <div>
-              <label htmlFor="departure" className="mb-2 block text-sm font-medium text-ink dark:text-snow-1 font-mono">
+              <label htmlFor="departure" className={adminLabelClass}>
                 Heure de départ
               </label>
               <input
@@ -115,14 +110,14 @@ export default function NewEventPage(): React.ReactElement {
                 id="departure"
                 value={formData.departure}
                 onChange={(e) => setFormData({ ...formData, departure: e.target.value })}
-                className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-4 py-2 text-sm text-ink dark:text-snow-1 font-mono focus:border-brand focus:outline-hidden transition-colors duration-150"
+                className={adminInputClass}
                 placeholder="09:00"
               />
             </div>
 
             {/* Distances */}
             <div>
-              <label htmlFor="distances" className="mb-2 block text-sm font-medium text-ink dark:text-snow-1 font-mono">
+              <label htmlFor="distances" className={adminLabelClass}>
                 Distances
               </label>
               <input
@@ -130,14 +125,14 @@ export default function NewEventPage(): React.ReactElement {
                 id="distances"
                 value={formData.distances}
                 onChange={(e) => setFormData({ ...formData, distances: e.target.value })}
-                className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-4 py-2 text-sm text-ink dark:text-snow-1 font-mono focus:border-brand focus:outline-hidden transition-colors duration-150"
+                className={adminInputClass}
                 placeholder="70/90/110 km"
               />
             </div>
 
             {/* Address */}
             <div className="md:col-span-2">
-              <label htmlFor="address" className="mb-2 block text-sm font-medium text-ink dark:text-snow-1">
+              <label htmlFor="address" className={adminLabelClass}>
                 Adresse
               </label>
               <input
@@ -145,14 +140,14 @@ export default function NewEventPage(): React.ReactElement {
                 id="address"
                 value={formData.address}
                 onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-4 py-2 text-sm text-ink dark:text-snow-1 focus:border-brand focus:outline-hidden transition-colors duration-150"
+                className={adminInputClass}
                 placeholder="Place de Blanmont, 1315 Incourt"
               />
             </div>
 
             {/* Alternative */}
             <div className="md:col-span-2">
-              <label htmlFor="alternative" className="mb-2 block text-sm font-medium text-ink dark:text-snow-1">
+              <label htmlFor="alternative" className={adminLabelClass}>
                 Alternative (mauvais temps)
               </label>
               <input
@@ -160,14 +155,14 @@ export default function NewEventPage(): React.ReactElement {
                 id="alternative"
                 value={formData.alternative}
                 onChange={(e) => setFormData({ ...formData, alternative: e.target.value })}
-                className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-4 py-2 text-sm text-ink dark:text-snow-1 focus:border-brand focus:outline-hidden transition-colors duration-150"
+                className={adminInputClass}
                 placeholder="Sortie VTT/Gravel si pluie"
               />
             </div>
 
             {/* Remarks */}
             <div className="md:col-span-2">
-              <label htmlFor="remarks" className="mb-2 block text-sm font-medium text-ink dark:text-snow-1">
+              <label htmlFor="remarks" className={adminLabelClass}>
                 Remarques
               </label>
               <textarea
@@ -175,7 +170,7 @@ export default function NewEventPage(): React.ReactElement {
                 rows={3}
                 value={formData.remarks}
                 onChange={(e) => setFormData({ ...formData, remarks: e.target.value })}
-                className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-4 py-2 text-sm text-ink dark:text-snow-1 focus:border-brand focus:outline-hidden transition-colors duration-150"
+                className={adminInputClass}
                 placeholder="Informations supplémentaires..."
               />
             </div>
@@ -185,14 +180,14 @@ export default function NewEventPage(): React.ReactElement {
 
             {/* Group */}
             <div>
-              <label htmlFor="group" className="mb-2 block text-sm font-medium text-ink dark:text-snow-1">
+              <label htmlFor="group" className={adminLabelClass}>
                 Groupe
               </label>
               <select
                 id="group"
                 value={formData.group}
                 onChange={(e) => setFormData({ ...formData, group: e.target.value })}
-                className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-4 py-2 text-sm text-ink dark:text-snow-1 focus:border-brand focus:outline-hidden transition-colors duration-150"
+                className={adminInputClass}
               >
                 <option value="Blanmont">Blanmont</option>
                 <option value="Gravel">Gravel</option>
@@ -203,22 +198,12 @@ export default function NewEventPage(): React.ReactElement {
           </div>
         </div>
 
-        {/* Actions */}
-        <div className="flex justify-end gap-3">
-          <Link
-            href="/admin/events"
-            className="rounded-sm border border-line dark:border-night-line bg-paper dark:bg-night-2 px-6 py-2 text-sm font-medium text-ink-2 dark:text-snow-3 hover:bg-paper-2 dark:hover:bg-night-line transition-colors duration-150 min-h-[44px] inline-flex items-center justify-center"
-          >
-            Annuler
-          </Link>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="rounded-sm bg-brand px-6 py-2 text-sm font-medium text-white hover:bg-brand-strong transition-colors duration-150 disabled:opacity-50 min-h-[44px] inline-flex items-center justify-center cursor-pointer font-mono uppercase tracking-wider"
-          >
-            {isSubmitting ? 'Création...' : "Créer l'événement"}
-          </button>
-        </div>
+        <AdminFormActions
+          cancelHref="/admin/events"
+          submitLabel="Créer l’événement"
+          submittingLabel="Création…"
+          isSubmitting={isSubmitting}
+        />
       </form>
     </div>
   );

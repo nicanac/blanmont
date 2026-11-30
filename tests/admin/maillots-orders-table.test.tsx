@@ -50,8 +50,8 @@ describe('OrdersTable (maillots)', () => {
     expect(screen.getAllByText('En attente de paiement').length).toBeGreaterThan(0);
     expect(screen.getByText('+++100/0000/01246+++')).toBeTruthy();
     expect(screen.getByText('Commande groupée')).toBeTruthy();
-    expect(screen.getByText(/Payé 22\/11\/2026/)).toBeTruthy();
-    expect(screen.getByText(/Remis 25\/11\/2026/)).toBeTruthy();
+    expect(screen.getByText(/Payé 22 nov\. 2026/)).toBeTruthy();
+    expect(screen.getByText(/Remis 25 nov\. 2026/)).toBeTruthy();
   });
 
   it('offers only the actions allowed by the transitions', () => {

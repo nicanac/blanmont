@@ -259,7 +259,7 @@ export default function ProspectDetailModal({
               <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 block font-narrow">
                 Groupe Souhaité
               </span>
-              <span className="mt-1 inline-block font-extrabold text-sm text-ink dark:text-snow-1">
+              <span className="mt-1 inline-block font-extrabold text-sm text-ink dark:text-snow">
                 <GroupName code={prospect.preferredGroup} variant="full" />
               </span>
             </div>
@@ -268,7 +268,7 @@ export default function ProspectDetailModal({
               <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 block font-narrow">
                 Type de Vélo
               </span>
-              <span className="mt-1 inline-block font-extrabold text-sm text-ink dark:text-snow-1">
+              <span className="mt-1 inline-block font-extrabold text-sm text-ink dark:text-snow">
                 {prospect.bikeType}
               </span>
             </div>
@@ -277,7 +277,7 @@ export default function ProspectDetailModal({
               <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 block font-narrow">
                 Niveau Déclaré
               </span>
-              <span className="mt-1 inline-block font-extrabold text-sm text-ink dark:text-snow-1">
+              <span className="mt-1 inline-block font-extrabold text-sm text-ink dark:text-snow">
                 {prospect.experienceLevel}
               </span>
             </div>
@@ -286,7 +286,7 @@ export default function ProspectDetailModal({
               <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 block font-narrow">
                 1ère Sortie Voulue
               </span>
-              <span className="mt-1 inline-block font-extrabold text-sm tabular-nums text-ink dark:text-snow-1 font-mono">
+              <span className="mt-1 inline-block font-extrabold text-sm tabular-nums text-ink dark:text-snow font-mono">
                 {prospect.firstRideDate || 'Non spécifiée'}
               </span>
             </div>
@@ -319,7 +319,7 @@ export default function ProspectDetailModal({
                     onClick={() => handleStatusClick(step.status)}
                     className={`rounded-md p-2.5 text-left border transition-all text-xs flex flex-col justify-between cursor-pointer ${
                       isActive
-                        ? 'border-brand bg-brand/5 dark:bg-brand/10 text-ink dark:text-snow-1 font-bold ring-1 ring-brand'
+                        ? 'border-brand bg-brand/5 dark:bg-brand/10 text-ink dark:text-snow font-bold ring-1 ring-brand'
                         : 'border-line dark:border-night-line bg-paper-2 dark:bg-night-2 text-ink-3 dark:text-snow-3 hover:border-ink dark:hover:border-white'
                     }`}
                   >
@@ -348,7 +348,7 @@ export default function ProspectDetailModal({
                 id="mentor-captain"
                 value={selectedCaptainId}
                 onChange={(e) => setSelectedCaptainId(e.target.value)}
-                className="w-full rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 px-3 py-2 text-xs text-ink dark:text-snow-1 focus:outline-hidden focus:ring-1 focus:ring-brand"
+                className="w-full rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 px-3 py-2 text-xs text-ink dark:text-snow focus:outline-hidden focus:ring-1 focus:ring-brand"
               >
                 <option value="">-- Aucun capitaine assigné --</option>
                 {captains.map((cap) => (

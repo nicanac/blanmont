@@ -132,7 +132,7 @@ export default function OrdersTable({
     <div className="space-y-6">
       <MaillotsPageHeader
         initialTab="payments"
-        sheet="Feuille · Commandes"
+        sheet="Commandes"
         title="Commandes équipement"
         badge={{ icon: ShoppingBagIcon, label: `${pending.length} à payer` }}
         description={`${orders.length} commande${orders.length > 1 ? 's' : ''} · ${formatEuro(pendingTotal)} en attente de paiement`}
@@ -215,7 +215,7 @@ export default function OrdersTable({
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   {next.includes('paid') && (
-                    <Button size="sm" variant="admin-primary" disabled={busy} onClick={() => handlePaid(order)}>
+                    <Button size="sm" variant="admin-secondary" disabled={busy} onClick={() => handlePaid(order)}>
                       Marquer payé
                     </Button>
                   )}

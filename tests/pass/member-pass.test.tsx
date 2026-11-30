@@ -102,7 +102,8 @@ describe('MemberPassClient (/profile/pass)', () => {
     expect(screen.getByText('CC Saint-Martin Blanmont')).toBeInTheDocument();
     expect(screen.getByText('2026-B-998877')).toBeInTheDocument();
     expect(screen.getByText('En règle pour la saison')).toBeInTheDocument();
-    expect(screen.getByText(/Groupe A/i)).toBeInTheDocument();
+    // The group is printed in the cartouche legend and on the photo.
+    expect(screen.getAllByText(/Groupe A/i).length).toBeGreaterThan(0);
   });
 
   it('provides a 1-tap direct call button for the emergency contact (ICE)', async () => {
@@ -228,5 +229,40 @@ describe('MemberPassClient (/profile/pass)', () => {
 
     expect(await screen.findByText('Nicolas Bruyère (Hors-Ligne)')).toBeInTheDocument();
     expect(screen.getByText('Hors-Ligne')).toBeInTheDocument();
+  });
+
+  it('opens with the Espace Membre cartouche and a way back to the profile (#299)', async () => {
+    render(<MemberPassClient />);
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Mon pass membre' })).toBeInTheDocument();
+    expect(screen.getByText(/Feuille · Espace Membre/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Mon profil/ })).toHaveAttribute('href', '/profile');
+    for (const term of ['Saison', 'Cotisation', 'Groupe']) {
+      expect(screen.getByText(term, { selector: 'dt' })).toBeInTheDocument();
+    }
+  });
+
+  it('prints French copy: role label, long dates, season validity, no internal ID (#300)', async () => {
+    vi.mocked(getMemberProfileAction).mockResolvedValue({
+      ...mockProfile,
+      cotisation2026PaidAt: '2026-01-16',
+    });
+    vi.spyOn(authContext, 'useAuth').mockReturnValue({
+      user: { ...mockUser, id: 'm-julie-renard-1', role: ['Member'] },
+      isAuthenticated: true,
+      isLoading: false,
+      login: vi.fn(),
+      logout: vi.fn(),
+      updateUser: vi.fn(),
+      isAdmin: false,
+    });
+    render(<MemberPassClient />);
+
+    expect(await screen.findByText('Enregistrée le 16 janvier 2026')).toBeInTheDocument();
+    expect(screen.getByText('Membre', { selector: 'span' })).toBeInTheDocument();
+    expect(screen.queryByText('Member')).not.toBeInTheDocument();
+    expect(screen.queryByText(/ID Membre/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/m-julie/)).not.toBeInTheDocument();
+    expect(screen.getByText(/^Valide jusqu’au 31 décembre \d{4}$/)).toBeInTheDocument();
   });
 });

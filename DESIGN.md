@@ -235,7 +235,7 @@ Two grounds and a set of cartographic spot inks; the code writes them as day/nig
 - **Ink Black** (ink): headings and primary lettering, 17.2:1 (`text`). **Body Ink** (ink-2): running copy, 10.1:1 (`text-body`). **Muted Ink** (ink-3): captions, coordinates, legend terms, 6.1:1 (`text-muted`).
 - **Night Sheet** (night): night ground. **Night Panel** (night-2): raised night panels and cards. **Night Recess** (night-3): recessed cells and inputs by night.
 - **Night Hairline** (night-line) and **Night Strong Hairline** (night-line-strong): the night rules.
-- **Snow** (snow, 16.8:1), **Snow Body** (snow-2, 12.2:1), **Snow Muted** (snow-3, 7.5:1): night lettering. There is no `snow-1`.
+- **Snow** (snow, 16.8:1), **Snow Body** (snow-2, 12.2:1), **Snow Muted** (snow-3, 7.5:1): night lettering. There is no `snow-1`. The back-office follows the sheet chosen on the public site (day or night): its topbar carries the same theme toggle, and every admin surface is written as a day/night pair.
 
 The territory layers (`map-paper`, `map-woods`, `map-contour`, `map-contour-index`, `map-water`, `map-lake`, the four `map-road-*` classes, `map-rail`, `map-grid`, `map-label`, `map-halo`, `map-wind`) are the only tokens with their own night values in code; they live in `app/globals.css` and `design-system/tokens.json` and tint the SVG masks of `public/carte/`.
 

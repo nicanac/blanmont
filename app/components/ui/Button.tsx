@@ -24,7 +24,7 @@ const buttonVariants = cva(
         default: 'min-h-[44px] sm:min-h-0 h-11 sm:h-10 py-2 px-4 text-[0.8125rem]',
         sm: 'min-h-[44px] sm:min-h-[36px] h-11 sm:h-9 px-3 text-xs',
         lg: 'min-h-[44px] h-12 px-7 text-sm',
-        icon: 'h-9 w-9 p-0 min-h-[36px] min-w-[36px]',
+        icon: 'h-11 w-11 sm:h-9 sm:w-9 p-0 min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px]',
       },
     },
     defaultVariants: {

@@ -63,15 +63,12 @@ describe('GalleryView Component (app/galerie/GalleryView.tsx)', () => {
     vi.clearAllMocks();
   });
 
-  it('renders telemetry strip with total photos, albums, and seasons count', () => {
+  it('does not repeat the cartouche figures in a second stats strip (#308)', () => {
     render(<GalleryView initialAlbums={mockAlbums} />);
 
-    expect(screen.getByText('Clichés numérisés')).toBeDefined();
-    // 42 + 18 + 30 = 90
-    expect(screen.getByText('90')).toBeDefined();
-    expect(screen.getByText('Chroniques & albums')).toBeDefined();
-    expect(screen.getAllByText('3').length).toBeGreaterThan(0);
-    expect(screen.getByText('Saisons archivées')).toBeDefined();
+    expect(screen.queryByText('Clichés numérisés')).toBeNull();
+    expect(screen.queryByText('Chroniques & albums')).toBeNull();
+    expect(screen.queryByLabelText('Télémétrie photographique')).toBeNull();
   });
 
   it('renders album cards with title, tags, and photo count', () => {
@@ -84,6 +81,13 @@ describe('GalleryView Component (app/galerie/GalleryView.tsx)', () => {
     expect(screen.getByText('42 photos')).toBeDefined();
     expect(screen.getByText('18 photos')).toBeDefined();
     expect(screen.getByText('À la Une')).toBeDefined();
+  });
+
+  it('keeps the photo count out of the badge row and pluralises it (#307)', () => {
+    render(<GalleryView initialAlbums={[{ ...mockAlbums[1], photoCount: 1 }]} />);
+
+    const count = screen.getByText('1 photo');
+    expect(count.closest('div')?.className).toContain('bottom-2.5');
   });
 
   it('filters albums by search input', () => {

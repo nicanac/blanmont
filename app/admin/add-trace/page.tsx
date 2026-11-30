@@ -3,6 +3,7 @@
 import AddTraceForm from '../../features/admin/components/AddTraceForm';
 import { Spinner } from '@/app/components/ui/Spinner';
 import { useRequireAuth } from '@/app/hooks/useRequireAuth';
+import AdminPageHeader from '../components/AdminPageHeader';
 
 export default function AddTracePage() {
     // Waits for the session check before redirecting a visitor, so a signed-in member who reloads
@@ -18,17 +19,20 @@ export default function AddTracePage() {
     }
 
     return (
-        <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-            <div className="max-w-7xl mx-auto">
-                <div className="text-center mb-10">
-                    <h1 className="text-3xl font-bold text-gray-900">Ajouter un Parcours</h1>
-                    <p className="mt-2 text-gray-600">
-                        Ajoutez manuellement un parcours au catalogue du club.
-                        Connecté en tant que <span className="font-semibold">{user?.name}</span>.
-                    </p>
-                </div>
-                <AddTraceForm />
-            </div>
+        <div className="space-y-6">
+            <AdminPageHeader
+                variant="compact"
+                backHref="/admin/traces"
+                backLabel="Retour aux traces et parcours"
+                title="Ajouter un parcours"
+                description={
+                    <>
+                        Ajoutez manuellement un parcours au catalogue du club. Connecté en tant que{' '}
+                        <span className="font-semibold">{user?.name}</span>.
+                    </>
+                }
+            />
+            <AddTraceForm />
         </div>
     );
 }

@@ -78,10 +78,10 @@ describe('WeekendTraces', () => {
     // Like the home page (#259): the member route downloads the Garmin course as GPX,
     // in the same tab, and the Garmin link itself never reaches the button.
     const link = within(figure).getByRole('link', {
-      name: 'Télécharger la trace GPX · Samedi 28 novembre',
+      name: 'Télécharger le GPX · Samedi 28 novembre',
     });
     expect(link).toHaveAttribute('href', '/api/trace/evt-sat');
-    expect(link).toHaveTextContent('Télécharger la trace GPX');
+    expect(link).toHaveTextContent('Télécharger le GPX');
     expect(link).not.toHaveAttribute('target');
     expect(within(figure).queryByText(/Garmin Connect/)).not.toBeInTheDocument();
     expect(figure.innerHTML).not.toContain(GARMIN);
@@ -120,7 +120,7 @@ describe('WeekendTraces', () => {
 
   it('encodes the event id in the member link', () => {
     render(<WeekendTraces traces={[{ ...garminTrace, eventId: 'sortie 1/2' }]} />);
-    expect(screen.getByRole('link', { name: /Télécharger la trace GPX/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Télécharger le GPX/ })).toHaveAttribute(
       'href',
       '/api/trace/sortie%201%2F2'
     );
@@ -144,7 +144,7 @@ describe('WeekendTraces', () => {
     expect(screen.getByText('Dimanche 29 novembre')).toBeInTheDocument();
     // Every source goes through the member route, which redirects to Strava/Komoot pages.
     expect(
-      screen.getByRole('link', { name: 'Télécharger la trace GPX · Dimanche 29 novembre' })
+      screen.getByRole('link', { name: 'Télécharger le GPX · Dimanche 29 novembre' })
     ).toHaveAttribute('href', '/api/trace/evt-sun');
   });
 
@@ -161,10 +161,10 @@ describe('WeekendTraces', () => {
     expect(screen.getByRole('heading', { name: 'Tracés GPS du week-end' })).toBeInTheDocument();
     expect(screen.getAllByRole('figure')).toHaveLength(2);
     expect(
-      screen.getByRole('link', { name: 'Télécharger la trace GPX · Samedi 28 novembre' })
+      screen.getByRole('link', { name: 'Télécharger le GPX · Samedi 28 novembre' })
     ).toHaveAttribute('href', '/api/trace/evt-sat');
     expect(
-      screen.getByRole('link', { name: 'Télécharger la trace GPX · Dimanche 29 novembre' })
+      screen.getByRole('link', { name: 'Télécharger le GPX · Dimanche 29 novembre' })
     ).toHaveAttribute('href', '/api/trace/evt-sun');
   });
 });

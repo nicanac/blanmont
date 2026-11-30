@@ -313,7 +313,7 @@ export default function AdminLogsPage(): React.ReactElement {
               onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-narrow font-bold uppercase tracking-wider transition-all whitespace-nowrap ${
                 isActive
-                  ? 'bg-paper dark:bg-night text-ink dark:text-white border border-line-2 dark:border-night-line-2 shadow-xs font-extrabold'
+                  ? 'bg-paper dark:bg-night text-ink dark:text-white border border-line-strong dark:border-night-line-strong shadow-xs font-extrabold'
                   : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-white border border-transparent'
               }`}
             >

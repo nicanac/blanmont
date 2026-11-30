@@ -1,8 +1,10 @@
 import React from 'react';
 
 /**
- * Technical architectural SVG diagram representing Belgian Road Code Art. 43bis:
+ * Technical SVG diagram representing Belgian Road Code Art. 43bis:
  * 2-by-2 peloton formation on a Belgian roadway with safety clearances and captain placements.
+ * The drawing carries no lettering (it would shrink to about 4 px on a phone): every label is
+ * in the HTML list and legend below it (#327). Colours are map and night-sheet tokens.
  */
 export function PelotonRoadDiagram(): React.ReactElement {
   return (
@@ -22,50 +24,38 @@ export function PelotonRoadDiagram(): React.ReactElement {
           className="w-full h-full"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
+          role="img"
+          aria-label="Vue de dessus d'un peloton en double file sur la voie de droite : capitaines en tête et en queue, marge de 50 cm avec le bord de la chaussée"
         >
           {/* Road background */}
-          <rect width="640" height="360" fill="#161922" />
+          <rect width="640" height="360" className="fill-night-2" />
 
           {/* Left verge / Accotement gauche */}
-          <rect x="0" y="0" width="640" height="24" fill="#1b231c" />
-          <line x1="0" y1="24" x2="640" y2="24" stroke="#2d3a2e" strokeWidth="1.5" />
+          <rect x="0" y="0" width="640" height="24" className="fill-night-3" />
+          <line x1="0" y1="24" x2="640" y2="24" className="stroke-night-line" strokeWidth="1.5" />
 
           {/* Road edge left line */}
-          <line x1="0" y1="36" x2="640" y2="36" stroke="#4a5263" strokeWidth="2" strokeDasharray="12 8" />
+          <line x1="0" y1="36" x2="640" y2="36" className="stroke-night-line-strong" strokeWidth="2" strokeDasharray="12 8" />
 
-          {/* Opposing lane zone */}
-          <rect x="0" y="36" width="640" height="134" fill="#13161c" />
-          <text
-            x="320"
-            y="108"
-            fill="#5c6370"
-            fontSize="11"
-            fontWeight="500"
-            letterSpacing="0.04em"
-            textAnchor="middle"
-          >
-            VOIE OPPOSÉE — CIRCULATION STRICTEMENT INTERDITE AU GROUPE
-          </text>
-          <path d="M120 104L70 104M78 99L70 104L78 109" stroke="#5c6370" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          {/* Opposing lane zone, with the direction of the oncoming traffic */}
+          <rect x="0" y="36" width="640" height="134" className="fill-night" />
+          <path d="M360 104L270 104M282 97L270 104L282 111" className="stroke-snow-3" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
 
           {/* Center line (Axe médian de la chaussée) */}
-          <line x1="0" y1="170" x2="640" y2="170" stroke="#f5f6f8" strokeWidth="3" strokeDasharray="24 16" />
+          <line x1="0" y1="170" x2="640" y2="170" className="stroke-snow" strokeWidth="3" strokeDasharray="24 16" />
 
           {/* Right lane (peloton lane) */}
-          <rect x="0" y="170" width="640" height="154" fill="#181c26" />
+          <rect x="0" y="170" width="640" height="154" className="fill-night-2" />
 
           {/* Right road edge solid line */}
-          <line x1="0" y1="324" x2="640" y2="324" stroke="#f5f6f8" strokeWidth="2" />
+          <line x1="0" y1="324" x2="640" y2="324" className="stroke-snow" strokeWidth="2" />
 
           {/* Right verge / Accotement droit */}
-          <rect x="0" y="324" width="640" height="36" fill="#1b231c" />
-          <line x1="0" y1="324" x2="640" y2="324" stroke="#2d3a2e" strokeWidth="1.5" />
+          <rect x="0" y="324" width="640" height="36" className="fill-night-3" />
+          <line x1="0" y1="324" x2="640" y2="324" className="stroke-night-line" strokeWidth="1.5" />
 
-          {/* Edge safety gutter margin */}
-          <line x1="160" y1="310" x2="160" y2="324" stroke="#a7adbb" strokeWidth="1" />
-          <text x="172" y="318" fill="#a7adbb" fontSize="9">
-            Marge 50 cm (avaloirs et débris)
-          </text>
+          {/* Edge safety margin (50 cm) */}
+          <line x1="160" y1="310" x2="160" y2="324" className="stroke-snow-3" strokeWidth="1.5" />
 
           {/* Peloton safe corridor zone */}
           <rect
@@ -73,124 +63,101 @@ export function PelotonRoadDiagram(): React.ReactElement {
             y="186"
             width="460"
             height="124"
-            fill="#e03e3e"
-            fillOpacity="0.05"
+            className="fill-brand-vif/5 stroke-brand-vif"
             rx="4"
-            stroke="#e03e3e"
-            strokeWidth="1"
+            strokeWidth="1.5"
             strokeDasharray="4 4"
           />
 
-          {/* Direction indicator */}
-          <g transform="translate(545, 248)">
-            <path d="M0 0L30 0M22 -5L30 0L22 5" stroke="#e03e3e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            <text x="15" y="18" fill="#e03e3e" fontSize="9" fontWeight="600" textAnchor="middle">
-              Sens de marche
-            </text>
-          </g>
+          {/* Direction of travel */}
+          <path d="M545 248L575 248M567 243L575 248L567 253" className="stroke-brand-vif" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
 
-          {/* Cyclists 2-by-2 layout */}
-          {/* Pair 1 - Front (Capitaine avant à gauche + Équipier de tête à droite) */}
-          {/* Rider 1A: Lead Captain */}
+          {/* Pair 1 - Front: lead captain (left file) and co-lead (right file) */}
           <g transform="translate(485, 218)">
-            <rect x="-14" y="-3.5" width="28" height="7" rx="3.5" fill="#e03e3e" />
-            <circle cx="-6" cy="0" r="3" fill="#ffffff" />
-            <circle cx="8" cy="0" r="2" fill="#ffffff" />
-            {/* Captain identifier badge */}
-            <circle cx="0" cy="-10" r="5" fill="#e03e3e" stroke="#ffffff" strokeWidth="1" />
-            <text x="0" y="-7.5" fill="#ffffff" fontSize="7" fontWeight="bold" textAnchor="middle">C</text>
+            <rect x="-14" y="-3.5" width="28" height="7" rx="3.5" className="fill-brand-vif" />
+            <circle cx="-6" cy="0" r="3" className="fill-white" />
+            <circle cx="8" cy="0" r="2" className="fill-white" />
+            {/* Captain marker */}
+            <circle cx="0" cy="-10" r="5" className="fill-brand-vif stroke-white" strokeWidth="1" />
           </g>
-
-          {/* Rider 1B: Co-lead */}
           <g transform="translate(485, 276)">
-            <rect x="-14" y="-3.5" width="28" height="7" rx="3.5" fill="#f5f6f8" />
-            <circle cx="-6" cy="0" r="3" fill="#101216" />
-            <circle cx="8" cy="0" r="2" fill="#101216" />
+            <rect x="-14" y="-3.5" width="28" height="7" rx="3.5" className="fill-snow" />
+            <circle cx="-6" cy="0" r="3" className="fill-night" />
+            <circle cx="8" cy="0" r="2" className="fill-night" />
           </g>
 
-          {/* Lateral distance indicator */}
-          <line x1="485" y1="228" x2="485" y2="266" stroke="#e03e3e" strokeWidth="1" strokeDasharray="2 2" />
-          <text x="496" y="250" fill="#f5f6f8" fontSize="8">
-            20–30 cm
-          </text>
+          {/* Lateral distance between the two files */}
+          <line x1="485" y1="228" x2="485" y2="266" className="stroke-brand-vif" strokeWidth="1.5" strokeDasharray="2 2" />
 
-          {/* Pair 2 */}
-          <g transform="translate(405, 218)">
-            <rect x="-14" y="-3.5" width="28" height="7" rx="3.5" fill="#3a3f4a" />
-            <circle cx="-6" cy="0" r="3" fill="#a7adbb" />
-            <circle cx="8" cy="0" r="2" fill="#a7adbb" />
-          </g>
-          <g transform="translate(405, 276)">
-            <rect x="-14" y="-3.5" width="28" height="7" rx="3.5" fill="#3a3f4a" />
-            <circle cx="-6" cy="0" r="3" fill="#a7adbb" />
-            <circle cx="8" cy="0" r="2" fill="#a7adbb" />
-          </g>
+          {/* Pairs 2 to 4 */}
+          {[405, 325, 245].map((x) => (
+            <React.Fragment key={x}>
+              {[218, 276].map((y) => (
+                <g key={y} transform={`translate(${x}, ${y})`}>
+                  <rect x="-14" y="-3.5" width="28" height="7" rx="3.5" className="fill-night-line-strong" />
+                  <circle cx="-6" cy="0" r="3" className="fill-snow-3" />
+                  <circle cx="8" cy="0" r="2" className="fill-snow-3" />
+                </g>
+              ))}
+            </React.Fragment>
+          ))}
 
-          {/* Pair 3 */}
-          <g transform="translate(325, 218)">
-            <rect x="-14" y="-3.5" width="28" height="7" rx="3.5" fill="#3a3f4a" />
-            <circle cx="-6" cy="0" r="3" fill="#a7adbb" />
-            <circle cx="8" cy="0" r="2" fill="#a7adbb" />
-          </g>
-          <g transform="translate(325, 276)">
-            <rect x="-14" y="-3.5" width="28" height="7" rx="3.5" fill="#3a3f4a" />
-            <circle cx="-6" cy="0" r="3" fill="#a7adbb" />
-            <circle cx="8" cy="0" r="2" fill="#a7adbb" />
-          </g>
+          {/* Wheel-to-wheel distance between pairs 3 and 4 */}
+          <line x1="245" y1="203" x2="325" y2="203" className="stroke-snow" strokeWidth="1" />
+          <circle cx="245" cy="203" r="2" className="fill-snow" />
+          <circle cx="325" cy="203" r="2" className="fill-snow" />
 
-          {/* Safe following distance note */}
-          <line x1="245" y1="203" x2="325" y2="203" stroke="#f5f6f8" strokeWidth="0.75" />
-          <circle cx="245" cy="203" r="1.5" fill="#f5f6f8" />
-          <circle cx="325" cy="203" r="1.5" fill="#f5f6f8" />
-          <text x="285" y="198" fill="#f5f6f8" fontSize="8" textAnchor="middle">
-            Roue à roue : 30–50 cm
-          </text>
-
-          {/* Pair 4 */}
-          <g transform="translate(245, 218)">
-            <rect x="-14" y="-3.5" width="28" height="7" rx="3.5" fill="#3a3f4a" />
-            <circle cx="-6" cy="0" r="3" fill="#a7adbb" />
-            <circle cx="8" cy="0" r="2" fill="#a7adbb" />
-          </g>
-          <g transform="translate(245, 276)">
-            <rect x="-14" y="-3.5" width="28" height="7" rx="3.5" fill="#3a3f4a" />
-            <circle cx="-6" cy="0" r="3" fill="#a7adbb" />
-            <circle cx="8" cy="0" r="2" fill="#a7adbb" />
-          </g>
-
-          {/* Pair 5 - Rear (Capitaine serre-file à gauche + cycliste à droite) */}
+          {/* Pair 5 - Rear: tail captain (left file) and rider (right file) */}
           <g transform="translate(165, 218)">
-            <rect x="-14" y="-3.5" width="28" height="7" rx="3.5" fill="#e03e3e" />
-            <circle cx="-6" cy="0" r="3" fill="#ffffff" />
-            <circle cx="8" cy="0" r="2" fill="#ffffff" />
-            {/* Captain identifier badge */}
-            <circle cx="0" cy="-10" r="5" fill="#e03e3e" stroke="#ffffff" strokeWidth="1" />
-            <text x="0" y="-7.5" fill="#ffffff" fontSize="7" fontWeight="bold" textAnchor="middle">C</text>
+            <rect x="-14" y="-3.5" width="28" height="7" rx="3.5" className="fill-brand-vif" />
+            <circle cx="-6" cy="0" r="3" className="fill-white" />
+            <circle cx="8" cy="0" r="2" className="fill-white" />
+            <circle cx="0" cy="-10" r="5" className="fill-brand-vif stroke-white" strokeWidth="1" />
           </g>
           <g transform="translate(165, 276)">
-            <rect x="-14" y="-3.5" width="28" height="7" rx="3.5" fill="#3a3f4a" />
-            <circle cx="-6" cy="0" r="3" fill="#a7adbb" />
-            <circle cx="8" cy="0" r="2" fill="#a7adbb" />
+            <rect x="-14" y="-3.5" width="28" height="7" rx="3.5" className="fill-night-line-strong" />
+            <circle cx="-6" cy="0" r="3" className="fill-snow-3" />
+            <circle cx="8" cy="0" r="2" className="fill-snow-3" />
           </g>
         </svg>
       </div>
 
+      {/* Measures of the drawing, in HTML so they stay readable on a phone */}
+      <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
+        <div className="flex items-baseline justify-between gap-4 border-b border-white/10 pb-2">
+          <dt className="text-snow-2">Entre les deux files</dt>
+          <dd className="font-semibold tabular-nums">20–30 cm</dd>
+        </div>
+        <div className="flex items-baseline justify-between gap-4 border-b border-white/10 pb-2">
+          <dt className="text-snow-2">Roue à roue</dt>
+          <dd className="font-semibold tabular-nums">30–50 cm</dd>
+        </div>
+        <div className="flex items-baseline justify-between gap-4 border-b border-white/10 pb-2">
+          <dt className="text-snow-2">Marge avec le bord (avaloirs, débris)</dt>
+          <dd className="font-semibold tabular-nums">50 cm</dd>
+        </div>
+        <div className="flex items-baseline justify-between gap-4 border-b border-white/10 pb-2">
+          <dt className="text-snow-2">Voie opposée</dt>
+          <dd className="font-semibold">Interdite au groupe</dd>
+        </div>
+      </dl>
+
       {/* Legend */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 text-xs">
         <div className="flex items-start gap-2">
-          <span className="flex h-2.5 w-2.5 rounded-full bg-brand shrink-0 mt-1" />
+          <span className="flex h-2.5 w-2.5 rounded-full bg-brand-vif shrink-0 mt-1" />
           <p className="text-xs text-snow-3 leading-normal">
             <strong className="text-white font-semibold">Capitaines de route (C) :</strong> encadrent en tête et en queue avec brassard tricolore et disque C3.
           </p>
         </div>
         <div className="flex items-start gap-2">
-          <span className="flex h-2.5 w-2.5 rounded-full bg-ink-2 border border-white/30 shrink-0 mt-1" />
+          <span className="flex h-2.5 w-2.5 rounded-full bg-night-line-strong border border-white/30 shrink-0 mt-1" />
           <p className="text-xs text-snow-3 leading-normal">
             <strong className="text-white font-semibold">Deux de front stricts :</strong> maintien permanent sur la voie de droite sans franchir la ligne médiane.
           </p>
         </div>
         <div className="flex items-start gap-2">
-          <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 shrink-0 mt-1" />
+          <span className="flex h-2.5 w-2.5 rounded-full border border-dashed border-brand-vif shrink-0 mt-1" />
           <p className="text-xs text-snow-3 leading-normal">
             <strong className="text-white font-semibold">Peloton de 15 à 50 :</strong> dispense légale de piste cyclable inadaptée pour la sécurité du groupe.
           </p>
@@ -202,13 +169,14 @@ export function PelotonRoadDiagram(): React.ReactElement {
 
 /**
  * Diagram showing the mechanical reality of "Half-Wheeling" (Roue Croisée).
+ * Lettering inside the drawings is 12 units on a 280-unit box, so it stays above 11 px on a phone.
  */
 export function HalfWheelingDiagram(): React.ReactElement {
   return (
-    <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-6 shadow-xs space-y-4">
+    <div className="space-y-4">
       <div className="space-y-1">
         <h3 className="text-xl font-bold text-ink dark:text-white">
-          Le Risque de la Roue Croisée (Half-Wheeling)
+          Le risque de la roue croisée
         </h3>
         <p className="text-xs sm:text-sm text-ink-3 dark:text-snow-3 leading-relaxed">
           Croiser sa roue avant avec la roue arrière du cycliste qui précède est la cause n°1 de chute en peloton.
@@ -220,87 +188,96 @@ export function HalfWheelingDiagram(): React.ReactElement {
       {/* Comparison: DANGER vs BONNE TRAJECTOIRE */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
         {/* Wrong: Half-wheeling overlap */}
-        <div className="rounded-md border border-rose-200 dark:border-rose-900/60 bg-rose-50/40 dark:bg-rose-950/20 p-4 space-y-3">
-          <div className="flex items-center justify-between text-xs font-bold text-rose-700 dark:text-rose-400">
+        <div className="rounded-md border border-brand/30 bg-brand-tint dark:bg-brand/10 p-4 space-y-3">
+          <div className="flex items-center justify-between text-xs font-bold text-brand-strong dark:text-brand-soft">
             <span>Roue croisée : accrochage immédiat</span>
             <span className="text-xs uppercase tracking-wider font-semibold">Danger</span>
           </div>
 
-          <div className="h-28 bg-white dark:bg-night rounded border border-rose-200 dark:border-rose-900/40 relative flex items-center justify-center overflow-hidden">
-            <svg viewBox="0 0 280 110" className="w-full h-full" fill="none">
+          <div className="h-32 bg-white dark:bg-night rounded border border-brand/30 relative flex items-center justify-center overflow-hidden">
+            <svg
+              viewBox="0 0 280 110"
+              className="w-full h-full"
+              fill="none"
+              role="img"
+              aria-label="Le vélo qui suit a sa roue avant à la hauteur de la roue arrière du coureur de devant : les deux roues se touchent"
+            >
               {/* Road markings */}
-              <line x1="0" y1="15" x2="280" y2="15" stroke="#e4e0d8" strokeDasharray="6 6" />
-              <line x1="0" y1="95" x2="280" y2="95" stroke="#e4e0d8" strokeDasharray="6 6" />
+              <line x1="0" y1="8" x2="280" y2="8" className="stroke-line dark:stroke-night-line" strokeDasharray="6 6" />
+              <line x1="0" y1="102" x2="280" y2="102" className="stroke-line dark:stroke-night-line" strokeDasharray="6 6" />
 
               {/* Leader bike */}
-              <rect x="40" y="44" width="76" height="8" rx="2" fill="#5c6370" />
-              <circle cx="46" cy="48" r="8" stroke="#101216" strokeWidth="2" fill="#faf8f5" />
-              <circle cx="110" cy="48" r="8" stroke="#101216" strokeWidth="2" fill="#faf8f5" />
-              <text x="78" y="32" fontSize="9" fontWeight="600" fill="#5c6370" textAnchor="middle">
+              <rect x="40" y="44" width="76" height="8" rx="2" className="fill-ink-3 dark:fill-snow-3" />
+              <circle cx="46" cy="48" r="8" strokeWidth="2" className="fill-paper stroke-ink dark:fill-night dark:stroke-snow" />
+              <circle cx="110" cy="48" r="8" strokeWidth="2" className="fill-paper stroke-ink dark:fill-night dark:stroke-snow" />
+              <text x="78" y="28" fontSize="12" fontWeight="600" textAnchor="middle" className="fill-ink-3 dark:fill-snow-3">
                 Coureur devant
               </text>
 
               {/* Follower bike overlapping dangerously */}
-              <rect x="94" y="68" width="76" height="8" rx="2" fill="#e03e3e" />
-              <circle cx="100" cy="72" r="8" stroke="#e03e3e" strokeWidth="2" fill="#fee2e2" />
-              <circle cx="164" cy="72" r="8" stroke="#e03e3e" strokeWidth="2" fill="#faf8f5" />
-              <text x="140" y="93" fontSize="9" fontWeight="600" fill="#e03e3e" textAnchor="middle">
-                Votre vélo (roue engagée)
+              <rect x="94" y="68" width="76" height="8" rx="2" className="fill-brand-vif" />
+              <circle cx="100" cy="72" r="8" strokeWidth="2" className="fill-brand-tint stroke-brand-vif dark:fill-night" />
+              <circle cx="164" cy="72" r="8" strokeWidth="2" className="fill-paper stroke-brand-vif dark:fill-night" />
+              <text x="140" y="96" fontSize="12" fontWeight="600" textAnchor="middle" className="fill-brand-strong dark:fill-brand-soft">
+                Votre vélo
               </text>
 
-              {/* Contact danger zone */}
-              <line x1="110" y1="48" x2="100" y2="72" stroke="#e03e3e" strokeWidth="1.5" strokeDasharray="2 2" />
-              <circle cx="105" cy="60" r="12" stroke="#e03e3e" strokeWidth="1.5" fill="#ef4444" fillOpacity="0.15" />
-              <text x="105" y="63" fontSize="7" fontWeight="bold" fill="#dc2626" textAnchor="middle">
-                IMPACT
-              </text>
+              {/* Contact danger zone: a ring around the touching wheels, no lettering on the wheels */}
+              <line x1="110" y1="48" x2="100" y2="72" className="stroke-brand-vif" strokeWidth="1.5" strokeDasharray="2 2" />
+              <circle cx="105" cy="60" r="12" strokeWidth="1.5" className="fill-brand-vif/15 stroke-brand-vif" />
             </svg>
           </div>
 
-          <p className="text-xs text-rose-900 dark:text-rose-300 leading-normal">
+          <p className="text-xs text-ink-2 dark:text-snow-2 leading-normal">
             Votre roue avant est à la hauteur de son dérailleur. Le coureur ne vous voit pas et ne peut pas anticiper votre présence.
           </p>
         </div>
 
         {/* Correct: Aligned in the slipstream */}
-        <div className="rounded-md border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/20 p-4 space-y-3">
-          <div className="flex items-center justify-between text-xs font-bold text-emerald-700 dark:text-emerald-400">
+        <div className="rounded-md border border-vert/30 bg-vert-tint dark:border-vert-vif/30 dark:bg-vert/10 p-4 space-y-3">
+          <div className="flex items-center justify-between text-xs font-bold text-vert-strong dark:text-vert-vif">
             <span>Dans le sillage : aspiration sécurisée</span>
             <span className="text-xs uppercase tracking-wider font-semibold">Conforme</span>
           </div>
 
-          <div className="h-28 bg-white dark:bg-night rounded border border-emerald-200 dark:border-emerald-900/40 relative flex items-center justify-center overflow-hidden">
-            <svg viewBox="0 0 280 110" className="w-full h-full" fill="none">
+          <div className="h-32 bg-white dark:bg-night rounded border border-vert/30 relative flex items-center justify-center overflow-hidden">
+            <svg
+              viewBox="0 0 280 110"
+              className="w-full h-full"
+              fill="none"
+              role="img"
+              aria-label="Le vélo qui suit reste aligné derrière le coureur de devant, à 30 à 50 centimètres"
+            >
               {/* Road markings */}
-              <line x1="0" y1="15" x2="280" y2="15" stroke="#e4e0d8" strokeDasharray="6 6" />
-              <line x1="0" y1="95" x2="280" y2="95" stroke="#e4e0d8" strokeDasharray="6 6" />
+              <line x1="0" y1="8" x2="280" y2="8" className="stroke-line dark:stroke-night-line" strokeDasharray="6 6" />
+              <line x1="0" y1="102" x2="280" y2="102" className="stroke-line dark:stroke-night-line" strokeDasharray="6 6" />
 
               {/* Leader bike */}
-              <rect x="35" y="44" width="76" height="8" rx="2" fill="#5c6370" />
-              <circle cx="41" cy="48" r="8" stroke="#101216" strokeWidth="2" fill="#faf8f5" />
-              <circle cx="105" cy="48" r="8" stroke="#101216" strokeWidth="2" fill="#faf8f5" />
-              <text x="73" y="32" fontSize="9" fontWeight="600" fill="#5c6370" textAnchor="middle">
+              <rect x="35" y="44" width="76" height="8" rx="2" className="fill-ink-3 dark:fill-snow-3" />
+              <circle cx="41" cy="48" r="8" strokeWidth="2" className="fill-paper stroke-ink dark:fill-night dark:stroke-snow" />
+              <circle cx="105" cy="48" r="8" strokeWidth="2" className="fill-paper stroke-ink dark:fill-night dark:stroke-snow" />
+              <text x="73" y="28" fontSize="12" fontWeight="600" textAnchor="middle" className="fill-ink-3 dark:fill-snow-3">
                 Coureur devant
               </text>
 
               {/* Follower bike directly behind */}
-              <rect x="145" y="44" width="76" height="8" rx="2" fill="#10b981" />
-              <circle cx="151" cy="48" r="8" stroke="#10b981" strokeWidth="2" fill="#ecfdf5" />
-              <circle cx="215" cy="48" r="8" stroke="#10b981" strokeWidth="2" fill="#faf8f5" />
-              <text x="183" y="32" fontSize="9" fontWeight="600" fill="#059669" textAnchor="middle">
-                Votre vélo (aligné)
+              <rect x="145" y="44" width="76" height="8" rx="2" className="fill-vert" />
+              <circle cx="151" cy="48" r="8" strokeWidth="2" className="fill-vert-tint stroke-vert dark:fill-night" />
+              <circle cx="215" cy="48" r="8" strokeWidth="2" className="fill-paper stroke-vert dark:fill-night" />
+              <text x="183" y="28" fontSize="12" fontWeight="600" textAnchor="middle" className="fill-vert-strong dark:fill-vert-vif">
+                Votre vélo
               </text>
 
               {/* Safety distance corridor */}
-              <line x1="113" y1="48" x2="143" y2="48" stroke="#059669" strokeWidth="1.5" />
-              <path d="M117 45L113 48L117 51M139 45L143 48L139 51" stroke="#059669" strokeWidth="1.5" strokeLinecap="round" />
-              <text x="128" y="66" fontSize="8" fontWeight="bold" fill="#059669" textAnchor="middle">
+              <line x1="113" y1="48" x2="143" y2="48" className="stroke-vert" strokeWidth="1.5" />
+              <path d="M117 45L113 48L117 51M139 45L143 48L139 51" className="stroke-vert" strokeWidth="1.5" strokeLinecap="round" />
+              <text x="128" y="72" fontSize="12" fontWeight="700" textAnchor="middle" className="fill-vert-strong tabular-nums dark:fill-vert-vif">
                 30–50 cm
               </text>
             </svg>
           </div>
 
-          <p className="text-xs text-emerald-900 dark:text-emerald-300 leading-normal">
+          <p className="text-xs text-ink-2 dark:text-snow-2 leading-normal">
             Les deux vélos restent rigoureusement alignés dans le même axe. En cas d&apos;écart, aucun contact de roue n&apos;est possible.
           </p>
         </div>

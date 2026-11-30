@@ -9,7 +9,11 @@ import { CheckCircleIcon, ArrowDownTrayIcon, ArrowRightIcon } from '@heroicons/r
 import TraceCard from '../../traces/components/TraceCard';
 import { cn } from '../../../utils/cn';
 import { SheetHeader } from '../../../components/carte/SheetHeader';
+import EmptyState from '../../../components/ui/EmptyState';
+import { loginUrlFor } from '../../../lib/auth/safe-redirect';
+import { LockClosedIcon } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
+import GroupList from '../../../components/shared/GroupList';
 
 interface Props {
     traces: Trace[];
@@ -58,7 +62,7 @@ export default function SaturdayRideView({ traces, members, activeRides, votes }
     };
 
     return (
-        <main className="min-h-screen bg-paper dark:bg-night transition-colors duration-200">
+        <div className="transition-colors duration-200">
             <SheetHeader
                 sheet="Sortie du Samedi"
                 focus={{ x: 50, y: 50 }}
@@ -66,25 +70,19 @@ export default function SaturdayRideView({ traces, members, activeRides, votes }
                 description="Votez pour le parcours de la prochaine sortie club et consultez les propositions en direct."
                 legend={[
                     { term: 'Rendez-vous', value: 'Place de la Féchère' },
-                    { term: 'Groupes', value: 'A · B · C · VTT' },
+                    { term: 'Groupes', value: <GroupList /> },
                     { term: 'Vote peloton', value: activeRides.length > 0 ? 'En cours' : 'Clôturé' },
                 ]}
             />
             <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
 
                 {!isAuthenticated && (
-                    <div className="rounded-lg bg-white dark:bg-night-2 border border-line dark:border-night-line p-12 text-center shadow-xs">
-                        <h3 className="mt-2 text-sm font-semibold text-ink dark:text-snow">Connexion Requise</h3>
-                        <p className="mt-1 text-sm text-ink-3 dark:text-snow-3">Veuillez vous connecter pour participer au vote.</p>
-                        <div className="mt-6">
-                            <Link
-                                href="/login"
-                                className="inline-flex items-center justify-center rounded-md bg-brand min-h-[44px] px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-brand-strong transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-                            >
-                                Se connecter pour voter
-                            </Link>
-                        </div>
-                    </div>
+                    <EmptyState
+                        icon={LockClosedIcon}
+                        title="Connexion requise"
+                        description="Connectez-vous pour voter le parcours de samedi."
+                        primaryAction={{ label: 'Se connecter pour voter', href: loginUrlFor('/saturday-ride') }}
+                    />
                 )}
 
                 {currentUser && (
@@ -218,6 +216,6 @@ export default function SaturdayRideView({ traces, members, activeRides, votes }
                     </>
                 )}
             </div>
-        </main>
+        </div>
     );
 }

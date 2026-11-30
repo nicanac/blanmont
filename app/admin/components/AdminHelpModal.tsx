@@ -138,7 +138,7 @@ export default function AdminHelpModal({
                     <h4 className="font-bold text-ink dark:text-white text-sm">Ouverture Automatique du Sondage</h4>
                   </div>
                   <p className="text-ink-3 dark:text-snow-3 text-xs">
-                    Création du sondage du weekend (automatique via cron ou manuelle sur <span className="font-mono text-xs">/admin/sondages</span>). Les membres votent sur <span className="font-mono text-xs">/sondage</span> pour leur présence (Samedi / Dimanche / Les deux) et leur groupe (<GroupList />).
+                    Création du sondage du week-end (automatique via cron ou manuelle sur <span className="font-mono text-xs">/admin/sondages</span>). Les membres votent sur <span className="font-mono text-xs">/sondage</span> pour leur présence (Samedi / Dimanche / Les deux) et leur groupe (<GroupList />).
                   </p>
                 </div>
 
@@ -283,7 +283,7 @@ export default function AdminHelpModal({
                   <div className="flex items-center gap-2.5">
                     <ChatBubbleLeftRightIcon className="h-4 w-4 text-brand shrink-0" />
                     <div>
-                      <div className="text-xs font-narrow font-bold uppercase tracking-wider text-ink dark:text-white">Sondages Weekend</div>
+                      <div className="text-xs font-narrow font-bold uppercase tracking-wider text-ink dark:text-white">Sondages week-end</div>
                       <div className="text-[11px] text-ink-3 dark:text-snow-3">Votes de présence &amp; allures</div>
                     </div>
                   </div>

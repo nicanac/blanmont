@@ -9,8 +9,9 @@ import StatsAgSummary from '@/app/admin/statistics/components/StatsAgSummary';
 import {
   TelemetryTimelineChart,
   GroupCompositionChart,
-  getGroupColor,
-  resolveGroupColors,
+  getGroupInk,
+  MONTHS_SHORT_FR,
+  resolveGroupInks,
 } from '@/app/admin/statistics/components/StatsChartsVisualizations';
 import { computeClubStatistics } from '@/app/lib/clubStatistics';
 import type { LeaderboardEntry } from '@/app/lib/firebase/leaderboard';
@@ -364,22 +365,22 @@ describe('GroupCompositionChart and group color resolution', () => {
       'BC',
     ];
 
-    const colors = clubGroups.map((g) => getGroupColor(g));
+    const colors = clubGroups.map((g) => getGroupInk(g));
     const uniqueColors = new Set(colors);
 
     // Each of the 6 groups must have a completely distinct color
     expect(uniqueColors.size).toBe(clubGroups.length);
 
     // Specific spot ink expectations according to cartographic design tokens
-    expect(getGroupColor('A')).toBe('#d63535'); // Route Red
-    expect(getGroupColor('Groupe B (Bleu / Allure C)')).toBe('#1f6fbf'); // Hydro Blue
-    expect(getGroupColor('C')).toBe('#7c3aed'); // Geodetic Violet
-    expect(getGroupColor('Groupe V (Vert / Allure A)')).toBe('#2e7d45'); // Woodland Green
-    expect(getGroupColor('A-')).toBe('#b0703b'); // Relief Bistre
-    expect(getGroupColor('BC')).toBe('#e8962a'); // Amber Caution
+    expect(getGroupInk('A')).toBe('brand'); // Route Red
+    expect(getGroupInk('Groupe B (Bleu / Allure C)')).toBe('hydro'); // Hydro Blue
+    expect(getGroupInk('C')).toBe('ink-2'); // Ink grey, no ink outside the design system
+    expect(getGroupInk('Groupe V (Vert / Allure A)')).toBe('vert'); // Woodland Green
+    expect(getGroupInk('A-')).toBe('bistre'); // Relief Bistre
+    expect(getGroupInk('BC')).toBe('ambre'); // Amber Caution
   });
 
-  it('guarantees unique colors across resolveGroupColors even if arbitrary or repeated groups are provided', () => {
+  it('guarantees unique colors across resolveGroupInks even if arbitrary or repeated groups are provided', () => {
     const rawGroups = [
       { group: 'Groupe A' },
       { group: 'A' },
@@ -389,7 +390,7 @@ describe('GroupCompositionChart and group color resolution', () => {
       { group: 'Autre 2' },
     ];
 
-    const colorMap = resolveGroupColors(rawGroups);
+    const colorMap = resolveGroupInks(rawGroups);
     const assignedColors = Array.from(colorMap.values());
     const uniqueAssigned = new Set(assignedColors);
 
@@ -424,9 +425,26 @@ describe('GroupCompositionChart and group color resolution', () => {
     // Verify all 6 dots have distinct background colors
     const dots = container.querySelectorAll('span.rounded-full.shrink-0');
     expect(dots.length).toBe(6);
-    const dotColors = Array.from(dots).map((dot) => (dot as HTMLElement).style.backgroundColor);
+    const dotColors = Array.from(dots).map((dot) => Array.from(dot.classList).find((c) => c.startsWith('bg-')));
     const uniqueDotColors = new Set(dotColors);
     expect(uniqueDotColors.size).toBe(6);
   });
 });
 
+
+describe('statistics chart colours and labels (#296)', () => {
+  it('keeps hex literals and the off-system violet out of the chart sources', async () => {
+    const { readFileSync } = await import('node:fs');
+    for (const file of ['StatsCharts.tsx', 'StatsChartsVisualizations.tsx']) {
+      const source = readFileSync(`app/admin/statistics/components/${file}`, 'utf8');
+      expect(source, file).not.toMatch(/#[0-9a-fA-F]{6}\b/);
+      expect(source, file).not.toMatch(/rgba?\(/);
+    }
+  });
+
+  it('labels all twelve months distinctly', () => {
+    expect(new Set(MONTHS_SHORT_FR).size).toBe(12);
+    expect(MONTHS_SHORT_FR[5]).toBe('juin');
+    expect(MONTHS_SHORT_FR[6]).toBe('juil.');
+  });
+});

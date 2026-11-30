@@ -2,16 +2,19 @@
 
 import React, { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import { updateWeekendPollAction, getSaturdaySortieInfoAction } from '@/app/actions';
 import { WeekendPoll, PollCustomQuestion } from '@/app/types';
+import AdminPageHeader from '../../../components/AdminPageHeader';
+import AdminFormActions from '../../../components/AdminFormActions';
+import { ADMIN_SECTION_HEADING } from '../../../components/AdminSection';
+import { formatRideDay } from '@/app/utils/format';
 import {
-  ArrowLeftIcon,
   PlusIcon,
   TrashIcon,
   SparklesIcon,
 } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
+import { adminInputClass, adminLabelClass } from '../../../components/AdminFields';
 
 interface EditPollFormProps {
   poll: WeekendPoll;
@@ -59,7 +62,7 @@ export default function EditPollForm({ poll }: EditPollFormProps): React.ReactEl
         );
       } else {
         toast.info(
-          `Aucune sortie spécifique trouvée au calendrier pour le samedi ${weekendIsoDate}.`
+          `Aucune sortie spécifique trouvée au calendrier pour le ${formatRideDay(weekendIsoDate)}.`
         );
       }
     } catch (_err) {
@@ -150,31 +153,20 @@ export default function EditPollForm({ poll }: EditPollFormProps): React.ReactEl
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <Link
-          href={`/admin/sondages/${poll.id}`}
-          aria-label="Retour au sondage"
-          className="rounded-sm p-2 text-ink-3 hover:bg-paper-2 hover:text-ink dark:hover:bg-night-2 dark:hover:text-snow-1 transition-colors duration-150"
-        >
-          <ArrowLeftIcon className="h-5 w-5" aria-hidden="true" />
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold text-ink dark:text-snow-1 font-semiwide">
-            Modifier le Sondage
-          </h1>
-          <p className="text-xs text-ink-3 dark:text-snow-3">
-            Mettez à jour les paramètres, le statut ou les questions QCM.
-          </p>
-        </div>
-      </div>
+      <AdminPageHeader
+        variant="compact"
+        backHref={`/admin/sondages/${poll.id}`}
+        backLabel="Retour au sondage"
+        title="Modifier le sondage"
+        description="Mettez à jour les paramètres, le statut ou les questions QCM."
+      />
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Basic Information Card */}
         <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-6 sm:p-8 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-line dark:border-night-line">
-            <h2 className="text-sm font-bold uppercase tracking-wider text-ink dark:text-snow-1 font-mono">
-              1. Informations Générales
+            <h2 className={ADMIN_SECTION_HEADING}>
+              Informations générales
             </h2>
             <button
               type="button"
@@ -194,8 +186,8 @@ export default function EditPollForm({ poll }: EditPollFormProps): React.ReactEl
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="poll-edit-weekend-date" className="block text-xs font-semibold text-ink-2 dark:text-snow-2 mb-1">
-                Date cible du weekend (Samedi) *
+              <label htmlFor="poll-edit-weekend-date" className={adminLabelClass}>
+                Date cible du week-end (samedi) *
               </label>
               <input
                 id="poll-edit-weekend-date"
@@ -203,19 +195,19 @@ export default function EditPollForm({ poll }: EditPollFormProps): React.ReactEl
                 required
                 value={weekendIsoDate}
                 onChange={(e) => setWeekendIsoDate(e.target.value)}
-                className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night text-ink dark:text-snow-1 p-2.5 text-xs font-mono focus:border-brand focus:outline-hidden transition-colors duration-150"
+                className={adminInputClass}
               />
             </div>
 
             <div>
-              <label htmlFor="poll-edit-status" className="block text-xs font-semibold text-ink-2 dark:text-snow-2 mb-1">
+              <label htmlFor="poll-edit-status" className={adminLabelClass}>
                 Statut du sondage *
               </label>
               <select
                 id="poll-edit-status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as 'active' | 'draft' | 'closed')}
-                className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night text-ink dark:text-snow-1 p-2.5 text-xs font-semibold focus:border-brand focus:outline-hidden transition-colors duration-150"
+                className={adminInputClass}
               >
                 <option value="active">Actif (Ouvert aux réponses)</option>
                 <option value="draft">Brouillon (Non visible)</option>
@@ -225,7 +217,7 @@ export default function EditPollForm({ poll }: EditPollFormProps): React.ReactEl
           </div>
 
           <div>
-            <label htmlFor="poll-edit-title" className="block text-xs font-semibold text-ink-2 dark:text-snow-2 mb-1">
+            <label htmlFor="poll-edit-title" className={adminLabelClass}>
               Titre du sondage *
             </label>
             <input
@@ -234,12 +226,12 @@ export default function EditPollForm({ poll }: EditPollFormProps): React.ReactEl
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night text-ink dark:text-snow-1 p-2.5 text-xs font-bold focus:border-brand focus:outline-hidden transition-colors duration-150"
+              className={adminInputClass}
             />
           </div>
 
           <div>
-            <label htmlFor="poll-edit-description" className="block text-xs font-semibold text-ink-2 dark:text-snow-2 mb-1">
+            <label htmlFor="poll-edit-description" className={adminLabelClass}>
               Description / Consignes pour le peloton
             </label>
             <textarea
@@ -247,7 +239,7 @@ export default function EditPollForm({ poll }: EditPollFormProps): React.ReactEl
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night text-ink dark:text-snow-1 p-2.5 text-xs focus:border-brand focus:outline-hidden transition-colors duration-150"
+              className={adminInputClass}
             />
           </div>
         </div>
@@ -256,8 +248,8 @@ export default function EditPollForm({ poll }: EditPollFormProps): React.ReactEl
         <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-6 sm:p-8 space-y-6">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-bold uppercase tracking-wider text-ink dark:text-snow-1 font-mono">
-                2. Questions QCM personnalisées
+              <h2 className={ADMIN_SECTION_HEADING}>
+                Questions QCM personnalisées
               </h2>
               <p className="text-xs text-ink-3 dark:text-snow-3 mt-0.5">
                 Questions supplémentaires pour ce sondage.
@@ -267,7 +259,7 @@ export default function EditPollForm({ poll }: EditPollFormProps): React.ReactEl
             <button
               type="button"
               onClick={handleAddQuestion}
-              className="inline-flex items-center gap-1.5 rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-4 py-2 text-xs font-semibold text-ink dark:text-snow-1 hover:bg-paper-3 dark:hover:bg-night-line transition-colors duration-150 min-h-[44px] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-4 py-2 text-xs font-semibold text-ink dark:text-snow hover:bg-line dark:hover:bg-night-line transition-colors duration-150 min-h-[44px] cursor-pointer"
             >
               <PlusIcon className="h-4 w-4 text-brand" />
               <span>Ajouter une question</span>
@@ -286,7 +278,7 @@ export default function EditPollForm({ poll }: EditPollFormProps): React.ReactEl
                   className="rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night p-5 space-y-4"
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-xs font-bold text-ink dark:text-snow-1 font-mono">
+                    <span className="text-xs font-bold text-ink dark:text-snow font-mono">
                       Question #{qIndex + 1}
                     </span>
                     <button
@@ -306,7 +298,7 @@ export default function EditPollForm({ poll }: EditPollFormProps): React.ReactEl
                     aria-label={`Intitulé de la question #${qIndex + 1}`}
                     value={q.title}
                     onChange={(e) => handleUpdateQuestionTitle(q.id, e.target.value)}
-                    className="w-full rounded-sm border border-line dark:border-night-line bg-paper dark:bg-night-2 text-ink dark:text-snow-1 p-2.5 text-xs font-bold focus:border-brand focus:outline-hidden transition-colors duration-150"
+                    className={adminInputClass}
                   />
 
                   {/* Options */}
@@ -320,7 +312,7 @@ export default function EditPollForm({ poll }: EditPollFormProps): React.ReactEl
                           aria-label={`Option de réponse #${optIdx + 1} pour ${q.title || 'la question'}`}
                           value={opt}
                           onChange={(e) => handleUpdateOption(q.id, optIdx, e.target.value)}
-                          className="flex-1 rounded-sm border border-line dark:border-night-line bg-paper dark:bg-night-2 text-ink dark:text-snow-1 px-3 py-1.5 text-xs focus:border-brand focus:outline-hidden transition-colors duration-150"
+                          className="flex-1 rounded-sm border border-line dark:border-night-line bg-paper dark:bg-night-2 text-ink dark:text-snow px-3 py-1.5 text-xs focus:border-brand focus:outline-hidden transition-colors duration-150"
                         />
                         {q.options.length > 1 && (
                           <button
@@ -351,7 +343,7 @@ export default function EditPollForm({ poll }: EditPollFormProps): React.ReactEl
                           type="checkbox"
                           checked={q.allowMultiple || false}
                           onChange={() => handleToggleMultiple(q.id)}
-                          className="rounded-xs border-line dark:border-night-line text-brand focus:ring-brand"
+                          className="rounded-xs border-line dark:border-night-line accent-brand"
                         />
                         <span>Autoriser plusieurs choix</span>
                       </label>
@@ -363,22 +355,11 @@ export default function EditPollForm({ poll }: EditPollFormProps): React.ReactEl
           )}
         </div>
 
-        {/* Submit */}
-        <div className="flex items-center justify-end gap-3 pt-2">
-          <Link
-            href={`/admin/sondages/${poll.id}`}
-            className="rounded-sm border border-line dark:border-night-line bg-paper dark:bg-night-2 px-6 py-2.5 text-xs font-semibold text-ink dark:text-snow-1 hover:bg-paper-2 dark:hover:bg-night-3 transition-colors duration-150 min-h-[44px] inline-flex items-center"
-          >
-            Annuler
-          </Link>
-          <button
-            type="submit"
-            disabled={isPending}
-            className="rounded-sm bg-brand hover:bg-brand-strong text-white px-8 py-2.5 text-xs font-semibold uppercase tracking-wider transition-colors duration-150 disabled:opacity-50 min-h-[44px] inline-flex items-center cursor-pointer font-mono"
-          >
-            {isPending ? 'Enregistrement...' : 'Enregistrer les modifications'}
-          </button>
-        </div>
+        <AdminFormActions
+          cancelHref={`/admin/sondages/${poll.id}`}
+          submitLabel="Enregistrer les modifications"
+          isSubmitting={isPending}
+        />
       </form>
     </div>
   );

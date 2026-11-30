@@ -44,7 +44,7 @@ export default async function EquipementPage(): Promise<React.ReactElement> {
         description="Portez les couleurs du CC Saint-Martin Blanmont. Choisissez votre taille, remplissez votre bon de commande et payez par virement : la commande est suivie dans votre profil."
         legend={[
           { term: 'Catalogue officiel', value: `${equipment.length} articles` },
-          { term: 'Partenaire technique', value: 'GOBIK Spain' },
+          { term: 'Partenaire technique', value: 'Gobik (Espagne)' },
           { term: 'Distribution club', value: 'Place de Blanmont' },
         ]}
         actions={

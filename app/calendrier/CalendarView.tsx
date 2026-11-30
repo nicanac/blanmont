@@ -20,12 +20,12 @@ import {
   ClockIcon,
   MapIcon,
   UserGroupIcon,
-  ArrowDownTrayIcon,
   CalendarDaysIcon,
   XMarkIcon,
   ChatBubbleLeftRightIcon,
 } from '@heroicons/react/24/outline';
 import { BicycleIcon } from '@/app/components/ui/CyclingIcons';
+import GpxLink from '@/app/components/ui/GpxLink';
 import { cn } from '../utils/cn';
 import { useAuth } from '../context/AuthContext';
 import { useGroupLabels } from '../context/GroupLabelsContext';
@@ -276,14 +276,15 @@ function AgendaItem({
           {event.alternative && (
             <div className="pt-0.5 max-w-full">
               <span
-                className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-paper dark:bg-night-3 border border-line dark:border-night-line px-2.5 py-1 text-xs text-ink-3 dark:text-snow-3"
+                className="inline-flex max-w-full items-start gap-1.5 rounded-md bg-paper dark:bg-night-3 border border-line dark:border-night-line px-2.5 py-1 text-xs text-ink-3 dark:text-snow-3"
                 title={`Raccourci : ${event.alternative}`}
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0" />
+                <span className="mt-1 h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0" />
                 <span className="font-semibold text-ink dark:text-white shrink-0 whitespace-nowrap">
                   Raccourci&nbsp;:
                 </span>
-                <span className="truncate min-w-0 flex-1">{event.alternative}</span>
+                {/* Wraps: the rain plan is a key fact, never cut by an ellipsis (#346). */}
+                <span className="min-w-0 flex-1 text-pretty">{event.alternative}</span>
               </span>
             </div>
           )}
@@ -312,16 +313,7 @@ function AgendaItem({
 
           {rideTraceLinks(event).map((trace) => (
             // One link per trace when the ride has one per group or distance.
-            <a
-              key={trace.index}
-              href={trace.href}
-              className="min-h-[44px] inline-flex items-center gap-1.5 rounded-md border border-line dark:border-night-line bg-white dark:bg-night-2 hover:border-brand/40 hover:bg-paper dark:hover:bg-night-3 text-ink dark:text-white px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.06em] transition-all shadow-2xs group/gpx"
-              title={`Télécharger le tracé GPX${trace.title ? ` ${trace.title}` : ''} pour ${event.location} (Garmin, Wahoo, Strava)`}
-              aria-label={`Télécharger le tracé GPX${trace.title ? ` ${trace.title}` : ''} pour ${event.location}`}
-            >
-              <ArrowDownTrayIcon className="h-4 w-4 text-brand transition-transform duration-200 group-hover/gpx:translate-y-0.5" />
-              <span>{trace.title ? `GPX · ${trace.title}` : 'Trace GPX'}</span>
-            </a>
+            <GpxLink key={trace.index} href={trace.href} title={trace.title} size="sm" />
           ))}
 
           {attendees.length > 0 && (
@@ -712,7 +704,7 @@ export default function CalendarView({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Rechercher destination, km..."
+                placeholder="Destination, km"
                 aria-label="Rechercher une sortie par destination, commune, distance ou mois"
                 className="w-full min-h-[44px] pl-10 pr-10 py-2 text-xs rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-3 focus:bg-white dark:focus:bg-night-2 focus:outline-none focus:border-brand transition-colors text-ink dark:text-white placeholder:text-ink-3 dark:placeholder:text-snow-3"
               />
@@ -885,8 +877,7 @@ export default function CalendarView({
               )}
             >
               <MapIcon className="h-3.5 w-3.5 shrink-0" />
-              <span className="sm:hidden">Trace GPX</span>
-              <span className="hidden sm:inline">Avec Tracé GPX</span>
+              <span>Avec GPX</span>
               <span
                 className={cn(
                   'tabular-nums font-bold px-1.5 py-0.5 rounded-full text-xs sm:text-xs',

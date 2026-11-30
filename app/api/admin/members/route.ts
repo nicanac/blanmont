@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDatabase } from '@/app/lib/firebase/admin';
 import { delegatedMemberChangeError, verifySectionRequest } from '@/app/lib/auth/admin-access';
 import { uniqueRoles } from '@/app/constants/roles';
+import { avatarUrlOrDefault } from '@/app/lib/avatar';
 import { composeMemberName, splitMemberName } from '@/app/lib/member-name';
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
@@ -41,7 +42,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       email: data.email || null,
       phone: data.phone || null,
       bio: data.bio || '',
-      photoUrl: data.photoUrl || '/images/default-avatar.png',
+      photoUrl: avatarUrlOrDefault(data.photoUrl),
+      photoPosition: data.photoPosition || null,
       role: roles.length > 0 ? roles : ['Member'],
       stravaId: data.stravaId || null,
       cotisation2026Status: data.cotisation2026Status || 'pending',

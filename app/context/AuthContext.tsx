@@ -5,6 +5,7 @@ import type { LoginFailureReason } from '../lib/auth/login-messages';
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { checkIsAdmin } from '../utils/auth';
 import { User } from '../types';
+import { avatarUrlOrDefault } from '../lib/avatar';
 
 /** Result of a login attempt: why it failed, so the page can show the right help. */
 export type LoginResult = { ok: true } | { ok: false; reason: LoginFailureReason };
@@ -38,7 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                         id: sessionUser.id,
                         username: sessionUser.email || sessionUser.name,
                         name: sessionUser.name,
-                        avatarUrl: sessionUser.photoUrl || '/images/default-avatar.png',
+                        avatarUrl: avatarUrlOrDefault(sessionUser.photoUrl),
                         email: sessionUser.email || undefined,
                         role: sessionUser.role,
                         isAdmin: sessionUser.isAdmin,
@@ -70,7 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 id: member.id,
                 username: member.email || member.name, // Fallback to name if email missing
                 name: member.name,
-                avatarUrl: member.photoUrl,
+                avatarUrl: avatarUrlOrDefault(member.photoUrl),
                 email: member.email,
                 phone: member.phone,
                 role: member.role

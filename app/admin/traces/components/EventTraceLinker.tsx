@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import { ArrowPathIcon, CalendarDaysIcon, LinkIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { Spinner } from '@/app/components/ui/Spinner';
+import { adminInputClass } from '@/app/admin/components/AdminFields';
 import { formatFrenchDate } from '@/app/utils/date';
 import type { CatalogTraceOption, EventTraceRow } from '@/app/lib/event-trace';
 import type { BackfillReport } from '@/app/lib/event-trace-catalog';
@@ -15,8 +16,7 @@ import { TraceLabelOptions, useTraceLabelChoices } from '../../events/components
 /** Rides listed before "show all": about two months of weekends. */
 const FIRST_ROWS = 8;
 
-const selectClass =
-  'w-full min-h-[44px] rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-3 py-2 text-sm text-ink dark:text-snow focus:border-brand focus:outline-hidden transition-colors duration-150';
+const selectClass = adminInputClass;
 
 /** The trace fields the server stores for a ride: a catalog trace by id, a hand-typed link as is. */
 interface TracePayload {

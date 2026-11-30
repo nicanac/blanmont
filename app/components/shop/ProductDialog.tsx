@@ -8,6 +8,7 @@ import GobikSizeGuide from '@/app/components/equipment/GobikSizeGuide';
 import { formatCampaignDeadline, formatEuro } from '@/app/components/payments/format';
 import { maxAddable, sizeAvailability, type ShopCampaign } from '@/app/lib/shop/availability';
 import { useCart } from '@/app/lib/shop/useCart';
+import { cutLabel } from '@/app/utils/equipment';
 import ProductPhoto from './ProductPhoto';
 
 interface ProductDialogProps {
@@ -130,7 +131,7 @@ export default function ProductDialog({ product, campaign, onClose }: ProductDia
                 </h1>
                 {(product.gobikReference || product.cut) && (
                   <p className="mt-1 font-mono text-xs text-ink-3 dark:text-snow-3">
-                    {[product.gobikReference, product.cut && `Coupe ${product.cut}`].filter(Boolean).join(' · ')}
+                    {[product.gobikReference, product.cut && cutLabel(product.cut)].filter(Boolean).join(' · ')}
                   </p>
                 )}
               </div>

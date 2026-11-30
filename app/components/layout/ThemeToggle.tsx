@@ -10,6 +10,9 @@ interface ThemeToggleProps {
   className?: string;
 }
 
+/** Active segment of the footer pill, the same neutral pair for Clair and Sombre (#347): ink by day, snow by night. */
+const ACTIVE_PILL_CLASS = 'bg-ink text-white shadow-xs dark:bg-snow dark:text-night';
+
 export default function ThemeToggle({ variant = 'pill', className }: ThemeToggleProps) {
   const { theme, resolvedTheme, setTheme, toggleTheme, isMounted } = useTheme();
 
@@ -189,7 +192,7 @@ export default function ThemeToggle({ variant = 'pill', className }: ThemeToggle
         className={cn(
           'flex items-center gap-1.5 rounded-sm px-3.5 py-2 min-h-[44px] sm:min-h-[36px] font-narrow text-xs font-bold uppercase tracking-[0.08em] transition-colors cursor-pointer',
           resolvedTheme === 'light' && theme !== 'system'
-            ? 'bg-ink text-white shadow-xs'
+            ? ACTIVE_PILL_CLASS
             : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-white'
         )}
         title="Activer le mode clair"
@@ -204,7 +207,7 @@ export default function ThemeToggle({ variant = 'pill', className }: ThemeToggle
         className={cn(
           'flex items-center gap-1.5 rounded-sm px-3.5 py-2 min-h-[44px] sm:min-h-[36px] font-narrow text-xs font-bold uppercase tracking-[0.08em] transition-colors cursor-pointer',
           resolvedTheme === 'dark' && theme !== 'system'
-            ? 'bg-brand text-white shadow-xs'
+            ? ACTIVE_PILL_CLASS
             : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-white'
         )}
         title="Activer le mode sombre"

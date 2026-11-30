@@ -1,9 +1,9 @@
 import React from 'react';
-import Link from 'next/link';
-import { PencilIcon, DocumentTextIcon, ArrowTopRightOnSquareIcon, PlusIcon } from '@heroicons/react/24/outline';
+import { ArrowTopRightOnSquareIcon, DocumentTextIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { getBlogPosts } from '../../lib/firebase/blog';
 import DeleteBlogButton from './components/DeleteBlogButton';
 import AdminEmptyState from '../components/AdminEmptyState';
+import { AdminEditLink, AdminPublicLink, AdminRowActions } from '../components/AdminRowActions';
 import BlogIndexHeader from './components/BlogIndexHeader';
 import { parseDateInfo } from '@/app/lib/carreVert';
 
@@ -111,26 +111,11 @@ export default async function BlogAdminPage(): Promise<React.ReactElement> {
                       </span>
                     </td>
                     <td data-label="Actions" className="whitespace-nowrap px-6 py-4 text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <Link
-                          href={`/blog/${post.slug}`}
-                          target="_blank"
-                          className="rounded-md p-1.5 text-ink-3 dark:text-snow-3 hover:bg-paper-2 dark:hover:bg-night-3 hover:text-ink dark:hover:text-white transition-colors"
-                          title="Voir sur le site"
-                          aria-label={`Voir « ${post.title} » sur le site (nouvel onglet)`}
-                        >
-                          <ArrowTopRightOnSquareIcon className="h-4 w-4" aria-hidden="true" />
-                        </Link>
-                        <Link
-                          href={`/admin/blog/${post.id}/edit`}
-                          className="rounded-md p-1.5 text-ink-3 dark:text-snow-3 hover:bg-paper-2 dark:hover:bg-night-3 hover:text-ink dark:hover:text-white transition-colors"
-                          title="Modifier"
-                          aria-label={`Modifier « ${post.title} »`}
-                        >
-                          <PencilIcon className="h-4 w-4" aria-hidden="true" />
-                        </Link>
+                      <AdminRowActions>
+                        <AdminPublicLink href={`/blog/${post.slug}`} itemName={post.title} />
+                        <AdminEditLink href={`/admin/blog/${post.id}/edit`} itemName={post.title} />
                         <DeleteBlogButton postId={post.id} postTitle={post.title} />
-                      </div>
+                      </AdminRowActions>
                     </td>
                   </tr>
                 ))}

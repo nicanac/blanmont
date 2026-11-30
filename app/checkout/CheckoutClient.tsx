@@ -15,6 +15,7 @@ import {
 } from '@heroicons/react/24/outline';
 import type { Equipment } from '@/app/types/equipment';
 import { SheetHeader } from '@/app/components/carte/SheetHeader';
+import { Button } from '@/app/components/ui/Button';
 import EmptyState from '@/app/components/ui/EmptyState';
 import PaymentCard from '@/app/components/payments/PaymentCard';
 import { formatCampaignDeadline, formatEuro } from '@/app/components/payments/format';
@@ -160,7 +161,7 @@ function CheckoutContent({ memberName, equipment, campaign, payment }: CheckoutP
           : 'Vérifiez vos articles, choisissez le retrait, puis payez par virement. Un seul paiement pour tout le bon.'
       }
       legend={[
-        { term: 'Partenaire', value: 'GOBIK Spain' },
+        { term: 'Partenaire', value: 'Gobik (Espagne)' },
         { term: 'Distribution', value: 'Place de Blanmont' },
         { term: 'Frais de port', value: '0,00 €' },
       ]}
@@ -488,14 +489,9 @@ function CheckoutContent({ memberName, equipment, campaign, payment }: CheckoutP
                   aria-hidden="true"
                   className="absolute left-[-9999px] h-0 w-0 opacity-0"
                 />
-                <button
-                  type="button"
-                  onClick={handleSubmit}
-                  disabled={isSubmitting || !canOrder}
-                  className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-brand px-6 py-3.5 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-white transition-colors hover:bg-brand-strong active:translate-y-px disabled:cursor-not-allowed disabled:opacity-60"
-                >
+                <Button type="button" onClick={handleSubmit} disabled={!canOrder} isLoading={isSubmitting} className="w-full">
                   {isSubmitting ? 'Envoi…' : 'Commander et payer'}
-                </button>
+                </Button>
                 <div aria-live="polite">
                   {error ? (
                     <p role="alert" className="text-xs font-semibold text-brand-strong dark:text-brand-soft">

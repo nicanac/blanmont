@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createBlogPost } from '@/app/lib/firebase/blog';
 import { BlogPost } from '@/app/types';
 import { verifySectionRequest } from '@/app/lib/auth/admin-access';
+import { avatarUrlOrDefault } from '@/app/lib/avatar';
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const authCheck = await verifySectionRequest(request, 'blog');
@@ -27,7 +28,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       content: data.content,
       coverImage: data.coverImage || '/images/blog-placeholder.jpg',
       author: data.author,
-      authorAvatar: data.authorAvatar || '/images/default-avatar.png',
+      authorAvatar: avatarUrlOrDefault(data.authorAvatar),
       publishedAt: new Date().toISOString(),
       category: data.category,
       isPublished: data.isPublished ?? true,

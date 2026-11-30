@@ -94,7 +94,7 @@ describe('Pointage Express: weekend poll respondents start ticked', () => {
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     expect(bodies(fetchMock)[0]).toEqual({ eventId: 'sat', action: 'prefill-poll', onlyIfFirst: true });
-    await waitFor(() => expect(screen.getByText('Pointés (2)')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Pointés\s*2$/ })).toBeInTheDocument());
     expect(within(rowOf('Ana Velo')).getByText('Sondage')).toBeInTheDocument();
     expect(within(rowOf('Dan Plat')).queryByText('Sondage')).not.toBeInTheDocument();
 
@@ -103,9 +103,26 @@ describe('Pointage Express: weekend poll respondents start ticked', () => {
     expect(message).toMatch(/2 répondants du sondage pré-cochés/);
     options.action.onClick();
     await waitFor(() => expect(bodies(fetchMock)[1]).toEqual({ eventId: 'sat', action: 'undo-prefill', memberIds: ['ana', 'bob'] }));
-    await waitFor(() => expect(screen.getByText('Pointés (0)')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Pointés\s*0$/ })).toBeInTheDocument());
     // No second automatic pre-check after the undo.
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the summary bar in the content column and explains the green dot (#340)', async () => {
+    stubFetch();
+    render(
+      <PointageExpressClient
+        initialEvents={EVENTS}
+        members={[{ ...MEMBERS[0], cotisation2026Status: 'paid' } as Member]}
+        initialAttendanceMap={{}}
+      />
+    );
+
+    const bar = screen.getByRole('link', { name: 'Valider au Carré Vert' }).closest('div.sticky') as HTMLElement;
+    expect(bar).not.toBeNull();
+    expect(bar.className).not.toMatch(/fixed|shadow-2xl/);
+    expect(screen.getByText(/Point vert après le nom : cotisation en règle/)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Cotisation en règle' })).toBeInTheDocument();
   });
 
   it('does not pre-check a ride the poll already pre-checked', async () => {
@@ -163,12 +180,12 @@ describe('Pointage Express: weekend poll respondents start ticked', () => {
     );
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.getByText('Pointés (1)')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Pointés\s*1$/ })).toBeInTheDocument());
     expect(within(rowOf('Dan Plat')).getByText('Sondage')).toBeInTheDocument();
     expect(screen.queryByText(/Ils seront pré-cochés le jour de la sortie/)).not.toBeInTheDocument();
 
     // The "Sondage" filter lists that ride's respondents.
-    fireEvent.click(screen.getByRole('button', { name: 'Sondage (1)' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Sondage\s*1$/ }));
     expect(screen.getByText('Dan Plat')).toBeInTheDocument();
     expect(screen.queryByText('Ana Velo')).not.toBeInTheDocument();
   });
@@ -207,10 +224,10 @@ describe('Pointage Express: weekend poll respondents start ticked', () => {
     );
 
     fireEvent.click(within(rowOf('Bob Sprint')).getAllByRole('button')[0]);
-    await waitFor(() => expect(screen.getByText('Pointés (2)')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Pointés\s*2$/ })).toBeInTheDocument());
     fireEvent.click(within(rowOf('Dan Plat')).getAllByRole('button')[0]);
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     // Only Dan's tick is rolled back.
-    await waitFor(() => expect(screen.getByText('Pointés (2)')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Pointés\s*2$/ })).toBeInTheDocument());
   });
 });

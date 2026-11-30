@@ -131,6 +131,23 @@ export function uniqueRoles(roles: string[] | string | undefined | null): string
 }
 
 /**
+ * French name of a stored role ("Member" → "Membre", "Admin" → "Administrateur"). Only whole standard
+ * names and synonyms are translated; a specialty ("Vice-Président", "WebMaster") is printed as stored.
+ */
+export function roleLabel(role: string): string {
+  const folded = foldRole(role);
+  if (OWN_BADGE_TITLES.has(folded)) return role.trim();
+  const def = CLUB_ROLES.find((d) => [d.key, d.label, ...d.synonyms].some((s) => foldRole(s) === folded));
+  return def ? def.label : role.trim();
+}
+
+/** Roles of a member as one French line ("Capitaine de Route, Membre"); "Membre" when none is stored. */
+export function rolesLabel(roles: string[] | string | undefined | null): string {
+  const labels = uniqueRoles(roles).map(roleLabel);
+  return labels.length > 0 ? labels.join(', ') : 'Membre';
+}
+
+/**
  * Checks if a member has a specific role by key or synonym (case and accent insensitive).
  */
 export function hasClubRole(roles: string[] | string | undefined | null, roleKey: string): boolean {

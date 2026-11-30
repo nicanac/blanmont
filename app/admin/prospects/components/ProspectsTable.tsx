@@ -23,6 +23,8 @@ import {
 } from '../actions';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { PACE_GROUPS } from '@/app/constants/cycling';
+import { groupChip } from '@/app/lib/groupChip';
+import FilterChips from '../../components/FilterChips';
 
 interface ProspectsTableProps {
   initialProspects: TrialRideRequest[];
@@ -95,41 +97,11 @@ function getStatusBadge(status: TrialRideStatus): {
   }
 }
 
-function getGroupBadge(group: string, label: (code: string) => string): { label: string; classes: string } {
-  switch (group) {
-    case 'A':
-      return {
-        label: `${label('A')} (>28 km/h)`,
-        classes:
-          'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
-      };
-    case 'B':
-      return {
-        label: `${label('B')} (25-27 km/h)`,
-        classes:
-          'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
-      };
-    case 'C':
-      return {
-        label: `${label('C')} (22-24 km/h)`,
-        classes:
-          'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
-      };
-    case 'VTT':
-    default:
-      return {
-        label: label(group || 'VTT'),
-        classes:
-          'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
-      };
-  }
-}
-
 export default function ProspectsTable({
   initialProspects,
   captains,
 }: ProspectsTableProps): React.ReactElement {
-  const { label: groupLabel, fullName: groupFullName, key: groupBucket } = useGroupLabels();
+  const { settings: groupSettings, fullName: groupFullName, key: groupBucket } = useGroupLabels();
   const [prospects, setProspects] = useState<TrialRideRequest[]>(initialProspects);
   const [searchTerm, setSearchTerm] = useState('');
   const [tabFilter, setTabFilter] = useState<TabFilter>('all');
@@ -313,89 +285,18 @@ export default function ProspectsTable({
 
   return (
     <div id="prospects-table-section" className="space-y-4">
-      {/* Tabs Filter Bar */}
-      <div className="flex border-b border-line dark:border-night-3 overflow-x-auto no-scrollbar gap-1 sm:gap-2">
-        <button
-          type="button"
-          onClick={() => setTabFilter('all')}
-          className={`flex items-center gap-2 border-b-2 px-3 sm:px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
-            tabFilter === 'all'
-              ? 'border-brand text-ink dark:text-white'
-              : 'border-transparent text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-white'
-          }`}
-        >
-          <span>Tous</span>
-          <span className="rounded-full bg-paper-2 dark:bg-night-3 px-2 py-0.5 text-xs tabular-nums text-ink-3 dark:text-snow-3">
-            {prospects.length}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setTabFilter('pending')}
-          className={`flex items-center gap-2 border-b-2 px-3 sm:px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
-            tabFilter === 'pending'
-              ? 'border-amber-500 text-amber-900 dark:text-amber-300'
-              : 'border-transparent text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-white'
-          }`}
-        >
-          <span>À contacter</span>
-          <span
-            className={`rounded-full px-2 py-0.5 text-xs tabular-nums font-bold ${
-              pendingCount > 0
-                ? 'bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200'
-                : 'bg-paper-2 dark:bg-night-3 text-ink-3 dark:text-snow-3'
-            }`}
-          >
-            {pendingCount}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setTabFilter('in_trial')}
-          className={`flex items-center gap-2 border-b-2 px-3 sm:px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
-            tabFilter === 'in_trial'
-              ? 'border-sky-500 text-sky-900 dark:text-sky-300'
-              : 'border-transparent text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-white'
-          }`}
-        >
-          <span>En essai</span>
-          <span className="rounded-full bg-paper-2 dark:bg-night-3 px-2 py-0.5 text-xs tabular-nums text-ink-3 dark:text-snow-3">
-            {inTrialCount}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setTabFilter('converted')}
-          className={`flex items-center gap-2 border-b-2 px-3 sm:px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
-            tabFilter === 'converted'
-              ? 'border-emerald-500 text-emerald-900 dark:text-emerald-300'
-              : 'border-transparent text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-white'
-          }`}
-        >
-          <span>Convertis Membres</span>
-          <span className="rounded-full bg-paper-2 dark:bg-night-3 px-2 py-0.5 text-xs tabular-nums text-ink-3 dark:text-snow-3">
-            {convertedCount}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setTabFilter('archived')}
-          className={`flex items-center gap-2 border-b-2 px-3 sm:px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
-            tabFilter === 'archived'
-              ? 'border-ink-3 text-ink dark:text-white'
-              : 'border-transparent text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-white'
-          }`}
-        >
-          <span>Sans suite / Archivés</span>
-          <span className="rounded-full bg-paper-2 dark:bg-night-3 px-2 py-0.5 text-xs tabular-nums text-ink-3 dark:text-snow-3">
-            {archivedCount}
-          </span>
-        </button>
-      </div>
+      <FilterChips<TabFilter>
+        label="Filtrer les candidatures par statut"
+        value={tabFilter}
+        onChange={setTabFilter}
+        options={[
+          { value: 'all', label: 'Tous', count: prospects.length },
+          { value: 'pending', label: 'À contacter', count: pendingCount },
+          { value: 'in_trial', label: 'En essai', count: inTrialCount },
+          { value: 'converted', label: 'Convertis Membres', count: convertedCount },
+          { value: 'archived', label: 'Sans suite / Archivés', count: archivedCount },
+        ]}
+      />
 
       {/* Filter and Search Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -543,7 +444,7 @@ export default function ProspectsTable({
               <tbody className="divide-y divide-paper-2 dark:divide-night-3 bg-white dark:bg-night-2 text-xs">
                 {filteredProspects.map((p) => {
                   const statusInfo = getStatusBadge(p.status);
-                  const groupInfo = getGroupBadge(p.preferredGroup, groupLabel);
+                  const groupInfo = groupChip(p.preferredGroup, groupSettings);
                   const cleanPhone = cleanPhoneForWhatsApp(p.phone);
                   const firstName = memberNameParts(p).firstName || p.name;
                   const mentorGreeting = p.mentorCaptainName

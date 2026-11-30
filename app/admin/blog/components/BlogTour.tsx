@@ -196,7 +196,7 @@ export function useBlogTour(): {
         popover: {
           title: 'Liste des Articles & Statuts',
           description:
-            'Consultez vos articles avec leur date, catégorie et statut (En ligne ou Brouillon). Utilisez les icônes à droite pour prévisualiser, modifier ou supprimer.',
+            'Consultez vos articles avec leur date, catégorie et statut (Publié ou Brouillon). Utilisez les icônes à droite pour prévisualiser, modifier ou supprimer.',
           side: 'top',
           align: 'center',
         },

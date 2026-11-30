@@ -53,7 +53,7 @@ describe('WeekendBoard Component (app/components/home/WeekendBoard.tsx)', () => 
     render(<WeekendBoard poll={samplePoll} tally={sampleTally} />);
 
     expect(screen.getByText('Sondage ouvert')).toBeInTheDocument();
-    expect(screen.getByText('Week-end du 26 septembre')).toBeInTheDocument();
+    expect(screen.getByText('Sortie du week-end · 26 septembre (Blanmont)')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { level: 2, name: /Qui roule ce week-end/i })
     ).toBeInTheDocument();
@@ -65,6 +65,20 @@ describe('WeekendBoard Component (app/components/home/WeekendBoard.tsx)', () => 
       'href',
       '/calendrier'
     );
+  });
+
+  it('puts nothing above the headline and says the date once (#354)', () => {
+    const { container } = render(<WeekendBoard poll={samplePoll} tally={sampleTally} />);
+    const heading = screen.getByRole('heading', { level: 2, name: /Qui roule ce week-end/i });
+    expect(heading.parentElement?.firstElementChild).toBe(heading);
+    expect((container.textContent ?? '').match(/26 septembre/g)).toHaveLength(1);
+    // The poll state stays in words, on the subline.
+    expect(screen.getByText('Sondage ouvert')).toBeInTheDocument();
+  });
+
+  it('falls back to the weekend date when the poll has no title', () => {
+    render(<WeekendBoard poll={{ ...samplePoll, title: '' }} tally={sampleTally} />);
+    expect(screen.getByText('Week-end du 26 septembre')).toBeInTheDocument();
   });
 
   it('turns "Répondre au sondage" into "Contrôler mon vote" once the member has answered', () => {

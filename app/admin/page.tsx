@@ -15,7 +15,10 @@ import {
   ArrowDownTrayIcon,
 } from '@heroicons/react/24/outline';
 import { JerseyIcon, TrophySquareIcon } from '@/app/components/ui/CyclingIcons';
-import { SheetHeader, SheetLegendRow } from '@/app/components/carte/SheetHeader';
+import type { SheetLegendRow } from '@/app/components/carte/SheetHeader';
+import AdminPageHeader from './components/AdminPageHeader';
+import { buttonVariants } from '@/app/components/ui/Button';
+import { AdminEditLink, AdminRowActions } from './components/AdminRowActions';
 import { getBlogPosts } from '../lib/firebase/blog';
 import { getMembers } from '../lib/firebase/members';
 import { getCalendarEvents } from '../lib/firebase/calendar';
@@ -35,6 +38,7 @@ import { allowedAdminSections } from '../lib/auth/admin-access';
 import DelegatedDashboard from './components/DelegatedDashboard';
 import { rideTraceLinks } from '@/app/lib/ride-traces';
 import { weekendSchedule, weekendTimes } from '@/app/lib/weekendSchedule';
+import { formatDistanceLabel, formatDistances } from '@/app/utils/format';
 
 export const dynamic = 'force-dynamic';
 
@@ -135,7 +139,7 @@ export default async function AdminDashboardPage({
     {
       term: 'Sondage Hebdo',
       value: <span className="tabular-nums font-bold">{activePoll ? `${activeAttendees} inscrits` : 'Inactif'}</span>,
-      hint: activePoll ? 'Weekend en cours' : 'À lancer',
+      hint: activePoll ? 'Week-end en cours' : 'À lancer',
     },
     {
       term: 'Sorties (7j)',
@@ -156,34 +160,25 @@ export default async function AdminDashboardPage({
   return (
     <div className="space-y-6">
       {/* Topographic Sheet Cartouche Header */}
-      <SheetHeader
-        sheet="Feuille · Quartier Général"
+      <AdminPageHeader
+        sheet="Quartier Général"
         title="Tableau de bord · Quartier Général"
         description="Poste de commandement des opérations du club, coordination du peloton hebdomadaire et suivi communautaire."
         legend={legendRows}
-        actions={
+        actionsSlot={
           <div className="flex flex-wrap items-center gap-2.5">
             <DashboardTutorialButton />
-            <Link
-              href="/admin/sondages/new"
-              className="inline-flex items-center gap-1.5 rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 px-3 py-1.5 text-xs font-narrow font-semibold uppercase tracking-wider text-ink dark:text-snow hover:bg-line dark:hover:bg-night-3 transition-colors active:translate-y-px"
-            >
-              <ChatBubbleLeftRightIcon className="h-4 w-4 text-brand" />
-              <span>Nouveau Sondage</span>
+            <Link href="/admin/sondages/new" className={buttonVariants({ variant: 'admin-secondary', size: 'sm' })}>
+              <ChatBubbleLeftRightIcon className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+              <span>Nouveau sondage</span>
             </Link>
-            <Link
-              href="/admin/events/new"
-              className="inline-flex items-center gap-1.5 rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 px-3 py-1.5 text-xs font-narrow font-semibold uppercase tracking-wider text-ink dark:text-snow hover:bg-line dark:hover:bg-night-3 transition-colors active:translate-y-px"
-            >
-              <CalendarDaysIcon className="h-4 w-4 text-brand" />
-              <span>Nouvelle Sortie</span>
+            <Link href="/admin/events/new" className={buttonVariants({ variant: 'admin-secondary', size: 'sm' })}>
+              <CalendarDaysIcon className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+              <span>Nouvelle sortie</span>
             </Link>
-            <Link
-              href="/admin/blog/new"
-              className="inline-flex items-center gap-1.5 rounded-md bg-brand hover:bg-brand-strong px-3.5 py-1.5 text-xs font-narrow font-bold uppercase tracking-[0.07em] text-white transition-colors active:translate-y-px shadow-xs"
-            >
-              <PlusIcon className="h-4 w-4 stroke-[2.5]" />
-              <span>Nouvel Article</span>
+            <Link href="/admin/blog/new" className={buttonVariants({ variant: 'admin-primary', size: 'sm' })}>
+              <PlusIcon className="h-4 w-4 shrink-0 stroke-[2.5]" aria-hidden="true" />
+              <span>Nouvel article</span>
             </Link>
           </div>
         }
@@ -218,7 +213,7 @@ export default async function AdminDashboardPage({
                     <span>Poste de Commandement</span>
                   </span>
                   <span className="text-xs font-narrow font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                    Peloton du Weekend
+                    Peloton du week-end
                   </span>
                 </div>
                 <h2
@@ -249,7 +244,7 @@ export default async function AdminDashboardPage({
                 ]}
                 departureLocation={nextRide?.location}
                 departureTime={nextRide?.departure}
-                distance={nextRide?.distances}
+                distance={formatDistances(nextRide?.distances) ?? undefined}
                 traces={rideTraceLinks(nextRide)}
               />
             </div>
@@ -295,16 +290,16 @@ export default async function AdminDashboardPage({
                           href={trace.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="font-semibold text-brand hover:underline truncate inline-flex items-center gap-1"
+                          className="font-semibold text-ink dark:text-snow underline underline-offset-2 hover:text-brand truncate inline-flex items-center gap-1"
                         >
-                          <span>{trace.title || nextRide?.distances || 'Télécharger la trace'}</span>
+                          <span>{formatDistanceLabel(trace.title) || formatDistances(nextRide?.distances) || 'Télécharger la trace'}</span>
                           <span aria-hidden="true">↗</span>
                         </a>
                       ))}
                     </span>
                   ) : (
                     <span className="text-ink-3 dark:text-snow-3 italic">
-                      {nextRide?.distances ? `${nextRide.distances} (GPX à venir)` : 'À définir'}
+                      {nextRide?.distances ? `${formatDistances(nextRide.distances)} (GPX à venir)` : 'À définir'}
                     </span>
                   )}
                 </div>
@@ -363,7 +358,7 @@ export default async function AdminDashboardPage({
               <div className="flex items-center gap-4">
                 <Link
                   href={activePoll ? `/admin/sondages/${activePoll.id}` : '/admin/sondages'}
-                  className="font-bold text-brand hover:underline inline-flex items-center gap-1"
+                  className="font-bold text-ink dark:text-snow underline underline-offset-2 hover:text-brand inline-flex items-center gap-1"
                 >
                   <span>Gérer les réponses au sondage</span>
                   <ArrowRightIcon className="h-3 w-3" />
@@ -436,7 +431,7 @@ export default async function AdminDashboardPage({
                       {trial.experienceLevel || 'Intermédiaire'} · Vélo {trial.bikeType || 'Route'}
                     </p>
                     <div className="flex items-center gap-3 pt-1 text-xs font-mono text-ink-3">
-                      <a href={`mailto:${trial.email}`} className="text-brand hover:underline">
+                      <a href={`mailto:${trial.email}`} className="text-ink dark:text-snow underline underline-offset-2 hover:text-brand">
                         {trial.email}
                       </a>
                       {trial.phone && (
@@ -468,7 +463,7 @@ export default async function AdminDashboardPage({
               </div>
               <Link
                 href="/admin/blog"
-                className="inline-flex items-center gap-1 text-xs font-narrow font-bold uppercase tracking-wider text-brand hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-narrow font-bold uppercase tracking-wider text-ink dark:text-snow underline underline-offset-4 hover:text-brand"
               >
                 <span>Voir tout le blog</span>
                 <ArrowRightIcon className="h-3 w-3" />
@@ -501,7 +496,7 @@ export default async function AdminDashboardPage({
                     <tr>
                       <td colSpan={5} className="px-5 py-8 text-center text-ink-3 dark:text-snow-3">
                         Aucun article publié pour le moment.{' '}
-                        <Link href="/admin/blog/new" className="text-brand font-semibold hover:underline">
+                        <Link href="/admin/blog/new" className="font-semibold text-ink dark:text-snow underline underline-offset-2 hover:text-brand">
                           Créer un premier article
                         </Link>
                       </td>
@@ -533,16 +528,13 @@ export default async function AdminDashboardPage({
                                 : 'bg-ambre/15 text-ambre border border-ambre/30'
                             }`}
                           >
-                            {post.isPublished ? 'En ligne' : 'Brouillon'}
+                            {post.isPublished ? 'Publié' : 'Brouillon'}
                           </span>
                         </td>
                         <td data-label="Action" className="whitespace-nowrap px-5 py-3.5 text-right font-narrow">
-                          <Link
-                            href={`/admin/blog/${post.id}/edit`}
-                            className="text-brand hover:text-brand-strong font-bold uppercase tracking-wider hover:underline"
-                          >
-                            Modifier
-                          </Link>
+                          <AdminRowActions>
+                            <AdminEditLink href={`/admin/blog/${post.id}/edit`} itemName={post.title} />
+                          </AdminRowActions>
                         </td>
                       </tr>
                     ))

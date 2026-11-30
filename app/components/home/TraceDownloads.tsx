@@ -85,7 +85,8 @@ export default function TraceDownloads({
         aria-hidden="true"
       >
         <ArrowDownTrayIcon className="size-4 shrink-0" />
-        GPX
+        <span className="sm:hidden">GPX</span>
+        <span className="hidden sm:inline">Télécharger le GPX</span>
       </span>
       {traces.map((trace) => {
         const group = traceGroup(trace.title, label);

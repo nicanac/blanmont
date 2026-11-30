@@ -2,8 +2,12 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { cloudinaryRendition, PHOTO_WIDTH } from '@/app/lib/cloudinary-url';
+import { PHOTO_WIDTH } from '@/app/lib/cloudinary-url';
+import { MemberAvatar } from '@/app/components/ui/MemberAvatar';
+import { SheetHeader } from '@/app/components/carte/SheetHeader';
+import { Button, buttonVariants } from '@/app/components/ui/Button';
+import { rolesLabel } from '@/app/constants/roles';
+import { clubSeasonYear, formatPassDate, passValidityLabel } from '@/app/lib/member-pass';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/app/context/AuthContext';
 import { loginUrlFor } from '@/app/lib/auth/safe-redirect';
@@ -50,12 +54,12 @@ interface MemberPassData {
 
 const LOCAL_STORAGE_PASS_KEY = 'cc_blanmont_member_pass_cache';
 
-function getInitials(name: string): string {
-  if (!name) return 'CC';
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
+const COTISATION_LABEL: Record<NonNullable<MemberPassData['cotisation2026Status']>, string> = {
+  paid: 'En règle',
+  honorary: 'Membre d’honneur',
+  exempt: 'Non affilié',
+  pending: 'En attente',
+};
 
 export default function MemberPassClient(): React.ReactElement {
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
@@ -70,7 +74,6 @@ export default function MemberPassClient(): React.ReactElement {
   const [isFullscreenQr, setIsFullscreenQr] = useState(false);
   const [isEditingData, setIsEditingData] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [imgError, setImgError] = useState(false);
 
   // Edit form state
   const [editForm, setEditForm] = useState({
@@ -313,78 +316,58 @@ END:VCARD`;
     );
   }
 
-  const hasPhoto = Boolean(memberData.photoUrl) && !imgError;
-  const initials = getInitials(memberData.name);
+  const season = clubSeasonYear();
   const cotisationStatus = memberData.cotisation2026Status || 'pending';
   const hasIce = Boolean(memberData.iceContactName && memberData.iceContactPhone);
   const hasLicense = Boolean(memberData.ffbcLicenseNumber);
-  const roles = Array.isArray(memberData.role)
-    ? memberData.role.join(', ')
-    : memberData.role || 'Membre actif';
+  const roles = rolesLabel(memberData.role);
 
   return (
     <main className="min-h-screen bg-paper dark:bg-night text-ink dark:text-snow pb-24">
-      {/* Top Wayfinding & Actions Bar */}
-      <header className="border-b border-line dark:border-night-line bg-white dark:bg-night-2 sticky top-0 z-30">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
-          <Link
-            href="/profile"
-            className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow transition-colors min-h-[44px]"
-          >
-            <ArrowLeftIcon className="h-4 w-4" />
-            <span>Mon Profil</span>
-          </Link>
-
-          <div className="flex items-center gap-2">
+      <SheetHeader
+        sheet="Espace Membre"
+        title="Mon pass membre"
+        description={`Votre carte officielle d’adhésion au CC Saint-Martin Blanmont pour la saison ${season} : licence FFBC, contact d’urgence (ICE) en un appel et QR code de pointage express au départ.`}
+        legend={[
+          { term: 'Saison', value: String(season) },
+          { term: 'Cotisation', value: COTISATION_LABEL[cotisationStatus] },
+          { term: 'Groupe', value: groupFullName(memberData.preferredGroup || 'B') },
+        ]}
+        actions={
+          <>
+            <Link href="/profile" className={buttonVariants({ variant: 'outline' })}>
+              <ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />
+              Mon profil
+            </Link>
+            <Button type="button" variant="outline" leftIcon={PencilSquareIcon} onClick={() => setIsEditingData(true)}>
+              Modifier mes coordonnées
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={handleShare}
+              aria-label="Partager la carte de membre"
+            >
+              <ShareIcon className="h-4 w-4" aria-hidden="true" />
+            </Button>
             {isOfflineCache && (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
                 <ClockIcon className="h-3.5 w-3.5" /> Hors-Ligne
               </span>
             )}
-
-            <button
-              type="button"
-              onClick={() => setIsEditingData(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-line dark:border-night-line text-xs font-semibold text-ink dark:text-snow hover:bg-paper dark:hover:bg-night-3 transition-colors min-h-[44px]"
-            >
-              <PencilSquareIcon className="h-4 w-4 text-brand" />
-              <span className="hidden sm:inline">Modifier Coordonnées</span>
-              <span className="sm:hidden">Éditer</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleShare}
-              aria-label="Partager la carte de membre"
-              className="inline-flex items-center justify-center p-2 rounded-md border border-line dark:border-night-line text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow hover:bg-paper dark:hover:bg-night-3 transition-colors min-h-[44px] min-w-[44px]"
-            >
-              <ShareIcon className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       {/* Main Page Layout Container */}
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
-        {/* Page Title & Mission */}
-        <div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-ink dark:text-snow">
-            Pass Sécurité &amp; Carte de Membre{' '}
-            Digitale
-          </h1>
-          <p className="mt-2 text-sm text-ink-3 dark:text-snow-3 max-w-2xl leading-relaxed">
-            Votre carte officielle d&apos;adhésion au CC Saint-Martin Blanmont pour la saison 2026,
-            incluant le numéro de licence FFBC, l&apos;appel direct du contact d&apos;urgence (ICE)
-            et le QR code de pointage express au départ.
-          </p>
-        </div>
-
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
         {/* Bento Grid: Official Digital Pass (Left) & QR Code / Safety Strip (Right) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* LEFT: Official Membership Card (Front & Details) */}
           <div className="lg:col-span-7 space-y-6">
             {/* The Official Digital Card Container */}
-            <div className="relative rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-6 sm:p-7 shadow-xs overflow-hidden">
+            <div className="relative rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-6 sm:p-7 overflow-hidden">
               {/* Official Federation & Club Crest Top Band */}
               <div className="flex items-center justify-between pb-5 border-b border-paper-2 dark:border-night-line">
                 <div className="flex items-center gap-3">
@@ -403,7 +386,7 @@ END:VCARD`;
 
                 <div className="text-right">
                   <span className="inline-block font-mono text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-paper dark:bg-night border border-line dark:border-night-line text-ink dark:text-snow">
-                    Saison 2026
+                    Saison {season}
                   </span>
                 </div>
               </div>
@@ -411,33 +394,20 @@ END:VCARD`;
               {/* Card Body: Member Photo + Identity Info */}
               <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center gap-5 sm:gap-6">
                 {/* Official Member Photo */}
-                <div className="relative h-28 w-28 sm:h-32 sm:w-32 rounded-lg bg-night border border-line dark:border-night-line overflow-hidden shrink-0">
-                  {hasPhoto ? (
-                    <Image
-                      src={cloudinaryRendition(memberData.photoUrl!, PHOTO_WIDTH.pass)}
-                      alt={memberData.name}
-                      fill
-                      unoptimized
-                      onError={() => setImgError(true)}
-                      sizes="(max-width: 640px) 112px, 128px"
-                      className="object-cover object-center"
-                    />
-                  ) : (
-                    <div className="h-full w-full flex flex-col items-center justify-center text-center p-2 bg-night-2 select-none">
-                      <span className="text-2xl font-black text-white">{initials}</span>
-                      <span className="mt-1 text-xs font-bold uppercase tracking-wider text-snow-3">
-                        CCSM
-                      </span>
-                    </div>
-                  )}
-
+                <MemberAvatar
+                  name={memberData.name}
+                  photoUrl={memberData.photoUrl}
+                  width={PHOTO_WIDTH.pass}
+                  sizes="(max-width: 640px) 112px, 128px"
+                  className="size-28 sm:size-32 text-3xl"
+                >
                   {/* Group badge overlay */}
                   <div className="absolute bottom-1.5 left-1.5 right-1.5">
-                    <span className="block w-full py-0.5 text-center text-xs font-bold uppercase tracking-wider rounded bg-black/80 text-white backdrop-blur-xs">
+                    <span className="block w-full py-0.5 text-center text-xs font-bold uppercase tracking-wider rounded bg-black/80 text-white">
                       {groupFullName(memberData.preferredGroup || 'B')}
                     </span>
                   </div>
-                </div>
+                </MemberAvatar>
 
                 {/* Identity Information */}
                 <div className="flex-1 min-w-0 space-y-2">
@@ -458,12 +428,6 @@ END:VCARD`;
                     {memberData.email || 'Email non renseigné'}
                   </p>
 
-                  <div className="pt-1 flex items-center gap-2 text-xs font-mono font-medium text-ink-2 dark:text-snow-2">
-                    <span>ID Membre :</span>
-                    <span className="text-ink dark:text-snow tabular-nums font-semibold">
-                      {memberData.id.slice(0, 8)}...
-                    </span>
-                  </div>
                 </div>
               </div>
 
@@ -499,7 +463,7 @@ END:VCARD`;
                   </div>
                   {memberData.cotisation2026PaidAt && (
                     <p className="text-xs text-ink-3 dark:text-snow-3 tabular-nums">
-                      Enregistrée le {memberData.cotisation2026PaidAt}
+                      Enregistrée le {formatPassDate(memberData.cotisation2026PaidAt)}
                     </p>
                   )}
                 </div>
@@ -537,12 +501,12 @@ END:VCARD`;
                   <IdentificationIcon className="h-4 w-4 text-brand" />
                   Carte Numérique d&apos;Adhérent
                 </span>
-                <span className="font-mono tabular-nums">Valide au 31/12/2026</span>
+                <span className="tabular-nums">{passValidityLabel(season)}</span>
               </div>
             </div>
 
             {/* In Case of Emergency (ICE) Safety Card */}
-            <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-6 shadow-xs space-y-5">
+            <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-6 space-y-5">
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
@@ -643,7 +607,7 @@ END:VCARD`;
 
           {/* RIGHT: Pointage Express QR Code & Rapid Check-in */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-6 shadow-xs space-y-5">
+            <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-6 space-y-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="inline-flex items-center justify-center h-7 w-7 rounded-md bg-brand/10 text-brand">

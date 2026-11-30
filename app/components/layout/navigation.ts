@@ -27,13 +27,13 @@ export type NavItem = {
 export const buildOutingsNavigation = (groups: string): NavItem[] => [
   {
     name: 'Calendrier',
-    description: 'Agenda des sorties & saison',
+    description: 'Agenda des sorties et de la saison',
     href: '/calendrier',
     icon: CalendarIcon,
   },
   {
-    name: 'Sondage Weekend',
-    description: `Qui roule ce weekend ? ${groups}`,
+    name: 'Sondage du week-end',
+    description: `Qui roule ce week-end ? ${groups}`,
     href: '/sondage',
     icon: ChatBubbleLeftRightIcon,
     isLive: true,
@@ -43,13 +43,13 @@ export const buildOutingsNavigation = (groups: string): NavItem[] => [
 export const communityNavigation: NavItem[] = [
   {
     name: 'Membres',
-    description: 'Trombinoscope & capitaines de route',
+    description: 'Trombinoscope et capitaines de route',
     href: '/members',
     icon: UserIcon,
   },
   {
-    name: 'Les News',
-    description: 'Actualités & chroniques du peloton',
+    name: 'Actualités',
+    description: 'Actualités et chroniques du peloton',
     href: '/blog',
     icon: InformationCircleIcon,
   },
@@ -57,14 +57,14 @@ export const communityNavigation: NavItem[] = [
 
 export const buildClubDiscover = (groups: string): NavItem[] => [
   {
-    name: 'Présentation & Esprit',
-    description: `Histoire, valeurs & groupes d’allure (${groups})`,
+    name: 'Présentation et esprit',
+    description: `Histoire, valeurs et groupes d’allure (${groups})`,
     href: '/le-club',
     icon: ClubCrestIcon,
   },
   {
-    name: 'Charte & Sécurité',
-    description: 'Code de la route (Art. 43bis) & signaux en peloton',
+    name: 'Charte et sécurité',
+    description: 'Code de la route (art. 43bis) et signaux en peloton',
     href: '/securite',
     icon: ShieldCheckIcon,
   },
@@ -72,8 +72,8 @@ export const buildClubDiscover = (groups: string): NavItem[] => [
 
 export const clubLife: NavItem[] = [
   {
-    name: 'Équipement Officiel',
-    description: 'Collection 2026, maillots & boutique club',
+    name: 'Équipement officiel',
+    description: 'Collection 2026, maillots et boutique club',
     href: '/le-club/equipement',
     icon: JerseyIcon,
   },
@@ -85,13 +85,13 @@ export const clubLife: NavItem[] = [
   },
   {
     name: 'Challenge Carré Vert',
-    description: 'Classement d’assiduité & présence annuelle',
+    description: 'Classement d’assiduité et présence annuelle',
     href: '/leaderboard',
     icon: TrophySquareIcon,
   },
   {
-    name: 'Galerie & Souvenirs',
-    description: 'Photos & récits des sorties au fil des saisons',
+    name: 'Galerie et souvenirs',
+    description: 'Photos et récits des sorties au fil des saisons',
     href: '/galerie',
     icon: PhotoIcon,
   },
@@ -99,9 +99,9 @@ export const clubLife: NavItem[] = [
 
 /** Signed-in member menu (account dropdown and mobile drawer). */
 export const userNavigation: NavItem[] = [
-  { name: 'Mon Compte', description: 'Gérer mon profil', href: '/profile', icon: UserIcon },
+  { name: 'Mon compte', description: 'Gérer mon profil', href: '/profile', icon: UserIcon },
   {
-    name: 'Pass Sécurité & Carte',
+    name: 'Pass sécurité et carte',
     description: 'Licence FFBC, ICE & QR départ',
     href: '/profile/pass',
     icon: QrCodeIcon,
@@ -111,6 +111,8 @@ export const userNavigation: NavItem[] = [
 export interface FooterLinkColumn {
   title: string;
   items: { name: string; href: string }[];
+  /** Ends the column with the session-aware sign-in / sign-out entry (#301). */
+  sessionLink?: boolean;
 }
 
 /**
@@ -128,12 +130,14 @@ export const footerNavigation: FooterLinkColumn[] = [
     ],
   },
   {
-    title: 'Sorties & Communauté',
+    title: 'Sorties et communauté',
     items: [...buildOutingsNavigation(''), ...communityNavigation],
   },
   {
-    title: 'Espace Membre',
-    items: [...userNavigation, { name: 'Se connecter', href: '/login' }],
+    title: 'Espace membre',
+    // « Se connecter » / « Se déconnecter » is added by the footer from the session.
+    items: [...userNavigation],
+    sessionLink: true,
   },
 ];
 

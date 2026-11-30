@@ -21,6 +21,7 @@ export default async function GaleriePage(): Promise<React.ReactElement> {
   const isAuthenticated = Boolean(sessionUser);
   const photoTotal = albums.reduce((sum, album) => sum + (album.photoCount || 0), 0);
   const seasons = new Set(albums.map((album) => album.year).filter(Boolean)).size;
+  const featured = albums.filter((album) => album.featured).length;
 
   return (
     <main className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night">
@@ -32,7 +33,8 @@ export default async function GaleriePage(): Promise<React.ReactElement> {
         legend={[
           { term: 'Albums répertoriés', value: `${albums.length}` },
           { term: 'Clichés numérisés', value: photoTotal.toLocaleString('fr-BE') },
-          { term: 'Saisons archivées', value: `${seasons} saisons` },
+          { term: 'Saisons archivées', value: `${seasons} ${seasons > 1 ? 'saisons' : 'saison'}` },
+          { term: 'Événements clés', value: `${featured}` },
         ]}
       />
 
