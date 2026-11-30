@@ -73,6 +73,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.62.3] - 2026-11-30
+
+### Fixed
+- fix(calendar): show "J'ai déjà voté" once the weekend poll is answered (#379) (`2eafa47`)
 ## [0.62.2] - 2026-11-30
 
 ### Fixed
