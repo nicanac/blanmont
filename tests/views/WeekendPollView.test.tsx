@@ -138,7 +138,13 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
 
     // Group breakdown sits in the cartouche legend column, under the slot tally.
     const breakdown = container.querySelector('header section[aria-labelledby="sondage-groupes"]');
-    expect(breakdown?.textContent).toContain('Répartition par Groupe de niveau');
+    expect(breakdown?.textContent).toContain('Membres par groupe de niveau');
+    // One line per group: the count is a bare figure, its unit is read by screen readers.
+    const gr1 = within(breakdown as HTMLElement)
+      .getByText('Groupe A')
+      .closest('li') as HTMLElement;
+    expect(gr1.textContent).toContain('1 membre');
+    expect(within(breakdown as HTMLElement).queryByRole('link')).toBeNull();
     expect(screen.getByText(/Liste des participants/i)).toBeDefined();
     expect(screen.getByText('Nicolas Bruyère')).toBeDefined();
     expect(screen.getByText('Samedi matin + Dimanche matin')).toBeDefined();
@@ -183,6 +189,64 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
         .getByRole('link', { name: /Télécharger la trace GPX/ })
         .getAttribute('href')
     ).toBe('/api/trace/evt-thyle');
+  });
+
+  it('puts the GPX link at the end of the row of the group the trace is labelled for', () => {
+    const { container } = render(
+      <GroupLabelsProvider
+        initialSettings={{
+          groups: [
+            { code: 'A', label: 'GR1', aliases: ['A-'] },
+            { code: 'B', label: 'GR2' },
+            { code: 'BC', label: 'GR3' },
+            { code: 'C', label: 'GR4' },
+            { code: 'VTT', label: 'VTT' },
+          ],
+        }}
+      >
+        <WeekendPollView
+          poll={mockPoll}
+          responses={mockResponses}
+          members={mockMembers}
+          traces={[
+            {
+              eventId: 'evt-sat',
+              index: 0,
+              label: 'GR1 · 110 km',
+              isoDate: '2026-09-26',
+              url: 'https://example.org/gr1.gpx',
+              route: { name: 'Boucle GR1', distanceKm: 110, elevationM: 900, polyline: 'abc' },
+            },
+            {
+              eventId: 'evt-sat',
+              index: 1,
+              label: 'Parcours libre',
+              isoDate: '2026-09-26',
+              url: 'https://example.org/libre.gpx',
+            },
+          ]}
+        />
+      </GroupLabelsProvider>
+    );
+
+    const breakdown = container.querySelector(
+      'header section[aria-labelledby="sondage-groupes"]'
+    ) as HTMLElement;
+    const row = within(breakdown).getByText('GR1').closest('li') as HTMLElement;
+    const link = within(row).getByRole('link', { name: 'Télécharger la trace GPX · GR1' });
+    expect(link).toHaveTextContent('GPX');
+    expect(link.getAttribute('href')).toBe('/api/trace/evt-sat');
+    // The other groups carry no trace: no link in their row.
+    expect(within(breakdown).getAllByRole('link')).toHaveLength(1);
+
+    // The map keeps its caption but loses the button; the unmatched trace keeps its own.
+    const traces = container.querySelector(
+      'header section[aria-labelledby="sondage-traces"]'
+    ) as HTMLElement;
+    expect(within(traces).getAllByRole('figure')).toHaveLength(2);
+    const downloads = within(traces).getAllByRole('link');
+    expect(downloads).toHaveLength(1);
+    expect(downloads[0].getAttribute('href')).toBe('/api/trace/evt-sat?t=1');
   });
 
   it('prints no trace block when the calendar has no trace for the weekend', () => {
