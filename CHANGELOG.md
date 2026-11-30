@@ -65,6 +65,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.58.0] - 2026-11-30
+
+### Added
+- feat(sondage): GPX link at the end of each group row (#372) (`195952e`)
 ## [0.57.1] - 2026-11-30
 
 ### Fixed
