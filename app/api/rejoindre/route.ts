@@ -2,9 +2,14 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { CYCLING_GROUPS } from '@/app/constants/cycling';
 import { createTrialRequest } from '@/app/lib/firebase/trial-requests';
+import { composeMemberName, splitMemberName } from '@/app/lib/member-name';
+
+const namePart = (label: string): z.ZodString =>
+  z.string().trim().min(1, `${label} requis`).max(80, `${label} trop long`);
 
 const TrialRequestSchema = z.object({
-  name: z.string().min(2, 'Le nom doit comporter au moins 2 caractères'),
+  firstName: namePart('Prénom'),
+  lastName: namePart('Nom'),
   email: z.string().email('Adresse email invalide'),
   phone: z.string().min(6, 'Numéro de téléphone requis'),
   preferredGroup: z.enum(CYCLING_GROUPS),
@@ -14,9 +19,21 @@ const TrialRequestSchema = z.object({
   message: z.string().max(1000).optional(),
 });
 
+/**
+ * The form sends `firstName` and `lastName`. A client that still sends only `name` (a page open
+ * before the split) is read as "Prénom Nom" so its request is not lost.
+ */
+function withNameParts(body: unknown): unknown {
+  if (!body || typeof body !== 'object') return body;
+  const input = body as Record<string, unknown>;
+  if (input.firstName !== undefined || input.lastName !== undefined) return body;
+  if (typeof input.name !== 'string') return body;
+  return { ...input, ...splitMemberName(input.name) };
+}
+
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
+    const body = withNameParts(await request.json());
     const result = TrialRequestSchema.safeParse(body);
 
     if (!result.success) {
@@ -26,7 +43,12 @@ export async function POST(request: Request) {
       );
     }
 
-    const saved = await createTrialRequest(result.data);
+    // `name` stays the display name ("Prénom Nom") that the admin screens and messages read.
+    const { firstName, lastName } = result.data;
+    const saved = await createTrialRequest({
+      ...result.data,
+      name: composeMemberName(firstName, lastName),
+    });
 
     return NextResponse.json({
       success: true,

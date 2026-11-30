@@ -16,6 +16,7 @@ import {
 import { BicycleIcon } from '@/app/components/ui/CyclingIcons';
 import { TrialRideRequest, TrialRideStatus, Member } from '@/app/types';
 import { useFocusTrap } from '@/app/hooks/useFocusTrap';
+import { memberNameParts } from '@/app/lib/member-name';
 import GroupName from '@/app/components/shared/GroupName';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 
@@ -136,7 +137,7 @@ export default function ProspectDetailModal({
 
   // Pre-formatted WhatsApp text
   const cleanPhone = cleanPhoneForWhatsApp(prospect.phone);
-  const firstName = prospect.name.split(' ')[0] || prospect.name;
+  const firstName = memberNameParts(prospect).firstName || prospect.name;
   const currentMentor = captains.find((c) => c.id === selectedCaptainId);
   const mentorGreeting = currentMentor
     ? `C'est ${currentMentor.name}, capitaine référent du CC Saint-Martin Blanmont`

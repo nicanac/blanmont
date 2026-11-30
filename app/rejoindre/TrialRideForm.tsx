@@ -29,7 +29,8 @@ const GROUPS = [
 export default function TrialRideForm(): React.ReactElement {
   const { fullName: groupFullName, label: groupLabel } = useGroupLabels();
   const [formData, setFormData] = useState<{
-    name: string;
+    firstName: string;
+    lastName: string;
     email: string;
     phone: string;
     preferredGroup: CyclingGroup;
@@ -38,7 +39,8 @@ export default function TrialRideForm(): React.ReactElement {
     firstRideDate: string;
     message: string;
   }>({
-    name: '',
+    firstName: '',
+    lastName: '',
     email: '',
     phone: '',
     preferredGroup: 'B',
@@ -90,7 +92,7 @@ export default function TrialRideForm(): React.ReactElement {
             Demande d&apos;essai bien reçue !
           </h3>
           <p className="text-sm text-ink-3 dark:text-snow-3 leading-relaxed">
-            Merci <strong className="text-ink dark:text-white">{formData.name}</strong>. Un capitaine de route du {groupFullName(formData.preferredGroup)} prendra contact avec vous par email ou téléphone avant votre première sortie.
+            Merci <strong className="text-ink dark:text-white">{formData.firstName}</strong>. Un capitaine de route du {groupFullName(formData.preferredGroup)} prendra contact avec vous par email ou téléphone avant votre première sortie.
           </p>
         </div>
 
@@ -115,7 +117,8 @@ export default function TrialRideForm(): React.ReactElement {
           onClick={() => {
             setIsSubmitted(false);
             setFormData({
-              name: '',
+              firstName: '',
+              lastName: '',
               email: '',
               phone: '',
               preferredGroup: 'B',
@@ -247,16 +250,33 @@ export default function TrialRideForm(): React.ReactElement {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="trial-name" className="block text-xs text-ink-3 dark:text-snow-3 mb-1">
-              Nom et Prénom *
+            <label htmlFor="trial-lastName" className="block text-xs text-ink-3 dark:text-snow-3 mb-1">
+              Nom *
             </label>
             <input
-              id="trial-name"
+              id="trial-lastName"
               type="text"
               required
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="ex: Jean Dupont"
+              autoComplete="family-name"
+              value={formData.lastName}
+              onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
+              placeholder="ex: Dupont"
+              className="w-full rounded-md border border-line dark:border-night-line bg-white dark:bg-ink px-3.5 py-2.5 text-xs text-ink dark:text-white placeholder-ink-3 dark:placeholder-snow-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand caret-brand min-h-[44px]"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="trial-firstName" className="block text-xs text-ink-3 dark:text-snow-3 mb-1">
+              Prénom *
+            </label>
+            <input
+              id="trial-firstName"
+              type="text"
+              required
+              autoComplete="given-name"
+              value={formData.firstName}
+              onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
+              placeholder="ex: Jean"
               className="w-full rounded-md border border-line dark:border-night-line bg-white dark:bg-ink px-3.5 py-2.5 text-xs text-ink dark:text-white placeholder-ink-3 dark:placeholder-snow-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand caret-brand min-h-[44px]"
             />
           </div>

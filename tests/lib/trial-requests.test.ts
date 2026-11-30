@@ -269,6 +269,70 @@ describe('Firebase Trial Requests Service (app/lib/firebase/trial-requests.ts)',
       );
     });
 
+    it('gives the new member the first and last name of the prospect', async () => {
+      const mockProspect = {
+        id: 'tr-split',
+        name: 'Marie Van Den Broeck',
+        firstName: 'Marie',
+        lastName: 'Van Den Broeck',
+        email: 'marie@example.be',
+        phone: '+32475112244',
+        preferredGroup: 'C',
+        bikeType: 'Route',
+        experienceLevel: 'Débutant',
+        status: 'ride_3',
+        createdAt: '2026-09-01T10:00:00.000Z',
+      };
+      const setMock = vi.fn().mockResolvedValue(undefined);
+      const refMock = vi.fn((path: string) =>
+        path.startsWith('members/')
+          ? { set: setMock }
+          : {
+              once: vi.fn().mockResolvedValue({ exists: () => true, val: () => mockProspect }),
+              update: vi.fn().mockResolvedValue(undefined),
+            }
+      );
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
+
+      const { convertTrialRequestToMember } = await import('@/app/lib/firebase/trial-requests');
+      await convertTrialRequestToMember('tr-split');
+
+      expect(setMock).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'Marie Van Den Broeck', firstName: 'Marie', lastName: 'Van Den Broeck' })
+      );
+    });
+
+    it('guesses the split from `name` for a request made before it', async () => {
+      const oldProspect = {
+        id: 'tr-old',
+        name: 'Julien Lambert',
+        email: 'j@example.be',
+        phone: '+32475000000',
+        preferredGroup: 'B',
+        bikeType: 'Route',
+        experienceLevel: 'Confirmé',
+        status: 'ride_3',
+        createdAt: '2026-09-01T10:00:00.000Z',
+      };
+      const setMock = vi.fn().mockResolvedValue(undefined);
+      const refMock = vi.fn((path: string) =>
+        path.startsWith('members/')
+          ? { set: setMock }
+          : {
+              once: vi.fn().mockResolvedValue({ exists: () => true, val: () => oldProspect }),
+              update: vi.fn().mockResolvedValue(undefined),
+            }
+      );
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
+
+      const { convertTrialRequestToMember } = await import('@/app/lib/firebase/trial-requests');
+      await convertTrialRequestToMember('tr-old');
+
+      expect(setMock).toHaveBeenCalledWith(
+        expect.objectContaining({ firstName: 'Julien', lastName: 'Lambert' })
+      );
+    });
+
     it('returns error if prospect is not found', async () => {
       const snapshot = { exists: () => false };
       const onceMock = vi.fn().mockResolvedValue(snapshot);

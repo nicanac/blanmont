@@ -14,6 +14,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { TrialRideRequest, TrialRideStatus, Member } from '@/app/types';
 import ProspectDetailModal from './ProspectDetailModal';
+import { memberNameParts } from '@/app/lib/member-name';
 import {
   updateProspectStatusAction,
   updateProspectDetailsAction,
@@ -544,7 +545,7 @@ export default function ProspectsTable({
                   const statusInfo = getStatusBadge(p.status);
                   const groupInfo = getGroupBadge(p.preferredGroup, groupLabel);
                   const cleanPhone = cleanPhoneForWhatsApp(p.phone);
-                  const firstName = p.name.split(' ')[0] || p.name;
+                  const firstName = memberNameParts(p).firstName || p.name;
                   const mentorGreeting = p.mentorCaptainName
                     ? `C'est ${p.mentorCaptainName}, capitaine au CC Saint-Martin Blanmont`
                     : `C'est le secrétariat du CC Saint-Martin Blanmont`;
