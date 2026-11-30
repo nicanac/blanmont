@@ -85,6 +85,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.67.0] - 2026-11-30
+
+### Added
+- feat(orders): members can cancel their own unpaid order (#396) (`58ceaac`)
+- feat(sondage): hide participants from guests; trace label is a select (#395) (`1d1282f`)
 ## [0.66.0] - 2026-11-30
 
 ### Added
