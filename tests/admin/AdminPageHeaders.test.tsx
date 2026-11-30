@@ -118,6 +118,16 @@ describe('Standardized AdminPageHeader across Admin Surfaces', () => {
     expect(screen.getByRole('link', { name: /Voir le site public/i })).toBeInTheDocument();
   });
 
+  it('prints the theme preview as a flat site excerpt with real buttons and no eyebrow (#293)', () => {
+    const { container } = render(<AdminSettingsPage />);
+
+    expect(screen.getByRole('button', { name: 'Bouton primaire' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Bouton secondaire' })).toBeInTheDocument();
+    expect(screen.queryByText('Peloton 2026')).toBeNull();
+    expect(screen.queryByText('Les News')).toBeNull();
+    expect(container.querySelector('[class*="bg-gradient"]')).toBeNull();
+  });
+
   it('renders standard SheetHeader cartouche on Equipements page', async () => {
     render(<AdminEquipementsPage />);
 
