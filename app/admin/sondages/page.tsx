@@ -36,53 +36,10 @@ export default async function AdminSondagesPage(): Promise<React.ReactElement> {
   return (
     <div className="space-y-8">
       {/* Page Header with Tutorial & New Poll Actions */}
-      <SondagesHeader sessionCount={polls.length} />
-
-      {/* Overview Stats */}
-      <div id="sondages-overview-cards" className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 space-y-2">
-          <div className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-mono">
-            Sondage en cours
-          </div>
-          <div className="text-lg font-bold text-ink dark:text-snow-1 truncate">
-            {activePoll ? activePoll.title : 'Aucun sondage actif'}
-          </div>
-          {activePoll ? (
-            <p className="text-xs font-semibold text-vert dark:text-vert-light font-mono">
-              ✓ {activePoll.attendeeCount} cyclistes inscrits
-            </p>
-          ) : (
-            <p className="text-xs text-ink-3 dark:text-snow-3">Prêt pour la prochaine session</p>
-          )}
-        </div>
-
-        <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 space-y-2">
-          <div className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-mono">
-            Historique Total
-          </div>
-          <div className="text-2xl font-extrabold text-ink dark:text-snow-1 tabular-nums font-mono">
-            {polls.length}
-          </div>
-          <p className="text-xs text-ink-3 dark:text-snow-3">Sondages enregistrés</p>
-        </div>
-
-        <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 space-y-2">
-          <div className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-mono">
-            Page Publique
-          </div>
-          <div className="pt-1">
-            <Link
-              href="/sondage"
-              target="_blank"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-brand hover:underline"
-            >
-              <span>Accéder à /sondage</span>
-              <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-          <p className="text-xs text-ink-3 dark:text-snow-3">Vue des membres en direct</p>
-        </div>
-      </div>
+      <SondagesHeader
+        sessionCount={polls.length}
+        activePoll={activePoll ? { title: activePoll.title, attendeeCount: activePoll.attendeeCount } : null}
+      />
 
       {/* Polls List */}
       <div id="sondages-list-section" className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 overflow-hidden">
