@@ -13,6 +13,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { getAdminDatabase } from './firebase/admin';
+import { revalidateTracesCache } from './firebase/traces';
 import { resolveEventTraceId, traceLink } from './event-trace';
 import { MAX_RIDE_TRACES, RIDE_TRACE_LABEL_MAX } from './ride-traces';
 import { garminCourseId, resolveTraceRoute, type TraceRoute } from './trace-route';
@@ -97,10 +98,17 @@ export async function loadCatalogIndex(): Promise<CatalogIndex> {
 
 const NAME_MAX = 100;
 
+/**
+ * The name Komoot (and Garmin) give a recorded ride nobody renamed: it says nothing about the
+ * course, so the catalogue names the trace after the ride instead.
+ */
+const GENERIC_ROUTE_NAME =
+  /^(sortie\s+(?:à|a)\s+v[ée]lo|sortie\s+vtt|road\s+ride|bike\s+ride|cycling|mountain\s+bike\s+ride|gravel\s+ride|fietstocht|racefiets(?:tocht)?|mountainbiketocht)$/i;
+
 /** "NordEst Tirlemont 105km", else "Fechère · samedi 28 novembre 2026". */
 function traceName(ride: RideTraceSource, route: TraceRoute | null): string {
   const fromRoute = route?.name?.trim();
-  if (fromRoute) return fromRoute.slice(0, NAME_MAX);
+  if (fromRoute && !GENERIC_ROUTE_NAME.test(fromRoute)) return fromRoute.slice(0, NAME_MAX);
   const parts = [
     ride.location?.trim() || 'Sortie du club',
     formatFrenchDate(ride.isoDate),
@@ -142,6 +150,18 @@ export function rideTraceRecord(
 }
 
 /**
+ * A trace added from a ride shows on /traces now, not when the catalogue's 5-minute cache
+ * expires: refresh its data cache (tag `traces`) and the page. Never throws: the trace is saved.
+ */
+async function refreshCatalogue(): Promise<void> {
+  try {
+    await revalidateTracesCache();
+  } catch (error) {
+    console.warn('Catalogue pages not refreshed:', error instanceof Error ? error.message : error);
+  }
+}
+
+/**
  * The catalog trace a ride's link belongs to: the one of the same course, else a new one added
  * to the catalogue (and to `index`, so the next ride on that course reuses it).
  * Null when the ride has no web link. Throws when the catalogue cannot be written.
@@ -159,6 +179,7 @@ export async function catalogTraceForRide(
   const route = await resolveTraceRoute(url);
   const traceId = `trace_${Date.now()}_${randomUUID().slice(0, 8)}`;
   await getAdminDatabase().ref(`traces/${traceId}`).set(rideTraceRecord(url, ride, route));
+  await refreshCatalogue();
 
   const entry = { traceId, gpxUrl: url };
   index.set(key, entry);

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import * as adminModule from '@/app/lib/firebase/admin';
 import * as adminAccessModule from '@/app/lib/auth/admin-access';
 import { resolveTraceRoute } from '@/app/lib/trace-route';
@@ -14,7 +14,7 @@ import {
 } from '@/app/lib/event-trace-catalog';
 import { POST as backfillRoute } from '@/app/api/admin/events/trace-catalog/route';
 
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn() }));
 vi.mock('@/app/lib/trace-route', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/app/lib/trace-route')>()),
   resolveTraceRoute: vi.fn(),
@@ -44,6 +44,7 @@ describe('event trace catalogue (#263)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.mocked(revalidatePath).mockClear();
+    vi.mocked(revalidateTag).mockClear();
     vi.mocked(resolveTraceRoute).mockReset().mockResolvedValue(null);
   });
 
@@ -108,6 +109,25 @@ describe('event trace catalogue (#263)', () => {
       expect(record.description).toBe('Trace de la sortie du Samedi 28 novembre 2026 (Fechère), ajoutée depuis le calendrier.');
     });
 
+    it('ignores the default name of an unrenamed Komoot ride and names the trace after the ride', () => {
+      const komoot = 'https://www.komoot.com/tour/754063149?share_token=abc';
+      const record = rideTraceRecord(
+        komoot,
+        { location: 'Blanmont', isoDate: '2026-12-05', label: 'GR1' },
+        { name: 'Sortie à vélo', distanceKm: 134.2, elevationM: 1298, polyline: 'abc' },
+        now
+      );
+      expect(record).toMatchObject({
+        name: 'Blanmont · Samedi 5 décembre 2026 · GR1',
+        distance: 134.2,
+        elevation: 1298,
+        mapUrl: komoot,
+      });
+      expect(rideTraceRecord(komoot, { location: 'Blanmont' }, { name: 'Overijse #134', distanceKm: 1, polyline: 'a' }, now).name).toBe(
+        'Overijse #134'
+      );
+    });
+
     it('names a trace without a readable course after the ride; a file is the GPX file', () => {
       expect(rideTraceRecord('https://f.io/a.gpx', { location: 'Chastre', isoDate: '2026-12-06', group: 'VTT' }, null, now)).toMatchObject({
         name: 'Chastre · Dimanche 6 décembre 2026',
@@ -147,6 +167,30 @@ describe('event trace catalogue (#263)', () => {
 
     it('is null for a ride without a web link', async () => {
       expect(await catalogTraceForRide({ gpxUrl: '' }, new Map())).toBeNull();
+    });
+
+    it('refreshes the catalogue page and its data cache when a trace is added, not when one is reused', async () => {
+      stubDatabase({});
+      const index = indexCatalog({ dyle: { name: 'Dyle', gpxUrl: 'https://f.io/dyle.gpx' } });
+
+      await catalogTraceForRide({ gpxUrl: 'https://f.io/dyle.gpx' }, index);
+      expect(revalidateTag).not.toHaveBeenCalled();
+      expect(revalidatePath).not.toHaveBeenCalled();
+
+      await catalogTraceForRide({ gpxUrl: GARMIN, location: 'A', isoDate: '2026-11-28' }, index);
+      expect(revalidateTag).toHaveBeenCalledWith('traces', { expire: 0 });
+      expect(revalidatePath).toHaveBeenCalledWith('/traces');
+    });
+
+    it('keeps the new trace even when the cache refresh fails', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      vi.mocked(revalidateTag).mockImplementationOnce(() => {
+        throw new Error('static generation store missing');
+      });
+      const { set } = stubDatabase({});
+      const link = await catalogTraceForRide({ gpxUrl: GARMIN }, new Map());
+      expect(link).toMatchObject({ created: true });
+      expect(set).toHaveBeenCalledTimes(1);
     });
   });
 
