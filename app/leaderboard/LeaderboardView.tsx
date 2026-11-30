@@ -799,9 +799,10 @@ export default function LeaderboardView({
                             {/* Seasonal Table (from #4 onwards) */}
                             {seasonalOthers.length > 0 && (
                                 <div className="mt-16 sm:mt-20 overflow-hidden shadow-2xs ring-1 ring-line dark:ring-night-line sm:rounded-lg bg-white dark:bg-ink transition-colors">
-                                    <div className="overflow-x-auto table-stack">
-                                        <table className="min-w-full divide-y divide-line dark:divide-night-line">
-                                            <thead className="bg-paper-2 dark:bg-night-2">
+                                    {/* Below 40rem of table width a row becomes two lines (rank, name, group / strip, count), without repeated labels (#306). */}
+                                    <div className="@container overflow-x-auto">
+                                        <table className="min-w-full divide-y divide-line @max-[40rem]:block @max-[40rem]:min-w-0 dark:divide-night-line">
+                                            <thead className="bg-paper-2 @max-[40rem]:hidden dark:bg-night-2">
                                                 <tr>
                                                     <th scope="col" className="py-3.5 pl-4 pr-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3 sm:pl-6">
                                                         Rang
@@ -820,7 +821,7 @@ export default function LeaderboardView({
                                                     </th>
                                                 </tr>
                                             </thead>
-                                            <tbody className="divide-y divide-line dark:divide-night-line bg-white dark:bg-ink">
+                                            <tbody className="divide-y divide-line bg-white @max-[40rem]:block dark:divide-night-line dark:bg-ink">
                                                 {seasonalOthers.map((person) => {
                                                     const globalRank = seasonalGlobalRanks[person.id];
 
@@ -837,23 +838,26 @@ export default function LeaderboardView({
                                                                     handleSelectMember(person.id);
                                                                 }
                                                             }}
-                                                            className="hover:bg-paper-2 dark:hover:bg-night-2 focus:outline-hidden focus-visible:bg-paper-2 dark:focus-visible:bg-night-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand transition-colors cursor-pointer"
+                                                            className="@max-[40rem]:grid @max-[40rem]:grid-cols-[2.75rem_minmax(0,1fr)_auto] @max-[40rem]:items-center @max-[40rem]:gap-x-3 @max-[40rem]:gap-y-1.5 @max-[40rem]:px-4 @max-[40rem]:py-3 hover:bg-paper-2 dark:hover:bg-night-2 focus:outline-hidden focus-visible:bg-paper-2 dark:focus-visible:bg-night-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand transition-colors cursor-pointer"
                                                         >
-                                                            <td data-label="Rang" className="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-bold text-ink dark:text-white tabular-nums sm:pl-6">
+                                                            <td data-label="Rang" className="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-bold text-ink dark:text-white tabular-nums sm:pl-6 @max-[40rem]:col-start-1 @max-[40rem]:row-start-1 @max-[40rem]:p-0">
                                                                 #{globalRank}
                                                             </td>
-                                                            <td data-label="Nom" className="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-medium text-ink dark:text-white">
+                                                            <td data-label="Nom" className="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-medium text-ink dark:text-white @max-[40rem]:col-start-2 @max-[40rem]:row-start-1 @max-[40rem]:truncate @max-[40rem]:p-0">
                                                                 {person.name}
                                                             </td>
-                                                            <td data-label="Groupe" className="whitespace-nowrap px-3 py-4 text-sm">
+                                                            <td data-label="Groupe" className="whitespace-nowrap px-3 py-4 text-sm @max-[40rem]:col-start-3 @max-[40rem]:row-start-1 @max-[40rem]:p-0">
                                                                 <GroupBadge group={person.group} />
                                                             </td>
-                                                            <td data-label="Sorties" className="whitespace-nowrap px-3 py-4 text-sm">
+                                                            <td data-label="Sorties" className="whitespace-nowrap px-3 py-4 text-sm @max-[40rem]:col-start-3 @max-[40rem]:row-start-2 @max-[40rem]:p-0 @max-[40rem]:text-right">
                                                                 <div className="font-bold tabular-nums text-ink dark:text-white">
                                                                     {person.rides}
+                                                                    <span className="ml-1 hidden text-xs font-semibold text-ink-3 @max-[40rem]:inline dark:text-snow-3">
+                                                                        {person.rides > 1 ? 'sorties' : 'sortie'}
+                                                                    </span>
                                                                 </div>
                                                             </td>
-                                                            <td data-label="Carrés verts" className="hidden px-3 py-4 md:table-cell">
+                                                            <td data-label="Carrés verts" className="hidden px-3 py-4 md:table-cell @max-[40rem]:col-start-2 @max-[40rem]:row-start-2 @max-[40rem]:block @max-[40rem]:p-0">
                                                                 <CarreStrip rides={person.rides} possible={totalPossibleRides} />
                                                             </td>
                                                         </tr>

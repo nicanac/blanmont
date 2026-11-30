@@ -312,6 +312,26 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
       expect(winner.className).toContain('lg:order-2');
     });
 
+    it('prints the unit next to the count so phone rows need no column labels (#306)', () => {
+      render(
+        <LeaderboardView
+          entries={mockSeasonalEntries}
+          events={mockEvents}
+          totalPossibleRides={30}
+          selectedYear={2026}
+          availableYears={mockAvailableYears}
+          isHallOfFame={false}
+          hallOfFame={mockHallOfFame}
+          isAuthenticated={true}
+        />
+      );
+
+      const row = screen.getByRole('button', { name: /Alain D, rang 4/ });
+      expect(row).toHaveTextContent(/15\s*sorties/);
+      // The generic labelled-card layout (repeated labels) is not used for this table.
+      expect(row.closest('.table-stack')).toBeNull();
+    });
+
     it('does not bold names or counts of the table without explaining it (#344)', () => {
       render(
         <LeaderboardView
