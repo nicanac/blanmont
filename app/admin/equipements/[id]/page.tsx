@@ -11,6 +11,7 @@ import {
     XCircleIcon,
 } from '@heroicons/react/24/outline';
 import { JerseyIcon } from '@/app/components/ui/CyclingIcons';
+import Badge from '@/app/components/ui/Badge';
 import { formatEuro, pluralize } from '@/app/utils/format';
 import AdminPageHeader from '../../components/AdminPageHeader';
 import { ADMIN_SECTION_HEADING } from '../../components/AdminSection';
@@ -139,15 +140,9 @@ export default function ViewEquipmentPage() {
                                 <dt className="text-sm font-medium text-gray-500">Statut</dt>
                                 <dd className="mt-1">
                                     {equipment.isAvailable ? (
-                                        <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-800">
-                                            <CheckCircleIcon className="h-4 w-4" />
-                                            Disponible
-                                        </span>
+                                        <Badge variant="success" icon={CheckCircleIcon}>En stock</Badge>
                                     ) : (
-                                        <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-3 py-1 text-sm font-medium text-red-800">
-                                            <XCircleIcon className="h-4 w-4" />
-                                            Indisponible
-                                        </span>
+                                        <Badge variant="danger" icon={XCircleIcon}>Épuisé</Badge>
                                     )}
                                 </dd>
                             </div>

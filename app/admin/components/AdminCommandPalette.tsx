@@ -50,7 +50,7 @@ const COMMAND_ITEMS: CommandItem[] = [
   },
   {
     id: 'page-stats',
-    name: 'Statistiques & Rapports',
+    name: 'Statistiques',
     category: 'Pages',
     description: 'Analyses de fréquentation, participation et métriques',
     href: '/admin/statistics',
@@ -59,7 +59,7 @@ const COMMAND_ITEMS: CommandItem[] = [
   },
   {
     id: 'page-sondages',
-    name: 'Sondages Weekend',
+    name: 'Sondages week-end',
     category: 'Pages',
     description: 'Sondages de présence, groupes et votes parcours',
     href: '/admin/sondages',
@@ -104,7 +104,7 @@ const COMMAND_ITEMS: CommandItem[] = [
   },
   {
     id: 'page-blog',
-    name: 'Articles & News',
+    name: 'Articles & Blog',
     category: 'Pages',
     description: 'Comptes-rendus de sorties et publications du peloton',
     href: '/admin/blog',
@@ -122,7 +122,7 @@ const COMMAND_ITEMS: CommandItem[] = [
   },
   {
     id: 'page-hero',
-    name: 'Bannière Accueil & Télémétrie',
+    name: 'Bannière Accueil',
     category: 'Pages',
     description: 'Gestion du slider photo et des 4 cartes d’informations',
     href: '/admin/hero',
@@ -140,7 +140,7 @@ const COMMAND_ITEMS: CommandItem[] = [
   },
   {
     id: 'page-members',
-    name: 'Annuaire des Membres',
+    name: 'Membres du Club',
     category: 'Pages',
     description: 'Gestion des cyclistes, capitaines et accès',
     href: '/admin/members',
@@ -149,7 +149,7 @@ const COMMAND_ITEMS: CommandItem[] = [
   },
   {
     id: 'page-prospects',
-    name: 'Candidatures & Sorties d’essai',
+    name: 'Candidatures & Essais',
     category: 'Pages',
     description: 'Suivi des prospects /rejoindre, mentors capitaines et adhésions',
     href: '/admin/prospects',
@@ -158,7 +158,7 @@ const COMMAND_ITEMS: CommandItem[] = [
   },
   {
     id: 'page-members-photos',
-    name: 'Portraits & Cadrage Photos',
+    name: 'Portraits & Cadrage',
     category: 'Pages',
     description: 'Alignement vertical, positionnement et recadrage des photos des membres',
     href: '/admin/members/photos',
@@ -194,7 +194,7 @@ const COMMAND_ITEMS: CommandItem[] = [
   },
   {
     id: 'page-settings',
-    name: 'Paramètres du Club',
+    name: 'Paramètres',
     category: 'Pages',
     description: 'Configuration générale, intégrations et maintenance',
     href: '/admin/settings',

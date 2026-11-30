@@ -14,7 +14,7 @@ export default function StatisticsHeader(): React.ReactElement {
     <>
       <AdminPageHeader
         id="stats-header-section"
-        title="Statistiques & Affluence"
+        title="Statistiques"
         badge={{ icon: SignalIcon, label: 'Télémétrie en Direct' }}
         description="Analyse consolidée des présences, de la régularité et des dynamiques de pelotons du CC Saint-Martin Blanmont."
         onOpenTutorial={() => setModalOpen(true)}

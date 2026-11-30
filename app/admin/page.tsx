@@ -527,7 +527,7 @@ export default async function AdminDashboardPage({
                                 : 'bg-ambre/15 text-ambre border border-ambre/30'
                             }`}
                           >
-                            {post.isPublished ? 'En ligne' : 'Brouillon'}
+                            {post.isPublished ? 'Publié' : 'Brouillon'}
                           </span>
                         </td>
                         <td data-label="Action" className="whitespace-nowrap px-5 py-3.5 text-right font-narrow">

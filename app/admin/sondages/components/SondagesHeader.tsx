@@ -49,7 +49,7 @@ export default function SondagesHeader({
     <>
       <AdminPageHeader
         id="sondages-header-section"
-        title="Sondages du Weekend"
+        title="Sondages week-end"
         badge={{ icon: ChatBubbleLeftRightIcon, label: 'Rituel Hebdomadaire' }}
         description={
           <div className="flex items-center gap-2 flex-wrap mt-1">

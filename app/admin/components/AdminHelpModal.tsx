@@ -283,7 +283,7 @@ export default function AdminHelpModal({
                   <div className="flex items-center gap-2.5">
                     <ChatBubbleLeftRightIcon className="h-4 w-4 text-brand shrink-0" />
                     <div>
-                      <div className="text-xs font-narrow font-bold uppercase tracking-wider text-ink dark:text-white">Sondages Weekend</div>
+                      <div className="text-xs font-narrow font-bold uppercase tracking-wider text-ink dark:text-white">Sondages week-end</div>
                       <div className="text-[11px] text-ink-3 dark:text-snow-3">Votes de présence &amp; allures</div>
                     </div>
                   </div>

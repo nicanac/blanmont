@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import {
   Bars3Icon,
   ChevronRightIcon,
+  ChevronLeftIcon,
   MagnifyingGlassIcon,
   PlusIcon,
   ArrowTopRightOnSquareIcon,
@@ -20,6 +21,7 @@ import {
   MapIcon,
 } from '@heroicons/react/24/outline';
 import { useAuth } from '../../context/AuthContext';
+import { getAdminBreadcrumbs } from './admin-nav';
 
 interface AdminTopbarProps {
   isSidebarCollapsed: boolean;
@@ -27,11 +29,6 @@ interface AdminTopbarProps {
   onOpenMobileSidebar: () => void;
   onOpenCommandPalette: () => void;
   onOpenHelpModal: () => void;
-}
-
-interface BreadcrumbPart {
-  label: string;
-  href?: string;
 }
 
 export default function AdminTopbar({
@@ -57,87 +54,11 @@ export default function AdminTopbar({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Compute dynamic breadcrumbs from pathname
-  const breadcrumbs: BreadcrumbPart[] = React.useMemo(() => {
-    const parts: BreadcrumbPart[] = [{ label: 'Admin', href: '/admin' }];
-
-    if (pathname === '/admin') {
-      parts.push({ label: 'Tableau de bord' });
-      return parts;
-    }
-
-    if (pathname.startsWith('/admin/hero')) {
-      parts.push({ label: 'Contenu' });
-      parts.push({ label: 'Bannière Accueil' });
-    } else if (pathname.startsWith('/admin/sondages')) {
-      parts.push({ label: 'Rituels' });
-      parts.push({ label: 'Sondages Weekend', href: '/admin/sondages' });
-      if (pathname.endsWith('/new')) {
-        parts.push({ label: 'Nouveau sondage' });
-      } else if (pathname !== '/admin/sondages') {
-        parts.push({ label: 'Détails du sondage' });
-      }
-    } else if (pathname.startsWith('/admin/events')) {
-      parts.push({ label: 'Rituels' });
-      parts.push({ label: 'Événements & Sorties', href: '/admin/events' });
-      if (pathname.includes('/import')) {
-        parts.push({ label: 'Importation PDF' });
-      } else if (pathname.endsWith('/new')) {
-        parts.push({ label: 'Nouvelle sortie' });
-      } else if (pathname !== '/admin/events') {
-        parts.push({ label: 'Détails' });
-      }
-    } else if (pathname.startsWith('/admin/pointage-express')) {
-      parts.push({ label: 'Rituels' });
-      parts.push({ label: 'Pointage Express' });
-    } else if (pathname.startsWith('/admin/traces') || pathname.startsWith('/admin/add-trace')) {
-      parts.push({ label: 'Rituels' });
-      parts.push({ label: 'Traces & Parcours', href: '/admin/traces' });
-      if (pathname.startsWith('/admin/add-trace')) {
-        parts.push({ label: 'Ajouter une trace' });
-      }
-    } else if (pathname.startsWith('/admin/carre-vert')) {
-      parts.push({ label: 'Rituels' });
-      parts.push({ label: 'Pointage Carré Vert' });
-    } else if (pathname.startsWith('/admin/blog')) {
-      parts.push({ label: 'Contenu' });
-      parts.push({ label: 'Articles & News', href: '/admin/blog' });
-      if (pathname.endsWith('/new')) {
-        parts.push({ label: 'Nouvel article' });
-      }
-    } else if (pathname.startsWith('/admin/galerie')) {
-      parts.push({ label: 'Contenu' });
-      parts.push({ label: 'Galeries Photos', href: '/admin/galerie' });
-    } else if (pathname.startsWith('/admin/prospects') || pathname.startsWith('/admin/sorties-essai')) {
-      parts.push({ label: 'Gestion' });
-      parts.push({ label: 'Candidatures & Sorties d’essai', href: '/admin/prospects' });
-    } else if (pathname.startsWith('/admin/members/photos')) {
-      parts.push({ label: 'Gestion' });
-      parts.push({ label: 'Portraits & Cadrage' });
-    } else if (pathname.startsWith('/admin/members')) {
-      parts.push({ label: 'Gestion' });
-      parts.push({ label: 'Annuaire des Membres', href: '/admin/members' });
-      if (pathname.endsWith('/new')) {
-        parts.push({ label: 'Nouveau membre' });
-      }
-    } else if (pathname.startsWith('/admin/equipements')) {
-      parts.push({ label: 'Gestion' });
-      parts.push({ label: 'Équipements Club', href: '/admin/equipements' });
-    } else if (pathname.startsWith('/admin/statistics')) {
-      parts.push({ label: "Vue d'ensemble" });
-      parts.push({ label: 'Statistiques & Rapports' });
-    } else if (pathname.startsWith('/admin/groupes')) {
-      parts.push({ label: 'Gestion' });
-      parts.push({ label: 'Groupes & Pelotons' });
-    } else if (pathname.startsWith('/admin/settings') || pathname.startsWith('/admin/parametres')) {
-      parts.push({ label: 'Gestion' });
-      parts.push({ label: 'Paramètres' });
-    } else {
-      parts.push({ label: 'Navigation' });
-    }
-
-    return parts;
-  }, [pathname]);
+  // Trail from the sidebar labels (admin-nav.ts): same names as the sidebar and the page titles.
+  const breadcrumbs = React.useMemo(() => getAdminBreadcrumbs(pathname), [pathname]);
+  const current = breadcrumbs[breadcrumbs.length - 1];
+  // On phones the trail collapses to the current page and a link back to its parent.
+  const parent = breadcrumbs.length > 2 ? breadcrumbs[breadcrumbs.length - 2] : undefined;
 
   const quickActions = [
     {
@@ -180,7 +101,7 @@ export default function AdminTopbar({
         <button
           type="button"
           onClick={onOpenMobileSidebar}
-          className="md:hidden p-2 rounded-md text-ink-3 dark:text-snow-3 hover:bg-black/5 dark:hover:bg-white/5 hover:text-ink dark:hover:text-white transition-colors"
+          className="md:hidden inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-ink-3 dark:text-snow-3 hover:bg-black/5 dark:hover:bg-white/5 hover:text-ink dark:hover:text-white transition-colors"
           title="Ouvrir la navigation"
         >
           <span className="sr-only">Ouvrir le menu</span>
@@ -206,8 +127,8 @@ export default function AdminTopbar({
         {/* Separator on desktop */}
         <div className="hidden md:block h-4 w-px bg-line dark:bg-night-line" />
 
-        {/* Breadcrumbs */}
-        <nav className="flex items-center gap-1.5 text-xs font-semibold overflow-hidden" aria-label="Fil d’Ariane">
+        {/* Breadcrumbs: full trail from sm up */}
+        <nav className="hidden min-w-0 items-center gap-1.5 overflow-hidden text-xs font-semibold sm:flex" aria-label="Fil d’Ariane">
           {breadcrumbs.map((crumb, idx) => {
             const isLast = idx === breadcrumbs.length - 1;
             return (
@@ -216,7 +137,7 @@ export default function AdminTopbar({
                   <ChevronRightIcon className="h-3 w-3 text-ink-3 shrink-0" aria-hidden="true" />
                 )}
                 {isLast ? (
-                  <span className="font-bold text-ink dark:text-white truncate">
+                  <span aria-current="page" className="font-bold text-ink dark:text-white truncate">
                     {crumb.label}
                   </span>
                 ) : crumb.href ? (
@@ -227,14 +148,26 @@ export default function AdminTopbar({
                     {crumb.label}
                   </Link>
                 ) : (
-                  <span className="text-ink-3 truncate hidden sm:inline">
-                    {crumb.label}
-                  </span>
+                  <span className="text-ink-3 truncate">{crumb.label}</span>
                 )}
               </React.Fragment>
             );
           })}
         </nav>
+
+        {/* Phones: the current page, with a back link to its parent when there is one */}
+        <div className="flex min-w-0 items-center gap-1 text-xs font-semibold sm:hidden">
+          {parent?.href && (
+            <Link
+              href={parent.href}
+              aria-label={`Retour : ${parent.label}`}
+              className="-ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-ink-3 hover:text-ink dark:text-snow-3 dark:hover:text-white"
+            >
+              <ChevronLeftIcon className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          )}
+          <span className="truncate font-bold text-ink dark:text-white">{current.label}</span>
+        </div>
       </div>
 
       {/* Right: Actions, Command Palette, Theme, View Site & Profile */}
@@ -243,7 +176,7 @@ export default function AdminTopbar({
         <button
           type="button"
           onClick={onOpenCommandPalette}
-          className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 text-xs font-medium text-ink-3 dark:text-snow-3 hover:border-ink/30 dark:hover:border-white/30 hover:text-ink dark:hover:text-white transition-all"
+          className="flex min-h-11 min-w-11 items-center justify-center gap-2 px-2.5 sm:min-h-0 sm:min-w-0 sm:px-3 py-1.5 rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 text-xs font-medium text-ink-3 dark:text-snow-3 hover:border-ink/30 dark:hover:border-white/30 hover:text-ink dark:hover:text-white transition-all"
           title="Rechercher (⌘K)"
           aria-label="Rechercher"
         >
@@ -261,7 +194,7 @@ export default function AdminTopbar({
             onClick={() => setIsNewMenuOpen((prev) => !prev)}
             aria-label="Nouveau"
             aria-expanded={isNewMenuOpen}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-brand hover:bg-brand-strong text-white text-xs font-narrow font-bold uppercase tracking-[0.07em] transition-colors active:translate-y-px"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-3 py-1.5 sm:min-h-0 sm:min-w-0 rounded-md bg-brand hover:bg-brand-strong text-white text-xs font-narrow font-bold uppercase tracking-[0.07em] transition-colors active:translate-y-px"
           >
             <PlusIcon className="h-3.5 w-3.5 stroke-[2.5]" aria-hidden="true" />
             <span className="hidden sm:inline">Nouveau</span>
@@ -309,7 +242,7 @@ export default function AdminTopbar({
         <button
           type="button"
           onClick={onOpenHelpModal}
-          className="p-1.5 rounded-md text-ink-3 dark:text-snow-3 hover:bg-black/5 dark:hover:bg-white/5 hover:text-ink dark:hover:text-white transition-colors"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center sm:min-h-0 sm:min-w-0 p-1.5 rounded-md text-ink-3 dark:text-snow-3 hover:bg-black/5 dark:hover:bg-white/5 hover:text-ink dark:hover:text-white transition-colors"
           title="Guide & Raccourcis d'administration"
           aria-label="Guide et raccourcis d’administration"
         >
@@ -320,7 +253,7 @@ export default function AdminTopbar({
         <Link
           href="/"
           target="_blank"
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 text-xs font-narrow font-semibold uppercase tracking-wider text-ink dark:text-snow hover:bg-line dark:hover:bg-night-3 transition-colors"
+          className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-2.5 py-1.5 sm:min-h-0 sm:min-w-0 rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 text-xs font-narrow font-semibold uppercase tracking-wider text-ink dark:text-snow hover:bg-line dark:hover:bg-night-3 transition-colors"
           title="Ouvrir le site public dans un nouvel onglet"
           aria-label="Voir le site (nouvel onglet)"
         >
