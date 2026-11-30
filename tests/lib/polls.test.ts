@@ -72,6 +72,18 @@ describe('Firebase Polls Service (app/lib/firebase/polls.ts)', () => {
       expect(refMock).toHaveBeenCalledWith('weekend-polls');
     });
 
+    it('returns null when the only open poll is from a weekend already over', async () => {
+      const snapshot = {
+        exists: () => true,
+        forEach: (cb: (item: any) => void) =>
+          cb({ key: 'old', val: () => ({ title: 'Last week', weekendIsoDate: '2000-01-01', status: 'active' }) }),
+      };
+      const refMock = vi.fn().mockReturnValue({ once: vi.fn().mockResolvedValue(snapshot) });
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
+
+      expect(await getActiveWeekendPoll()).toBeNull();
+    });
+
     it('returns null if no polls exist', async () => {
       const snapshot = { exists: () => false };
       const onceMock = vi.fn().mockResolvedValue(snapshot);
@@ -190,30 +202,55 @@ describe('Firebase Polls Service (app/lib/firebase/polls.ts)', () => {
   });
 
   describe('createWeekendPoll', () => {
-    it('pushes a new weekend poll and returns id', async () => {
-      const setMock = vi.fn().mockResolvedValue(undefined);
-      const pushMock = vi.fn().mockReturnValue({
-        key: 'new-poll-999',
-        set: setMock,
-      });
-      const refMock = vi.fn().mockReturnValue({ push: pushMock });
+    const existingSnapshot = (polls: Array<{ key: string; val: Record<string, unknown> }>) => ({
+      exists: () => polls.length > 0,
+      forEach: (cb: (item: unknown) => void) => polls.forEach((p) => cb({ key: p.key, val: () => p.val })),
+    });
+
+    it('creates the poll with no votes and closes the polls it replaces, in one write', async () => {
+      const updateMock = vi.fn().mockResolvedValue(undefined);
+      const onceMock = vi.fn().mockResolvedValue(
+        existingSnapshot([
+          { key: 'last-week', val: { weekendIsoDate: '2000-01-01', status: 'active' } },
+          { key: 'same-weekend', val: { weekendIsoDate: '2099-08-15', status: 'active' } },
+          { key: 'ahead', val: { weekendIsoDate: '2099-09-05', status: 'active' } },
+        ])
+      );
+      const pushMock = vi.fn().mockReturnValue({ key: 'new-poll-999' });
+      const refMock = vi.fn((path?: string) =>
+        path === undefined ? { update: updateMock } : { push: pushMock, once: onceMock }
+      );
       vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
 
       const result = await createWeekendPoll({
         title: 'Sortie Gravel',
-        weekendIsoDate: '2026-08-15',
+        weekendIsoDate: '2099-08-15',
         description: 'Parcours mixte',
         status: 'active',
       });
 
-      expect(result.success).toBe(true);
-      expect(result.id).toBe('new-poll-999');
-      expect(setMock).toHaveBeenCalledWith(
-        expect.objectContaining({
-          id: 'new-poll-999',
-          title: 'Sortie Gravel',
-        })
+      expect(result).toEqual({ success: true, id: 'new-poll-999' });
+      const writes = updateMock.mock.calls[0][0] as Record<string, unknown>;
+      expect(writes['weekend-polls/new-poll-999']).toEqual(
+        expect.objectContaining({ id: 'new-poll-999', title: 'Sortie Gravel' })
       );
+      // A new poll starts at zero: whatever sits under its id is cleared.
+      expect(writes['weekend-poll-responses/new-poll-999']).toBeNull();
+      expect(writes['weekend-polls/last-week/status']).toBe('closed');
+      expect(writes['weekend-polls/same-weekend/status']).toBe('closed');
+      expect(writes['weekend-polls/ahead/status']).toBeUndefined();
+    });
+
+    it('reports a failed write', async () => {
+      const refMock = vi.fn((path?: string) =>
+        path === undefined
+          ? { update: vi.fn().mockRejectedValue(new Error('denied')) }
+          : { push: vi.fn().mockReturnValue({ key: 'x' }), once: vi.fn().mockResolvedValue(existingSnapshot([])) }
+      );
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
+
+      const result = await createWeekendPoll({ title: 't', weekendIsoDate: '2099-08-15', status: 'active' });
+      expect(result).toEqual({ success: false, error: 'denied' });
     });
   });
 

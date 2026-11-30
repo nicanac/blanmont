@@ -1,6 +1,7 @@
 import { WeekendPoll, PollResponse } from '../../types';
 import { isMockMode, getFirebaseDatabase, ref, get, snapshotToArray } from './client';
 import { getAdminDatabase } from './admin';
+import { brusselsTodayIso, pickActivePoll, pollsReplacedBy } from '../poll-selection';
 
 /**
  * Fetches the currently active weekend poll (status === 'active').
@@ -28,20 +29,9 @@ export async function getActiveWeekendPoll(): Promise<WeekendPoll | null> {
 
     if (!snapshot.exists()) return null;
 
-    const polls = snapshotToArray<WeekendPoll>(snapshot);
-    const activePolls = polls.filter((p) => p.status === 'active');
-
-    if (activePolls.length === 0) return null;
-
-    // Prefer upcoming or current weekend poll (>= today)
-    const today = new Date().toISOString().split('T')[0];
-    const upcomingActive = activePolls.filter((p) => p.weekendIsoDate >= today);
-    if (upcomingActive.length > 0) {
-      return upcomingActive.sort((a, b) => a.weekendIsoDate.localeCompare(b.weekendIsoDate))[0];
-    }
-
-    // Otherwise fallback to most recent active poll
-    return activePolls.sort((a, b) => b.weekendIsoDate.localeCompare(a.weekendIsoDate))[0];
+    // Only a poll whose weekend is not over is shown; the newest wins among duplicates, and an
+    // expired poll is never a fallback: its voters would look like this week's.
+    return pickActivePoll(snapshotToArray<WeekendPoll>(snapshot), brusselsTodayIso());
   } catch (error) {
     console.error('Failed to fetch active weekend poll:', error);
     return null;
@@ -126,7 +116,9 @@ export async function getWeekendPollById(id: string): Promise<WeekendPoll | null
 }
 
 /**
- * Creates a new weekend poll.
+ * Creates a new weekend poll. It always starts empty: its votes are stored under its own
+ * id (any leftover under that id is cleared), and the open polls it replaces (same weekend,
+ * or a weekend already over) are closed in the same write, so the new poll is the one the club sees.
  */
 export async function createWeekendPoll(poll: Omit<WeekendPoll, 'id' | 'createdAt'>): Promise<{ success: boolean; id?: string; error?: string }> {
   if (isMockMode) {
@@ -135,15 +127,25 @@ export async function createWeekendPoll(poll: Omit<WeekendPoll, 'id' | 'createdA
 
   try {
     const db = getAdminDatabase();
-    const pollRef = db.ref('weekend-polls').push();
+    const id = db.ref('weekend-polls').push().key!;
     const newPoll: WeekendPoll = {
       ...poll,
-      id: pollRef.key!,
+      id,
       createdAt: new Date().toISOString(),
     };
 
-    await pollRef.set(newPoll);
-    return { success: true, id: pollRef.key! };
+    const existing = snapshotToArray<WeekendPoll>(await db.ref('weekend-polls').once('value'));
+    const updates: Record<string, unknown> = {
+      [`weekend-polls/${id}`]: newPoll,
+      [`weekend-poll-responses/${id}`]: null,
+    };
+    for (const replacedId of pollsReplacedBy(existing, newPoll, brusselsTodayIso())) {
+      updates[`weekend-polls/${replacedId}/status`] = 'closed';
+      updates[`weekend-polls/${replacedId}/closedAt`] = newPoll.createdAt;
+    }
+
+    await db.ref().update(updates);
+    return { success: true, id };
   } catch (error) {
     console.error('Failed to create weekend poll:', error);
     return { success: false, error: error instanceof Error ? error.message : String(error) };
