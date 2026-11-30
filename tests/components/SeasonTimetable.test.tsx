@@ -52,4 +52,15 @@ describe('SeasonTimetable Component (app/components/home/SeasonTimetable.tsx)', 
       '/calendrier'
     );
   });
+
+  it('keeps the month with the day in the date cell, not beside the place (#346)', () => {
+    const { container } = render(<SeasonTimetable events={sampleEvents} totalThisSeason={2} />);
+    const first = container.querySelector('li a')!;
+    const dateCell = first.firstElementChild as HTMLElement;
+    expect(dateCell.textContent).toMatch(/26\s*sept/i);
+    // The month cell is visible on phones too (no `hidden`).
+    const month = dateCell.lastElementChild as HTMLElement;
+    expect(month.className.split(' ')).not.toContain('hidden');
+    expect(first.textContent).not.toContain('Blanmont · ');
+  });
 });

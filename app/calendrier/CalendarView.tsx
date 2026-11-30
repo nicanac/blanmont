@@ -276,14 +276,15 @@ function AgendaItem({
           {event.alternative && (
             <div className="pt-0.5 max-w-full">
               <span
-                className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-paper dark:bg-night-3 border border-line dark:border-night-line px-2.5 py-1 text-xs text-ink-3 dark:text-snow-3"
+                className="inline-flex max-w-full items-start gap-1.5 rounded-md bg-paper dark:bg-night-3 border border-line dark:border-night-line px-2.5 py-1 text-xs text-ink-3 dark:text-snow-3"
                 title={`Raccourci : ${event.alternative}`}
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0" />
+                <span className="mt-1 h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0" />
                 <span className="font-semibold text-ink dark:text-white shrink-0 whitespace-nowrap">
                   Raccourci&nbsp;:
                 </span>
-                <span className="truncate min-w-0 flex-1">{event.alternative}</span>
+                {/* Wraps: the rain plan is a key fact, never cut by an ellipsis (#346). */}
+                <span className="min-w-0 flex-1 text-pretty">{event.alternative}</span>
               </span>
             </div>
           )}
@@ -712,7 +713,7 @@ export default function CalendarView({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Rechercher destination, km..."
+                placeholder="Destination, km"
                 aria-label="Rechercher une sortie par destination, commune, distance ou mois"
                 className="w-full min-h-[44px] pl-10 pr-10 py-2 text-xs rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-3 focus:bg-white dark:focus:bg-night-2 focus:outline-none focus:border-brand transition-colors text-ink dark:text-white placeholder:text-ink-3 dark:placeholder:text-snow-3"
               />
