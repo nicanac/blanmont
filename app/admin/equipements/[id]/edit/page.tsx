@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
+import EquipmentPhoto from '@/app/components/equipment/EquipmentPhoto';
 import {
     ArrowLeftIcon,
     CheckIcon,
@@ -319,11 +319,16 @@ export default function EditEquipmentPage() {
                                 >
                                     {formData.imageUrl ? (
                                         <>
-                                            <Image
+                                            <EquipmentPhoto
                                                 src={formData.imageUrl}
-                                                alt={formData.name || 'Product'}
-                                                fill
-                                                className="object-cover"
+                                                alt={formData.name || 'Produit'}
+                                                sizes="(max-width: 1024px) 100vw, 33vw"
+                                                fallback={
+                                                    <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-paper-2 dark:bg-night-3">
+                                                        <JerseyIcon className="h-16 w-16 text-ink-3" />
+                                                        <p className="text-xs text-ink-3 dark:text-snow-3">Photo introuvable</p>
+                                                    </div>
+                                                }
                                             />
                                             {/* Remove button */}
                                             <button
@@ -491,15 +496,15 @@ export default function EditEquipmentPage() {
                                 {/* Availability Toggle */}
                                 <div className="flex items-center justify-between rounded-lg bg-paper dark:bg-ink border border-line dark:border-night-line p-4">
                                     <div>
-                                        <p className="font-medium text-gray-900 dark:text-white">Disponibilité</p>
-                                        <p className="text-sm text-gray-500 dark:text-ink-3">Produit disponible à la commande</p>
+                                        <p className="font-medium text-gray-900 dark:text-white">Visible à la commande</p>
+                                        <p className="text-sm text-gray-500 dark:text-ink-3">Désactivé : l’article est masqué et non commandable, même avec du stock</p>
                                     </div>
                                     <button
                                         type="button"
                                         onClick={() => setFormData(prev => ({ ...prev, isAvailable: !prev.isAvailable }))}
                                         role="switch"
                                         aria-checked={formData.isAvailable}
-                                        aria-label="Disponibilité"
+                                        aria-label="Visible à la commande"
                                         className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-150 ${formData.isAvailable ? 'bg-brand' : 'bg-gray-300 dark:bg-night-line'
                                             }`}
                                     >

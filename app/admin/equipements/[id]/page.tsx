@@ -3,16 +3,19 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
 import {
     ArrowLeftIcon,
     PencilIcon,
     CheckCircleIcon,
     XCircleIcon,
+    EyeSlashIcon,
 } from '@heroicons/react/24/outline';
 import { JerseyIcon } from '@/app/components/ui/CyclingIcons';
 import { Equipment } from '../../../types/equipment';
 import { EQUIPMENT_DATA } from '../../../data/equipment';
+import EquipmentPhoto from '@/app/components/equipment/EquipmentPhoto';
+import { availabilityOf, totalStock } from '@/app/utils/equipment';
+import { formatPriceEur } from '@/app/utils/format';
 
 export default function ViewEquipmentPage() {
     const params = useParams();
@@ -51,10 +54,6 @@ export default function ViewEquipmentPage() {
         }
     }, [id]);
 
-    const getTotalStock = (stock: Record<string, number>) => {
-        return Object.values(stock).reduce((a, b) => a + b, 0);
-    };
-
     if (isLoading) {
         return (
             <div className="flex h-64 items-center justify-center">
@@ -79,6 +78,8 @@ export default function ViewEquipmentPage() {
             </div>
         );
     }
+
+    const availability = availabilityOf(equipment);
 
     return (
         <div className="space-y-6">
@@ -111,20 +112,15 @@ export default function ViewEquipmentPage() {
                 {/* Image */}
                 <div className="lg:col-span-1">
                     <div className="overflow-hidden rounded-xl bg-white shadow-sm">
-                        <div className="aspect-square bg-gradient-to-br from-gray-100 to-gray-200">
-                            {equipment.imageUrl ? (
-                                <Image
+                        <div className="aspect-square bg-paper-2">
+                            <div className="relative flex h-full w-full items-center justify-center">
+                                <EquipmentPhoto
                                     src={equipment.imageUrl}
                                     alt={equipment.name}
-                                    width={400}
-                                    height={400}
-                                    className="h-full w-full object-cover"
+                                    sizes="(max-width: 1024px) 100vw, 33vw"
+                                    fallback={<JerseyIcon className="h-24 w-24 text-gray-300" />}
                                 />
-                            ) : (
-                                <div className="flex h-full w-full items-center justify-center">
-                                    <JerseyIcon className="h-24 w-24 text-gray-300" />
-                                </div>
-                            )}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -145,27 +141,32 @@ export default function ViewEquipmentPage() {
                             </div>
                             <div>
                                 <dt className="text-sm font-medium text-gray-500">Prix</dt>
-                                <dd className="mt-1 text-2xl font-bold text-gray-900">{equipment.price.toFixed(2)} €</dd>
+                                <dd className="mt-1 text-2xl font-bold text-gray-900">{formatPriceEur(equipment.price)}</dd>
                             </div>
                             <div>
                                 <dt className="text-sm font-medium text-gray-500">Statut</dt>
                                 <dd className="mt-1">
-                                    {equipment.isAvailable ? (
-                                        <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-800">
-                                            <CheckCircleIcon className="h-4 w-4" />
-                                            Disponible
+                                    {availability === 'unlisted' ? (
+                                        <span className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-800">
+                                            <EyeSlashIcon className="h-4 w-4" />
+                                            Masqué : non commandable
                                         </span>
-                                    ) : (
+                                    ) : availability === 'sold-out' ? (
                                         <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-3 py-1 text-sm font-medium text-red-800">
                                             <XCircleIcon className="h-4 w-4" />
-                                            Indisponible
+                                            Épuisé
+                                        </span>
+                                    ) : (
+                                        <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-800">
+                                            <CheckCircleIcon className="h-4 w-4" />
+                                            En stock
                                         </span>
                                     )}
                                 </dd>
                             </div>
                             <div>
                                 <dt className="text-sm font-medium text-gray-500">Stock total</dt>
-                                <dd className="mt-1 text-2xl font-bold text-gray-900">{getTotalStock(equipment.stock)} pièces</dd>
+                                <dd className="mt-1 text-2xl font-bold text-gray-900">{totalStock(equipment)} pièces</dd>
                             </div>
                             {equipment.productCode && (
                                 <div>
