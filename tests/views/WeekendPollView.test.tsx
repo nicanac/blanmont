@@ -186,7 +186,7 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
     // Same GPX download as the home page (#259).
     expect(
       within(traces)
-        .getByRole('link', { name: /Télécharger la trace GPX/ })
+        .getByRole('link', { name: /Télécharger le GPX/ })
         .getAttribute('href')
     ).toBe('/api/trace/evt-thyle');
   });
@@ -233,7 +233,7 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
       'header section[aria-labelledby="sondage-groupes"]'
     ) as HTMLElement;
     const row = within(breakdown).getByText('GR1').closest('li') as HTMLElement;
-    const link = within(row).getByRole('link', { name: 'Télécharger la trace GPX · GR1' });
+    const link = within(row).getByRole('link', { name: 'Télécharger le GPX · GR1' });
     expect(link).toHaveTextContent('GPX');
     expect(link.getAttribute('href')).toBe('/api/trace/evt-sat');
     // The other groups carry no trace: no link in their row.

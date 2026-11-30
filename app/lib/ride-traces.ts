@@ -90,9 +90,9 @@ export function rideTraceLinks(ride: RideTraceHolder | null | undefined): RideTr
   return traces.map((t) => ({ index: t.index, href: t.gpxUrl, title: rideTraceTitle(t, traces.length) }));
 }
 
-/** "Télécharger la trace GPX", or "Télécharger la trace GPX · GR1" for one trace among several. */
+/** "Télécharger le GPX", or "Télécharger le GPX · GR1" for one trace among several (#314). */
 export const traceDownloadLabel = (title: string): string =>
-  title ? `Télécharger la trace GPX · ${title}` : 'Télécharger la trace GPX';
+  title ? `Télécharger le GPX · ${title}` : 'Télécharger le GPX';
 
 /** The stored trace fields of a ride for a list of traces; `null` removes a key in an RTDB update. */
 export interface RideTraceFields {

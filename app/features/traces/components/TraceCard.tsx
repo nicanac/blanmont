@@ -2,8 +2,8 @@
 
 import { useMemo } from 'react';
 import Link from 'next/link';
-import { ArrowDownTrayIcon, StarIcon } from '@heroicons/react/20/solid';
-import { buttonVariants } from '@/app/components/ui/Button';
+import { StarIcon } from '@heroicons/react/20/solid';
+import GpxLink from '@/app/components/ui/GpxLink';
 import { formatKm, formatMeters, formatNumber } from '@/app/utils/format';
 import { cn } from '@/app/utils/cn';
 import {
@@ -163,16 +163,14 @@ export default function TraceCard({
       {footer ??
         (entry.hasGpx && (
           <div className="relative z-10 border-t border-line px-4 py-3 dark:border-night-line">
-            <a
+            <GpxLink
               href={`/api/traces/${trace.id}/gpx`}
               download
               data-track="gpx-download"
               data-track-title={trace.name}
-              className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'w-full')}
-            >
-              <ArrowDownTrayIcon className="size-4" aria-hidden="true" />
-              Télécharger le GPX
-            </a>
+              size="sm"
+              className="w-full"
+            />
           </div>
         ))}
     </article>

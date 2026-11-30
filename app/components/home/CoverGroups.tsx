@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ArrowDownTrayIcon } from '@heroicons/react/24/outline';
+import GpxLink from '@/app/components/ui/GpxLink';
 import { RoadSwatch } from '@/app/components/carte/RoadSwatch';
 import { PACE_GROUPS, type PaceGroupCode } from '@/app/constants/cycling';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
@@ -59,17 +59,11 @@ export default function CoverGroups({ traces, counts }: CoverGroupsProps): React
               </span>
             )}
             {hasTraceColumn && (
-              <span className={counts ? 'flex w-14 justify-end' : 'ml-auto flex w-14 justify-end'}>
+              <span className={counts ? 'flex w-20 justify-end' : 'ml-auto flex w-20 justify-end'}>
                 {trace && (
                   // Member link (/api/trace/<id>): a Garmin course downloads as GPX (#246), guests log in (#252).
-                  <a
-                    href={trace.href}
-                    aria-label={traceDownloadLabel(trace.title)}
-                    className="relative inline-flex items-center gap-1 font-narrow text-[13px] font-bold tracking-[0.04em] text-brand-strong underline decoration-1 underline-offset-[3px] transition-colors hover:text-brand focus-visible:rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''] dark:text-brand-soft dark:hover:text-white"
-                  >
-                    <ArrowDownTrayIcon className="size-3.5 shrink-0" aria-hidden="true" />
-                    GPX
-                  </a>
+                  // The row already names the group: the button reads "GPX", its accessible name keeps the group.
+                  <GpxLink href={trace.href} aria-label={traceDownloadLabel(trace.title)} compact />
                 )}
               </span>
             )}

@@ -1,7 +1,8 @@
 'use client';
 
-import { ArrowDownTrayIcon, ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
+import { ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
 import { buttonVariants } from '@/app/components/ui/Button';
+import GpxLink from '@/app/components/ui/GpxLink';
 import { cn } from '@/app/utils/cn';
 import { mapLink } from '../lib/catalogue';
 import TraceSharePanel from './TraceSharePanel';
@@ -43,16 +44,12 @@ export default function TraceActions({
   return (
     <div className="flex flex-wrap items-center gap-3">
       {hasGpx && (
-        <a
+        <GpxLink
           href={`/api/traces/${traceId}/gpx`}
           download={gpxFileName(name)}
           data-track="gpx-download"
           data-track-title={name}
-          className={buttonVariants()}
-        >
-          <ArrowDownTrayIcon className="size-4" aria-hidden="true" />
-          Télécharger le GPX
-        </a>
+        />
       )}
       {map && (
         <a
