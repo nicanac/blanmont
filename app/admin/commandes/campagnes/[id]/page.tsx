@@ -34,7 +34,7 @@ export default async function AdminCampaignPage({
       </p>
     );
   }
-  const matrix = buildSizeMatrix(campaign, orders);
+  const matrix = buildSizeMatrix(campaign, orders, equipment);
   const toHandOver = orders.filter(
     (o) => o.campaignId === campaign.id && (o.status === 'paid' || o.status === 'delivered')
   );

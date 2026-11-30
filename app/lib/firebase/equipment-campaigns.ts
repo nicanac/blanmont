@@ -1,4 +1,4 @@
-import type { CampaignStatus, EquipmentCampaign, EquipmentOrder } from '../../types/equipment';
+import type { CampaignStatus, Equipment, EquipmentCampaign, EquipmentOrder } from '../../types/equipment';
 import { isMockMode, snapshotToArray } from './client';
 import { getAdminDatabase } from './admin';
 import { adjustEquipmentStock } from './equipment';
@@ -127,21 +127,33 @@ export interface SizeMatrix {
 /**
  * What to order from the supplier: paid campaign orders + extraStock, one line per
  * equipment and size, in campaign equipment order then first-seen size order.
+ * `equipment` is the catalogue: it names the extraStock lines no member ordered, so every
+ * line (table and supplier CSV) shows a product name, never an equipment id.
  */
-export function buildSizeMatrix(campaign: EquipmentCampaign, orders: EquipmentOrder[]): SizeMatrix {
+export function buildSizeMatrix(
+  campaign: EquipmentCampaign,
+  orders: EquipmentOrder[],
+  equipment: Pick<Equipment, 'id' | 'name'>[] = []
+): SizeMatrix {
   const own = orders.filter((o) => o.campaignId === campaign.id);
+  const paid = own.filter((o) => o.status === 'paid' || o.status === 'delivered');
+  const names = new Map<string, string>();
+  for (const item of paid.flatMap((o) => o.items)) names.set(item.equipmentId, item.equipmentName);
+  for (const e of equipment) names.set(e.id, e.name);
+
   const lines = new Map<string, SizeMatrixLine>();
-  const line = (equipmentId: string, size: string, equipmentName = equipmentId): SizeMatrixLine => {
+  const line = (equipmentId: string, size: string): SizeMatrixLine => {
     const key = `${equipmentId}|${size}`;
     if (!lines.has(key)) {
+      const equipmentName = names.get(equipmentId) ?? equipmentId;
       lines.set(key, { equipmentId, equipmentName, size, members: 0, extra: 0, total: 0 });
     }
     return lines.get(key) as SizeMatrixLine;
   };
 
-  for (const order of own.filter((o) => o.status === 'paid' || o.status === 'delivered')) {
+  for (const order of paid) {
     for (const item of order.items) {
-      const l = line(item.equipmentId, item.size, item.equipmentName);
+      const l = line(item.equipmentId, item.size);
       l.members += item.quantity;
       l.total += item.quantity;
     }
