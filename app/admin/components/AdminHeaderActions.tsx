@@ -45,7 +45,8 @@ export default function AdminHeaderActions({
   if (!onOpenTutorial && actions.length === 0 && !rightExtra) return null;
 
   return (
-    <div className={cn('flex flex-wrap items-center gap-2.5', className)}>
+    // action-row: on phones the actions fill each line with aligned edges (globals.css).
+    <div className={cn('action-row flex flex-wrap items-center gap-2.5', className)}>
       {rightExtra}
       {onOpenTutorial && (
         <Tooltip content={tutorialLabel} badge="Guide" side="top" followPointer>

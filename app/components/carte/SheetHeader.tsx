@@ -167,7 +167,10 @@ export function SheetHeader({
               </div>
             )}
             {children && <div className="mt-6">{children}</div>}
-            {actions && <div className="mt-7 flex flex-wrap items-center gap-3">{actions}</div>}
+            {/* action-row: on phones the buttons fill each line (globals.css). */}
+            {actions && (
+              <div className="action-row mt-7 flex flex-wrap items-center gap-3">{actions}</div>
+            )}
           </div>
 
           {hasLegend && (

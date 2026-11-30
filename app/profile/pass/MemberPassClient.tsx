@@ -6,7 +6,6 @@ import { PHOTO_WIDTH } from '@/app/lib/cloudinary-url';
 import { MemberAvatar } from '@/app/components/ui/MemberAvatar';
 import { SheetHeader } from '@/app/components/carte/SheetHeader';
 import { Button, buttonVariants } from '@/app/components/ui/Button';
-import { cn } from '@/app/utils/cn';
 import { rolesLabel } from '@/app/constants/roles';
 import { clubSeasonYear, formatPassDate, passValidityLabel } from '@/app/lib/member-pass';
 import { useRouter } from 'next/navigation';
@@ -335,17 +334,10 @@ END:VCARD`;
           { term: 'Groupe', value: groupFullName(memberData.preferredGroup || 'B') },
         ]}
         actions={
-          // Phone: two aligned rows, « Mon profil » + share icon, then the edit action full width,
-          // instead of three buttons wrapping at ragged widths. From `sm` the row is inline again.
-          // DOM order = visual order at every width, so the focus order follows what is seen.
-          <div
-            data-testid="pass-header-actions"
-            className="grid w-full grid-cols-[minmax(0,1fr)_auto] gap-3 sm:flex sm:w-auto sm:flex-wrap sm:items-center"
-          >
-            <Link
-              href="/profile"
-              className={cn(buttonVariants({ variant: 'outline' }), 'max-sm:h-auto max-sm:text-center')}
-            >
+          // SheetHeader's action-row lays these out on phones: « Mon profil » + share icon on the
+          // first line, the edit action across the second. DOM order = visual order at every width.
+          <>
+            <Link href="/profile" className={buttonVariants({ variant: 'outline' })}>
               <ArrowLeftIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
               Mon profil
             </Link>
@@ -364,18 +356,15 @@ END:VCARD`;
               variant="outline"
               leftIcon={PencilSquareIcon}
               onClick={() => setIsEditingData(true)}
-              // h-auto below `sm`: on a 320px screen the label wraps on two lines instead of
-              // overflowing the cartouche (min-h keeps the 44px touch target).
-              className="col-span-2 max-sm:h-auto max-sm:text-center"
             >
               Modifier mes coordonnées
             </Button>
             {isOfflineCache && (
-              <span className="col-span-2 justify-self-start inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
                 <ClockIcon className="h-3.5 w-3.5" /> Hors-Ligne
               </span>
             )}
-          </div>
+          </>
         }
       />
 

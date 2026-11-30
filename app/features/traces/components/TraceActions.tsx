@@ -42,7 +42,7 @@ export default function TraceActions({
   const map = mapLink(mapUrl);
 
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="action-row flex flex-wrap items-center gap-3">
       {hasGpx && (
         <GpxLink
           href={`/api/traces/${traceId}/gpx`}
