@@ -4,7 +4,11 @@ import {
   importStravaTraceAction,
   deleteTraceAction,
 } from '@/app/import/strava/actions';
-import { fetchGarminActivityAction, importGpxTraceAction } from '@/app/import/garmin/actions';
+import {
+  fetchGarminActivityAction,
+  fetchKomootTourAction,
+  importGpxTraceAction,
+} from '@/app/import/garmin/actions';
 import * as sessionModule from '@/app/lib/auth/session';
 import * as stravaLib from '@/app/lib/strava';
 import * as firebaseRoot from '@/app/lib/firebase';
@@ -208,6 +212,31 @@ describe('Activity Import Server Actions (Strava & Garmin)', () => {
       expect(result.activity).toBeDefined();
       expect(result.activity?.name).toBe('Sortie Brabant Wallon');
       expect(result.activity?.id).toBe('123456789');
+    });
+  });
+
+  describe('fetchKomootTourAction', () => {
+    it('rejects a link that is not a Komoot tour', async () => {
+      const result = await fetchKomootTourAction('https://google.com');
+      expect(result.error).toBeDefined();
+    });
+
+    it('reads the tour title from the public page (locale prefix accepted)', async () => {
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        text: async () => '<html><head><title>Boucle des Collines | Cycling route | Komoot</title></head></html>',
+      } as any);
+
+      const result = await fetchKomootTourAction('https://www.komoot.com/fr-fr/tour/987654?share_token=abc');
+      expect(result.activity).toMatchObject({ id: '987654', name: 'Boucle des Collines', hasGpx: false });
+    });
+
+    it('reports a private tour', async () => {
+      global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 403 } as any);
+
+      const result = await fetchKomootTourAction('https://www.komoot.com/tour/987654');
+      expect(result.error).toMatch(/Komoot/);
     });
   });
 });
