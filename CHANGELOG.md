@@ -61,6 +61,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.55.4] - 2026-11-30
+
+### Fixed
+- 🐛 [fix] sondage: a new weekend poll always starts empty and replaces the old one (#368) (`0a6f020`)
 ## [0.55.3] - 2026-11-30
 
 ### Fixed
