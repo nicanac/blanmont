@@ -65,7 +65,9 @@ export default async function Footer(): Promise<React.JSX.Element> {
               <ArrowUpRightIcon className="size-3.5" aria-hidden="true" />
             </a>
           </div>
-          <div className="hidden items-end gap-4 bg-paper/85 px-3 py-2 sm:flex dark:bg-night/85">
+          {/* Scale plate in the top-right corner, from lg: at the bottom it sat on the
+              Chastre and Perbais labels (#347); it stays off the narrow bands. */}
+          <div className="mt-5 hidden items-end gap-4 self-start bg-paper/85 px-3 py-2 lg:flex dark:bg-night/85">
             <ScaleBar km={5} />
             <NorthArrow />
           </div>
