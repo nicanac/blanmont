@@ -97,9 +97,65 @@ describe('equipment campaigns (mock mode)', () => {
     expect(matrix.lines).toEqual([
       { equipmentId: 'jersey', equipmentName: 'JERSEY', size: 'M', members: 2, extra: 2, total: 4 },
       { equipmentId: 'jersey', equipmentName: 'JERSEY', size: 'L', members: 1, extra: 0, total: 1 },
-      { equipmentId: 'jersey', equipmentName: 'jersey', size: 'XL', members: 0, extra: 1, total: 1 },
+      { equipmentId: 'jersey', equipmentName: 'JERSEY', size: 'XL', members: 0, extra: 1, total: 1 },
       { equipmentId: 'bib', equipmentName: 'BIB', size: 'M', members: 1, extra: 0, total: 1 },
     ]);
     expect(matrix.unpaidOrders.map((o) => o.id)).toEqual(['o4']);
+  });
+
+  it('names extraStock lines from the catalogue, even when no member ordered that equipment', () => {
+    const campaign: EquipmentCampaign = {
+      id: 'c2',
+      title: 'Hiver',
+      equipmentIds: ['MaiCXPRO', 'CuiCouHo'],
+      closesAt: future,
+      status: 'closed',
+      extraStock: { MaiCXPRO: { M: 2 }, CuiCouHo: { L: 1 } },
+      createdAt: '2026-11-01',
+    };
+    const catalogue = [
+      { id: 'MaiCXPRO', name: 'Maillot Manche courte CX PRO Homme' },
+      { id: 'CuiCouHo', name: 'Cuissard court Homme' },
+    ];
+
+    const matrix = buildSizeMatrix(campaign, [], catalogue);
+
+    expect(matrix.lines.map((l) => l.equipmentName)).toEqual([
+      'Maillot Manche courte CX PRO Homme',
+      'Cuissard court Homme',
+    ]);
+    expect(matrix.lines.every((l) => l.equipmentName !== l.equipmentId)).toBe(true);
+  });
+
+  it('uses one name per equipment across member and extra lines', () => {
+    const campaign: EquipmentCampaign = {
+      id: 'c3',
+      title: 'Hiver',
+      equipmentIds: ['MaiCXPRO'],
+      closesAt: future,
+      status: 'closed',
+      extraStock: { MaiCXPRO: { XL: 1 } },
+      createdAt: '2026-11-01',
+    };
+    const memberOrder: EquipmentOrder = {
+      id: 'o1',
+      status: 'paid',
+      campaignId: 'c3',
+      source: 'campaign',
+      memberName: 'o1',
+      memberEmail: '',
+      items: [{ equipmentId: 'MaiCXPRO', equipmentName: 'Maillot CX PRO', size: 'M', quantity: 1, unitPrice: 80 }],
+      totalPrice: 80,
+      createdAt: '2026-11-02',
+    };
+
+    // Without a catalogue entry, the extra line borrows the name a member order carries.
+    expect(buildSizeMatrix(campaign, [memberOrder]).lines.map((l) => l.equipmentName)).toEqual([
+      'Maillot CX PRO',
+      'Maillot CX PRO',
+    ]);
+    // With the catalogue, both lines read the catalogue name.
+    const named = buildSizeMatrix(campaign, [memberOrder], [{ id: 'MaiCXPRO', name: 'Maillot Manche courte CX PRO Homme' }]);
+    expect(new Set(named.lines.map((l) => l.equipmentName))).toEqual(new Set(['Maillot Manche courte CX PRO Homme']));
   });
 });
