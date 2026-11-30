@@ -190,7 +190,6 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
               elevationM={trace.elevation}
               directionLabel={direction?.label}
               endpoints={endpoints}
-              mapUrl={trace.mapUrl}
             />
 
             {groupDurations.length > 0 && (
