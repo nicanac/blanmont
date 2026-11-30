@@ -77,6 +77,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.63.2] - 2026-11-30
+
+### Fixed
+- fix(profile): wait for the session check before redirecting to login (#273) (#387) (`2af0808`)
 ## [0.63.1] - 2026-11-30
 
 ### Fixed
