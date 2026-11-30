@@ -68,6 +68,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.60.1] - 2026-11-30
+
+### Fixed
+- fix(traces): refresh the catalogue without importing firebase/traces (`e89c135`)
+- fix(traces): a trace added from a ride shows in the catalogue at once (`503dd30`)
 ## [0.60.0] - 2026-11-30
 
 ### Added
