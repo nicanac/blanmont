@@ -28,7 +28,7 @@ export default function SeasonTimetable({
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <h2
             id="saison-title"
-            className="max-w-[14ch] text-balance font-wide text-[clamp(2rem,4.2vw,3.5rem)] font-extrabold uppercase leading-[0.94] text-ink dark:text-snow"
+            className="reveal max-w-[14ch] text-balance font-wide text-[clamp(2rem,4.2vw,3.5rem)] font-extrabold uppercase leading-[0.94] text-ink dark:text-snow"
           >
             Les prochaines sorties
           </h2>
@@ -54,7 +54,7 @@ export default function SeasonTimetable({
               const address = humanizeAddress(event.address);
               const traceCount = rideTraces(event).length;
               return (
-                <li key={event.id} className="border-b border-line dark:border-night-line">
+                <li key={event.id} className="reveal border-b border-line dark:border-night-line">
                   <Link
                     href={`/calendrier?event=${encodeURIComponent(event.id)}`}
                     className="group grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-4 transition-colors hover:bg-white md:grid-cols-[9rem_minmax(0,1fr)_8rem_6rem_7rem] md:gap-6 dark:hover:bg-night-2"

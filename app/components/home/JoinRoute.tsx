@@ -47,7 +47,7 @@ export default function JoinRoute({ times }: { times: WeekendTimes }): React.Rea
         <div className="grid gap-8 lg:grid-cols-12 lg:items-end">
           <h2
             id="rejoindre-title"
-            className="text-balance font-wide text-[clamp(2.3rem,5.4vw,4.75rem)] font-extrabold uppercase leading-[0.9] lg:col-span-8"
+            className="reveal text-balance font-wide text-[clamp(2.3rem,5.4vw,4.75rem)] font-extrabold uppercase leading-[0.9] lg:col-span-8"
           >
             Venez rouler avec nous
           </h2>
@@ -64,7 +64,7 @@ export default function JoinRoute({ times }: { times: WeekendTimes }): React.Rea
           />
           <ol className="relative grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
             {waypoints(times).map((step, i) => (
-              <li key={step.title} className="relative pl-10 lg:pl-0 lg:pt-12">
+              <li key={step.title} className="reveal relative pl-10 lg:pl-0 lg:pt-12">
                 <span
                   aria-hidden="true"
                   className="absolute left-0 top-0 flex size-6 items-center justify-center rounded-full border-2 border-brand bg-paper-2 font-narrow text-xs font-extrabold tabular-nums text-ink dark:border-brand-soft dark:bg-night-3 dark:text-snow"

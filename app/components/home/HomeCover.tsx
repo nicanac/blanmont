@@ -48,6 +48,13 @@ const ORDER_LG = ['', 'lg:order-1', 'lg:order-2', 'lg:order-3', 'lg:order-4'];
 
 const primaryButton =
   'group inline-flex min-h-11 items-center gap-2 rounded-md bg-brand px-5 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] transition-colors hover:bg-brand-strong lg:min-h-12';
+/**
+ * Below the cartouche (phones, tablets) the action and the traces share one block: each
+ * grows, so on one line they fill it together and, once a long label ("Contrôler mon
+ * vote") wraps the traces, both rows run the block's full width instead of two ragged
+ * pills. The cartouche keeps their own widths.
+ */
+const actionFill = 'grow justify-center lg:grow-0';
 const marginLabel =
   'font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3';
 
@@ -176,14 +183,14 @@ export default function HomeCover({
               )}
             >
               <span className="sr-only">Prochain départ du CC Saint-Martin Blanmont : </span>
-              <span className="col-span-2 block text-balance font-semiwide text-[1.0625rem] font-extrabold uppercase leading-[1.1] sm:text-xl lg:text-[1.625rem]">
+              <span className="rise-in col-span-2 block text-balance font-semiwide text-[1.0625rem] font-extrabold uppercase leading-[1.1] sm:text-xl lg:text-[1.625rem]">
                 <span className="text-brand-strong dark:text-brand-soft">Départ</span>{' '}
                 {date.weekday} {date.dayMonth}
               </span>
               <span className="sr-only"> à </span>
               <span
                 className={cn(
-                  '-ml-[0.07em] mt-1 block whitespace-nowrap font-wide font-extrabold uppercase leading-[0.82] tracking-[-0.03em] tabular-nums lg:mt-2',
+                  'rise-in rise-in-2 -ml-[0.07em] mt-1 block whitespace-nowrap font-wide font-extrabold uppercase leading-[0.82] tracking-[-0.03em] tabular-nums lg:mt-2',
                   HOUR_SIZE[departureHourScale(nextRide.departure)]
                 )}
               >
@@ -201,7 +208,7 @@ export default function HomeCover({
               {pollOpen && ridersAnnounced > 0 && (
                 <p
                   className={cn(
-                    'flex items-center gap-2 text-[13px] text-ink-3 sm:text-sm lg:mt-3 dark:text-snow-3',
+                    'rise-in rise-in-4 flex items-center gap-2 text-[13px] text-ink-3 sm:text-sm lg:mt-3 dark:text-snow-3',
                     order(3),
                     !sideNote && 'mt-3'
                   )}
@@ -218,7 +225,7 @@ export default function HomeCover({
 
               <p
                 className={cn(
-                  'flex items-start gap-2 text-[13px] leading-snug text-ink-2 sm:text-base lg:mt-4 dark:text-snow-2',
+                  'rise-in rise-in-5 flex items-start gap-2 text-[13px] leading-snug text-ink-2 sm:text-base lg:mt-4 dark:text-snow-2',
                   order(4),
                   sideNote ? 'mt-2' : 'mt-3.5'
                 )}
@@ -248,7 +255,7 @@ export default function HomeCover({
             {/* The action sits right under the title, with the traces beside it (#359). */}
             <div
               className={cn(
-                'mt-4 flex flex-wrap items-center gap-2.5 lg:mt-6',
+                'rise-in rise-in-3 mt-4 flex max-w-md flex-wrap items-center gap-2.5 lg:mt-6 lg:max-w-none',
                 order(2),
                 sideNote && 'col-span-2 row-start-3'
               )}
@@ -260,7 +267,7 @@ export default function HomeCover({
                   aria-label={
                     hasVoted ? 'Contrôler mon vote pour ce week-end' : 'Je roule ce week-end'
                   }
-                  className={primaryButton}
+                  className={cn(primaryButton, actionFill)}
                 >
                   {hasVoted ? 'Contrôler mon vote' : 'Je roule'}
                   <ArrowRightIcon
@@ -269,7 +276,7 @@ export default function HomeCover({
                   />
                 </Link>
               ) : (
-                <Link href="/calendrier" className={primaryButton}>
+                <Link href="/calendrier" className={cn(primaryButton, actionFill)}>
                   Voir le calendrier
                   <ArrowRightIcon
                     className="size-4 transition-transform duration-300 ease-(--ease-plot) group-hover:translate-x-1"
@@ -277,7 +284,7 @@ export default function HomeCover({
                   />
                 </Link>
               )}
-              <TraceDownloads traces={traces} />
+              <TraceDownloads traces={traces} className={actionFill} />
             </div>
           </div>
         </div>

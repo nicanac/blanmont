@@ -43,6 +43,7 @@ import { cn } from '../../utils/cn';
 import { isFeedbackReviewer } from '../../lib/feedback/access';
 import ThemeToggle from './ThemeToggle';
 import { Wordmark } from '../brand/Wordmark';
+import HeaderCart from '../shop/HeaderCart';
 
 function isCurrentPath(pathname: string | null, href: string): boolean {
   return pathname === href || (href !== '/' && Boolean(pathname?.startsWith(`${href}/`)));
@@ -296,6 +297,7 @@ export default function Navbar(): React.ReactElement {
                 </div>
 
                 <div className="hidden items-center gap-3 lg:flex xl:gap-4">
+                  <HeaderCart />
                   <ThemeToggle variant="icon" />
                   <div className="h-5 w-px bg-line dark:bg-night-line" aria-hidden="true" />
 
@@ -408,6 +410,7 @@ export default function Navbar(): React.ReactElement {
                 </div>
 
                 <div className="-mr-2 flex items-center gap-1 lg:hidden">
+                  <HeaderCart />
                   <ThemeToggle variant="icon" />
                   <PopoverButton className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-ink transition-colors hover:bg-paper-2 focus:outline-none focus-visible:outline-2 dark:text-snow dark:hover:bg-night-3">
                     <span className="sr-only">

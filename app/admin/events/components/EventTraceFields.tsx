@@ -26,6 +26,53 @@ interface EventTraceFieldsProps {
 const fieldClass =
   'w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-4 py-2 text-sm text-ink dark:text-snow focus:border-brand focus:outline-hidden transition-colors duration-150';
 
+interface TraceLabelOptionsProps {
+  label: string;
+  groupNames: string[];
+  distanceNames: string[];
+}
+
+/** The `<option>`s of a trace's "Groupe ou distance" select: the club's groups, then the ride's distances. */
+export function TraceLabelOptions({ label, groupNames, distanceNames }: TraceLabelOptionsProps): React.ReactElement {
+  // A label typed before this list existed stays selectable instead of being dropped.
+  const kept = label !== '' && !groupNames.includes(label) && !distanceNames.includes(label);
+  return (
+    <>
+      <option value="">Choisir un groupe ou une distance</option>
+      {kept && <option value={label}>{label}</option>}
+      {groupNames.length > 0 && (
+        <optgroup label="Groupes">
+          {groupNames.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </optgroup>
+      )}
+      {distanceNames.length > 0 && (
+        <optgroup label="Distances de la sortie">
+          {distanceNames.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </optgroup>
+      )}
+    </>
+  );
+}
+
+/** The label choices for a ride: configured group names, then its announced distances. */
+export function useTraceLabelChoices(distances?: string): { groupNames: string[]; distanceNames: string[] } {
+  const { settings } = useGroupLabels();
+  const groupNames = traceLabelSuggestions(
+    settings.groups.map((g) => g.label),
+    undefined
+  );
+  const distanceNames = traceLabelSuggestions([], distances).filter((d) => !groupNames.includes(d));
+  return { groupNames, distanceNames };
+}
+
 interface TraceRowProps {
   index: number;
   row: EventTraceValue;
@@ -59,7 +106,6 @@ function TraceRow({
   const suffix = index === 0 ? '' : `-${index}`;
   const linked = row.traceId ? traces.find((t) => t.id === row.traceId) : undefined;
   const showLabel = several || row.label !== '';
-  const kept = row.label !== '' && !groupNames.includes(row.label) && !distanceNames.includes(row.label);
 
   const pickTrace = (traceId: string): void => {
     const trace = traces.find((t) => t.id === traceId);
@@ -89,29 +135,7 @@ function TraceRow({
             aria-describedby={`traceLabel${suffix}-hint`}
             className={fieldClass}
           >
-            <option value="">Choisir un groupe ou une distance</option>
-            {kept && (
-              // Label typed before this list existed: keep it selectable instead of dropping it.
-              <option value={row.label}>{row.label}</option>
-            )}
-            {groupNames.length > 0 && (
-              <optgroup label="Groupes">
-                {groupNames.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            {distanceNames.length > 0 && (
-              <optgroup label="Distances de la sortie">
-                {distanceNames.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </optgroup>
-            )}
+            <TraceLabelOptions label={row.label} groupNames={groupNames} distanceNames={distanceNames} />
           </select>
           <p id={`traceLabel${suffix}-hint`} className="mt-1 text-xs text-ink-3 dark:text-snow-3">
             Ce que les membres lisent à côté du bouton de téléchargement.
@@ -207,14 +231,9 @@ function TraceRow({
  */
 export default function EventTraceFields({ value, onChange, distances }: EventTraceFieldsProps): React.ReactElement {
   const { status, traces } = useTraceLinks();
-  const { settings } = useGroupLabels();
+  const { groupNames, distanceNames } = useTraceLabelChoices(distances);
   const rows = value.length > 0 ? value : [emptyRideTraceRow()];
   const several = rows.length > 1;
-  const groupNames = traceLabelSuggestions(
-    settings.groups.map((g) => g.label),
-    undefined
-  );
-  const distanceNames = traceLabelSuggestions([], distances).filter((d) => !groupNames.includes(d));
 
   // Keyboard focus follows the list: a new row's first field, or "Ajouter" after a removal.
   // Set by add/remove, applied once the parent has rendered the new list.

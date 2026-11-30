@@ -242,6 +242,35 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
     expect(screen.queryByRole('link', { name: /Je roule/i })).toBeNull();
   });
 
+  it('balances "Contrôler mon vote" and the traces as one block below the cartouche', () => {
+    render(
+      <HomeCover
+        nextRide={{
+          ...sampleRide,
+          traceLabel: 'GR1',
+          extraTraces: [{ gpxUrl: '/api/trace/evt-1?t=1', label: 'GR2' }],
+        }}
+        weather={null}
+        heroSettings={sampleSettings}
+        schedule={sampleSchedule}
+        groupNames="GR1, GR2 & VTT"
+        activePoll={samplePoll}
+        ridersAnnounced={4}
+        hasVoted
+      />
+    );
+
+    const cta = screen.getByRole('link', { name: /Contrôler mon vote/i });
+    const traces = screen.getByRole('group', { name: 'Traces GPX' });
+    // Same row, capped on phones: once the long label wraps the traces, both run its full width.
+    expect(cta.parentElement).toBe(traces.parentElement);
+    expect(cta.parentElement).toHaveClass('flex-wrap', 'max-w-md', 'lg:max-w-none');
+    for (const piece of [cta, traces]) {
+      expect(piece).toHaveClass('grow', 'lg:grow-0');
+    }
+    expect(cta).toHaveClass('justify-center');
+  });
+
   it('keeps "Contrôler mon vote" off the calendar action when the poll is closed', () => {
     render(
       <HomeCover

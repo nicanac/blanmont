@@ -87,6 +87,26 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+
+
+
+## [0.71.0] - 2026-11-30
+
+### Added
+- feat(shop): header cart with a short list of the order's articles (#404) (`f9a8f04`)
+## [0.70.1] - 2026-11-30
+
+### Fixed
+- fix(home): balance the vote action and GPX traces on phones (#402) (`f2902b1`)
+## [0.70.0] - 2026-11-30
+
+### Added
+- feat(admin): link several traces per ride in the trace linker (#397) (`b00237b`)
+## [0.69.0] - 2026-11-30
+
+### Added
+- feat(home): sheet choreography, scroll and load motion on the home page (#400) (`2d6a3d3`)
 ## [0.68.0] - 2026-11-30
 
 ### Added

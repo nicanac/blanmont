@@ -70,7 +70,7 @@ export default function CarreVertBand({
         <div className="lg:col-span-5">
           <h2
             id="carre-vert-title"
-            className="text-balance font-wide text-[clamp(2.2rem,4.6vw,4rem)] font-extrabold uppercase leading-[0.92]"
+            className="reveal text-balance font-wide text-[clamp(2.2rem,4.6vw,4rem)] font-extrabold uppercase leading-[0.92]"
           >
             Le Carré Vert {year}
           </h2>

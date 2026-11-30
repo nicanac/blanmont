@@ -48,12 +48,46 @@ describe('TraceDownloads (app/components/home/TraceDownloads.tsx)', () => {
     expect(second.querySelector('svg')).toBeNull();
   });
 
-  it('shows the shared GPX action for a ride with one unnamed trace (#314)', () => {
+  it('keeps the group as tall as the action beside it and lets its segments share a stretch', () => {
+    render(
+      <TraceDownloads
+        traces={[
+          { index: 0, href: '/api/trace/evt-1', title: 'GR1' },
+          { index: 1, href: '/api/trace/evt-1?t=1', title: 'GR2' },
+        ]}
+        className="grow"
+      />
+    );
+
+    const group = screen.getByRole('group', { name: 'Traces GPX' });
+    expect(group).toHaveClass('grow');
+    // The group's 1px border wraps its cells: they are 2px under the action's 44px / 48px.
+    const key = group.querySelector('[aria-hidden="true"]');
+    expect(key).toHaveClass('min-h-[2.625rem]', 'lg:min-h-[2.875rem]');
+    expect(key).not.toHaveClass('grow');
+    for (const segment of within(group).getAllByRole('link')) {
+      expect(segment).toHaveClass(
+        'min-h-[2.625rem]',
+        'lg:min-h-[2.875rem]',
+        'grow',
+        'justify-center'
+      );
+      expect(segment).not.toHaveClass('min-h-11');
+    }
+  });
+
+  it('keeps a lone "GPX" link at the action height, its own border included', () => {
+    render(<TraceDownloads traces={[{ index: 0, href: '/api/trace/evt-1', title: '' }]} />);
+    const link = screen.getByRole('link', { name: 'Télécharger le GPX' });
+    expect(link).toHaveClass('min-h-11', 'lg:min-h-12', 'justify-center');
+  });
+
+  it('shows a single "GPX" link for a ride with one unnamed trace', () => {
     render(<TraceDownloads traces={[{ index: 0, href: '/api/trace/evt-1', title: '' }]} />);
 
     expect(screen.queryByRole('group')).toBeNull();
     const link = screen.getByRole('link', { name: 'Télécharger le GPX' });
-    expect(link.textContent?.trim()).toBe('Télécharger le GPX');
+    expect(link.textContent?.trim()).toBe('GPX');
     expect(link.getAttribute('target')).toBeNull();
   });
 

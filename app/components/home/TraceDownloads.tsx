@@ -5,7 +5,6 @@ import { ArrowDownTrayIcon } from '@heroicons/react/24/outline';
 import { RoadSwatch } from '@/app/components/carte/RoadSwatch';
 import { PACE_GROUPS, type PaceGroupCode } from '@/app/constants/cycling';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
-import GpxLink from '@/app/components/ui/GpxLink';
 import { traceDownloadLabel, type RideTraceLink } from '@/app/lib/ride-traces';
 import { cn } from '@/app/utils/cn';
 
@@ -26,7 +25,11 @@ export function traceGroup(
 }
 
 const cell =
-  'inline-flex min-h-11 items-center gap-2 px-3 font-narrow text-[13px] font-bold uppercase tracking-[0.08em] lg:min-h-12';
+  'inline-flex items-center gap-2 px-3 font-narrow text-[13px] font-bold uppercase tracking-[0.08em]';
+/** A lone link carries its own border: 44px (48px on large screens), like the action beside it. */
+const loneHeight = 'min-h-11 lg:min-h-12';
+/** Segments sit inside the group's 1px border: 2px less, so the group matches the action's height. */
+const segmentHeight = 'min-h-[2.625rem] lg:min-h-[2.875rem]';
 const link =
   'text-ink transition-colors hover:bg-ink hover:text-white focus-visible:-outline-offset-4 dark:text-snow dark:hover:bg-snow dark:hover:text-night';
 
@@ -51,7 +54,20 @@ export default function TraceDownloads({
   if (traces.length === 1 && !traces[0].title) {
     // Member link (/api/trace/<id>): a Garmin course downloads as GPX (#246), guests log in (#252).
     return (
-      <GpxLink href={traces[0].href} className={cn('lg:min-h-12', className)} />
+      <a
+        href={traces[0].href}
+        aria-label={traceDownloadLabel('')}
+        className={cn(
+          cell,
+          loneHeight,
+          link,
+          'justify-center rounded-md border border-ink dark:border-snow-2',
+          className
+        )}
+      >
+        <ArrowDownTrayIcon className="size-4 shrink-0" aria-hidden="true" />
+        GPX
+      </a>
     );
   }
 
@@ -65,7 +81,7 @@ export default function TraceDownloads({
       )}
     >
       <span
-        className={cn(cell, 'bg-paper-2 text-ink dark:bg-night-3 dark:text-snow')}
+        className={cn(cell, segmentHeight, 'bg-paper-2 text-ink dark:bg-night-3 dark:text-snow')}
         aria-hidden="true"
       >
         <ArrowDownTrayIcon className="size-4 shrink-0" />
@@ -80,7 +96,13 @@ export default function TraceDownloads({
             href={trace.href}
             // The visible group name stays inside the accessible name (WCAG 2.5.3).
             aria-label={traceDownloadLabel(trace.title)}
-            className={cn(cell, link, 'border-l border-ink dark:border-snow-2')}
+            // When the group is stretched (phones), the trace segments share the extra width.
+            className={cn(
+              cell,
+              segmentHeight,
+              link,
+              'grow justify-center border-l border-ink dark:border-snow-2'
+            )}
           >
             {group && <RoadSwatch group={group} className="w-5" />}
             {trace.title}

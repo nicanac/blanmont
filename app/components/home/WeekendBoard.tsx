@@ -75,7 +75,7 @@ export default function WeekendBoard({
         <div className="border-b border-line px-4 py-12 sm:px-6 lg:col-span-5 lg:border-b-0 lg:border-r lg:px-8 lg:py-16 dark:border-night-line">
           <h2
             id="weekend-title"
-            className="max-w-[16ch] text-balance font-wide text-[clamp(1.9rem,3.4vw,2.9rem)] font-extrabold uppercase leading-[0.95] text-ink dark:text-snow"
+            className="reveal max-w-[16ch] text-balance font-wide text-[clamp(1.9rem,3.4vw,2.9rem)] font-extrabold uppercase leading-[0.95] text-ink dark:text-snow"
           >
             Qui roule ce week-end&nbsp;?
           </h2>
@@ -156,7 +156,7 @@ export default function WeekendBoard({
                   (g): g is (typeof PACE_GROUPS)[number] & { id: keyof typeof tally.byGroup } =>
                     g.id in tally.byGroup
                 ).map((g) => (
-                  <li key={g.id} className="border-t border-ink pt-3 dark:border-snow-3">
+                  <li key={g.id} className="reveal border-t border-ink pt-3 dark:border-snow-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-wide text-xl font-extrabold text-ink dark:text-snow">
                         <GroupName code={g.id} />
