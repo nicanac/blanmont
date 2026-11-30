@@ -51,8 +51,8 @@ describe('ride traces (one per group or distance)', () => {
     expect(rideTraceTitle({ index: 1, label: 'GR3' }, 3)).toBe('GR3');
     expect(rideTraceTitle({ index: 2 }, 3)).toBe('Trace 3');
     expect(rideTraceTitle({ index: 0 }, 1)).toBe('');
-    expect(traceDownloadLabel('')).toBe('Télécharger la trace GPX');
-    expect(traceDownloadLabel('GR1')).toBe('Télécharger la trace GPX · GR1');
+    expect(traceDownloadLabel('')).toBe('Télécharger le GPX');
+    expect(traceDownloadLabel('GR1')).toBe('Télécharger le GPX · GR1');
   });
 
   it('gives the download links of a ride', () => {

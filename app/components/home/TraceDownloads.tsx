@@ -5,6 +5,7 @@ import { ArrowDownTrayIcon } from '@heroicons/react/24/outline';
 import { RoadSwatch } from '@/app/components/carte/RoadSwatch';
 import { PACE_GROUPS, type PaceGroupCode } from '@/app/constants/cycling';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
+import GpxLink from '@/app/components/ui/GpxLink';
 import { traceDownloadLabel, type RideTraceLink } from '@/app/lib/ride-traces';
 import { cn } from '@/app/utils/cn';
 
@@ -50,14 +51,7 @@ export default function TraceDownloads({
   if (traces.length === 1 && !traces[0].title) {
     // Member link (/api/trace/<id>): a Garmin course downloads as GPX (#246), guests log in (#252).
     return (
-      <a
-        href={traces[0].href}
-        aria-label={traceDownloadLabel('')}
-        className={cn(cell, link, 'rounded-md border border-ink dark:border-snow-2', className)}
-      >
-        <ArrowDownTrayIcon className="size-4 shrink-0" aria-hidden="true" />
-        GPX
-      </a>
+      <GpxLink href={traces[0].href} className={cn('lg:min-h-12', className)} />
     );
   }
 
@@ -75,7 +69,8 @@ export default function TraceDownloads({
         aria-hidden="true"
       >
         <ArrowDownTrayIcon className="size-4 shrink-0" />
-        GPX
+        <span className="sm:hidden">GPX</span>
+        <span className="hidden sm:inline">Télécharger le GPX</span>
       </span>
       {traces.map((trace) => {
         const group = traceGroup(trace.title, label);

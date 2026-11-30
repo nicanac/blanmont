@@ -20,12 +20,12 @@ import {
   ClockIcon,
   MapIcon,
   UserGroupIcon,
-  ArrowDownTrayIcon,
   CalendarDaysIcon,
   XMarkIcon,
   ChatBubbleLeftRightIcon,
 } from '@heroicons/react/24/outline';
 import { BicycleIcon } from '@/app/components/ui/CyclingIcons';
+import GpxLink from '@/app/components/ui/GpxLink';
 import { cn } from '../utils/cn';
 import { useAuth } from '../context/AuthContext';
 import { useGroupLabels } from '../context/GroupLabelsContext';
@@ -312,16 +312,7 @@ function AgendaItem({
 
           {rideTraceLinks(event).map((trace) => (
             // One link per trace when the ride has one per group or distance.
-            <a
-              key={trace.index}
-              href={trace.href}
-              className="min-h-[44px] inline-flex items-center gap-1.5 rounded-md border border-line dark:border-night-line bg-white dark:bg-night-2 hover:border-brand/40 hover:bg-paper dark:hover:bg-night-3 text-ink dark:text-white px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.06em] transition-all shadow-2xs group/gpx"
-              title={`Télécharger le tracé GPX${trace.title ? ` ${trace.title}` : ''} pour ${event.location} (Garmin, Wahoo, Strava)`}
-              aria-label={`Télécharger le tracé GPX${trace.title ? ` ${trace.title}` : ''} pour ${event.location}`}
-            >
-              <ArrowDownTrayIcon className="h-4 w-4 text-brand transition-transform duration-200 group-hover/gpx:translate-y-0.5" />
-              <span>{trace.title ? `GPX · ${trace.title}` : 'Trace GPX'}</span>
-            </a>
+            <GpxLink key={trace.index} href={trace.href} title={trace.title} size="sm" />
           ))}
 
           {attendees.length > 0 && (
@@ -885,8 +876,7 @@ export default function CalendarView({
               )}
             >
               <MapIcon className="h-3.5 w-3.5 shrink-0" />
-              <span className="sm:hidden">Trace GPX</span>
-              <span className="hidden sm:inline">Avec Tracé GPX</span>
+              <span>Avec GPX</span>
               <span
                 className={cn(
                   'tabular-nums font-bold px-1.5 py-0.5 rounded-full text-xs sm:text-xs',

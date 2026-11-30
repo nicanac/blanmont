@@ -38,22 +38,22 @@ describe('TraceDownloads (app/components/home/TraceDownloads.tsx)', () => {
     const links = within(group).getAllByRole('link');
     expect(links).toHaveLength(2);
 
-    const first = screen.getByRole('link', { name: 'Télécharger la trace GPX · A' });
+    const first = screen.getByRole('link', { name: 'Télécharger le GPX · A' });
     expect(first.getAttribute('href')).toBe('/api/trace/evt-1');
     expect(first.textContent).toBe('A');
     // A group's trace carries the group's road symbol; a distance does not.
     expect(first.querySelector('svg')).not.toBeNull();
-    const second = screen.getByRole('link', { name: 'Télécharger la trace GPX · 110 km' });
+    const second = screen.getByRole('link', { name: 'Télécharger le GPX · 110 km' });
     expect(second.getAttribute('href')).toBe('/api/trace/evt-1?t=1');
     expect(second.querySelector('svg')).toBeNull();
   });
 
-  it('shows a single "GPX" link for a ride with one unnamed trace', () => {
+  it('shows the shared GPX action for a ride with one unnamed trace (#314)', () => {
     render(<TraceDownloads traces={[{ index: 0, href: '/api/trace/evt-1', title: '' }]} />);
 
     expect(screen.queryByRole('group')).toBeNull();
-    const link = screen.getByRole('link', { name: 'Télécharger la trace GPX' });
-    expect(link.textContent?.trim()).toBe('GPX');
+    const link = screen.getByRole('link', { name: 'Télécharger le GPX' });
+    expect(link.textContent?.trim()).toBe('Télécharger le GPX');
     expect(link.getAttribute('target')).toBeNull();
   });
 

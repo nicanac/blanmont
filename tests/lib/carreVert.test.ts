@@ -280,6 +280,19 @@ describe('carreVert calculations', () => {
     });
   });
 
+  describe('getAvailableYears with maxYear (#345)', () => {
+    it('leaves out seasons that have not started, even when events are scheduled in them', () => {
+      const events: any[] = [{ id: 'ev-1', isoDate: '2027-03-06' }];
+      const years = getAvailableYears(events, [], [], [2024, 2025, 2026], 2026);
+      expect(years).toEqual([2024, 2025, 2026]);
+    });
+
+    it('shows the new season once its year has started', () => {
+      const events: any[] = [{ id: 'ev-1', isoDate: '2027-03-06' }];
+      expect(getAvailableYears(events, [], [], [2024, 2025, 2026], 2027)).toEqual([2024, 2025, 2026, 2027]);
+    });
+  });
+
   describe('calculateHallOfFameLeaderboard', () => {
     const mockEntries: any[] = [
       { id: 'mem-1', name: 'Alice Légende', group: 'A', dates: [] },

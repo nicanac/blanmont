@@ -339,12 +339,14 @@ export interface HallOfFameMember {
 /**
  * Discovers all unique seasons/years from events, attendance, and member dates,
  * guaranteeing inclusion of the baseline seasons (2024, 2025, 2026, 2027).
+ * With `maxYear` a season that has not started yet is left out, whatever scheduled it (#345).
  */
 export function getAvailableYears(
   events: CalendarEvent[] = [],
   allAttendance: EventAttendance[] = [],
   entries: LeaderboardEntry[] = [],
-  baseYears: number[] = [2024, 2025, 2026, 2027]
+  baseYears: number[] = [2024, 2025, 2026, 2027],
+  maxYear?: number
 ): number[] {
   const yearsSet = new Set<number>(baseYears);
 
@@ -375,7 +377,9 @@ export function getAvailableYears(
     });
   });
 
-  return Array.from(yearsSet).sort((a, b) => a - b);
+  return Array.from(yearsSet)
+    .filter((year) => maxYear === undefined || year <= maxYear)
+    .sort((a, b) => a - b);
 }
 
 /**

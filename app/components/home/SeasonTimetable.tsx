@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRightIcon, ArrowUpRightIcon } from '@heroicons/react/24/outline';
+import { ArrowDownTrayIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
 import type { CalendarEvent } from '@/app/types';
 import { departureDateParts, formatDistance, humanizeAddress } from './homeData';
 import { rideTraces } from '@/app/lib/ride-traces';
@@ -99,9 +99,10 @@ export default function SeasonTimetable({
                     <span className="col-start-2 flex items-center gap-2 text-xs text-ink-3 md:col-start-auto md:justify-end dark:text-snow-3">
                       <span className="md:hidden">{distance}</span>
                       {traceCount > 0 && (
-                        <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-hydro dark:text-hydro-soft">
+                        // Dense table: "GPX" only, with the download icon of the GPX action (#314).
+                        <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-ink-2 dark:text-snow-2">
+                          <ArrowDownTrayIcon className="size-3" aria-hidden="true" />
                           {traceCount > 1 ? `${traceCount} GPX` : 'GPX'}
-                          <ArrowUpRightIcon className="size-3" aria-hidden="true" />
                         </span>
                       )}
                       <ArrowRightIcon
