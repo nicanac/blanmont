@@ -21,7 +21,9 @@ export default function HomeSlider({ heroSettings }: HomeSliderProps): React.Rea
         Le peloton en photos
       </h2>
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8 lg:py-16">
-        <HeroTelemetryFrame settings={heroSettings} showCards={false} />
+        <div className="reveal-window">
+          <HeroTelemetryFrame settings={heroSettings} showCards={false} />
+        </div>
       </div>
     </section>
   );
