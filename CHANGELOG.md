@@ -60,6 +60,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.55.3] - 2026-11-30
+
+### Fixed
+- fix(rejoindre): ask Nom and Prénom separately on the trial-ride form (#362) (#367) (`49af0d0`)
 ## [0.55.2] - 2026-11-30
 
 ### Fixed
