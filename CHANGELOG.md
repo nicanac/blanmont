@@ -71,6 +71,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.62.1] - 2026-11-30
+
+### Fixed
+- fix(traces): auto-enrich route geometry, backfill all traces & unify sheet render (#381) (`f4c8207`)
 ## [0.62.0] - 2026-11-30
 
 ### Added
