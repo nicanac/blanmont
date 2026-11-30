@@ -70,6 +70,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.62.0] - 2026-11-30
+
+### Added
+- feat(home): departure cover v3 with GPX links beside "Je roule" (#378) (`106d8ce`)
 ## [0.61.0] - 2026-11-30
 
 ### Added
