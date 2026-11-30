@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { useAuth } from '../context/AuthContext';
+import { useRequireAuth } from '../hooks/useRequireAuth';
 import { updateProfilePhotoAction, getMemberProfileAction, updateMemberEmergencyAction } from '../actions';
 import Cropper from 'react-easy-crop';
 import {
@@ -47,8 +47,9 @@ function getInitials(name: string): string {
 }
 
 export default function ProfilePage(): React.ReactElement | null {
-  const { user, isAuthenticated, updateUser } = useAuth();
-  const router = useRouter();
+  const { updateUser } = useAuth();
+  // Waits for the session check before redirecting a visitor to /login?redirect=/profile (#273).
+  const { user, ready } = useRequireAuth('/profile');
   const { fullName: groupFullName } = useGroupLabels();
   const [isEditingPhoto, setIsEditingPhoto] = useState(false);
   const [isSavingPhoto, setIsSavingPhoto] = useState(false);
@@ -156,12 +157,6 @@ export default function ProfilePage(): React.ReactElement | null {
   });
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      router.push('/login');
-    }
-  }, [isAuthenticated, router]);
-
-  useEffect(() => {
     if (user) {
       getMemberProfileAction()
         .then((data) => {
@@ -181,10 +176,11 @@ export default function ProfilePage(): React.ReactElement | null {
     }
   }, [user]);
 
-  if (!isAuthenticated || !user) {
+  // Loader while the session is checked (or while a visitor is sent to the login page).
+  if (!ready || !user) {
     return (
       <div className="min-h-screen bg-paper dark:bg-night flex items-center justify-center p-8">
-        <Spinner size="lg" />
+        <Spinner size="lg" label="Vérification de votre session..." />
       </div>
     );
   }
