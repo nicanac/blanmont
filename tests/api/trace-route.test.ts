@@ -1,21 +1,26 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 
-const { getSessionUser, getCalendarEvents, fetchGarminCourseGpx } = vi.hoisted(() => ({
-  getSessionUser: vi.fn(),
-  getCalendarEvents: vi.fn(),
-  fetchGarminCourseGpx: vi.fn(),
-}));
+const { getSessionUser, getCalendarEvents, fetchGarminCourseGpx, fetchKomootTourGpx } = vi.hoisted(
+  () => ({
+    getSessionUser: vi.fn(),
+    getCalendarEvents: vi.fn(),
+    fetchGarminCourseGpx: vi.fn(),
+    fetchKomootTourGpx: vi.fn(),
+  })
+);
 vi.mock('@/app/lib/auth/session', () => ({ getSessionUser }));
 vi.mock('@/app/lib/firebase/calendar', () => ({ getCalendarEvents }));
 vi.mock('@/app/lib/trace-route', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/app/lib/trace-route')>()),
   fetchGarminCourseGpx,
+  fetchKomootTourGpx,
 }));
 
 import { GET } from '@/app/api/trace/[eventId]/route';
 
 const GARMIN = 'https://connect.garmin.com/app/course/532374522';
+const KOMOOT = 'https://www.komoot.com/fr-fr/tour/968833009?share_token=abc';
 const call = (eventId: string, query = '') =>
   GET(new NextRequest(`http://localhost/api/trace/${eventId}${query}`), {
     params: Promise.resolve({ eventId }),
@@ -27,6 +32,7 @@ describe('GET /api/trace/[eventId]', () => {
     getSessionUser.mockResolvedValue({ uid: 'u1' });
     getCalendarEvents.mockResolvedValue([
       { id: 'garmin', gpxUrl: GARMIN },
+      { id: 'komoot', gpxUrl: KOMOOT },
       { id: 'strava', gpxUrl: 'https://www.strava.com/routes/999' },
       { id: 'script', gpxUrl: 'javascript:alert(1)' },
       { id: 'none', gpxUrl: '' },
@@ -69,6 +75,24 @@ describe('GET /api/trace/[eventId]', () => {
     const res = await call('garmin');
     expect(res.status).toBe(302);
     expect(res.headers.get('location')).toBe(GARMIN);
+  });
+
+  it('downloads a Komoot tour as a GPX file for a member', async () => {
+    fetchKomootTourGpx.mockResolvedValue({ name: 'Sortie à vélo', gpx: '<gpx/>' });
+    const res = await call('komoot');
+    expect(res.status).toBe(200);
+    expect(fetchKomootTourGpx).toHaveBeenCalledWith(KOMOOT);
+    expect(fetchGarminCourseGpx).not.toHaveBeenCalled();
+    expect(res.headers.get('content-type')).toContain('application/gpx+xml');
+    expect(res.headers.get('content-disposition')).toBe('attachment; filename="sortie-a-velo.gpx"');
+    expect(await res.text()).toBe('<gpx/>');
+  });
+
+  it('redirects to Komoot when the tour page cannot be read', async () => {
+    fetchKomootTourGpx.mockResolvedValue(null);
+    const res = await call('komoot');
+    expect(res.status).toBe(302);
+    expect(res.headers.get('location')).toBe(KOMOOT);
   });
 
   it('redirects a member to any other source', async () => {

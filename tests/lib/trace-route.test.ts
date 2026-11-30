@@ -5,8 +5,12 @@ import {
   garminCourseGpx,
   garminCourseId,
   gpxRoute,
+  komootTourGpx,
+  komootTourId,
+  fetchKomootTourGpx,
   MAX_PREVIEW_POINTS,
   parseGarminCourse,
+  parseKomootTour,
   resolveTraceRoute,
   withTraceRoutes,
 } from '@/app/lib/trace-route';
@@ -37,6 +41,33 @@ const COURSE = {
     { latitude: 50.7, longitude: 4.8, elevation: 110 },
     { latitude: 50.6232, longitude: 4.6424, elevation: 123.7 },
   ],
+};
+
+/** A Komoot tour page: the app boots with the tour as JSON inside a JS string, `kmtBoot.setProps`. */
+function komootPage(tour: Record<string, unknown> | null): string {
+  const props = tour ? { page: { _embedded: { tour } } } : { page: { error: 'not found' } };
+  return (
+    '<!DOCTYPE html><html><head><title>komoot</title></head><body><script>' +
+    `kmtBoot.setProps(${JSON.stringify(JSON.stringify(props))});` +
+    '</script></body></html>'
+  );
+}
+
+const KOMOOT_TOUR = {
+  id: 968833009,
+  name: 'Sortie à vélo',
+  distance: 134_320.4,
+  elevation_up: 1295.3,
+  creator: { username: 'tour-owner-handle', display_name: 'Tour Owner' },
+  _embedded: {
+    coordinates: {
+      items: [
+        { lat: 50.6232, lng: 4.6424, alt: 123.7, t: 0 },
+        { lat: 50.7, lng: 4.8, alt: 110, t: 1200 },
+        { lat: 50.6232, lng: 4.6424, alt: 123.7, t: 2400 },
+      ],
+    },
+  },
 };
 
 const GPX = `<?xml version="1.0" encoding="UTF-8"?>
@@ -172,12 +203,26 @@ describe('resolveTraceRoute', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('https://example.org/thyle.gpx');
   });
 
-  it('does not fetch Strava or Komoot pages, nor private hosts', async () => {
+  it('reads a Komoot tour from its public page, keeping the share token', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(textResponse(komootPage(KOMOOT_TOUR)));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const route = await resolveTraceRoute(
+      'https://www.komoot.com/fr-fr/tour/968833009?share_token=abc&ref=wtd'
+    );
+    expect(route!.distanceKm).toBeCloseTo(134.3204, 3);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe('https://www.komoot.com/tour/968833009?share_token=abc');
+  });
+
+  it('does not fetch Strava pages, other Komoot links, nor private hosts', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
 
     expect(await resolveTraceRoute('https://www.strava.com/routes/1')).toBeNull();
-    expect(await resolveTraceRoute('https://www.komoot.com/fr-fr/tour/1234567')).toBeNull();
+    expect(await resolveTraceRoute('https://www.komoot.com/user/123')).toBeNull();
+    expect(await resolveTraceRoute('http://www.komoot.com/tour/1234567')).toBeNull();
+    expect(await resolveTraceRoute('https://komoot.evil.example/tour/1234567')).toBeNull();
     expect(await resolveTraceRoute('https://192.168.1.1/x.gpx')).toBeNull();
     expect(await resolveTraceRoute('http://example.org/x.gpx')).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
@@ -187,6 +232,8 @@ describe('resolveTraceRoute', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(textResponse('', false)));
     expect(await resolveTraceRoute('https://connect.garmin.com/app/course/1')).toBeNull();
+    // A blocked Komoot page (403) is a link only, not an error.
+    expect(await resolveTraceRoute('https://www.komoot.com/tour/1')).toBeNull();
 
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('timeout')));
     expect(await resolveTraceRoute('https://connect.garmin.com/app/course/1')).toBeNull();
@@ -223,5 +270,90 @@ describe('garminCourseGpx (#246)', () => {
   it('is null when the page has no course or too few points', () => {
     expect(garminCourseGpx(garminEmbed(null))).toBeNull();
     expect(garminCourseGpx(garminEmbed({ ...COURSE, geoPoints: [COURSE.geoPoints[0]] }))).toBeNull();
+  });
+});
+
+describe('komootTourId', () => {
+  it('reads the id of every Komoot tour link shape', () => {
+    expect(komootTourId('https://www.komoot.com/tour/968833009')).toBe('968833009');
+    expect(komootTourId('https://www.komoot.com/fr-fr/tour/968833009?share_token=x')).toBe('968833009');
+    expect(komootTourId('https://www.komoot.fr/tour/968833009/')).toBe('968833009');
+    expect(komootTourId('https://komoot.com/de-de/tour/5')).toBe('5');
+  });
+
+  it('ignores other hosts, other Komoot pages, plain http and broken URLs', () => {
+    expect(komootTourId('https://www.komoot.com/user/12')).toBeNull();
+    expect(komootTourId('https://www.komoot.com/tour/12/download')).toBeNull();
+    expect(komootTourId('https://evil.example/komoot.com/tour/1')).toBeNull();
+    expect(komootTourId('https://komoot.com.evil.example/tour/1')).toBeNull();
+    expect(komootTourId('http://www.komoot.com/tour/1')).toBeNull();
+    expect(komootTourId('not a url')).toBeNull();
+  });
+});
+
+describe('parseKomootTour', () => {
+  it('reads the name, distance, climb and track of the tour', () => {
+    const route = parseKomootTour(komootPage(KOMOOT_TOUR))!;
+    expect(route.name).toBe('Sortie à vélo');
+    expect(route.distanceKm).toBeCloseTo(134.3204, 3);
+    expect(route.elevationM).toBe(1295);
+    const points = polylineCodec.decode(route.polyline);
+    expect(points).toHaveLength(3);
+    expect(points[1][0]).toBeCloseTo(50.7, 4);
+    expect(points[1][1]).toBeCloseTo(4.8, 4);
+  });
+
+  it('never exposes the tour owner', () => {
+    expect(JSON.stringify(parseKomootTour(komootPage(KOMOOT_TOUR)))).not.toContain('owner');
+  });
+
+  it('measures the track itself when the page gives no distance, and skips an absent climb', () => {
+    const route = parseKomootTour(
+      komootPage({ ...KOMOOT_TOUR, distance: undefined, elevation_up: undefined })
+    )!;
+    expect(route.distanceKm).toBeCloseTo(28.02, 1); // haversine length of the 3 points
+    expect(route.elevationM).toBeUndefined();
+  });
+
+  it('returns null for a private or blocked page, or a tour without usable track', () => {
+    expect(parseKomootTour(komootPage(null))).toBeNull();
+    expect(parseKomootTour('<html>403 Forbidden</html>')).toBeNull();
+    expect(parseKomootTour('<script>kmtBoot.setProps("not json");</script>')).toBeNull();
+    expect(
+      parseKomootTour(komootPage({ ...KOMOOT_TOUR, _embedded: { coordinates: { items: [{ lat: 50, lng: 4 }] } } }))
+    ).toBeNull();
+  });
+});
+
+describe('komootTourGpx', () => {
+  it('writes every tour point with its altitude, named after the tour', () => {
+    const tour = komootTourGpx(komootPage(KOMOOT_TOUR))!;
+    expect(tour.name).toBe('Sortie à vélo');
+    expect(tour.gpx).toContain('<name>Sortie à vélo</name>');
+    expect(tour.gpx.match(/<trkpt /g)).toHaveLength(3);
+    expect(tour.gpx).toContain('<trkpt lat="50.7" lon="4.8"><ele>110</ele></trkpt>');
+  });
+
+  it('never writes the owner, and is null without a readable tour', () => {
+    expect(komootTourGpx(komootPage(KOMOOT_TOUR))!.gpx).not.toContain('owner');
+    expect(komootTourGpx(komootPage(null))).toBeNull();
+  });
+});
+
+describe('fetchKomootTourGpx', () => {
+  it('downloads the tour page and builds the GPX', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(textResponse(komootPage(KOMOOT_TOUR)));
+    vi.stubGlobal('fetch', fetchMock);
+    const tour = await fetchKomootTourGpx('https://www.komoot.com/tour/968833009?share_token=abc');
+    expect(tour!.gpx).toContain('<trkpt');
+    expect(fetchMock.mock.calls[0][0]).toBe('https://www.komoot.com/tour/968833009?share_token=abc');
+  });
+
+  it('is null for another source, and when Komoot refuses the page, without throwing', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(textResponse('', false));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await fetchKomootTourGpx('https://www.strava.com/routes/1')).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await fetchKomootTourGpx('https://www.komoot.com/tour/1')).toBeNull();
   });
 });
