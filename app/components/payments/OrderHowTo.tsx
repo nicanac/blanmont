@@ -20,9 +20,12 @@ export default function OrderHowTo({ showDates = false }: { showDates?: boolean 
   return (
     <section
       aria-labelledby="order-howto-title"
-      className="space-y-4 rounded-lg border border-line bg-white p-6 dark:border-night-line dark:bg-ink"
+      className="space-y-4 rounded-lg border border-line bg-white p-6 dark:border-night-line dark:bg-night-2"
     >
-      <h2 id="order-howto-title" className="text-lg font-bold tracking-tight text-ink dark:text-white">
+      <h2
+        id="order-howto-title"
+        className="text-balance font-semiwide text-2xl font-extrabold uppercase leading-tight text-ink dark:text-snow"
+      >
         Comment commander et payer
       </h2>
       <ol className="grid gap-3 sm:grid-cols-2">
@@ -30,7 +33,7 @@ export default function OrderHowTo({ showDates = false }: { showDates?: boolean 
           <li key={step.title} className="flex gap-3 text-sm text-ink dark:text-snow">
             <span
               aria-hidden="true"
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-bold text-white dark:bg-white dark:text-ink"
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-bold text-white dark:bg-snow dark:text-night"
             >
               {i + 1}
             </span>

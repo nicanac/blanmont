@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import {
   ArrowLeftIcon,
@@ -29,6 +28,8 @@ import { toast } from 'sonner';
 import { SheetHeader } from '@/app/components/carte/SheetHeader';
 import { submitEquipmentOrderAction } from './actions';
 import { formatCampaignDeadline } from '@/app/components/payments/format';
+import EquipmentPhoto from '@/app/components/equipment/EquipmentPhoto';
+import { formatPriceEur } from '@/app/utils/format';
 
 export interface CheckoutCampaign {
   id: string;
@@ -146,13 +147,13 @@ function CheckoutContent({ memberName, campaign, payment }: CheckoutProps) {
   const cartFits =
     mode === 'campaign' || lines.every((line) => (line.product.stock?.[line.size] ?? 0) >= line.quantity);
   const canOrder = lines.length > 0 && cartFits;
-  const cartTotal = (
+  const cartTotal = formatPriceEur(
     lines.reduce((sum, line) => sum + Math.round(line.product.price * 100) * line.quantity, 0) / 100
-  ).toFixed(2);
+  );
   const stockTotal = selectedProduct.sizes.reduce((sum, size) => sum + stockOf(size), 0);
 
   const unitPrice = selectedProduct?.price || 0;
-  const totalPrice = (unitPrice * quantity).toFixed(2);
+  const totalPrice = formatPriceEur(unitPrice * quantity);
 
   const addToCart = () => {
     if (!canAdd) return;
@@ -181,10 +182,10 @@ ARTICLES :
 ${lines
   .map(
     (line) =>
-      `- ${line.quantity} × ${line.product.name} · taille ${line.size} · ${line.product.price.toFixed(2)} € (réf. ${line.product.gobikReference || line.product.productCode || line.product.id})`
+      `- ${line.quantity} × ${line.product.name} · taille ${line.size} · ${formatPriceEur(line.product.price)} (réf. ${line.product.gobikReference || line.product.productCode || line.product.id})`
   )
   .join('\n') || '- Aucun article'}
-Total à régler : ${cartTotal} €
+Total à régler : ${cartTotal}
 
 COORDONNÉES DU MEMBRE :
 Nom : ${memberName}
@@ -327,7 +328,7 @@ MODALITÉS DE LIVRAISON & PAIEMENT :
                 >
                   {equipmentList.map((item) => (
                     <option key={item.id} value={item.id}>
-                      {item.name} — {item.price.toFixed(2)} € ({item.category})
+                      {item.name} — {formatPriceEur(item.price)} ({item.category})
                     </option>
                   ))}
                 </select>
@@ -336,22 +337,19 @@ MODALITÉS DE LIVRAISON & PAIEMENT :
               {/* Highlight of Selected Product */}
               <div className="flex flex-col sm:flex-row gap-5 p-4 rounded-lg bg-paper dark:bg-night-2 border border-line dark:border-night-line">
                 <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-md bg-night-2 dark:bg-night-3 border border-line dark:border-night-line self-center sm:self-start">
-                  {selectedProduct.imageUrl ? (
-                    <Image
-                      src={selectedProduct.imageUrl}
-                      alt={selectedProduct.name}
-                      fill
-                      unoptimized
-                      sizes="112px"
-                      className="object-cover"
-                    />
-                  ) : (
-                    <EquipmentIllustration
-                      category={selectedProduct.category}
-                      name={selectedProduct.name}
-                      productCode={selectedProduct.productCode}
-                    />
-                  )}
+                  <EquipmentPhoto
+                    src={selectedProduct.imageUrl}
+                    alt={selectedProduct.name}
+                    sizes="112px"
+                    fallback={
+                      <EquipmentIllustration
+                        category={selectedProduct.category}
+                        name={selectedProduct.name}
+                        productCode={selectedProduct.productCode}
+                        compact
+                      />
+                    }
+                  />
                 </div>
 
                 <div className="space-y-2 min-w-0 flex-1">
@@ -360,7 +358,7 @@ MODALITÉS DE LIVRAISON & PAIEMENT :
                       {selectedProduct.name}
                     </h3>
                     <span className="text-lg font-extrabold text-ink dark:text-white tabular-nums">
-                      {unitPrice.toFixed(2)}&nbsp;€
+                      {formatPriceEur(unitPrice)}
                     </span>
                   </div>
 
@@ -463,7 +461,7 @@ MODALITÉS DE LIVRAISON & PAIEMENT :
                     Sous-total ({quantity} article{quantity > 1 ? 's' : ''}) :
                   </div>
                   <div className="text-2xl font-extrabold text-ink dark:text-white tabular-nums tracking-tight">
-                    {totalPrice}&nbsp;€
+                    {totalPrice}
                   </div>
                 </div>
               </div>
@@ -631,12 +629,12 @@ MODALITÉS DE LIVRAISON & PAIEMENT :
                           {line.quantity}&times; {line.product.name}
                         </div>
                         <div className="text-xs text-ink-3 dark:text-snow-3">
-                          Taille : <span className="font-bold text-ink dark:text-white">{line.size}</span> · {line.product.price.toFixed(2)}&nbsp;€ / pièce
+                          Taille : <span className="font-bold text-ink dark:text-white">{line.size}</span> · {formatPriceEur(line.product.price)} / pièce
                         </div>
                       </div>
                       <div className="flex items-center gap-1">
                         <span className="font-bold text-ink dark:text-white tabular-nums">
-                          {(line.product.price * line.quantity).toFixed(2)}&nbsp;€
+                          {formatPriceEur(line.product.price * line.quantity)}
                         </span>
                         {!placed && (
                           <button
@@ -679,7 +677,7 @@ MODALITÉS DE LIVRAISON & PAIEMENT :
                   </div>
                 </div>
                 <div className="text-3xl font-extrabold text-brand tabular-nums tracking-tight">
-                  {cartTotal}&nbsp;€
+                  {cartTotal}
                 </div>
               </div>
 
@@ -779,7 +777,7 @@ MODALITÉS DE LIVRAISON & PAIEMENT :
             <div className="grid grid-cols-2 gap-3 text-xs text-ink-3 dark:text-snow-3">
               <div className="p-3 rounded-lg border border-line dark:border-night-line bg-white dark:bg-ink flex items-center gap-2.5">
                 <ShieldCheckIcon className="h-5 w-5 text-brand shrink-0" />
-                <span className="font-semibold text-ink dark:text-white">GOBIK Custom Spain</span>
+                <span className="font-semibold text-ink dark:text-white">Fabricant Gobik (Espagne)</span>
               </div>
               <div className="p-3 rounded-lg border border-line dark:border-night-line bg-white dark:bg-ink flex items-center gap-2.5">
                 <TruckIcon className="h-5 w-5 text-brand shrink-0" />

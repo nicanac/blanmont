@@ -75,7 +75,7 @@ describe('CheckoutClient', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Moins' }));
     fireEvent.click(screen.getByRole('button', { name: 'Moins' }));
     fireEvent.click(add);
-    expect(screen.getAllByText(/258\.50/).length).toBeGreaterThan(0); // 3 × 79.5 + 20
+    expect(screen.getAllByText(/258,50/).length).toBeGreaterThan(0); // 3 × 79.5 + 20
 
     fireEvent.click(screen.getByRole('button', { name: /retirer cuissard taille m/i }));
     fireEvent.click(add);

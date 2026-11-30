@@ -43,3 +43,9 @@ export function formatRange(min: number, max: number, maxFractionDigits = 0): st
   const b = formatNumber(max, maxFractionDigits);
   return a === b ? a : `${a}–${b}`;
 }
+
+/** "83,00 €": a price in euros, fr-BE decimal comma, two decimals, no-break space before the sign. */
+export function formatPriceEur(value: number): string {
+  const amount = new Intl.NumberFormat('fr-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+  return `${amount} €`;
+}
