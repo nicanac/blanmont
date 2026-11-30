@@ -80,6 +80,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.63.5] - 2026-11-30
+
+### Fixed
+- fix(auth): wait for the session before redirecting on add-trace and the member pass (#273) (#390) (`570030d`)
 ## [0.63.4] - 2026-11-30
 
 ### Fixed
