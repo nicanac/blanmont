@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { CYCLING_GROUPS } from '@/app/constants/cycling';
 import type { Member } from '@/app/types';
 import { parseCsv, type CsvCell } from './csv';
+import { composeMemberName, memberNameParts } from './member-name';
 
 /**
  * Members CSV (export and import, /admin/members). Never carries roles, admin rights, the login link
@@ -9,7 +10,8 @@ import { parseCsv, type CsvCell } from './csv';
  */
 export const MEMBER_CSV_COLUMNS = [
   { key: 'id', header: 'ID' },
-  { key: 'name', header: 'Nom' },
+  { key: 'lastName', header: 'Nom' },
+  { key: 'firstName', header: 'Prénom' },
   { key: 'email', header: 'Email' },
   { key: 'phone', header: 'Téléphone' },
   { key: 'preferredGroup', header: 'Groupe' },
@@ -25,7 +27,8 @@ export const MEMBER_CSV_COLUMNS = [
 
 type MemberCsvKey = (typeof MEMBER_CSV_COLUMNS)[number]['key'];
 export type MemberCsvField = Exclude<MemberCsvKey, 'id'>;
-export type MemberCsvValues = Partial<Record<MemberCsvField, string>>;
+/** `name` is not a column: it is the display name composed from Prénom + Nom (#362). */
+export type MemberCsvValues = Partial<Record<MemberCsvField | 'name', string>>;
 
 /** Belgian (fr-BE) Excel splits ';' files into columns on open; ',' files are read too. */
 export const MEMBER_CSV_SEPARATOR = ';';
@@ -34,21 +37,30 @@ export const MAX_MEMBER_IMPORT_ROWS = 1000;
 export const MAX_MEMBER_IMPORT_BYTES = 500_000;
 export const MEMBER_IMPORT_TOO_LARGE = 'Fichier trop volumineux (500 Ko maximum).';
 
-export const memberCsvHeader = (key: string): string => MEMBER_CSV_COLUMNS.find((c) => c.key === key)?.header ?? key;
+export const memberCsvHeader = (key: string): string =>
+  key === 'name' ? 'Nom, Prénom' : (MEMBER_CSV_COLUMNS.find((c) => c.key === key)?.header ?? key);
 
 export function membersToCsvRows(members: Member[]): CsvCell[][] {
   return [
     MEMBER_CSV_COLUMNS.map((c) => c.header),
-    ...members.map((m) => MEMBER_CSV_COLUMNS.map((c) => String(m[c.key] ?? ''))),
+    ...members.map((m) => {
+      // Members created before the split only have `name`: their parts are derived like in the admin list.
+      const parts = memberNameParts(m);
+      return MEMBER_CSV_COLUMNS.map((c) => String(c.key === 'firstName' || c.key === 'lastName' ? parts[c.key] : (m[c.key] ?? '')));
+    }),
   ];
 }
+
+/** Lower-case, accents removed: « Prenom » and « prénom » are the same column. */
+const normalizeHeader = (h: string): string => h.normalize('NFD').replace(/\p{Diacritic}/gu, '').trim().toLowerCase();
 
 const text = (max: number): z.ZodString => z.string().max(max, `${max} caractères maximum`);
 
 /** One CSV row; only the columns present in the file are checked. */
 export const MemberCsvRowSchema = z
   .object({
-    name: text(120).min(1, 'obligatoire'),
+    firstName: text(60),
+    lastName: text(60),
     email: z.union([z.literal(''), z.email('email invalide').max(200)]),
     phone: text(40),
     preferredGroup: z.enum(['', ...CYCLING_GROUPS], { error: `valeurs permises : ${CYCLING_GROUPS.join(', ')}` }),
@@ -66,7 +78,7 @@ export const MemberCsvRowSchema = z
 export interface MemberImportPlan {
   creates: { line: number; values: MemberCsvValues }[];
   /** null clears the field (empty cell). */
-  updates: { line: number; id: string; name: string; changes: Partial<Record<MemberCsvField, string | null>> }[];
+  updates: { line: number; id: string; name: string; changes: Partial<Record<MemberCsvField | 'name', string | null>> }[];
   unchanged: number;
   rejected: { line: number; reason: string }[];
 }
@@ -83,11 +95,13 @@ const storedText = (m: Record<string, unknown> | undefined, key: string): string
 export function planMembersImport(csv: string, existing: Map<string, Record<string, unknown>>): MemberImportPlan {
   if (new TextEncoder().encode(csv).length > MAX_MEMBER_IMPORT_BYTES) throw new Error(MEMBER_IMPORT_TOO_LARGE);
   const [header = [], ...records] = parseCsv(csv);
-  const columns = header.map(
-    (h) => MEMBER_CSV_COLUMNS.find((c) => c.header.toLowerCase() === h.trim().toLowerCase())?.key
-  );
-  if (!columns.some((k) => k === 'id' || k === 'name' || k === 'email')) {
-    throw new Error('En-tête non reconnu : le fichier doit reprendre les colonnes d’un export (ID, Nom, Email…).');
+  const columns = header.map((h) => MEMBER_CSV_COLUMNS.find((c) => normalizeHeader(c.header) === normalizeHeader(h))?.key);
+  if (!columns.some((k) => k === 'id' || k === 'lastName' || k === 'firstName' || k === 'email')) {
+    throw new Error('En-tête non reconnu : le fichier doit reprendre les colonnes d’un export (ID, Nom, Prénom, Email…).');
+  }
+  // Exports before the split held the full name in « Nom »: reading that as a last name would corrupt every member.
+  if (columns.includes('lastName') && !columns.includes('firstName')) {
+    throw new Error('Colonne « Prénom » manquante : Nom et Prénom sont deux colonnes. Exportez à nouveau la liste des membres.');
   }
   const duplicate = columns.find((k, i) => k && columns.indexOf(k) !== i);
   if (duplicate) throw new Error(`Colonne « ${memberCsvHeader(duplicate)} » en double.`);
@@ -117,7 +131,8 @@ export function planMembersImport(csv: string, existing: Map<string, Record<stri
       plan.rejected.push({ line, reason: `${memberCsvHeader(String(issue.path[0]))} : ${issue.message}` });
       continue;
     }
-    const values = parsed.data as MemberCsvValues;
+    const { firstName, lastName, ...others } = parsed.data as MemberCsvValues;
+    const values: MemberCsvValues = others;
     const email = (values.email ?? '').toLowerCase();
     if (id && !existing.has(id)) {
       plan.rejected.push({ line, reason: 'ID inconnu : aucun membre avec cet identifiant.' });
@@ -131,8 +146,25 @@ export function planMembersImport(csv: string, existing: Map<string, Record<stri
     }
     if (key) seen.set(key, line);
 
-    if (!targetId && !values.name) {
-      plan.rejected.push({ line, reason: 'Nom : obligatoire pour un nouveau membre' });
+    // Nom / Prénom: an absent column keeps the stored part, an empty cell clears it.
+    const current = targetId ? existing.get(targetId) : undefined;
+    const currentParts = memberNameParts({
+      name: storedText(current, 'name'),
+      firstName: storedText(current, 'firstName'),
+      lastName: storedText(current, 'lastName'),
+    });
+    const nameColumns = firstName !== undefined || lastName !== undefined;
+    const nextParts = memberNameParts({
+      firstName: firstName ?? (targetId ? currentParts.firstName : ''),
+      lastName: lastName ?? (targetId ? currentParts.lastName : ''),
+    });
+    const nextName = composeMemberName(nextParts.firstName, nextParts.lastName);
+    if (!targetId && !nextName) {
+      plan.rejected.push({ line, reason: 'Nom ou Prénom : obligatoire pour un nouveau membre' });
+      continue;
+    }
+    if (targetId && nameColumns && !nextName) {
+      plan.rejected.push({ line, reason: 'Nom ou Prénom : ne peuvent pas être tous les deux vides' });
       continue;
     }
     if (targetId && email && byEmail.has(email) && byEmail.get(email) !== targetId) {
@@ -146,17 +178,29 @@ export function planMembersImport(csv: string, existing: Map<string, Record<stri
     }
     if (email) fileEmails.set(email, line);
     if (!targetId) {
-      plan.creates.push({ line, values: Object.fromEntries(Object.entries(values).filter(([, v]) => v !== '')) });
+      plan.creates.push({
+        line,
+        values: Object.fromEntries(
+          Object.entries({ ...values, name: nextName, firstName: nextParts.firstName, lastName: nextParts.lastName }).filter(
+            ([, v]) => v !== ''
+          )
+        ),
+      });
       continue;
     }
-    const current = existing.get(targetId);
-    const changes = Object.fromEntries(
+    const changes: MemberImportPlan['updates'][number]['changes'] = Object.fromEntries(
       Object.entries(values)
         .filter(([k, v]) => v !== storedText(current, k))
         .map(([k, v]) => [k, v === '' ? null : v])
     );
+    // The display name "Prénom Nom" is stored with its parts, so they never drift apart (#362).
+    if (nameColumns && (nextParts.firstName !== currentParts.firstName || nextParts.lastName !== currentParts.lastName)) {
+      changes.firstName = nextParts.firstName || null;
+      changes.lastName = nextParts.lastName || null;
+      changes.name = nextName;
+    }
     if (Object.keys(changes).length === 0) plan.unchanged++;
-    else plan.updates.push({ line, id: targetId, name: values.name || storedText(current, 'name'), changes });
+    else plan.updates.push({ line, id: targetId, name: nextName || storedText(current, 'name'), changes });
   }
   return plan;
 }

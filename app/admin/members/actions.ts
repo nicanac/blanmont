@@ -55,11 +55,6 @@ export async function importMembersCsvAction(
     const paths: Record<string, unknown> = {};
     for (const { id, changes } of plan.updates) {
       for (const [field, value] of Object.entries(changes)) paths[`${id}/${field}`] = value;
-      // A new full name makes the stored Nom/Prénom stale: they are derived from it again (#362).
-      if ('name' in changes) {
-        paths[`${id}/firstName`] = null;
-        paths[`${id}/lastName`] = null;
-      }
       paths[`${id}/updatedAt`] = now;
     }
     for (const { values } of plan.creates) {
