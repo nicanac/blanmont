@@ -67,6 +67,16 @@ describe('WeekendBoard Component (app/components/home/WeekendBoard.tsx)', () => 
     );
   });
 
+  it('turns "Répondre au sondage" into "Contrôler mon vote" once the member has answered', () => {
+    render(<WeekendBoard poll={samplePoll} tally={sampleTally} hasVoted />);
+
+    expect(screen.getByRole('link', { name: /Contrôler mon vote/i })).toHaveAttribute(
+      'href',
+      '/sondage'
+    );
+    expect(screen.queryByRole('link', { name: /Répondre au sondage/i })).toBeNull();
+  });
+
   it('renders attendance tally breakdown for days and groups', () => {
     render(<WeekendBoard poll={samplePoll} tally={sampleTally} />);
 

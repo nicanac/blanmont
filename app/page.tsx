@@ -98,7 +98,7 @@ export default async function Home(): Promise<React.ReactElement> {
       <HomeSlider heroSettings={heroSettings} />
       <GroupRoads />
       <SeasonTimetable events={upcoming} totalThisSeason={seasonTotal} />
-      <WeekendBoard poll={activePoll} tally={tally} />
+      <WeekendBoard poll={activePoll} tally={tally} hasVoted={hasVoted} />
       <CarreVertBand year={year} possible={possible} riders={riders} isAuthenticated={isMember} />
       <PhotoPlates
         albums={albums}
