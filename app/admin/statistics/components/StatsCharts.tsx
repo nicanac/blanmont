@@ -25,6 +25,7 @@ import {
 } from '@/app/lib/clubStatistics';
 
 import AnimatedCounter from './AnimatedCounter';
+import { monthIntensityClass } from './chartInks';
 import StatsAgSummary from './StatsAgSummary';
 import {
   TelemetryTimelineChart,
@@ -33,6 +34,7 @@ import {
   TracesDistanceChart,
   TracesDirectionChart,
   DemocracyPopularChart,
+  MONTHS_SHORT_FR,
 } from './StatsChartsVisualizations';
 
 interface StatsChartsProps {
@@ -483,8 +485,23 @@ export default function StatsCharts({
                 </span>
               </div>
 
+              {/* Key: one ink (attendance), the darker the busier */}
+              <p className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-3 dark:text-snow-3">
+                <span>Présences par mois, plus l&apos;encre est foncée plus le peloton est fourni :</span>
+                <span className="inline-flex items-center gap-1" aria-hidden="true">
+                  <span className="h-2.5 w-3 rounded-xs bg-vert opacity-30" />
+                  <span className="h-2.5 w-3 rounded-xs bg-vert opacity-50" />
+                  <span className="h-2.5 w-3 rounded-xs bg-vert opacity-75" />
+                  <span className="h-2.5 w-3 rounded-xs bg-vert" />
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2.5 w-3 rounded-xs bg-line dark:bg-night-line" aria-hidden="true" />
+                  aucune sortie
+                </span>
+              </p>
+
               <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-12 gap-2 text-center">
-                {stats.monthlyData.map((m) => {
+                {stats.monthlyData.map((m, monthIdx) => {
                   const maxMonthly = Math.max(
                     ...stats.monthlyData.map((x) => x.totalAttendance),
                     1
@@ -497,22 +514,14 @@ export default function StatsCharts({
                       className="flex flex-col items-center justify-between rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-3 p-2.5 transition-colors"
                     >
                       <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
-                        {m.monthName.slice(0, 3)}
+                        {MONTHS_SHORT_FR[monthIdx] ?? m.monthName}
                       </span>
                       <div className="my-2 h-14 w-full flex items-end justify-center">
                         <div
-                          className="w-4 rounded-xs transition-all duration-300"
-                          style={{
-                            height: `${Math.max(intensityRatio * 100, 8)}%`,
-                            backgroundColor:
-                              m.totalAttendance > 0
-                                ? intensityRatio > 0.7
-                                  ? '#e03e3e'
-                                  : intensityRatio > 0.3
-                                  ? '#e8962a'
-                                  : '#2e7d45'
-                                : '#dcddd4',
-                          }}
+                          className={`w-4 rounded-xs transition-all duration-300 ${
+                            m.totalAttendance > 0 ? `bg-vert ${monthIntensityClass(intensityRatio)}` : 'bg-line dark:bg-night-line'
+                          }`}
+                          style={{ height: `${Math.max(intensityRatio * 100, 8)}%` }}
                           title={`${m.totalAttendance} présences (${m.pelotonKm} km)`}
                         />
                       </div>
@@ -837,18 +846,8 @@ export default function StatsCharts({
                             </span>
                             <div className="h-2 w-20 overflow-hidden rounded-xs bg-paper-2 dark:bg-night-3 border border-line dark:border-night-line">
                               <div
-                                className="h-full rounded-xs transition-all duration-300"
-                                style={{
-                                  width: `${Math.min(entry.percent, 100)}%`,
-                                  backgroundColor:
-                                    entry.percent >= 80
-                                      ? '#2e7d45'
-                                      : entry.percent >= 60
-                                      ? '#1f6fbf'
-                                      : entry.percent >= 40
-                                      ? '#e8962a'
-                                      : '#b0703b',
-                                }}
+                                className="h-full rounded-xs bg-vert transition-all duration-300"
+                                style={{ width: `${Math.min(entry.percent, 100)}%` }}
                               />
                             </div>
                           </div>
