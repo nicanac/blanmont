@@ -115,28 +115,19 @@ export default async function AdminPollDetailPage({ params }: AdminPollDetailPag
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Stats Grid */}
         <div className="lg:col-span-8 space-y-6">
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-            {POLL_SLOTS.map((slot) => (
-              <div key={slot.id} className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-4 text-center">
-                <div className="text-2xl font-bold text-ink dark:text-snow-1 font-mono tabular-nums">{tally.bySlot[slot.id]}</div>
-                <div className="text-xs font-medium text-ink-3 dark:text-snow-3 uppercase tracking-wider mt-0.5 font-mono">
-                  {slot.label}
-                </div>
+          {/* Tally as one ruled readout (label · figure), not a row of tiles. */}
+          <dl className="grid overflow-hidden rounded-md border border-line bg-paper dark:border-night-line dark:bg-night-2 sm:grid-cols-2 sm:[&>div:nth-child(odd)]:border-r sm:[&>div]:border-line dark:sm:[&>div]:border-night-line">
+            {[
+              ...POLL_SLOTS.map((slot) => ({ key: slot.id, label: slot.label, value: tally.bySlot[slot.id], tone: 'text-ink dark:text-snow-1' })),
+              { key: 'present', label: 'Total présents', value: activeAttendees.length, tone: 'text-vert-strong dark:text-vert-light' },
+              { key: 'absent', label: 'Absents', value: tally.absent, tone: 'text-ink-3 dark:text-snow-3' },
+            ].map((row) => (
+              <div key={row.key} className="flex items-baseline justify-between gap-4 border-b border-line px-5 py-3 dark:border-night-line">
+                <dt className="text-xs font-medium uppercase tracking-wider text-ink-3 dark:text-snow-3 font-mono">{row.label}</dt>
+                <dd className={`text-xl font-bold font-mono tabular-nums ${row.tone}`}>{row.value}</dd>
               </div>
             ))}
-            <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-4 text-center">
-              <div className="text-2xl font-bold text-vert dark:text-vert-light font-mono tabular-nums">{activeAttendees.length}</div>
-              <div className="text-xs font-medium text-ink-3 dark:text-snow-3 uppercase tracking-wider mt-0.5 font-mono">
-                Total Présents
-              </div>
-            </div>
-            <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-4 text-center">
-              <div className="text-2xl font-bold text-ink-3 dark:text-snow-3 font-mono tabular-nums">{tally.absent}</div>
-              <div className="text-xs font-medium text-ink-3 dark:text-snow-3 uppercase tracking-wider mt-0.5 font-mono">
-                Absents
-              </div>
-            </div>
-          </div>
+          </dl>
 
           {/* Group breakdown */}
           <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-6 space-y-3">

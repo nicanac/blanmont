@@ -108,6 +108,23 @@ describe('Pointage Express: weekend poll respondents start ticked', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps the summary bar in the content column and explains the green dot (#340)', async () => {
+    stubFetch();
+    render(
+      <PointageExpressClient
+        initialEvents={EVENTS}
+        members={[{ ...MEMBERS[0], cotisation2026Status: 'paid' } as Member]}
+        initialAttendanceMap={{}}
+      />
+    );
+
+    const bar = screen.getByRole('link', { name: 'Valider au Carré Vert' }).closest('div.sticky') as HTMLElement;
+    expect(bar).not.toBeNull();
+    expect(bar.className).not.toMatch(/fixed|shadow-2xl/);
+    expect(screen.getByText(/Point vert après le nom : cotisation en règle/)).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Cotisation en règle' })).toBeInTheDocument();
+  });
+
   it('does not pre-check a ride the poll already pre-checked', async () => {
     const fetchMock = stubFetch();
     render(

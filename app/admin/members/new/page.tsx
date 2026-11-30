@@ -6,6 +6,7 @@ import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import MemberRoleSelector from '../components/MemberRoleSelector';
+import MemberPhotoField from '../components/MemberPhotoField';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { PACE_GROUPS, type CyclingGroup } from '@/app/constants/cycling';
 import { composeMemberName } from '@/app/lib/member-name';
@@ -14,6 +15,8 @@ export default function NewMemberPage(): React.ReactElement {
   const { fullName: groupFullName } = useGroupLabels();
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Stable per form visit so every upload of this draft lands in the same folder.
+  const [uploadFolder] = useState(() => Math.random().toString(36).slice(2, 10));
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -21,6 +24,7 @@ export default function NewMemberPage(): React.ReactElement {
     phone: '',
     bio: '',
     photoUrl: '',
+    photoPosition: 'center center',
     stravaId: '',
     role: ['Member'] as string[],
     cotisation2026Status: 'pending' as 'paid' | 'pending' | 'exempt' | 'honorary',
@@ -128,20 +132,13 @@ export default function NewMemberPage(): React.ReactElement {
               />
             </div>
 
-            {/* Photo URL */}
-            <div>
-              <label htmlFor="photoUrl" className="mb-1.5 block text-xs sm:text-sm font-semibold text-ink">
-                Photo URL
-              </label>
-              <input
-                type="text"
-                id="photoUrl"
-                value={formData.photoUrl}
-                onChange={(e) => setFormData({ ...formData, photoUrl: e.target.value })}
-                className="w-full rounded-md border border-line bg-white px-3.5 py-2 text-sm text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors shadow-xs"
-                placeholder="https://..."
-              />
-            </div>
+            {/* Same portrait block as the edit form (#287); the id does not exist yet, so files go under a one-off folder */}
+            <MemberPhotoField
+              photoUrl={formData.photoUrl}
+              photoPosition={formData.photoPosition}
+              onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
+              buildUploadPath={(timestamp) => `members/new-${uploadFolder}/avatar-${timestamp}.jpg`}
+            />
 
             {/* Strava ID */}
             <div>

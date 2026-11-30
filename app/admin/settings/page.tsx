@@ -5,13 +5,13 @@ import {
   PaintBrushIcon,
   InformationCircleIcon,
   CheckCircleIcon,
-  SparklesIcon,
   EyeIcon,
   SunIcon,
   MoonIcon,
   Cog6ToothIcon,
   ShieldCheckIcon,
 } from '@heroicons/react/24/outline';
+import { Button } from '@/app/components/ui/Button';
 import ThemeToggle from '../../components/layout/ThemeToggle';
 import { useTheme } from '../../context/ThemeContext';
 import AdminPageHeader from '../components/AdminPageHeader';
@@ -121,56 +121,22 @@ export default function AdminSettingsPage(): React.ReactElement {
               </span>
             </div>
 
-            {/* Mockup Preview Card with isolated theme container */}
+            {/* Excerpt of the site on a flat sheet, in an isolated theme container (admin itself stays light) */}
             <div className={resolvedTheme === 'dark' ? 'dark' : ''}>
-              <div className="rounded-lg border border-line dark:border-night-line overflow-hidden shadow-sm">
-                {/* Mini Navbar Mockup */}
-                <div className="flex items-center justify-between px-4 py-3 bg-white/95 dark:bg-night/95 border-b border-line dark:border-white/10 transition-colors duration-200">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-extrabold uppercase tracking-tight text-ink dark:text-white">
-                      Blan<span className="text-brand">mont</span>
-                    </span>
-                    <span className="text-xs uppercase tracking-wider text-ink-3 dark:text-snow-3 border-l border-line dark:border-white/15 pl-2">
-                      CC St-Martin
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3 text-xs font-semibold text-ink-3 dark:text-snow-3">
-                    <span className="text-ink dark:text-white">Les News</span>
-                    <span>Membres</span>
-                    <span>Calendrier</span>
-                    <span className="bg-brand text-white text-xs px-2 py-0.5 rounded font-bold uppercase">
-                      Espace Membre
-                    </span>
-                  </div>
-                </div>
-
-                {/* Mini Hero Mockup */}
-                <div className="p-6 bg-gradient-to-b from-paper-2 via-paper to-paper dark:bg-night text-ink dark:text-white transition-colors duration-200">
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 text-brand border border-brand/20 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider mb-2">
-                    <SparklesIcon className="h-3 w-3" />
-                    <span>Peloton 2026</span>
-                  </div>
-                  <h3 className="text-lg font-extrabold uppercase tracking-tight">
-                    Rouler ensemble, la passion du peloton
-                  </h3>
-                  <p className="mt-1 text-xs text-ink-3 dark:text-snow-3 max-w-md">
-                    Aperçu des typographies, des contrastes et des boutons en mode {resolvedTheme === 'dark' ? 'sombre' : 'clair'}.
-                  </p>
-
-                  <div className="mt-4 flex items-center gap-2.5">
-                    <button
-                      type="button"
-                      className="rounded bg-brand text-white px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider"
-                    >
-                      Bouton Primaire
-                    </button>
-                    <button
-                      type="button"
-                      className="rounded border border-line dark:border-white/25 bg-white dark:bg-transparent text-ink dark:text-white px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider"
-                    >
-                      Bouton Secondaire
-                    </button>
-                  </div>
+              <div className="neatline bg-paper p-6 text-ink transition-colors duration-200 dark:bg-night dark:text-snow">
+                <h3 className="font-wide text-lg font-extrabold uppercase tracking-tight">
+                  Rouler ensemble, la passion du peloton
+                </h3>
+                <p className="mt-2 max-w-md text-sm text-ink-2 dark:text-snow-2">
+                  Aperçu des typographies, des contrastes et des boutons en mode {resolvedTheme === 'dark' ? 'sombre' : 'clair'}.
+                </p>
+                <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                  <Button type="button" size="sm">
+                    Bouton primaire
+                  </Button>
+                  <Button type="button" size="sm" variant="outline">
+                    Bouton secondaire
+                  </Button>
                 </div>
               </div>
             </div>

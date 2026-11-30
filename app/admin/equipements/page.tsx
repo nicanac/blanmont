@@ -54,6 +54,17 @@ export default function AdminEquipementsPage() {
     return matchesSearch && matchesCategory;
   });
 
+  // Headline facts live in the cartouche legend, not in a row of stat cards.
+  // Availability and stock come from the shared helpers of the catalogue (#322).
+  const totalPieces = equipment.reduce((sum, e) => sum + totalStock(e), 0);
+  const stockValue = equipment.reduce((sum, e) => sum + e.price * totalStock(e), 0);
+  const availableCount = equipment.filter((e) => availabilityOf(e) === 'in-stock').length;
+  const legend = [
+    { term: 'ARTICLES', value: `${equipment.length}`, hint: `${availableCount} disponible${availableCount !== 1 ? 's' : ''}` },
+    { term: 'STOCK TOTAL', value: `${totalPieces} pièces` },
+    { term: 'VALEUR DU STOCK', value: formatPriceEur(stockValue) },
+  ];
+
   const handleDelete = async (id: string) => {
     if (!confirm('Êtes-vous sûr de vouloir supprimer cet équipement ?')) return;
 
@@ -95,6 +106,7 @@ export default function AdminEquipementsPage() {
         sheet="Feuille · Boutique Gobik"
         badge={{ icon: JerseyIcon, label: 'Catalogue Officiel' }}
         description="Gérez le stock, les tailles et les articles officiels du club."
+        legend={legend}
         onOpenTutorial={() => setTutorialOpen(true)}
         tutorialButtonId="equipements-tutorial-btn"
         actions={[
@@ -139,32 +151,6 @@ export default function AdminEquipementsPage() {
               {category}
             </button>
           ))}
-        </div>
-      </div>
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-lg border border-line bg-white p-5 shadow-xs">
-          <p className="text-xs font-bold uppercase tracking-wider text-ink-3">Total Articles</p>
-          <p className="mt-1 text-2xl font-extrabold text-ink tabular-nums">{equipment.length}</p>
-        </div>
-        <div className="rounded-lg border border-line bg-white p-5 shadow-xs">
-          <p className="text-xs font-bold uppercase tracking-wider text-ink-3">Disponibles</p>
-          <p className="mt-1 text-2xl font-extrabold text-emerald-600 tabular-nums">
-            {equipment.filter((e) => availabilityOf(e) === 'in-stock').length}
-          </p>
-        </div>
-        <div className="rounded-lg border border-line bg-white p-5 shadow-xs">
-          <p className="text-xs font-bold uppercase tracking-wider text-ink-3">Stock Total</p>
-          <p className="mt-1 text-2xl font-extrabold text-ink tabular-nums">
-            {equipment.reduce((sum, e) => sum + totalStock(e), 0)} pièces
-          </p>
-        </div>
-        <div className="rounded-lg border border-line bg-white p-5 shadow-xs">
-          <p className="text-xs font-bold uppercase tracking-wider text-ink-3">Valeur Stock</p>
-          <p className="mt-1 text-2xl font-extrabold text-ink tabular-nums">
-            {formatPriceEur(equipment.reduce((sum, e) => sum + e.price * totalStock(e), 0))}
-          </p>
         </div>
       </div>
 

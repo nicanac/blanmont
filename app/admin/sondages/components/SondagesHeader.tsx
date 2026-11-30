@@ -16,10 +16,13 @@ import Spinner from '@/app/components/ui/Spinner';
 
 interface SondagesHeaderProps {
   sessionCount: number;
+  /** The poll currently open to votes, if any: shown in the cartouche legend. */
+  activePoll?: { title: string; attendeeCount: number } | null;
 }
 
 export default function SondagesHeader({
   sessionCount,
+  activePoll = null,
 }: SondagesHeaderProps): React.ReactElement {
   const router = useRouter();
   const [modalOpen, setModalOpen] = useState(false);
@@ -45,6 +48,31 @@ export default function SondagesHeader({
     });
   };
 
+  // Headline facts live in the cartouche legend, not in a row of tiles.
+  const legend = [
+    {
+      term: 'SONDAGE EN COURS',
+      value: activePoll ? activePoll.title : 'Aucun sondage actif',
+      hint: activePoll
+        ? `${activePoll.attendeeCount} cycliste${activePoll.attendeeCount !== 1 ? 's' : ''} inscrit${activePoll.attendeeCount !== 1 ? 's' : ''}`
+        : 'Prêt pour la prochaine session',
+    },
+    {
+      term: 'HISTORIQUE',
+      value: `${sessionCount} sondage${sessionCount !== 1 ? 's' : ''}`,
+      hint: 'Sessions enregistrées',
+    },
+    {
+      term: 'PAGE PUBLIQUE',
+      value: (
+        <a href="/sondage" target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">
+          /sondage ↗
+        </a>
+      ),
+      hint: 'Vue des membres en direct',
+    },
+  ];
+
   return (
     <>
       <AdminPageHeader
@@ -66,6 +94,7 @@ export default function SondagesHeader({
             </span>
           </div>
         }
+        legend={legend}
         onOpenTutorial={() => setModalOpen(true)}
         actions={[
           {

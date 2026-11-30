@@ -4,8 +4,6 @@ import React, { useState, useMemo } from 'react';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import {
   UserGroupIcon,
-  CalendarDaysIcon,
-  ArrowTrendingUpIcon,
   MagnifyingGlassIcon,
   SparklesIcon,
   MapIcon,
@@ -27,6 +25,7 @@ import {
 } from '@/app/lib/clubStatistics';
 
 import AnimatedCounter from './AnimatedCounter';
+import { monthIntensityClass } from './chartInks';
 import StatsAgSummary from './StatsAgSummary';
 import {
   TelemetryTimelineChart,
@@ -35,6 +34,7 @@ import {
   TracesDistanceChart,
   TracesDirectionChart,
   DemocracyPopularChart,
+  MONTHS_SHORT_FR,
 } from './StatsChartsVisualizations';
 
 interface StatsChartsProps {
@@ -405,112 +405,58 @@ export default function StatsCharts({
       {/* ========================================================================= */}
       {activeTab === 'telemetrie' && (
         <div className="space-y-8">
-          {/* Top 4 Essential KPIs of Club Telemetry */}
-          <div id="stats-cards-section" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {/* 1. Total Peloton Km */}
-            <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 transition-all">
-              <div className="flex items-center justify-between">
-                <div className="flex h-11 w-11 items-center justify-center rounded-md bg-brand/10 text-brand border border-brand/20">
-                  <BicycleIcon className="h-6 w-6" />
-                </div>
-                <span className="rounded-full bg-brand/15 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-brand font-narrow">
-                  Effort Collectif
-                </span>
+          {/* Headline figures of the season: one ruled readout (term · figure · note), not a row of KPI tiles. */}
+          <dl id="stats-cards-section" className="divide-y divide-line dark:divide-night-line rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2">
+            {[
+              {
+                term: 'Kilomètres-peloton',
+                figure: (
+                  <>
+                    <AnimatedCounter value={stats.telemetry.totalPelotonKm} className="tabular-nums" /> km
+                  </>
+                ),
+                note: <>Soit {stats.telemetry.earthLapsEquivalent} × le tour de la Terre</>,
+              },
+              {
+                term: 'Dénivelé positif cumulé',
+                figure: (
+                  <>
+                    <AnimatedCounter value={stats.telemetry.totalPelotonElevation} className="tabular-nums" /> m D+
+                  </>
+                ),
+                note: <>Équivaut à {stats.telemetry.everestEquivalent} × l&apos;Everest</>,
+              },
+              {
+                term: 'Sorties tenues',
+                figure: <AnimatedCounter value={stats.telemetry.officialRidesCount} className="tabular-nums" />,
+                note: (
+                  <>
+                    {stats.telemetry.totalAttendances.toLocaleString('fr-BE')} présences cumulées, en moyenne{' '}
+                    {stats.telemetry.avgPelotonSize} cyclos par sortie
+                  </>
+                ),
+              },
+              {
+                term: 'Membres actifs',
+                figure: (
+                  <>
+                    <AnimatedCounter value={stats.carreVert.activeMembers} className="tabular-nums" /> / {stats.carreVert.totalMembers}
+                  </>
+                ),
+                note: (
+                  <>
+                    {stats.carreVert.activityRate} % du club, en moyenne {stats.carreVert.averageRidesPerActive} sorties par actif
+                  </>
+                ),
+              },
+            ].map((row) => (
+              <div key={row.term} className="grid gap-x-6 gap-y-0.5 px-5 py-3 sm:grid-cols-[14rem_10rem_1fr] sm:items-baseline">
+                <dt className="font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">{row.term}</dt>
+                <dd className="font-semiwide text-xl font-extrabold tabular-nums text-ink dark:text-snow-1">{row.figure}</dd>
+                <dd className="text-xs text-ink-3 dark:text-snow-3">{row.note}</dd>
               </div>
-              <p className="mt-4 text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
-                Kilomètres-Peloton
-              </p>
-              <div className="mt-1 flex items-baseline gap-1.5 font-mono">
-                <AnimatedCounter
-                  value={stats.telemetry.totalPelotonKm}
-                  className="text-3xl font-extrabold text-ink dark:text-snow-1 tabular-nums"
-                />
-                <span className="text-sm font-bold text-ink-3 dark:text-snow-3">km</span>
-              </div>
-              <p className="mt-2 text-xs text-ink-3 dark:text-snow-3">
-                Soit <strong className="text-ink dark:text-snow-1 font-mono">{stats.telemetry.earthLapsEquivalent}x</strong> le tour de la Terre
-              </p>
-            </div>
-
-            {/* 2. Total Peloton Elevation */}
-            <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 transition-all">
-              <div className="flex items-center justify-between">
-                <div className="flex h-11 w-11 items-center justify-center rounded-md bg-ambre/10 text-ambre border border-ambre/20">
-                  <ArrowTrendingUpIcon className="h-6 w-6" />
-                </div>
-                <span className="rounded-full bg-ambre/15 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-ambre font-narrow">
-                  Dénivelé Positif
-                </span>
-              </div>
-              <p className="mt-4 text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
-                Dénivelé Total Gravis
-              </p>
-              <div className="mt-1 flex items-baseline gap-1.5 font-mono">
-                <AnimatedCounter
-                  value={stats.telemetry.totalPelotonElevation}
-                  className="text-3xl font-extrabold text-ink dark:text-snow-1 tabular-nums"
-                />
-                <span className="text-sm font-bold text-ink-3 dark:text-snow-3">m D+</span>
-              </div>
-              <p className="mt-2 text-xs text-ink-3 dark:text-snow-3">
-                Équivaut à <strong className="text-ink dark:text-snow-1 font-mono">{stats.telemetry.everestEquivalent}x</strong> l&apos;Everest
-              </p>
-            </div>
-
-            {/* 3. Official Rides & Avg Peloton Size */}
-            <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 transition-all">
-              <div className="flex items-center justify-between">
-                <div className="flex h-11 w-11 items-center justify-center rounded-md bg-bois/40 dark:bg-vert/20 text-vert dark:text-bois border border-vert/20">
-                  <CalendarDaysIcon className="h-6 w-6" />
-                </div>
-                <span className="rounded-full bg-bois/40 dark:bg-vert/20 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-vert dark:text-bois font-narrow">
-                  Peloton Moyen
-                </span>
-              </div>
-              <p className="mt-4 text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
-                Sorties Tenues
-              </p>
-              <div className="mt-1 flex items-baseline gap-2 font-mono">
-                <AnimatedCounter
-                  value={stats.telemetry.officialRidesCount}
-                  className="text-3xl font-extrabold text-ink dark:text-snow-1 tabular-nums"
-                />
-                <span className="text-xs font-semibold text-ink-3 dark:text-snow-3">
-                  ({stats.telemetry.totalAttendances.toLocaleString('fr-BE')} présences cumulées)
-                </span>
-              </div>
-              <p className="mt-2 text-xs text-ink-3 dark:text-snow-3">
-                Moyenne de <strong className="text-ink dark:text-snow-1 font-mono">{stats.telemetry.avgPelotonSize}</strong> cyclos / sortie
-              </p>
-            </div>
-
-            {/* 4. Active Member Rate */}
-            <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 transition-all">
-              <div className="flex items-center justify-between">
-                <div className="flex h-11 w-11 items-center justify-center rounded-md bg-hydro/10 text-hydro border border-hydro/20">
-                  <UserGroupIcon className="h-6 w-6" />
-                </div>
-                <span className="rounded-full bg-hydro/15 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-hydro font-narrow">
-                  Engagement
-                </span>
-              </div>
-              <p className="mt-4 text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
-                Membres Actifs
-              </p>
-              <div className="mt-1 flex items-baseline gap-1.5 font-mono">
-                <AnimatedCounter
-                  value={stats.carreVert.activeMembers}
-                  className="text-3xl font-extrabold text-ink dark:text-snow-1 tabular-nums"
-                />
-                <span className="text-xs font-semibold text-ink-3 dark:text-snow-3">
-                  / {stats.carreVert.totalMembers} ({stats.carreVert.activityRate}%)
-                </span>
-              </div>
-              <p className="mt-2 text-xs text-ink-3 dark:text-snow-3">
-                Moyenne de <strong className="text-ink dark:text-snow-1 font-mono">{stats.carreVert.averageRidesPerActive}</strong> sorties / actif
-              </p>
-            </div>
-          </div>
+            ))}
+          </dl>
 
           {/* Visualizations Grid Section */}
           <div id="stats-charts-section" className="grid gap-6 lg:grid-cols-2">
@@ -539,8 +485,23 @@ export default function StatsCharts({
                 </span>
               </div>
 
+              {/* Key: one ink (attendance), the darker the busier */}
+              <p className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-3 dark:text-snow-3">
+                <span>Présences par mois, plus l&apos;encre est foncée plus le peloton est fourni :</span>
+                <span className="inline-flex items-center gap-1" aria-hidden="true">
+                  <span className="h-2.5 w-3 rounded-xs bg-vert opacity-30" />
+                  <span className="h-2.5 w-3 rounded-xs bg-vert opacity-50" />
+                  <span className="h-2.5 w-3 rounded-xs bg-vert opacity-75" />
+                  <span className="h-2.5 w-3 rounded-xs bg-vert" />
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2.5 w-3 rounded-xs bg-line dark:bg-night-line" aria-hidden="true" />
+                  aucune sortie
+                </span>
+              </p>
+
               <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-12 gap-2 text-center">
-                {stats.monthlyData.map((m) => {
+                {stats.monthlyData.map((m, monthIdx) => {
                   const maxMonthly = Math.max(
                     ...stats.monthlyData.map((x) => x.totalAttendance),
                     1
@@ -553,22 +514,14 @@ export default function StatsCharts({
                       className="flex flex-col items-center justify-between rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-3 p-2.5 transition-colors"
                     >
                       <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
-                        {m.monthName.slice(0, 3)}
+                        {MONTHS_SHORT_FR[monthIdx] ?? m.monthName}
                       </span>
                       <div className="my-2 h-14 w-full flex items-end justify-center">
                         <div
-                          className="w-4 rounded-xs transition-all duration-300"
-                          style={{
-                            height: `${Math.max(intensityRatio * 100, 8)}%`,
-                            backgroundColor:
-                              m.totalAttendance > 0
-                                ? intensityRatio > 0.7
-                                  ? '#e03e3e'
-                                  : intensityRatio > 0.3
-                                  ? '#e8962a'
-                                  : '#2e7d45'
-                                : '#dcddd4',
-                          }}
+                          className={`w-4 rounded-xs transition-all duration-300 ${
+                            m.totalAttendance > 0 ? `bg-vert ${monthIntensityClass(intensityRatio)}` : 'bg-line dark:bg-night-line'
+                          }`}
+                          style={{ height: `${Math.max(intensityRatio * 100, 8)}%` }}
                           title={`${m.totalAttendance} présences (${m.pelotonKm} km)`}
                         />
                       </div>
@@ -893,18 +846,8 @@ export default function StatsCharts({
                             </span>
                             <div className="h-2 w-20 overflow-hidden rounded-xs bg-paper-2 dark:bg-night-3 border border-line dark:border-night-line">
                               <div
-                                className="h-full rounded-xs transition-all duration-300"
-                                style={{
-                                  width: `${Math.min(entry.percent, 100)}%`,
-                                  backgroundColor:
-                                    entry.percent >= 80
-                                      ? '#2e7d45'
-                                      : entry.percent >= 60
-                                      ? '#1f6fbf'
-                                      : entry.percent >= 40
-                                      ? '#e8962a'
-                                      : '#b0703b',
-                                }}
+                                className="h-full rounded-xs bg-vert transition-all duration-300"
+                                style={{ width: `${Math.min(entry.percent, 100)}%` }}
                               />
                             </div>
                           </div>

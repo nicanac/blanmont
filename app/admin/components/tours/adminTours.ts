@@ -463,16 +463,6 @@ export function useAdminTours(): {
         },
       },
       {
-        element: '#sondages-overview-cards',
-        popover: {
-          title: 'Participation en Direct',
-          description:
-            'Consultez en temps réel le nombre de participants inscrits pour le weekend et le lien vers la vue publique des membres.',
-          side: 'bottom',
-          align: 'center',
-        },
-      },
-      {
         element: '#sondages-list-section',
         popover: {
           title: 'Historique des Sondages & Synthèse WhatsApp',
@@ -591,16 +581,6 @@ export function useAdminTours(): {
             'Suivi des demandes d’essai soumises en ligne via /rejoindre par de nouveaux cyclistes souhaitant tester le club.',
           side: 'bottom',
           align: 'start',
-        },
-      },
-      {
-        element: '#prospects-stats-cards',
-        popover: {
-          title: 'Indicateurs de Recrutement',
-          description:
-            'Visualisez les nouveaux candidats à contacter d’urgence, les coureurs en phase d’essai (jusqu’à 3 sorties) et les adhésions validées.',
-          side: 'bottom',
-          align: 'center',
         },
       },
       {

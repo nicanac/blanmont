@@ -2,19 +2,13 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeftIcon, ArrowsUpDownIcon } from '@heroicons/react/24/outline';
+import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
-import Image from 'next/image';
 import { use } from 'react';
-import { useImageUpload } from '@/app/hooks/useImageUpload';
 import { toast } from 'sonner';
-import {
-  parseVerticalPosition,
-  formatVerticalPosition,
-  VERTICAL_PRESETS,
-} from '@/app/lib/imagePosition';
 
 import MemberRoleSelector from '../../components/MemberRoleSelector';
+import MemberPhotoField from '../../components/MemberPhotoField';
 import { Spinner } from '@/app/components/ui/Spinner';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { PACE_GROUPS, type CyclingGroup } from '@/app/constants/cycling';
@@ -28,7 +22,6 @@ export default function EditMemberPage({ params }: EditMemberPageProps): React.R
   const { fullName: groupFullName } = useGroupLabels();
   const { id } = use(params);
   const router = useRouter();
-  const { uploadImage, isUploading: isImageUploading, progress: uploadProgress } = useImageUpload();
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
@@ -87,23 +80,6 @@ export default function EditMemberPage({ params }: EditMemberPageProps): React.R
     fetchMember();
   }, [id]);
 
-
-  const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      const file = e.target.files[0];
-      try {
-        // Use a consistent path structure: members/{uid}/avatar-{timestamp}.jpg
-        const timestamp = Date.now();
-        const path = `members/${id}/avatar-${timestamp}.jpg`;
-        const url = await uploadImage(file, path);
-        setFormData(prev => ({ ...prev, photoUrl: url }));
-        toast.success('Photo mise à jour avec succès !');
-      } catch (error) {
-        console.error('Error uploading image:', error);
-        toast.error('Erreur lors du téléchargement de l\'image');
-      }
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
@@ -206,134 +182,12 @@ export default function EditMemberPage({ params }: EditMemberPageProps): React.R
               />
             </div>
 
-            {/* Photo URL & Placement */}
-            <div className="md:col-span-2 space-y-4 pt-2 border-t border-line">
-              <div className="flex items-center justify-between">
-                <label htmlFor="photoUrl" className="block text-xs sm:text-sm font-semibold text-ink">
-                  Photo de profil &amp; Cadrage
-                </label>
-                <Link
-                  href="/admin/members/photos"
-                  className="text-xs font-semibold text-brand hover:underline"
-                >
-                  Ouvrir l&apos;atelier de cadrage global →
-                </Link>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 items-start">
-                {/* 4:5 Portrait Live Preview */}
-                <div className="sm:col-span-1">
-                  <p className="text-xs font-bold uppercase tracking-wider text-ink-3 mb-1.5">
-                    Aperçu rendu /members (4:5)
-                  </p>
-                  <div className="relative aspect-[4/5] w-full max-w-[200px] mx-auto sm:mx-0 overflow-hidden rounded-lg border border-line bg-night-2 shadow-xs">
-                    {formData.photoUrl ? (
-                      <Image
-                        src={formData.photoUrl}
-                        alt="Aperçu photo"
-                        fill
-                        unoptimized
-                        sizes="200px"
-                        style={{ objectPosition: formData.photoPosition || 'center center' }}
-                        className="object-cover"
-                      />
-                    ) : (
-                      <div className="h-full w-full flex items-center justify-center text-xs font-semibold text-snow-3">
-                        Aucune photo
-                      </div>
-                    )}
-                    <span className="absolute bottom-2 right-2 rounded bg-black/80 px-1.5 py-0.5 text-xs font-mono font-bold text-white">
-                      {parseVerticalPosition(formData.photoPosition)}% Y
-                    </span>
-                  </div>
-                </div>
-
-                {/* Upload & Position Controls */}
-                <div className="sm:col-span-2 space-y-4">
-                  <div className="flex flex-col gap-3">
-                    <input
-                      id="member-photo-file-upload"
-                      type="file"
-                      accept="image/*"
-                      aria-label="Téléverser une nouvelle photo de profil"
-                      onChange={handleImageSelect}
-                      disabled={isImageUploading}
-                      className="block w-full text-xs text-ink-3 file:mr-4 file:rounded-md file:border file:border-line file:bg-paper file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-ink hover:file:bg-paper-2 cursor-pointer"
-                    />
-
-                    {isImageUploading && (
-                      <div className="h-1.5 w-full rounded-full bg-paper-2 overflow-hidden">
-                        <div 
-                          className="h-full bg-brand transition-all duration-300" 
-                          style={{ width: `${uploadProgress}%` }} 
-                        />
-                      </div>
-                    )}
-
-                    <input
-                      type="text"
-                      id="photoUrl"
-                      aria-label="URL manuelle de la photo du membre"
-                      placeholder="Ou entrer une URL manuelle (https://...)"
-                      value={formData.photoUrl}
-                      onChange={(e) => setFormData({ ...formData, photoUrl: e.target.value })}
-                      className="w-full rounded-md border border-line bg-white px-3.5 py-2 text-xs text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors shadow-xs"
-                    />
-                  </div>
-
-                  {/* Positioning slider and presets */}
-                  {formData.photoUrl && (
-                    <div className="rounded-md border border-line bg-paper p-3.5 space-y-3">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-ink flex items-center gap-1.5">
-                          <ArrowsUpDownIcon className="h-3.5 w-3.5 text-brand" />
-                          <span>Alignement vertical</span>
-                        </span>
-                        <span className="font-mono font-bold text-brand">
-                          {parseVerticalPosition(formData.photoPosition)}%
-                        </span>
-                      </div>
-
-                      <div className="flex flex-wrap gap-2">
-                        {VERTICAL_PRESETS.map((preset) => (
-                          <button
-                            key={preset.id}
-                            type="button"
-                            onClick={() =>
-                              setFormData((prev) => ({ ...prev, photoPosition: preset.position }))
-                            }
-                            className={`rounded px-2.5 py-1 text-xs font-semibold uppercase tracking-wider border transition-colors ${
-                              Math.abs(parseVerticalPosition(formData.photoPosition) - preset.percent) <= 12
-                                ? 'bg-ink text-white border-ink'
-                                : 'bg-white text-ink border-line hover:bg-paper-2'
-                            }`}
-                          >
-                            {preset.label}
-                          </button>
-                        ))}
-                      </div>
-
-                      <input
-                        id="member-photo-vertical-position"
-                        type="range"
-                        min={0}
-                        max={100}
-                        step={1}
-                        aria-label="Ajuster l'alignement vertical de la photo"
-                        value={parseVerticalPosition(formData.photoPosition)}
-                        onChange={(e) =>
-                          setFormData((prev) => ({
-                            ...prev,
-                            photoPosition: formatVerticalPosition(Number(e.target.value)),
-                          }))
-                        }
-                        className="w-full accent-brand cursor-pointer"
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
+            <MemberPhotoField
+              photoUrl={formData.photoUrl}
+              photoPosition={formData.photoPosition}
+              onChange={(patch) => setFormData((prev) => ({ ...prev, ...patch }))}
+              buildUploadPath={(timestamp) => `members/${id}/avatar-${timestamp}.jpg`}
+            />
 
             {/* Strava ID */}
             <div>
