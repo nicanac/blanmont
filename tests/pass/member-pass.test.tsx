@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import React from 'react';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import MemberPassClient from '@/app/profile/pass/MemberPassClient';
 import { getMemberProfileAction, updateMemberEmergencyAction } from '@/app/actions';
@@ -240,6 +240,29 @@ describe('MemberPassClient (/profile/pass)', () => {
     for (const term of ['Saison', 'Cotisation', 'Groupe']) {
       expect(screen.getByText(term, { selector: 'dt' })).toBeInTheDocument();
     }
+  });
+
+  it('lays out the header actions as two aligned rows on phones, in visual order', async () => {
+    render(<MemberPassClient />);
+
+    const group = await screen.findByTestId('pass-header-actions');
+    // Phone: a 2-column grid (« Mon profil » + share icon, then the edit action across both
+    // columns); from `sm` the same buttons sit inline again.
+    expect(group).toHaveClass('grid', 'grid-cols-[minmax(0,1fr)_auto]', 'sm:flex', 'sm:flex-wrap');
+
+    // DOM order = visual order, so keyboard and screen-reader order match the phone rows.
+    const controls = Array.from(group.querySelectorAll('a, button'));
+    expect(controls.map((c) => c.getAttribute('aria-label') ?? c.textContent?.trim())).toEqual([
+      'Mon profil',
+      'Partager la carte de membre',
+      'Modifier mes coordonnées',
+    ]);
+
+    // The edit action spans the second row, and both labelled buttons may wrap on a 320px
+    // screen instead of overflowing the cartouche (fixed height dropped below `sm`).
+    const edit = within(group).getByRole('button', { name: 'Modifier mes coordonnées' });
+    expect(edit).toHaveClass('col-span-2', 'max-sm:h-auto');
+    expect(within(group).getByRole('link', { name: /Mon profil/ })).toHaveClass('max-sm:h-auto');
   });
 
   it('prints French copy: role label, long dates, season validity, no internal ID (#300)', async () => {
