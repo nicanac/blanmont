@@ -81,6 +81,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.64.0] - 2026-11-30
+
+### Added
+- feat(sondage): participants in the form column and trace cards link to the route page (#392) (`a6834bd`)
 ## [0.63.5] - 2026-11-30
 
 ### Fixed
