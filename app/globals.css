@@ -267,6 +267,12 @@ time {
   font-variant-numeric: tabular-nums;
 }
 
+/* Defer layout/paint of below-the-fold route cards per modern-web-guidance */
+.trace-card-deferred {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 380px;
+}
+
 @media (pointer: fine) {
   ::-webkit-scrollbar {
     width: 10px;

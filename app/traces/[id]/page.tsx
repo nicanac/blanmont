@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
+import polylineCodec from '@mapbox/polyline';
 import { ArrowTopRightOnSquareIcon, StarIcon } from '@heroicons/react/20/solid';
 import { getTrace, getTraces, getMembers, getFeedbackForTrace } from '../../lib/firebase';
+import { decimate } from '../../lib/polyline';
 import { SheetHeader, type SheetLegendRow } from '../../components/carte/SheetHeader';
 import { parseDirection } from '../../utils/direction';
 import { formatKm, formatMeters, formatNumber } from '../../utils/format';
@@ -22,8 +24,19 @@ import FeedbackForm from './FeedbackForm';
 import FeedbackList, { type ReviewAuthor } from './FeedbackList';
 import AdminTraceTools from './AdminTraceTools';
 
-// Revalidate every minute
-export const revalidate = 60;
+// Revalidate hourly (mutating actions bust via revalidateTag('traces', { expire: 0 }))
+export const revalidate = 3600;
+
+function decimateRoutePolyline(encoded?: string, maxPoints = 450): string | undefined {
+  if (!encoded) return undefined;
+  try {
+    const coords = polylineCodec.decode(encoded) as [number, number][];
+    if (coords.length <= maxPoints) return encoded;
+    return polylineCodec.encode(decimate(coords, maxPoints));
+  } catch {
+    return encoded;
+  }
+}
 
 // Enable static generation for known paths (optional, but good for performance)
 export async function generateStaticParams(): Promise<{ id: string }[]> {
@@ -169,7 +182,7 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
           <div className="space-y-12 lg:col-span-8">
             <TraceInteractiveRoute
               name={name}
-              polyline={trace.polyline}
+              polyline={decimateRoutePolyline(trace.polyline)}
               bounds={trace.bounds}
               elevationProfile={trace.elevationProfile}
               photo={photo}

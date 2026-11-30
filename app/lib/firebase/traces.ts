@@ -160,7 +160,7 @@ const getTraceUncached = async (id: string): Promise<Trace | null> => {
  * Fetches a single trace by ID with caching
  */
 export const getTrace = unstable_cache(getTraceUncached, ['trace'], {
-  revalidate: 300,
+  revalidate: 1800,
   tags: ['traces'],
 });
 
@@ -206,7 +206,7 @@ const getTracesUncached = async (): Promise<Trace[]> => {
 };
 
 const getTracesCached = unstable_cache(getTracesUncached, ['traces-list'], {
-  revalidate: 300,
+  revalidate: 1800,
   tags: ['traces'],
 });
 
@@ -254,13 +254,18 @@ export function toCatalogueItem(t: Trace): TraceCatalogueItem {
     gpxContent,
     photoPreviews: _omitPreviews,
     elevationProfile: _omitProfile,
+    bounds: _omitBounds,
+    photoAlbumUrl: _omitAlbum,
+    gpxStorageUrl,
+    ratingColor: _omitColor,
+    notionId: _omitNotionId,
     polyline: rawPolyline,
     startCoords: existingStartCoords,
     ...rest
-  } = t;
+  } = t as Trace & { notionId?: unknown };
 
-  const hasGpx = Boolean(t.gpxStorageUrl || gpxContent || t.gpxUrl || rawPolyline);
-  const { polyline, startCoords } = previewGeometry(rawPolyline, existingStartCoords, 80);
+  const hasGpx = Boolean(gpxStorageUrl || gpxContent || t.gpxUrl || rawPolyline);
+  const { polyline, startCoords } = previewGeometry(rawPolyline, existingStartCoords, 50);
 
   return {
     ...rest,
@@ -269,6 +274,18 @@ export function toCatalogueItem(t: Trace): TraceCatalogueItem {
     hasGpx,
   };
 }
+
+const getTraceCatalogueCached = unstable_cache(
+  async (): Promise<TraceCatalogueItem[]> => {
+    const traces = await getTracesUncached();
+    return traces.map(toCatalogueItem);
+  },
+  ['traces-catalogue'],
+  {
+    revalidate: 1800,
+    tags: ['traces'],
+  }
+);
 
 /**
  * The slim catalogue for /traces: omits heavy GPX XML and elevation arrays, and tells an
@@ -279,8 +296,8 @@ export const getTraceCatalogue = async (): Promise<{
   failed: boolean;
 }> => {
   try {
-    const traces = await getTracesCached();
-    return { traces: traces.map(toCatalogueItem), failed: false };
+    const traces = await getTraceCatalogueCached();
+    return { traces, failed: false };
   } catch {
     return { traces: [], failed: true };
   }

@@ -135,7 +135,7 @@ export function traceRating(
 
 /** Cover picture worth showing: Garmin's generic logo, HTML tour pages and non-http(s) URLs are dropped. */
 export function tracePhoto(photoUrl: string | null | undefined): string | null {
-  const url = photoUrl?.trim();
+  const url = photoUrl?.replace(/&amp;/gi, '&').trim();
   if (!url) return null;
   if (/static\.garmincdn\.com/i.test(url)) return null;
   const normalized = url.startsWith('//') ? `https:${url}` : url;
@@ -147,6 +147,23 @@ export function tracePhoto(photoUrl: string | null | undefined): string | null {
   }
   if (isWebPageUrl(normalized)) return null;
   return normalized;
+}
+
+/** Downsizes Komoot vector map thumbnails for 3:2 grid cards (~480x320 instead of 768x576). */
+export function traceCardPhoto(photo: string | null): string | null {
+  if (!photo) return null;
+  try {
+    const parsed = new URL(photo);
+    if (parsed.hostname === 'tourpic-vector.maps.komoot.net') {
+      parsed.searchParams.set('width', '480');
+      parsed.searchParams.set('height', '320');
+      parsed.searchParams.set('crop', 'true');
+      return parsed.toString();
+    }
+  } catch {
+    return photo;
+  }
+  return photo;
 }
 
 const MUTE_H_PLACES = new Set(['helecine', 'hees', 'heverlee', 'herve', 'herstal', 'hannut']);

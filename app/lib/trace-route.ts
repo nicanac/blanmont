@@ -154,7 +154,7 @@ export function extractKomootOgImage(html: string): string | null {
   const match =
     html.match(/property=['"]og:image['"][^>]*content=['"]([^'"]+)['"]/i) ??
     html.match(/content=['"]([^'"]+)['"][^>]*property=['"]og:image['"]/i);
-  const candidate = match?.[1]?.trim();
+  const candidate = match?.[1]?.replace(/&amp;/gi, '&').trim();
   if (!candidate || isWebPageUrl(candidate)) return null;
   try {
     const parsed = new URL(candidate);

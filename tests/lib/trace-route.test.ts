@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import polylineCodec from '@mapbox/polyline';
 import {
   decimate,
+  extractKomootOgImage,
   garminCourseGpx,
   garminCourseId,
   gpxRoute,
@@ -355,5 +356,13 @@ describe('fetchKomootTourGpx', () => {
     expect(await fetchKomootTourGpx('https://www.strava.com/routes/1')).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(await fetchKomootTourGpx('https://www.komoot.com/tour/1')).toBeNull();
+  });
+
+  it('decodes HTML &amp; entities in Komoot og:image URLs', () => {
+    expect(
+      extractKomootOgImage(
+        '<meta property="og:image" content="https://tourpic-vector.maps.komoot.net/r/big/x?width=768&amp;height=576&amp;crop=true" />'
+      )
+    ).toBe('https://tourpic-vector.maps.komoot.net/r/big/x?width=768&height=576&crop=true');
   });
 });
