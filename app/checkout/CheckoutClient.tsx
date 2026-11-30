@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldClass, labelClass } from '@/app/components/ui/Field';
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -309,7 +310,7 @@ MODALITÉS DE LIVRAISON & PAIEMENT :
 
               {/* Product Card Selector Dropdown */}
               <div>
-                <label htmlFor="checkout-product" className="block text-xs font-semibold text-ink-3 dark:text-snow-3 mb-1.5">
+                <label htmlFor="checkout-product" className={labelClass}>
                   Choisir un modèle dans le catalogue :
                 </label>
                 <select
@@ -323,7 +324,7 @@ MODALITÉS DE LIVRAISON & PAIEMENT :
                       setSelectedSize(prod.sizes[2] || prod.sizes[0] || 'M');
                     }
                   }}
-                  className="w-full rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-ink dark:text-white focus:border-brand focus:outline-hidden cursor-pointer"
+                  className={`${fieldClass} cursor-pointer font-semibold`}
                 >
                   {equipmentList.map((item) => (
                     <option key={item.id} value={item.id}>
@@ -568,7 +569,7 @@ MODALITÉS DE LIVRAISON & PAIEMENT :
                 </p>
 
                 <div>
-                  <label htmlFor="checkout-phone" className="block font-semibold text-ink-3 dark:text-snow-3 mb-1">
+                  <label htmlFor="checkout-phone" className={labelClass}>
                     Numéro de téléphone (optionnel)
                   </label>
                   <input
@@ -577,12 +578,12 @@ MODALITÉS DE LIVRAISON & PAIEMENT :
                     value={memberPhone}
                     onChange={(e) => setMemberPhone(e.target.value)}
                     placeholder="0470 12 34 56"
-                    className="min-h-[44px] w-full rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 px-3.5 py-2.5 text-xs sm:text-sm text-ink dark:text-white placeholder-ink-3 focus:border-brand focus:outline-hidden"
+                    className={fieldClass}
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="checkout-notes" className="block font-semibold text-ink-3 dark:text-snow-3 mb-1">
+                  <label htmlFor="checkout-notes" className={labelClass}>
                     Remarque ou essayage préalable (optionnel)
                   </label>
                   <textarea
@@ -591,7 +592,7 @@ MODALITÉS DE LIVRAISON & PAIEMENT :
                     value={orderNotes}
                     onChange={(e) => setOrderNotes(e.target.value)}
                     placeholder="Ex: Je souhaite essayer la veste d'un membre du comité avant validation définitive..."
-                    className="w-full rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 px-3.5 py-2.5 text-xs sm:text-sm text-ink dark:text-white placeholder-ink-3 focus:border-brand focus:outline-hidden resize-none"
+                    className={`${fieldClass} resize-none`}
                   />
                 </div>
               </div>
