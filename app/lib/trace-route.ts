@@ -8,7 +8,10 @@
  *   flight payload. Undocumented, so any change on Garmin's side only drops the
  *   preview: callers fall back to the plain link.
  * - Direct `.gpx` files: downloaded and parsed.
- * - Strava / Komoot pages: no public geometry, link only (null).
+ * - Komoot tour pages (shared tours): the page boots its React app with the whole tour
+ *   (`kmtBoot.setProps("…")`, JSON in a JS string): name, distance, climb and every point.
+ *   Undocumented too: a page that is private, blocked or changed only drops the preview.
+ * - Strava pages: no public geometry, link only (null).
  */
 import polylineCodec from '@mapbox/polyline';
 import { isAllowedGpxUrl, parseGpx, readTextCapped, trackStats, type TrackLine } from './gpx-track';
@@ -45,6 +48,28 @@ export function garminCourseId(url: string): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Komoot tour id from a tour link: `/tour/1`, `/fr-fr/tour/1`, any `komoot.<tld>` host.
+ * Only https links on a Komoot host qualify, so nothing else is ever fetched.
+ */
+export function komootTourId(url: string): string | null {
+  try {
+    const { protocol, hostname, pathname } = new URL(url);
+    if (protocol !== 'https:' || !/(^|\.)komoot\.[a-z]+$/i.test(hostname)) return null;
+    const match = pathname.match(/^(?:\/[a-z]{2}-[a-z]{2})?\/tour\/(\d+)\/?$/i);
+    return match ? match[1] : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The public page of a tour. A shared tour needs its `share_token`, so it is carried over. */
+function komootTourPageUrl(url: string, tourId: string): string {
+  const token = new URL(url).searchParams.get('share_token');
+  const query = token ? `?share_token=${encodeURIComponent(token)}` : '';
+  return `https://www.komoot.com/tour/${tourId}${query}`;
 }
 
 /** Encodes [lat, lon] points for `MapPreview` (`summaryPolyline`). */
@@ -177,6 +202,88 @@ export function garminCourseGpx(html: string): { name: string; gpx: string } | n
   return { name, gpx: buildGpx(name, points) };
 }
 
+interface KomootTour {
+  name?: unknown;
+  distance?: unknown;
+  elevation_up?: unknown;
+  _embedded?: { coordinates?: { items?: unknown } };
+}
+
+/** The props the tour page boots with: `kmtBoot.setProps("<JSON as a JS string>")`. */
+function komootProps(html: string): unknown {
+  const key = 'kmtBoot.setProps(';
+  const start = html.indexOf(key) + key.length;
+  if (start < key.length || html[start] !== '"') return null;
+  let end = start + 1;
+  while (end < html.length && html[end] !== '"') end += html[end] === '\\' ? 2 : 1;
+  try {
+    return JSON.parse(JSON.parse(html.slice(start, end + 1)) as string);
+  } catch {
+    return null;
+  }
+}
+
+/** The tour object (the one that carries its coordinates) somewhere in the page props. */
+function findKomootTour(node: unknown, depth = 0): KomootTour | null {
+  if (!node || typeof node !== 'object' || depth > 6) return null;
+  const record = node as KomootTour & Record<string, unknown>;
+  if (Array.isArray(record._embedded?.coordinates?.items)) return record;
+  for (const child of Object.values(record)) {
+    const found = findKomootTour(child, depth + 1);
+    if (found) return found;
+  }
+  return null;
+}
+
+/** The tour of a Komoot tour page with its points as [lon, lat, alt?], or null. */
+function readKomootTour(html: string): { tour: KomootTour; points: number[][] } | null {
+  const tour = findKomootTour(komootProps(html));
+  const items = tour?._embedded?.coordinates?.items;
+  if (!tour || !Array.isArray(items)) return null;
+  const points = items
+    .filter(
+      (p: { lat?: unknown; lng?: unknown }) => isFiniteNumber(p?.lat) && isFiniteNumber(p?.lng)
+    )
+    .map((p: { lat: number; lng: number; alt?: unknown }) =>
+      isFiniteNumber(p.alt) ? [p.lng, p.lat, p.alt] : [p.lng, p.lat]
+    );
+  return points.length >= 2 ? { tour, points } : null;
+}
+
+const komootName = (tour: KomootTour): string =>
+  typeof tour.name === 'string' ? tour.name.trim() : '';
+
+/**
+ * Extracts the tour from a Komoot tour page: name, distance, climb and a simplified track.
+ * Only the tour itself is read (never its author).
+ */
+export function parseKomootTour(html: string): TraceRoute | null {
+  const read = readKomootTour(html);
+  if (!read) return null;
+  const { tour, points } = read;
+  const distanceM = isFiniteNumber(tour.distance)
+    ? tour.distance
+    : trackStats([points]).distanceM;
+  if (!(distanceM > 0)) return null;
+  return {
+    name: komootName(tour) || undefined,
+    distanceKm: distanceM / 1000,
+    elevationM: isFiniteNumber(tour.elevation_up) ? Math.round(tour.elevation_up) : undefined,
+    polyline: encode(points.map((p) => [p[1], p[0]] as [number, number])),
+  };
+}
+
+/**
+ * The whole Komoot tour as a GPX file (every point, with altitude when Komoot has it), or null:
+ * what Komoot's "Download GPX" gives, without a Komoot login (same idea as Garmin's, #246).
+ */
+export function komootTourGpx(html: string): { name: string; gpx: string } | null {
+  const read = readKomootTour(html);
+  if (!read) return null;
+  const name = komootName(read.tour) || 'Parcours Blanmont';
+  return { name, gpx: buildGpx(name, read.points) };
+}
+
 async function fetchText(url: string): Promise<string | null> {
   const res = await fetch(url, {
     headers: FETCH_HEADERS,
@@ -194,6 +301,11 @@ export async function resolveTraceRoute(url: string): Promise<TraceRoute | null>
     if (courseId) {
       const html = await fetchText(`https://connect.garmin.com/embed/course/${courseId}`);
       return html ? parseGarminCourse(html) : null;
+    }
+    const tourId = komootTourId(url);
+    if (tourId) {
+      const html = await fetchText(komootTourPageUrl(url, tourId));
+      return html ? parseKomootTour(html) : null;
     }
     if (isWebUiLink(url) || !isAllowedGpxUrl(url)) return null;
     const gpxText = await fetchText(url);
@@ -213,6 +325,21 @@ export async function fetchGarminCourseGpx(
     return html ? garminCourseGpx(html) : null;
   } catch (err) {
     console.warn('Garmin GPX unavailable:', err instanceof Error ? err.message : err);
+    return null;
+  }
+}
+
+/** GPX of a Komoot tour link, or null when its page cannot be read. Never throws. */
+export async function fetchKomootTourGpx(
+  url: string
+): Promise<{ name: string; gpx: string } | null> {
+  try {
+    const tourId = komootTourId(url);
+    if (!tourId) return null;
+    const html = await fetchText(komootTourPageUrl(url, tourId));
+    return html ? komootTourGpx(html) : null;
+  } catch (err) {
+    console.warn('Komoot GPX unavailable:', err instanceof Error ? err.message : err);
     return null;
   }
 }

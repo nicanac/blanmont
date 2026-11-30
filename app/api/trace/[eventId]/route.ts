@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSessionUser } from '@/app/lib/auth/session';
 import { getCalendarEvents } from '@/app/lib/firebase/calendar';
-import { fetchGarminCourseGpx, garminCourseId } from '@/app/lib/trace-route';
+import { fetchGarminCourseGpx, fetchKomootTourGpx, garminCourseId } from '@/app/lib/trace-route';
 import { gpxFileName } from '@/app/lib/gpx-build';
 import { rideTraces } from '@/app/lib/ride-traces';
 
@@ -10,8 +10,8 @@ const PRIVATE = { 'Cache-Control': 'private, no-store' };
 
 /**
  * The trace of a calendar ride, for signed-in members only (#252). Guests go to the login
- * page and come back here. A Garmin course downloads as a GPX file (#246); any other source
- * (Strava, Komoot, a GPX file, or a Garmin page that cannot be read) is a redirect to it.
+ * page and come back here. A Garmin course or a Komoot tour downloads as a GPX file (#246);
+ * any other source (Strava, a GPX file, or a page that cannot be read) is a redirect to it.
  * `?t=<n>` picks the n-th trace of a ride that has one per group or distance (0 = main).
  */
 export async function GET(
@@ -35,7 +35,7 @@ export async function GET(
   }
 
   const courseId = garminCourseId(url);
-  const course = courseId ? await fetchGarminCourseGpx(courseId) : null;
+  const course = courseId ? await fetchGarminCourseGpx(courseId) : await fetchKomootTourGpx(url);
   if (course) {
     return new NextResponse(course.gpx, {
       headers: {
