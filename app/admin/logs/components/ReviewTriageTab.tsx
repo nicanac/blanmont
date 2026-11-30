@@ -232,9 +232,9 @@ export default function ReviewTriageTab({
     <div className="space-y-4">
       {/* Triage Status Pills Navigation */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg bg-paper-2 dark:bg-night-2 border border-line dark:border-night-line">
-        <div className="flex items-center gap-1.5">
-          <span className="text-xs font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 mr-2">
-            File de Tri :
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <span className="w-full whitespace-nowrap text-xs font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 sm:mr-2 sm:w-auto">
+            File de tri :
           </span>
           <button
             type="button"
