@@ -87,6 +87,15 @@ describe('WeekendTraces', () => {
     expect(figure.innerHTML).not.toContain(GARMIN);
   });
 
+  it('drops the button of a trace whose link sits in a group row', () => {
+    render(
+      <WeekendTraces traces={[{ ...garminTrace, index: 0 }]} linkedKeys={new Set(['evt-sat-0'])} />
+    );
+    expect(screen.getByRole('figure')).toBeInTheDocument();
+    expect(screen.getByText('NordEst Tirlemont 105km')).toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
   it('encodes the event id in the member link', () => {
     render(<WeekendTraces traces={[{ ...garminTrace, eventId: 'sortie 1/2' }]} />);
     expect(screen.getByRole('link', { name: /Télécharger la trace GPX/ })).toHaveAttribute(

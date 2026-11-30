@@ -17,7 +17,8 @@ import { RoadSwatch } from '@/app/components/carte/RoadSwatch';
 import { SheetHeader } from '@/app/components/carte/SheetHeader';
 import { buttonVariants } from '@/app/components/ui/Button';
 import { buildPollShareMessage, type WeekendTrace } from '@/app/lib/poll-share';
-import WeekendTraces from './WeekendTraces';
+import { traceForGroup, traceKey } from '@/app/lib/poll-traces';
+import WeekendTraces, { TraceGpxLink } from './WeekendTraces';
 import type { CyclingGroup } from '@/app/constants/cycling';
 import type { WeekendPoll, PollResponse, Member, PollSlot } from '@/app/types';
 import { submitWeekendPollResponseAction, deleteWeekendPollResponseAction } from '@/app/actions';
@@ -484,38 +485,51 @@ export default function WeekendPollView({
   ];
   const signedIn = isAuthenticated && user;
 
+  // A trace labelled for a group ("GR1", "GR2− · 85 km") puts its GPX link in that group's row;
+  // the others (unlabelled, or a label no group carries) keep their button under the map.
+  const groupTraces = Object.fromEntries(
+    Object.keys(groupCounts).map((grp) => [grp, traceForGroup(traces, [groupFullName(grp)])])
+  );
+  const linkedKeys = new Set(Object.values(groupTraces).flatMap((t) => (t ? [traceKey(t)] : [])));
+
   // Group breakdown printed in the cartouche legend column, under the slot tally.
+  // One line per group on a shared grid: swatch, name, share bar, count, GPX link.
   const groupBreakdown = (
     <section aria-labelledby="sondage-groupes" className="space-y-3">
       <h2
         id="sondage-groupes"
         className="font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3"
       >
-        Répartition par Groupe de niveau
+        Membres par groupe de niveau
       </h2>
-      <ul className="space-y-3">
+      <ul className="grid grid-cols-[1.75rem_auto_minmax(2rem,1fr)_auto_auto] items-center gap-x-2.5">
         {Object.keys(groupCounts).map((grp) => {
           const count = groupCounts[grp];
           const percentage = riders.length > 0 ? (count / riders.length) * 100 : 0;
+          const name = groupFullName(grp);
+          const trace = groupTraces[grp];
           return (
-            <li key={grp} className="space-y-1.5">
-              <div className="flex items-center justify-between gap-3">
-                <span className="flex items-center gap-2.5">
-                  <RoadSwatch group={grp.replace('Groupe ', '') as CyclingGroup} className="w-7" />
-                  <span className="font-semiwide text-xs font-extrabold text-ink dark:text-snow">
-                    {groupFullName(grp)}
-                  </span>
-                </span>
-                <span className="font-narrow text-xs font-extrabold tabular-nums text-ink dark:text-snow">
-                  {count} membre{plural(count)}
-                </span>
-              </div>
+            <li
+              key={grp}
+              className="col-span-full grid min-h-9 grid-cols-subgrid items-center pointer-coarse:min-h-11"
+            >
+              <RoadSwatch group={grp.replace('Groupe ', '') as CyclingGroup} className="w-7" />
+              <span className="font-semiwide text-xs font-extrabold text-ink dark:text-snow">
+                {name}
+              </span>
               <div className="relative h-1.5 w-full overflow-hidden rounded-xs border border-ink/40 bg-paper-2 dark:border-snow-3/40 dark:bg-night">
                 <div
                   className="absolute inset-y-0 left-0 w-(--w) bg-ink transition-[width] duration-500 ease-(--ease-plot) dark:bg-snow-2"
                   style={{ '--w': `${percentage}%` } as React.CSSProperties}
                 />
               </div>
+              <span className="justify-self-end font-narrow text-xs font-extrabold tabular-nums text-ink dark:text-snow">
+                {count}
+                <span className="sr-only"> membre{plural(count)}</span>
+              </span>
+              <span className="justify-self-end">
+                {trace && <TraceGpxLink trace={trace} groupName={name} />}
+              </span>
             </li>
           );
         })}
@@ -535,7 +549,7 @@ export default function WeekendPollView({
             {groupBreakdown}
             {traces.length > 0 && (
               <div className="mt-5 border-t border-line pt-5 dark:border-night-line">
-                <WeekendTraces traces={traces} />
+                <WeekendTraces traces={traces} linkedKeys={linkedKeys} />
               </div>
             )}
           </>
