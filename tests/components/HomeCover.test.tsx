@@ -202,6 +202,43 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
     expect(gpx.compareDocumentPosition(weather) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('turns the action into "Contrôler mon vote" once the member has answered the poll', () => {
+    render(
+      <HomeCover
+        nextRide={sampleRide}
+        weather={null}
+        heroSettings={sampleSettings}
+        schedule={sampleSchedule}
+        groupNames="GR1, GR2 & VTT"
+        activePoll={samplePoll}
+        ridersAnnounced={4}
+        hasVoted
+      />
+    );
+
+    const cta = screen.getByRole('link', { name: /Contrôler mon vote/i });
+    expect(cta.textContent?.trim()).toBe('Contrôler mon vote');
+    expect(cta).toHaveAttribute('href', '/sondage');
+    expect(screen.queryByRole('link', { name: /Je roule/i })).toBeNull();
+  });
+
+  it('keeps "Contrôler mon vote" off the calendar action when the poll is closed', () => {
+    render(
+      <HomeCover
+        nextRide={sampleRide}
+        weather={null}
+        heroSettings={sampleSettings}
+        schedule={sampleSchedule}
+        groupNames="GR1, GR2 & VTT"
+        activePoll={null}
+        ridersAnnounced={0}
+        hasVoted
+      />
+    );
+    expect(screen.queryByRole('link', { name: /Contrôler mon vote/i })).toBeNull();
+    expect(screen.getByRole('link', { name: /Voir le calendrier/i })).toBeInTheDocument();
+  });
+
   it('shows every trace beside the action and keeps the group legend free of downloads', () => {
     render(
       <HomeCover

@@ -56,6 +56,8 @@ interface HomeCoverProps {
   ridersAnnounced: number;
   /** Riders announced per group in the open poll (`tallyPoll().byGroup`). */
   groupCounts?: Partial<Record<PaceGroupCode, number>>;
+  /** The signed-in member already answered the open poll: the action becomes "Contrôler mon vote". */
+  hasVoted?: boolean;
 }
 
 /** "BLANMONT / Place de la Féchère" lettered beside the departure mark, with the map's halo. */
@@ -97,6 +99,7 @@ export default function HomeCover({
   activePoll,
   ridersAnnounced,
   groupCounts,
+  hasVoted = false,
 }: HomeCoverProps): React.ReactElement {
   const date = departureDateParts(nextRide.isoDate);
   const forecast = weather?.isAvailable ? weather : null;
@@ -168,10 +171,10 @@ export default function HomeCover({
               <Link
                 href="/sondage"
                 // Short on screen (#359); the full name keeps the visible label inside it (WCAG 2.5.3).
-                aria-label="Je roule ce week-end"
+                aria-label={hasVoted ? 'Contrôler mon vote pour ce week-end' : 'Je roule ce week-end'}
                 className={primaryButton}
               >
-                Je roule
+                {hasVoted ? 'Contrôler mon vote' : 'Je roule'}
                 <ArrowRightIcon
                   className="size-4 transition-transform duration-300 ease-(--ease-plot) group-hover:translate-x-1"
                   aria-hidden="true"
