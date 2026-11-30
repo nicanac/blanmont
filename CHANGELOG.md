@@ -69,6 +69,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.61.0] - 2026-11-30
+
+### Added
+- feat(members): split Nom and Prénom in the admin list and the CSV (#377) (`9c42b93`)
 ## [0.60.1] - 2026-11-30
 
 ### Fixed
