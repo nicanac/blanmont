@@ -62,6 +62,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.56.0] - 2026-11-30
+
+### Added
+- ✨ [feat] traces: script to move Notion-hosted trace files into the club database (#369) (`33aa768`)
 ## [0.55.4] - 2026-11-30
 
 ### Fixed
