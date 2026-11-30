@@ -140,9 +140,6 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
     ...(trace.lastDone ? [{ term: 'Dernière sortie', value: formatShortDate(trace.lastDone) }] : []),
   ];
 
-  const hasRouteVisual = Boolean(
-    photo || trace.polyline || (trace.elevationProfile && trace.elevationProfile.length >= 2)
-  );
   const previews = (trace.photoPreviews ?? []).filter(Boolean);
 
   return (
@@ -170,16 +167,18 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
 
         <div className="mt-4 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
           <div className="space-y-12 lg:col-span-8">
-            {hasRouteVisual && (
-              <TraceInteractiveRoute
-                name={name}
-                polyline={trace.polyline}
-                bounds={trace.bounds}
-                elevationProfile={trace.elevationProfile}
-                photo={photo}
-                distanceKm={trace.distance}
-              />
-            )}
+            <TraceInteractiveRoute
+              name={name}
+              polyline={trace.polyline}
+              bounds={trace.bounds}
+              elevationProfile={trace.elevationProfile}
+              photo={photo}
+              distanceKm={trace.distance}
+              elevationM={trace.elevation}
+              directionLabel={direction?.label}
+              endpoints={endpoints}
+              mapUrl={trace.mapUrl}
+            />
 
             {groupDurations.length > 0 && (
               <section aria-labelledby="trace-temps-groupes" className="space-y-3">

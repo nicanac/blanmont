@@ -28,7 +28,7 @@ describe('clean-traces-data helpers', () => {
     expect(cleanTraceTitle('LIoret demar')).toBe('Lloret de Mar');
   });
 
-  it('builds a non-destructive patch fixing title, webpage photoUrl, precision, and surface split', () => {
+  it('builds a non-destructive patch fixing title, placeholder photoUrl, precision, and surface split', () => {
     const dirty = trace({
       id: 't-dirty',
       name: '2025_01_08_2009933350_c te_nord',
@@ -42,6 +42,15 @@ describe('clean-traces-data helpers', () => {
       photoUrl: '',
       distance: 148.7,
       roadCondition: 5,
+      surfaceType: 'route',
+    });
+
+    const garminLogo = trace({
+      id: 't-garmin',
+      photoUrl: '//static.garmincdn.com/com.garmin.connect/content/images/garmin-connect-fb2.gif',
+    });
+    expect(buildTraceCleanupPatch(garminLogo)).toEqual({
+      photoUrl: '',
       surfaceType: 'route',
     });
   });

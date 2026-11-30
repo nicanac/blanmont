@@ -14,10 +14,10 @@
  * - Strava pages: no public geometry, link only (null).
  */
 import polylineCodec from '@mapbox/polyline';
-import { isAllowedGpxUrl, parseGpx, readTextCapped, trackStats, type TrackLine } from './gpx-track';
+import { isAllowedGpxUrl, isWebPageUrl, parseGpx, readTextCapped, trackStats, type TrackLine } from './gpx-track';
 import { isWebUiLink } from './urlUtils';
 import { buildGpx } from './gpx-build';
-import { decimate, MAX_PREVIEW_POINTS } from './polyline';
+import { decimate, encodeTrackPolyline, MAX_PREVIEW_POINTS } from './polyline';
 
 // Re-exported: callers and tests read them from here.
 export { decimate, MAX_PREVIEW_POINTS };
@@ -139,19 +139,52 @@ function readGarminCourse(html: string): GarminCourse | null {
 const courseName = (course: GarminCourse): string =>
   typeof course.courseName === 'string' ? course.courseName.replace(/_/g, ' ').trim() : '';
 
-/**
- * Extracts the course from a Garmin Connect course embed page.
- * Only the name, distance, elevation gain and points are read (never the owner).
- */
-export function parseGarminCourse(html: string): TraceRoute | null {
-  const course = readGarminCourse(html);
-  if (!course) return null;
+/** Full extracted details from a Komoot tour page or Garmin course embed. */
+export interface ExtractedRouteDetails {
+  name?: string;
+  distanceKm?: number;
+  elevationM?: number;
+  /** Track points in GeoJSON order `[lon, lat, ele?]`. */
+  points: number[][];
+  photoUrl?: string;
+}
 
-  const points: [number, number][] = Array.isArray(course.geoPoints)
-    ? course.geoPoints
-        .map((p: { latitude?: unknown; longitude?: unknown }) => [p?.latitude, p?.longitude])
-        .filter((p): p is [number, number] => isFiniteNumber(p[0]) && isFiniteNumber(p[1]))
-    : [];
+/** Extracts a direct cover image URL from Komoot `og:image` metadata, rejecting web pages. */
+export function extractKomootOgImage(html: string): string | null {
+  const match =
+    html.match(/property=['"]og:image['"][^>]*content=['"]([^'"]+)['"]/i) ??
+    html.match(/content=['"]([^'"]+)['"][^>]*property=['"]og:image['"]/i);
+  const candidate = match?.[1]?.trim();
+  if (!candidate || isWebPageUrl(candidate)) return null;
+  try {
+    const parsed = new URL(candidate);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? candidate : null;
+  } catch {
+    return null;
+  }
+}
+
+function extractKomootInlineElevation(html: string): number | undefined {
+  const match =
+    html.match(/\\"elevation_up\\":([\d.]+)/) ?? html.match(/"elevation_up":([\d.]+)/);
+  if (!match) return undefined;
+  const value = Math.round(parseFloat(match[1]));
+  return Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+/** Extracts full route points (`[lon, lat, ele?]`), distance, climb and cover photo from a Garmin embed page. */
+export function extractGarminCourseDetails(html: string): ExtractedRouteDetails | null {
+  const course = readGarminCourse(html);
+  if (!course || !Array.isArray(course.geoPoints)) return null;
+
+  const points: number[][] = course.geoPoints
+    .filter(
+      (p: { latitude?: unknown; longitude?: unknown }) =>
+        isFiniteNumber(p?.latitude) && isFiniteNumber(p?.longitude)
+    )
+    .map((p: { latitude: number; longitude: number; elevation?: unknown }) =>
+      isFiniteNumber(p.elevation) ? [p.longitude, p.latitude, p.elevation] : [p.longitude, p.latitude]
+    );
   if (points.length < 2 || !isFiniteNumber(course.distanceMeter)) return null;
 
   return {
@@ -160,7 +193,22 @@ export function parseGarminCourse(html: string): TraceRoute | null {
     elevationM: isFiniteNumber(course.elevationGainMeter)
       ? Math.round(course.elevationGainMeter)
       : undefined,
-    polyline: encode(points),
+    points,
+  };
+}
+
+/**
+ * Extracts the course from a Garmin Connect course embed page.
+ * Only the name, distance, elevation gain and points are read (never the owner).
+ */
+export function parseGarminCourse(html: string): TraceRoute | null {
+  const details = extractGarminCourseDetails(html);
+  if (!details) return null;
+  return {
+    name: details.name,
+    distanceKm: details.distanceKm ?? 0,
+    elevationM: details.elevationM,
+    polyline: encode(details.points.map((p) => [p[1], p[0]] as [number, number])),
   };
 }
 
@@ -254,6 +302,37 @@ const komootName = (tour: KomootTour): string =>
   typeof tour.name === 'string' ? tour.name.trim() : '';
 
 /**
+ * Extracts route details (points `[lon, lat, ele?]`, distance, elevation, cover photo)
+ * from a Komoot tour HTML page. Returns partial details when only photo/elevation exist.
+ */
+export function extractKomootTourDetails(html: string): ExtractedRouteDetails | null {
+  const photoUrl = extractKomootOgImage(html) ?? undefined;
+  const read = readKomootTour(html);
+  if (!read) {
+    const inlineEle = extractKomootInlineElevation(html);
+    if (!photoUrl && !inlineEle) return null;
+    return { points: [], elevationM: inlineEle, photoUrl };
+  }
+
+  const { tour, points } = read;
+  const stats = trackStats([points]);
+  const distanceM = isFiniteNumber(tour.distance) ? tour.distance : stats.distanceM;
+  const elevationM = isFiniteNumber(tour.elevation_up)
+    ? Math.round(tour.elevation_up)
+    : stats.elevationM > 0
+      ? Math.round(stats.elevationM)
+      : extractKomootInlineElevation(html);
+
+  return {
+    name: komootName(tour) || undefined,
+    distanceKm: distanceM > 0 ? distanceM / 1000 : undefined,
+    elevationM,
+    points,
+    photoUrl,
+  };
+}
+
+/**
  * Extracts the tour from a Komoot tour page: name, distance, climb and a simplified track.
  * Only the tour itself is read (never its author).
  */
@@ -284,15 +363,58 @@ export function komootTourGpx(html: string): { name: string; gpx: string } | nul
   return { name, gpx: buildGpx(name, read.points) };
 }
 
-async function fetchText(url: string): Promise<string | null> {
+async function fetchText(url: string, timeoutMs = FETCH_TIMEOUT_MS): Promise<string | null> {
   const res = await fetch(url, {
     headers: FETCH_HEADERS,
     next: { revalidate: REVALIDATE_SECONDS },
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) return null;
   return readTextCapped(res);
 }
+
+async function fetchTextWithRetry(url: string, timeoutMs = 10_000): Promise<string | null> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const html = await fetchText(url, timeoutMs);
+      if (html !== null || attempt === 1) return html;
+      // HTTP non-2xx (e.g. 403/404) is deterministic — do not retry.
+      return null;
+    } catch {
+      if (attempt === 1) return null;
+      await new Promise((r) => setTimeout(r, 300));
+    }
+  }
+  return null;
+}
+
+/** Fetches full Komoot tour details (with retry on transient network timeout). Never throws. */
+export async function fetchKomootTourDetails(url: string): Promise<ExtractedRouteDetails | null> {
+  try {
+    const tourId = komootTourId(url);
+    if (!tourId) return null;
+    const html = await fetchTextWithRetry(komootTourPageUrl(url, tourId));
+    return html ? extractKomootTourDetails(html) : null;
+  } catch (err) {
+    console.warn('Komoot tour details unavailable:', err instanceof Error ? err.message : err);
+    return null;
+  }
+}
+
+/** Fetches full Garmin course details (with retry on transient network timeout). Never throws. */
+export async function fetchGarminCourseDetails(
+  courseId: string
+): Promise<ExtractedRouteDetails | null> {
+  try {
+    const html = await fetchTextWithRetry(`https://connect.garmin.com/embed/course/${courseId}`);
+    return html ? extractGarminCourseDetails(html) : null;
+  } catch (err) {
+    console.warn('Garmin course details unavailable:', err instanceof Error ? err.message : err);
+    return null;
+  }
+}
+
+export { encodeTrackPolyline };
 
 /** Drawable route behind a calendar trace link, or null (link only). Never throws. */
 export async function resolveTraceRoute(url: string): Promise<TraceRoute | null> {

@@ -87,6 +87,30 @@ describe('GET /api/traces/[id]/gpx', () => {
     expect(xml).toContain('<ele>120</ele>');
   });
 
+  it('fetches from Komoot mapUrl when GPX files are absent before falling back to polyline', async () => {
+    vi.spyOn(firebaseRoot, 'getTrace').mockResolvedValue({
+      id: 't-komoot',
+      name: 'Komoot Loop',
+      distance: 100,
+      surface: 'Road',
+      quality: 5,
+      description: '',
+      mapUrl: 'https://www.komoot.fr/tour/761370805?share_token=abc',
+    });
+    vi.spyOn(traceRoute, 'garminCourseId').mockReturnValue(null);
+    vi.spyOn(traceRoute, 'komootTourId').mockReturnValue('761370805');
+    vi.spyOn(traceRoute, 'fetchKomootTourGpx').mockResolvedValue({
+      name: 'Komoot Loop',
+      gpx: '<gpx><trk><name>Komoot Loop</name></trk></gpx>',
+    });
+
+    const res = await GET(new NextRequest('http://localhost/api/traces/t-komoot/gpx'), {
+      params: Promise.resolve({ id: 't-komoot' }),
+    });
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain('<name>Komoot Loop</name>');
+  });
+
   it('returns 404 when trace has neither GPX nor polyline', async () => {
     vi.spyOn(firebaseRoot, 'getTrace').mockResolvedValue({
       id: 't4',
