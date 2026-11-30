@@ -90,6 +90,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.71.0] - 2026-11-30
+
+### Added
+- feat(shop): header cart with a short list of the order's articles (#404) (`f9a8f04`)
 ## [0.70.1] - 2026-11-30
 
 ### Fixed
