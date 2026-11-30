@@ -29,7 +29,7 @@ describe('/securite composition (#349)', () => {
 
   it('renders the three checklists as columns of checks', () => {
     render(<SecuritePage />);
-    for (const title of ['Atelier (Avant le départ)', 'Sacoche (Autonomie)', 'Sur le Cycliste']) {
+    for (const title of ['Atelier (avant le départ)', 'Sacoche (Autonomie)', 'Sur le cycliste']) {
       expect(screen.getByRole('heading', { level: 3, name: title })).toBeInTheDocument();
     }
     expect(screen.getByText('Freinage')).toBeInTheDocument();
