@@ -49,6 +49,18 @@ describe('weekendTraces', () => {
     ]);
   });
 
+  it('carries the catalogue trace id so the page can link the route sheet', () => {
+    const ride = {
+      ...event('2026-11-28', 'https://connect.garmin.com/app/course/1'),
+      id: 'evt-7',
+      traceId: 'cat-1',
+      extraTraces: [{ gpxUrl: 'https://f.io/50.gpx' }],
+    };
+    const [main, extra] = weekendTraces([ride], '2026-11-28');
+    expect(main.traceId).toBe('cat-1');
+    expect(extra.traceId).toBeUndefined();
+  });
+
   it('lists every trace of a ride with one per group or distance, main trace first', () => {
     const ride = {
       ...event('2026-11-28', 'https://connect.garmin.com/app/course/1'),

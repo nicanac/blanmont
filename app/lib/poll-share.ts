@@ -20,6 +20,8 @@ export interface WeekendTrace {
   index: number;
   /** Group or distance of the trace when the ride has several ("GR1", "110 km"); '' otherwise. */
   label: string;
+  /** Catalogue trace of this ride (#255): when set, `/traces/<traceId>` is its page. */
+  traceId?: string;
   isoDate: string;
   /** Source link (Garmin, Strava, Komoot, GPX file): drawn server-side, shared on WhatsApp. */
   url: string;
@@ -46,6 +48,7 @@ export function weekendTraces(
         eventId: e.id,
         index: t.index,
         label: rideTraceTitle(t, traces.length),
+        ...(t.traceId ? { traceId: t.traceId } : {}),
         isoDate: e.isoDate,
         url: t.gpxUrl,
       }));

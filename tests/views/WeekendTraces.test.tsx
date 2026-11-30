@@ -96,6 +96,28 @@ describe('WeekendTraces', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
+  it('links the map and the course name to the route page when the trace is in the catalogue', () => {
+    render(<WeekendTraces traces={[{ ...garminTrace, traceId: 'trace-123' }]} />);
+    const figure = screen.getByRole('figure');
+    const hrefs = within(figure)
+      .getAllByRole('link', { hidden: true })
+      .map((a) => a.getAttribute('href'));
+    // The map overlay and the title both open the catalogue page; the GPX button stays.
+    expect(hrefs.filter((h) => h === '/traces/trace-123')).toHaveLength(2);
+    expect(hrefs).toContain('/api/trace/evt-sat');
+    expect(
+      within(figure).getByRole('link', { name: /NordEst Tirlemont 105km/ })
+    ).toHaveAttribute('href', '/traces/trace-123');
+  });
+
+  it('adds no route-page link to a trace outside the catalogue', () => {
+    render(<WeekendTraces traces={[garminTrace]} />);
+    const hrefs = screen
+      .getAllByRole('link', { hidden: true })
+      .map((a) => a.getAttribute('href'));
+    expect(hrefs.some((h) => h?.startsWith('/traces/'))).toBe(false);
+  });
+
   it('encodes the event id in the member link', () => {
     render(<WeekendTraces traces={[{ ...garminTrace, eventId: 'sortie 1/2' }]} />);
     expect(screen.getByRole('link', { name: /Télécharger la trace GPX/ })).toHaveAttribute(
