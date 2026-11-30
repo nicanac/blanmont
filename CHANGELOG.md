@@ -59,6 +59,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.55.2] - 2026-11-30
+
+### Fixed
+- fix(home): tighter spacing between home sections on phones (#366) (`6960668`)
 ## [0.55.1] - 2026-11-30
 
 ### Fixed
