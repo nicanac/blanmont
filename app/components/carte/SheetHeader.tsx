@@ -129,9 +129,13 @@ export function SheetHeader({
           <div
             className={cn('min-w-0 p-6 sm:p-10', hasLegend ? 'lg:col-span-8' : 'lg:col-span-12')}
           >
+            {/* lang="fr" + hyphens-auto let long French words (« confidentialité ») break with a
+                hyphen; wrap-anywhere is the safety net when a browser has no fr hyphenation
+                dictionary, so the display title never leaves the panel. */}
             <h1
+              lang="fr"
               className={cn(
-                'max-w-[20ch] text-balance font-wide font-extrabold uppercase tracking-[-0.01em]',
+                'max-w-[20ch] min-w-0 text-balance hyphens-auto wrap-anywhere font-wide font-extrabold uppercase tracking-[-0.01em]',
                 size === 'lg'
                   ? 'text-[clamp(2.4rem,6vw,5.25rem)]'
                   : 'text-[clamp(2.1rem,4.8vw,4.25rem)]',

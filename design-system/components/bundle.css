@@ -204,6 +204,9 @@ html, body {
 .bl-sheet__title {
   margin: 0;
   max-width: 20ch;
+  min-width: 0;
+  hyphens: auto;
+  overflow-wrap: anywhere;
   font-stretch: var(--stretch-wide);
   font-weight: 800;
   font-size: clamp(2.1rem, 4.8vw, 4.25rem);

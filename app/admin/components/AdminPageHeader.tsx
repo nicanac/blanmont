@@ -57,7 +57,7 @@ export default function AdminPageHeader({
 
   const renderedTitle = (
     <div className="flex items-center gap-2.5 flex-wrap">
-      <span className="font-wide font-extrabold tracking-tight">{title}</span>
+      <span className="min-w-0 font-wide font-extrabold tracking-tight">{title}</span>
       {badge && (
         <span className="inline-flex items-center gap-1.5 rounded-full bg-paper-2 dark:bg-night-2 border border-line dark:border-night-line px-2.5 py-0.5 text-xs font-narrow font-bold uppercase tracking-wider text-ink dark:text-snow">
           <badge.icon className="h-3.5 w-3.5 text-brand" />

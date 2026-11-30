@@ -79,4 +79,26 @@ describe('SheetHeader Component (app/components/carte/SheetHeader.tsx)', () => {
 
     expect(container.querySelector('.carte-relief')).not.toBeNull();
   });
+
+  it('lets the display title break long French words instead of overflowing the panel', () => {
+    render(<SheetHeader sheet="Confidentialité" title="Confidentialité" />);
+
+    const h1 = screen.getByRole('heading', { level: 1 });
+    // lang="fr" is what makes hyphens-auto pick French hyphenation (« confiden-tialité »).
+    expect(h1.getAttribute('lang')).toBe('fr');
+    expect(h1.className).toContain('hyphens-auto');
+    // Safety net when a browser has no fr hyphenation dictionary.
+    expect(h1.className).toContain('wrap-anywhere');
+    expect(h1.className).toContain('min-w-0');
+    // The text column that holds the title must be allowed to shrink in the grid.
+    expect(h1.parentElement?.className).toContain('min-w-0');
+  });
+
+  it('keeps the same long-word handling on the lg size', () => {
+    render(<SheetHeader sheet="Statistiques" title="Statistiques" size="lg" />);
+
+    const h1 = screen.getByRole('heading', { level: 1 });
+    expect(h1.className).toContain('hyphens-auto');
+    expect(h1.className).toContain('wrap-anywhere');
+  });
 });
