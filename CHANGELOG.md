@@ -58,6 +58,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.55.1] - 2026-11-30
+
+### Fixed
+- 🐛 [fix] home: raise the departure cartouche on phones (#359) (#365) (`ea031c0`)
 ## [0.55.0] - 2026-11-29
 
 ### Added
