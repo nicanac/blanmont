@@ -64,6 +64,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.57.1] - 2026-11-30
+
+### Fixed
+- fix(calendrier): show weekend poll signups in the ride drawer (#371) (`890fb0f`)
 ## [0.57.0] - 2026-11-30
 
 ### Added
