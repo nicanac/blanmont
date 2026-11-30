@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { getAdminDatabase } from '@/app/lib/firebase/admin';
 import { delegatedMemberChangeError, requireSectionAccess } from '@/app/lib/auth/admin-access';
+import { DEFAULT_AVATAR_URL } from '@/app/lib/avatar';
 import { planMembersImport, type MemberImportPlan } from '@/app/lib/members-csv';
 
 type Failure = { success: false; error: string };
@@ -61,7 +62,7 @@ export async function importMembersCsvAction(
       // Same defaults as POST /api/admin/members; a new member is always a plain Member.
       paths[ref.push().key as string] = {
         bio: '',
-        photoUrl: '/images/default-avatar.png',
+        photoUrl: DEFAULT_AVATAR_URL,
         cotisation2026Status: 'pending',
         preferredGroup: 'B',
         ...values,

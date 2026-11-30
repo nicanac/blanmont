@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 import { User, Member } from '@/app/types';
 import { checkIsAdmin } from '@/app/utils/auth';
+import { avatarUrlOrDefault } from '@/app/lib/avatar';
 import {
   SESSION_COOKIE_NAME,
   SESSION_MAX_AGE_SECONDS,
@@ -45,7 +46,7 @@ export async function setSessionCookie(
     name: member.name,
     email: member.email || undefined,
     role: roles,
-    avatarUrl: memberAvatars.photoUrl || memberAvatars.avatarUrl || '/images/default-avatar.png',
+    avatarUrl: avatarUrlOrDefault(memberAvatars.photoUrl || memberAvatars.avatarUrl),
   };
 
   // The site owner is also an admin.
