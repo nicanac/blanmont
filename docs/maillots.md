@@ -18,6 +18,10 @@ Status: v1 spec, 2026-11-26. Source: member feedback ("gestion des maillots avec
 3. **Payment**: each order gets a unique Belgian structured communication (OGM). The confirmation and the profile show an EPC (SEPA) QR code that carries IBAN, amount and the OGM, plus the OGM and IBAN as text with copy buttons.
 4. **Reconciliation**: the treasurer uploads a CODA file in `/admin/commandes/banque`. Each new credit whose OGM matches a pending order **and** whose amount equals the order total marks the order paid, with `paidAt` = the bank value date. Every other credit lands in the unmatched list with a reason; the admin can assign it to an order by hand or ignore it. An admin can also mark an order paid by hand (cash).
 
+## Member cart
+
+The cart lives in the browser (`localStorage` key `blanmont-cart-v1`, helpers in `app/lib/shop/`), shared by the catalogue and `/checkout`, so it survives a reload and the login redirect. Lines are `{ productId, size, quantity }` only: price, stock and campaign state are always re-read server-side by `submitEquipmentOrderAction`. The shop pages read the equipment node uncached (`getEquipmentLive`), because stock moves with every order. Old links `/checkout?product=…&size=…&qty=…` still add that line to the cart once.
+
 ## Dates the member sees (all automatic, none typed)
 
 | Label (FR) | Source |
@@ -84,8 +88,8 @@ For each new credit, in file order: no reference → `no-reference`; no order wi
 
 | Route | Who | What |
 | --- | --- | --- |
-| `/le-club/equipement` | public | open-campaign banner (title, deadline), "En stock" per size |
-| `/checkout` | member (redirect to `/login?next=…` otherwise) | add one or more lines (product × size × quantity) to the order form, then choose "Retrait du stock" or the open campaign (offered only when it covers every line), one order and one payment for the whole form; name/email from the session; after submit: payment card |
+| `/le-club/equipement` | public | the catalogue: live stock per size, open-campaign banner, product sheet (size, quantity, "Ajouter au bon de commande"), cart bar pinned at the bottom. Visitors can fill the cart; the login is asked at payment time |
+| `/checkout` | member (redirect to `/login?redirect=…` otherwise) | review the cart lines (quantity, remove), choose "Retrait du stock" or the open campaign (offered only when it covers every line), phone/notes, "Commander et payer": one order and one payment for the whole cart; name/email from the session; after submit the cart is emptied and the page shows the payment card (EPC QR, OGM, IBAN) and a link to `/profile/commandes` |
 | `/profile/commandes` | member | own orders, the date timeline, payment card while pending |
 | `/admin/commandes` | admin | existing list + payment status, OGM, dates, "Marquer payé", "Remis", "Annuler" |
 | `/admin/commandes/campagnes` + `/[id]` | admin | campaigns list/create; detail: status stepper, size matrix + CSV, unpaid warning, distribution checklist |
