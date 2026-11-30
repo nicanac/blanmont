@@ -94,6 +94,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.71.4] - 2026-11-30
+
+### Fixed
+- fix(ui): align button rows on phones across the site (#408) (`44649a5`)
 ## [0.71.3] - 2026-11-30
 
 ### Fixed
