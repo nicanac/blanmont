@@ -104,6 +104,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.75.0] - 2026-12-01
+
+### Added
+- feat(admin): trace import and editor move into the back office (#419) (`63874bf`)
 ## [0.74.6] - 2026-12-01
 
 ### Fixed
