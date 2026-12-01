@@ -20,11 +20,6 @@ vi.mock('next/link', () => ({
   ),
 }));
 
-vi.mock('@/app/admin/settings/payment-read-action', () => ({
-  getPaymentSettingsAction: vi.fn().mockResolvedValue(null),
-}));
-vi.mock('@/app/admin/settings/payment-actions', () => ({ savePaymentSettingsAction: vi.fn() }));
-
 vi.mock('@/app/context/ThemeContext', () => ({
   useTheme: () => ({
     theme: 'light',
@@ -111,18 +106,28 @@ describe('Standardized AdminPageHeader across Admin Surfaces', () => {
     render(<AdminSettingsPage />);
 
     expect(
-      screen.getByRole('heading', { level: 1, name: /Paramètres du Site & du Club/i })
+      screen.getByRole('heading', { level: 1, name: /^Paramètres$/i })
     ).toBeInTheDocument();
     expect(screen.getByText(/Feuille · Configuration/i)).toBeInTheDocument();
     expect(screen.getByText(/Administration · Configuration/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Voir le site public/i })).toBeInTheDocument();
   });
 
+  it('prints the theme preview as a flat site excerpt with real buttons and no eyebrow (#293)', () => {
+    const { container } = render(<AdminSettingsPage />);
+
+    expect(screen.getByRole('button', { name: 'Bouton primaire' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Bouton secondaire' })).toBeInTheDocument();
+    expect(screen.queryByText('Peloton 2026')).toBeNull();
+    expect(screen.queryByText('Les News')).toBeNull();
+    expect(container.querySelector('[class*="bg-gradient"]')).toBeNull();
+  });
+
   it('renders standard SheetHeader cartouche on Equipements page', async () => {
     render(<AdminEquipementsPage />);
 
     expect(
-      screen.getByRole('heading', { level: 1, name: /Équipements Gobik/i })
+      screen.getByRole('heading', { level: 1, name: /^Équipements Club$/i })
     ).toBeInTheDocument();
     expect(screen.getByText(/Feuille · Boutique Gobik/i)).toBeInTheDocument();
     expect(screen.getByText(/Catalogue Officiel/i)).toBeInTheDocument();
@@ -133,11 +138,20 @@ describe('Standardized AdminPageHeader across Admin Surfaces', () => {
     render(<MemberPhotosManager initialMembers={mockMembers} />);
 
     expect(
-      screen.getByRole('heading', { level: 1, name: /Cadrage des Photos Membres/i })
+      screen.getByRole('heading', { level: 1, name: /^Portraits & Cadrage$/i })
     ).toBeInTheDocument();
     expect(screen.getByText(/Feuille · Portraits & Cadrage/i)).toBeInTheDocument();
     expect(screen.getByText(/Cadrage & Portraits/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Annuaire Membres/i })).toBeInTheDocument();
+  });
+
+  it('lists every member when nobody has a portrait yet (#295)', () => {
+    const noPhoto = mockMembers.map((m) => ({ ...m, photoUrl: '' }));
+    render(<MemberPhotosManager initialMembers={noPhoto} />);
+
+    expect(screen.queryByText('Aucun membre trouvé')).toBeNull();
+    expect(screen.getByRole('button', { name: new RegExp(`^Tous ${noPhoto.length}$`) })).toBeInTheDocument();
+    expect(screen.getAllByText(noPhoto[0].name).length).toBeGreaterThan(0);
   });
 
   it('renders standard SheetHeader cartouche on Hero page', async () => {
@@ -145,7 +159,7 @@ describe('Standardized AdminPageHeader across Admin Surfaces', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole('heading', { level: 1, name: /Bannière Hero & Télémétrie/i })
+        screen.getByRole('heading', { level: 1, name: /^Bannière Accueil$/i })
       ).toBeInTheDocument();
     });
 
@@ -158,7 +172,7 @@ describe('Standardized AdminPageHeader across Admin Surfaces', () => {
     render(<AdminGalerieClient initialAlbums={mockAlbums} />);
 
     expect(
-      screen.getByRole('heading', { level: 1, name: /Galeries Photos & Chroniques/i })
+      screen.getByRole('heading', { level: 1, name: /^Galeries Photos$/i })
     ).toBeInTheDocument();
     expect(screen.getByText(/Feuille · Galeries Photos/i)).toBeInTheDocument();
     expect(screen.getByText(/1 albums/i)).toBeInTheDocument();

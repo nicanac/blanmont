@@ -2,8 +2,12 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { cloudinaryRendition, PHOTO_WIDTH } from '@/app/lib/cloudinary-url';
+import { PHOTO_WIDTH } from '@/app/lib/cloudinary-url';
+import { MemberAvatar } from '@/app/components/ui/MemberAvatar';
+import { SheetHeader } from '@/app/components/carte/SheetHeader';
+import { Button, buttonVariants } from '@/app/components/ui/Button';
+import { rolesLabel } from '@/app/constants/roles';
+import { clubSeasonYear, formatPassDate, passValidityLabel } from '@/app/lib/member-pass';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/app/context/AuthContext';
 import { loginUrlFor } from '@/app/lib/auth/safe-redirect';
@@ -50,12 +54,12 @@ interface MemberPassData {
 
 const LOCAL_STORAGE_PASS_KEY = 'cc_blanmont_member_pass_cache';
 
-function getInitials(name: string): string {
-  if (!name) return 'CC';
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
+const COTISATION_LABEL: Record<NonNullable<MemberPassData['cotisation2026Status']>, string> = {
+  paid: 'En règle',
+  honorary: 'Membre d’honneur',
+  exempt: 'Non affilié',
+  pending: 'En attente',
+};
 
 export default function MemberPassClient(): React.ReactElement {
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
@@ -70,7 +74,6 @@ export default function MemberPassClient(): React.ReactElement {
   const [isFullscreenQr, setIsFullscreenQr] = useState(false);
   const [isEditingData, setIsEditingData] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [imgError, setImgError] = useState(false);
 
   // Edit form state
   const [editForm, setEditForm] = useState({
@@ -223,7 +226,7 @@ END:VCARD`;
       }
 
       setIsEditingData(false);
-      toast.success('Carte de membre et contact ICE mis à jour !', { id: toastId });
+      toast.success('Carte de membre et contact ICE mis à jour.', { id: toastId });
     } catch (err: unknown) {
       const error = err as Error;
       toast.error(error.message || 'Erreur lors de l’enregistrement.', { id: toastId });
@@ -248,7 +251,7 @@ END:VCARD`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      toast.success('QR Code téléchargé avec succès !');
+      toast.success('QR code téléchargé.');
     } catch {
       toast.error('Impossible de télécharger le QR code.');
     }
@@ -261,7 +264,7 @@ END:VCARD`;
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `Pass Sécurité & Carte de Membre - ${memberData.name}`,
+          title: `Pass sécurité et carte de membre - ${memberData.name}`,
           text: `Carte officielle et contact d'urgence CC Saint-Martin Blanmont`,
           url,
         });
@@ -271,7 +274,7 @@ END:VCARD`;
     } else {
       try {
         await navigator.clipboard.writeText(url);
-        toast.success('Lien du pass copié dans le presse-papier !');
+        toast.success('Lien du pass copié dans le presse-papiers.');
       } catch {
         toast.error('Impossible de copier le lien.');
       }
@@ -297,7 +300,7 @@ END:VCARD`;
         <div className="max-w-md w-full rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-6 text-center space-y-4">
           <ExclamationTriangleIcon className="h-10 w-10 text-brand mx-auto" />
           <h1 className="text-lg font-bold text-ink dark:text-snow">
-            Pass Membre Introuvable
+            Pass membre introuvable
           </h1>
           <p className="text-xs text-ink-3 dark:text-snow-3">
             Veuillez vous reconnecter pour accéder à votre carte officielle du club.
@@ -313,78 +316,66 @@ END:VCARD`;
     );
   }
 
-  const hasPhoto = Boolean(memberData.photoUrl) && !imgError;
-  const initials = getInitials(memberData.name);
+  const season = clubSeasonYear();
   const cotisationStatus = memberData.cotisation2026Status || 'pending';
   const hasIce = Boolean(memberData.iceContactName && memberData.iceContactPhone);
   const hasLicense = Boolean(memberData.ffbcLicenseNumber);
-  const roles = Array.isArray(memberData.role)
-    ? memberData.role.join(', ')
-    : memberData.role || 'Membre actif';
+  const roles = rolesLabel(memberData.role);
 
   return (
     <main className="min-h-screen bg-paper dark:bg-night text-ink dark:text-snow pb-24">
-      {/* Top Wayfinding & Actions Bar */}
-      <header className="border-b border-line dark:border-night-line bg-white dark:bg-night-2 sticky top-0 z-30">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
-          <Link
-            href="/profile"
-            className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow transition-colors min-h-[44px]"
-          >
-            <ArrowLeftIcon className="h-4 w-4" />
-            <span>Mon Profil</span>
-          </Link>
-
-          <div className="flex items-center gap-2">
+      <SheetHeader
+        sheet="Espace membre"
+        title="Mon pass membre"
+        description={`Votre carte officielle d’adhésion au CC Saint-Martin Blanmont pour la saison ${season} : licence FFBC, contact d’urgence (ICE) en un appel et QR code de pointage express au départ.`}
+        legend={[
+          { term: 'Saison', value: String(season) },
+          { term: 'Cotisation', value: COTISATION_LABEL[cotisationStatus] },
+          { term: 'Groupe', value: groupFullName(memberData.preferredGroup || 'B') },
+        ]}
+        actions={
+          // SheetHeader's action-row lays these out on phones: « Mon profil » + share icon on the
+          // first line, the edit action across the second. DOM order = visual order at every width.
+          <>
+            <Link href="/profile" className={buttonVariants({ variant: 'outline' })}>
+              <ArrowLeftIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              Mon profil
+            </Link>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={handleShare}
+              aria-label="Partager la carte de membre"
+              className="sm:h-10 sm:w-10"
+            >
+              <ShareIcon className="h-4 w-4" aria-hidden="true" />
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              leftIcon={PencilSquareIcon}
+              onClick={() => setIsEditingData(true)}
+            >
+              Modifier mes coordonnées
+            </Button>
             {isOfflineCache && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-ambre/10 text-ambre-ink border border-ambre/40 dark:bg-ambre-ink/40 dark:text-ambre dark:border-ambre/40">
                 <ClockIcon className="h-3.5 w-3.5" /> Hors-Ligne
               </span>
             )}
-
-            <button
-              type="button"
-              onClick={() => setIsEditingData(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-line dark:border-night-line text-xs font-semibold text-ink dark:text-snow hover:bg-paper dark:hover:bg-night-3 transition-colors min-h-[44px]"
-            >
-              <PencilSquareIcon className="h-4 w-4 text-brand" />
-              <span className="hidden sm:inline">Modifier Coordonnées</span>
-              <span className="sm:hidden">Éditer</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleShare}
-              aria-label="Partager la carte de membre"
-              className="inline-flex items-center justify-center p-2 rounded-md border border-line dark:border-night-line text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow hover:bg-paper dark:hover:bg-night-3 transition-colors min-h-[44px] min-w-[44px]"
-            >
-              <ShareIcon className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       {/* Main Page Layout Container */}
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
-        {/* Page Title & Mission */}
-        <div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-ink dark:text-snow">
-            Pass Sécurité &amp; Carte de Membre{' '}
-            Digitale
-          </h1>
-          <p className="mt-2 text-sm text-ink-3 dark:text-snow-3 max-w-2xl leading-relaxed">
-            Votre carte officielle d&apos;adhésion au CC Saint-Martin Blanmont pour la saison 2026,
-            incluant le numéro de licence FFBC, l&apos;appel direct du contact d&apos;urgence (ICE)
-            et le QR code de pointage express au départ.
-          </p>
-        </div>
-
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
         {/* Bento Grid: Official Digital Pass (Left) & QR Code / Safety Strip (Right) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* LEFT: Official Membership Card (Front & Details) */}
           <div className="lg:col-span-7 space-y-6">
             {/* The Official Digital Card Container */}
-            <div className="relative rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-6 sm:p-7 shadow-xs overflow-hidden">
+            <div className="relative rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-6 sm:p-7 overflow-hidden">
               {/* Official Federation & Club Crest Top Band */}
               <div className="flex items-center justify-between pb-5 border-b border-paper-2 dark:border-night-line">
                 <div className="flex items-center gap-3">
@@ -402,8 +393,8 @@ END:VCARD`;
                 </div>
 
                 <div className="text-right">
-                  <span className="inline-block font-mono text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-paper dark:bg-night border border-line dark:border-night-line text-ink dark:text-snow">
-                    Saison 2026
+                  <span className="inline-block font-narrow tabular-nums text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-paper dark:bg-night border border-line dark:border-night-line text-ink dark:text-snow">
+                    Saison {season}
                   </span>
                 </div>
               </div>
@@ -411,33 +402,20 @@ END:VCARD`;
               {/* Card Body: Member Photo + Identity Info */}
               <div className="pt-6 flex flex-col sm:flex-row items-start sm:items-center gap-5 sm:gap-6">
                 {/* Official Member Photo */}
-                <div className="relative h-28 w-28 sm:h-32 sm:w-32 rounded-lg bg-night border border-line dark:border-night-line overflow-hidden shrink-0">
-                  {hasPhoto ? (
-                    <Image
-                      src={cloudinaryRendition(memberData.photoUrl!, PHOTO_WIDTH.pass)}
-                      alt={memberData.name}
-                      fill
-                      unoptimized
-                      onError={() => setImgError(true)}
-                      sizes="(max-width: 640px) 112px, 128px"
-                      className="object-cover object-center"
-                    />
-                  ) : (
-                    <div className="h-full w-full flex flex-col items-center justify-center text-center p-2 bg-night-2 select-none">
-                      <span className="text-2xl font-black text-white">{initials}</span>
-                      <span className="mt-1 text-xs font-bold uppercase tracking-wider text-snow-3">
-                        CCSM
-                      </span>
-                    </div>
-                  )}
-
+                <MemberAvatar
+                  name={memberData.name}
+                  photoUrl={memberData.photoUrl}
+                  width={PHOTO_WIDTH.pass}
+                  sizes="(max-width: 640px) 112px, 128px"
+                  className="size-28 sm:size-32 text-3xl"
+                >
                   {/* Group badge overlay */}
                   <div className="absolute bottom-1.5 left-1.5 right-1.5">
-                    <span className="block w-full py-0.5 text-center text-xs font-bold uppercase tracking-wider rounded bg-black/80 text-white backdrop-blur-xs">
+                    <span className="block w-full py-0.5 text-center text-xs font-bold uppercase tracking-wider rounded bg-black/80 text-white">
                       {groupFullName(memberData.preferredGroup || 'B')}
                     </span>
                   </div>
-                </div>
+                </MemberAvatar>
 
                 {/* Identity Information */}
                 <div className="flex-1 min-w-0 space-y-2">
@@ -455,15 +433,9 @@ END:VCARD`;
                   </h2>
 
                   <p className="text-xs text-ink-3 dark:text-snow-3 truncate">
-                    {memberData.email || 'Email non renseigné'}
+                    {memberData.email || 'E-mail non renseigné'}
                   </p>
 
-                  <div className="pt-1 flex items-center gap-2 text-xs font-mono font-medium text-ink-2 dark:text-snow-2">
-                    <span>ID Membre :</span>
-                    <span className="text-ink dark:text-snow tabular-nums font-semibold">
-                      {memberData.id.slice(0, 8)}...
-                    </span>
-                  </div>
                 </div>
               </div>
 
@@ -476,13 +448,13 @@ END:VCARD`;
                   </span>
                   <div>
                     {cotisationStatus === 'paid' ? (
-                      <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300 font-bold">
-                        <CheckCircleIcon className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <div className="flex items-center gap-1.5 text-vert-strong dark:text-vert-vif font-bold">
+                        <CheckCircleIcon className="h-4 w-4 shrink-0 text-vert dark:text-vert-vif" />
                         <span>En règle pour la saison</span>
                       </div>
                     ) : cotisationStatus === 'honorary' ? (
-                      <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300 font-bold">
-                        <CheckCircleIcon className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <div className="flex items-center gap-1.5 text-vert-strong dark:text-vert-vif font-bold">
+                        <CheckCircleIcon className="h-4 w-4 shrink-0 text-vert dark:text-vert-vif" />
                         <span>Membre d&apos;Honneur</span>
                       </div>
                     ) : cotisationStatus === 'exempt' ? (
@@ -491,15 +463,15 @@ END:VCARD`;
                         <span>Statut : Non affilié</span>
                       </div>
                     ) : (
-                      <div className="flex items-center gap-1.5 text-amber-800 dark:text-amber-300 font-bold">
-                        <ClockIcon className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                      <div className="flex items-center gap-1.5 text-ambre-ink dark:text-ambre font-bold">
+                        <ClockIcon className="h-4 w-4 shrink-0 text-ambre-ink dark:text-ambre" />
                         <span>Cotisation en attente</span>
                       </div>
                     )}
                   </div>
                   {memberData.cotisation2026PaidAt && (
                     <p className="text-xs text-ink-3 dark:text-snow-3 tabular-nums">
-                      Enregistrée le {memberData.cotisation2026PaidAt}
+                      Enregistrée le {formatPassDate(memberData.cotisation2026PaidAt)}
                     </p>
                   )}
                 </div>
@@ -507,11 +479,11 @@ END:VCARD`;
                 {/* FFBC License */}
                 <div className="p-3.5 rounded-md bg-paper dark:bg-night border border-line dark:border-night-line space-y-1.5">
                   <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                    Licence Fédérale FFBC
+                    Licence fédérale FFBC
                   </span>
                   <div>
                     {hasLicense ? (
-                      <span className="font-mono font-bold text-sm text-ink dark:text-snow tracking-wider select-all">
+                      <span className="font-narrow tabular-nums font-bold text-sm text-ink dark:text-snow tracking-wider select-all">
                         {memberData.ffbcLicenseNumber}
                       </span>
                     ) : (
@@ -535,20 +507,20 @@ END:VCARD`;
               <div className="mt-5 pt-4 border-t border-paper-2 dark:border-night-line flex flex-wrap items-center justify-between text-xs text-ink-3 dark:text-snow-3 gap-2">
                 <span className="inline-flex items-center gap-1 font-medium">
                   <IdentificationIcon className="h-4 w-4 text-brand" />
-                  Carte Numérique d&apos;Adhérent
+                  Carte de membre numérique
                 </span>
-                <span className="font-mono tabular-nums">Valide au 31/12/2026</span>
+                <span className="tabular-nums">{passValidityLabel(season)}</span>
               </div>
             </div>
 
             {/* In Case of Emergency (ICE) Safety Card */}
-            <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-6 shadow-xs space-y-5">
+            <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-6 space-y-5">
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <ShieldCheckIcon className="h-5 w-5 text-brand" />
                     <h3 className="text-base font-bold text-ink dark:text-snow">
-                      Sécurité Peloton &amp; Contact d&apos;Urgence (ICE)
+                      Sécurité en peloton et contact d&apos;urgence (ICE)
                     </h3>
                   </div>
                   <p className="text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
@@ -589,7 +561,7 @@ END:VCARD`;
                       <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
                         Numéro de téléphone
                       </span>
-                      <p className="text-sm font-mono font-bold text-ink dark:text-snow mt-0.5 tabular-nums select-all">
+                      <p className="text-sm font-narrow font-bold text-ink dark:text-snow mt-0.5 tabular-nums select-all">
                         {memberData.iceContactPhone}
                       </p>
                     </div>
@@ -601,7 +573,7 @@ END:VCARD`;
                     className="w-full inline-flex items-center justify-center gap-3 px-6 py-3.5 rounded-md bg-brand hover:bg-brand-strong active:scale-[0.99] text-white text-sm font-bold uppercase tracking-wider shadow-sm transition-all min-h-[48px]"
                   >
                     <PhoneIcon className="h-5 w-5 animate-pulse" />
-                    <span>Appel Direct ICE : {memberData.iceContactPhone}</span>
+                    <span>Appel direct ICE : {memberData.iceContactPhone}</span>
                   </a>
 
                   {/* Emergency Services 112 Quick Button */}
@@ -611,7 +583,7 @@ END:VCARD`;
                       className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md border border-line dark:border-night-line text-xs font-semibold text-ink dark:text-snow hover:bg-paper dark:hover:bg-night-3 transition-colors min-h-[44px]"
                     >
                       <ShieldCheckIcon className="h-4 w-4 text-brand" />
-                      <span>Appeler le 112 (Secours Européens)</span>
+                      <span>Appeler le 112 (secours européens)</span>
                     </a>
 
                     <span className="text-xs text-ink-3 dark:text-snow-3 text-center sm:text-right">
@@ -620,12 +592,12 @@ END:VCARD`;
                   </div>
                 </div>
               ) : (
-                <div className="rounded-lg border border-amber-200 bg-amber-50/80 dark:border-amber-800/60 dark:bg-amber-950/30 p-4 text-xs text-amber-900 dark:text-amber-200 space-y-2">
-                  <div className="flex items-center gap-2 font-bold text-amber-900 dark:text-amber-100">
-                    <ExclamationTriangleIcon className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                <div className="rounded-lg border border-ambre/40 bg-ambre/80 dark:border-ambre/60 dark:bg-ambre-ink/30 p-4 text-xs text-ambre-ink dark:text-ambre space-y-2">
+                  <div className="flex items-center gap-2 font-bold text-ambre-ink dark:text-ambre">
+                    <ExclamationTriangleIcon className="h-4 w-4 text-ambre-ink dark:text-ambre shrink-0" />
                     <span>Aucun contact ICE renseigné</span>
                   </div>
-                  <p className="text-amber-800 dark:text-amber-300 leading-relaxed">
+                  <p className="text-ambre-ink dark:text-ambre leading-relaxed">
                     Pour rouler en toute sérénité au sein des pelotons de Blanmont, renseignez une
                     personne de confiance à prévenir en cas de pépin mécanique ou d&apos;accident.
                   </p>
@@ -643,19 +615,19 @@ END:VCARD`;
 
           {/* RIGHT: Pointage Express QR Code & Rapid Check-in */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-6 shadow-xs space-y-5">
+            <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-6 space-y-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="inline-flex items-center justify-center h-7 w-7 rounded-md bg-brand/10 text-brand">
                     <BoltIcon className="h-4 w-4" />
                   </span>
                   <h3 className="text-base font-bold text-ink dark:text-snow">
-                    Pointage Express Départ
+                    Pointage express au départ
                   </h3>
                 </div>
 
-                <span className="text-xs font-mono font-semibold text-ink-3 dark:text-snow-3 uppercase">
-                  Scan Rapide
+                <span className="text-xs font-narrow tabular-nums font-semibold text-ink-3 dark:text-snow-3 uppercase">
+                  Lecture rapide
                 </span>
               </div>
 
@@ -675,7 +647,7 @@ END:VCARD`;
                       : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow'
                   }`}
                 >
-                  Pointage Départ
+                  Pointage au départ
                 </button>
                 <button
                   type="button"
@@ -686,7 +658,7 @@ END:VCARD`;
                       : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow'
                   }`}
                 >
-                  Fiche Secours ICE
+                  Fiche de secours ICE
                 </button>
               </div>
 
@@ -701,15 +673,15 @@ END:VCARD`;
                   />
                 ) : (
                   <div className="w-52 h-52 flex items-center justify-center text-xs text-ink-3">
-                    Génération du QR Code...
+                    Génération du QR code…
                   </div>
                 )}
 
                 <div className="mt-3 text-center">
-                  <span className="text-xs font-mono font-bold text-ink tracking-wider uppercase">
+                  <span className="text-xs font-narrow tabular-nums font-bold text-ink tracking-wider uppercase">
                     {qrMode === 'pointage'
-                      ? 'Embarquement Sortie Club'
-                      : 'Carte Secours vCard Numérique'}
+                      ? 'Pointage de la sortie du club'
+                      : 'Carte de secours vCard numérique'}
                   </span>
                   <p className="text-xs text-ink-3 mt-0.5">
                     {qrMode === 'pointage'
@@ -727,7 +699,7 @@ END:VCARD`;
                   className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md border border-line dark:border-night-line text-xs font-semibold text-ink dark:text-snow hover:bg-paper dark:hover:bg-night-3 transition-colors min-h-[44px]"
                 >
                   <ArrowsPointingOutIcon className="h-4 w-4 text-brand" />
-                  <span>Plein Écran</span>
+                  <span>Plein écran</span>
                 </button>
 
                 <button
@@ -742,7 +714,7 @@ END:VCARD`;
 
               {/* Offline usage hint */}
               <div className="rounded-md bg-paper dark:bg-night border border-line dark:border-night-line p-3 text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
-                <strong>Conseil Cyclo :</strong> Ajoutez cette page à l&apos;écran d&apos;accueil de
+                <strong>Conseil :</strong> Ajoutez cette page à l&apos;écran d&apos;accueil de
                 votre téléphone (PWA). Le pass et le QR code restent disponibles même sans réseau
                 4G/5G en pleine campagne brabançonne.
               </div>
@@ -756,7 +728,7 @@ END:VCARD`;
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-xs p-4 animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 animate-in fade-in duration-200"
           onClick={() => setIsFullscreenQr(false)}
         >
           <div
@@ -777,7 +749,7 @@ END:VCARD`;
                 CC Saint-Martin Blanmont
               </span>
               <h2 className="text-lg font-bold text-ink mt-0.5">
-                {qrMode === 'pointage' ? 'Pointage Express Départ' : 'Fiche Urgence ICE'}
+                {qrMode === 'pointage' ? 'Pointage express au départ' : 'Fiche d’urgence ICE'}
               </h2>
               <p className="text-xs text-ink-3 mt-1">{memberData.name}</p>
             </div>
@@ -809,12 +781,12 @@ END:VCARD`;
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4 animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 animate-in fade-in duration-200"
         >
           <div className="bg-white dark:bg-night-2 rounded-lg border border-line dark:border-night-line max-w-lg w-full p-6 space-y-5 shadow-2xl overflow-y-auto max-h-[90vh]">
             <div className="flex items-center justify-between border-b border-paper-2 dark:border-night-line pb-3">
               <h2 className="text-base font-bold text-ink dark:text-snow">
-                Mettre à jour ma Carte &amp; Coordonnées
+                Mettre à jour ma carte et mes coordonnées
               </h2>
               <button
                 type="button"
@@ -852,7 +824,7 @@ END:VCARD`;
                     onChange={(e) =>
                       setEditForm({ ...editForm, ffbcLicenseNumber: e.target.value })
                     }
-                    placeholder="ex: 2026-B-12345"
+                    placeholder="ex. : 2026-B-12345"
                     className="w-full rounded-md border border-line dark:border-night-line dark:bg-night px-3 py-2 text-ink dark:text-snow focus:border-brand focus:outline-hidden min-h-[44px]"
                   />
                 </div>
@@ -884,7 +856,7 @@ END:VCARD`;
               {/* ICE Contact Info */}
               <div className="pt-2 border-t border-paper-2 dark:border-night-line space-y-3">
                 <span className="block font-bold uppercase tracking-wider text-brand">
-                  Contact d&apos;Urgence (ICE)
+                  Contact d&apos;urgence (ICE)
                 </span>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -899,7 +871,7 @@ END:VCARD`;
                       onChange={(e) =>
                         setEditForm({ ...editForm, iceContactName: e.target.value })
                       }
-                      placeholder="ex: Marie Dupont"
+                      placeholder="ex. : Marie Dupont"
                       className="w-full rounded-md border border-line dark:border-night-line dark:bg-night px-3 py-2 text-ink dark:text-snow focus:border-brand focus:outline-hidden min-h-[44px]"
                     />
                   </div>

@@ -85,14 +85,15 @@ describe('ProspectsHeader', () => {
     render(<ProspectsHeader prospects={mockProspects} />);
 
     expect(
-      screen.getByRole('heading', { level: 1, name: /Candidatures & Sorties d'essai/i })
+      screen.getByRole('heading', { level: 1, name: /^Candidatures & Essais$/i })
     ).toBeInTheDocument();
 
-    // Check count values
-    expect(screen.getByText('À contacter')).toBeInTheDocument();
-    expect(screen.getByText("En cours d'essai")).toBeInTheDocument();
-    expect(screen.getByText('Convertis Membres')).toBeInTheDocument();
-    expect(screen.getByText('Total Candidats')).toBeInTheDocument();
+    // Headline facts sit in the cartouche legend (#290), not in a row of metric tiles
+    expect(screen.getByText('À CONTACTER')).toBeInTheDocument();
+    expect(screen.getByText('EN ESSAI')).toBeInTheDocument();
+    expect(screen.getByText('CONVERTIS')).toBeInTheDocument();
+    expect(screen.getByText('DOSSIERS')).toBeInTheDocument();
+    expect(document.getElementById('prospects-stats-cards')).toBeNull();
   });
 
   it('triggers CSV download when clicking export button', () => {

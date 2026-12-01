@@ -137,7 +137,7 @@ export default function EventAttendancePanel({
   return (
     <div className="bg-paper dark:bg-night-2 rounded-md overflow-hidden border border-line dark:border-night-line">
       {/* Event Header */}
-      <div className={`p-6 ${isPast ? 'bg-vert text-white' : 'bg-ink dark:bg-night-3 border-b border-line dark:border-night-line text-snow-1'}`}>
+      <div className={`p-6 ${isPast ? 'bg-vert text-white' : 'bg-ink dark:bg-night-3 border-b border-line dark:border-night-line text-snow'}`}>
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-xl font-bold font-semiwide">{event.location}</h2>
@@ -147,7 +147,7 @@ export default function EventAttendancePanel({
             )}
           </div>
           <div className="text-right">
-            <div className="text-3xl font-bold tabular-nums font-mono">{presentCount}</div>
+            <div className="text-3xl font-bold tabular-nums font-narrow">{presentCount}</div>
             <div className="text-xs uppercase tracking-wider opacity-90">présent{presentCount !== 1 ? 's' : ''}</div>
           </div>
         </div>
@@ -162,14 +162,14 @@ export default function EventAttendancePanel({
           placeholder="Rechercher un membre..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-3 text-ink dark:text-snow-1 px-3 py-2 text-sm placeholder-ink-3 focus:border-brand focus:ring-1 focus:ring-brand focus:outline-hidden transition-colors duration-150"
+          className="w-full rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-3 text-ink dark:text-snow px-3 py-2 text-sm placeholder-ink-3 focus:border-brand focus:ring-1 focus:ring-brand focus:outline-hidden transition-colors duration-150"
         />
         <div className="flex gap-2 flex-wrap">
           <button
             onClick={() => setGroupFilter('all')}
             className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors duration-150 min-h-[32px] cursor-pointer ${
               groupFilter === 'all'
-                ? 'bg-ink dark:bg-snow-1 text-paper dark:text-ink'
+                ? 'bg-ink dark:bg-snow text-paper dark:text-ink'
                 : 'bg-paper-2 dark:bg-night-3 text-ink-2 dark:text-snow-3 hover:bg-line dark:hover:bg-night-line'
             }`}
           >
@@ -181,7 +181,7 @@ export default function EventAttendancePanel({
               onClick={() => setGroupFilter(g)}
               className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors duration-150 min-h-[32px] cursor-pointer ${
                 groupFilter === g
-                  ? 'bg-ink dark:bg-snow-1 text-paper dark:text-ink'
+                  ? 'bg-ink dark:bg-snow text-paper dark:text-ink'
                   : 'bg-paper-2 dark:bg-night-3 text-ink-2 dark:text-snow-3 hover:bg-line dark:hover:bg-night-line'
               }`}
             >
@@ -235,7 +235,7 @@ export default function EventAttendancePanel({
 
                 {/* Name and group */}
                 <div className="min-w-0">
-                  <p className={`text-sm truncate ${isPresent ? 'font-bold text-ink dark:text-snow-1' : 'font-medium text-ink-2 dark:text-snow-2'}`}>
+                  <p className={`text-sm truncate ${isPresent ? 'font-bold text-ink dark:text-snow' : 'font-medium text-ink-2 dark:text-snow-2'}`}>
                     {member.name}
                   </p>
                 </div>
@@ -245,9 +245,9 @@ export default function EventAttendancePanel({
                 <span
                   className={`inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${
                     member.group.startsWith('A')
-                      ? 'bg-brand/10 dark:bg-brand/20 text-brand dark:text-red-300 ring-brand/20'
+                      ? 'bg-brand/10 dark:bg-brand/20 text-brand dark:text-brand-soft ring-brand/20'
                       : member.group.startsWith('B')
-                      ? 'bg-hydro/10 dark:bg-hydro/20 text-hydro dark:text-sky-300 ring-hydro/20'
+                      ? 'bg-hydro/10 dark:bg-hydro/20 text-hydro dark:text-hydro-soft ring-hydro/20'
                       : member.group.startsWith('C')
                       ? 'bg-bois/40 dark:bg-vert/20 text-vert dark:text-bois ring-vert/20'
                       : 'bg-paper-2 dark:bg-night-3 text-ink-3 dark:text-snow-3 ring-line dark:ring-night-line'

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRightIcon, EnvelopeIcon } from '@heroicons/react/24/outline';
@@ -8,6 +9,7 @@ import { getCachedGroupSettings } from '../lib/firebase/group-settings';
 import { groupLabel } from '../lib/groupLabels';
 import { groupSummaryText } from '../lib/groupSummary';
 import { weekendSchedule, weekendTimes } from '../lib/weekendSchedule';
+import { TRIAL_RIDES_WORD } from '../constants/trial-rides';
 
 /** Static page, so the season behind the printed times is refreshed hourly (summer ↔ winter time). */
 export const revalidate = 3600;
@@ -18,7 +20,7 @@ const GROUP_EXTRAS: Record<
   { character: string; description?: string; captains?: string; tag: string }
 > = {
   A: {
-    character: 'Sportif & rythmé',
+    character: 'Sportif et rythmé',
     description:
       'Groupe dynamique et sportif. Allure soutenue, sorties rythmées et participation fréquente aux randos et classiques extérieures. Traces GPS envoyées à l’avance via le groupe WhatsApp.',
     captains: 'Lucien & Laurent',
@@ -36,18 +38,18 @@ const GROUP_EXTRAS: Record<
     tag: 'Progression régulière',
   },
   C: {
-    character: 'Rando & progression',
+    character: 'Rando et progression',
     description:
       'Allure modérée idéale pour progresser, reprendre le vélo ou rouler sans pression de chrono. Tout le monde s’attend, avec l’objectif de franchir le cap des 100 km en cours de saison.',
     captains: 'Les 2 Joël & Michel',
     tag: 'Accessible à tous',
   },
   VTT: {
-    character: 'Chemins & forêt',
+    character: 'Chemins et forêt',
     description:
       'Exploration des chemins de terre, sous-bois et bosses de la région. Regroupement systématique au sommet des côtes et entraide technique sur les passages délicats.',
     captains: 'Nicolas, Pascal & Jean',
-    tag: 'Chemins & nature',
+    tag: 'Chemins et nature',
   },
 };
 
@@ -57,6 +59,13 @@ const PLATES = [
   { src: '/images/IMG_5777.JPG', alt: 'Groupe de cyclistes' },
   { src: '/images/6efc2d5e-2326-446d-98d8-47889f881454.jpg', alt: 'Ambiance club' },
 ];
+
+export const metadata: Metadata = {
+  // Starts with the page's H1 (WCAG 2.4.2); the layout template appends the club name.
+  title: 'L’esprit du peloton',
+  description:
+    'Le CC Saint-Martin Blanmont : un club cyclo convivial, des groupes de niveau, le respect des allures et l’entraide sur les routes du Brabant wallon.',
+};
 
 export default async function LeClubPage(): Promise<React.ReactElement> {
   const settings = await getCachedGroupSettings();
@@ -139,14 +148,14 @@ export default async function LeClubPage(): Promise<React.ReactElement> {
               <dl className="grid grid-cols-2 gap-4 text-sm md:col-start-2 lg:col-start-auto lg:block lg:space-y-3">
                 {extra.captains && (
                   <div>
-                    <dt className="font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
+                    <dt className="font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
                       Capitaines
                     </dt>
                     <dd className="font-semibold text-ink dark:text-snow">{extra.captains}</dd>
                   </div>
                 )}
                 <div>
-                  <dt className="font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
+                  <dt className="font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
                     Profil
                   </dt>
                   <dd className="font-semibold text-ink dark:text-snow">{extra.tag}</dd>
@@ -222,21 +231,21 @@ export default async function LeClubPage(): Promise<React.ReactElement> {
             </h2>
             <p className="mt-3 text-base leading-relaxed text-ink-2 dark:text-snow-2">
               Venez nous rejoindre un samedi ou un dimanche sur la Place de Blanmont. Vous
-              pouvez tester 1 ou 2 sorties librement avant toute décision d&apos;adhésion.
+              pouvez tester {TRIAL_RIDES_WORD} sorties librement avant toute décision d&apos;adhésion.
             </p>
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center gap-3">
+          <div className="flex gap-2 sm:gap-3 lg:shrink-0">
             <a
-              href="mailto:info@blanmont.be?subject=Demande%20d'adh%C3%A9sion%20au%20Club%20de%20Blanmont&body=Bonjour,%0A%0AJe%20souhaite%20rejoindre%20le%20club%20ou%20faire%20une%20sortie%20d'essai.%0A%0ANom%20et%20pr%C3%A9nom%20:%0AT%C3%A9l%C3%A9phone%20:%0AGroupe%20souhait%C3%A9%20(A,%20B,%20C,%20VTT)%20:%0A%0AMerci%20!"
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-md bg-brand px-6 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-white transition-colors hover:bg-brand-strong"
+              href="mailto:info@blanmont.be?subject=Demande%20d'adh%C3%A9sion%20au%20Club%20de%20Blanmont&body=Bonjour,%0A%0AJe%20souhaite%20rejoindre%20le%20club%20ou%20faire%20une%20sortie%20d'essai.%0A%0ANom%20et%20pr%C3%A9nom%20:%0AT%C3%A9l%C3%A9phone%20:%0AGroupe%20souhait%C3%A9%20:%0A%0AMerci%20d'avance."
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-md bg-brand px-4 text-center font-narrow text-xs font-bold sm:flex-none sm:px-6 sm:text-sm uppercase tracking-[0.08em] text-white transition-colors hover:bg-brand-strong"
             >
               <EnvelopeIcon className="size-4" aria-hidden="true" />
               <span>Contacter le club</span>
             </a>
             <Link
               href="/calendrier"
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-md border border-ink px-6 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-ink transition-colors hover:bg-ink hover:text-white dark:border-snow-2 dark:text-snow dark:hover:bg-snow dark:hover:text-night"
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-md border border-ink px-4 text-center font-narrow text-xs font-bold sm:flex-none sm:px-6 sm:text-sm uppercase tracking-[0.08em] text-ink transition-colors hover:bg-ink hover:text-white dark:border-snow-2 dark:text-snow dark:hover:bg-snow dark:hover:text-night"
             >
               <span>Voir le calendrier</span>
               <ArrowRightIcon className="size-4" aria-hidden="true" />

@@ -62,7 +62,7 @@ export default function CarreVertTutorialModal({
                 </h4>
               </div>
               <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-                Le classement public (<span className="text-brand font-mono text-xs">/leaderboard</span>) affiche les cyclistes par rang global, avec des filtres par groupe de niveau (<GroupList />).
+                Le classement public (<span className="text-brand font-narrow tabular-nums text-xs">/leaderboard</span>) affiche les cyclistes par rang global, avec des filtres par groupe de niveau (<GroupList />).
               </p>
             </div>
           </div>
@@ -99,7 +99,7 @@ export default function CarreVertTutorialModal({
                 </span>
               </div>
               <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-                Un job cron s&apos;exécute périodiquement. Il télécharge le flux CSV exporté de la feuille de calcul Google Sheets, extrait les colonnes de dates formatées <span className="font-mono text-xs font-bold text-ink dark:text-white">JJ/MM</span> pour la saison 2026, et associe chaque coche aux membres correspondants.
+                Un job cron s&apos;exécute périodiquement. Il télécharge le flux CSV exporté de la feuille de calcul Google Sheets, extrait les colonnes de dates formatées <span className="font-narrow tabular-nums text-xs font-bold text-ink dark:text-white">JJ/MM</span> pour la saison 2026, et associe chaque coche aux membres correspondants.
               </p>
             </div>
 

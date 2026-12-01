@@ -99,8 +99,8 @@ export default function PollWhatsAppExport({ poll, responses }: PollWhatsAppExpo
 
   return (
     <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-6 space-y-4">
-      <div className="flex items-center gap-2 text-ink dark:text-snow-1 font-bold text-sm font-semiwide">
-        <ShareIcon className="h-5 w-5 text-vert dark:text-vert-light" />
+      <div className="flex items-center gap-2 text-ink dark:text-snow font-bold text-sm font-semiwide">
+        <ShareIcon className="h-5 w-5 text-vert dark:text-vert-vif" />
         <span>Récapitulatif WhatsApp</span>
       </div>
 
@@ -111,7 +111,7 @@ export default function PollWhatsAppExport({ poll, responses }: PollWhatsAppExpo
       <button
         type="button"
         onClick={handleCopy}
-        className="w-full inline-flex items-center justify-center gap-2 rounded-sm bg-vert hover:bg-vert-strong text-white font-semibold py-2.5 text-xs transition-colors uppercase tracking-wider font-mono cursor-pointer min-h-[44px]"
+        className="w-full inline-flex items-center justify-center gap-2 rounded-sm bg-vert hover:bg-vert-strong text-white font-semibold py-2.5 text-xs transition-colors uppercase tracking-wider font-narrow tabular-nums cursor-pointer min-h-[44px]"
       >
         {copied ? (
           <>

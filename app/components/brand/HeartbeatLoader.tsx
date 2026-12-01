@@ -75,7 +75,7 @@ export function HeartbeatLoader({
       )}
     >
       <HeartbeatMark className="size-24 sm:size-28" />
-      <p className="font-narrow text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
+      <p className="font-narrow text-legend font-semibold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
         {label}
       </p>
     </div>

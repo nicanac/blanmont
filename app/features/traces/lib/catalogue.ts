@@ -208,17 +208,17 @@ function timestamp(value: string | null | undefined): number | null {
 // ─── Bands ───────────────────────────────────────────────────────────────────
 
 export const DISTANCE_BANDS = [
-  { id: 'court', label: 'Moins de 80 km', min: 0, max: 80 },
-  { id: 'moyen', label: '80–120 km', min: 80, max: 120 },
-  { id: 'long', label: '120–160 km', min: 120, max: 160 },
-  { id: 'tres-long', label: 'Plus de 160 km', min: 160, max: Number.POSITIVE_INFINITY },
+  { id: 'court', label: 'Moins de 80\u00a0km', min: 0, max: 80 },
+  { id: 'moyen', label: '80–120\u00a0km', min: 80, max: 120 },
+  { id: 'long', label: '120–160\u00a0km', min: 120, max: 160 },
+  { id: 'tres-long', label: 'Plus de 160\u00a0km', min: 160, max: Number.POSITIVE_INFINITY },
 ] as const;
 export type DistanceBand = (typeof DISTANCE_BANDS)[number]['id'];
 
 export const CLIMB_BANDS = [
-  { id: 'roulant', label: 'Roulant', hint: 'moins de 800 m D+', min: 0, max: 800 },
-  { id: 'vallonne', label: 'Vallonné', hint: '800–1 500 m D+', min: 800, max: 1500 },
-  { id: 'montagneux', label: 'Montagneux', hint: 'plus de 1 500 m D+', min: 1500, max: Number.POSITIVE_INFINITY },
+  { id: 'roulant', label: 'Roulant', hint: 'moins de 800\u00a0m\u00a0D+', min: 0, max: 800 },
+  { id: 'vallonne', label: 'Vallonné', hint: '800–1\u202f500\u00a0m\u00a0D+', min: 800, max: 1500 },
+  { id: 'montagneux', label: 'Montagneux', hint: 'plus de 1\u202f500\u00a0m\u00a0D+', min: 1500, max: Number.POSITIVE_INFINITY },
 ] as const;
 export type ClimbBand = (typeof CLIMB_BANDS)[number]['id'];
 

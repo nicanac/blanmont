@@ -2,8 +2,8 @@
 
 import React, { useState, useTransition } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { cloudinaryRendition, PHOTO_WIDTH } from '@/app/lib/cloudinary-url';
+import { PHOTO_WIDTH } from '@/app/lib/cloudinary-url';
+import { MemberAvatar } from '@/app/components/ui/MemberAvatar';
 import { toast } from 'sonner';
 import {
   ArrowRightIcon,
@@ -17,19 +17,21 @@ import { RoadSwatch } from '@/app/components/carte/RoadSwatch';
 import { SheetHeader } from '@/app/components/carte/SheetHeader';
 import { buttonVariants } from '@/app/components/ui/Button';
 import { buildPollShareMessage, type WeekendTrace } from '@/app/lib/poll-share';
+import { humanizePollTitle } from '@/app/lib/pollTitle';
 import { traceForGroup, traceKey } from '@/app/lib/poll-traces';
 import WeekendTraces, { TraceGpxLink } from './WeekendTraces';
 import type { CyclingGroup } from '@/app/constants/cycling';
 import type { WeekendPoll, PollResponse, Member, PollSlot } from '@/app/types';
 import { submitWeekendPollResponseAction, deleteWeekendPollResponseAction } from '@/app/actions';
 import {
-  POLL_SLOTS,
   POLL_GROUP_OPTIONS,
+  offeredPollSlots,
   responseSlots,
   responseGroupKey,
   pollGroupName,
   slotsLabel,
   tallySlots,
+  type PollSlotInfo,
 } from '@/app/lib/poll-slots';
 
 interface WeekendPollViewProps {
@@ -46,17 +48,13 @@ const REMEMBERED_GROUP_KEY = 'blanmont:sondage-group';
 /** Questions auto-added before 2026-11 to pick a Saturday distance: the group now decides it. */
 const isDistanceQuestion = (id: string): boolean => id.startsWith('q-distance-');
 
-function getInitials(name: string): string {
-  if (!name) return 'CC';
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
-
 const plural = (n: number): string => (n > 1 ? 's' : '');
 
 const SHEET_TITLE = 'Votre week-end à vélo';
 const SHEET_NAME = 'Sondage du week-end';
+/** One heading style for every question of the poll (slots, group, club questions). */
+const questionHeadingClass =
+  'block font-semiwide text-lg font-extrabold uppercase leading-tight text-ink sm:text-xl dark:text-snow';
 const ctaClass =
   'inline-flex min-h-[44px] items-center gap-2 rounded-sm bg-brand px-6 py-2.5 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-white shadow-2xs transition-colors hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 
@@ -143,11 +141,14 @@ function QuickVoteCard({
   user,
   myResponse,
   responses,
+  slotOptions,
 }: {
   poll: WeekendPoll;
   user: { id: string; name: string; avatarUrl?: string };
   myResponse: PollResponse | null;
   responses: PollResponse[];
+  /** Slots the club rides this weekend (seasonal schedule). */
+  slotOptions: readonly PollSlotInfo[];
 }): React.ReactElement {
   const { label } = useGroupLabels();
   const [, startTransition] = useTransition();
@@ -281,21 +282,19 @@ function QuickVoteCard({
     <section aria-label={`Réponse de ${user.name}`} className="flex flex-col gap-3 sm:gap-4">
       {isClosed && (
         <p className="rounded-sm border border-line bg-paper-2 px-3 py-2 text-sm text-ink-2 dark:border-night-line dark:bg-night-3 dark:text-snow-2">
-          Les votes sont clôturés. Rendez-vous au départ selon les groupes ci-dessous !
+          Les votes sont clôturés. Rendez-vous au départ selon les groupes ci-dessous.
         </p>
       )}
 
       <fieldset disabled={isClosed} className="flex flex-col gap-2 sm:gap-3">
         <legend className="contents">
-          <span className="block font-semiwide text-lg font-extrabold uppercase leading-tight text-ink sm:text-xl dark:text-snow">
-            Quand roulez-vous ?
-          </span>
+          <span className={questionHeadingClass}>Quand roulez-vous ?</span>
         </legend>
         <p className="text-sm text-ink-3 dark:text-snow-3">
           Plusieurs créneaux possibles, ou « Absent » uniquement.
         </p>
         <div className="grid grid-cols-2 gap-2 sm:gap-3">
-          {POLL_SLOTS.map((slot) => (
+          {slotOptions.map((slot) => (
             <ChoiceCard
               key={slot.id}
               type="checkbox"
@@ -329,9 +328,7 @@ function QuickVoteCard({
       <fieldset disabled={isClosed} className="flex flex-col gap-2 sm:gap-3">
         <legend className="contents">
           <span className="flex items-center justify-between gap-4">
-            <span className="shrink-0 text-lg font-bold leading-tight text-ink dark:text-snow">
-              Avec quel groupe ?
-            </span>
+            <span className={`shrink-0 ${questionHeadingClass}`}>Avec quel groupe ?</span>
             <span className="text-right text-xs text-ink-3 dark:text-snow-3">
               Choix conservé pour la prochaine fois
             </span>
@@ -363,8 +360,10 @@ function QuickVoteCard({
       </fieldset>
 
       {questions.map((q) => (
-        <fieldset key={q.id} disabled={isClosed} className="flex flex-col gap-2">
-          <legend className="mb-2 text-sm font-semibold text-ink dark:text-snow">{q.title}</legend>
+        <fieldset key={q.id} disabled={isClosed} className="flex flex-col gap-2 sm:gap-3">
+          <legend className="contents">
+            <span className={questionHeadingClass}>{q.title}</span>
+          </legend>
           <div className="flex flex-wrap gap-2">
             {q.options.map((opt) => {
               const ans = customAnswers[q.id];
@@ -430,7 +429,7 @@ export default function WeekendPollView({
   members: _members,
   traces = [],
 }: WeekendPollViewProps): React.ReactElement {
-  const { fullName: groupFullName, label } = useGroupLabels();
+  const { label } = useGroupLabels();
   const { user, isAuthenticated } = useAuth();
   const [filterGroup, setFilterGroup] = useState<string>('all');
   const [filterSlot, setFilterSlot] = useState<string>('all');
@@ -455,19 +454,32 @@ export default function WeekendPollView({
   const tally = tallySlots(responses);
   const riders = responses.filter((r) => responseSlots(r).length > 0);
 
-  const groupCounts: Record<string, number> = {
-    'Groupe A': 0,
-    'Groupe B': 0,
-    'Groupe BC': 0,
-    'Groupe C': 0,
-    'Groupe VTT': 0,
-  };
+  // One row per group choice of the form (GR2+ and GR2− apart), named the way the form names them.
+  // A GR2 answer saved before the split has no variant: it gets its own row while any exists.
+  const groupRows: { key: string; group: CyclingGroup; name: string }[] = POLL_GROUP_OPTIONS.map(
+    (o) => ({
+      key: o.key,
+      group: o.group.replace('Groupe ', '') as CyclingGroup,
+      name: pollGroupName({ groupChoice: o.group, groupVariant: o.variant }, label),
+    })
+  );
+  const rowKeyOf = (r: PollResponse): string | null =>
+    responseGroupKey(r) ?? (r.groupChoice === 'Groupe B' ? 'B' : null);
+  if (riders.some((r) => rowKeyOf(r) === 'B')) {
+    groupRows.splice(
+      groupRows.findIndex((g) => g.key === 'B+'),
+      0,
+      { key: 'B', group: 'B', name: label('Groupe B') }
+    );
+  }
+  const groupCounts: Record<string, number> = Object.fromEntries(groupRows.map((g) => [g.key, 0]));
   riders.forEach((r) => {
-    if (r.groupChoice && groupCounts[r.groupChoice] !== undefined) groupCounts[r.groupChoice]++;
+    const key = rowKeyOf(r);
+    if (key && groupCounts[key] !== undefined) groupCounts[key]++;
   });
 
   const filteredResponses = responses.filter((r) => {
-    if (filterGroup !== 'all' && r.groupChoice !== filterGroup) return false;
+    if (filterGroup !== 'all' && rowKeyOf(r) !== filterGroup) return false;
     const slots = responseSlots(r);
     if (filterSlot === 'absent') return slots.length === 0;
     if (filterSlot !== 'all') return slots.includes(filterSlot as PollSlot);
@@ -475,8 +487,9 @@ export default function WeekendPollView({
   });
 
   // Live tally printed as the cartouche legend (SheetHeader rule: key facts in the legend, not metric tiles).
+  const slotOptions = offeredPollSlots(poll.weekendIsoDate, tally.bySlot);
   const legend = [
-    ...POLL_SLOTS.map((s) => ({
+    ...slotOptions.map((s) => ({
       term: s.label,
       value: `${tally.bySlot[s.id]} membre${plural(tally.bySlot[s.id])}`,
       hint: s.departure,
@@ -487,8 +500,14 @@ export default function WeekendPollView({
 
   // A trace labelled for a group ("GR1", "GR2− · 85 km") puts its GPX link in that group's row;
   // the others (unlabelled, or a label no group carries) keep their button under the map.
+  // Without its own trace, GR2+ takes GR1's (same route) and GR2− takes GR2's.
+  const rowName = (key: string): string | undefined => groupRows.find((g) => g.key === key)?.name;
   const groupTraces = Object.fromEntries(
-    Object.keys(groupCounts).map((grp) => [grp, traceForGroup(traces, [groupFullName(grp)])])
+    groupRows.map((g) => {
+      const routeKey = POLL_GROUP_OPTIONS.find((o) => o.key === g.key)?.sameRouteAs;
+      const routeName = routeKey ? rowName(routeKey) : undefined;
+      return [g.key, traceForGroup(traces, [g.name], routeName ? { sameRouteAs: [routeName] } : {})];
+    })
   );
   const linkedKeys = new Set(Object.values(groupTraces).flatMap((t) => (t ? [traceKey(t)] : [])));
 
@@ -498,22 +517,21 @@ export default function WeekendPollView({
     <section aria-labelledby="sondage-groupes" className="space-y-3">
       <h2
         id="sondage-groupes"
-        className="font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3"
+        className="font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3"
       >
         Membres par groupe de niveau
       </h2>
       <ul className="grid grid-cols-[1.75rem_auto_minmax(2rem,1fr)_auto_auto] items-center gap-x-2.5">
-        {Object.keys(groupCounts).map((grp) => {
-          const count = groupCounts[grp];
+        {groupRows.map(({ key, group, name }) => {
+          const count = groupCounts[key];
           const percentage = riders.length > 0 ? (count / riders.length) * 100 : 0;
-          const name = groupFullName(grp);
-          const trace = groupTraces[grp];
+          const trace = groupTraces[key];
           return (
             <li
-              key={grp}
+              key={key}
               className="col-span-full grid min-h-9 grid-cols-subgrid items-center pointer-coarse:min-h-11"
             >
-              <RoadSwatch group={grp.replace('Groupe ', '') as CyclingGroup} className="w-7" />
+              <RoadSwatch group={group} className="w-7" />
               <span className="font-semiwide text-xs font-extrabold text-ink dark:text-snow">
                 {name}
               </span>
@@ -538,7 +556,12 @@ export default function WeekendPollView({
   );
 
   // Participants, printed in the form column of the cartouche, under the vote.
-  const participants = (
+  // Guests never get the names or photos (left out on the server too): a sign-in prompt instead.
+  const participants = !signedIn ? (
+    <p className="border-t border-line pt-5 text-xs text-ink-3 dark:border-night-line dark:text-snow-3">
+      La liste des participants est réservée aux membres connectés.
+    </p>
+  ) : (
       <div className="space-y-4 border-t border-line pt-5 dark:border-night-line">
         <div className="flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-center sm:justify-between dark:border-night-line">
           <h2 className="font-semiwide text-sm font-extrabold uppercase tracking-tight tabular-nums text-ink dark:text-snow">
@@ -552,7 +575,7 @@ export default function WeekendPollView({
               aria-label="Filtrer par créneau"
             >
               <option value="all">Tous les créneaux</option>
-              {POLL_SLOTS.map((s) => (
+              {slotOptions.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.label}
                 </option>
@@ -566,9 +589,9 @@ export default function WeekendPollView({
               aria-label="Filtrer par groupe"
             >
               <option value="all">Tous les groupes</option>
-              {Object.keys(groupCounts).map((grp) => (
-                <option key={grp} value={grp}>
-                  {groupFullName(grp)}
+              {groupRows.map((g) => (
+                <option key={g.key} value={g.key}>
+                  {g.name}
                 </option>
               ))}
             </select>
@@ -580,7 +603,11 @@ export default function WeekendPollView({
             Aucune réponse correspondant aux filtres sélectionnés.
           </p>
         ) : (
-          <ul className="grid max-h-[460px] grid-cols-1 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-2">
+          <ul
+            tabIndex={0}
+            aria-label="Liste des participants"
+            className="grid max-h-[460px] grid-cols-1 gap-2.5 overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:grid-cols-2"
+          >
             {filteredResponses.map((res) => {
               const slots = responseSlots(res);
               const isAbsentRow = slots.length === 0;
@@ -593,24 +620,13 @@ export default function WeekendPollView({
                       : 'bg-paper hover:border-ink dark:bg-night-3 dark:hover:border-snow-3'
                   }`}
                 >
-                  <div className="relative flex size-9 shrink-0 select-none items-center justify-center overflow-hidden rounded-sm border border-line bg-night-2 font-narrow text-xs font-bold text-white dark:border-night-line dark:bg-night-line">
-                    <span>{getInitials(res.memberName)}</span>
-                    {res.memberPhotoUrl &&
-                      !res.memberPhotoUrl.includes('placehold') &&
-                      !res.memberPhotoUrl.includes('default-avatar') && (
-                        <Image
-                          src={cloudinaryRendition(res.memberPhotoUrl, PHOTO_WIDTH.avatar)}
-                          alt={res.memberName}
-                          fill
-                          unoptimized
-                          sizes="36px"
-                          className="object-cover"
-                          onError={(e) => {
-                            (e.target as HTMLElement).style.display = 'none';
-                          }}
-                        />
-                      )}
-                  </div>
+                  <MemberAvatar
+                    name={res.memberName}
+                    photoUrl={res.memberPhotoUrl}
+                    width={PHOTO_WIDTH.avatar}
+                    sizes="36px"
+                    className="size-9 text-xs"
+                  />
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="truncate font-semiwide text-xs font-extrabold text-ink dark:text-snow">
                       {res.memberName}
@@ -645,7 +661,7 @@ export default function WeekendPollView({
       <SheetHeader
         sheet={SHEET_NAME}
         title={SHEET_TITLE}
-        description={poll.title}
+        description={humanizePollTitle(poll.title)}
         legend={legend}
         legendFooter={
           <>
@@ -672,6 +688,7 @@ export default function WeekendPollView({
             user={user}
             myResponse={myResponse}
             responses={responses}
+            slotOptions={slotOptions}
           />
         ) : (
           <p className="max-w-[62ch] text-sm leading-relaxed text-ink-2 dark:text-snow-2">

@@ -181,7 +181,7 @@ describe('Multi-Season Dynamic Engine & Hall of Fame', () => {
       const hof = calculateHallOfFameLeaderboard(veteranEntry, [], [], [2025]);
       expect(hof[0].totalCarres).toBe(70);
       expect(hof[0].fidelityGrade).toBe('legend');
-      expect(hof[0].fidelityGradeLabel).toBe('Légende du Club');
+      expect(hof[0].fidelityGradeLabel).toBe('Légende du club');
     });
   });
 });

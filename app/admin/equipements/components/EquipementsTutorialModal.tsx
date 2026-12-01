@@ -31,7 +31,7 @@ export default function EquipementsTutorialModal({
       content: (
         <div className="space-y-4">
           <div className="rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 p-4 text-xs sm:text-sm text-ink dark:text-snow leading-relaxed">
-            Les tenues officielles du CC Saint-Martin Blanmont sont confectionnées par l&apos;équipementier <strong>Gobik</strong>. Vous administrez ici les articles visibles par les adhérents sur la boutique du club (<span className="text-brand font-mono text-xs">/le-club/equipement</span>).
+            Les tenues officielles du CC Saint-Martin Blanmont sont confectionnées par l&apos;équipementier <strong>Gobik</strong>. Vous administrez ici les articles visibles par les adhérents sur la boutique du club (<span className="text-brand font-narrow tabular-nums text-xs">/le-club/equipement</span>).
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -64,7 +64,7 @@ export default function EquipementsTutorialModal({
       content: (
         <div className="space-y-4">
           <div className="rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 p-4 text-xs sm:text-sm text-ink dark:text-snow leading-relaxed">
-            Le stock physique du vestiaire club est décompté par taille standard : <span className="font-mono text-xs font-bold text-ink dark:text-white">XS, S, M, L, XL, 2XL</span>.
+            Le stock physique du vestiaire club est décompté par taille standard : <span className="font-narrow tabular-nums text-xs font-bold text-ink dark:text-white">XS, S, M, L, XL, 2XL</span>.
           </div>
 
           <div className="space-y-3">

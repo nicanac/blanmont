@@ -4,13 +4,46 @@ import type {
   PollResponse,
   PollSlot,
 } from '@/app/types';
+import { clockLabel, isSummerTime, weekendSchedule } from './weekendSchedule';
 
-/** Weekend ride slots a member can tick, in display order. */
-export const POLL_SLOTS: readonly { id: PollSlot; label: string; departure: string }[] = [
+export interface PollSlotInfo {
+  id: PollSlot;
+  label: string;
+  departure: string;
+}
+
+/** Every slot a response can carry, in display order (the summer defaults of the club). */
+export const POLL_SLOTS: readonly PollSlotInfo[] = [
   { id: 'samedi-matin', label: 'Samedi matin', departure: 'Départ à 8h30' },
-  { id: 'samedi-apres-midi', label: 'Samedi après-midi', departure: 'Départ à 13h' },
+  { id: 'samedi-apres-midi', label: 'Samedi après-midi', departure: 'Départ à 13h00' },
   { id: 'dimanche-matin', label: 'Dimanche matin', departure: 'Départ à 9h00' },
 ];
+
+/**
+ * Slots the club actually rides on a weekend, from the seasonal schedule (weekendSchedule):
+ * summer offers Saturday morning and afternoon, winter Saturday 13h00 only; Sunday 9h00 all year.
+ * A slot outside the season stays listed while `counts` holds answers for it, so older
+ * responses are never hidden. Departures use the house style ("Départ à 13h00").
+ */
+export function offeredPollSlots(
+  saturdayIso: string,
+  counts: Partial<Record<PollSlot, number>> = {}
+): PollSlotInfo[] {
+  const parsed = new Date(`${saturdayIso}T12:00:00Z`);
+  const date = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+  const schedule = weekendSchedule(date);
+  const summer = isSummerTime(date);
+  const departure = (time: string): string => `Départ à ${clockLabel(time)}`;
+  const times: Record<PollSlot, string> = {
+    // Out of season the morning slot only survives for older answers: keep its own time.
+    'samedi-matin': summer ? departure(schedule.saturday.value) : POLL_SLOTS[0].departure,
+    'samedi-apres-midi': departure('13h00'),
+    'dimanche-matin': departure(schedule.sunday.value),
+  };
+  return POLL_SLOTS.filter(
+    (s) => s.id !== 'samedi-matin' || summer || (counts[s.id] ?? 0) > 0
+  ).map((s) => ({ ...s, departure: times[s.id] }));
+}
 
 export const POLL_SLOT_IDS: readonly PollSlot[] = POLL_SLOTS.map((s) => s.id);
 
@@ -21,11 +54,13 @@ export interface PollGroupOption {
   variant?: PollGroupVariant;
   /** Speed and route; {GR1} is replaced by the admin name of group A. */
   detail: string;
+  /** Key of the group whose route this one rides: its trace is the fallback when this group has none. */
+  sameRouteAs?: string;
 }
 
 export const POLL_GROUP_OPTIONS: readonly PollGroupOption[] = [
   { key: 'A', group: 'Groupe A', detail: '> 30 km/h · parcours le plus long' },
-  { key: 'B+', group: 'Groupe B', variant: 'plus', detail: '25–28 km/h · même parcours que {GR1}' },
+  { key: 'B+', group: 'Groupe B', variant: 'plus', detail: '25–28 km/h · même parcours que {GR1}', sameRouteAs: 'A' },
   { key: 'B-', group: 'Groupe B', variant: 'moins', detail: '25–28 km/h · parcours plus court' },
   { key: 'BC', group: 'Groupe BC', detail: '24–27 km/h · route de liaison' },
   { key: 'C', group: 'Groupe C', detail: '< 25 km/h · route locale' },

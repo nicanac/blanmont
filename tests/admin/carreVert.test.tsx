@@ -92,7 +92,7 @@ describe('Carré Vert Admin Components', () => {
       render(<CarreVertHeader eventCount={2} memberCount={3} />);
 
       // Title & badge
-      expect(screen.getByText('Carré Vert')).toBeInTheDocument();
+      expect(screen.getByText('Pointage Carré Vert')).toBeInTheDocument();
       expect(screen.getByText("Challenge d'Assiduité")).toBeInTheDocument();
 
       // Topographic cartouche legend facts

@@ -2,8 +2,10 @@ import React from 'react';
 import Badge, { type BadgeVariant } from '@/app/components/ui/Badge';
 import PaymentCard from '@/app/components/payments/PaymentCard';
 import { formatDate, formatEuro } from '@/app/components/payments/format';
+import { toPaymentInfo, type PaymentInfo } from '@/app/lib/payments/settings';
 import type { EquipmentCampaign, EquipmentOrder, EquipmentOrderStatus } from '@/app/types/equipment';
 import { buildTimeline } from './timeline';
+import CancelOrderButton from './CancelOrderButton';
 
 const STATUS: Record<EquipmentOrderStatus, { label: string; variant: BadgeVariant }> = {
   pending: { label: 'À payer', variant: 'warning' },
@@ -18,11 +20,13 @@ interface OrderCardProps {
   campaign?: EquipmentCampaign | null;
   /** EPC QR text, null when the club account is not configured. */
   epcPayload: string | null;
-  iban?: string;
-  beneficiary?: string;
+  /** Club payment setup; defaults (no account) when omitted. */
+  payment?: PaymentInfo;
 }
 
-export default function OrderCard({ order, campaign, epcPayload, iban, beneficiary }: OrderCardProps): React.ReactElement {
+const NO_SETUP = toPaymentInfo(null);
+
+export default function OrderCard({ order, campaign, epcPayload, payment = NO_SETUP }: OrderCardProps): React.ReactElement {
   const status = STATUS[order.status];
   const timeline = buildTimeline(order, campaign);
 
@@ -60,21 +64,28 @@ export default function OrderCard({ order, campaign, epcPayload, iban, beneficia
         ))}
       </ol>
 
-      {order.status === 'pending' && order.paymentReference && (
-        <details className="group border-t border-line pt-4 dark:border-night-line">
-          <summary className="inline-flex min-h-[44px] cursor-pointer items-center rounded-md bg-brand px-4 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-white hover:bg-brand-strong">
-            Payer
-          </summary>
-          <div className="mt-4">
-            <PaymentCard
-              reference={order.paymentReference}
-              amountEur={order.totalPrice}
-              epcPayload={epcPayload}
-              iban={iban}
-              beneficiary={beneficiary}
-            />
+      {order.status === 'pending' && (
+        <div className="relative border-t border-line pt-4 dark:border-night-line">
+          {order.paymentReference && (
+            <details className="group">
+              <summary className="inline-flex min-h-[44px] cursor-pointer items-center rounded-md bg-brand px-4 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-white hover:bg-brand-strong">
+                Payer
+              </summary>
+              <div className="mt-4">
+                <PaymentCard
+                  reference={order.paymentReference}
+                  amountEur={order.totalPrice}
+                  epcPayload={epcPayload}
+                  info={payment}
+                />
+              </div>
+            </details>
+          )}
+          {/* Pinned to the Payer row so it stays put when the payment card opens. */}
+          <div className={order.paymentReference ? 'absolute right-0 top-4' : undefined}>
+            <CancelOrderButton orderId={order.id} />
           </div>
-        </details>
+        </div>
       )}
     </li>
   );

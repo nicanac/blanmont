@@ -1,11 +1,14 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 import { use } from 'react';
 import { toast } from 'sonner';
 import { Spinner } from '@/app/components/ui/Spinner';
+import { buttonVariants } from '@/app/components/ui/Button';
+import AdminPageHeader from '../../../components/AdminPageHeader';
+import AdminFormActions from '../../../components/AdminFormActions';
+import { adminInputClass, adminLabelClass } from '../../../components/AdminFields';
 
 interface ResetPasswordPageProps {
   params: Promise<{ id: string }>;
@@ -79,30 +82,25 @@ export default function ResetPasswordPage({ params }: ResetPasswordPageProps): R
   if (success) {
     return (
       <div className="space-y-6">
-        <div className="flex items-center gap-4">
-          <Link
-            href="/admin/members"
-            className="rounded-md p-2 text-ink-3 dark:text-snow-3 hover:bg-paper-2 dark:hover:bg-night-line transition-colors duration-150 min-h-[44px] min-w-[44px] inline-flex items-center justify-center"
-          >
-            <ArrowLeftIcon className="h-5 w-5" />
-          </Link>
-          <div>
-            <h1 className="text-2xl font-bold text-ink dark:text-white">Mot de passe réinitialisé</h1>
-          </div>
-        </div>
-        <div className="rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 p-6">
-          <p className="text-emerald-800 dark:text-emerald-200">
+        <AdminPageHeader
+          variant="compact"
+          backHref="/admin/members"
+          backLabel="Retour à l’annuaire des membres"
+          title="Mot de passe réinitialisé"
+        />
+        <div className="rounded-lg border border-vert/30 dark:border-vert/40 bg-vert-tint dark:bg-vert-strong/30 p-6">
+          <p className="text-vert-strong dark:text-vert-vif">
             Le mot de passe de <strong>{memberName}</strong> a été réinitialisé avec succès.
           </p>
           {loginEmail && (
-            <p className="mt-2 text-emerald-800 dark:text-emerald-200">
+            <p className="mt-2 text-vert-strong dark:text-vert-vif">
               Transmettez-lui son identifiant : <strong className="break-all">{loginEmail}</strong> et ce mot de passe, à
               saisir dans l&apos;onglet « Connexion » de la page de connexion.
             </p>
           )}
           <Link
             href="/admin/members"
-            className="mt-4 inline-block rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 transition-colors duration-150 min-h-[44px] inline-flex items-center"
+            className={`${buttonVariants({ variant: 'admin-primary' })} mt-4`}
           >
             Retour aux membres
           </Link>
@@ -113,25 +111,19 @@ export default function ResetPasswordPage({ params }: ResetPasswordPageProps): R
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-4">
-        <Link
-          href="/admin/members"
-          className="rounded-md p-2 text-ink-3 dark:text-snow-3 hover:bg-paper-2 dark:hover:bg-night-line transition-colors duration-150 min-h-[44px] min-w-[44px] inline-flex items-center justify-center"
-        >
-          <ArrowLeftIcon className="h-5 w-5" />
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold text-ink dark:text-white">Réinitialiser le mot de passe</h1>
-          <p className="text-sm text-ink-3 dark:text-snow-3">Pour {memberName}</p>
-        </div>
-      </div>
+      <AdminPageHeader
+        variant="compact"
+        backHref="/admin/members"
+        backLabel="Retour à l’annuaire des membres"
+        title="Réinitialiser le mot de passe"
+        description={`Pour ${memberName}`}
+      />
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="max-w-md space-y-6">
         <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-6 shadow-xs">
           <div>
-            <label htmlFor="password" className="mb-2 block text-sm font-medium text-ink dark:text-white">
+            <label htmlFor="password" className={adminLabelClass}>
               Nouveau mot de passe *
             </label>
             <input
@@ -141,7 +133,7 @@ export default function ResetPasswordPage({ params }: ResetPasswordPageProps): R
               minLength={6}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="w-full rounded-md border border-line dark:border-night-line bg-white dark:bg-night-3 px-4 py-2 text-sm text-ink dark:text-white placeholder:text-snow-3 focus:border-brand focus:outline-hidden focus:ring-1 focus:ring-brand transition-colors duration-150"
+              className={adminInputClass}
               placeholder="Minimum 6 caractères"
             />
             <p className="mt-2 text-sm text-ink-3 dark:text-snow-3">
@@ -157,22 +149,12 @@ export default function ResetPasswordPage({ params }: ResetPasswordPageProps): R
           </div>
         </div>
 
-        {/* Actions */}
-        <div className="flex gap-3">
-          <Link
-            href="/admin/members"
-            className="rounded-md border border-line dark:border-night-line bg-white dark:bg-night-2 px-6 py-2 text-sm font-medium text-ink-2 dark:text-snow-3 hover:bg-paper-2 dark:hover:bg-night-line transition-colors duration-150 min-h-[44px] inline-flex items-center justify-center"
-          >
-            Annuler
-          </Link>
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="rounded-md bg-brand px-6 py-2 text-sm font-medium text-white hover:bg-brand-strong transition-colors duration-150 disabled:opacity-50 min-h-[44px] inline-flex items-center justify-center cursor-pointer"
-          >
-            {isSubmitting ? 'Réinitialisation...' : 'Réinitialiser'}
-          </button>
-        </div>
+        <AdminFormActions
+          cancelHref="/admin/members"
+          submitLabel="Réinitialiser"
+          submittingLabel="Réinitialisation…"
+          isSubmitting={isSubmitting}
+        />
       </form>
     </div>
   );

@@ -136,10 +136,13 @@ export async function getOrdersByMember(memberId: string): Promise<EquipmentOrde
 async function transitionOrder(
   id: string,
   to: EquipmentOrderStatus,
-  changes: Partial<EquipmentOrder> = {}
+  changes: Partial<EquipmentOrder> = {},
+  /** Runs inside the atomic update; throws to refuse the change. */
+  guard?: (current: EquipmentOrder) => void
 ): Promise<EquipmentOrder> {
   const updatedAt = new Date().toISOString();
   const order = await updateRecord(MOCK_EQUIPMENT_ORDERS, ORDERS_PATH, id, (current) => {
+    guard?.(current);
     if (!canTransitionOrder(current.status, to)) {
       throw new ValidationError('Changement de statut non autorisé pour cette commande');
     }
@@ -169,6 +172,22 @@ export async function markOrderDelivered(id: string): Promise<EquipmentOrder> {
  */
 export async function cancelEquipmentOrder(id: string): Promise<EquipmentOrder> {
   const order = await transitionOrder(id, 'cancelled', { cancelledAt: new Date().toISOString() });
+  if (order.source === 'stock') await releaseStock(order.items);
+  return order;
+}
+
+/**
+ * A member cancels their own order, only while it is still unpaid. The owner and the
+ * 'pending' status are checked inside the atomic update, so a payment recorded at the same
+ * moment wins. A stock order gives its units back. Another member's order reads as missing.
+ */
+export async function cancelOrderForMember(id: string, memberId: string): Promise<EquipmentOrder> {
+  const order = await transitionOrder(id, 'cancelled', { cancelledAt: new Date().toISOString() }, (current) => {
+    if (current.memberId !== memberId) throw new NotFoundError('Commande introuvable');
+    if (current.status !== 'pending') {
+      throw new ValidationError('Cette commande est déjà payée ou traitée : contactez le club pour l’annuler.');
+    }
+  });
   if (order.source === 'stock') await releaseStock(order.items);
   return order;
 }

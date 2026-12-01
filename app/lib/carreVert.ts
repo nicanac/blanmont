@@ -339,12 +339,14 @@ export interface HallOfFameMember {
 /**
  * Discovers all unique seasons/years from events, attendance, and member dates,
  * guaranteeing inclusion of the baseline seasons (2024, 2025, 2026, 2027).
+ * With `maxYear` a season that has not started yet is left out, whatever scheduled it (#345).
  */
 export function getAvailableYears(
   events: CalendarEvent[] = [],
   allAttendance: EventAttendance[] = [],
   entries: LeaderboardEntry[] = [],
-  baseYears: number[] = [2024, 2025, 2026, 2027]
+  baseYears: number[] = [2024, 2025, 2026, 2027],
+  maxYear?: number
 ): number[] {
   const yearsSet = new Set<number>(baseYears);
 
@@ -375,7 +377,9 @@ export function getAvailableYears(
     });
   });
 
-  return Array.from(yearsSet).sort((a, b) => a - b);
+  return Array.from(yearsSet)
+    .filter((year) => maxYear === undefined || year <= maxYear)
+    .sort((a, b) => a - b);
 }
 
 /**
@@ -483,20 +487,20 @@ export function calculateHallOfFameLeaderboard(
 
     // Determine fidelity grade
     let fidelityGrade: FidelityGrade = 'newcomer';
-    let fidelityGradeLabel = 'Nouveau Venu';
+    let fidelityGradeLabel = 'Nouveau venu';
 
     if (totalCarres >= 70 || (honors.some((h) => h.startsWith('Champion')) && totalCarres >= 35)) {
       fidelityGrade = 'legend';
-      fidelityGradeLabel = 'Légende du Club';
+      fidelityGradeLabel = 'Légende du club';
     } else if (totalCarres >= 40 || (activeSeasons.length >= 3 && totalCarres >= 25)) {
       fidelityGrade = 'pillar';
-      fidelityGradeLabel = 'Pilier du Peloton';
+      fidelityGradeLabel = 'Pilier du peloton';
     } else if (totalCarres >= 20 || (activeSeasons.length >= 2 && totalCarres >= 12)) {
       fidelityGrade = 'veteran';
-      fidelityGradeLabel = 'Sociétaire Émérite';
+      fidelityGradeLabel = 'Sociétaire émérite';
     } else if (totalCarres >= 5) {
       fidelityGrade = 'faithful';
-      fidelityGradeLabel = 'Fidèle du Peloton';
+      fidelityGradeLabel = 'Fidèle du peloton';
     }
 
     const sortedAllDates = Array.from(allDatesSet).sort((a, b) => {

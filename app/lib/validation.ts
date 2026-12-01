@@ -178,6 +178,16 @@ export const FetchGarminActivitySchema = z.object({
 
 export type FetchGarminActivityInput = z.infer<typeof FetchGarminActivitySchema>;
 
+/** Komoot tour link (`/tour/<id>`, optional locale prefix such as `/fr-fr/`). */
+export const FetchKomootTourSchema = z.object({
+  url: z.string().regex(
+    /^https:\/\/(www\.)?komoot\.[a-z]+\/(?:[a-z]{2}-[a-z]{2}\/)?tour\/\d+/,
+    'Must be a valid Komoot tour URL'
+  ),
+});
+
+export type FetchKomootTourInput = z.infer<typeof FetchKomootTourSchema>;
+
 /**
  * GPX file / Garmin import (`/import/garmin`): the trace the admin reviewed in the
  * preview form, written to Firebase `/traces` (#254). Messages are shown in the UI.

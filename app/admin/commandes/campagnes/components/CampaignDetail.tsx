@@ -89,7 +89,7 @@ export default function CampaignDetail({
     <div className="space-y-6">
       <MaillotsPageHeader
         initialTab="order"
-        sheet="Feuille · Commande groupée"
+        sheet="Commande groupée"
         title={campaign.title}
         badge={{ icon: UserGroupIcon, label: CAMPAIGN_STATUS_LABELS[campaign.status] }}
         description={`Clôture le ${formatDate(campaign.closesAt)}`}
@@ -152,7 +152,31 @@ export default function CampaignDetail({
             Aucune commande payée pour le moment.
           </p>
         ) : (
-          <div className="overflow-x-auto rounded-md border border-line bg-white dark:border-night-line dark:bg-night-2">
+          <>
+          {/* Phones: one card per line so the number to order (Total) is never scrolled off-screen. */}
+          <ul className="divide-y divide-line rounded-md border border-line bg-white dark:divide-night-line dark:border-night-line dark:bg-night-2 sm:hidden">
+            {matrix.lines.map((l) => (
+              <li key={`${l.equipmentId}-${l.size}`} className="flex items-start justify-between gap-4 p-4 tabular-nums text-ink dark:text-snow">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold">{l.equipmentName}</p>
+                  <p className="text-xs text-ink-3 dark:text-snow-3">
+                    Taille {l.size} · {l.members} membre{l.members > 1 ? 's' : ''} · stock club {l.extra}
+                  </p>
+                </div>
+                <p className="shrink-0 text-right">
+                  <span className="block font-narrow text-xs uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">Total</span>
+                  <span className="text-xl font-bold">{l.total}</span>
+                </p>
+              </li>
+            ))}
+            <li className="flex items-center justify-between gap-4 p-4 font-bold tabular-nums text-ink dark:text-snow">
+              <span>Total</span>
+              <span className="text-right text-sm">
+                {totals.members} membres · {totals.extra} stock · <span className="text-xl">{totals.total}</span>
+              </span>
+            </li>
+          </ul>
+          <div className="hidden overflow-x-auto rounded-md border border-line bg-white dark:border-night-line dark:bg-night-2 sm:block">
             <table className="w-full text-sm">
               <thead className="font-narrow text-xs uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
                 <tr className="border-b border-line dark:border-night-line">
@@ -184,6 +208,7 @@ export default function CampaignDetail({
               </tfoot>
             </table>
           </div>
+          </>
         )}
       </section>
 

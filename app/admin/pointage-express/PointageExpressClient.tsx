@@ -17,7 +17,9 @@ import {
 import { CheckIcon } from '@heroicons/react/24/solid';
 import { toast } from 'sonner';
 import { getTodayIso } from '@/app/utils/date';
+import { formatDateWeekday, formatDistances } from '@/app/utils/format';
 import { pollPrefillCandidates, type PollRespondent } from '@/app/lib/poll-attendance';
+import FilterChips from '../components/FilterChips';
 
 interface PointageExpressClientProps {
   initialEvents: CalendarEvent[];
@@ -80,6 +82,8 @@ export function getDefaultPointageEventId(
   return events[0].id;
 }
 
+type PointageTab = 'all' | 'present' | 'absent' | 'poll' | 'A' | 'B' | 'BC' | 'C' | 'VTT';
+
 export default function PointageExpressClient({
   initialEvents,
   members,
@@ -133,7 +137,7 @@ export default function PointageExpressClient({
   }, [initialEvents, todayIso]);
   const [attendanceMap, setAttendanceMap] = useState(initialAttendanceMap);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedTab, setSelectedTab] = useState<'all' | 'present' | 'absent' | 'poll' | 'A' | 'B' | 'BC' | 'C' | 'VTT'>('all');
+  const [selectedTab, setSelectedTab] = useState<PointageTab>('all');
   const [pollPrefilled, setPollPrefilled] = useState(initialPollPrefilled);
   const [isPrefilling, setIsPrefilling] = useState(false);
   const [activeIceMember, setActiveIceMember] = useState<Member | null>(null);
@@ -421,22 +425,22 @@ export default function PointageExpressClient({
       <div className="bg-paper dark:bg-night-2 rounded-md border border-line dark:border-night-line p-4 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2 flex-wrap">
-            <label htmlFor="express-event-select" className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-2 dark:text-snow-2 cursor-pointer font-mono">
+            <label htmlFor="express-event-select" className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-2 dark:text-snow-2 cursor-pointer font-narrow tabular-nums">
               <CalendarDaysIcon className="h-4 w-4 text-brand" />
               <span>Sortie sélectionnée</span>
             </label>
             {currentEvent?.isoDate === todayIso && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase bg-vert/10 text-vert border border-vert/30 font-mono">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-micro font-bold tracking-wide uppercase bg-vert/10 text-vert border border-vert/30 font-narrow tabular-nums">
                 Aujourd&apos;hui
               </span>
             )}
             {currentEvent?.isoDate && currentEvent.isoDate > todayIso && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase bg-brand/10 text-brand border border-brand/30 font-mono">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-micro font-bold tracking-wide uppercase bg-brand/10 text-brand border border-brand/30 font-narrow tabular-nums">
                 À venir
               </span>
             )}
             {currentEvent?.isoDate && currentEvent.isoDate < todayIso && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase bg-paper-2 dark:bg-night text-ink-3 dark:text-snow-3 border border-line dark:border-night-line font-mono">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-micro font-bold tracking-wide uppercase bg-paper-2 dark:bg-night text-ink-3 dark:text-snow-3 border border-line dark:border-night-line font-narrow tabular-nums">
                 Passée
               </span>
             )}
@@ -449,14 +453,14 @@ export default function PointageExpressClient({
               value={selectedEventId}
               onChange={(e) => setSelectedEventId(e.target.value)}
               disabled={initialEvents.length === 0}
-              className="w-full appearance-none rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night py-2 pl-3 pr-8 text-xs font-medium text-ink dark:text-snow-1 focus:border-brand focus:outline-hidden font-mono disabled:opacity-50"
+              className="w-full appearance-none rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night py-2 pl-3 pr-8 text-xs font-medium text-ink dark:text-snow focus:border-brand focus:outline-hidden font-narrow tabular-nums disabled:opacity-50"
             >
               {upcomingEvents.length > 0 && (
                 <optgroup label="Sorties du jour & à venir">
                   {upcomingEvents.map((evt) => (
                     <option key={evt.id} value={evt.id}>
-                      {evt.isoDate} — {evt.location || evt.group || 'Sortie Club'}{' '}
-                      {evt.distances ? `(${evt.distances})` : ''}
+                      {formatDateWeekday(evt.isoDate)} — {evt.location || evt.group || 'Sortie Club'}{' '}
+                      {evt.distances ? `(${formatDistances(evt.distances)})` : ''}
                     </option>
                   ))}
                 </optgroup>
@@ -465,8 +469,8 @@ export default function PointageExpressClient({
                 <optgroup label="Sorties passées">
                   {pastEvents.map((evt) => (
                     <option key={evt.id} value={evt.id}>
-                      {evt.isoDate} — {evt.location || evt.group || 'Sortie Club'}{' '}
-                      {evt.distances ? `(${evt.distances})` : ''}
+                      {formatDateWeekday(evt.isoDate)} — {evt.location || evt.group || 'Sortie Club'}{' '}
+                      {evt.distances ? `(${formatDistances(evt.distances)})` : ''}
                     </option>
                   ))}
                 </optgroup>
@@ -475,8 +479,8 @@ export default function PointageExpressClient({
                 <optgroup label="Autres événements">
                   {otherEvents.map((evt) => (
                     <option key={evt.id} value={evt.id}>
-                      {evt.isoDate || 'Date indéfinie'} — {evt.location || evt.group || 'Sortie Club'}{' '}
-                      {evt.distances ? `(${evt.distances})` : ''}
+                      {formatDateWeekday(evt.isoDate) || 'Date indéfinie'} — {evt.location || evt.group || 'Sortie Club'}{' '}
+                      {evt.distances ? `(${formatDistances(evt.distances)})` : ''}
                     </option>
                   ))}
                 </optgroup>
@@ -492,32 +496,32 @@ export default function PointageExpressClient({
         {/* Live Counters */}
         <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-2 border-t border-line/40 dark:border-night-line">
           <div className="p-2.5 rounded-sm bg-vert/10 border border-vert/30 text-center col-span-2 sm:col-span-1">
-            <div className="text-lg font-bold text-vert dark:text-vert-light tabular-nums font-mono">
+            <div className="text-lg font-bold text-vert dark:text-vert-vif tabular-nums font-narrow">
               {stats.present} / {stats.total}
             </div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-vert dark:text-vert-light font-mono">
+            <div className="text-xs font-semibold uppercase tracking-wider text-vert dark:text-vert-vif font-narrow tabular-nums">
               Présents
             </div>
           </div>
           <div className="p-2.5 rounded-sm bg-paper-2 dark:bg-night border border-line dark:border-night-line text-center">
-            <div className="text-base font-bold text-ink dark:text-snow-1 tabular-nums font-mono">{stats.groupA}</div>
-            <div className="text-xs font-medium text-ink-3 dark:text-snow-3 font-mono">{groupFullName('A')}</div>
+            <div className="text-base font-bold text-ink dark:text-snow tabular-nums font-narrow">{stats.groupA}</div>
+            <div className="text-xs font-medium text-ink-3 dark:text-snow-3 font-narrow tabular-nums">{groupFullName('A')}</div>
           </div>
           <div className="p-2.5 rounded-sm bg-paper-2 dark:bg-night border border-line dark:border-night-line text-center">
-            <div className="text-base font-bold text-ink dark:text-snow-1 tabular-nums font-mono">{stats.groupB}</div>
-            <div className="text-xs font-medium text-ink-3 dark:text-snow-3 font-mono">{groupFullName('B')}</div>
+            <div className="text-base font-bold text-ink dark:text-snow tabular-nums font-narrow">{stats.groupB}</div>
+            <div className="text-xs font-medium text-ink-3 dark:text-snow-3 font-narrow tabular-nums">{groupFullName('B')}</div>
           </div>
           <div className="p-2.5 rounded-sm bg-paper-2 dark:bg-night border border-line dark:border-night-line text-center">
-            <div className="text-base font-bold text-ink dark:text-snow-1 tabular-nums font-mono">{stats.groupBC}</div>
-            <div className="text-xs font-medium text-ink-3 dark:text-snow-3 font-mono">{groupFullName('BC')}</div>
+            <div className="text-base font-bold text-ink dark:text-snow tabular-nums font-narrow">{stats.groupBC}</div>
+            <div className="text-xs font-medium text-ink-3 dark:text-snow-3 font-narrow tabular-nums">{groupFullName('BC')}</div>
           </div>
           <div className="p-2.5 rounded-sm bg-paper-2 dark:bg-night border border-line dark:border-night-line text-center">
-            <div className="text-base font-bold text-ink dark:text-snow-1 tabular-nums font-mono">{stats.groupC}</div>
-            <div className="text-xs font-medium text-ink-3 dark:text-snow-3 font-mono">{groupFullName('C')}</div>
+            <div className="text-base font-bold text-ink dark:text-snow tabular-nums font-narrow">{stats.groupC}</div>
+            <div className="text-xs font-medium text-ink-3 dark:text-snow-3 font-narrow tabular-nums">{groupFullName('C')}</div>
           </div>
           <div className="p-2.5 rounded-sm bg-paper-2 dark:bg-night border border-line dark:border-night-line text-center">
-            <div className="text-base font-bold text-ink dark:text-snow-1 tabular-nums font-mono">{stats.groupVTT}</div>
-            <div className="text-xs font-medium text-ink-3 dark:text-snow-3 font-mono">VTT / Gravel</div>
+            <div className="text-base font-bold text-ink dark:text-snow tabular-nums font-narrow">{stats.groupVTT}</div>
+            <div className="text-xs font-medium text-ink-3 dark:text-snow-3 font-narrow tabular-nums">VTT / Gravel</div>
           </div>
         </div>
       </div>
@@ -533,7 +537,7 @@ export default function PointageExpressClient({
             <div className="space-y-0.5">
               <h2
                 id="poll-prefill-title"
-                className="font-mono text-xs font-bold uppercase tracking-wider text-ink dark:text-snow-1"
+                className="font-narrow tabular-nums text-xs font-bold uppercase tracking-wider text-ink dark:text-snow"
               >
                 Sondage du week-end
               </h2>
@@ -558,7 +562,7 @@ export default function PointageExpressClient({
               type="button"
               onClick={() => void prefillFromPoll(false)}
               disabled={isPrefilling}
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-sm bg-hydro px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-hydro/90 disabled:opacity-60 cursor-pointer"
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-sm bg-hydro px-4 py-2 font-narrow tabular-nums text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-hydro/90 disabled:opacity-60 cursor-pointer"
             >
               <CheckIcon className="h-4 w-4" aria-hidden="true" />
               {isPrefilling
@@ -583,7 +587,7 @@ export default function PointageExpressClient({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Rechercher un coureur (nom, prénom, GSM)..."
-            className="w-full rounded-sm border border-line dark:border-night-line bg-paper dark:bg-night-2 py-2.5 pl-9 pr-8 text-xs text-ink dark:text-snow-1 placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:border-brand focus:outline-hidden min-h-[44px]"
+            className="w-full rounded-sm border border-line dark:border-night-line bg-paper dark:bg-night-2 py-2.5 pl-9 pr-8 text-xs text-ink dark:text-snow placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:border-brand focus:outline-hidden min-h-[44px]"
           />
           {searchQuery && (
             <button
@@ -596,105 +600,37 @@ export default function PointageExpressClient({
           )}
         </div>
 
-        {/* Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-xs font-mono">
-          <button
-            type="button"
-            onClick={() => setSelectedTab('all')}
-            className={`px-3 py-1.5 rounded-full font-semibold shrink-0 transition-colors ${
-              selectedTab === 'all'
-                ? 'bg-ink dark:bg-paper text-white dark:text-ink'
-                : 'bg-paper dark:bg-night-2 border border-line dark:border-night-line text-ink-3 dark:text-snow-3 hover:bg-paper-2'
-            }`}
-          >
-            Tous ({members.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setSelectedTab('present')}
-            className={`px-3 py-1.5 rounded-full font-semibold shrink-0 transition-colors ${
-              selectedTab === 'present'
-                ? 'bg-vert text-white'
-                : 'bg-vert/10 border border-vert/30 text-vert dark:text-vert-light hover:bg-vert/20'
-            }`}
-          >
-            Pointés ({stats.present})
-          </button>
-          <button
-            type="button"
-            onClick={() => setSelectedTab('absent')}
-            className={`px-3 py-1.5 rounded-full font-semibold shrink-0 transition-colors ${
-              selectedTab === 'absent'
-                ? 'bg-ink dark:bg-paper text-white dark:text-ink'
-                : 'bg-paper dark:bg-night-2 border border-line dark:border-night-line text-ink-3 dark:text-snow-3 hover:bg-paper-2'
-            }`}
-          >
-            Non pointés ({members.length - stats.present})
-          </button>
-          {respondentById.size > 0 && (
-            <button
-              type="button"
-              onClick={() => setSelectedTab('poll')}
-              className={`px-3 py-1.5 rounded-full font-semibold shrink-0 transition-colors ${
-                selectedTab === 'poll'
-                  ? 'bg-hydro text-white'
-                  : 'bg-hydro/10 border border-hydro/30 text-hydro dark:text-hydro-soft hover:bg-hydro/20'
-              }`}
-            >
-              Sondage ({respondentById.size})
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setSelectedTab('A')}
-            className={`px-3 py-1.5 rounded-full font-semibold shrink-0 transition-colors ${
-              selectedTab === 'A'
-                ? 'bg-brand text-white'
-                : 'bg-paper dark:bg-night-2 border border-line dark:border-night-line text-ink-3 dark:text-snow-3 hover:bg-paper-2'
-            }`}
-          >
-            {groupFullName('A')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setSelectedTab('B')}
-            className={`px-3 py-1.5 rounded-full font-semibold shrink-0 transition-colors ${
-              selectedTab === 'B'
-                ? 'bg-brand text-white'
-                : 'bg-paper dark:bg-night-2 border border-line dark:border-night-line text-ink-3 dark:text-snow-3 hover:bg-paper-2'
-            }`}
-          >
-            {groupFullName('B')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setSelectedTab('BC')}
-            className={`px-3 py-1.5 rounded-full font-semibold shrink-0 transition-colors ${
-              selectedTab === 'BC'
-                ? 'bg-brand text-white'
-                : 'bg-paper dark:bg-night-2 border border-line dark:border-night-line text-ink-3 dark:text-snow-3 hover:bg-paper-2'
-            }`}
-          >
-            {groupFullName('BC')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setSelectedTab('C')}
-            className={`px-3 py-1.5 rounded-full font-semibold shrink-0 transition-colors ${
-              selectedTab === 'C'
-                ? 'bg-brand text-white'
-                : 'bg-paper dark:bg-night-2 border border-line dark:border-night-line text-ink-3 dark:text-snow-3 hover:bg-paper-2'
-            }`}
-          >
-            {groupFullName('C')}
-          </button>
-        </div>
+        {/* Filter chips */}
+        <FilterChips<PointageTab>
+          label="Filtrer les coureurs"
+          value={selectedTab}
+          onChange={setSelectedTab}
+          className="flex-nowrap overflow-x-auto pb-1"
+          options={[
+            { value: 'all', label: 'Tous', count: members.length },
+            { value: 'present', label: 'Pointés', count: stats.present },
+            { value: 'absent', label: 'Non pointés', count: members.length - stats.present },
+            ...(respondentById.size > 0
+              ? [{ value: 'poll' as const, label: 'Sondage', count: respondentById.size }]
+              : []),
+            { value: 'A', label: groupFullName('A') },
+            { value: 'B', label: groupFullName('B') },
+            { value: 'BC', label: groupFullName('BC') },
+            { value: 'C', label: groupFullName('C') },
+          ]}
+        />
       </div>
+
+      {/* Key to the green dot after a name (a hover title is no use on a tablet) */}
+      <p className="flex items-center gap-2 text-xs text-ink-3 dark:text-snow-3">
+        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-vert" aria-hidden="true" />
+        Point vert après le nom : cotisation en règle
+      </p>
 
       {/* Member Cards Grid */}
       <div id="pointage-express-roster" className="space-y-2">
         {filteredMembers.length === 0 ? (
-          <div className="bg-paper dark:bg-night-2 rounded-sm border border-line dark:border-night-line p-8 text-center text-xs text-ink-3 dark:text-snow-3 font-mono">
+          <div className="bg-paper dark:bg-night-2 rounded-sm border border-line dark:border-night-line p-8 text-center text-xs text-ink-3 dark:text-snow-3 font-narrow tabular-nums">
             Aucun coureur ne correspond à votre filtre.
           </div>
         ) : (
@@ -709,7 +645,7 @@ export default function PointageExpressClient({
                 key={member.id}
                 className={`flex items-center justify-between gap-3 p-3.5 rounded-sm border transition-all select-none ${
                   isPresent
-                    ? 'bg-vert/10 border-vert/40 text-ink dark:text-snow-1'
+                    ? 'bg-vert/10 border-vert/40 text-ink dark:text-snow'
                     : 'bg-paper dark:bg-night-2 border-line dark:border-night-line hover:border-line-strong'
                 }`}
               >
@@ -736,7 +672,7 @@ export default function PointageExpressClient({
                     <div className="flex items-center gap-2">
                       <span
                         className={`text-sm font-bold tracking-tight truncate ${
-                          isPresent ? 'text-vert dark:text-vert-light' : 'text-ink dark:text-snow-1'
+                          isPresent ? 'text-vert dark:text-vert-vif' : 'text-ink dark:text-snow'
                         }`}
                       >
                         {member.name}
@@ -744,24 +680,25 @@ export default function PointageExpressClient({
                       {member.cotisation2026Status === 'paid' && (
                         <span
                           className="h-1.5 w-1.5 rounded-full bg-vert shrink-0"
-                          title="Cotisation 2026 en règle"
+                          role="img"
+                          aria-label="Cotisation en règle"
                         />
                       )}
                       {respondent && (
                         <span
-                          className="shrink-0 rounded-full border border-hydro/30 bg-hydro/10 px-1.5 py-px font-mono text-[10px] font-bold uppercase tracking-wide text-hydro dark:text-hydro-soft"
+                          className="shrink-0 rounded-full border border-hydro/30 bg-hydro/10 px-1.5 py-px font-narrow tabular-nums text-micro font-bold uppercase tracking-wide text-hydro dark:text-hydro-soft"
                           title={`A répondu au sondage : ${respondent.slotsLabel}`}
                         >
                           Sondage
                         </span>
                       )}
                     </div>
-                    <div className="flex items-center gap-2 mt-0.5 text-xs font-mono">
+                    <div className="flex items-center gap-2 mt-0.5 text-xs font-narrow tabular-nums">
                       <span className="font-semibold text-ink-3 dark:text-snow-3">
                         {groupFullName(member.preferredGroup || 'B')}
                       </span>
                       {member.phone && (
-                        <span className="text-ink-3 dark:text-snow-3 font-mono tabular-nums text-xs">
+                        <span className="text-ink-3 dark:text-snow-3 font-narrow tabular-nums text-xs">
                           {member.phone}
                         </span>
                       )}
@@ -775,8 +712,8 @@ export default function PointageExpressClient({
                   onClick={() => setActiveIceMember(member)}
                   className={`shrink-0 p-2.5 rounded-sm border transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer ${
                     hasIce
-                      ? 'border-line dark:border-night-line bg-paper-2 dark:bg-night text-ink-2 dark:text-snow-2 hover:bg-paper-3'
-                      : 'border-ambre/30 bg-ambre/10 text-ambre-dark dark:text-ambre hover:bg-ambre/20 font-mono'
+                      ? 'border-line dark:border-night-line bg-paper-2 dark:bg-night text-ink-2 dark:text-snow-2 hover:bg-line'
+                      : 'border-ambre/30 bg-ambre/10 text-ambre-ink dark:text-ambre hover:bg-ambre/20 font-narrow tabular-nums'
                   }`}
                   title={hasIce ? 'Fiche urgence ICE' : 'Aucun contact ICE renseigné'}
                 >
@@ -788,12 +725,12 @@ export default function PointageExpressClient({
         )}
       </div>
 
-      {/* Sticky Bottom Bar for Mobile */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 bg-paper dark:bg-night border-t border-line dark:border-night-line p-3 shadow-2xl">
-        <div className="max-w-4xl mx-auto flex items-center justify-between gap-4 font-mono">
+      {/* Sticky summary bar: sticks inside the content column (never over the sidebar), hairline only */}
+      <div className="sticky bottom-0 z-30 rounded-sm bg-paper dark:bg-night border border-line dark:border-night-line p-3">
+        <div className="flex items-center justify-between gap-4 font-narrow tabular-nums">
           <div className="flex items-center gap-2">
             <span className="flex h-2.5 w-2.5 rounded-full bg-vert animate-pulse" />
-            <span className="text-xs font-bold text-ink dark:text-snow-1 tabular-nums">
+            <span className="text-xs font-bold text-ink dark:text-snow tabular-nums">
               {stats.present} au départ ({Math.round((stats.present / (stats.total || 1)) * 100)}%)
             </span>
           </div>
@@ -817,14 +754,14 @@ export default function PointageExpressClient({
             <div className="p-4 border-b border-line dark:border-night-line bg-paper-2 dark:bg-night flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ShieldCheckIcon className="h-5 w-5 text-brand" />
-                <h3 className="text-sm font-bold text-ink dark:text-snow-1 uppercase tracking-wider font-mono">
+                <h3 className="text-sm font-bold text-ink dark:text-snow uppercase tracking-wider font-narrow tabular-nums">
                   Contact Urgence ICE — {activeIceMember.name}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveIceMember(null)}
-                className="p-1 rounded-sm text-ink-3 hover:text-ink dark:hover:text-snow-1"
+                className="p-1 rounded-sm text-ink-3 hover:text-ink dark:hover:text-snow"
               >
                 <XMarkIcon className="h-5 w-5" />
               </button>
@@ -835,18 +772,18 @@ export default function PointageExpressClient({
                 <>
                   <div className="rounded-sm bg-paper-2 dark:bg-night p-4 border border-line dark:border-night-line space-y-2">
                     <div className="flex justify-between text-xs">
-                      <span className="text-ink-3 dark:text-snow-3 font-mono">Contact ICE</span>
-                      <span className="font-bold text-ink dark:text-snow-1">
+                      <span className="text-ink-3 dark:text-snow-3 font-narrow tabular-nums">Contact ICE</span>
+                      <span className="font-bold text-ink dark:text-snow">
                         {activeIceMember.iceContactName || 'Non spécifié'}
                       </span>
                     </div>
                     {activeIceMember.iceRelationship && (
                       <div className="flex justify-between text-xs">
-                        <span className="text-ink-3 dark:text-snow-3 font-mono">Lien de parenté</span>
-                        <span className="text-ink dark:text-snow-1">{activeIceMember.iceRelationship}</span>
+                        <span className="text-ink-3 dark:text-snow-3 font-narrow tabular-nums">Lien de parenté</span>
+                        <span className="text-ink dark:text-snow">{activeIceMember.iceRelationship}</span>
                       </div>
                     )}
-                    <div className="flex justify-between text-xs font-mono">
+                    <div className="flex justify-between text-xs font-narrow tabular-nums">
                       <span className="text-ink-3 dark:text-snow-3">Téléphone ICE</span>
                       <span className="font-bold text-brand tabular-nums">
                         {activeIceMember.iceContactPhone}
@@ -856,14 +793,14 @@ export default function PointageExpressClient({
 
                   <a
                     href={`tel:${activeIceMember.iceContactPhone}`}
-                    className="w-full flex items-center justify-center gap-2 py-3 bg-brand hover:bg-brand-strong text-white rounded-sm font-bold text-xs uppercase tracking-wider transition-colors min-h-[48px] font-mono"
+                    className="w-full flex items-center justify-center gap-2 py-3 bg-brand hover:bg-brand-strong text-white rounded-sm font-bold text-xs uppercase tracking-wider transition-colors min-h-[48px] font-narrow tabular-nums"
                   >
                     <PhoneIcon className="h-4 w-4" />
                     <span>Appeler le contact ICE ({activeIceMember.iceContactPhone})</span>
                   </a>
                 </>
               ) : (
-                <div className="rounded-sm bg-ambre/10 border border-ambre/30 p-4 text-xs text-ambre-dark dark:text-ambre font-mono">
+                <div className="rounded-sm bg-ambre/10 border border-ambre/30 p-4 text-xs text-ambre-ink dark:text-ambre font-narrow tabular-nums">
                   <p className="font-bold">Aucun contact ICE renseigné pour ce coureur.</p>
                   <p className="mt-1">
                     Invitez le membre à compléter son profil dans l&apos;espace membre ou mettez-le à jour
@@ -876,7 +813,7 @@ export default function PointageExpressClient({
               {activeIceMember.phone && (
                 <a
                   href={`tel:${activeIceMember.phone}`}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 bg-paper-2 dark:bg-night hover:bg-paper-3 dark:hover:bg-night-line text-ink dark:text-snow-1 rounded-sm font-semibold text-xs transition-colors min-h-[44px] font-mono"
+                  className="w-full flex items-center justify-center gap-2 py-2.5 bg-paper-2 dark:bg-night hover:bg-line dark:hover:bg-night-line text-ink dark:text-snow rounded-sm font-semibold text-xs transition-colors min-h-[44px] font-narrow tabular-nums"
                 >
                   <PhoneIcon className="h-4 w-4 text-ink-3 dark:text-snow-3" />
                   <span>Appeler le coureur ({activeIceMember.phone})</span>
@@ -886,7 +823,7 @@ export default function PointageExpressClient({
               <button
                 type="button"
                 onClick={() => setActiveIceMember(null)}
-                className="w-full py-2.5 text-xs font-semibold text-ink-3 hover:text-ink dark:hover:text-snow-1 font-mono cursor-pointer"
+                className="w-full py-2.5 text-xs font-semibold text-ink-3 hover:text-ink dark:hover:text-snow font-narrow tabular-nums cursor-pointer"
               >
                 Fermer
               </button>

@@ -208,7 +208,7 @@ Sur la période de référence, la plateforme du club a enregistré **${reportMe
               onClick={() => setPeriod(p.id)}
               className={`px-3 py-1.5 rounded-md text-xs font-narrow font-bold uppercase tracking-wider border transition-colors ${
                 period === p.id
-                  ? 'bg-paper dark:bg-night border-line-2 dark:border-night-line-2 text-ink dark:text-white shadow-xs font-extrabold'
+                  ? 'bg-paper dark:bg-night border-line-strong dark:border-night-line-strong text-ink dark:text-white shadow-xs font-extrabold'
                   : 'border-transparent text-ink-3 hover:text-ink dark:hover:text-snow'
               }`}
             >
@@ -260,55 +260,55 @@ Sur la période de référence, la plateforme du club a enregistré **${reportMe
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <div className="p-3 rounded-lg bg-paper dark:bg-night border border-line dark:border-night-line space-y-1">
-          <span className="text-[10px] font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+          <span className="text-micro font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
             Événements
           </span>
-          <p className="font-mono tabular-nums text-xl font-bold text-ink dark:text-white">
+          <p className="font-narrow tabular-nums text-xl font-bold text-ink dark:text-white">
             {reportMetrics.totalLogs}
           </p>
         </div>
 
         <div className="p-3 rounded-lg bg-paper dark:bg-night border border-line dark:border-night-line space-y-1">
-          <span className="text-[10px] font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+          <span className="text-micro font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
             Visiteurs
           </span>
-          <p className="font-mono tabular-nums text-xl font-bold text-hydro">
+          <p className="font-narrow tabular-nums text-xl font-bold text-hydro">
             {reportMetrics.uniqueVisitors}
           </p>
         </div>
 
         <div className="p-3 rounded-lg bg-paper dark:bg-night border border-line dark:border-night-line space-y-1">
-          <span className="text-[10px] font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+          <span className="text-micro font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
             Membres Actifs
           </span>
-          <p className="font-mono tabular-nums text-xl font-bold text-vert">
+          <p className="font-narrow tabular-nums text-xl font-bold text-vert">
             {reportMetrics.activeMembers}
           </p>
         </div>
 
         <div className="p-3 rounded-lg bg-paper dark:bg-night border border-line dark:border-night-line space-y-1">
-          <span className="text-[10px] font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+          <span className="text-micro font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
             Téléchargements GPX
           </span>
-          <p className="font-mono tabular-nums text-xl font-bold text-bistre">
+          <p className="font-narrow tabular-nums text-xl font-bold text-bistre">
             {reportMetrics.gpxDownloads}
           </p>
         </div>
 
         <div className="p-3 rounded-lg bg-paper dark:bg-night border border-line dark:border-night-line space-y-1">
-          <span className="text-[10px] font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+          <span className="text-micro font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
             Mutations Admin
           </span>
-          <p className="font-mono tabular-nums text-xl font-bold text-ambre">
+          <p className="font-narrow tabular-nums text-xl font-bold text-ambre">
             {reportMetrics.adminMutations}
           </p>
         </div>
 
         <div className="p-3 rounded-lg bg-paper dark:bg-night border border-line dark:border-night-line space-y-1">
-          <span className="text-[10px] font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+          <span className="text-micro font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
             Alertes Sécurité
           </span>
-          <p className={`font-mono tabular-nums text-xl font-bold ${
+          <p className={`font-narrow tabular-nums text-xl font-bold ${
             reportMetrics.securityAlerts > 0 ? 'text-brand dark:text-brand-vif' : 'text-ink dark:text-white'
           }`}>
             {reportMetrics.securityAlerts}
@@ -325,7 +325,7 @@ Sur la période de référence, la plateforme du club a enregistré **${reportMe
               Couverture de Modération du Journal
             </span>
           </div>
-          <p className="text-[11px] font-sans text-ink-3 dark:text-snow-3">
+          <p className="text-legend font-sans text-ink-3 dark:text-snow-3">
             {reportMetrics.reviewedCount} événements examinés sur {reportMetrics.totalLogs} ({reportMetrics.moderationRate}%). {reportMetrics.flaggedCount} événement(s) signalé(s).
           </p>
         </div>
@@ -346,7 +346,7 @@ Sur la période de référence, la plateforme du club a enregistré **${reportMe
               Compte-Rendu d&apos;Audit Officiel
             </h3>
           </div>
-          <span className="text-xs font-mono text-ink-3 dark:text-snow-3">
+          <span className="text-xs font-narrow tabular-nums text-ink-3 dark:text-snow-3">
             Prêt pour inclusion au PV de réunion
           </span>
         </div>

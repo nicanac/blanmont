@@ -15,7 +15,7 @@ const renamed: GroupSettings = {
 describe('groupSummaryText', () => {
   it('lists configured names with the paces of PACE_GROUPS', () => {
     expect(groupSummaryText(renamed, { withPaces: true })).toBe(
-      'GR1 (> 30 km/h), GR2 (25 – 28 km/h), GR3 (24 – 27 km/h), GR4 (< 25 km/h) ou VTT'
+      'GR1 (>\u00a030\u00a0km/h), GR2 (25–28\u00a0km/h), GR3 (24–27\u00a0km/h), GR4 (<\u00a025\u00a0km/h) ou VTT'
     );
   });
 

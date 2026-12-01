@@ -2,7 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import { getActiveWeekendPoll, getPollResponses, getMembers } from '../lib/firebase';
 import { getCalendarEvents } from '../lib/firebase/calendar';
-import { weekendTraces } from '../lib/poll-share';
+import { anonymizePollResponses, weekendTraces } from '../lib/poll-share';
 import { withTraceRoutes } from '../lib/trace-route';
 import { getSessionUser } from '../lib/auth/session';
 import WeekendPollView from '../features/sondage/components/WeekendPollView';
@@ -10,9 +10,9 @@ import WeekendPollView from '../features/sondage/components/WeekendPollView';
 // Reading the session cookie makes this page dynamic: the weekend trace is for members only (#252).
 
 export const metadata: Metadata = {
-  title: 'Sondage du Weekend | CC Saint-Martin Blanmont',
+  title: 'Sondage du week-end | CC Saint-Martin Blanmont',
   description:
-    'Indiquez vos créneaux et votre groupe de niveau pour les sorties vélo du weekend au départ de Blanmont.',
+    'Indiquez vos créneaux et votre groupe de niveau pour les sorties vélo du week-end au départ de Blanmont.',
 };
 
 export default async function SondagePage(): Promise<React.ReactElement> {
@@ -24,12 +24,14 @@ export default async function SondagePage(): Promise<React.ReactElement> {
   ]);
   // Responses and the trace previews (Garmin course / GPX, cached 1 h) load in parallel.
   // Guests never receive the traces: they are left out on the server, not hidden in the view.
-  const [responses, traces] = activePoll
+  const [allResponses, traces] = activePoll
     ? await Promise.all([
         getPollResponses(activePoll.id),
         sessionUser ? withTraceRoutes(weekendTraces(events, activePoll.weekendIsoDate)) : [],
       ])
     : [[], []];
+  // Names, photos and comments are for signed-in members; guests only get the counts.
+  const responses = sessionUser ? allResponses : anonymizePollResponses(allResponses);
 
   // The view prints the vote inside the page cartouche (SheetHeader), then the stats below.
   return (

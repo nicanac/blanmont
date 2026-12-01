@@ -21,10 +21,10 @@ export async function generateMetadata(
 
     if (isHallOfFame) {
         return {
-            title: `Hall of Fame & Palmarès | Le Carré Vert`,
+            title: `Panthéon et palmarès | Le Carré Vert`,
             description: `Le panthéon et classement historique cumulé récompensant la régularité, l'engagement et la fidélité des membres du Cyclo Club Saint-Martin Blanmont au fil des saisons.`,
             openGraph: {
-                title: `Hall of Fame & Palmarès | Le Carré Vert - CC Saint-Martin Blanmont`,
+                title: `Panthéon et palmarès | Le Carré Vert - CC Saint-Martin Blanmont`,
                 description: `Le panthéon et classement historique cumulé récompensant la fidélité des membres du peloton.`,
             },
         };
@@ -35,10 +35,10 @@ export async function generateMetadata(
     const year = isNaN(parsed) ? currentYear : parsed;
 
     return {
-        title: `Le Carré Vert ${year} | Classement d'Assiduité`,
+        title: `Le Carré Vert ${year} | Classement d'assiduité`,
         description: `Classement officiel d'assiduité du Carré Vert ${year} récompensant la régularité et l'engagement des cyclistes du Cyclo Club Saint-Martin Blanmont.`,
         openGraph: {
-            title: `Le Carré Vert ${year} | Classement d'Assiduité - CC Saint-Martin Blanmont`,
+            title: `Le Carré Vert ${year} | Classement d'assiduité - CC Saint-Martin Blanmont`,
             description: `Classement officiel d'assiduité du Carré Vert ${year} récompensant la régularité des membres du peloton.`,
         },
     };
@@ -60,8 +60,9 @@ export default async function LeaderboardPage(
 
     const isAuthenticated = Boolean(sessionUser);
 
-    // Available years: dynamically discovered, guaranteeing baseline [2024, 2025, 2026, 2027]
-    const availableYears = getAvailableYears(events, allAttendance, rawEntries, [2024, 2025, 2026, 2027]);
+    // Available years: discovered from the data, from the first baseline season up to the current one:
+    // a season that has not started yet has no tab (#345).
+    const availableYears = getAvailableYears(events, allAttendance, rawEntries, [2024, 2025, 2026], currentYear);
 
     const isHallOfFame = params.year === 'all' || params.year === 'hall-of-fame';
     const parsed = params.year ? parseInt(params.year, 10) : currentYear;

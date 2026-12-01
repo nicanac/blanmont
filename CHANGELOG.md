@@ -84,6 +84,155 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+## [0.74.4] - 2026-12-01
+
+### Fixed
+- fix(ui): cover actions span the cartouche, article body fills the header width (#410, #415) (#417) (`f3b5600`)
+## [0.74.3] - 2026-12-01
+
+### Fixed
+- fix(ui): finish the 2026-11-28 audit (19 issues): tokens, type, copy, a11y (#414) (`8aceca2`)
+## [0.74.2] - 2026-12-01
+
+### Fixed
+- fix(sondage): GR2+ takes the GR1 trace and GR2− the GR2 trace when they have none (#413) (`1af6d25`)
+## [0.74.1] - 2026-12-01
+
+### Fixed
+- fix(calendrier): tidy the agenda rows and toolbar, heart loader on every page (#412) (`97fe62c`)
+## [0.74.0] - 2026-12-01
+
+### Added
+- feat(admin): sortable column headers on the back-office tables (#411) (`b6fdd2c`)
+## [0.73.0] - 2026-12-01
+
+### Added
+- feat(payments): club payment setup in the back office drives the member QR code (#409) (`98b80d1`)
+## [0.72.0] - 2026-12-01
+
+### Added
+- feat(admin,profile): add-trace as third block on traces page, wider member orders page (#403) (`ac2b876`)
+## [0.71.4] - 2026-11-30
+
+### Fixed
+- fix(ui): align button rows on phones across the site (#408) (`44649a5`)
+## [0.71.3] - 2026-11-30
+
+### Fixed
+- fix(pass): align the member pass header buttons on phones (#407) (`cf19071`)
+## [0.71.2] - 2026-11-30
+
+### Fixed
+- fix(admin): French labels, no raw enums, no emoji in the back-office copy (#291) (`dc4ecd9`)
+- fix(admin): wire the back-office to the day/night sheet, drop dead dark classes (#336) (`6521c58`)
+- fix(admin): keep the active sidebar entry in view and cue more entries below (#280) (`64bf624`)
+- fix(admin): breadcrumb from the sidebar config, leaf crumbs, 44px topbar targets (#279) (`b935e18`)
+- fix(copy): sentence case, week-end, no "!" and French units on the public pages (#316) (`0757d7a`)
+- fix(auth): one opaque card, red actions, 44 px links, login context and return to the vote (#329, #330, #331) (`de40cb5`)
+- fix(forms): join, blog search and checkout fields use the shared field and label style (#325) (`7f98505`)
+- fix(traces): the online map link appears once on the route sheet (#315) (`fea8514`)
+- fix(securite): legible, on-palette diagrams on phones (#327) (`f21de7e`)
+- fix(ui): one section headline on /rejoindre, /securite, /confidentialite (#333) (`1bcf256`)
+- fix(tools): one cartouche head for import, retours and trace edit; plain French controls (#302, #342) (`76990a6`)
+- fix(ui): one red action on /rejoindre, /securite and the article (#326) (`735a1cd`)
+- fix(admin): pointage summary bar stays in the content column, hairline, dot key (#340) (`5910d90`)
+- fix(admin): statistics charts use design-token inks, distinct months and a key (#296) (`52994dc`)
+- fix(traces): decimal comma on estimated speeds, no-break spaces before units (#319, #320) (`4450af5`)
+- fix(retours): missing GitHub token links the fix, no useless retry, dashed counters (#304) (`92f7ccf`)
+- fix(groups): names and paces read from the group settings (#328) (`7e49747`)
+- fix(admin): open the portraits page on all members when none has a photo (#295) (`ce2d9b5`)
+- fix(admin): one fr-BE format for admin dates, euros, plurals and distances (#278) (`23e5975`)
+- fix(equipement): rebuild the catalogue page: one primary action, flat cards, server-loaded data (#310, #311, #322, #323, #319, #320) (`bbd63f7`)
+- fix(profile): cartouche on pass and articles, French role/date copy, one member avatar (#299, #300, #341) (`9732f96`)
+- fix(admin): one Tous pill, one availability state, photo placeholder on equipment pages (#322, #321) (`10ee2f4`)
+- fix(avatars): one existing default avatar, dead .png path read as no photo (#334) (`affeb85`)
+- fix(equipement): no 404 on product photos, placeholder shown at once (#321) (`aeb24ae`)
+- fix(blog): title, photo, text and share box share one left edge (#348) (`7dce360`)
+- fix(members): compact row cards on phones instead of 470 px portraits (#298) (`43df20b`)
+- fix(admin): wrap the journal triage filters on phones (#294) (`4c07df0`)
+- fix(admin): make the paramètres theme preview readable in both modes (#293) (`fa923dd`)
+- fix(home): key facts wrap instead of ending in an ellipsis (#346) (`0a0bc10`)
+- fix(hero): show the computed home cards in /admin/hero and mark them automatic (#292) (`2460524`)
+- fix(leaderboard): no future season tab, switcher stays on one line (#345) (`86dfe58`)
+- fix(footer): scale plate off the town labels, one active style for the theme pill (#347) (`4314fb3`)
+- fix(leaderboard): two-line rider rows on phones instead of five labelled rows (#306) (`b05ef6b`)
+- fix(leaderboard): one tie-aware ranking and no unexplained bold (#305, #344) (`e6a9303`)
+- fix(home): no eyebrow above "Qui roule ce week-end ?", date said once (#354) (`f75b47a`)
+- fix(home): reprint the join band on the recessed sheet, one red action (#312) (`5570235`)
+- fix(copy): one trial-ride rule, "trois sorties", from a shared constant (#317) (`2efa555`)
+- fix(sondage): seasonal slots, French poll title, one group naming and question heading (#297, #303, #343) (`e2c3eba`)
+- fix(galerie): badges no longer overlap on phones, single stats source in the cartouche (#307, #308) (`3555e4b`)
+- fix(admin): share one photo uploader between create and edit member forms (#287) (`50f5744`)
+- fix(admin): print « Feuille » once in cartouche margins, badge beside the h1 (#277) (`031ea3a`)
+- fix(admin): keep equipement stock inputs readable on desktop (#286) (`2a75661`)
+- fix(footer): sign-in / sign-out entry follows the session (#301) (`52beb90`)
+- fix(admin): stack role toggles and campaign totals on phones (#282) (`33f1fdc`)
+- fix(admin): keep events rows inside the card on phones (#281) (`189341d`)
+
+### Changed
+- refactor(admin): shared buttons, row actions, save bar and form fields (#283, #284, #285) (`7647d66`)
+- refactor(admin): one FilterChips control for every status filter (#289) (`2abbf1f`)
+- refactor(admin): one header and one section heading for every admin page (#276) (`15735c8`)
+- refactor(securite): signals as a legend, steps as numbered lists, one title per step (#349) (`e0cebf1`)
+- refactor(ui): one GPX download action on every public page (#314) (`a8f0b67`)
+- refactor(ui): public primary actions use the shared Button, no glow (#332) (`00e7cdc`)
+- refactor(admin): move headline figures into cartouche legends, drop KPI tile rows (#290) (`c402984`)
+
+### Chores
+- chore(admin): drop the unused Button import after the trace linker merge (`f2f96e8`)
+- test(securite): match the sentence-case checklist titles (#316, #349) (`a684a03`)
+## [0.71.1] - 2026-11-30
+
+### Fixed
+- fix(club): keep the two join buttons side by side on narrow screens (#405) (`5fe6e52`)
+## [0.71.0] - 2026-11-30
+
+### Added
+- feat(shop): header cart with a short list of the order's articles (#404) (`f9a8f04`)
+## [0.70.1] - 2026-11-30
+
+### Fixed
+- fix(home): balance the vote action and GPX traces on phones (#402) (`f2902b1`)
+## [0.70.0] - 2026-11-30
+
+### Added
+- feat(admin): link several traces per ride in the trace linker (#397) (`b00237b`)
+## [0.69.0] - 2026-11-30
+
+### Added
+- feat(home): sheet choreography, scroll and load motion on the home page (#400) (`2d6a3d3`)
+## [0.68.0] - 2026-11-30
+
+### Added
+- feat(traces): two-block admin page, import from GPX or Strava/Komoot/Garmin link (#399) (`4e39939`)
+- feat(shop): member catalogue with cart and checkout ending on the payment card (#398) (`dd2dc70`)
+## [0.67.0] - 2026-11-30
+
+### Added
+- feat(orders): members can cancel their own unpaid order (#396) (`58ceaac`)
+- feat(sondage): hide participants from guests; trace label is a select (#395) (`1d1282f`)
+## [0.66.0] - 2026-11-30
+
+### Added
+- feat(members): sort members by role importance (président first) (#394) (`c51551f`)
 ## [0.65.1] - 2026-11-30
 
 ### Changed

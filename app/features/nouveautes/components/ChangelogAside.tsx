@@ -47,7 +47,7 @@ export function ChangelogAside({
                   className="group block rounded-sm text-sm leading-snug text-ink hover:text-brand-strong dark:text-snow dark:hover:text-brand-soft"
                 >
                   {entry.area && (
-                    <span className="block font-narrow text-[11px] font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
+                    <span className="block font-narrow text-legend font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
                       {entry.area}
                     </span>
                   )}

@@ -1,22 +1,46 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import Link from 'next/link';
-import Image from 'next/image';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   PlusIcon,
-  PencilIcon,
   TrashIcon,
-  EyeIcon,
   MagnifyingGlassIcon,
 } from '@heroicons/react/24/outline';
 import { JerseyIcon } from '@/app/components/ui/CyclingIcons';
+import { formatEuro, pluralize } from '@/app/utils/format';
 import { Equipment } from '../../types/equipment';
 import { EQUIPMENT_CATEGORIES } from '../../data/equipment';
 import { toast } from 'sonner';
 import EquipementsTutorialModal from './components/EquipementsTutorialModal';
 import { useAdminTours } from '../components/tours/adminTours';
 import AdminPageHeader from '../components/AdminPageHeader';
+import Badge from '@/app/components/ui/Badge';
+import EquipmentPhoto from '@/app/components/equipment/EquipmentPhoto';
+import { availabilityOf, totalStock } from '@/app/utils/equipment';
+import { AdminEditLink, AdminRowActions, AdminViewLink, adminRowActionClass } from '../components/AdminRowActions';
+import FilterChips from '../components/FilterChips';
+import { useTableSort } from '../components/useTableSort';
+import { SortableTh, TableSortPicker, TableSortStatus } from '../components/SortableTable';
+import type { SortColumns } from '../components/table-sort';
+
+type EquipmentSortKey = 'equipement' | 'categorie' | 'prix' | 'stock' | 'statut';
+
+/** Status order as the badge reads: on sale (a campaign item shows « En stock » too), sold out, hidden. */
+const AVAILABILITY_RANK: Record<ReturnType<typeof availabilityOf>, number> = {
+  'in-stock': 0,
+  campaign: 0,
+  'sold-out': 1,
+  unlisted: 2,
+};
+
+// No default order: the catalogue keeps the API order until a header is clicked.
+const EQUIPMENT_SORT_COLUMNS: SortColumns<Equipment, EquipmentSortKey> = {
+  equipement: { label: 'Équipement', value: (e) => e.name },
+  categorie: { label: 'Catégorie', value: (e) => [e.category, e.name] },
+  prix: { label: 'Prix', value: (e) => [e.price, e.name] },
+  stock: { label: 'Stock', value: (e) => [totalStock(e), e.name] },
+  statut: { label: 'Statut', value: (e) => [AVAILABILITY_RANK[availabilityOf(e)], e.name] },
+};
 
 export default function AdminEquipementsPage() {
   const [equipment, setEquipment] = useState<Equipment[]>([]);
@@ -43,17 +67,30 @@ export default function AdminEquipementsPage() {
     fetchEquipment();
   }, []);
 
-  const filteredEquipment = equipment.filter((item) => {
-    const matchesSearch =
-      item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.description.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = selectedCategory === 'Tous' || item.category === selectedCategory;
-    return matchesSearch && matchesCategory;
-  });
+  const filteredEquipment = useMemo(
+    () =>
+      equipment.filter((item) => {
+        const matchesSearch =
+          item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          item.description.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesCategory = selectedCategory === 'Tous' || item.category === selectedCategory;
+        return matchesSearch && matchesCategory;
+      }),
+    [equipment, searchTerm, selectedCategory]
+  );
 
-  const getTotalStock = (stock: Record<string, number>) => {
-    return Object.values(stock).reduce((sum, qty) => sum + qty, 0);
-  };
+  const table = useTableSort({ rows: filteredEquipment, columns: EQUIPMENT_SORT_COLUMNS });
+
+  // Headline facts live in the cartouche legend, not in a row of stat cards.
+  // Availability and stock come from the shared helpers of the catalogue (#322).
+  const totalPieces = equipment.reduce((sum, e) => sum + totalStock(e), 0);
+  const stockValue = equipment.reduce((sum, e) => sum + e.price * totalStock(e), 0);
+  const availableCount = equipment.filter((e) => availabilityOf(e) === 'in-stock').length;
+  const legend = [
+    { term: 'ARTICLES', value: `${equipment.length}`, hint: `${availableCount} disponible${availableCount !== 1 ? 's' : ''}` },
+    { term: 'STOCK TOTAL', value: pluralize(totalPieces, 'pièce') },
+    { term: 'VALEUR DU STOCK', value: formatEuro(stockValue) },
+  ];
 
   const handleDelete = async (id: string) => {
     if (!confirm('Êtes-vous sûr de vouloir supprimer cet équipement ?')) return;
@@ -92,10 +129,11 @@ export default function AdminEquipementsPage() {
       {/* Header */}
       <AdminPageHeader
         id="equipements-header-section"
-        title="Équipements Gobik"
-        sheet="Feuille · Boutique Gobik"
+        title="Équipements Club"
+        sheet="Boutique Gobik"
         badge={{ icon: JerseyIcon, label: 'Catalogue Officiel' }}
         description="Gérez le stock, les tailles et les articles officiels du club."
+        legend={legend}
         onOpenTutorial={() => setTutorialOpen(true)}
         tutorialButtonId="equipements-tutorial-btn"
         actions={[
@@ -113,7 +151,7 @@ export default function AdminEquipementsPage() {
       <div id="equipements-search-filter" className="flex flex-col sm:flex-row sm:items-center gap-4">
         {/* Search */}
         <div className="relative flex-1 max-w-md">
-          <MagnifyingGlassIcon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-3" />
+          <MagnifyingGlassIcon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-3 dark:text-snow-3" />
           <input
             id="equipements-search-input"
             type="text"
@@ -121,192 +159,114 @@ export default function AdminEquipementsPage() {
             aria-label="Rechercher un équipement"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full rounded-md border border-line bg-white py-2 pl-10 pr-4 text-xs sm:text-sm text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none transition-colors shadow-xs"
+            className="w-full rounded-md border border-line bg-white py-2 pl-10 pr-4 text-xs sm:text-sm text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none transition-colors shadow-xs dark:bg-night-2 dark:text-snow dark:border-night-line dark:placeholder:text-snow-3"
           />
         </div>
 
-        {/* Category Pills */}
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            onClick={() => setSelectedCategory('Tous')}
-            className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider transition-colors ${
-              selectedCategory === 'Tous'
-                ? 'bg-ink text-white'
-                : 'bg-paper-2 text-ink-3 hover:bg-line hover:text-ink'
-            }`}
-          >
-            Tous
-          </button>
-          {EQUIPMENT_CATEGORIES.map((category) => (
-            <button
-              key={category}
-              onClick={() => setSelectedCategory(category)}
-              className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider transition-colors ${
-                selectedCategory === category
-                  ? 'bg-ink text-white'
-                  : 'bg-paper-2 text-ink-3 hover:bg-line hover:text-ink'
-              }`}
-            >
-              {category}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-lg border border-line bg-white p-5 shadow-xs">
-          <p className="text-xs font-bold uppercase tracking-wider text-ink-3">Total Articles</p>
-          <p className="mt-1 text-2xl font-extrabold text-ink tabular-nums">{equipment.length}</p>
-        </div>
-        <div className="rounded-lg border border-line bg-white p-5 shadow-xs">
-          <p className="text-xs font-bold uppercase tracking-wider text-ink-3">Disponibles</p>
-          <p className="mt-1 text-2xl font-extrabold text-emerald-600 tabular-nums">
-            {equipment.filter((e) => e.isAvailable).length}
-          </p>
-        </div>
-        <div className="rounded-lg border border-line bg-white p-5 shadow-xs">
-          <p className="text-xs font-bold uppercase tracking-wider text-ink-3">Stock Total</p>
-          <p className="mt-1 text-2xl font-extrabold text-ink tabular-nums">
-            {equipment.reduce((sum, e) => sum + getTotalStock(e.stock), 0)} pièces
-          </p>
-        </div>
-        <div className="rounded-lg border border-line bg-white p-5 shadow-xs">
-          <p className="text-xs font-bold uppercase tracking-wider text-ink-3">Valeur Stock</p>
-          <p className="mt-1 text-2xl font-extrabold text-ink tabular-nums">
-            {equipment.reduce((sum, e) => sum + e.price * getTotalStock(e.stock), 0).toLocaleString('fr-BE')} €
-          </p>
-        </div>
+        <FilterChips
+          label="Filtrer par catégorie"
+          value={selectedCategory}
+          onChange={setSelectedCategory}
+          options={EQUIPMENT_CATEGORIES.map((category) => ({ value: category, label: category }))}
+        />
       </div>
 
       {/* Equipment Table */}
-      <div id="equipements-grid-section" className="overflow-hidden rounded-lg border border-line bg-white shadow-xs">
+      <div id="equipements-grid-section" className="overflow-hidden rounded-lg border border-line bg-white shadow-xs dark:bg-night-2 dark:border-night-line">
         <div className="overflow-x-auto table-stack">
-          <table className="min-w-full divide-y divide-line">
-            <thead className="bg-paper-2">
+          <TableSortPicker table={table} />
+          <table className="min-w-full divide-y divide-line dark:divide-night-line">
+            <thead className="bg-paper-2 dark:bg-night-3">
               <tr>
-                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
-                  Équipement
-                </th>
-                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
-                  Catégorie
-                </th>
-                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
-                  Prix
-                </th>
-                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
-                  Stock
-                </th>
-                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3">
-                  Statut
-                </th>
-                <th className="px-6 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-ink-3">
+                <SortableTh table={table} column="equipement" className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3" />
+                <SortableTh table={table} column="categorie" className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3" />
+                <SortableTh table={table} column="prix" className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3" />
+                <SortableTh table={table} column="stock" className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3" />
+                <SortableTh table={table} column="statut" className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3" />
+                <th className="px-6 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
                   Actions
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-paper-2 bg-white text-xs">
-              {filteredEquipment.map((item) => (
+            <tbody className="divide-y divide-paper-2 bg-white text-xs dark:bg-night-2">
+              {table.rows.map((item) => (
                 <tr key={item.id} className="hover:bg-paper transition-colors">
                   <td className="whitespace-nowrap px-6 py-4">
                     <div className="flex items-center gap-3">
-                      <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md bg-night-2 border border-line flex items-center justify-center text-white">
-                        {item.imageUrl ? (
-                          <Image
-                            src={item.imageUrl}
-                            alt={item.name}
-                            fill
-                            unoptimized
-                            sizes="40px"
-                            className="object-cover"
-                          />
-                        ) : (
-                          <JerseyIcon className="h-5 w-5 text-ink-3" />
-                        )}
+                      <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md bg-paper-2 border border-line flex items-center justify-center dark:bg-night-3 dark:border-night-line">
+                        <EquipmentPhoto
+                          src={item.imageUrl}
+                          alt={item.name}
+                          sizes="40px"
+                          fallback={<JerseyIcon className="h-5 w-5 text-ink-3 dark:text-snow-3" />}
+                        />
                       </div>
                       <div>
-                        <p className="font-bold text-ink">{item.name}</p>
-                        <p className="text-xs text-ink-3 line-clamp-1 max-w-xs">
+                        <p className="font-bold text-ink dark:text-snow">{item.name}</p>
+                        <p className="text-xs text-ink-3 line-clamp-1 max-w-xs dark:text-snow-3">
                           {item.description}
                         </p>
                       </div>
                     </div>
                   </td>
                   <td data-label="Catégorie" className="whitespace-nowrap px-6 py-4">
-                    <span className="inline-flex rounded-full bg-paper-2 border border-line px-2.5 py-0.5 text-xs font-semibold text-ink-3">
+                    <span className="inline-flex rounded-full bg-paper-2 border border-line px-2.5 py-0.5 text-xs font-semibold text-ink-3 dark:bg-night-3 dark:text-snow-3 dark:border-night-line">
                       {item.category}
                     </span>
                   </td>
-                  <td data-label="Prix" className="whitespace-nowrap px-6 py-4 text-xs font-bold text-ink tabular-nums">
-                    {item.price.toFixed(2)} €
+                  <td data-label="Prix" className="whitespace-nowrap px-6 py-4 text-xs font-bold text-ink tabular-nums dark:text-snow">
+                    {formatEuro(item.price)}
                   </td>
                   <td data-label="Stock" className="whitespace-nowrap px-6 py-4">
-                    <div className="text-xs font-bold text-ink tabular-nums">
-                      {getTotalStock(item.stock)} pièces
+                    <div className="text-xs font-bold text-ink tabular-nums dark:text-snow">
+                      {pluralize(totalStock(item), 'pièce')}
                     </div>
-                    <div className="mt-1 flex flex-wrap gap-1">
-                      {item.sizes.slice(0, 4).map((size) => (
-                        <span
+                    <div className="mt-1 flex max-w-[16rem] flex-wrap gap-1">
+                      {item.sizes.map((size) => (
+                        <Badge
                           key={size}
-                          className={`inline-flex rounded px-1.5 py-0.5 text-xs font-medium ${
-                            item.stock[size] > 0
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                              : 'bg-rose-50 text-rose-700 border border-rose-200'
-                          }`}
+                          size="sm"
+                          variant={(item.stock[size] ?? 0) > 0 ? 'success' : 'paper'}
+                          className="tabular-nums"
                         >
-                          {size}: {item.stock[size] || 0}
-                        </span>
+                          {size} · {item.stock[size] ?? 0}
+                        </Badge>
                       ))}
                     </div>
                   </td>
                   <td data-label="Statut" className="whitespace-nowrap px-6 py-4">
-                    <span
-                      className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider border ${
-                        item.isAvailable
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : 'bg-rose-50 text-rose-700 border-rose-200'
-                      }`}
-                    >
-                      {item.isAvailable ? 'En stock' : 'Épuisé'}
-                    </span>
+                    {(() => {
+                      const availability = availabilityOf(item);
+                      if (availability === 'unlisted') return <Badge variant="neutral" size="sm">Masqué</Badge>;
+                      if (availability === 'sold-out') return <Badge variant="danger" size="sm">Épuisé</Badge>;
+                      return <Badge variant="success" size="sm">En stock</Badge>;
+                    })()}
                   </td>
                   <td data-label="Actions" className="whitespace-nowrap px-6 py-4 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <Link
-                        href={`/admin/equipements/${item.id}`}
-                        className="rounded-md p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink transition-colors"
-                        title="Voir"
-                        aria-label={`Voir « ${item.name} »`}
-                      >
-                        <EyeIcon className="h-4 w-4" aria-hidden="true" />
-                      </Link>
-                      <Link
-                        href={`/admin/equipements/${item.id}/edit`}
-                        className="rounded-md p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink transition-colors"
-                        title="Modifier"
-                        aria-label={`Modifier « ${item.name} »`}
-                      >
-                        <PencilIcon className="h-4 w-4" aria-hidden="true" />
-                      </Link>
+                    <AdminRowActions>
+                      <AdminViewLink href={`/admin/equipements/${item.id}`} itemName={item.name} />
+                      <AdminEditLink href={`/admin/equipements/${item.id}/edit`} itemName={item.name} />
                       <button
+                        type="button"
                         onClick={() => handleDelete(item.id)}
-                        className="rounded-md p-1.5 text-ink-3 hover:bg-rose-50 hover:text-rose-600 transition-colors"
+                        className={`${adminRowActionClass} hover:border-brand/30 hover:bg-brand-tint hover:text-brand-strong`}
                         title="Supprimer"
                         aria-label={`Supprimer « ${item.name} »`}
                         disabled={isLoading}
                       >
                         <TrashIcon className="h-4 w-4" aria-hidden="true" />
                       </button>
-                    </div>
+                    </AdminRowActions>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          <TableSortStatus table={table} />
         </div>
 
         {filteredEquipment.length === 0 && (
-          <div className="px-6 py-12 text-center text-xs text-ink-3">
+          <div className="px-6 py-12 text-center text-xs text-ink-3 dark:text-snow-3">
             Aucun équipement trouvé.
           </div>
         )}

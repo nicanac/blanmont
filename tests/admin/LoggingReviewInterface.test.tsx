@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import AdminLogsPage from '@/app/admin/logs/page';
 import ReviewTriageTab from '@/app/admin/logs/components/ReviewTriageTab';
@@ -224,10 +224,19 @@ describe('Logging Review Interface', () => {
         />
       );
 
+      // The queue opens newest first (the order activityLogger returns), whatever order it gets.
       const checkButtons = screen.getAllByTitle('Marquer comme examiné');
       fireEvent.click(checkButtons[0]);
+      expect(onUpdateReview).toHaveBeenLastCalledWith('log_3', 'reviewed');
 
-      expect(onUpdateReview).toHaveBeenCalledWith('log_1', 'reviewed');
+      // Horodatage is the sorted column; one click turns it to oldest first.
+      const horodatage = screen.getByRole('columnheader', { name: 'Horodatage' });
+      expect(horodatage.getAttribute('aria-sort')).toBe('descending');
+      fireEvent.click(within(horodatage).getByRole('button'));
+      expect(horodatage.getAttribute('aria-sort')).toBe('ascending');
+      fireEvent.click(screen.getAllByTitle('Marquer comme examiné')[0]);
+      expect(onUpdateReview).toHaveBeenLastCalledWith('log_1', 'reviewed');
+      window.history.replaceState(null, '', '/');
     });
 
     it('handles batch selection and bulk status marking', async () => {

@@ -18,8 +18,8 @@ test.describe('Navigation and Public Pages', () => {
     await expect(nav).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Calendrier', exact: true }).first()).toBeVisible();
     await expect(nav.getByRole('link', { name: 'Membres', exact: true }).first()).toBeVisible();
-    await expect(nav.getByRole('link', { name: 'Les News', exact: true }).first()).toBeVisible();
-    await expect(nav.getByRole('link', { name: 'Sondage Weekend', exact: true }).first()).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Actualités', exact: true }).first()).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Sondage du week-end', exact: true }).first()).toBeVisible();
 
     // Verify footer exists
     const footer = page.locator('footer');

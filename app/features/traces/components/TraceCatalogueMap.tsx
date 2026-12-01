@@ -164,8 +164,8 @@ export default function TraceCatalogueMap({
             <p className="text-sm text-ink-3 dark:text-snow-3">
               {[
                 active.entry.endpoints,
-                formatKm(active.entry.distance) && `${formatKm(active.entry.distance)} km`,
-                formatMeters(active.entry.elevation) && `${formatMeters(active.entry.elevation)} m D+`,
+                formatKm(active.entry.distance) && `${formatKm(active.entry.distance)} km`,
+                formatMeters(active.entry.elevation) && `${formatMeters(active.entry.elevation)} m D+`,
                 active.entry.direction?.label,
               ]
                 .filter(Boolean)
@@ -173,7 +173,7 @@ export default function TraceCatalogueMap({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="action-row flex flex-wrap items-center gap-2.5 shrink-0">
             {active.entry.hasGpx && (
               <a
                 href={`/api/traces/${active.entry.trace.id}/gpx`}

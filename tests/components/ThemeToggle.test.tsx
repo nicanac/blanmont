@@ -56,11 +56,11 @@ describe('ThemeToggle component', () => {
     mockTheme('light', 'light', true);
     render(<ThemeToggle variant="cards" />);
 
-    expect(screen.getByText('Mode Clair')).toBeInTheDocument();
-    expect(screen.getByText('Mode Sombre')).toBeInTheDocument();
+    expect(screen.getByText('Mode clair')).toBeInTheDocument();
+    expect(screen.getByText('Mode sombre')).toBeInTheDocument();
     expect(screen.getByText('Automatique')).toBeInTheDocument();
 
-    const darkCard = screen.getByText('Mode Sombre').closest('button');
+    const darkCard = screen.getByText('Mode sombre').closest('button');
     expect(darkCard).not.toBeNull();
     fireEvent.click(darkCard!);
 
@@ -75,5 +75,23 @@ describe('ThemeToggle component', () => {
     fireEvent.click(sombreButton);
 
     expect(mockSetTheme).toHaveBeenCalledWith('dark');
+  });
+
+  it('marks the active pill segment with the same neutral pair in both themes, never red (#347)', () => {
+    mockTheme('light', 'light', true);
+    const { unmount } = render(<ThemeToggle variant="pill" />);
+    const light = screen.getByTitle('Activer le mode clair');
+    expect(light.className).toContain('bg-ink');
+    expect(light.className).toContain('dark:bg-snow');
+    unmount();
+
+    mockTheme('dark', 'dark', true);
+    render(<ThemeToggle variant="pill" />);
+    const dark = screen.getByTitle('Activer le mode sombre');
+    expect(dark.className).toContain('bg-ink');
+    expect(dark.className).toContain('dark:bg-snow');
+    expect(dark.className).not.toContain('bg-brand');
+    // The inactive segment stays plain.
+    expect(screen.getByTitle('Activer le mode clair').className).not.toContain('bg-ink');
   });
 });

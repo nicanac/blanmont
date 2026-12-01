@@ -188,16 +188,13 @@ describe('Route sheet: TraceInteractiveRoute uniform fallback', () => {
         distanceKm={150}
         directionLabel="Nord-Est"
         endpoints="Boucle au départ de Blanmont"
-        mapUrl="https://www.komoot.fr/tour/999423013"
       />
     );
 
     expect(screen.getByText(/carte topographique indisponible/i)).toBeInTheDocument();
     expect(screen.getByText('Vers Zolder #150')).toBeInTheDocument();
     expect(screen.getByText(/150 km · Nord-Est · Boucle au départ de Blanmont/i)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /voir sur komoot/i })).toHaveAttribute(
-      'href',
-      'https://www.komoot.fr/tour/999423013'
-    );
+    // The online map link lives in the cartouche (TraceActions) only, never twice (#315).
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 });

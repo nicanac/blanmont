@@ -9,6 +9,7 @@
 import { getAdminDatabase } from './firebase/admin';
 import { RecordIdSchema } from './validation';
 import type { Trace } from '../types';
+import type { RideTraceRow } from './ride-traces';
 
 /** A catalog trace as the admin pickers list it. */
 export interface CatalogTraceOption {
@@ -29,8 +30,13 @@ export interface EventTraceRow {
   isoDate: string;
   location: string;
   group: string;
+  /** Distances announced by the calendar ("70-90"): offered as trace labels. */
+  distances?: string;
+  /** Main trace (kept for readers of a single trace); the full list is `traces`. */
   traceId?: string;
   gpxUrl?: string;
+  /** Every trace of the ride, main trace first (one per group or distance); empty when none. */
+  traces: RideTraceRow[];
 }
 
 /** Answer of `GET /api/admin/events/trace-links`. */

@@ -55,7 +55,7 @@ describe('NextRideCard component', () => {
   it('renders summary information when collapsed', () => {
     render(<NextRideCard nextRide={sampleRide} />);
 
-    expect(screen.getByText(/Prochain Rendez-vous/i)).toBeInTheDocument();
+    expect(screen.getByText(/Prochain rendez-vous/i)).toBeInTheDocument();
     expect(screen.getByText('Samedi 16 Mai 2026')).toBeInTheDocument();
     expect(screen.getByText('Blanmont')).toBeInTheDocument();
     expect(screen.getByText('8h30')).toBeInTheDocument();
@@ -80,7 +80,7 @@ describe('NextRideCard component', () => {
     expect(screen.getByText('Place de Blanmont')).toBeInTheDocument();
     expect(screen.getByText(/Port du casque obligatoire/)).toBeInTheDocument();
     expect(screen.getByTestId('weather-badge')).toBeInTheDocument();
-    expect(screen.getByText(/Télécharger la trace GPX/i)).toBeInTheDocument();
+    expect(screen.getByText(/Télécharger le GPX/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /voir le calendrier complet/i })).toBeInTheDocument();
 
     // Click to collapse
@@ -93,7 +93,7 @@ describe('NextRideCard component', () => {
     render(
       <NextRideCard nextRide={{ ...sampleRide, gpxUrl: '/api/trace/evt-1' }} defaultExpanded={true} />
     );
-    const link = screen.getByRole('link', { name: /Télécharger la trace GPX/i });
+    const link = screen.getByRole('link', { name: /Télécharger le GPX/i });
     expect(link.getAttribute('href')).toBe('/api/trace/evt-1');
     expect(link.getAttribute('target')).toBeNull();
   });

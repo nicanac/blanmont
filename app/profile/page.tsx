@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
-import Image from 'next/image';
 import { useAuth } from '../context/AuthContext';
 import { useRequireAuth } from '../hooks/useRequireAuth';
 import { updateProfilePhotoAction, getMemberProfileAction, updateMemberEmergencyAction } from '../actions';
@@ -11,7 +10,9 @@ import {
   isLowResolutionCrop,
   SERVER_ACTION_PHOTO_BYTES,
 } from '../lib/canvasUtils';
-import { cloudinaryRendition, PHOTO_WIDTH } from '../lib/cloudinary-url';
+import { PHOTO_WIDTH } from '../lib/cloudinary-url';
+import { MemberAvatar } from '../components/ui/MemberAvatar';
+import { rolesLabel } from '../constants/roles';
 import { SheetHeader } from '../components/carte/SheetHeader';
 import Link from 'next/link';
 import {
@@ -39,13 +40,6 @@ const readFile = (file: File): Promise<string> => {
   });
 };
 
-function getInitials(name: string): string {
-  if (!name) return 'CC';
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
-
 export default function ProfilePage(): React.ReactElement | null {
   const { updateUser } = useAuth();
   // Waits for the session check before redirecting a visitor to /login?redirect=/profile (#273).
@@ -53,7 +47,6 @@ export default function ProfilePage(): React.ReactElement | null {
   const { fullName: groupFullName } = useGroupLabels();
   const [isEditingPhoto, setIsEditingPhoto] = useState(false);
   const [isSavingPhoto, setIsSavingPhoto] = useState(false);
-  const [imgError, setImgError] = useState(false);
 
   // Cropper State
   const [imageSrc, setImageSrc] = useState<string | null>(null);
@@ -109,8 +102,7 @@ export default function ProfilePage(): React.ReactElement | null {
 
       if (newUrl) {
         updateUser({ avatarUrl: newUrl });
-        setImgError(false);
-        toast.success('Photo de profil mise à jour avec succès !', { id: toastId });
+        toast.success('Photo de profil mise à jour.', { id: toastId });
         if (lowResolution) {
           toast.warning(
             'Photo de faible résolution : elle sera floue sur la page Membres. Choisissez une photo plus grande ou dézoomez.'
@@ -185,11 +177,6 @@ export default function ProfilePage(): React.ReactElement | null {
     );
   }
 
-  const nameParts = user.name.split(' ');
-  const firstName = nameParts[0];
-  const lastName = nameParts.slice(1).join(' ');
-  const initials = getInitials(user.name);
-
   const handleSaveEmergency = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
     setIsSavingEmergency(true);
@@ -197,7 +184,7 @@ export default function ProfilePage(): React.ReactElement | null {
       await updateMemberEmergencyAction(emergencyForm);
       setProfileData((prev) => ({ ...prev, ...emergencyForm }));
       setIsEditingEmergency(false);
-      toast.success('Coordonnées d’urgence mises à jour avec succès !');
+      toast.success('Coordonnées d’urgence mises à jour.');
     } catch (err: unknown) {
       const error = err as Error;
       toast.error(error.message || 'Erreur lors de l’enregistrement');
@@ -206,14 +193,14 @@ export default function ProfilePage(): React.ReactElement | null {
     }
   };
 
-  const hasPhoto = Boolean(user.avatarUrl) && !imgError;
+  const roleText = rolesLabel(user.role);
   const cotisationStatus = profileData?.cotisation2026Status || 'pending';
   const hasIce = Boolean(profileData?.iceContactName && profileData?.iceContactPhone);
 
   return (
     <main className="min-h-screen bg-paper dark:bg-night transition-colors duration-200">
       <SheetHeader
-        sheet="Espace Membre"
+        sheet="Espace membre"
         focus={{ x: 50, y: 50 }}
         title="Mon profil membre"
         description="Gérez vos coordonnées personnelles, votre contact d'urgence ICE et vos accès au Club."
@@ -221,11 +208,7 @@ export default function ProfilePage(): React.ReactElement | null {
           { term: 'Membre', value: user.name || 'Membre du club' },
           {
             term: 'Rôle',
-            value: user.role
-              ? Array.isArray(user.role)
-                ? user.role.join(', ')
-                : user.role
-              : 'Membre actif',
+            value: roleText,
           },
           { term: 'Club', value: 'CC Saint-Martin Blanmont' },
         ]}
@@ -233,31 +216,16 @@ export default function ProfilePage(): React.ReactElement | null {
       <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6 lg:grid lg:max-w-7xl lg:grid-cols-12 lg:gap-x-12 lg:px-8">
         {/* User Avatar Card & Status */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="rounded-[10px] border border-line bg-white dark:border-night-line dark:bg-night-2 p-6 shadow-xs space-y-5">
-            <div className="relative aspect-square w-full overflow-hidden rounded-[8px] bg-night-2 group border border-line dark:border-night-line">
-              {hasPhoto ? (
-                <Image
-                  src={cloudinaryRendition(user.avatarUrl!, PHOTO_WIDTH.portrait)}
-                  alt={user.name}
-                  fill
-                  unoptimized
-                  onError={() => setImgError(true)}
-                  sizes="(max-width: 1024px) 100vw, 400px"
-                  className="object-cover object-center transition-transform duration-500 group-hover:scale-105"
-                />
-              ) : (
-                <div className="h-full w-full bg-gradient-to-br from-night-2 via-night-3 to-night flex flex-col items-center justify-center text-center p-6 select-none">
-                  <div className="flex h-24 w-24 items-center justify-center rounded-full bg-white/10 border border-white/20 text-3xl font-extrabold text-white">
-                    {initials}
-                  </div>
-                  <span className="mt-3 text-xs font-semibold uppercase tracking-wider text-snow-3">
-                    CC Saint-Martin Blanmont
-                  </span>
-                </div>
-              )}
-
+          <div className="rounded-md border border-line bg-white dark:border-night-line dark:bg-night-2 p-6 space-y-5">
+            <MemberAvatar
+              name={user.name}
+              photoUrl={user.avatarUrl}
+              width={PHOTO_WIDTH.portrait}
+              sizes="(max-width: 1024px) 100vw, 400px"
+              className="group aspect-square w-full text-5xl"
+            >
               {/* Photo Change Action Overlay */}
-              <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center p-4">
+              <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity flex items-center justify-center p-4">
                 <label className="inline-flex items-center gap-2 rounded-md bg-white dark:bg-night-2 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-ink dark:text-snow hover:bg-paper-2 dark:hover:bg-night-3 cursor-pointer transition-colors shadow-md">
                   <CameraIcon className="h-4 w-4 text-brand" />
                   <span>Modifier la photo</span>
@@ -270,11 +238,11 @@ export default function ProfilePage(): React.ReactElement | null {
                   />
                 </label>
               </div>
-            </div>
+            </MemberAvatar>
 
             <div className="text-center space-y-2">
               <span className="inline-flex items-center rounded-full bg-brand/10 text-brand px-3 py-0.5 text-xs font-bold uppercase tracking-wider">
-                {user.role ? (Array.isArray(user.role) ? user.role.join(', ') : user.role) : 'Membre actif'}
+                {roleText}
               </span>
               <p className="text-xs text-ink-3 dark:text-snow-3">
                 Membre du Club Cyclo Saint-Martin de Blanmont
@@ -286,11 +254,11 @@ export default function ProfilePage(): React.ReactElement | null {
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">Cotisation annuelle</span>
                 {cotisationStatus === 'paid' ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-vert-tint text-vert-strong border border-vert/30 dark:bg-vert-strong/40 dark:text-vert-vif dark:border-vert/40">
                     <CheckCircleIcon className="h-3.5 w-3.5" /> En règle
                   </span>
                 ) : cotisationStatus === 'honorary' ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-vert-tint text-vert-strong border border-vert/30 dark:bg-vert-strong/40 dark:text-vert-vif dark:border-vert/40">
                     <CheckCircleIcon className="h-3.5 w-3.5" /> Membre d&apos;Honneur
                   </span>
                 ) : cotisationStatus === 'exempt' ? (
@@ -298,7 +266,7 @@ export default function ProfilePage(): React.ReactElement | null {
                     Non affilié
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-ambre/10 text-ambre-ink border border-ambre/40 dark:bg-ambre-ink/40 dark:text-ambre dark:border-ambre/40">
                     <ClockIcon className="h-3.5 w-3.5" /> En attente
                   </span>
                 )}
@@ -306,7 +274,7 @@ export default function ProfilePage(): React.ReactElement | null {
 
               <div className="flex items-center justify-between text-xs">
                 <span className="text-ink-3 dark:text-snow-3">Licence FFBC</span>
-                <span className="font-mono font-medium text-ink dark:text-snow">
+                <span className="font-narrow tabular-nums font-medium text-ink dark:text-snow">
                   {profileData?.ffbcLicenseNumber || 'Non renseignée'}
                 </span>
               </div>
@@ -332,7 +300,7 @@ export default function ProfilePage(): React.ReactElement | null {
                   className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-ink hover:bg-night-line dark:bg-white dark:hover:bg-paper-2 text-white dark:text-ink text-xs font-bold uppercase tracking-wider transition-colors shadow-2xs min-h-[44px]"
                 >
                   <QrCodeIcon className="h-4 w-4 text-brand" />
-                  <span>Pass Sécurité &amp; Carte Digitale</span>
+                  <span>Pass sécurité et carte numérique</span>
                 </Link>
               </div>
             </div>
@@ -344,7 +312,7 @@ export default function ProfilePage(): React.ReactElement | null {
           <div
             role="dialog"
             aria-modal="true"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
           >
             <div className="bg-white dark:bg-night-2 rounded-lg border border-line dark:border-night-line overflow-hidden w-full max-w-md shadow-2xl animate-in zoom-in-95">
               <div className="p-4 border-b border-paper-2 dark:border-night-line flex items-center justify-between">
@@ -410,10 +378,10 @@ export default function ProfilePage(): React.ReactElement | null {
         {/* Member Details & Emergency Contact Section */}
         <div className="lg:col-span-7 mt-8 lg:mt-0 space-y-6">
           {/* Identity Card */}
-          <div className="rounded-[10px] border border-line bg-white dark:border-night-line dark:bg-night-2 p-6 sm:p-8 shadow-xs space-y-6">
+          <div className="rounded-md border border-line bg-white dark:border-night-line dark:bg-night-2 p-6 sm:p-8 space-y-6">
             <div>
               <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink dark:text-snow">
-                {firstName} <span className="text-brand">{lastName}</span>
+                {user.name}
               </h2>
               <p className="mt-1 text-xs sm:text-sm text-ink-3 dark:text-snow-3">
                 Fiche individuelle du coureur et coordonnées de contact.
@@ -424,7 +392,7 @@ export default function ProfilePage(): React.ReactElement | null {
               <div className="flex items-center justify-between py-3.5">
                 <span className="flex items-center gap-2 font-medium text-ink-2 dark:text-snow-2">
                   <EnvelopeIcon className="h-4 w-4 text-ink-3 dark:text-snow-3" />
-                  <span>Adresse Email</span>
+                  <span>Adresse e-mail</span>
                 </span>
                 <span className="font-semibold text-ink dark:text-snow select-all">{user.email}</span>
               </div>
@@ -432,7 +400,7 @@ export default function ProfilePage(): React.ReactElement | null {
               <div className="flex items-center justify-between py-3.5">
                 <span className="flex items-center gap-2 font-medium text-ink-2 dark:text-snow-2">
                   <PhoneIcon className="h-4 w-4 text-ink-3 dark:text-snow-3" />
-                  <span>Téléphone Mobile</span>
+                  <span>Téléphone mobile</span>
                 </span>
                 <span className="font-semibold text-ink dark:text-snow tabular-nums select-all">
                   {emergencyForm.phone || user.phone || 'Non renseigné'}
@@ -442,13 +410,13 @@ export default function ProfilePage(): React.ReactElement | null {
           </div>
 
           {/* ICE Emergency Contact Card */}
-          <div className="rounded-[10px] border border-line bg-white dark:border-night-line dark:bg-night-2 p-6 sm:p-8 shadow-xs space-y-6">
+          <div className="rounded-md border border-line bg-white dark:border-night-line dark:bg-night-2 p-6 sm:p-8 space-y-6">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2">
                   <ShieldCheckIcon className="h-5 w-5 text-brand" />
                   <h3 className="text-lg font-bold text-ink dark:text-snow">
-                    Sécurité Peloton & Contact d&apos;Urgence (ICE)
+                    Sécurité en peloton et contact d&apos;urgence (ICE)
                   </h3>
                 </div>
                 <p className="mt-1 text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
@@ -468,11 +436,11 @@ export default function ProfilePage(): React.ReactElement | null {
             </div>
 
             {!hasIce && !isEditingEmergency && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50/70 dark:border-amber-800/60 dark:bg-amber-950/30 p-4 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-3">
-                <ClockIcon className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <div className="rounded-lg border border-ambre/40 bg-ambre/70 dark:border-ambre/60 dark:bg-ambre-ink/30 p-4 text-xs text-ambre-ink dark:text-ambre flex items-start gap-3">
+                <ClockIcon className="h-5 w-5 text-ambre-ink dark:text-ambre shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <p className="font-semibold">Aucun contact ICE renseigné</p>
-                  <p className="text-amber-800 dark:text-amber-300 leading-relaxed">
+                  <p className="text-ambre-ink dark:text-ambre leading-relaxed">
                     Pour la sécurité de tous lors des sorties club, merci de renseigner une personne à contacter
                     en cas d&apos;urgence ainsi que votre numéro de GSM.
                   </p>
@@ -510,7 +478,7 @@ export default function ProfilePage(): React.ReactElement | null {
                       type="text"
                       value={emergencyForm.ffbcLicenseNumber}
                       onChange={(e) => setEmergencyForm({ ...emergencyForm, ffbcLicenseNumber: e.target.value })}
-                      placeholder="ex: 2026-B-12345"
+                      placeholder="ex. : 2026-B-12345"
                       className="w-full rounded-md border border-line dark:border-night-line dark:bg-night px-3 py-2 text-xs text-ink dark:text-snow placeholder:text-snow-3 dark:placeholder:text-ink-3 focus:border-brand focus:outline-hidden"
                     />
                   </div>
@@ -547,7 +515,7 @@ export default function ProfilePage(): React.ReactElement | null {
                       required
                       value={emergencyForm.iceContactName}
                       onChange={(e) => setEmergencyForm({ ...emergencyForm, iceContactName: e.target.value })}
-                      placeholder="ex: Marie Dupont"
+                      placeholder="ex. : Marie Dupont"
                       className="w-full rounded-md border border-line dark:border-night-line dark:bg-night px-3 py-2 text-xs text-ink dark:text-snow placeholder:text-snow-3 dark:placeholder:text-ink-3 focus:border-brand focus:outline-hidden"
                     />
                   </div>
@@ -607,7 +575,7 @@ export default function ProfilePage(): React.ReactElement | null {
                 </div>
                 <div className="flex items-center justify-between py-3">
                   <span className="text-ink-3 dark:text-snow-3">Téléphone d&apos;urgence</span>
-                  <span className="font-mono font-semibold text-ink dark:text-snow tabular-nums">
+                  <span className="font-narrow font-semibold text-ink dark:text-snow tabular-nums">
                     {profileData?.iceContactPhone ? (
                       <a href={`tel:${profileData.iceContactPhone}`} className="text-brand hover:underline">
                         {profileData.iceContactPhone}
@@ -626,7 +594,7 @@ export default function ProfilePage(): React.ReactElement | null {
           </div>
 
           <div className="rounded-md bg-paper-2 dark:bg-night-3 p-4 text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
-            Pour modifier votre adresse email ou vos informations d&apos;adhésion au comité, veuillez contacter le secrétariat du CC Saint-Martin Blanmont.
+            Pour modifier votre adresse e-mail ou vos informations d&apos;adhésion au comité, veuillez contacter le secrétariat du CC Saint-Martin Blanmont.
           </div>
         </div>
       </div>

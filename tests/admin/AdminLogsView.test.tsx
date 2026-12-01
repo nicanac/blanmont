@@ -87,7 +87,7 @@ describe('Admin Logs View Components', () => {
     );
 
     // Title and badge
-    expect(screen.getByText("Journal d'Activité & Audit")).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: "Journal d'Activité" })).toBeInTheDocument();
     expect(screen.getByText('Observabilité')).toBeInTheDocument();
 
     // Legend stats

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Image from 'next/image';
 import type { PhotoAlbum } from '@/app/types';
 import {
@@ -18,6 +18,22 @@ import { toast } from 'sonner';
 import AdminPageHeader from '../components/AdminPageHeader';
 import GalerieTutorialModal from './components/GalerieTutorialModal';
 import { useAdminTours } from '../components/tours/adminTours';
+import FilterChips from '../components/FilterChips';
+import { useTableSort } from '../components/useTableSort';
+import { SortableTh, TableSortPicker, TableSortStatus } from '../components/SortableTable';
+import type { SortColumns } from '../components/table-sort';
+
+type AlbumSortKey = 'titre' | 'saison' | 'categorie' | 'visibilite' | 'photos';
+
+// No default order: the albums stay in the order the page loads them until a header is clicked.
+const ALBUM_SORT_COLUMNS: SortColumns<PhotoAlbum, AlbumSortKey> = {
+  titre: { label: 'Titre & Description', value: (a) => a.title },
+  saison: { label: 'Saison', value: (a) => [a.year, a.title] },
+  categorie: { label: 'Catégorie', value: (a) => [a.category, a.title] },
+  // Public first, then the members-only albums.
+  visibilite: { label: 'Visibilité', value: (a) => [a.isPublic ? 0 : 1, a.title] },
+  photos: { label: 'Photos', value: (a) => [a.photoCount, a.title] },
+};
 
 interface AdminGalerieClientProps {
   initialAlbums: PhotoAlbum[];
@@ -152,13 +168,28 @@ export default function AdminGalerieClient({
     }
   };
 
+  const filteredAlbums = useMemo(() => albums.filter((album) => {
+    if (selectedSeason !== 'all' && album.year !== selectedSeason) return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      return (
+        album.title.toLowerCase().includes(q) ||
+        album.description?.toLowerCase().includes(q) ||
+        album.category.toLowerCase().includes(q)
+      );
+    }
+    return true;
+  }), [albums, selectedSeason, searchQuery]);
+
+  const table = useTableSort({ rows: filteredAlbums, columns: ALBUM_SORT_COLUMNS });
+
   return (
     <div className="space-y-6">
       {/* Header */}
       <AdminPageHeader
         id="galerie-header-section"
-        title="Galeries Photos & Chroniques"
-        sheet="Feuille · Galeries Photos"
+        title="Galeries Photos"
+        sheet="Galeries Photos"
         badge={{ icon: CameraIcon, label: `${albums.length} albums` }}
         description="Gestion des albums photos du peloton, liens Google Photos et mise en avant des saisons."
         onOpenTutorial={() => setTutorialOpen(true)}
@@ -196,57 +227,38 @@ export default function AdminGalerieClient({
             className="w-full pl-9 pr-3 py-2 text-xs bg-paper dark:bg-night-3 border border-line dark:border-night-line rounded-md text-ink dark:text-white placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:outline-none focus:border-brand"
           />
         </div>
-        <div className="flex items-center gap-2">
-          <label htmlFor="galerie-season-filter" className="text-xs font-semibold text-ink-3 dark:text-snow-3">Saison :</label>
-          <select
-            id="galerie-season-filter"
-            value={selectedSeason}
-            onChange={(e) => setSelectedSeason(e.target.value === 'all' ? 'all' : Number(e.target.value))}
-            className="px-2.5 py-2 text-xs font-semibold bg-paper dark:bg-night-3 border border-line dark:border-night-line rounded-md text-ink dark:text-white focus:outline-none focus:border-brand"
-          >
-            <option value="all">Toutes les saisons</option>
-            {Array.from(new Set(albums.map((a) => a.year)))
+        <FilterChips
+          label="Filtrer par saison"
+          value={String(selectedSeason)}
+          onChange={(value) => setSelectedSeason(value === 'all' ? 'all' : Number(value))}
+          options={[
+            { value: 'all', label: 'Toutes les saisons' },
+            ...Array.from(new Set(albums.map((a) => a.year)))
               .sort((a, b) => b - a)
-              .map((yr) => (
-                <option key={yr} value={yr}>
-                  Saison {yr}
-                </option>
-              ))}
-          </select>
-        </div>
+              .map((yr) => ({ value: String(yr), label: `Saison ${yr}` })),
+          ]}
+        />
       </div>
 
       {/* Albums Table */}
       <div id="galerie-table-section" className="rounded-sm border border-line dark:border-night-line bg-paper dark:bg-night-2 overflow-hidden">
         <div className="overflow-x-auto table-stack">
+          <TableSortPicker table={table} />
           <table className="w-full text-left text-xs">
             <thead className="bg-paper-2 dark:bg-night-3 text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 border-b border-line dark:border-night-line">
               <tr>
-                <th className="py-3 px-4">Couverture</th>
-                <th className="py-3 px-4">Titre &amp; Description</th>
-                <th className="py-3 px-4">Saison</th>
-                <th className="py-3 px-4">Catégorie</th>
-                <th className="py-3 px-4">Visibilité</th>
-                <th className="py-3 px-4">Photos</th>
-                <th className="py-3 px-4">Lien Externe</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+                <th scope="col" className="py-3 px-4">Couverture</th>
+                <SortableTh table={table} column="titre" className="py-3 px-4" />
+                <SortableTh table={table} column="saison" className="py-3 px-4" />
+                <SortableTh table={table} column="categorie" className="py-3 px-4" />
+                <SortableTh table={table} column="visibilite" className="py-3 px-4" />
+                <SortableTh table={table} column="photos" className="py-3 px-4" />
+                <th scope="col" className="py-3 px-4">Lien Externe</th>
+                <th scope="col" className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line dark:divide-night-line">
-              {albums
-                .filter((album) => {
-                  if (selectedSeason !== 'all' && album.year !== selectedSeason) return false;
-                  if (searchQuery.trim()) {
-                    const q = searchQuery.toLowerCase();
-                    return (
-                      album.title.toLowerCase().includes(q) ||
-                      album.description?.toLowerCase().includes(q) ||
-                      album.category.toLowerCase().includes(q)
-                    );
-                  }
-                  return true;
-                })
-                .map((album) => (
+              {table.rows.map((album) => (
                 <tr key={album.id} className="hover:bg-paper-2/60 dark:hover:bg-night-3/60 transition-colors">
                   <td data-label="Couverture" className="py-3 px-4">
                     <div className="h-12 w-20 rounded-md overflow-hidden bg-night-2 border border-line dark:border-night-line relative shrink-0">
@@ -281,11 +293,11 @@ export default function AdminGalerieClient({
                   </td>
                   <td data-label="Visibilité" className="py-3 px-4">
                     {album.isPublic ? (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-legend font-semibold bg-vert/10 text-vert-strong dark:text-vert-vif border border-vert/30">
                         Public
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-paper-2 dark:bg-night-3 border border-line dark:border-night-line text-ink-2 dark:text-snow-2">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-legend font-semibold bg-paper-2 dark:bg-night-3 border border-line dark:border-night-line text-ink-2 dark:text-snow-2">
                         <LockClosedIcon className="size-3" />
                         <span>Membres</span>
                       </span>
@@ -336,6 +348,7 @@ export default function AdminGalerieClient({
               ))}
             </tbody>
           </table>
+          <TableSortStatus table={table} />
         </div>
       </div>
 
@@ -438,7 +451,7 @@ export default function AdminGalerieClient({
                   value={form.coverUrl}
                   onChange={(e) => setForm({ ...form, coverUrl: e.target.value })}
                   placeholder="/images/home-hero.jpg ou https://..."
-                  className="w-full rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-3 px-3 py-2 text-ink dark:text-white placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:border-brand focus:outline-hidden font-mono"
+                  className="w-full rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-3 px-3 py-2 text-ink dark:text-white placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:border-brand focus:outline-hidden font-narrow tabular-nums"
                 />
               </div>
 
@@ -452,7 +465,7 @@ export default function AdminGalerieClient({
                   value={form.externalAlbumUrl}
                   onChange={(e) => setForm({ ...form, externalAlbumUrl: e.target.value })}
                   placeholder="https://photos.google.com/..."
-                  className="w-full rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-3 px-3 py-2 text-ink dark:text-white placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:border-brand focus:outline-hidden font-mono"
+                  className="w-full rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-3 px-3 py-2 text-ink dark:text-white placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:border-brand focus:outline-hidden font-narrow tabular-nums"
                 />
               </div>
 
@@ -477,7 +490,7 @@ export default function AdminGalerieClient({
                       type="checkbox"
                       checked={form.featured}
                       onChange={(e) => setForm({ ...form, featured: e.target.checked })}
-                      className="rounded border-line dark:border-night-line text-brand focus:ring-brand"
+                      className="rounded border-line dark:border-night-line accent-brand"
                     />
                     <span className="font-semibold text-ink dark:text-white">Mettre à la Une</span>
                   </label>
@@ -488,13 +501,13 @@ export default function AdminGalerieClient({
                       type="checkbox"
                       checked={form.isPublic}
                       onChange={(e) => setForm({ ...form, isPublic: e.target.checked })}
-                      className="rounded border-line dark:border-night-line text-brand focus:ring-brand"
+                      className="rounded border-line dark:border-night-line accent-brand"
                     />
                     <span className="font-semibold text-ink dark:text-white">
                       Album public (visible par les visiteurs non connectés)
                     </span>
                   </label>
-                  <p className="text-[11px] text-ink-3 dark:text-snow-3">
+                  <p className="text-legend text-ink-3 dark:text-snow-3">
                     Par défaut, les albums restent réservés aux membres connectés pour respecter la vie privée des coureurs.
                   </p>
                 </div>

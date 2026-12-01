@@ -35,6 +35,8 @@ vi.mock('@/app/lib/firebase/calendar', () => ({
 vi.mock('@/app/components/carte/TerritoryMap', () => ({ default: () => null }));
 vi.mock('@/app/components/layout/NextRideCard', () => ({ default: () => null }));
 vi.mock('@/app/components/layout/ThemeToggle', () => ({ default: () => null }));
+// The footer's sign-in entry reads the session (#301): no provider in this test.
+vi.mock('@/app/context/AuthContext', () => ({ useAuth: () => ({ user: null, isLoading: false }) }));
 vi.mock('@/app/components/consent/OpenCookiePreferencesButton', () => ({
   default: ({ children }: { children?: React.ReactNode }) => <button type="button">{children}</button>,
 }));

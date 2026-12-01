@@ -4,7 +4,7 @@ import type { TraceRoute } from './trace-route';
 import { rideTraces, rideTraceTitle } from './ride-traces';
 import {
   POLL_GROUP_OPTIONS,
-  POLL_SLOTS,
+  offeredPollSlots,
   pollGroupName,
   responseGroupKey,
   responseSlots,
@@ -83,7 +83,7 @@ export function buildPollShareMessage({
     `👥 *${plural(tally.riders, 'membre')} inscrit${tally.riders > 1 ? 's' : ''}*${
       tally.absent ? ` · ${plural(tally.absent, 'absent')}` : ''
     }`,
-    ...POLL_SLOTS.map(
+    ...offeredPollSlots(poll.weekendIsoDate, tally.bySlot).map(
       (s) => `• ${s.label} (${s.departure.replace('Départ à ', '')}) : ${tally.bySlot[s.id]}`
     ),
   ];
@@ -117,4 +117,23 @@ export function buildPollShareMessage({
       : `🗳️ Votez ici : ${SONDAGE_URL}`
   );
   return lines.join('\n');
+}
+
+/**
+ * Responses as a guest may see them: slots and groups for the tallies, nothing that names a
+ * member (id, name, photo, comment, custom answers). Stripped on the server, so the details
+ * never reach a logged-out browser.
+ */
+export function anonymizePollResponses(responses: readonly PollResponse[]): PollResponse[] {
+  return responses.map((r, i) => ({
+    id: `anonymous-${i}`,
+    pollId: r.pollId,
+    memberId: '',
+    memberName: '',
+    slots: r.slots,
+    dayChoice: r.dayChoice,
+    groupChoice: r.groupChoice,
+    groupVariant: r.groupVariant,
+    updatedAt: r.updatedAt,
+  }));
 }

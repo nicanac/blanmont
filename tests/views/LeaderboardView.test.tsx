@@ -48,7 +48,7 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
       allDates: ['2024-04-06', '2025-05-03', '2026-04-04'],
       honors: ['Champion 2024', 'Champion 2026'],
       fidelityGrade: 'legend',
-      fidelityGradeLabel: 'Légende du Club',
+      fidelityGradeLabel: 'Légende du club',
     },
     {
       id: 'm2',
@@ -66,7 +66,7 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
       allDates: ['2024-04-06', '2025-05-03', '2026-04-04'],
       honors: ['Champion 2025'],
       fidelityGrade: 'legend',
-      fidelityGradeLabel: 'Légende du Club',
+      fidelityGradeLabel: 'Légende du club',
     },
     {
       id: 'm3',
@@ -84,7 +84,7 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
       allDates: ['2025-05-03', '2026-04-11'],
       honors: ['Podium 2025'],
       fidelityGrade: 'pillar',
-      fidelityGradeLabel: 'Pilier du Peloton',
+      fidelityGradeLabel: 'Pilier du peloton',
     },
     {
       id: 'm4',
@@ -102,7 +102,7 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
       allDates: ['2026-04-04'],
       honors: [],
       fidelityGrade: 'veteran',
-      fidelityGradeLabel: 'Sociétaire Émérite',
+      fidelityGradeLabel: 'Sociétaire émérite',
     },
   ];
 
@@ -126,7 +126,7 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
       );
 
       // Lock message should be displayed
-      expect(screen.getByText(/Espace Membres — Données d'Assiduité Réservées/i)).toBeInTheDocument();
+      expect(screen.getByText(/Espace membres — données d'assiduité réservées/i)).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /se connecter avec mon compte membre/i })).toHaveAttribute(
         'href',
         '/login?redirect=/leaderboard?year=2026'
@@ -137,7 +137,7 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
       expect(screen.queryByText('Michaël Moreaux')).not.toBeInTheDocument();
     });
 
-    it('displays lock cartouche on Hall of Fame when not authenticated', () => {
+    it('displays lock cartouche on Panthéon when not authenticated', () => {
       render(
         <LeaderboardView
           entries={mockSeasonalEntries}
@@ -151,17 +151,17 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
         />
       );
 
-      expect(screen.getByText(/Espace Membres — Données d'Assiduité Réservées/i)).toBeInTheDocument();
+      expect(screen.getByText(/Espace membres — données d'assiduité réservées/i)).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /se connecter avec mon compte membre/i })).toHaveAttribute(
         'href',
         '/login?redirect=/leaderboard?year=hall-of-fame'
       );
-      expect(screen.queryByText('Grand Pilier (78 carrés)')).not.toBeInTheDocument();
+      expect(screen.queryByText('Grand pilier (78 carrés)')).not.toBeInTheDocument();
     });
   });
 
   describe('Multi-Season Navigation', () => {
-    it('renders navigation links for all available seasons (2024, 2025, 2026, 2027) and Hall of Fame', () => {
+    it('renders navigation links for all available seasons (2024, 2025, 2026, 2027) and Panthéon', () => {
       render(
         <LeaderboardView
           entries={mockSeasonalEntries}
@@ -182,8 +182,8 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
         expect(link).toHaveAttribute('href', `/leaderboard?year=${year}`);
       });
 
-      // Verify Hall of Fame link exists
-      const hofLink = screen.getByRole('link', { name: /hall of fame/i });
+      // Verify Panthéon link exists
+      const hofLink = screen.getByRole('link', { name: /panthéon/i });
       expect(hofLink).toBeInTheDocument();
       expect(hofLink).toHaveAttribute('href', '/leaderboard?year=all');
 
@@ -237,18 +237,18 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
         />
       );
 
-      // 1st place Champion
-      expect(screen.getByText('Champion')).toBeInTheDocument();
+      // 1st place (French ordinals, #305)
+      expect(screen.getByText('1er')).toBeInTheDocument();
       expect(screen.getAllByText('Luciano Szustak').length).toBe(2);
       expect(screen.getByText('24')).toBeInTheDocument();
 
       // 2nd place
-      expect(screen.getByText('2ème Place')).toBeInTheDocument();
+      expect(screen.getByText('2e')).toBeInTheDocument();
       expect(screen.getByText('Michaël Moreaux')).toBeInTheDocument();
       expect(screen.getByText('22')).toBeInTheDocument();
 
       // 3rd place
-      expect(screen.getByText('3ème Place')).toBeInTheDocument();
+      expect(screen.getByText('3e')).toBeInTheDocument();
       expect(screen.getByText('Ludovic Gustin')).toBeInTheDocument();
       expect(screen.getByText('19')).toBeInTheDocument();
 
@@ -257,6 +257,97 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
       expect(screen.getByText('Alain D')).toBeInTheDocument();
       expect(screen.getByText('#5')).toBeInTheDocument();
       expect(screen.getByText('Bernard C')).toBeInTheDocument();
+    });
+
+    it('names every rider tied for first place and says ex æquo (#305)', () => {
+      const tied = [
+        { id: 'e1', name: 'Éric Bastin', group: 'A', rides: 39, dates: [] },
+        { id: 'e2', name: 'David Wauters', group: 'A', rides: 39, dates: [] },
+        { id: 'e3', name: 'Julie Renard', group: 'B', rides: 30, dates: [] },
+      ];
+      render(
+        <LeaderboardView
+          entries={tied}
+          events={mockEvents}
+          totalPossibleRides={40}
+          selectedYear={2026}
+          availableYears={mockAvailableYears}
+          isHallOfFame={false}
+          hallOfFame={[]}
+          isAuthenticated={true}
+        />
+      );
+
+      // Legend: both names, one ex æquo hint
+      expect(screen.getByText('Éric Bastin, David Wauters')).toBeInTheDocument();
+      expect(screen.getByText(/Ex æquo \(39 sorties\)/)).toBeInTheDocument();
+      // Podium labels: both cards say 1er ex æquo, the third rider is 3e
+      expect(screen.getAllByText('1er ex æquo')).toHaveLength(2);
+      expect(screen.getByText('3e')).toBeInTheDocument();
+      // One reading order on every width: the podium wrapper of the first card is first on phones and on desktop
+      const first = screen.getByRole('button', { name: /Éric Bastin, 1er ex æquo/ }).parentElement as HTMLElement;
+      const second = screen.getByRole('button', { name: /David Wauters, 1er ex æquo/ }).parentElement as HTMLElement;
+      expect(first.className).toContain('order-1');
+      expect(first.className).toContain('lg:order-1');
+      expect(second.className).toContain('order-2');
+      expect(second.className).toContain('lg:order-2');
+    });
+
+    it('keeps the winner in the middle on wide screens when first place is not shared (#305)', () => {
+      render(
+        <LeaderboardView
+          entries={mockSeasonalEntries}
+          events={mockEvents}
+          totalPossibleRides={30}
+          selectedYear={2026}
+          availableYears={mockAvailableYears}
+          isHallOfFame={false}
+          hallOfFame={mockHallOfFame}
+          isAuthenticated={true}
+        />
+      );
+
+      const winner = screen.getByRole('button', { name: /Luciano Szustak, 1er$/ }).parentElement as HTMLElement;
+      expect(winner.className).toContain('order-1');
+      expect(winner.className).toContain('lg:order-2');
+    });
+
+    it('prints the unit next to the count so phone rows need no column labels (#306)', () => {
+      render(
+        <LeaderboardView
+          entries={mockSeasonalEntries}
+          events={mockEvents}
+          totalPossibleRides={30}
+          selectedYear={2026}
+          availableYears={mockAvailableYears}
+          isHallOfFame={false}
+          hallOfFame={mockHallOfFame}
+          isAuthenticated={true}
+        />
+      );
+
+      const row = screen.getByRole('button', { name: /Alain D, rang 4/ });
+      expect(row).toHaveTextContent(/15\s*sorties/);
+      // The generic labelled-card layout (repeated labels) is not used for this table.
+      expect(row.closest('.table-stack')).toBeNull();
+    });
+
+    it('does not bold names or counts of the table without explaining it (#344)', () => {
+      render(
+        <LeaderboardView
+          entries={mockSeasonalEntries}
+          events={mockEvents}
+          totalPossibleRides={30}
+          selectedYear={2026}
+          availableYears={mockAvailableYears}
+          isHallOfFame={false}
+          hallOfFame={mockHallOfFame}
+          isAuthenticated={true}
+        />
+      );
+
+      const names = ['Alain D', 'Bernard C'].map((n) => screen.getByText(n).className);
+      expect(names[0]).toBe(names[1]);
     });
 
     it('renders empty state when season has no recorded rides', () => {
@@ -275,12 +366,12 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
 
       expect(screen.getByText(/Aucun classement pour la saison 2027/i)).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /voir le calendrier/i })).toHaveAttribute('href', '/calendrier');
-      expect(screen.getByRole('link', { name: /consulter le hall of fame/i })).toHaveAttribute('href', '/leaderboard?year=all');
+      expect(screen.getByRole('link', { name: /consulter le panthéon/i })).toHaveAttribute('href', '/leaderboard?year=all');
     });
   });
 
-  describe('Hall of Fame View', () => {
-    it('displays the Hall of Fame title, career stat strip, and fidelity badges', () => {
+  describe('Panthéon View', () => {
+    it('displays the Panthéon title, career stat strip, and fidelity badges', () => {
       render(
         <LeaderboardView
           entries={mockSeasonalEntries}
@@ -295,21 +386,21 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
       );
 
       // Headline
-      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Hall of Fame/);
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Panthéon/);
 
       // Hero Stat Strip
-      expect(screen.getByText(/Grand Pilier \(78 carrés\)/i)).toBeInTheDocument();
+      expect(screen.getByText(/Grand pilier \(78 carrés\)/i)).toBeInTheDocument();
       expect(screen.getByText('Membres au palmarès')).toBeInTheDocument();
       expect(screen.getByText(/Saisons \(2024 – 2027\)/i)).toBeInTheDocument();
 
-      // Podium Top 3 All-Time
-      expect(screen.getByText('Grand Pilier')).toBeInTheDocument();
-      expect(screen.getByText('2ème Légende')).toBeInTheDocument();
-      expect(screen.getByText('3ème Légende')).toBeInTheDocument();
+      // Podium Top 3 historique
+      expect(screen.getByText('Grand pilier')).toBeInTheDocument();
+      expect(screen.getByText('2e légende')).toBeInTheDocument();
+      expect(screen.getByText('3e légende')).toBeInTheDocument();
 
       // Cumulative stats & Fidelity badges
-      expect(screen.getAllByText('Légende du Club').length).toBeGreaterThanOrEqual(1);
-      expect(screen.getByText('Pilier du Peloton')).toBeInTheDocument();
+      expect(screen.getAllByText('Légende du club').length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText('Pilier du peloton')).toBeInTheDocument();
 
       // Honors badges
       expect(screen.getByText('Champion 2024')).toBeInTheDocument();
@@ -352,7 +443,7 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
-    it('opens drawer for Hall of Fame member showing multi-season breakdown', () => {
+    it('opens drawer for Panthéon member showing multi-season breakdown', () => {
       render(
         <LeaderboardView
           entries={mockSeasonalEntries}
@@ -366,13 +457,13 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
         />
       );
 
-      // Click Luciano in Hall of Fame
+      // Click Luciano in Panthéon
       const hofCard = screen.getByRole('button', { name: /voir le palmarès de luciano szustak/i });
       fireEvent.click(hofCard);
 
       const dialog = screen.getByRole('dialog');
       expect(dialog).toBeInTheDocument();
-      expect(screen.getByText('Dossier Palmarès')).toBeInTheDocument();
+      expect(screen.getByText('Dossier palmarès')).toBeInTheDocument();
       expect(screen.getByText('Ventilation par saison')).toBeInTheDocument();
       expect(screen.getByText('Saison 2024')).toBeInTheDocument();
       expect(screen.getByText('28 Carrés Verts')).toBeInTheDocument();

@@ -313,14 +313,14 @@ export default function AdminLogsPage(): React.ReactElement {
               onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-narrow font-bold uppercase tracking-wider transition-all whitespace-nowrap ${
                 isActive
-                  ? 'bg-paper dark:bg-night text-ink dark:text-white border border-line-2 dark:border-night-line-2 shadow-xs font-extrabold'
+                  ? 'bg-paper dark:bg-night text-ink dark:text-white border border-line-strong dark:border-night-line-strong shadow-xs font-extrabold'
                   : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-white border border-transparent'
               }`}
             >
               <Icon className={`w-4 h-4 ${isActive ? 'text-brand' : 'text-ink-3'}`} />
               <span>{tab.label}</span>
               {tab.badge !== undefined && (
-                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums bg-ambre/20 text-ambre font-extrabold">
+                <span className="px-1.5 py-0.2 rounded-full text-micro font-narrow tabular-nums bg-ambre/20 text-ambre font-extrabold">
                   {tab.badge}
                 </span>
               )}
@@ -363,7 +363,7 @@ export default function AdminLogsPage(): React.ReactElement {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in"
         >
           <div className="w-full max-w-md bg-paper dark:bg-night border border-line dark:border-night-line rounded-lg p-6 shadow-2xl space-y-4">
             <h3 className="text-base font-wide font-extrabold uppercase text-ink dark:text-white">

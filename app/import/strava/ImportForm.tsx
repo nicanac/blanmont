@@ -7,6 +7,7 @@ import { StravaActivity } from '../../lib/strava';
 import { CheckCircleIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import TracePreviewForm from '../../features/import/components/TracePreviewForm';
 import { toast } from 'sonner';
+import { Button } from '../../components/ui/Button';
 
 export default function ImportForm() {
     const [url, setUrl] = useState('');
@@ -28,7 +29,7 @@ export default function ImportForm() {
                 toast.error(result.error);
             } else if (result.activity) {
                 setPreview(result.activity);
-                toast.success('Activité Strava chargée !');
+                toast.success('Activité Strava chargée.');
             }
         } catch {
             setError('Une erreur inattendue est survenue.');
@@ -65,11 +66,11 @@ export default function ImportForm() {
             });
 
             if (result.success) {
-                setSuccessMessage('Parcours importé avec succès !');
+                setSuccessMessage('Parcours importé.');
                 setCreatedTraceId(result.traceId || null);
                 setPreview(null);
                 setUrl('');
-                toast.success('Parcours importé avec succès dans la base de données !');
+                toast.success('Parcours importé dans le catalogue.');
             } else {
                 setError(result.error || 'Échec de l’importation.');
                 toast.error(result.error || 'Échec de l’importation.');
@@ -108,31 +109,27 @@ export default function ImportForm() {
                     value={url}
                     onChange={(e) => setUrl(e.target.value)}
                     placeholder="https://www.strava.com/activities/123456789"
-                    className="flex-1 rounded-md border border-line dark:border-night-line bg-white dark:bg-night px-4 py-2 text-ink dark:text-snow shadow-xs placeholder:text-ink-3 focus:border-[#fc4c02] focus:ring-1 focus:ring-[#fc4c02] focus:outline-hidden text-sm transition-colors duration-150"
+                    className="flex-1 rounded-md border border-line dark:border-night-line bg-white dark:bg-night px-4 py-2 text-ink dark:text-snow shadow-xs placeholder:text-ink-3 focus:border-brand focus:ring-1 focus:ring-brand focus:outline-hidden text-sm transition-colors duration-150"
                 />
-                <button
-                    onClick={handlePreview}
-                    disabled={loading || !url}
-                    className="rounded-md bg-[#fc4c02] px-5 py-2.5 min-h-[44px] inline-flex items-center justify-center text-sm font-semibold text-white shadow-xs hover:bg-[#e03d00] transition-colors duration-150 disabled:opacity-50 cursor-pointer"
-                >
-                    {loading ? 'Chargement...' : 'Prévisualiser'}
-                </button>
+                <Button type="button" onClick={handlePreview} disabled={loading || !url}>
+                    {loading ? 'Chargement…' : 'Prévisualiser'}
+                </Button>
             </div>
 
             {error && (
-                <div className="p-4 bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300 rounded-md border border-red-200 dark:border-red-900/50 text-sm">
+                <div className="p-4 bg-brand-tint dark:bg-brand-strong/30 text-brand-strong dark:text-brand-soft rounded-md border border-brand/30 dark:border-brand/50 text-sm">
                     {error}
                 </div>
             )}
 
             {successMessage && (
-                <div className="rounded-md border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/30 p-4 shadow-xs">
+                <div className="rounded-md border border-vert/30 dark:border-vert/50 bg-vert-tint dark:bg-vert-strong/30 p-4 shadow-xs">
                     <div className="flex items-start justify-between">
                         <div className="flex items-start gap-3">
-                            <CheckCircleIcon className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                            <CheckCircleIcon className="h-5 w-5 text-vert dark:text-vert-vif shrink-0 mt-0.5" />
                             <div>
-                                <h4 className="text-sm font-bold text-emerald-900 dark:text-emerald-200">Importation réussie</h4>
-                                <p className="text-xs text-emerald-700 dark:text-emerald-300 mt-0.5">{successMessage}</p>
+                                <h4 className="text-sm font-bold text-vert-strong dark:text-vert-vif">Importation réussie</h4>
+                                <p className="text-xs text-vert-strong dark:text-vert-vif mt-0.5">{successMessage}</p>
                                 {createdTraceId && (
                                     <div className="mt-3 flex items-center gap-4 text-xs font-semibold">
                                         <Link
@@ -143,7 +140,7 @@ export default function ImportForm() {
                                         </Link>
                                         <button
                                             onClick={handleDelete}
-                                            className="text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 transition-colors duration-150 cursor-pointer"
+                                            className="text-brand dark:text-brand-soft hover:text-brand-strong dark:hover:text-brand-soft transition-colors duration-150 cursor-pointer"
                                         >
                                             Supprimer
                                         </button>
@@ -154,7 +151,7 @@ export default function ImportForm() {
                         <button
                             type="button"
                             onClick={() => setSuccessMessage(null)}
-                            className="text-emerald-500 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-200 transition-colors duration-150"
+                            className="text-vert hover:text-vert-strong dark:text-vert-vif dark:hover:text-vert-vif transition-colors duration-150"
                         >
                             <XMarkIcon className="h-4 w-4" />
                         </button>

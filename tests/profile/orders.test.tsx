@@ -7,7 +7,8 @@ import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('@/app/lib/qrcode', () => ({ generateQrCodeSvg: vi.fn().mockResolvedValue('<svg></svg>') }));
-vi.mock('next/navigation', () => ({ redirect: vi.fn() }));
+vi.mock('next/navigation', () => ({ redirect: vi.fn(), useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock('@/app/profile/commandes/actions', () => ({ cancelMyOrderAction: vi.fn() }));
 vi.mock('@/app/lib/auth/session', () => ({ getSessionUser: async () => ({ id: 'm1', name: 'Jean' }) }));
 vi.mock('@/app/lib/firebase/equipment-orders', () => ({
   getOrdersByMember: () => Promise.reject(new Error('RTDB down')),
@@ -17,6 +18,7 @@ vi.mock('@/app/lib/firebase/payment-settings', () => ({ getPaymentSettings: asyn
 
 import { buildTimeline } from '@/app/profile/commandes/timeline';
 import OrderCard from '@/app/profile/commandes/OrderCard';
+import { toPaymentInfo } from '@/app/lib/payments/settings';
 import MemberOrdersPage from '@/app/profile/commandes/page';
 import { formatDate } from '@/app/components/payments/format';
 import type { EquipmentCampaign, EquipmentOrder } from '@/app/types/equipment';
@@ -67,7 +69,7 @@ describe('formatDate', () => {
 
 describe('OrderCard', () => {
   it('shows items, total, chip, dates and a collapsed Payer disclosure for a pending order', () => {
-    const { container } = render(<ul><OrderCard order={order} campaign={campaign} epcPayload="BCD" iban="BE68539007547034" beneficiary="CC" /></ul>);
+    const { container } = render(<ul><OrderCard order={order} campaign={campaign} epcPayload="BCD" payment={toPaymentInfo({ beneficiary: 'CC', iban: 'BE68539007547034' })} /></ul>);
     expect(screen.getByText(/2 × Maillot été · taille M/)).toBeInTheDocument();
     expect(screen.getAllByText('159,00 €').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('À payer')).toBeInTheDocument();
@@ -82,6 +84,16 @@ describe('OrderCard', () => {
     const { container } = render(<ul><OrderCard order={{ ...order, status: 'paid', paidAt: '2026-11-22' }} campaign={campaign} epcPayload={null} /></ul>);
     expect(container.querySelector('details')).toBeNull();
     expect(screen.getByText('Payée')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Annuler' })).toBeNull();
+  });
+
+  it('offers Annuler next to Payer while unpaid, alone without a payment reference, and never once cancelled', () => {
+    const { rerender } = render(<ul><OrderCard order={order} campaign={campaign} epcPayload={null} /></ul>);
+    expect(screen.getByRole('button', { name: 'Annuler' })).toBeInTheDocument();
+    rerender(<ul><OrderCard order={{ ...order, paymentReference: undefined }} campaign={campaign} epcPayload={null} /></ul>);
+    expect(screen.getByRole('button', { name: 'Annuler' })).toBeInTheDocument();
+    rerender(<ul><OrderCard order={{ ...order, status: 'cancelled', cancelledAt: '2026-11-25T09:00:00.000Z' }} campaign={campaign} epcPayload={null} /></ul>);
+    expect(screen.queryByRole('button', { name: 'Annuler' })).toBeNull();
   });
 });
 

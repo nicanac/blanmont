@@ -74,9 +74,10 @@ export default function MemberCard({ member }: MemberCardProps) {
   const hasValidPhoto = isValidPhotoUrl(member.photoUrl) && !imgError;
 
   return (
-    <li className="group flex flex-col overflow-hidden border border-line bg-white transition-colors duration-200 ease-out hover:border-ink dark:border-night-line dark:bg-night-2 dark:hover:border-snow-3">
+    <li className="group flex overflow-hidden sm:flex-col border border-line bg-white transition-colors duration-200 ease-out hover:border-ink dark:border-night-line dark:bg-night-2 dark:hover:border-snow-3">
       {/* ──── Portrait / Fallback Avatar Container ──── */}
-      <div className="relative aspect-[4/5] w-full overflow-hidden border-b border-line bg-paper-2 dark:border-night-line dark:bg-night-3">
+      {/* Phones: a 7 rem portrait beside the text (#298); from sm the 4:5 portrait sits above it. */}
+      <div className="relative w-28 shrink-0 self-stretch overflow-hidden border-r border-line bg-paper-2 sm:aspect-[4/5] sm:w-full sm:self-auto sm:border-b sm:border-r-0 dark:border-night-line dark:bg-night-3">
         {hasValidPhoto ? (
           <Image
             className="object-cover transition-transform duration-500 group-hover:scale-105"
@@ -84,14 +85,14 @@ export default function MemberCard({ member }: MemberCardProps) {
             alt={member.name}
             fill
             unoptimized
-            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            sizes="(max-width: 640px) 112px, (max-width: 1024px) 50vw, 33vw"
             style={{ objectPosition: member.photoPosition || 'center center' }}
             onError={() => setImgError(true)}
           />
         ) : (
           /* Monogram printed on a patch of the club's territory when no portrait exists */
           <div
-            className="relative flex size-full select-none flex-col items-center justify-center overflow-hidden p-6 [--sheet:1400px]"
+            className="relative flex size-full select-none flex-col items-center justify-center overflow-hidden p-2 sm:p-6 [--sheet:1400px]"
             style={{ '--fx': String(focus.x / 100), '--fy': String(focus.y / 100) } as React.CSSProperties}
           >
             <TerritoryMap
@@ -101,48 +102,45 @@ export default function MemberCard({ member }: MemberCardProps) {
               sheetClassName="w-(--sheet) left-[calc(50%-var(--sheet)*var(--fx))] top-[calc(50%-var(--sheet)*var(--fy))]"
             />
             <div className="relative z-10 flex flex-col items-center space-y-2 text-center">
-              <span className="flex size-20 items-center justify-center border border-ink bg-white font-wide text-2xl font-extrabold uppercase text-ink dark:border-snow-3 dark:bg-night-2 dark:text-snow">
+              <span className="flex size-14 items-center justify-center border border-ink bg-white font-wide text-xl sm:size-20 sm:text-2xl font-extrabold uppercase text-ink dark:border-snow-3 dark:bg-night-2 dark:text-snow">
                 {initials}
               </span>
-              <span className="bg-white/90 px-2 py-0.5 font-narrow text-xs font-bold uppercase tracking-[0.12em] text-ink-2 dark:bg-night-2/90 dark:text-snow-2">
+              <span className="hidden bg-white/90 px-2 py-0.5 font-narrow text-xs font-bold uppercase tracking-[0.12em] sm:block text-ink-2 dark:bg-night-2/90 dark:text-snow-2">
                 CC Saint-Martin
               </span>
             </div>
           </div>
         )}
-
-        {/* Floating role badge overlay on photo top */}
-        {roles.length > 0 && (
-          <div className="absolute top-3 left-3 right-3 flex flex-wrap gap-1.5 z-10">
-            {roles.map((role) => {
-              const isBureau = /président|tresorier|trésorier|secrétaire|secretaire|vice/i.test(role);
-              const isCaptain = /capitaine/i.test(role);
-
-              return (
-                <Badge
-                  key={role}
-                  variant={isBureau ? 'brand-solid' : 'neutral'}
-                  size="sm"
-                  icon={isBureau ? ShieldCheckIcon : undefined}
-                  className={isCaptain ? 'border border-white/20' : 'border border-white/15'}
-                >
-                  <span className="truncate max-w-[140px]">{role}</span>
-                </Badge>
-              );
-            })}
-          </div>
-        )}
       </div>
 
       {/* ──── Member Details Card Body ──── */}
-      <div className="p-5 flex flex-col flex-grow justify-between space-y-3 bg-white dark:bg-night-2">
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 bg-white p-3 sm:gap-3 sm:p-5 dark:bg-night-2">
         <div>
           <h3 className="truncate font-semiwide text-base font-extrabold text-ink transition-colors duration-150 group-hover:text-brand sm:text-lg dark:text-snow dark:group-hover:text-brand-soft">
             {member.name}
           </h3>
 
+          {roles.length > 0 && (
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {roles.map((role) => {
+                const isBureau = /président|tresorier|trésorier|secrétaire|secretaire|vice/i.test(role);
+
+                return (
+                  <Badge
+                    key={role}
+                    variant={isBureau ? 'brand-solid' : 'neutral'}
+                    size="sm"
+                    icon={isBureau ? ShieldCheckIcon : undefined}
+                  >
+                    <span className="max-w-[140px] truncate">{role}</span>
+                  </Badge>
+                );
+              })}
+            </div>
+          )}
+
           {member.bio ? (
-            <p className="mt-1.5 text-xs text-ink-3 dark:text-snow-3 line-clamp-2 leading-relaxed">
+            <p className="mt-1.5 line-clamp-1 text-xs leading-relaxed text-ink-3 sm:line-clamp-2 dark:text-snow-3">
               {member.bio}
             </p>
           ) : (
@@ -153,7 +151,7 @@ export default function MemberCard({ member }: MemberCardProps) {
         </div>
 
         {/* Bottom Metadata & Social / Strava links */}
-        <div className="pt-3 border-t border-line dark:border-night-line flex items-center justify-between text-xs text-ink-3 dark:text-snow-3">
+        <div className="flex items-center gap-3 border-t border-line pt-2 sm:pt-3 dark:border-night-line justify-between text-xs text-ink-3 dark:text-snow-3">
           <span className="inline-flex items-center gap-1">
             <UserIcon className="h-3.5 w-3.5 text-ink-3 dark:text-snow-3" />
             <span>Club de Blanmont</span>
@@ -164,7 +162,7 @@ export default function MemberCard({ member }: MemberCardProps) {
               href={`https://www.strava.com/athletes/${member.stravaId}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-semibold text-[#fc4c02] hover:underline transition-colors duration-150"
+              className="inline-flex min-h-11 sm:min-h-0 items-center gap-1 font-semibold text-ink-2 dark:text-snow-2 underline decoration-strava decoration-2 underline-offset-2 hover:text-ink dark:hover:text-snow transition-colors duration-150"
               title="Profil Strava"
             >
               <span>Strava</span>

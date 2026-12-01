@@ -85,7 +85,7 @@ describe('Trace catalogue (/traces)', () => {
     await user.click(within(sidebar).getByRole('button', { name: 'Nord-Ouest, 2 parcours' }));
     expect(cardNames()).toEqual(['Vers zolder', 'Pittoresque']);
 
-    await user.click(within(sidebar).getByRole('checkbox', { name: /plus de 160 km/i }));
+    await user.click(within(sidebar).getByRole('checkbox', { name: /plus de 160\s+km/i }));
     expect(cardNames()).toEqual(['Pittoresque']);
   });
 

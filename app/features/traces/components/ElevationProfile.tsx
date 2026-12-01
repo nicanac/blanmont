@@ -175,7 +175,7 @@ export default function ElevationProfile({
         <span className="font-narrow tabular-nums text-ink-3 dark:text-snow-3" aria-live="polite">
           {activeCoord ? (
             <>
-              <strong className="text-ink dark:text-snow">{formatNumber(activeCoord.dist, 1)} km</strong>
+              <strong className="text-ink dark:text-snow">{formatNumber(activeCoord.dist, 1)}&nbsp;km</strong>
               {' · '}
               <span>{formatNumber(Math.round(activeCoord.ele), 0)} m</span>
               {' · '}
@@ -250,7 +250,7 @@ export default function ElevationProfile({
               fontSize="10"
               className="tabular-nums"
             >
-              {Math.round(t.km)} km
+              {Math.round(t.km)} km
             </text>
           ))}
 
@@ -288,7 +288,7 @@ export default function ElevationProfile({
         </svg>
       </div>
 
-      <figcaption className="mt-1.5 text-[11px] text-ink-3 dark:text-snow-3">
+      <figcaption className="mt-1.5 text-legend text-ink-3 dark:text-snow-3">
         Courbe bistre extraite du tracé GPX.
       </figcaption>
 

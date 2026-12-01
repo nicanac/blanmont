@@ -73,12 +73,19 @@ export default function WeekendBoard({
     >
       <div className="mx-auto grid max-w-7xl lg:grid-cols-12">
         <div className="border-b border-line px-4 py-12 sm:px-6 lg:col-span-5 lg:border-b-0 lg:border-r lg:px-8 lg:py-16 dark:border-night-line">
-          <div className="flex items-center gap-2">
+          <h2
+            id="weekend-title"
+            className="reveal max-w-[16ch] text-balance font-wide text-[clamp(1.9rem,3.4vw,2.9rem)] font-extrabold uppercase leading-[0.95] text-ink dark:text-snow"
+          >
+            Qui roule ce week-end&nbsp;?
+          </h2>
+          {/* Poll state as a chip on the subline; the weekend date is said once (#354). */}
+          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
             <span
               className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-narrow text-[11px] font-bold uppercase tracking-[0.1em]',
+                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-narrow text-legend font-bold uppercase tracking-[0.1em]',
                 open
-                  ? 'border-vert/30 bg-vert-tint text-vert dark:border-vert-vif/30 dark:bg-vert/15 dark:text-vert-vif'
+                  ? 'border-vert/30 bg-vert-tint text-vert-strong dark:border-vert-vif/30 dark:bg-vert/15 dark:text-vert-vif'
                   : 'border-line bg-paper-2 text-ink-3 dark:border-night-line dark:bg-night-3 dark:text-snow-3'
               )}
             >
@@ -88,23 +95,12 @@ export default function WeekendBoard({
               />
               {open ? 'Sondage ouvert' : poll ? 'Sondage clôturé' : 'Pas de sondage en cours'}
             </span>
-            {weekend && (
-              <span className="font-narrow text-xs font-semibold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
-                Week-end du {weekend.dayMonth}
-              </span>
+            {(poll?.title || weekend) && (
+              <p className="font-semibold text-ink dark:text-snow">
+                {poll?.title ? humanizePollTitle(poll.title) : `Week-end du ${weekend?.dayMonth}`}
+              </p>
             )}
           </div>
-          <h2
-            id="weekend-title"
-            className="mt-5 max-w-[16ch] text-balance font-wide text-[clamp(1.9rem,3.4vw,2.9rem)] font-extrabold uppercase leading-[0.95] text-ink dark:text-snow"
-          >
-            Qui roule ce week-end&nbsp;?
-          </h2>
-          {poll?.title && (
-            <p className="mt-3 font-semibold text-ink dark:text-snow">
-              {humanizePollTitle(poll.title)}
-            </p>
-          )}
           <p className="mt-3 max-w-[48ch] text-base leading-relaxed text-ink-2 dark:text-snow-2">
             Indiquez votre présence et votre allure : les capitaines composent les pelotons et
             ajustent les parcours à partir de ce relevé.
@@ -160,7 +156,7 @@ export default function WeekendBoard({
                   (g): g is (typeof PACE_GROUPS)[number] & { id: keyof typeof tally.byGroup } =>
                     g.id in tally.byGroup
                 ).map((g) => (
-                  <li key={g.id} className="border-t border-ink pt-3 dark:border-snow-3">
+                  <li key={g.id} className="reveal border-t border-ink pt-3 dark:border-snow-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-wide text-xl font-extrabold text-ink dark:text-snow">
                         <GroupName code={g.id} />

@@ -13,13 +13,17 @@ import { useAdminTours } from '../../components/tours/adminTours';
 import { triggerAutoCreateWeekendPollAction } from '@/app/actions';
 import AdminPageHeader from '@/app/admin/components/AdminPageHeader';
 import Spinner from '@/app/components/ui/Spinner';
+import { buttonVariants } from '@/app/components/ui/Button';
 
 interface SondagesHeaderProps {
   sessionCount: number;
+  /** The poll currently open to votes, if any: shown in the cartouche legend. */
+  activePoll?: { title: string; attendeeCount: number } | null;
 }
 
 export default function SondagesHeader({
   sessionCount,
+  activePoll = null,
 }: SondagesHeaderProps): React.ReactElement {
   const router = useRouter();
   const [modalOpen, setModalOpen] = useState(false);
@@ -45,11 +49,36 @@ export default function SondagesHeader({
     });
   };
 
+  // Headline facts live in the cartouche legend, not in a row of tiles.
+  const legend = [
+    {
+      term: 'SONDAGE EN COURS',
+      value: activePoll ? activePoll.title : 'Aucun sondage actif',
+      hint: activePoll
+        ? `${activePoll.attendeeCount} cycliste${activePoll.attendeeCount !== 1 ? 's' : ''} inscrit${activePoll.attendeeCount !== 1 ? 's' : ''}`
+        : 'Prêt pour la prochaine session',
+    },
+    {
+      term: 'HISTORIQUE',
+      value: `${sessionCount} sondage${sessionCount !== 1 ? 's' : ''}`,
+      hint: 'Sessions enregistrées',
+    },
+    {
+      term: 'PAGE PUBLIQUE',
+      value: (
+        <a href="/sondage" target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">
+          /sondage ↗
+        </a>
+      ),
+      hint: 'Vue des membres en direct',
+    },
+  ];
+
   return (
     <>
       <AdminPageHeader
         id="sondages-header-section"
-        title="Sondages du Weekend"
+        title="Sondages week-end"
         badge={{ icon: ChatBubbleLeftRightIcon, label: 'Rituel Hebdomadaire' }}
         description={
           <div className="flex items-center gap-2 flex-wrap mt-1">
@@ -58,7 +87,7 @@ export default function SondagesHeader({
               {sessionCount !== 1 ? 's' : ''}.
             </span>
             <span
-              className="inline-flex items-center gap-1.5 rounded-full bg-vert/10 border border-vert/30 px-2.5 py-0.5 text-xs font-semibold text-vert dark:text-vert-light font-mono"
+              className="inline-flex items-center gap-1.5 rounded-full bg-vert/10 border border-vert/30 px-2.5 py-0.5 text-xs font-semibold text-vert dark:text-vert-vif font-narrow tabular-nums"
               title="Le sondage est généré automatiquement chaque lundi matin via Vercel Cron"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-vert animate-pulse" />
@@ -66,6 +95,7 @@ export default function SondagesHeader({
             </span>
           </div>
         }
+        legend={legend}
         onOpenTutorial={() => setModalOpen(true)}
         actions={[
           {
@@ -82,11 +112,11 @@ export default function SondagesHeader({
             type="button"
             disabled={isPending}
             onClick={handleAutoGenerate}
-            className="inline-flex items-center gap-2 rounded-md border border-brand/30 bg-brand/5 hover:bg-brand/10 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-brand transition-colors shrink-0 disabled:opacity-50 min-h-[44px] cursor-pointer"
+            className={`${buttonVariants({ variant: 'admin-secondary', size: 'sm' })} shrink-0`}
             title="Déclencher manuellement la création automatique pour le weekend à venir"
           >
-            {isPending ? <Spinner size="xs" variant="brand" /> : <SparklesIcon className="h-4 w-4" />}
-            <span>{isPending ? 'Génération...' : 'Générer pour ce weekend'}</span>
+            {isPending ? <Spinner size="xs" variant="brand" /> : <SparklesIcon className="h-4 w-4 text-brand" aria-hidden="true" />}
+            <span>{isPending ? 'Génération…' : 'Générer pour ce week-end'}</span>
           </button>
         }
       />

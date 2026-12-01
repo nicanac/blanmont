@@ -1,5 +1,6 @@
 'use client';
 
+import { fieldClass, labelClass } from '@/app/components/ui/Field';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import type { WeekendTimes } from '@/app/lib/weekendSchedule';
 
@@ -7,10 +8,11 @@ import React, { useState } from 'react';
 import {
   CheckCircleIcon,
   PaperAirplaneIcon,
-  ArrowPathIcon,
   MapPinIcon,
 } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
+import { Button } from '../components/ui/Button';
+import { TRIAL_RIDES_WORD_CAPITAL } from '../constants/trial-rides';
 import {
   BIKE_TYPES,
   EXPERIENCE_LEVELS,
@@ -20,12 +22,15 @@ import {
 } from '@/app/constants/cycling';
 
 const GROUPS = [
-  { id: 'A', name: 'Groupe A', speed: '> 30 km/h', desc: 'Sportif & rythmé' },
-  { id: 'B', name: 'Groupe B', speed: '25 – 28 km/h', desc: 'Cœur du peloton' },
-  { id: 'BC', name: 'Groupe BC', speed: '24 – 27 km/h', desc: 'Allure intermédiaire' },
-  { id: 'C', name: 'Groupe C', speed: '< 25 km/h', desc: 'Rando & progression' },
-  { id: 'VTT', name: 'Groupe VTT', speed: 'Chemins & bois', desc: 'Sentiers techniques' },
+  { id: 'A', name: 'Groupe A', speed: '>\u00a030\u00a0km/h', desc: 'Sportif et rythmé' },
+  { id: 'B', name: 'Groupe B', speed: '25–28\u00a0km/h', desc: 'Cœur du peloton' },
+  { id: 'BC', name: 'Groupe BC', speed: '24–27\u00a0km/h', desc: 'Allure intermédiaire' },
+  { id: 'C', name: 'Groupe C', speed: '<\u00a025\u00a0km/h', desc: 'Rando et progression' },
+  { id: 'VTT', name: 'Groupe VTT', speed: 'Chemins et bois', desc: 'Sentiers techniques' },
 ] as const;
+
+/** Selected option of a radio group: the ink pill-active pair, never red (one red action per view). */
+const SELECTED_PILL = 'border-ink bg-ink text-white dark:border-snow dark:bg-snow dark:text-night';
 
 export default function TrialRideForm({ times }: { times: WeekendTimes }): React.ReactElement {
   const { fullName: groupFullName, label: groupLabel } = useGroupLabels();
@@ -72,7 +77,7 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
       }
 
       setIsSubmitted(true);
-      toast.success('Demande enregistrée ! Un capitaine de route va vous contacter.');
+      toast.success('Demande enregistrée. Un capitaine de route va vous contacter.');
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Impossible d\'enregistrer votre demande. Veuillez réessayer.';
       toast.error(message);
@@ -84,16 +89,16 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
   if (isSubmitted) {
     return (
       <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-8 sm:p-10 shadow-xs text-center space-y-6 animate-fadeIn">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-vert/10 text-vert border border-vert/20">
           <CheckCircleIcon className="h-8 w-8 md:h-8 md:w-8" />
         </div>
 
         <div className="space-y-2 max-w-md mx-auto">
           <h3 className="text-2xl font-extrabold text-ink dark:text-white tracking-tight">
-            Demande d&apos;essai bien reçue !
+            Demande d&apos;essai bien reçue
           </h3>
           <p className="text-sm text-ink-3 dark:text-snow-3 leading-relaxed">
-            Merci <strong className="text-ink dark:text-white">{formData.firstName}</strong>. Un capitaine de route du {groupFullName(formData.preferredGroup)} prendra contact avec vous par email ou téléphone avant votre première sortie.
+            Merci <strong className="text-ink dark:text-white">{formData.firstName}</strong>. Un capitaine de route du {groupFullName(formData.preferredGroup)} prendra contact avec vous par e-mail ou téléphone avant votre première sortie.
           </p>
         </div>
 
@@ -150,7 +155,7 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
           Réservez votre première sortie d&apos;essai gratuite
         </h3>
         <p className="text-xs sm:text-sm text-ink-3 dark:text-snow-3">
-          Sans engagement &bull; 3 sorties test gratuites &bull; Encadré par un capitaine de route
+          Sans engagement &bull; {TRIAL_RIDES_WORD_CAPITAL} sorties d&apos;essai gratuites &bull; Encadré par un capitaine de route
         </p>
       </div>
 
@@ -171,17 +176,17 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
                 onClick={() => setFormData({ ...formData, preferredGroup: g.id })}
                 className={`flex flex-col text-left p-3.5 rounded-md border transition-all cursor-pointer min-h-[44px] ${
                   isSelected
-                    ? 'border-brand bg-brand/5 dark:bg-brand/10 text-ink dark:text-white shadow-xs'
+                    ? 'border-ink bg-white text-ink ring-1 ring-ink dark:border-snow dark:bg-night-2 dark:text-snow dark:ring-snow'
                     : 'border-line dark:border-night-line bg-paper dark:bg-ink text-ink-3 dark:text-snow-3 hover:border-ink/30 dark:hover:border-white/30'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
                   <span className="font-bold text-sm text-ink dark:text-white">{groupFullName(g.id)}</span>
                   <span
-                    className={`h-2 w-2 rounded-full ${isSelected ? 'bg-brand' : 'bg-transparent'}`}
+                    className={`h-2 w-2 rounded-full ${isSelected ? 'bg-ink dark:bg-snow' : 'bg-transparent'}`}
                   />
                 </div>
-                <span className="text-xs font-semibold text-brand tabular-nums">{g.speed}</span>
+                <span className="text-xs font-semibold tabular-nums text-ink-2 dark:text-snow-2">{g.speed}</span>
                 <span className="text-xs text-ink-3 dark:text-snow-3 mt-0.5">{g.desc}</span>
               </button>
             );
@@ -207,7 +212,7 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
                   onClick={() => setFormData({ ...formData, bikeType: b })}
                   className={`px-3 py-2.5 text-xs font-semibold rounded-md border text-center transition-colors cursor-pointer min-h-[44px] flex items-center justify-center ${
                     isSelected
-                      ? 'border-brand bg-brand text-white'
+                      ? SELECTED_PILL
                       : 'border-line dark:border-night-line bg-paper dark:bg-ink text-ink-2 dark:text-snow-2 hover:bg-paper-2'
                   }`}
                 >
@@ -234,7 +239,7 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
                   onClick={() => setFormData({ ...formData, experienceLevel: lvl })}
                   className={`px-3 py-2.5 text-xs font-semibold rounded-md border text-center transition-colors cursor-pointer min-h-[44px] flex items-center justify-center ${
                     isSelected
-                      ? 'border-brand bg-brand text-white'
+                      ? SELECTED_PILL
                       : 'border-line dark:border-night-line bg-paper dark:bg-ink text-ink-2 dark:text-snow-2 hover:bg-paper-2'
                   }`}
                 >
@@ -254,7 +259,7 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="trial-lastName" className="block text-xs text-ink-3 dark:text-snow-3 mb-1">
+            <label htmlFor="trial-lastName" className={labelClass}>
               Nom *
             </label>
             <input
@@ -264,13 +269,13 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
               autoComplete="family-name"
               value={formData.lastName}
               onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-              placeholder="ex: Dupont"
-              className="w-full rounded-md border border-line dark:border-night-line bg-white dark:bg-ink px-3.5 py-2.5 text-xs text-ink dark:text-white placeholder-ink-3 dark:placeholder-snow-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand caret-brand min-h-[44px]"
+              placeholder="ex. : Dupont"
+              className={fieldClass}
             />
           </div>
 
           <div>
-            <label htmlFor="trial-firstName" className="block text-xs text-ink-3 dark:text-snow-3 mb-1">
+            <label htmlFor="trial-firstName" className={labelClass}>
               Prénom *
             </label>
             <input
@@ -280,14 +285,14 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
               autoComplete="given-name"
               value={formData.firstName}
               onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-              placeholder="ex: Jean"
-              className="w-full rounded-md border border-line dark:border-night-line bg-white dark:bg-ink px-3.5 py-2.5 text-xs text-ink dark:text-white placeholder-ink-3 dark:placeholder-snow-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand caret-brand min-h-[44px]"
+              placeholder="ex. : Jean"
+              className={fieldClass}
             />
           </div>
 
           <div>
-            <label htmlFor="trial-email" className="block text-xs text-ink-3 dark:text-snow-3 mb-1">
-              Adresse Email *
+            <label htmlFor="trial-email" className={labelClass}>
+              Adresse e-mail *
             </label>
             <input
               id="trial-email"
@@ -295,14 +300,14 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
               required
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              placeholder="ex: jean.dupont@email.be"
-              className="w-full rounded-md border border-line dark:border-night-line bg-white dark:bg-ink px-3.5 py-2.5 text-xs text-ink dark:text-white placeholder-ink-3 dark:placeholder-snow-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand caret-brand min-h-[44px]"
+              placeholder="ex. : jean.dupont@email.be"
+              className={fieldClass}
             />
           </div>
 
           <div>
-            <label htmlFor="trial-phone" className="block text-xs text-ink-3 dark:text-snow-3 mb-1">
-              Numéro de Téléphone / GSM *
+            <label htmlFor="trial-phone" className={labelClass}>
+              Numéro de téléphone / GSM *
             </label>
             <input
               id="trial-phone"
@@ -310,13 +315,13 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
               required
               value={formData.phone}
               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-              placeholder="ex: +32 470 12 34 56"
-              className="w-full rounded-md border border-line dark:border-night-line bg-white dark:bg-ink px-3.5 py-2.5 text-xs text-ink dark:text-white placeholder-ink-3 dark:placeholder-snow-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand caret-brand min-h-[44px]"
+              placeholder="ex. : +32 470 12 34 56"
+              className={fieldClass}
             />
           </div>
 
           <div>
-            <label htmlFor="trial-firstRideDate" className="block text-xs text-ink-3 dark:text-snow-3 mb-1">
+            <label htmlFor="trial-firstRideDate" className={labelClass}>
               Date envisagée pour votre premier samedi (optionnel)
             </label>
             <input
@@ -324,13 +329,13 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
               type="date"
               value={formData.firstRideDate}
               onChange={(e) => setFormData({ ...formData, firstRideDate: e.target.value })}
-              className="w-full rounded-md border border-line dark:border-night-line bg-white dark:bg-ink px-3.5 py-2.5 text-xs text-ink dark:text-white placeholder-ink-3 dark:placeholder-snow-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand caret-brand min-h-[44px]"
+              className={fieldClass}
             />
           </div>
         </div>
 
         <div>
-          <label htmlFor="trial-message" className="block text-xs text-ink-3 dark:text-snow-3 mb-1">
+          <label htmlFor="trial-message" className={labelClass}>
             Remarques ou questions éventuelles pour les capitaines
           </label>
           <textarea
@@ -339,30 +344,21 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
             value={formData.message}
             onChange={(e) => setFormData({ ...formData, message: e.target.value })}
             placeholder={`Ex : Je roule habituellement seul à 27 km/h, j'aimerais tester le peloton en groupe ${groupLabel('B')}...`}
-            className="w-full rounded-md border border-line dark:border-night-line bg-white dark:bg-ink px-3.5 py-2.5 text-xs text-ink dark:text-white placeholder-ink-3 dark:placeholder-snow-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand caret-brand"
+            className={fieldClass}
           />
         </div>
       </div>
 
       {/* Submit Button */}
       <div className="pt-2">
-        <button
+        <Button
           type="submit"
-          disabled={isSubmitting}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-md bg-brand hover:bg-brand-strong text-white px-8 py-3.5 min-h-[44px] text-xs font-semibold uppercase tracking-[0.06em] transition-all disabled:opacity-50 cursor-pointer shadow-lg shadow-brand/20"
+          className="w-full sm:w-auto"
+          isLoading={isSubmitting}
+          rightIcon={PaperAirplaneIcon}
         >
-          {isSubmitting ? (
-            <>
-              <ArrowPathIcon className="h-4 w-4 animate-spin" />
-              <span>Enregistrement en cours...</span>
-            </>
-          ) : (
-            <>
-              <span>Confirmer ma demande d&apos;essai gratuite</span>
-              <PaperAirplaneIcon className="h-4 w-4" />
-            </>
-          )}
-        </button>
+          {isSubmitting ? 'Enregistrement en cours...' : "Confirmer ma demande d'essai gratuite"}
+        </Button>
       </div>
     </form>
   );

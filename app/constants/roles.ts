@@ -14,7 +14,7 @@ export const CLUB_ROLES: RoleDefinition[] = [
     key: 'Capitaine de Route',
     label: 'Capitaine de Route',
     description: 'Encadrement des pelotons, pointage Carré Vert et sécurité des sorties.',
-    badgeStyle: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30',
+    badgeStyle: 'bg-vert/10 text-vert-strong border-vert/30',
     synonyms: ['capitaine', 'capitaine de route', 'captain', 'road captain'],
   },
   {
@@ -29,14 +29,14 @@ export const CLUB_ROLES: RoleDefinition[] = [
     key: 'Trésorier',
     label: 'Trésorier',
     description: 'Gestion financière, cotisations annuelles et commandes d\'équipements.',
-    badgeStyle: 'bg-amber-500/10 text-amber-700 border-amber-500/30',
+    badgeStyle: 'bg-ambre/10 text-ambre-ink border-ambre/30',
     synonyms: ['trésorier', 'tresorier', 'treasurer'],
   },
   {
     key: 'Secrétaire',
     label: 'Secrétaire',
     description: 'Gestion des adhésions, convocations, PV et correspondances officielles.',
-    badgeStyle: 'bg-sky-500/10 text-sky-700 border-sky-500/30',
+    badgeStyle: 'bg-hydro/10 text-hydro border-hydro/30',
     synonyms: ['secrétaire', 'secretaire', 'secretary'],
   },
   {
@@ -128,6 +128,23 @@ export function uniqueRoles(roles: string[] | string | undefined | null): string
     seen.add(identity);
     return true;
   });
+}
+
+/**
+ * French name of a stored role ("Member" → "Membre", "Admin" → "Administrateur"). Only whole standard
+ * names and synonyms are translated; a specialty ("Vice-Président", "WebMaster") is printed as stored.
+ */
+export function roleLabel(role: string): string {
+  const folded = foldRole(role);
+  if (OWN_BADGE_TITLES.has(folded)) return role.trim();
+  const def = CLUB_ROLES.find((d) => [d.key, d.label, ...d.synonyms].some((s) => foldRole(s) === folded));
+  return def ? def.label : role.trim();
+}
+
+/** Roles of a member as one French line ("Capitaine de Route, Membre"); "Membre" when none is stored. */
+export function rolesLabel(roles: string[] | string | undefined | null): string {
+  const labels = uniqueRoles(roles).map(roleLabel);
+  return labels.length > 0 ? labels.join(', ') : 'Membre';
 }
 
 /**
@@ -250,6 +267,43 @@ export function toggleClubRole(
 export function extractCustomRoles(roles: string[] | string | undefined | null): string[] {
   // One chip per role, even when the stored list repeats it (#262).
   return uniqueRoles(roles).filter((r) => !isStandardClubRole(r));
+}
+
+/** Rank of a role that matches no known title: listed after every known one. */
+const OTHER_ROLE_RANK = 7;
+
+/**
+ * Importance of one role for display order, lower = more important:
+ * Président, Vice-Président, Trésorier, Secrétaire, Admin / WebMaster, Capitaine de route,
+ * Membre du comité, then any other role (Traceur, Resp. …).
+ */
+export function roleRank(role: string): number {
+  const folded = foldRole(role);
+  if (folded.startsWith('vice')) return 1;
+  if (folded.includes('president')) return 0;
+  if (folded.includes('tresorier') || folded.includes('treasurer')) return 2;
+  if (folded.includes('secretaire') || folded.includes('secretary')) return 3;
+  if (folded.includes('admin') || folded.includes('webmaster')) return 4;
+  if (folded.includes('capitaine') || folded.includes('captain')) return 5;
+  if (folded.includes('comite')) return 6;
+  return OTHER_ROLE_RANK;
+}
+
+/** Importance of a member's best role (see roleRank); a member with no role goes last. */
+export function memberRoleRank(roles: string[] | string | undefined | null): number {
+  const ranks = normalizeRoles(roles).map(roleRank);
+  return ranks.length > 0 ? Math.min(...ranks) : OTHER_ROLE_RANK + 1;
+}
+
+/**
+ * Members by role importance. Same-rank members keep their incoming order
+ * (getMembers returns them by name), so the sort is stable and the input is not mutated.
+ */
+export function sortMembersByRole<T extends { role?: string[] | string | null }>(members: T[]): T[] {
+  return members
+    .map((member, index) => ({ member, index, rank: memberRoleRank(member.role) }))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map(({ member }) => member);
 }
 
 /**

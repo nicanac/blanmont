@@ -17,7 +17,7 @@ describe('GobikSizeGuide component', () => {
   it('renders modal with men fit chart by default', () => {
     render(<GobikSizeGuide isOpen={true} onClose={vi.fn()} />);
 
-    expect(screen.getByText(/guide des tailles & mensurations/i)).toBeInTheDocument();
+    expect(screen.getByText(/guide des tailles et mensurations/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /coupe homme/i })).toBeInTheDocument();
 
     // Check men size chart rows exist
@@ -33,15 +33,22 @@ describe('GobikSizeGuide component', () => {
     const womenBtn = screen.getByRole('button', { name: /coupe femme/i });
     fireEvent.click(womenBtn);
 
-    // Women XS chest measurement is 78 - 82
-    expect(screen.getByText('78 - 82')).toBeInTheDocument();
+    // Women XS chest measurement is 78–82
+    expect(screen.getByText('78–82')).toBeInTheDocument();
 
     // Click men fit again
     const menBtn = screen.getByRole('button', { name: /coupe homme/i });
     fireEvent.click(menBtn);
 
-    // Men XS chest measurement is 88 - 92
-    expect(screen.getByText('88 - 92')).toBeInTheDocument();
+    // Men XS chest measurement is 88–92
+    expect(screen.getByText('88–92')).toBeInTheDocument();
+  });
+
+  it('prints French labels only, without English words or a technical kicker', () => {
+    render(<GobikSizeGuide isOpen={true} onClose={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Coupe homme' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Coupe femme' })).toBeInTheDocument();
+    expect(screen.queryByText(/men fit|women fit|spain|performance|slim|aero/i)).toBeNull();
   });
 
   it('calls onClose when close button is clicked', () => {

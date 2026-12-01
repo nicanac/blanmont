@@ -4,7 +4,6 @@ import React, { useState } from 'react';
 import { parsePdfForPreviewAction, saveImportedEventsAction } from './actions';
 import { CalendarEvent } from '@/app/types';
 import {
-  ArrowLeftIcon,
   DocumentArrowUpIcon,
   CheckCircleIcon,
   ExclamationCircleIcon,
@@ -13,6 +12,8 @@ import {
   ArrowPathIcon,
 } from '@heroicons/react/24/outline';
 import Link from 'next/link';
+import Badge from '@/app/components/ui/Badge';
+import AdminPageHeader from '../../components/AdminPageHeader';
 import { toast } from 'sonner';
 
 interface PreviewEventItem extends CalendarEvent {
@@ -154,50 +155,22 @@ export default function ImportEventsPage() {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-16">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/admin/events"
-            className="rounded-md p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white transition-colors duration-150"
-          >
-            <ArrowLeftIcon className="h-5 w-5" />
-          </Link>
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-              Importation du Calendrier (PDF)
-            </h1>
-            <p className="text-xs text-ink-3 dark:text-snow-3">
-              Extraction en 2 étapes : Prévisualisation, correction et enregistrement officiel.
-            </p>
+      <AdminPageHeader
+        variant="compact"
+        backHref="/admin/events"
+        backLabel="Retour à la liste des événements"
+        title="Importation du calendrier (PDF)"
+        description="Extraction en 2 étapes : prévisualisation, correction et enregistrement officiel."
+        rightExtra={
+          <div className="flex items-center gap-2">
+            <Badge variant={step === 'upload' ? 'neutral' : 'success'}>1. Sélection PDF</Badge>
+            <span aria-hidden="true" className="text-ink-3 dark:text-snow-3">→</span>
+            <Badge variant={step === 'preview' ? 'neutral' : step === 'success' ? 'success' : 'paper'}>
+              2. Prévisualisation &amp; validation
+            </Badge>
           </div>
-        </div>
-
-        {/* Step Indicator */}
-        <div className="flex items-center gap-2 text-xs font-semibold font-mono">
-          <span
-            className={`px-3 py-1 rounded-full ${
-              step === 'upload'
-                ? 'bg-brand text-white'
-                : 'bg-vert/10 border border-vert/30 text-vert dark:text-vert-light'
-            }`}
-          >
-            1. Sélection PDF
-          </span>
-          <span className="text-ink-3 dark:text-snow-3">→</span>
-          <span
-            className={`px-3 py-1 rounded-full ${
-              step === 'preview'
-                ? 'bg-brand text-white'
-                : step === 'success'
-                  ? 'bg-vert/10 border border-vert/30 text-vert dark:text-vert-light'
-                  : 'bg-paper-2 dark:bg-night-3 text-ink-3 dark:text-snow-3 border border-line dark:border-night-line'
-            }`}
-          >
-            2. Prévisualisation & Validation
-          </span>
-        </div>
-      </div>
+        }
+      />
 
       {errorMessage && (
         <div className="rounded-sm bg-brand/10 p-4 border border-brand/30 flex items-start gap-3">
@@ -215,7 +188,7 @@ export default function ImportEventsPage() {
             </div>
 
             <div className="space-y-1">
-              <h2 className="text-lg font-bold text-ink dark:text-snow-1 font-semiwide">
+              <h2 className="text-lg font-bold text-ink dark:text-snow font-semiwide">
                 Sélectionnez le fichier PDF officiel
               </h2>
               <p className="text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
@@ -224,12 +197,12 @@ export default function ImportEventsPage() {
             </div>
 
             <label htmlFor="events-pdf-upload" className="relative flex cursor-pointer flex-col items-center justify-center rounded-sm border border-dashed border-line dark:border-night-line bg-paper-2 dark:bg-night p-8 hover:border-brand hover:bg-brand/5 transition-colors duration-150 group">
-              <span className="text-sm font-semibold text-ink-2 dark:text-snow-2 group-hover:text-brand transition-colors duration-150 font-mono">
+              <span className="text-sm font-semibold text-ink-2 dark:text-snow-2 group-hover:text-brand transition-colors duration-150 font-narrow tabular-nums">
                 {isProcessing
                   ? 'Extraction des événements en cours...'
                   : 'Choisir le calendrier PDF'}
               </span>
-              <span className="mt-1 text-xs text-ink-3 dark:text-snow-3 font-mono">Format .pdf accepté</span>
+              <span className="mt-1 text-xs text-ink-3 dark:text-snow-3 font-narrow tabular-nums">Format .pdf accepté</span>
               <input
                 id="events-pdf-upload"
                 type="file"
@@ -242,7 +215,7 @@ export default function ImportEventsPage() {
             </label>
 
             {isProcessing && (
-              <div className="flex items-center justify-center gap-2 text-xs font-semibold text-ink-2 dark:text-snow-2 font-mono">
+              <div className="flex items-center justify-center gap-2 text-xs font-semibold text-ink-2 dark:text-snow-2 font-narrow tabular-nums">
                 <ArrowPathIcon className="h-4 w-4 animate-spin text-brand" />
                 <span>Analyse du document et extraction des sorties...</span>
               </div>
@@ -257,10 +230,10 @@ export default function ImportEventsPage() {
           {/* Action Bar */}
           <div className="rounded-md bg-paper dark:bg-night-2 border border-line dark:border-night-line p-4 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <span className="text-sm font-bold text-slate-900 dark:text-white">
+              <span className="text-sm font-bold text-ink dark:text-white">
                 {events.length} sorties extraites
               </span>
-              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-red-50 dark:bg-red-950/30 text-brand">
+              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-brand-tint dark:bg-brand-strong/30 text-brand">
                 {selectedCount} sélectionnées pour l&apos;import
               </span>
               {fileName && (
@@ -274,21 +247,21 @@ export default function ImportEventsPage() {
               <button
                 type="button"
                 onClick={() => toggleSelectAll(true)}
-                className="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-3 py-1.5 rounded-md border border-line dark:border-night-line hover:bg-slate-50 dark:hover:bg-white/5 transition-colors duration-150"
+                className="text-xs font-semibold text-ink-2 dark:text-snow-2 hover:text-ink dark:hover:text-white px-3 py-1.5 rounded-md border border-line dark:border-night-line hover:bg-paper-2 dark:hover:bg-white/5 transition-colors duration-150"
               >
                 Tout cocher
               </button>
               <button
                 type="button"
                 onClick={() => toggleSelectAll(false)}
-                className="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-3 py-1.5 rounded-md border border-line dark:border-night-line hover:bg-slate-50 dark:hover:bg-white/5 transition-colors duration-150"
+                className="text-xs font-semibold text-ink-2 dark:text-snow-2 hover:text-ink dark:hover:text-white px-3 py-1.5 rounded-md border border-line dark:border-night-line hover:bg-paper-2 dark:hover:bg-white/5 transition-colors duration-150"
               >
                 Tout décocher
               </button>
               <button
                 type="button"
                 onClick={handleAddManualRow}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white px-3 py-1.5 rounded-md border border-line dark:border-night-line bg-paper dark:bg-ink hover:bg-slate-100 dark:hover:bg-white/10 transition-colors duration-150"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-ink-2 dark:text-snow hover:text-ink dark:hover:text-white px-3 py-1.5 rounded-md border border-line dark:border-night-line bg-paper dark:bg-ink hover:bg-paper-2 dark:hover:bg-white/10 transition-colors duration-150"
               >
                 <PlusIcon className="h-3.5 w-3.5" />
                 <span>Ajouter une ligne</span>
@@ -299,7 +272,7 @@ export default function ImportEventsPage() {
                   setStep('upload');
                   setEvents([]);
                 }}
-                className="text-xs font-semibold text-brand hover:text-brand-strong px-3 py-1.5 rounded-md hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors duration-150"
+                className="text-xs font-semibold text-brand hover:text-brand-strong px-3 py-1.5 rounded-md hover:bg-brand-tint dark:hover:bg-brand-strong/20 transition-colors duration-150"
               >
                 Recharger un PDF
               </button>
@@ -310,30 +283,30 @@ export default function ImportEventsPage() {
           <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 overflow-hidden">
             <div className="overflow-x-auto table-stack max-h-[600px] overflow-y-auto">
               <table className="min-w-full divide-y divide-line dark:divide-night-line text-left text-xs">
-                <thead className="bg-paper-2 dark:bg-night sticky top-0 z-10 font-mono text-ink-3 dark:text-snow-3">
+                <thead className="bg-paper-2 dark:bg-night sticky top-0 z-10 font-narrow tabular-nums text-ink-3 dark:text-snow-3">
                   <tr>
                     <th className="px-3 py-3 w-10 text-center">
                       <span className="sr-only">Sélectionner</span>
                     </th>
-                    <th className="px-3 py-3 font-bold text-ink dark:text-snow-1 min-w-[130px]">
+                    <th className="px-3 py-3 font-bold text-ink dark:text-snow min-w-[130px]">
                       Date (YYYY-MM-DD)
                     </th>
-                    <th className="px-3 py-3 font-bold text-ink dark:text-snow-1 min-w-[180px]">
+                    <th className="px-3 py-3 font-bold text-ink dark:text-snow min-w-[180px]">
                       Destination / Lieu
                     </th>
-                    <th className="px-3 py-3 font-bold text-ink dark:text-snow-1 min-w-[100px]">
+                    <th className="px-3 py-3 font-bold text-ink dark:text-snow min-w-[100px]">
                       Distances
                     </th>
-                    <th className="px-3 py-3 font-bold text-ink dark:text-snow-1 min-w-[90px]">
+                    <th className="px-3 py-3 font-bold text-ink dark:text-snow min-w-[90px]">
                       Départ
                     </th>
-                    <th className="px-3 py-3 font-bold text-ink dark:text-snow-1 min-w-[150px]">
+                    <th className="px-3 py-3 font-bold text-ink dark:text-snow min-w-[150px]">
                       Lieu RDV / Adresse
                     </th>
-                    <th className="px-3 py-3 font-bold text-ink dark:text-snow-1 min-w-[160px]">
+                    <th className="px-3 py-3 font-bold text-ink dark:text-snow min-w-[160px]">
                       Remarques
                     </th>
-                    <th className="px-3 py-3 font-bold text-ink dark:text-snow-1 min-w-[160px]">
+                    <th className="px-3 py-3 font-bold text-ink dark:text-snow min-w-[160px]">
                       Trace GPX (Lien)
                     </th>
                     <th className="px-3 py-3 w-12 text-center">
@@ -357,7 +330,7 @@ export default function ImportEventsPage() {
                           aria-label={`Sélectionner l'événement du ${event.isoDate || event.location || 'nouveau'}`}
                           checked={event.selected}
                           onChange={() => toggleSelectEvent(event.id)}
-                          className="h-4 w-4 rounded-xs border-line dark:border-night-line text-brand focus:ring-brand"
+                          className="h-4 w-4 rounded-xs border-line dark:border-night-line accent-brand"
                         />
                       </td>
 
@@ -371,7 +344,7 @@ export default function ImportEventsPage() {
                           onChange={(e) =>
                             handleFieldChange(event.id, 'isoDate', e.target.value)
                           }
-                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs font-mono text-ink dark:text-snow-1 focus:border-brand focus:outline-hidden transition-colors duration-150"
+                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs font-narrow tabular-nums text-ink dark:text-snow focus:border-brand focus:outline-hidden transition-colors duration-150"
                         />
                       </td>
 
@@ -385,7 +358,7 @@ export default function ImportEventsPage() {
                           onChange={(e) =>
                             handleFieldChange(event.id, 'location', e.target.value)
                           }
-                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs font-medium text-ink dark:text-snow-1 focus:border-brand focus:outline-hidden transition-colors duration-150"
+                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs font-medium text-ink dark:text-snow focus:border-brand focus:outline-hidden transition-colors duration-150"
                         />
                       </td>
 
@@ -400,7 +373,7 @@ export default function ImportEventsPage() {
                           onChange={(e) =>
                             handleFieldChange(event.id, 'distances', e.target.value)
                           }
-                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs font-mono text-ink dark:text-snow-1 focus:border-brand focus:outline-hidden transition-colors duration-150"
+                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs font-narrow tabular-nums text-ink dark:text-snow focus:border-brand focus:outline-hidden transition-colors duration-150"
                         />
                       </td>
 
@@ -415,7 +388,7 @@ export default function ImportEventsPage() {
                           onChange={(e) =>
                             handleFieldChange(event.id, 'departure', e.target.value)
                           }
-                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs font-mono text-ink dark:text-snow-1 focus:border-brand focus:outline-hidden transition-colors duration-150"
+                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs font-narrow tabular-nums text-ink dark:text-snow focus:border-brand focus:outline-hidden transition-colors duration-150"
                         />
                       </td>
 
@@ -430,7 +403,7 @@ export default function ImportEventsPage() {
                           onChange={(e) =>
                             handleFieldChange(event.id, 'address', e.target.value)
                           }
-                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs text-ink dark:text-snow-1 focus:border-brand focus:outline-hidden transition-colors duration-150"
+                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs text-ink dark:text-snow focus:border-brand focus:outline-hidden transition-colors duration-150"
                         />
                       </td>
 
@@ -460,7 +433,7 @@ export default function ImportEventsPage() {
                           onChange={(e) =>
                             handleFieldChange(event.id, 'gpxUrl', e.target.value)
                           }
-                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs font-mono text-ink-3 dark:text-snow-3 focus:border-brand focus:outline-hidden transition-colors duration-150"
+                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs font-narrow tabular-nums text-ink-3 dark:text-snow-3 focus:border-brand focus:outline-hidden transition-colors duration-150"
                         />
                       </td>
 
@@ -483,7 +456,7 @@ export default function ImportEventsPage() {
           </div>
 
           {/* Sticky Confirmation Bar */}
-          <div className="sticky bottom-4 z-20 rounded-md bg-ink border border-night-line p-4 text-snow-1 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-4 font-mono">
+          <div className="sticky bottom-4 z-20 rounded-md bg-ink border border-night-line p-4 text-snow shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-4 font-narrow tabular-nums">
             <div className="text-xs sm:text-sm">
               <span className="font-bold text-white tabular-nums">{selectedCount}</span> sortie{selectedCount > 1 ? 's' : ''} prête{selectedCount > 1 ? 's' : ''} à être ajoutée{selectedCount > 1 ? 's' : ''} au calendrier.
             </div>
@@ -527,24 +500,24 @@ export default function ImportEventsPage() {
           </div>
 
           <div className="space-y-2">
-            <h2 className="text-2xl font-bold text-ink dark:text-snow-1 font-semiwide">
+            <h2 className="text-2xl font-bold text-ink dark:text-snow font-semiwide">
               Importation réussie !
             </h2>
             <p className="text-sm text-ink-2 dark:text-snow-3 max-w-md mx-auto">
-              <strong className="text-vert font-mono tabular-nums">{successCount} événements</strong> ont été enregistrés dans la base de données et sont désormais visibles sur le calendrier public.
+              <strong className="text-vert font-narrow tabular-nums">{successCount} événements</strong> ont été enregistrés dans la base de données et sont désormais visibles sur le calendrier public.
             </p>
           </div>
 
           <div className="pt-4 flex flex-wrap justify-center gap-3">
             <Link
               href="/admin/events"
-              className="inline-flex items-center rounded-sm bg-ink dark:bg-paper-2 dark:text-ink px-6 py-3 text-xs sm:text-sm font-semibold text-white hover:bg-ink-2 dark:hover:bg-paper-3 transition-colors duration-150 font-mono"
+              className="inline-flex items-center rounded-sm bg-ink dark:bg-paper-2 dark:text-ink px-6 py-3 text-xs sm:text-sm font-semibold text-white hover:bg-ink-2 dark:hover:bg-line transition-colors duration-150 font-narrow tabular-nums"
             >
               Voir les événements dans l&apos;admin
             </Link>
             <Link
               href="/calendrier"
-              className="inline-flex items-center rounded-sm bg-brand px-6 py-3 text-xs sm:text-sm font-semibold text-white hover:bg-brand-strong transition-colors duration-150 font-mono uppercase tracking-wider"
+              className="inline-flex items-center rounded-sm bg-brand px-6 py-3 text-xs sm:text-sm font-semibold text-white hover:bg-brand-strong transition-colors duration-150 font-narrow tabular-nums uppercase tracking-wider"
             >
               Consulter le calendrier public
             </Link>

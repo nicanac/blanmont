@@ -1,3 +1,4 @@
+import type React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -6,8 +7,7 @@ import { getSessionUser } from '@/app/lib/auth/session';
 import { getOrdersByMember } from '@/app/lib/firebase/equipment-orders';
 import { getEquipmentCampaigns } from '@/app/lib/firebase/equipment-campaigns';
 import { getPaymentSettings } from '@/app/lib/firebase/payment-settings';
-import { buildEpcPayload } from '@/app/lib/payments/epc';
-import type { EquipmentOrder } from '@/app/types/equipment';
+import { epcPayloadFor, toPaymentInfo } from '@/app/lib/payments/settings';
 import OrderCard from './OrderCard';
 import OrderHowTo from '@/app/components/payments/OrderHowTo';
 
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   description: 'Suivi de vos commandes d’équipement : paiement, commande groupée et remise.',
 };
 
-export default async function MemberOrdersPage() {
+export default async function MemberOrdersPage(): Promise<React.ReactElement> {
   const session = await getSessionUser();
   if (!session) redirect('/login?redirect=%2Fprofile%2Fcommandes');
 
@@ -31,26 +31,12 @@ export default async function MemberOrdersPage() {
     getPaymentSettings(),
   ]);
   const campaignById = new Map(campaigns.map((c) => [c.id, c]));
-
-  const epcFor = (order: EquipmentOrder): string | null => {
-    if (!settings || !order.paymentReference) return null;
-    try {
-      return buildEpcPayload({
-        beneficiary: settings.beneficiary,
-        iban: settings.iban,
-        bic: settings.bic,
-        amountEur: order.totalPrice,
-        reference: order.paymentReference,
-      });
-    } catch {
-      return null; // invalid club settings: the card falls back to the reference alone
-    }
-  };
+  const payment = toPaymentInfo(settings);
 
   return (
     <main className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night">
       <SheetHeader
-        sheet="Espace Membre"
+        sheet="Espace membre"
         focus={{ x: 50, y: 50 }}
         title="Mes commandes"
         description="Suivez le paiement, la commande chez Gobik et la remise de votre équipement."
@@ -60,7 +46,7 @@ export default async function MemberOrdersPage() {
           { term: 'Club', value: 'CC Saint-Martin Blanmont' },
         ]}
       />
-      <div className="mx-auto max-w-3xl space-y-6 px-4 py-12 sm:px-6">
+      <div className="mx-auto max-w-7xl space-y-6 px-4 py-12 sm:px-6 lg:px-8">
         {!orders ? (
           <p role="alert" className="rounded-lg border border-line bg-white p-6 text-sm font-semibold text-brand-strong dark:border-night-line dark:bg-ink">
             Impossible de charger les commandes pour le moment. Réessayez plus tard.
@@ -79,14 +65,13 @@ export default async function MemberOrdersPage() {
                 key={order.id}
                 order={order}
                 campaign={order.campaignId ? campaignById.get(order.campaignId) : null}
-                epcPayload={epcFor(order)}
-                iban={settings?.iban}
-                beneficiary={settings?.beneficiary}
+                epcPayload={epcPayloadFor(payment, order.totalPrice, order.paymentReference)}
+                payment={payment}
               />
             ))}
           </ul>
         )}
-        <OrderHowTo showDates />
+        <OrderHowTo showDates contact={payment.contact} />
       </div>
     </main>
   );

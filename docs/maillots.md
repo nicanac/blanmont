@@ -18,6 +18,10 @@ Status: v1 spec, 2026-11-26. Source: member feedback ("gestion des maillots avec
 3. **Payment**: each order gets a unique Belgian structured communication (OGM). The confirmation and the profile show an EPC (SEPA) QR code that carries IBAN, amount and the OGM, plus the OGM and IBAN as text with copy buttons.
 4. **Reconciliation**: the treasurer uploads a CODA file in `/admin/commandes/banque`. Each new credit whose OGM matches a pending order **and** whose amount equals the order total marks the order paid, with `paidAt` = the bank value date. Every other credit lands in the unmatched list with a reason; the admin can assign it to an order by hand or ignore it. An admin can also mark an order paid by hand (cash).
 
+## Member cart
+
+The cart lives in the browser (`localStorage` key `blanmont-cart-v1`, helpers in `app/lib/shop/`), shared by the catalogue and `/checkout`, so it survives a reload and the login redirect. Lines are `{ productId, size, quantity }` only: price, stock and campaign state are always re-read server-side by `submitEquipmentOrderAction`. The shop pages read the equipment node uncached (`getEquipmentLive`), because stock moves with every order. Old links `/checkout?product=…&size=…&qty=…` still add that line to the cart once.
+
 ## Dates the member sees (all automatic, none typed)
 
 | Label (FR) | Source |
@@ -41,7 +45,7 @@ All money stays in euros on orders (existing `totalPrice`), **compare in cents**
   - `paidAt?`, `bankTransactionId?`, `deliveredAt?`, `cancelledAt?`
 - `/equipment-campaigns/{id}`: `{ id, title, equipmentIds: string[], closesAt, status: 'open' | 'closed' | 'ordered' | 'received', supplierOrderedAt?, receivedAt?, extraStock?: Record<equipmentId, Record<size, number>>, createdAt, updatedAt? }`
 - `/bank-transactions/{id}`: `{ id, importedAt, valueDate (YYYY-MM-DD), amountCents, counterpartyName, counterpartyIbanLast4, communication (≤ 140 chars), reference?, status: 'matched' | 'unmatched' | 'ignored', reason?: 'no-reference' | 'unknown-reference' | 'not-pending' | 'amount-mismatch', orderId?, manual?: boolean }`. `id` = first 20 hex of sha256(`bankRef|valueDate|amountCents|counterpartyAccount`) so a re-imported file adds nothing. Only credits are stored. Full counterparty IBAN is **not** stored (privacy).
-- `/settings/payment`: `{ beneficiary, iban, bic? }`, edited on `/admin/commandes/banque`; IBAN validated with ISO 13616 mod-97 before saving.
+- `/settings/payment`: `{ beneficiary, iban, bic?, ogmPlacement: 'structured' | 'unstructured', cashEnabled, cashInstructions, paymentDeadlineDays (0-90, 0 = none), pickupPlace, contactName, contactEmail, contactPhone, updatedAt }`, edited on `/admin/commandes/paiements`. Schema and defaults: `app/lib/payments/settings.ts` (`PaymentSettingsSchema`, `toPaymentInfo`); records saved before 2026-12 (account only) read with the defaults. The account is all or nothing (beneficiary and IBAN both set, IBAN checked with ISO 13616 mod-97, or both empty = no bank transfer, no QR).
 - `/counters/payment-reference`: integer, incremented by RTDB transaction.
 
 Mock mode (`isMockMode`) keeps in-memory stores like `MOCK_EQUIPMENT_ORDERS`, so tests run without Firebase.
@@ -62,7 +66,7 @@ Campaigns: `open → closed → ordered (sets supplierOrderedAt) → received (s
 
 ## EPC QR payload (EPC069-12 v2)
 
-Lines joined by `\n`: `BCD`, `002`, `1` (UTF-8), `SCT`, BIC (may be empty), beneficiary (≤ 70 chars), IBAN (upper case, no spaces), `EUR` + amount with 2 decimals (0.01 to 999999999.99), purpose (empty), structured remittance = the 12-digit OGM, then trailing empty fields omitted. Max 331 bytes. QR error correction **M**. Render with the existing `app/lib/qrcode.ts`.
+Lines joined by `\n`: `BCD`, `002`, `1` (UTF-8), `SCT`, BIC (may be empty), beneficiary (≤ 70 chars), IBAN (upper case, no spaces), `EUR` + amount with 2 decimals (0.01 to 999999999.99), purpose (empty), structured remittance = the 12-digit OGM (with `ogmPlacement: 'unstructured'`: structured remittance empty and `+++123/4567/89012+++` in the unstructured field), then trailing empty fields omitted. Max 331 bytes. QR error correction **M**. Render with the existing `app/lib/qrcode.ts`.
 
 Risk: Belgian apps differ on OGM in the structured field. The field choice is one constant; test with KBC, BNP Paribas Fortis, ING and Belfius before go-live.
 
@@ -84,12 +88,13 @@ For each new credit, in file order: no reference → `no-reference`; no order wi
 
 | Route | Who | What |
 | --- | --- | --- |
-| `/le-club/equipement` | public | open-campaign banner (title, deadline), "En stock" per size |
-| `/checkout` | member (redirect to `/login?next=…` otherwise) | add one or more lines (product × size × quantity) to the order form, then choose "Retrait du stock" or the open campaign (offered only when it covers every line), one order and one payment for the whole form; name/email from the session; after submit: payment card |
+| `/le-club/equipement` | public | the catalogue: live stock per size, open-campaign banner, product sheet (size, quantity, "Ajouter au bon de commande"), cart bar pinned at the bottom. Visitors can fill the cart; the login is asked at payment time |
+| `/checkout` | member (redirect to `/login?redirect=…` otherwise) | review the cart lines (quantity, remove), choose "Retrait du stock" or the open campaign (offered only when it covers every line), phone/notes, "Commander et payer": one order and one payment for the whole cart; name/email from the session; after submit the cart is emptied and the page shows the payment card (EPC QR, OGM, IBAN) and a link to `/profile/commandes` |
 | `/profile/commandes` | member | own orders, the date timeline, payment card while pending |
 | `/admin/commandes` | admin | existing list + payment status, OGM, dates, "Marquer payé", "Remis", "Annuler" |
 | `/admin/commandes/campagnes` + `/[id]` | admin | campaigns list/create; detail: status stepper, size matrix + CSV, unpaid warning, distribution checklist |
-| `/admin/commandes/banque` | section `commandes` | CODA upload, import summary, unmatched credits with assign/ignore; "Paiements — compte du club" card: beneficiary, IBAN, BIC, QR preview |
+| `/admin/commandes/banque` | section `commandes` | CODA upload, import summary, unmatched credits with assign/ignore; one line with the account members pay to (or a warning) and a link to Paiements |
+| `/admin/commandes/paiements` | section `commandes` | the whole payment setup (account, OGM placement in the QR, cash, deadline, pickup place, contact) with a live preview of the member payment card and its 1,00 € test QR |
 
 ## Security
 

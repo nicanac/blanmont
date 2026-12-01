@@ -87,7 +87,7 @@ export default function MemberCropModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="member-crop-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4 sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 sm:p-6"
     >
       <div className="bg-ink border border-night-line rounded-xl overflow-hidden w-full max-w-3xl shadow-2xl animate-in zoom-in-95 flex flex-col max-h-[92vh]">
         {/* Modal Header */}
@@ -164,7 +164,7 @@ export default function MemberCropModal({
             >
               <MagnifyingGlassPlusIcon className="h-4 w-4" />
             </button>
-            <span className="text-xs font-mono text-white shrink-0 w-12 text-right">
+            <span className="text-xs font-narrow tabular-nums text-white shrink-0 w-12 text-right">
               {zoom.toFixed(1)}x
             </span>
           </div>

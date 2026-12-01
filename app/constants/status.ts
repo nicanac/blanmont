@@ -7,19 +7,19 @@ export const COTISATION_STATUS_CONFIG = {
     label: 'Cotisation En ordre',
     shortLabel: 'Payée',
     variant: 'success' as const,
-    bgClass: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+    bgClass: 'bg-vert/10 text-vert dark:text-vert-vif border-vert/20',
   },
   pending: {
     label: 'Cotisation En attente',
     shortLabel: 'En attente',
     variant: 'warning' as const,
-    bgClass: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
+    bgClass: 'bg-ambre/10 text-ambre-ink dark:text-ambre border-ambre/20',
   },
   exempt: {
     label: 'Non affilié',
     shortLabel: 'Non affilié',
     variant: 'neutral' as const,
-    bgClass: 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-500/20',
+    bgClass: 'bg-line-strong/10 text-ink-2 dark:text-snow-3 border-line-strong/20',
   },
   honorary: {
     label: "Membre d'Honneur",
@@ -33,17 +33,17 @@ export const POLL_STATUS_CONFIG = {
   active: {
     label: 'Actif',
     variant: 'success' as const,
-    bgClass: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20',
+    bgClass: 'bg-vert/10 text-vert border-vert/20',
   },
   draft: {
     label: 'Brouillon',
     variant: 'warning' as const,
-    bgClass: 'bg-amber-500/10 text-amber-600 border-amber-500/20',
+    bgClass: 'bg-ambre/10 text-ambre-ink border-ambre/20',
   },
   closed: {
     label: 'Clôturé',
     variant: 'neutral' as const,
-    bgClass: 'bg-slate-500/10 text-slate-600 border-slate-500/20',
+    bgClass: 'bg-line-strong/10 text-ink-2 border-line-strong/20',
   },
 } as const;
 

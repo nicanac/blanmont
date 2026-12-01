@@ -144,7 +144,7 @@ export default function ReviewAnalyticsTab({ logs }: Props): React.ReactElement 
               Fréquentation Quotidienne (14 derniers jours)
             </h3>
           </div>
-          <span className="text-xs font-mono tabular-nums text-ink-3 dark:text-snow-3">
+          <span className="text-xs font-narrow tabular-nums text-ink-3 dark:text-snow-3">
             Total : {logs.length} événements
           </span>
         </div>
@@ -153,7 +153,7 @@ export default function ReviewAnalyticsTab({ logs }: Props): React.ReactElement 
         <div className="h-44 flex items-end justify-between gap-1 sm:gap-2 pt-6 pb-2 border-b border-line dark:border-night-line">
           {dailyDistribution.map((d) => (
             <div key={d.date} className="flex-1 flex flex-col items-center h-full justify-end group">
-              <div className="opacity-0 group-hover:opacity-100 transition-opacity text-[10px] font-mono tabular-nums text-ink-2 dark:text-snow-2 mb-1">
+              <div className="opacity-0 group-hover:opacity-100 transition-opacity text-micro font-narrow tabular-nums text-ink-2 dark:text-snow-2 mb-1">
                 {d.count}
               </div>
               <div
@@ -161,7 +161,7 @@ export default function ReviewAnalyticsTab({ logs }: Props): React.ReactElement 
                 style={{ height: `${Math.max(d.pct, 4)}%` }}
                 title={`${d.date} : ${d.count} événements`}
               />
-              <span className="text-[10px] font-mono text-ink-4 dark:text-snow-4 mt-2 -rotate-45 sm:rotate-0 origin-top">
+              <span className="text-micro font-narrow tabular-nums text-ink-3 dark:text-snow-3 mt-2 -rotate-45 sm:rotate-0 origin-top">
                 {d.date}
               </span>
             </div>
@@ -185,7 +185,7 @@ export default function ReviewAnalyticsTab({ logs }: Props): React.ReactElement 
               <div key={slot.label} className="space-y-1">
                 <div className="flex justify-between text-xs font-sans">
                   <span className="text-ink-2 dark:text-snow-2">{slot.label}</span>
-                  <span className="font-mono tabular-nums font-semibold text-ink dark:text-white">
+                  <span className="font-narrow tabular-nums font-semibold text-ink dark:text-white">
                     {slot.count} ({slot.pct}%)
                   </span>
                 </div>
@@ -209,8 +209,8 @@ export default function ReviewAnalyticsTab({ logs }: Props): React.ReactElement 
           <div className="space-y-3 pt-2">
             <div className="space-y-1">
               <div className="flex justify-between text-xs font-sans">
-                <span className="font-semibold text-ink dark:text-white">🚴 Week-end (Samedi &amp; Dimanche)</span>
-                <span className="font-mono tabular-nums font-bold text-vert">
+                <span className="font-semibold text-ink dark:text-white">Week-end (samedi et dimanche)</span>
+                <span className="font-narrow tabular-nums font-bold text-vert">
                   {weekendVsWeekday.weekend.count} ({weekendVsWeekday.weekend.pct}%)
                 </span>
               </div>
@@ -220,15 +220,15 @@ export default function ReviewAnalyticsTab({ logs }: Props): React.ReactElement 
                   style={{ width: `${weekendVsWeekday.weekend.pct}%` }}
                 />
               </div>
-              <p className="text-[11px] text-ink-3 dark:text-snow-3 font-sans">
+              <p className="text-legend text-ink-3 dark:text-snow-3 font-sans">
                 Concentration des préparatifs de sorties et des votes de parcours.
               </p>
             </div>
 
             <div className="space-y-1 pt-1">
               <div className="flex justify-between text-xs font-sans">
-                <span className="font-semibold text-ink dark:text-white">💼 Semaine (Lundi au Vendredi)</span>
-                <span className="font-mono tabular-nums font-bold text-hydro">
+                <span className="font-semibold text-ink dark:text-white">Semaine (lundi au vendredi)</span>
+                <span className="font-narrow tabular-nums font-bold text-hydro">
                   {weekendVsWeekday.weekday.count} ({weekendVsWeekday.weekday.pct}%)
                 </span>
               </div>
@@ -266,14 +266,14 @@ export default function ReviewAnalyticsTab({ logs }: Props): React.ReactElement 
                   className="flex items-center justify-between p-2 rounded-md bg-paper-2 dark:bg-night-2 border border-line/60 dark:border-night-line/60 text-xs"
                 >
                   <div className="flex items-center gap-2 truncate pr-2">
-                    <span className="w-5 h-5 rounded-full bg-vert/15 text-vert font-mono font-bold text-[10px] flex items-center justify-center shrink-0">
+                    <span className="w-5 h-5 rounded-full bg-vert/15 text-vert font-narrow tabular-nums font-bold text-micro flex items-center justify-center shrink-0">
                       {idx + 1}
                     </span>
                     <span className="font-medium text-ink dark:text-snow truncate">
                       {route.title}
                     </span>
                   </div>
-                  <span className="font-mono tabular-nums font-bold text-ink dark:text-white shrink-0">
+                  <span className="font-narrow tabular-nums font-bold text-ink dark:text-white shrink-0">
                     {route.count} DL
                   </span>
                 </div>
@@ -296,7 +296,7 @@ export default function ReviewAnalyticsTab({ logs }: Props): React.ReactElement 
               <div key={c.id} className="space-y-1">
                 <div className="flex justify-between text-xs font-sans">
                   <span className="text-ink-2 dark:text-snow-2">{c.label}</span>
-                  <span className="font-mono tabular-nums font-semibold text-ink dark:text-white">
+                  <span className="font-narrow tabular-nums font-semibold text-ink dark:text-white">
                     {c.count} ({c.pct}%)
                   </span>
                 </div>

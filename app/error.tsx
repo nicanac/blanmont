@@ -58,7 +58,7 @@ export default function Error({
         </div>
 
         {error.digest && (
-          <div className="inline-block rounded-sm border border-line bg-paper-2 p-2.5 font-mono text-xs text-ink-3 dark:border-night-line dark:bg-night-3 dark:text-snow-3">
+          <div className="inline-block rounded-sm border border-line bg-paper-2 p-2.5 font-narrow tabular-nums text-xs text-ink-3 dark:border-night-line dark:bg-night-3 dark:text-snow-3">
             Code d&apos;incident :{' '}
             <span className="select-all text-ink dark:text-snow">{error.digest}</span>
           </div>

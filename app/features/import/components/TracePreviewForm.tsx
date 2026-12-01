@@ -177,7 +177,7 @@ export default function TracePreviewForm({ data, onImport, isLoading }: TracePre
                                     <label className="block text-sm font-medium text-ink dark:text-white">
                                         Dénivelé (m)
                                         {elevationMissing && (
-                                            <span className="ml-2 text-amber-600 dark:text-amber-400 font-normal text-xs inline-flex items-center">
+                                            <span className="ml-2 text-ambre-ink dark:text-ambre font-normal text-xs inline-flex items-center">
                                                 <ExclamationTriangleIcon className="h-3 w-3 mr-1" />
                                                 À vérifier
                                             </span>
@@ -187,7 +187,7 @@ export default function TracePreviewForm({ data, onImport, isLoading }: TracePre
                                         type="number"
                                         value={editedElevation}
                                         onChange={(e) => setEditedElevation(parseInt(e.target.value) || 0)}
-                                        className={`mt-1 block w-full rounded-md shadow-xs focus:border-brand focus:outline-hidden focus:ring-1 focus:ring-brand sm:text-sm p-2 border transition-colors duration-150 ${elevationMissing ? 'border-amber-400 bg-amber-50/60 dark:bg-amber-950/30 dark:border-amber-700 dark:text-amber-200' : 'border-line dark:border-night-line bg-white dark:bg-night-3 text-ink dark:text-white'}`}
+                                        className={`mt-1 block w-full rounded-md shadow-xs focus:border-brand focus:outline-hidden focus:ring-1 focus:ring-brand sm:text-sm p-2 border transition-colors duration-150 ${elevationMissing ? 'border-ambre bg-ambre/60 dark:bg-ambre-ink/30 dark:border-ambre/40 dark:text-ambre' : 'border-line dark:border-night-line bg-white dark:bg-night-3 text-ink dark:text-white'}`}
                                     />
                                 </div>
                             </div>

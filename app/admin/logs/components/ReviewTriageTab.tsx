@@ -22,6 +22,31 @@ import {
   UserSegment,
 } from '@/app/types/logging';
 import LogDetailModal from './LogDetailModal';
+import FilterChips from '../../components/FilterChips';
+import { logCategoryLabel, logSeverityLabel } from '../labels';
+import { useTableSort } from '../../components/useTableSort';
+import { SortableTh, TableSortPicker, TableSortStatus } from '../../components/SortableTable';
+import type { SortColumns, SortState } from '../../components/table-sort';
+
+type TriageSortKey = 'date' | 'moderation' | 'categorie' | 'evenement' | 'utilisateur';
+
+/** Moderation queue order: still to review, flagged, done. */
+const REVIEW_RANK: Record<ReviewStatus, number> = { unreviewed: 0, flagged: 1, reviewed: 2 };
+
+const TRIAGE_SORT_COLUMNS: SortColumns<ActivityLog, TriageSortKey> = {
+  date: { label: 'Horodatage', value: (l) => l.timestampMs },
+  moderation: {
+    label: 'Statut Modération',
+    value: (l) => [REVIEW_RANK[l.review?.status ?? 'unreviewed'], -l.timestampMs],
+  },
+  categorie: { label: 'Catégorie', value: (l) => [logCategoryLabel(l.category), -l.timestampMs] },
+  evenement: { label: 'Événement & Contexte', value: (l) => [l.title, -l.timestampMs] },
+  // Anonymous visitors (no name) go last.
+  utilisateur: { label: 'Utilisateur', value: (l) => [l.user.userName, -l.timestampMs] },
+};
+
+/** Newest first, the order the journal loads in. */
+const TRIAGE_DEFAULT_SORT: SortState<TriageSortKey> = { key: 'date', direction: 'desc' };
 
 interface Props {
   logs: ActivityLog[];
@@ -144,6 +169,12 @@ export default function ReviewTriageTab({
     return result;
   }, [logs, reviewFilter, timeFilter, selectedCategory, selectedSeverity, selectedUserSegment, searchQuery]);
 
+  const table = useTableSort({
+    rows: filteredLogs,
+    columns: TRIAGE_SORT_COLUMNS,
+    defaultSort: TRIAGE_DEFAULT_SORT,
+  });
+
   // Bulk selection handlers
   const handleSelectAll = () => {
     if (selectedIds.size === filteredLogs.length) {
@@ -206,7 +237,7 @@ export default function ReviewTriageTab({
     const st = status || 'unreviewed';
     if (st === 'reviewed') {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-narrow font-extrabold uppercase tracking-wider bg-vert/15 border border-vert/35 text-vert">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-narrow font-extrabold uppercase tracking-wider bg-vert/15 border border-vert/35 text-vert">
           <CheckCircleIcon className="w-3 h-3" />
           Examiné
         </span>
@@ -214,14 +245,14 @@ export default function ReviewTriageTab({
     }
     if (st === 'flagged') {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-narrow font-extrabold uppercase tracking-wider bg-brand/15 border border-brand/35 text-brand dark:text-brand-vif">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-narrow font-extrabold uppercase tracking-wider bg-brand/15 border border-brand/35 text-brand dark:text-brand-vif">
           <FlagIcon className="w-3 h-3" />
           Signalé
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-narrow font-bold uppercase tracking-wider bg-paper-2 dark:bg-night-2 border border-line dark:border-night-line text-ink-3 dark:text-snow-3">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-narrow font-bold uppercase tracking-wider bg-paper-2 dark:bg-night-2 border border-line dark:border-night-line text-ink-3 dark:text-snow-3">
         <ClockIcon className="w-3 h-3" />
         À examiner
       </span>
@@ -232,69 +263,21 @@ export default function ReviewTriageTab({
     <div className="space-y-4">
       {/* Triage Status Pills Navigation */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg bg-paper-2 dark:bg-night-2 border border-line dark:border-night-line">
-        <div className="flex items-center gap-1.5">
-          <span className="text-xs font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 mr-2">
-            File de Tri :
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="w-full whitespace-nowrap font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 sm:w-auto">
+            File de tri
           </span>
-          <button
-            type="button"
-            onClick={() => setReviewFilter('all')}
-            className={`px-3 py-1.5 rounded-md text-xs font-narrow font-bold uppercase tracking-wider border transition-colors flex items-center gap-1.5 ${
-              reviewFilter === 'all'
-                ? 'bg-paper dark:bg-night border-line-2 dark:border-night-line-2 text-ink dark:text-white shadow-xs'
-                : 'border-transparent text-ink-3 hover:text-ink dark:hover:text-snow'
-            }`}
-          >
-            Tous
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums bg-black/10 dark:bg-white/10">
-              {reviewCounts.all}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setReviewFilter('unreviewed')}
-            className={`px-3 py-1.5 rounded-md text-xs font-narrow font-bold uppercase tracking-wider border transition-colors flex items-center gap-1.5 ${
-              reviewFilter === 'unreviewed'
-                ? 'bg-paper dark:bg-night border-line-2 dark:border-night-line-2 text-ink dark:text-white shadow-xs'
-                : 'border-transparent text-ink-3 hover:text-ink dark:hover:text-snow'
-            }`}
-          >
-            <ClockIcon className="w-3.5 h-3.5 text-ink-3" />
-            À examiner
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums bg-ambre/20 text-ambre font-extrabold">
-              {reviewCounts.unreviewed}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setReviewFilter('reviewed')}
-            className={`px-3 py-1.5 rounded-md text-xs font-narrow font-bold uppercase tracking-wider border transition-colors flex items-center gap-1.5 ${
-              reviewFilter === 'reviewed'
-                ? 'bg-vert/15 border-vert/40 text-vert font-extrabold shadow-xs'
-                : 'border-transparent text-vert/80 hover:text-vert'
-            }`}
-          >
-            <CheckCircleIcon className="w-3.5 h-3.5 text-vert" />
-            Examinés
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums bg-vert/20 text-vert">
-              {reviewCounts.reviewed}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setReviewFilter('flagged')}
-            className={`px-3 py-1.5 rounded-md text-xs font-narrow font-bold uppercase tracking-wider border transition-colors flex items-center gap-1.5 ${
-              reviewFilter === 'flagged'
-                ? 'bg-brand/15 border-brand/40 text-brand dark:text-brand-vif font-extrabold shadow-xs'
-                : 'border-transparent text-brand/80 hover:text-brand'
-            }`}
-          >
-            <FlagIcon className="w-3.5 h-3.5 text-brand" />
-            Signalés
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums bg-brand/20 text-brand dark:text-brand-vif font-extrabold">
-              {reviewCounts.flagged}
-            </span>
-          </button>
+          <FilterChips<ReviewStatus | 'all'>
+            label="Filtrer par état d’examen"
+            value={reviewFilter}
+            onChange={setReviewFilter}
+            options={[
+              { value: 'all', label: 'Tous', count: reviewCounts.all },
+              { value: 'unreviewed', label: 'À examiner', count: reviewCounts.unreviewed, icon: ClockIcon },
+              { value: 'reviewed', label: 'Examinés', count: reviewCounts.reviewed, icon: CheckCircleIcon },
+              { value: 'flagged', label: 'Signalés', count: reviewCounts.flagged, icon: FlagIcon },
+            ]}
+          />
         </div>
 
         {/* Live sync & manual refresh controls */}
@@ -310,7 +293,7 @@ export default function ReviewTriageTab({
           >
             <span
               className={`h-2 w-2 rounded-full ${
-                isLive ? 'bg-vert animate-pulse' : 'bg-ink-4 dark:bg-snow-4'
+                isLive ? 'bg-vert animate-pulse' : 'bg-ink-3 dark:bg-snow-3'
               }`}
             />
             {isLive ? 'Flux Direct (8s)' : 'Direct Désactivé'}
@@ -387,7 +370,7 @@ export default function ReviewTriageTab({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Rechercher par titre, action, utilisateur, IP ou note..."
-              className="w-full pl-9 pr-4 py-2 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night text-xs font-sans text-ink dark:text-snow placeholder:text-ink-4 focus:outline-hidden focus:border-brand"
+              className="w-full pl-9 pr-4 py-2 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night text-xs font-sans text-ink dark:text-snow placeholder:text-ink-3 focus:outline-hidden focus:border-brand"
             />
           </div>
 
@@ -405,7 +388,7 @@ export default function ReviewTriageTab({
                 key={tw.id}
                 type="button"
                 onClick={() => setTimeFilter(tw.id)}
-                className={`px-2.5 py-1 rounded-xs text-[11px] font-narrow font-bold uppercase tracking-wider transition-colors ${
+                className={`px-2.5 py-1 rounded-xs text-legend font-narrow font-bold uppercase tracking-wider transition-colors ${
                   timeFilter === tw.id
                     ? 'bg-paper-2 dark:bg-night-2 text-ink dark:text-white font-extrabold shadow-xs'
                     : 'text-ink-3 dark:text-snow-3 hover:text-ink'
@@ -463,7 +446,7 @@ export default function ReviewTriageTab({
             <option value="admin">Administrateurs</option>
           </select>
 
-          <span className="text-[11px] font-sans text-ink-3 dark:text-snow-3 ml-auto tabular-nums">
+          <span className="text-legend font-sans text-ink-3 dark:text-snow-3 ml-auto tabular-nums">
             {filteredLogs.length} sur {logs.length} affichés
           </span>
         </div>
@@ -471,24 +454,25 @@ export default function ReviewTriageTab({
 
       {/* Main Triage Table */}
       <div className="overflow-x-auto table-stack rounded-lg border border-line dark:border-night-line bg-paper dark:bg-night">
+        <TableSortPicker table={table} />
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-line dark:border-night-line bg-paper-2/60 dark:bg-night-2/60 font-narrow font-bold uppercase tracking-wider text-[11px] text-ink-3 dark:text-snow-3">
+            <tr className="border-b border-line dark:border-night-line bg-paper-2/60 dark:bg-night-2/60 font-narrow font-bold uppercase tracking-wider text-legend text-ink-3 dark:text-snow-3">
               <th className="py-2.5 px-3 w-8 text-center">
                 <input
                   type="checkbox"
                   checked={filteredLogs.length > 0 && selectedIds.size === filteredLogs.length}
                   onChange={handleSelectAll}
-                  className="rounded-xs border-line dark:border-night-line text-brand focus:ring-0"
+                  className="rounded-xs border-line dark:border-night-line accent-brand"
                   aria-label="Sélectionner tout"
                 />
               </th>
-              <th className="py-2.5 px-3 w-28">Horodatage</th>
-              <th className="py-2.5 px-3 w-28">Statut Modération</th>
-              <th className="py-2.5 px-3 w-24">Catégorie</th>
-              <th className="py-2.5 px-3">Événement &amp; Contexte</th>
-              <th className="py-2.5 px-3 w-40">Utilisateur</th>
-              <th className="py-2.5 px-3 w-24 text-right">Actions</th>
+              <SortableTh table={table} column="date" className="py-2.5 px-3 w-28" />
+              <SortableTh table={table} column="moderation" className="py-2.5 px-3 w-28" />
+              <SortableTh table={table} column="categorie" className="py-2.5 px-3 w-24" />
+              <SortableTh table={table} column="evenement" className="py-2.5 px-3" />
+              <SortableTh table={table} column="utilisateur" className="py-2.5 px-3 w-40" />
+              <th scope="col" className="py-2.5 px-3 w-24 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line/60 dark:divide-night-line/60">
@@ -499,13 +483,13 @@ export default function ReviewTriageTab({
                   <p className="font-narrow font-bold uppercase tracking-wider">
                     Aucun événement correspondant aux critères de tri
                   </p>
-                  <p className="text-[11px] mt-1 text-ink-4">
+                  <p className="text-legend mt-1 text-ink-3">
                     Modifiez les filtres de file d&apos;attente ou la recherche.
                   </p>
                 </td>
               </tr>
             ) : (
-              filteredLogs.map((log) => {
+              table.rows.map((log) => {
                 const isSelected = selectedIds.has(log.id);
                 const isReviewed = log.review?.status === 'reviewed';
                 const isFlagged = log.review?.status === 'flagged';
@@ -531,12 +515,12 @@ export default function ReviewTriageTab({
                         checked={isSelected}
                         aria-label={`Sélectionner ${log.title}`}
                         onChange={(e) => handleToggleRow(log.id, e)}
-                        className="rounded-xs border-line dark:border-night-line text-brand focus:ring-0"
+                        className="rounded-xs border-line dark:border-night-line accent-brand"
                       />
                     </td>
 
                     {/* Timestamp */}
-                    <td data-label="Horodatage" className="py-2 px-3 font-mono text-[11px] text-ink-3 dark:text-snow-3 tabular-nums whitespace-nowrap">
+                    <td data-label="Horodatage" className="py-2 px-3 font-narrow text-legend text-ink-3 dark:text-snow-3 tabular-nums whitespace-nowrap">
                       {new Date(log.timestamp).toLocaleDateString('fr-BE', {
                         day: '2-digit',
                         month: '2-digit',
@@ -558,11 +542,11 @@ export default function ReviewTriageTab({
                     {/* Category */}
                     <td data-label="Catégorie" className="py-2 px-3 whitespace-nowrap">
                       <span
-                        className={`inline-block px-1.5 py-0.5 rounded-xs text-[10px] font-narrow font-bold uppercase tracking-wider border ${getCategoryInkClass(
+                        className={`inline-block px-1.5 py-0.5 rounded-xs text-micro font-narrow font-bold uppercase tracking-wider border ${getCategoryInkClass(
                           log.category
                         )}`}
                       >
-                        {log.category}
+                        {logCategoryLabel(log.category)}
                       </span>
                     </td>
 
@@ -570,26 +554,26 @@ export default function ReviewTriageTab({
                     <td data-label="Événement &amp; Contexte" className="py-2 px-3">
                       <div className="flex items-center gap-2">
                         <span
-                          className={`inline-block px-1 py-0.2 rounded-xs text-[9px] font-narrow font-bold uppercase border ${getSeverityBadgeClass(
+                          className={`inline-block px-1 py-0.2 rounded-xs text-micro font-narrow font-bold uppercase border ${getSeverityBadgeClass(
                             log.severity
                           )}`}
                         >
-                          {log.severity}
+                          {logSeverityLabel(log.severity)}
                         </span>
                         <span className="font-semibold text-ink dark:text-white line-clamp-1">
                           {log.title}
                         </span>
                       </div>
-                      <div className="text-[10px] text-ink-3 dark:text-snow-3 font-mono mt-0.5 line-clamp-1 flex items-center gap-2">
+                      <div className="text-micro text-ink-3 dark:text-snow-3 font-narrow tabular-nums mt-0.5 line-clamp-1 flex items-center gap-2">
                         <span>{log.action}</span>
                         {log.context.path && (
-                          <span className="text-ink-4 dark:text-snow-4">
+                          <span className="text-ink-3 dark:text-snow-3">
                             · {log.context.path}
                           </span>
                         )}
                         {log.review?.notes && (
                           <span className="text-bistre dark:text-ambre font-sans font-semibold">
-                            💬 {log.review.notes}
+                            « {log.review.notes} »
                           </span>
                         )}
                       </div>
@@ -607,7 +591,7 @@ export default function ReviewTriageTab({
                           {log.user.userName || 'Anonyme'}
                         </span>
                       </div>
-                      <div className="text-[10px] font-mono text-ink-4 dark:text-snow-4 mt-0.5">
+                      <div className="text-micro font-narrow tabular-nums text-ink-3 dark:text-snow-3 mt-0.5">
                         {log.context.ip || '—'}
                       </div>
                     </td>
@@ -644,6 +628,7 @@ export default function ReviewTriageTab({
             )}
           </tbody>
         </table>
+        <TableSortStatus table={table} />
       </div>
 
       {/* Log Detail Modal with Moderation */}

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { SheetHeader } from '@/app/components/carte/SheetHeader';
 import { getSessionUser } from '@/app/lib/auth/session';
 import { isFeedbackReviewer } from '@/app/lib/feedback/access';
 import ReportsBoard from '@/app/components/feedback/reports/ReportsBoard';
@@ -29,18 +30,11 @@ export default async function RetoursPage(): Promise<React.ReactElement> {
 
   return (
     <>
-      <div className="border-b border-line bg-paper-2 dark:border-night-line dark:bg-night-2">
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          <p className="font-narrow text-xs font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
-            Feuille · Retours
-          </p>
-          <h1 className="mt-1 font-wide text-3xl font-extrabold uppercase tracking-tight">Retours des utilisateurs</h1>
-          <p className="mt-2 max-w-2xl text-sm text-ink-2 dark:text-snow-2">
-            Captures et remarques envoyées depuis le site. Ouvrez un retour, répondez, puis marquez-le résolu ou
-            écartez-le.
-          </p>
-        </div>
-      </div>
+      <SheetHeader
+        sheet="Retours"
+        title="Retours des utilisateurs"
+        description="Captures et remarques envoyées depuis le site. Ouvrez un retour, répondez, puis marquez-le résolu ou écartez-le."
+      />
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         <ReportsBoard />
       </div>

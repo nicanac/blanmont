@@ -235,7 +235,7 @@ Two grounds and a set of cartographic spot inks; the code writes them as day/nig
 - **Ink Black** (ink): headings and primary lettering, 17.2:1 (`text`). **Body Ink** (ink-2): running copy, 10.1:1 (`text-body`). **Muted Ink** (ink-3): captions, coordinates, legend terms, 6.1:1 (`text-muted`).
 - **Night Sheet** (night): night ground. **Night Panel** (night-2): raised night panels and cards. **Night Recess** (night-3): recessed cells and inputs by night.
 - **Night Hairline** (night-line) and **Night Strong Hairline** (night-line-strong): the night rules.
-- **Snow** (snow, 16.8:1), **Snow Body** (snow-2, 12.2:1), **Snow Muted** (snow-3, 7.5:1): night lettering. There is no `snow-1`.
+- **Snow** (snow, 16.8:1), **Snow Body** (snow-2, 12.2:1), **Snow Muted** (snow-3, 7.5:1): night lettering. There is no `snow-1`. The back-office follows the sheet chosen on the public site (day or night): its topbar carries the same theme toggle, and every admin surface is written as a day/night pair.
 
 The territory layers (`map-paper`, `map-woods`, `map-contour`, `map-contour-index`, `map-water`, `map-lake`, the four `map-road-*` classes, `map-rail`, `map-grid`, `map-label`, `map-halo`, `map-wind`) are the only tokens with their own night values in code; they live in `app/globals.css` and `design-system/tokens.json` and tint the SVG masks of `public/carte/`.
 
@@ -259,6 +259,7 @@ The territory layers (`map-paper`, `map-woods`, `map-contour`, `map-contour-inde
 - **Title** (700, 1.125rem, line-height 1.3, normal width): route names, card, drawer and dialog titles.
 - **Body** (400, 1rem, line-height 1.6): descriptions, regulations, form help, 65–75ch.
 - **Label** (700, 0.75rem, letter-spacing 0.08em, narrow 87.5%, uppercase): badges, table headers, legend terms and the sheet margin (those two at 11px and 0.12em).
+- **Micro steps** (`text-legend` 0.6875rem / 11px, `text-micro` 0.625rem / 10px): legend terms, chips and captions on `text-legend`; scale and badge annotations on `text-micro`. No literal `text-[11px]` sizes, and no HTML text below 10px (SVG map annotations excepted).
 - **Button** (700, 0.8125rem, letter-spacing 0.07em, narrow, uppercase): button lettering; sm 0.75rem, lg 0.875rem.
 - **Telemetry** (700, tabular figures, semiwide in legends): every metric with its unit and a non-breaking space before it.
 - **Carnet de route** (`.prose`): body 1.0625rem / 1.72 in body ink, h1 clamp(2rem, 4.5vw, 2.75rem) and h2 clamp(1.45rem, 2.8vw, 1.9rem) semiwide, h2 with a hairline above.

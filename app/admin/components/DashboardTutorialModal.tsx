@@ -109,7 +109,7 @@ export default function DashboardTutorialModal({
                 </h4>
               </div>
               <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-                Dès qu&apos;un nouveau cycliste postule via <span className="font-mono text-xs text-brand">/rejoindre</span>, un encart ambre apparaît au QG pour désigner un capitaine mentor sans délai.
+                Dès qu&apos;un nouveau cycliste postule via <span className="font-narrow tabular-nums text-xs text-brand">/rejoindre</span>, un encart ambre apparaît au QG pour désigner un capitaine mentor sans délai.
               </p>
             </div>
           </div>

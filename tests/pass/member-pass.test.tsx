@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import React from 'react';
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import MemberPassClient from '@/app/profile/pass/MemberPassClient';
 import { getMemberProfileAction, updateMemberEmergencyAction } from '@/app/actions';
@@ -102,7 +102,8 @@ describe('MemberPassClient (/profile/pass)', () => {
     expect(screen.getByText('CC Saint-Martin Blanmont')).toBeInTheDocument();
     expect(screen.getByText('2026-B-998877')).toBeInTheDocument();
     expect(screen.getByText('En règle pour la saison')).toBeInTheDocument();
-    expect(screen.getByText(/Groupe A/i)).toBeInTheDocument();
+    // The group is printed in the cartouche legend and on the photo.
+    expect(screen.getAllByText(/Groupe A/i).length).toBeGreaterThan(0);
   });
 
   it('provides a 1-tap direct call button for the emergency contact (ICE)', async () => {
@@ -112,7 +113,7 @@ describe('MemberPassClient (/profile/pass)', () => {
     expect(screen.getByText('Lien : Conjointe')).toBeInTheDocument();
 
     const callButton = screen.getByRole('link', {
-      name: /Appel Direct ICE : \+32 470 99 88 77/i,
+      name: /Appel direct ICE : \+32 470 99 88 77/i,
     });
     expect(callButton).toBeInTheDocument();
     expect(callButton).toHaveAttribute('href', 'tel:+32 470 99 88 77');
@@ -124,36 +125,36 @@ describe('MemberPassClient (/profile/pass)', () => {
     expect(emergency112).toHaveAttribute('href', 'tel:112');
   });
 
-  it('allows toggling between Pointage Départ and Fiche Secours ICE QR codes', async () => {
+  it('allows toggling between Pointage au départ and Fiche de secours ICE QR codes', async () => {
     render(<MemberPassClient />);
 
-    await screen.findByText('Pointage Express Départ');
+    await screen.findByText('Pointage express au départ');
 
-    const iceTab = screen.getByRole('button', { name: /Fiche Secours ICE/i });
+    const iceTab = screen.getByRole('button', { name: /Fiche de secours ICE/i });
     act(() => {
       fireEvent.click(iceTab);
     });
 
     expect(
-      screen.getByText('Carte Secours vCard Numérique')
+      screen.getByText('Carte de secours vCard numérique')
     ).toBeInTheDocument();
 
-    const pointageTab = screen.getByRole('button', { name: /Pointage Départ/i });
+    const pointageTab = screen.getByRole('button', { name: /Pointage au départ/i });
     act(() => {
       fireEvent.click(pointageTab);
     });
 
     expect(
-      screen.getByText('Embarquement Sortie Club')
+      screen.getByText('Pointage de la sortie du club')
     ).toBeInTheDocument();
   });
 
   it('opens and closes the fullscreen QR code modal for departure check-in', async () => {
     render(<MemberPassClient />);
 
-    await screen.findByText('Pointage Express Départ');
+    await screen.findByText('Pointage express au départ');
 
-    const fullscreenBtn = screen.getByRole('button', { name: /Plein Écran/i });
+    const fullscreenBtn = screen.getByRole('button', { name: /Plein écran/i });
     fireEvent.click(fullscreenBtn);
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -176,10 +177,10 @@ describe('MemberPassClient (/profile/pass)', () => {
     fireEvent.click(editButtons[0]);
 
     expect(
-      screen.getByText('Mettre à jour ma Carte & Coordonnées')
+      screen.getByText('Mettre à jour ma carte et mes coordonnées')
     ).toBeInTheDocument();
 
-    const licenseInput = screen.getByPlaceholderText('ex: 2026-B-12345');
+    const licenseInput = screen.getByPlaceholderText('ex. : 2026-B-12345');
     fireEvent.change(licenseInput, { target: { value: '2026-B-554433' } });
 
     const saveBtn = screen.getByRole('button', { name: /Enregistrer/i });
@@ -228,5 +229,62 @@ describe('MemberPassClient (/profile/pass)', () => {
 
     expect(await screen.findByText('Nicolas Bruyère (Hors-Ligne)')).toBeInTheDocument();
     expect(screen.getByText('Hors-Ligne')).toBeInTheDocument();
+  });
+
+  it('opens with the Espace membre cartouche and a way back to the profile (#299)', async () => {
+    render(<MemberPassClient />);
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Mon pass membre' })).toBeInTheDocument();
+    expect(screen.getByText(/Feuille · Espace membre/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Mon profil/ })).toHaveAttribute('href', '/profile');
+    for (const term of ['Saison', 'Cotisation', 'Groupe']) {
+      expect(screen.getByText(term, { selector: 'dt' })).toBeInTheDocument();
+    }
+  });
+
+  it('lays out the header actions as two aligned rows on phones, in visual order', async () => {
+    render(<MemberPassClient />);
+
+    const back = await screen.findByRole('link', { name: /Mon profil/ });
+    // The cartouche's action-row (globals.css) does the phone layout: labelled buttons grow to
+    // fill each line, the icon button keeps its square.
+    const group = back.parentElement as HTMLElement;
+    expect(group).toHaveClass('action-row');
+
+    // DOM order = visual order: « Mon profil » + share icon on the first line, the edit action
+    // on the second, so keyboard and screen-reader order match what is seen.
+    const controls = Array.from(group.querySelectorAll('a, button'));
+    expect(controls.map((c) => c.getAttribute('aria-label') ?? c.textContent?.trim())).toEqual([
+      'Mon profil',
+      'Partager la carte de membre',
+      'Modifier mes coordonnées',
+    ]);
+    expect(within(group).getByRole('button', { name: 'Partager la carte de membre' })).toHaveClass(
+      'flex-none'
+    );
+  });
+
+  it('prints French copy: role label, long dates, season validity, no internal ID (#300)', async () => {
+    vi.mocked(getMemberProfileAction).mockResolvedValue({
+      ...mockProfile,
+      cotisation2026PaidAt: '2026-01-16',
+    });
+    vi.spyOn(authContext, 'useAuth').mockReturnValue({
+      user: { ...mockUser, id: 'm-julie-renard-1', role: ['Member'] },
+      isAuthenticated: true,
+      isLoading: false,
+      login: vi.fn(),
+      logout: vi.fn(),
+      updateUser: vi.fn(),
+      isAdmin: false,
+    });
+    render(<MemberPassClient />);
+
+    expect(await screen.findByText('Enregistrée le 16 janvier 2026')).toBeInTheDocument();
+    expect(screen.getByText('Membre', { selector: 'span' })).toBeInTheDocument();
+    expect(screen.queryByText('Member')).not.toBeInTheDocument();
+    expect(screen.queryByText(/ID Membre/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/m-julie/)).not.toBeInTheDocument();
+    expect(screen.getByText(/^Valide jusqu’au 31 décembre \d{4}$/)).toBeInTheDocument();
   });
 });

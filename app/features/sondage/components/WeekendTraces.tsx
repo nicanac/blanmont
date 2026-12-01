@@ -42,7 +42,7 @@ export function traceFacts(route: Pick<TraceRoute, 'distanceKm' | 'elevationM'>)
 }
 
 /** Same label as the home page, the calendar and the next-ride card (#252, #259). */
-export const TRACE_DOWNLOAD_LABEL = 'Télécharger la trace GPX';
+export const TRACE_DOWNLOAD_LABEL = traceDownloadLabel('');
 
 /**
  * Light "GPX" download link printed at the end of a group row of the poll breakdown (a link,
@@ -106,7 +106,7 @@ function TraceFigure({
         </div>
       )}
       <figcaption className="space-y-1">
-        <span className="block font-narrow text-[11px] font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
+        <span className="block font-narrow text-legend font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
           {day}
           {trace.label && (
             <>
@@ -169,7 +169,7 @@ export default function WeekendTraces({
     <section aria-labelledby="sondage-traces" className="space-y-3">
       <h2
         id="sondage-traces"
-        className="font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3"
+        className="font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3"
       >
         {traces.length > 1 ? 'Tracés GPS du week-end' : 'Tracé GPS du week-end'}
       </h2>

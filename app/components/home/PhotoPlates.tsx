@@ -74,7 +74,7 @@ export default function PhotoPlates({
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <h2
             id="planches-title"
-            className="max-w-[14ch] text-balance font-wide text-[clamp(2rem,4.2vw,3.5rem)] font-extrabold uppercase leading-[0.94] text-ink dark:text-snow"
+            className="reveal max-w-[14ch] text-balance font-wide text-[clamp(2rem,4.2vw,3.5rem)] font-extrabold uppercase leading-[0.94] text-ink dark:text-snow"
           >
             Au fil des sorties
           </h2>
@@ -87,7 +87,7 @@ export default function PhotoPlates({
 
         <div className="mt-10 grid gap-8 lg:grid-cols-12">
           <a {...linkProps(lead)} className="group lg:col-span-7">
-            <figure>
+            <figure className="reveal-plate">
               <div className="relative aspect-[4/3] overflow-hidden border border-ink bg-paper-2 dark:border-night-line-strong dark:bg-night-3">
                 <Image
                   src={lead.src}
@@ -119,7 +119,7 @@ export default function PhotoPlates({
           {rest.length > 0 && (
             <ol className="flex flex-col divide-y divide-line border-b border-line lg:border-t lg:col-span-5 dark:divide-night-line dark:border-night-line">
               {rest.map((plate, i) => (
-                <li key={plate.key}>
+                <li key={plate.key} className="reveal-slide">
                   <a {...linkProps(plate)} className="group flex items-center gap-4 py-4">
                     <span className="relative aspect-[4/3] w-28 shrink-0 overflow-hidden border border-ink bg-paper-2 sm:w-40 dark:border-night-line-strong dark:bg-night-3">
                       <Image

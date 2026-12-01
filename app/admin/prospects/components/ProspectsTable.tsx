@@ -23,6 +23,11 @@ import {
 } from '../actions';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { PACE_GROUPS } from '@/app/constants/cycling';
+import { groupChip } from '@/app/lib/groupChip';
+import FilterChips from '../../components/FilterChips';
+import { useTableSort } from '../../components/useTableSort';
+import { SortableTh, TableSortPicker, TableSortStatus } from '../../components/SortableTable';
+import type { SortColumns, SortState } from '../../components/table-sort';
 
 interface ProspectsTableProps {
   initialProspects: TrialRideRequest[];
@@ -30,6 +35,38 @@ interface ProspectsTableProps {
 }
 
 type TabFilter = 'all' | 'pending' | 'in_trial' | 'converted' | 'archived';
+
+type ProspectSortKey = 'recu' | 'candidat' | 'groupe' | 'sortie' | 'mentor' | 'statut';
+
+/** The CRM funnel, in the order a candidate goes through it. */
+const STATUS_RANK: Record<TrialRideStatus, number> = {
+  pending: 0,
+  contacted: 1,
+  ride_1: 2,
+  ride_2: 3,
+  ride_3: 4,
+  converted: 5,
+  completed: 5,
+  archived: 6,
+};
+
+function candidateName(p: TrialRideRequest): [string, string] {
+  const { firstName, lastName } = memberNameParts(p);
+  return [lastName || p.name, firstName];
+}
+
+const PROSPECT_SORT_COLUMNS: SortColumns<TrialRideRequest, ProspectSortKey> = {
+  // No column of its own: the request date, the order the page loads in (newest first).
+  recu: { label: 'Date de la demande', value: (p) => p.createdAt },
+  candidat: { label: 'Candidat', value: (p) => candidateName(p) },
+  groupe: { label: 'Groupe & Vélo', value: (p) => [p.preferredGroup, p.bikeType, ...candidateName(p)] },
+  // ISO dates from the form sort as text; « À convenir » (empty) goes last.
+  sortie: { label: '1ère Sortie Voulue', value: (p) => [p.firstRideDate, ...candidateName(p)] },
+  mentor: { label: 'Capitaine Mentor', value: (p) => [p.mentorCaptainName, ...candidateName(p)] },
+  statut: { label: 'Statut CRM', value: (p) => [STATUS_RANK[p.status] ?? 7, ...candidateName(p)] },
+};
+
+const PROSPECT_DEFAULT_SORT: SortState<ProspectSortKey> = { key: 'recu', direction: 'desc' };
 
 function cleanPhoneForWhatsApp(phone: string): string {
   let cleaned = phone.replace(/[^0-9+]/g, '');
@@ -52,38 +89,38 @@ function getStatusBadge(status: TrialRideStatus): {
       return {
         label: 'Nouveau',
         classes:
-          'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+          'bg-ambre/10 text-ambre-ink border-ambre/40 dark:bg-ambre-ink/40 dark:text-ambre dark:border-ambre/60',
       };
     case 'contacted':
       return {
         label: 'Contacté',
         classes:
-          'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800/60',
+          'bg-hydro-tint text-hydro border-hydro/30 dark:bg-hydro/40 dark:text-hydro-soft dark:border-hydro/60',
       };
     case 'ride_1':
       return {
         label: 'Sortie 1 faite',
         classes:
-          'bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/60',
+          'bg-hydro-tint text-hydro border-hydro/30 dark:bg-hydro/40 dark:text-hydro-soft dark:border-hydro/60',
       };
     case 'ride_2':
       return {
         label: 'Sortie 2 faite',
         classes:
-          'bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/60',
+          'bg-hydro-tint text-hydro border-hydro/30 dark:bg-hydro/40 dark:text-hydro-soft dark:border-hydro/60',
       };
     case 'ride_3':
       return {
         label: 'Sortie 3 faite',
         classes:
-          'bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/60',
+          'bg-hydro-tint text-hydro border-hydro/30 dark:bg-hydro/40 dark:text-hydro-soft dark:border-hydro/60',
       };
     case 'converted':
     case 'completed':
       return {
         label: 'Membre validé',
         classes:
-          'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+          'bg-vert-tint text-vert-strong border-vert/30 dark:bg-vert-strong/40 dark:text-vert-vif dark:border-vert/60',
       };
     case 'archived':
     default:
@@ -95,41 +132,11 @@ function getStatusBadge(status: TrialRideStatus): {
   }
 }
 
-function getGroupBadge(group: string, label: (code: string) => string): { label: string; classes: string } {
-  switch (group) {
-    case 'A':
-      return {
-        label: `${label('A')} (>28 km/h)`,
-        classes:
-          'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/60',
-      };
-    case 'B':
-      return {
-        label: `${label('B')} (25-27 km/h)`,
-        classes:
-          'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
-      };
-    case 'C':
-      return {
-        label: `${label('C')} (22-24 km/h)`,
-        classes:
-          'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
-      };
-    case 'VTT':
-    default:
-      return {
-        label: label(group || 'VTT'),
-        classes:
-          'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
-      };
-  }
-}
-
 export default function ProspectsTable({
   initialProspects,
   captains,
 }: ProspectsTableProps): React.ReactElement {
-  const { label: groupLabel, fullName: groupFullName, key: groupBucket } = useGroupLabels();
+  const { settings: groupSettings, fullName: groupFullName, key: groupBucket } = useGroupLabels();
   const [prospects, setProspects] = useState<TrialRideRequest[]>(initialProspects);
   const [searchTerm, setSearchTerm] = useState('');
   const [tabFilter, setTabFilter] = useState<TabFilter>('all');
@@ -209,6 +216,12 @@ export default function ProspectsTable({
       return true;
     });
   }, [prospects, tabFilter, groupFilter, bikeFilter, searchTerm, groupBucket]);
+
+  const table = useTableSort({
+    rows: filteredProspects,
+    columns: PROSPECT_SORT_COLUMNS,
+    defaultSort: PROSPECT_DEFAULT_SORT,
+  });
 
   // Actions
   const handleOpenDetail = (prospect: TrialRideRequest): void => {
@@ -313,89 +326,18 @@ export default function ProspectsTable({
 
   return (
     <div id="prospects-table-section" className="space-y-4">
-      {/* Tabs Filter Bar */}
-      <div className="flex border-b border-line dark:border-night-3 overflow-x-auto no-scrollbar gap-1 sm:gap-2">
-        <button
-          type="button"
-          onClick={() => setTabFilter('all')}
-          className={`flex items-center gap-2 border-b-2 px-3 sm:px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
-            tabFilter === 'all'
-              ? 'border-brand text-ink dark:text-white'
-              : 'border-transparent text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-white'
-          }`}
-        >
-          <span>Tous</span>
-          <span className="rounded-full bg-paper-2 dark:bg-night-3 px-2 py-0.5 text-xs tabular-nums text-ink-3 dark:text-snow-3">
-            {prospects.length}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setTabFilter('pending')}
-          className={`flex items-center gap-2 border-b-2 px-3 sm:px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
-            tabFilter === 'pending'
-              ? 'border-amber-500 text-amber-900 dark:text-amber-300'
-              : 'border-transparent text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-white'
-          }`}
-        >
-          <span>À contacter</span>
-          <span
-            className={`rounded-full px-2 py-0.5 text-xs tabular-nums font-bold ${
-              pendingCount > 0
-                ? 'bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200'
-                : 'bg-paper-2 dark:bg-night-3 text-ink-3 dark:text-snow-3'
-            }`}
-          >
-            {pendingCount}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setTabFilter('in_trial')}
-          className={`flex items-center gap-2 border-b-2 px-3 sm:px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
-            tabFilter === 'in_trial'
-              ? 'border-sky-500 text-sky-900 dark:text-sky-300'
-              : 'border-transparent text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-white'
-          }`}
-        >
-          <span>En essai</span>
-          <span className="rounded-full bg-paper-2 dark:bg-night-3 px-2 py-0.5 text-xs tabular-nums text-ink-3 dark:text-snow-3">
-            {inTrialCount}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setTabFilter('converted')}
-          className={`flex items-center gap-2 border-b-2 px-3 sm:px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
-            tabFilter === 'converted'
-              ? 'border-emerald-500 text-emerald-900 dark:text-emerald-300'
-              : 'border-transparent text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-white'
-          }`}
-        >
-          <span>Convertis Membres</span>
-          <span className="rounded-full bg-paper-2 dark:bg-night-3 px-2 py-0.5 text-xs tabular-nums text-ink-3 dark:text-snow-3">
-            {convertedCount}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setTabFilter('archived')}
-          className={`flex items-center gap-2 border-b-2 px-3 sm:px-4 py-3 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
-            tabFilter === 'archived'
-              ? 'border-ink-3 text-ink dark:text-white'
-              : 'border-transparent text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-white'
-          }`}
-        >
-          <span>Sans suite / Archivés</span>
-          <span className="rounded-full bg-paper-2 dark:bg-night-3 px-2 py-0.5 text-xs tabular-nums text-ink-3 dark:text-snow-3">
-            {archivedCount}
-          </span>
-        </button>
-      </div>
+      <FilterChips<TabFilter>
+        label="Filtrer les candidatures par statut"
+        value={tabFilter}
+        onChange={setTabFilter}
+        options={[
+          { value: 'all', label: 'Tous', count: prospects.length },
+          { value: 'pending', label: 'À contacter', count: pendingCount },
+          { value: 'in_trial', label: 'En essai', count: inTrialCount },
+          { value: 'converted', label: 'Convertis Membres', count: convertedCount },
+          { value: 'archived', label: 'Sans suite / Archivés', count: archivedCount },
+        ]}
+      />
 
       {/* Filter and Search Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -493,45 +435,18 @@ export default function ProspectsTable({
           </div>
         ) : (
           <div className="overflow-x-auto table-stack">
+            <TableSortPicker table={table} />
             <table className="min-w-full divide-y divide-line dark:divide-night-3">
               <thead className="bg-paper-2 dark:bg-night">
                 <tr>
-                  <th
-                    scope="col"
-                    className="px-4 sm:px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3"
-                  >
-                    Candidat
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-4 sm:px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3"
-                  >
+                  <SortableTh table={table} column="candidat" className="px-4 sm:px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3" />
+                  <th scope="col" className="px-4 sm:px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
                     Contact Rapide
                   </th>
-                  <th
-                    scope="col"
-                    className="px-4 sm:px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3"
-                  >
-                    Groupe &amp; Vélo
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-4 sm:px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3"
-                  >
-                    1ère Sortie Voulue
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-4 sm:px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3"
-                  >
-                    Capitaine Mentor
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-4 sm:px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3"
-                  >
-                    Statut CRM
-                  </th>
+                  <SortableTh table={table} column="groupe" className="px-4 sm:px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3" />
+                  <SortableTh table={table} column="sortie" className="px-4 sm:px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3" />
+                  <SortableTh table={table} column="mentor" className="px-4 sm:px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3" />
+                  <SortableTh table={table} column="statut" className="px-4 sm:px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3" />
                   <th
                     scope="col"
                     className="px-4 sm:px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3"
@@ -541,9 +456,9 @@ export default function ProspectsTable({
                 </tr>
               </thead>
               <tbody className="divide-y divide-paper-2 dark:divide-night-3 bg-white dark:bg-night-2 text-xs">
-                {filteredProspects.map((p) => {
+                {table.rows.map((p) => {
                   const statusInfo = getStatusBadge(p.status);
-                  const groupInfo = getGroupBadge(p.preferredGroup, groupLabel);
+                  const groupInfo = groupChip(p.preferredGroup, groupSettings);
                   const cleanPhone = cleanPhoneForWhatsApp(p.phone);
                   const firstName = memberNameParts(p).firstName || p.name;
                   const mentorGreeting = p.mentorCaptainName
@@ -582,7 +497,7 @@ export default function ProspectsTable({
                             href={waUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-sm bg-[#25D366]/15 hover:bg-[#25D366] text-[#25D366] hover:text-white transition-colors"
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-sm bg-whatsapp/15 hover:bg-whatsapp text-vert-strong dark:text-vert-vif hover:text-ink transition-colors"
                             title={`Envoyer un WhatsApp à ${p.name}`}
                           >
                             <ChatBubbleLeftEllipsisIcon className="h-4 w-4" />
@@ -606,7 +521,7 @@ export default function ProspectsTable({
                             <EnvelopeIcon className="h-3.5 w-3.5" />
                           </a>
 
-                          <span className="text-xs tabular-nums text-ink-3 dark:text-snow-3 ml-1 font-mono">
+                          <span className="text-xs tabular-nums text-ink-3 dark:text-snow-3 ml-1 font-narrow">
                             {p.phone}
                           </span>
                         </div>
@@ -630,7 +545,7 @@ export default function ProspectsTable({
                       <td data-label="1ère Sortie Voulue" className="px-4 sm:px-6 py-3.5 whitespace-nowrap text-ink-3 dark:text-snow-3">
                         <div className="flex items-center gap-1.5">
                           <CalendarDaysIcon className="h-4 w-4 text-brand" />
-                          <span className="tabular-nums font-semibold text-ink dark:text-white font-mono">
+                          <span className="tabular-nums font-semibold text-ink dark:text-white font-narrow">
                             {p.firstRideDate || 'À convenir'}
                           </span>
                         </div>
@@ -675,6 +590,7 @@ export default function ProspectsTable({
                 })}
               </tbody>
             </table>
+            <TableSortStatus table={table} />
           </div>
         )}
       </div>

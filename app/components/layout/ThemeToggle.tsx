@@ -10,6 +10,9 @@ interface ThemeToggleProps {
   className?: string;
 }
 
+/** Active segment of the footer pill, the same neutral pair for Clair and Sombre (#347): ink by day, snow by night. */
+const ACTIVE_PILL_CLASS = 'bg-ink text-white shadow-xs dark:bg-snow dark:text-night';
+
 export default function ThemeToggle({ variant = 'pill', className }: ThemeToggleProps) {
   const { theme, resolvedTheme, setTheme, toggleTheme, isMounted } = useTheme();
 
@@ -69,13 +72,13 @@ export default function ThemeToggle({ variant = 'pill', className }: ThemeToggle
     const options: { value: Theme; title: string; desc: string; icon: React.ComponentType<{ className?: string }> }[] = [
       {
         value: 'light',
-        title: 'Mode Clair',
+        title: 'Mode clair',
         desc: 'Carte de jour : papier blanc, lettrage noir et encres de la carte, lisible en plein soleil',
         icon: SunIcon,
       },
       {
         value: 'dark',
-        title: 'Mode Sombre',
+        title: 'Mode sombre',
         desc: 'Carte de nuit : fond nuit et encres atténuées pour consulter le soir sans éblouissement',
         icon: MoonIcon,
       },
@@ -117,7 +120,7 @@ export default function ThemeToggle({ variant = 'pill', className }: ThemeToggle
                   <Icon className="h-5 w-5" />
                 </div>
                 {isSelected && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-brand px-2 py-0.5 text-legend font-bold uppercase tracking-wider text-white">
                     Actif
                   </span>
                 )}
@@ -189,7 +192,7 @@ export default function ThemeToggle({ variant = 'pill', className }: ThemeToggle
         className={cn(
           'flex items-center gap-1.5 rounded-sm px-3.5 py-2 min-h-[44px] sm:min-h-[36px] font-narrow text-xs font-bold uppercase tracking-[0.08em] transition-colors cursor-pointer',
           resolvedTheme === 'light' && theme !== 'system'
-            ? 'bg-ink text-white shadow-xs'
+            ? ACTIVE_PILL_CLASS
             : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-white'
         )}
         title="Activer le mode clair"
@@ -204,7 +207,7 @@ export default function ThemeToggle({ variant = 'pill', className }: ThemeToggle
         className={cn(
           'flex items-center gap-1.5 rounded-sm px-3.5 py-2 min-h-[44px] sm:min-h-[36px] font-narrow text-xs font-bold uppercase tracking-[0.08em] transition-colors cursor-pointer',
           resolvedTheme === 'dark' && theme !== 'system'
-            ? 'bg-brand text-white shadow-xs'
+            ? ACTIVE_PILL_CLASS
             : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-white'
         )}
         title="Activer le mode sombre"

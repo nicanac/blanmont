@@ -9,8 +9,10 @@ import StatsAgSummary from '@/app/admin/statistics/components/StatsAgSummary';
 import {
   TelemetryTimelineChart,
   GroupCompositionChart,
-  getGroupColor,
-  resolveGroupColors,
+  getGroupInk,
+  MONTHS_SHORT_FR,
+  resolveGroupInks,
+  chartSummary,
 } from '@/app/admin/statistics/components/StatsChartsVisualizations';
 import { computeClubStatistics } from '@/app/lib/clubStatistics';
 import type { LeaderboardEntry } from '@/app/lib/firebase/leaderboard';
@@ -18,9 +20,21 @@ import type { CalendarEvent, Member, Trace } from '@/app/types';
 import type { EventAttendance } from '@/app/lib/firebase/attendance';
 
 vi.mock('react-chartjs-2', () => ({
-  Line: () => <div data-testid="line-chart">Line Chart</div>,
-  Bar: () => <div data-testid="bar-chart">Bar Chart</div>,
-  Doughnut: () => <div data-testid="doughnut-chart">Doughnut Chart</div>,
+  Line: (props: { 'aria-label'?: string }) => (
+    <div data-testid="line-chart" aria-label={props['aria-label']}>
+      Line Chart
+    </div>
+  ),
+  Bar: (props: { 'aria-label'?: string }) => (
+    <div data-testid="bar-chart" aria-label={props['aria-label']}>
+      Bar Chart
+    </div>
+  ),
+  Doughnut: (props: { 'aria-label'?: string }) => (
+    <div data-testid="doughnut-chart" aria-label={props['aria-label']}>
+      Doughnut Chart
+    </div>
+  ),
 }));
 
 const mockEntries: LeaderboardEntry[] = [
@@ -246,6 +260,38 @@ describe('TelemetryTimelineChart component', () => {
   });
 });
 
+describe('chart canvases have an accessible name (#350)', () => {
+  it('chartSummary lists the title then the series as label / value pairs', () => {
+    expect(
+      chartSummary('Présences', { labels: ['Janvier', 'Février'], datasets: [{ label: 'Membres', data: [40, 55] }] })
+    ).toBe('Présences. Membres : Janvier 40, Février 55');
+  });
+
+  it('chartSummary caps long series and survives empty data', () => {
+    const data = Array.from({ length: 15 }, (_, i) => i);
+    const text = chartSummary('Long', { labels: data.map((i) => `S${i}`), datasets: [{ data }] });
+    expect(text).toContain('S11 11');
+    expect(text).not.toContain('S12 12');
+    expect(text).toContain('et 3 autres');
+    expect(chartSummary('Vide', { datasets: [] })).toBe('Vide. Aucune donnée');
+  });
+
+  it('names the timeline chart after its series and year', () => {
+    render(
+      <TelemetryTimelineChart
+        selectedYear="2026"
+        weeklyDistribution={[
+          { week: '04/04/2026', count: 18, isoDate: '2026-04-04', month: 4, distance: 85, elevation: 600, pelotonKm: 1530 },
+        ]}
+        monthlyData={[]}
+      />
+    );
+    const label = screen.getByTestId('line-chart').getAttribute('aria-label') ?? '';
+    expect(label).toContain('Cyclistes par sortie 2026');
+    expect(label).toContain('18');
+  });
+});
+
 describe('StatsAgSummary component', () => {
   it('renders AG report and triggers print/download callbacks', () => {
     const computed = computeClubStatistics({
@@ -364,22 +410,22 @@ describe('GroupCompositionChart and group color resolution', () => {
       'BC',
     ];
 
-    const colors = clubGroups.map((g) => getGroupColor(g));
+    const colors = clubGroups.map((g) => getGroupInk(g));
     const uniqueColors = new Set(colors);
 
     // Each of the 6 groups must have a completely distinct color
     expect(uniqueColors.size).toBe(clubGroups.length);
 
     // Specific spot ink expectations according to cartographic design tokens
-    expect(getGroupColor('A')).toBe('#d63535'); // Route Red
-    expect(getGroupColor('Groupe B (Bleu / Allure C)')).toBe('#1f6fbf'); // Hydro Blue
-    expect(getGroupColor('C')).toBe('#7c3aed'); // Geodetic Violet
-    expect(getGroupColor('Groupe V (Vert / Allure A)')).toBe('#2e7d45'); // Woodland Green
-    expect(getGroupColor('A-')).toBe('#b0703b'); // Relief Bistre
-    expect(getGroupColor('BC')).toBe('#e8962a'); // Amber Caution
+    expect(getGroupInk('A')).toBe('brand'); // Route Red
+    expect(getGroupInk('Groupe B (Bleu / Allure C)')).toBe('hydro'); // Hydro Blue
+    expect(getGroupInk('C')).toBe('ink-2'); // Ink grey, no ink outside the design system
+    expect(getGroupInk('Groupe V (Vert / Allure A)')).toBe('vert'); // Woodland Green
+    expect(getGroupInk('A-')).toBe('bistre'); // Relief Bistre
+    expect(getGroupInk('BC')).toBe('ambre'); // Amber Caution
   });
 
-  it('guarantees unique colors across resolveGroupColors even if arbitrary or repeated groups are provided', () => {
+  it('guarantees unique colors across resolveGroupInks even if arbitrary or repeated groups are provided', () => {
     const rawGroups = [
       { group: 'Groupe A' },
       { group: 'A' },
@@ -389,7 +435,7 @@ describe('GroupCompositionChart and group color resolution', () => {
       { group: 'Autre 2' },
     ];
 
-    const colorMap = resolveGroupColors(rawGroups);
+    const colorMap = resolveGroupInks(rawGroups);
     const assignedColors = Array.from(colorMap.values());
     const uniqueAssigned = new Set(assignedColors);
 
@@ -424,9 +470,26 @@ describe('GroupCompositionChart and group color resolution', () => {
     // Verify all 6 dots have distinct background colors
     const dots = container.querySelectorAll('span.rounded-full.shrink-0');
     expect(dots.length).toBe(6);
-    const dotColors = Array.from(dots).map((dot) => (dot as HTMLElement).style.backgroundColor);
+    const dotColors = Array.from(dots).map((dot) => Array.from(dot.classList).find((c) => c.startsWith('bg-')));
     const uniqueDotColors = new Set(dotColors);
     expect(uniqueDotColors.size).toBe(6);
   });
 });
 
+
+describe('statistics chart colours and labels (#296)', () => {
+  it('keeps hex literals and the off-system violet out of the chart sources', async () => {
+    const { readFileSync } = await import('node:fs');
+    for (const file of ['StatsCharts.tsx', 'StatsChartsVisualizations.tsx']) {
+      const source = readFileSync(`app/admin/statistics/components/${file}`, 'utf8');
+      expect(source, file).not.toMatch(/#[0-9a-fA-F]{6}\b/);
+      expect(source, file).not.toMatch(/rgba?\(/);
+    }
+  });
+
+  it('labels all twelve months distinctly', () => {
+    expect(new Set(MONTHS_SHORT_FR).size).toBe(12);
+    expect(MONTHS_SHORT_FR[5]).toBe('juin');
+    expect(MONTHS_SHORT_FR[6]).toBe('juil.');
+  });
+});

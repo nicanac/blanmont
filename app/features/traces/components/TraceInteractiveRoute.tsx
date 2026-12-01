@@ -3,11 +3,9 @@
 import { useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import polylineCodec from '@mapbox/polyline';
-import { ArrowTopRightOnSquareIcon, MapIcon, PhotoIcon } from '@heroicons/react/24/outline';
-import { buttonVariants } from '@/app/components/ui/Button';
+import { MapIcon, PhotoIcon } from '@heroicons/react/24/outline';
 import { formatKm, formatMeters } from '@/app/utils/format';
 import { cn } from '@/app/utils/cn';
-import { mapLink } from '../lib/catalogue';
 import TraceArtwork from './TraceArtwork';
 import ElevationProfile from './ElevationProfile';
 
@@ -30,7 +28,6 @@ export interface TraceInteractiveRouteProps {
   elevationM?: number;
   directionLabel?: string | null;
   endpoints?: string | null;
-  mapUrl?: string | null;
 }
 
 /**
@@ -49,7 +46,6 @@ export default function TraceInteractiveRoute({
   elevationM,
   directionLabel,
   endpoints,
-  mapUrl,
 }: TraceInteractiveRouteProps): React.ReactElement {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [viewMode, setViewMode] = useState<'map' | 'photo'>(encoded ? 'map' : 'photo');
@@ -77,12 +73,11 @@ export default function TraceInteractiveRoute({
   }, [hoverIndex, hasPolyline, hasElevation, elevationProfile, positions]);
 
   const hasFallbackOnly = !hasPolyline && !hasPhoto && !hasElevation;
-  const externalMap = mapLink(mapUrl);
   const kmLabel = formatKm(distanceKm);
   const eleLabel = formatMeters(elevationM);
   const factLine = [
-    kmLabel && `${kmLabel} km`,
-    eleLabel && `${eleLabel} m D+`,
+    kmLabel && `${kmLabel} km`,
+    eleLabel && `${eleLabel} m D+`,
     directionLabel,
     endpoints,
   ]
@@ -93,7 +88,7 @@ export default function TraceInteractiveRoute({
     <figure className="overflow-hidden rounded-md border border-line bg-white dark:border-night-line dark:bg-night-2">
       {hasPolyline && hasPhoto && (
         <div className="flex items-center justify-between border-b border-line bg-paper-2 px-4 py-2 dark:border-night-line dark:bg-night-3">
-          <span className="font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
+          <span className="font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
             Visualisation du parcours
           </span>
           <div className="inline-flex rounded-md border border-line bg-white p-0.5 dark:border-night-line dark:bg-night-2">
@@ -163,7 +158,7 @@ export default function TraceInteractiveRoute({
             <circle cx="320" cy="180" r="110" stroke="currentColor" strokeDasharray="4 4" strokeWidth="0.9" />
           </svg>
           <div className="relative z-10 max-w-md space-y-3">
-            <span className="inline-flex items-center rounded-full border border-line bg-white px-3 py-1 font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-2 dark:border-night-line dark:bg-night-2 dark:text-snow-2">
+            <span className="inline-flex items-center rounded-full border border-line bg-white px-3 py-1 font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-2 dark:border-night-line dark:bg-night-2 dark:text-snow-2">
               Carte topographique indisponible
             </span>
             <p className="font-semiwide text-base font-extrabold text-ink dark:text-snow">
@@ -177,20 +172,6 @@ export default function TraceInteractiveRoute({
             <p className="text-xs text-ink-3 dark:text-snow-3">
               Aucun fichier GPX public n’est encore attaché à cette fiche (lien privé ou export manquant).
             </p>
-            {externalMap && (
-              <div className="pt-1">
-                <a
-                  href={externalMap.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                >
-                  {externalMap.label}
-                  <ArrowTopRightOnSquareIcon className="size-4" aria-hidden="true" />
-                  <span className="sr-only"> (nouvel onglet)</span>
-                </a>
-              </div>
-            )}
           </div>
         </div>
       )}

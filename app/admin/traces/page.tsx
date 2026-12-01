@@ -4,17 +4,16 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   PlusCircleIcon,
-  CloudArrowUpIcon,
   MapIcon,
   ArrowTopRightOnSquareIcon,
   DocumentArrowUpIcon,
   ArrowRightIcon,
   InformationCircleIcon,
-  AcademicCapIcon,
 } from '@heroicons/react/24/outline';
 import TracesTutorialModal from './components/TracesTutorialModal';
 import EventTraceLinker from './components/EventTraceLinker';
 import { useAdminTours } from '../components/tours/adminTours';
+import AdminPageHeader from '../components/AdminPageHeader';
 
 export default function AdminTracesPage(): React.ReactElement {
   const [modalOpen, setModalOpen] = useState(false);
@@ -22,92 +21,47 @@ export default function AdminTracesPage(): React.ReactElement {
 
   const traceActions = [
     {
-      name: 'Ajouter une Trace Manuellement',
-      category: 'Création',
-      description: 'Définir un nouveau parcours GPS avec distance, dénivelé et lien Komoot/GPX.',
+      name: 'Importer un parcours',
+      category: 'Import',
+      description: 'Depuis un fichier GPX (Garmin, Wahoo, Komoot…) ou un lien Strava, Komoot ou Garmin Connect, avec calcul automatique du profil.',
+      href: '/import/garmin',
+      icon: DocumentArrowUpIcon,
+      accent: 'bg-vert/10 text-vert border-vert/20',
+    },
+    {
+      name: 'Prendre depuis la plateforme',
+      category: 'Catalogue',
+      description: 'Reprendre un parcours déjà publié : parcourir le catalogue, filtrer par dénivelé ou distance et le lier à une sortie.',
+      href: '/traces',
+      icon: MapIcon,
+      accent: 'bg-hydro/10 text-hydro border-hydro/20',
+    },
+    {
+      name: 'Ajouter une trace',
+      category: 'Nouvelle',
+      description: 'Créer une trace à la main : nom, distance, dénivelé, revêtement et lien GPX, sans passer par un import.',
       href: '/admin/add-trace',
       icon: PlusCircleIcon,
       accent: 'bg-brand/10 text-brand border-brand/20',
-      badge: 'Créateur',
-    },
-    {
-      name: 'Importer un fichier GPX',
-      category: 'Import Fichier',
-      description: 'Téléverser un fichier .gpx depuis Garmin, Wahoo ou un site tiers avec calcul automatique du profil.',
-      href: '/import/garmin',
-      icon: DocumentArrowUpIcon,
-      accent: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20',
-      badge: 'Fichier GPX',
-    },
-    {
-      name: 'Importer depuis Strava',
-      category: 'Synchronisation',
-      description: 'Synchroniser directement un itinéraire ou une sortie depuis votre compte Strava.',
-      href: '/import/strava',
-      icon: CloudArrowUpIcon,
-      accent: 'bg-amber-500/10 text-amber-600 border-amber-500/20',
-      badge: 'Strava API',
-    },
-    {
-      name: 'Catalogue Public des Traces',
-      category: 'Consultation',
-      description: 'Parcourir, filtrer par dénivelé/distance et tester les tracés sur la carte interactive.',
-      href: '/traces',
-      icon: MapIcon,
-      accent: 'bg-sky-500/10 text-sky-600 border-sky-500/20',
-      badge: 'Vue Membres',
     },
   ];
 
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div id="traces-header-section" className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-line">
-        <div>
-          <div className="inline-flex items-center gap-2 rounded-full bg-ink px-3 py-1 text-xs font-bold uppercase tracking-wider text-white mb-2">
-            <MapIcon className="h-3.5 w-3.5 text-brand" />
-            <span>Gestion des Parcours</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">
-            Traces &amp; Parcours GPS
-          </h1>
-          <p className="mt-1 text-xs sm:text-sm text-ink-3">
-            Ajoutez, importez et organisez la bibliothèque d&apos;itinéraires du CC Saint-Martin Blanmont.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Tuto Button */}
-          <button
-            type="button"
-            onClick={() => setModalOpen(true)}
-            className="inline-flex items-center gap-2 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-ink dark:text-white hover:bg-paper-2 dark:hover:bg-night-3 transition-colors"
-            title="Ouvrir le guide des parcours"
-          >
-            <AcademicCapIcon className="h-4 w-4 text-brand" />
-            <span>Tutoriel &amp; Guide</span>
-          </button>
-
-          <Link
-            href="/traces"
-            target="_blank"
-            className="inline-flex items-center gap-2 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-ink dark:text-white hover:bg-paper-2 dark:hover:bg-night-3 transition-colors"
-          >
-            <span>Catalogue public</span>
-            <ArrowTopRightOnSquareIcon className="h-4 w-4 text-ink-3 dark:text-snow-3" />
-          </Link>
-          <Link
-            href="/admin/add-trace"
-            className="inline-flex items-center gap-2 rounded-md bg-brand hover:bg-brand-strong px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-white transition-colors shadow-xs"
-          >
-            <PlusCircleIcon className="h-4 w-4" />
-            <span>Ajouter une Trace</span>
-          </Link>
-        </div>
-      </div>
+      <AdminPageHeader
+        id="traces-header-section"
+        sheet="Traces & Parcours"
+        title="Traces & Parcours GPS"
+        description="Ajoutez, importez et organisez la bibliothèque d’itinéraires du CC Saint-Martin Blanmont."
+        onOpenTutorial={() => setModalOpen(true)}
+        actions={[
+          { label: 'Catalogue public', href: '/traces', external: true, icon: ArrowTopRightOnSquareIcon, variant: 'secondary' },
+        ]}
+      />
 
       {/* Action Cards Grid */}
-      <div id="traces-action-grid" className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+      <div id="traces-action-grid" className="grid grid-cols-1 gap-5 md:grid-cols-3">
         {traceActions.map((action) => (
           <Link
             key={action.name}

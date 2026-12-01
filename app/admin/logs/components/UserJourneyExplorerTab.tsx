@@ -158,42 +158,42 @@ export default function UserJourneyExplorerTab({
     switch (intent) {
       case 'gpx':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-narrow font-bold uppercase tracking-wider bg-hydro/15 border border-hydro/35 text-hydro">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-narrow font-bold uppercase tracking-wider bg-hydro/15 border border-hydro/35 text-hydro">
             <ArrowDownTrayIcon className="w-3 h-3" />
             Téléchargeur GPX
           </span>
         );
       case 'member':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-narrow font-bold uppercase tracking-wider bg-vert/15 border border-vert/35 text-vert">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-narrow font-bold uppercase tracking-wider bg-vert/15 border border-vert/35 text-vert">
             <UserCircleIcon className="w-3 h-3" />
             Cyclo Membre
           </span>
         );
       case 'prospect':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-narrow font-bold uppercase tracking-wider bg-ambre/15 border border-ambre/35 text-ambre font-extrabold">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-narrow font-bold uppercase tracking-wider bg-ambre/15 border border-ambre/35 text-ambre font-extrabold">
             <SparklesIcon className="w-3 h-3" />
             Essai / Candidat
           </span>
         );
       case 'security':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-narrow font-bold uppercase tracking-wider bg-brand/15 border border-brand/35 text-brand dark:text-brand-vif font-extrabold">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-narrow font-bold uppercase tracking-wider bg-brand/15 border border-brand/35 text-brand dark:text-brand-vif font-extrabold">
             <ShieldExclamationIcon className="w-3 h-3" />
             Alerte Sécurité
           </span>
         );
       case 'traces':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-narrow font-bold uppercase tracking-wider bg-bistre/15 border border-bistre/35 text-bistre">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-narrow font-bold uppercase tracking-wider bg-bistre/15 border border-bistre/35 text-bistre">
             <MapPinIcon className="w-3 h-3" />
             Exploration Traces
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-narrow font-bold uppercase tracking-wider bg-paper-2 dark:bg-night-2 border border-line dark:border-night-line text-ink-3 dark:text-snow-3">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-narrow font-bold uppercase tracking-wider bg-paper-2 dark:bg-night-2 border border-line dark:border-night-line text-ink-3 dark:text-snow-3">
             <GlobeAltIcon className="w-3 h-3" />
             Visite Publique
           </span>
@@ -231,13 +231,13 @@ export default function UserJourneyExplorerTab({
             value={sessionSearch}
             onChange={(e) => setSessionSearch(e.target.value)}
             placeholder="Rechercher par internaute, IP masquée, ou contenu..."
-            className="w-full pl-9 pr-4 py-2 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night text-xs font-sans text-ink dark:text-snow placeholder:text-ink-4 focus:outline-hidden focus:border-brand"
+            className="w-full pl-9 pr-4 py-2 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night text-xs font-sans text-ink dark:text-snow placeholder:text-ink-3 focus:outline-hidden focus:border-brand"
           />
         </div>
 
         {/* Intent Pills */}
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="text-[11px] font-narrow font-bold uppercase tracking-wider text-ink-3 mr-1">
+          <span className="text-legend font-narrow font-bold uppercase tracking-wider text-ink-3 mr-1">
             Intention :
           </span>
           {(
@@ -255,7 +255,7 @@ export default function UserJourneyExplorerTab({
               onClick={() => setIntentFilter(it.id)}
               className={`px-2.5 py-1 rounded-md text-xs font-narrow font-bold uppercase tracking-wider border transition-colors ${
                 intentFilter === it.id
-                  ? 'bg-paper dark:bg-night border-line-2 dark:border-night-line-2 text-ink dark:text-white shadow-xs font-extrabold'
+                  ? 'bg-paper dark:bg-night border-line-strong dark:border-night-line-strong text-ink dark:text-white shadow-xs font-extrabold'
                   : 'border-transparent text-ink-3 hover:text-ink'
               }`}
             >
@@ -284,7 +284,7 @@ export default function UserJourneyExplorerTab({
                   className={`p-3.5 rounded-lg border cursor-pointer transition-all ${
                     isSelected
                       ? 'bg-paper dark:bg-night border-brand shadow-md'
-                      : 'bg-paper-2/60 dark:bg-night-2/60 border-line dark:border-night-line hover:border-line-2'
+                      : 'bg-paper-2/60 dark:bg-night-2/60 border-line dark:border-night-line hover:border-line-strong'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2 mb-1.5">
@@ -301,7 +301,7 @@ export default function UserJourneyExplorerTab({
                     {getIntentBadge(session.intent)}
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] font-mono text-ink-3 dark:text-snow-3 tabular-nums mt-1">
+                  <div className="flex items-center justify-between text-legend font-narrow text-ink-3 dark:text-snow-3 tabular-nums mt-1">
                     <span className="flex items-center gap-1">
                       <ClockIcon className="w-3.5 h-3.5" />
                       {new Date(session.startTime).toLocaleTimeString('fr-BE', {
@@ -316,8 +316,8 @@ export default function UserJourneyExplorerTab({
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between text-[10px] font-sans text-ink-4 dark:text-snow-4 mt-2 pt-2 border-t border-line/40 dark:border-night-line/40">
-                    <span className="font-mono">{session.ip || '—'}</span>
+                  <div className="flex items-center justify-between text-micro font-sans text-ink-3 dark:text-snow-3 mt-2 pt-2 border-t border-line/40 dark:border-night-line/40">
+                    <span className="font-narrow tabular-nums">{session.ip || '—'}</span>
                     <span className="capitalize">{session.deviceType || 'Desktop'}</span>
                   </div>
                 </div>
@@ -335,7 +335,7 @@ export default function UserJourneyExplorerTab({
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[10px] font-mono uppercase text-brand tracking-widest font-bold">
+                      <span className="text-micro font-narrow tabular-nums uppercase text-brand tracking-widest font-bold">
                         50°37′23″ N · 4°38′32″ E
                       </span>
                       {getIntentBadge(activeSession.intent)}
@@ -344,22 +344,22 @@ export default function UserJourneyExplorerTab({
                       Parcours de {activeSession.userDisplayName}
                     </h3>
                     {activeSession.userEmail && (
-                      <p className="text-xs font-mono text-ink-3 dark:text-snow-3">
+                      <p className="text-xs font-narrow tabular-nums text-ink-3 dark:text-snow-3">
                         {activeSession.userEmail}
                       </p>
                     )}
                   </div>
 
-                  <div className="text-right text-xs font-mono tabular-nums text-ink-3 dark:text-snow-3">
+                  <div className="text-right text-xs font-narrow tabular-nums text-ink-3 dark:text-snow-3">
                     <div>Durée totale : <strong className="text-ink dark:text-white">{formatDuration(activeSession.durationMs)}</strong></div>
-                    <div className="text-[11px] mt-0.5">{activeSession.events.length} actions enregistrées</div>
+                    <div className="text-legend mt-0.5">{activeSession.events.length} actions enregistrées</div>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3 pt-3 border-t border-line dark:border-night-line text-[11px] font-sans text-ink-3 dark:text-snow-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-3 pt-3 border-t border-line dark:border-night-line text-legend font-sans text-ink-3 dark:text-snow-3">
                   <div>
                     <span>IP RGPD : </span>
-                    <strong className="font-mono text-ink dark:text-snow">{activeSession.ip || '—'}</strong>
+                    <strong className="font-narrow tabular-nums text-ink dark:text-snow">{activeSession.ip || '—'}</strong>
                   </div>
                   <div>
                     <span>Appareil : </span>
@@ -367,7 +367,7 @@ export default function UserJourneyExplorerTab({
                   </div>
                   <div>
                     <span>Début : </span>
-                    <strong className="font-mono text-ink dark:text-snow">
+                    <strong className="font-narrow tabular-nums text-ink dark:text-snow">
                       {new Date(activeSession.startTime).toLocaleTimeString('fr-BE')}
                     </strong>
                   </div>
@@ -386,17 +386,17 @@ export default function UserJourneyExplorerTab({
                       className="relative group cursor-pointer"
                     >
                       {/* Step Circle Pin on Timeline */}
-                      <div className="absolute -left-6 top-1.5 w-5 h-5 rounded-full bg-paper dark:bg-night border-2 border-brand flex items-center justify-center text-[10px] font-mono font-bold text-ink dark:text-white shadow-xs group-hover:scale-110 transition-transform">
+                      <div className="absolute -left-6 top-1.5 w-5 h-5 rounded-full bg-paper dark:bg-night border-2 border-brand flex items-center justify-center text-micro font-narrow tabular-nums font-bold text-ink dark:text-white shadow-xs group-hover:scale-110 transition-transform">
                         {idx + 1}
                       </div>
 
                       {/* Step Card */}
                       <div className="p-3.5 rounded-lg border border-line dark:border-night-line bg-paper-2/60 dark:bg-night-2/60 hover:bg-paper-2 dark:hover:bg-night-2 transition-colors">
                         <div className="flex items-center justify-between gap-2 mb-1">
-                          <span className="font-mono text-[10px] font-bold text-vert tabular-nums">
+                          <span className="font-narrow text-micro font-bold text-vert tabular-nums">
                             {formatDeltaTime(deltaMs)}
                           </span>
-                          <span className="text-[10px] font-narrow font-bold uppercase tracking-wider text-ink-4">
+                          <span className="text-micro font-narrow font-bold uppercase tracking-wider text-ink-3">
                             {new Date(event.timestamp).toLocaleTimeString('fr-BE')}
                           </span>
                         </div>
@@ -405,7 +405,7 @@ export default function UserJourneyExplorerTab({
                           {event.title}
                         </h4>
 
-                        <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono text-ink-3 dark:text-snow-3">
+                        <div className="flex flex-wrap items-center gap-2 text-micro font-narrow tabular-nums text-ink-3 dark:text-snow-3">
                           <span className="px-1.5 py-0.2 rounded-xs bg-black/5 dark:bg-white/5">
                             {event.action}
                           </span>
@@ -415,18 +415,18 @@ export default function UserJourneyExplorerTab({
                             </span>
                           )}
                           {event.review?.status === 'reviewed' && (
-                            <span className="text-vert font-sans font-bold">✓ Modéré</span>
+                            <span className="text-vert font-sans font-bold">Modéré</span>
                           )}
                           {event.review?.status === 'flagged' && (
-                            <span className="text-brand font-sans font-bold">🚩 Signalé</span>
+                            <span className="text-brand font-sans font-bold">Signalé</span>
                           )}
                         </div>
 
                         {event.metadata && Object.keys(event.metadata).length > 0 && (
-                          <div className="mt-2 pt-2 border-t border-line/40 dark:border-night-line/40 text-[10px] font-mono text-ink-3 dark:text-snow-3">
+                          <div className="mt-2 pt-2 border-t border-line/40 dark:border-night-line/40 text-micro font-narrow tabular-nums text-ink-3 dark:text-snow-3">
                             {Object.entries(event.metadata).map(([k, v]) => (
                               <div key={k} className="truncate">
-                                <span className="text-ink-4">{k}:</span> {String(v)}
+                                <span className="text-ink-3">{k}:</span> {String(v)}
                               </div>
                             ))}
                           </div>

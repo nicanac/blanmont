@@ -1,5 +1,6 @@
 'use client';
 
+import { TRIAL_RIDES_WORD_CAPITAL } from '@/app/constants/trial-rides';
 import { Fragment } from 'react';
 import { usePathname } from 'next/navigation';
 import {
@@ -42,6 +43,7 @@ import { cn } from '../../utils/cn';
 import { isFeedbackReviewer } from '../../lib/feedback/access';
 import ThemeToggle from './ThemeToggle';
 import { Wordmark } from '../brand/Wordmark';
+import HeaderCart from '../shop/HeaderCart';
 
 function isCurrentPath(pathname: string | null, href: string): boolean {
   return pathname === href || (href !== '/' && Boolean(pathname?.startsWith(`${href}/`)));
@@ -167,7 +169,7 @@ export default function Navbar(): React.ReactElement {
       <Popover
         as="nav"
         aria-label="Navigation principale"
-        className="sticky top-0 z-50 w-full border-b border-line bg-paper/90 backdrop-blur-md transition-colors duration-200 dark:border-night-line dark:bg-night/90"
+        className="sticky top-0 z-50 w-full border-b border-line bg-paper transition-colors duration-200 dark:border-night-line dark:bg-night"
       >
         {({ open }) => (
           <>
@@ -249,7 +251,7 @@ export default function Navbar(): React.ReactElement {
                                 <div className="flex flex-col justify-between gap-3 border-t border-line bg-paper p-4 sm:flex-row sm:items-center sm:px-5 dark:border-night-line dark:bg-night">
                                   <div className="min-w-0">
                                     <p className="text-[0.8125rem] font-bold text-ink dark:text-snow">
-                                      Nouveau cycliste ? Trois sorties d&apos;essai offertes
+                                      Nouveau cycliste ? {TRIAL_RIDES_WORD_CAPITAL} sorties d&apos;essai offertes
                                     </p>
                                     <p className="mt-0.5 text-xs leading-snug text-ink-3 dark:text-snow-3">
                                       Venez rouler avec le peloton sans engagement avant
@@ -295,6 +297,7 @@ export default function Navbar(): React.ReactElement {
                 </div>
 
                 <div className="hidden items-center gap-3 lg:flex xl:gap-4">
+                  <HeaderCart />
                   <ThemeToggle variant="icon" />
                   <div className="h-5 w-px bg-line dark:bg-night-line" aria-hidden="true" />
 
@@ -319,7 +322,7 @@ export default function Navbar(): React.ReactElement {
                               </span>
                             )}
                             <span className="select-none font-narrow text-[0.8125rem] font-semibold uppercase tracking-[0.07em]">
-                              Mon Compte
+                              Mon compte
                             </span>
                             <ChevronDownIcon
                               className={cn(
@@ -407,6 +410,7 @@ export default function Navbar(): React.ReactElement {
                 </div>
 
                 <div className="-mr-2 flex items-center gap-1 lg:hidden">
+                  <HeaderCart />
                   <ThemeToggle variant="icon" />
                   <PopoverButton className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-ink transition-colors hover:bg-paper-2 focus:outline-none focus-visible:outline-2 dark:text-snow dark:hover:bg-night-3">
                     <span className="sr-only">
@@ -493,7 +497,7 @@ export default function Navbar(): React.ReactElement {
                               </span>
                             </span>
                             {item.isLive ? (
-                              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-vert/30 bg-vert-tint px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-vert dark:border-vert-vif/30 dark:bg-vert/15 dark:text-vert-vif">
+                              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-vert/30 bg-vert-tint px-2 py-0.5 text-legend font-bold uppercase tracking-wider text-vert-strong dark:border-vert-vif/30 dark:bg-vert/15 dark:text-vert-vif">
                                 <LiveDot />
                                 Ouvert
                               </span>
@@ -524,8 +528,8 @@ export default function Navbar(): React.ReactElement {
                           <span className="block font-narrow text-sm font-bold uppercase tracking-[0.06em]">
                             Rejoindre le club
                           </span>
-                          <span className="block text-xs text-white/85">
-                            Trois sorties d&apos;essai offertes
+                          <span className="block text-xs text-white">
+                            {TRIAL_RIDES_WORD_CAPITAL} sorties d&apos;essai offertes
                           </span>
                         </span>
                         <ArrowRightIcon className="size-4 shrink-0" aria-hidden="true" />

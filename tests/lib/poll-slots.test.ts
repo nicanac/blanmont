@@ -5,6 +5,7 @@ import {
   slotsLabel,
   responseGroupKey,
   pollGroupName,
+  offeredPollSlots,
 } from '@/app/lib/poll-slots';
 
 describe('poll slots', () => {
@@ -41,5 +42,27 @@ describe('poll slots', () => {
     expect(responseGroupKey({ groupChoice: 'Groupe B', groupVariant: 'plus' })).toBe('B+');
     expect(responseGroupKey({ groupChoice: 'Groupe B' })).toBeNull();
     expect(responseGroupKey({ groupChoice: 'Groupe A' })).toBe('A');
+  });
+
+  it('offers no Saturday morning in winter, with the home page departures (#297)', () => {
+    const winter = offeredPollSlots('2026-11-28');
+    expect(winter.map((x) => x.id)).toEqual(['samedi-apres-midi', 'dimanche-matin']);
+    expect(winter.map((x) => x.departure)).toEqual(['Départ à 13h00', 'Départ à 9h00']);
+  });
+
+  it('offers the morning slot in summer, all departures written alike', () => {
+    const summer = offeredPollSlots('2026-07-11');
+    expect(summer.map((x) => x.id)).toEqual(['samedi-matin', 'samedi-apres-midi', 'dimanche-matin']);
+    expect(summer.map((x) => x.departure)).toEqual([
+      'Départ à 8h30',
+      'Départ à 13h00',
+      'Départ à 9h00',
+    ]);
+  });
+
+  it('keeps an out-of-season slot while older answers count on it', () => {
+    const winter = offeredPollSlots('2026-11-28', { 'samedi-matin': 9 });
+    expect(winter.map((x) => x.id)).toEqual(['samedi-matin', 'samedi-apres-midi', 'dimanche-matin']);
+    expect(winter[0].departure).toBe('Départ à 8h30');
   });
 });

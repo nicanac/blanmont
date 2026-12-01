@@ -12,6 +12,8 @@ import {
 } from '@heroicons/react/24/outline';
 import { ActivityLog, LogCategory, LogSeverity, UserSegment } from '@/app/types/logging';
 import LogDetailModal from './LogDetailModal';
+import FilterChips from '../../components/FilterChips';
+import { LOG_CATEGORY_LABELS, LOG_SEVERITY_LABELS, logCategoryLabel, logSeverityLabel } from '../labels';
 
 interface Props {
   logs: ActivityLog[];
@@ -109,11 +111,11 @@ export default function LogsTable({
 
   const categories: { id: LogCategory | 'all'; label: string }[] = [
     { id: 'all', label: 'Toutes catégories' },
-    { id: 'auth', label: 'Authentification' },
-    { id: 'navigation', label: 'Navigation & GPX' },
-    { id: 'participation', label: 'Sorties & Votes' },
-    { id: 'admin', label: 'Administration' },
-    { id: 'security', label: 'Sécurité' },
+    { id: 'auth', label: LOG_CATEGORY_LABELS.auth },
+    { id: 'navigation', label: LOG_CATEGORY_LABELS.navigation },
+    { id: 'participation', label: LOG_CATEGORY_LABELS.participation },
+    { id: 'admin', label: LOG_CATEGORY_LABELS.admin },
+    { id: 'security', label: LOG_CATEGORY_LABELS.security },
   ];
 
   const getCategoryInkClass = (cat: LogCategory) => {
@@ -136,20 +138,20 @@ export default function LogsTable({
       case 'security':
       case 'error':
         return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-[10px] font-narrow font-bold uppercase tracking-wider bg-brand/15 text-brand dark:text-brand-vif border border-brand/30">
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-micro font-narrow font-bold uppercase tracking-wider bg-brand/15 text-brand dark:text-brand-vif border border-brand/30">
             <ShieldExclamationIcon className="h-3 w-3" />
-            {severity}
+            {logSeverityLabel(severity)}
           </span>
         );
       case 'warn':
         return (
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded-xs text-[10px] font-narrow font-bold uppercase tracking-wider bg-ambre/15 text-ambre border border-ambre/30">
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded-xs text-micro font-narrow font-bold uppercase tracking-wider bg-ambre/15 text-ambre border border-ambre/30">
             Alerte
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded-xs text-[10px] font-narrow font-bold uppercase tracking-wider bg-black/5 dark:bg-white/5 text-ink-3 dark:text-snow-3 border border-line dark:border-night-line">
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded-xs text-micro font-narrow font-bold uppercase tracking-wider bg-black/5 dark:bg-white/5 text-ink-3 dark:text-snow-3 border border-line dark:border-night-line">
             Info
           </span>
         );
@@ -211,65 +213,45 @@ export default function LogsTable({
         <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-line dark:border-night-line text-xs font-narrow">
           {/* Period selector */}
           <div className="flex items-center gap-1.5 mr-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+            <span className="text-legend font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
               Période :
             </span>
-            {(
-              [
-                { id: 'all', label: 'Mois' },
-                { id: 'today', label: 'Aujourd\'hui' },
-                { id: '7d', label: '7 jours' },
-                { id: '30d', label: '30 jours' },
-              ] as const
-            ).map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTimeFilter(t.id)}
-                className={`px-2 py-1 rounded text-xs font-semibold uppercase tracking-wider transition-colors ${
-                  timeFilter === t.id
-                    ? 'bg-ink dark:bg-white text-white dark:text-ink font-bold'
-                    : 'bg-paper dark:bg-night text-ink-3 hover:text-ink dark:hover:text-white border border-line dark:border-night-line'
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
+            <FilterChips<'all' | 'today' | '7d' | '30d'>
+              label="Filtrer par période"
+              value={timeFilter}
+              onChange={setTimeFilter}
+              options={[
+                { value: 'all', label: 'Mois' },
+                { value: 'today', label: 'Aujourd’hui' },
+                { value: '7d', label: '7 jours' },
+                { value: '30d', label: '30 jours' },
+              ]}
+            />
           </div>
 
           {/* User Segment */}
           <div className="flex items-center gap-1.5 mr-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+            <span className="text-legend font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
               Profil :
             </span>
-            {(
-              [
-                { id: 'all', label: 'Tous' },
-                { id: 'anonymous', label: 'Invités' },
-                { id: 'member', label: 'Membres' },
-                { id: 'admin', label: 'Admins' },
-              ] as const
-            ).map((seg) => (
-              <button
-                key={seg.id}
-                type="button"
-                onClick={() => setSelectedUserSegment(seg.id)}
-                className={`px-2 py-1 rounded text-xs font-semibold uppercase tracking-wider transition-colors ${
-                  selectedUserSegment === seg.id
-                    ? 'bg-brand text-white font-bold'
-                    : 'bg-paper dark:bg-night text-ink-3 hover:text-ink dark:hover:text-white border border-line dark:border-night-line'
-                }`}
-              >
-                {seg.label}
-              </button>
-            ))}
+            <FilterChips<UserSegment | 'all'>
+              label="Filtrer par type d’utilisateur"
+              value={selectedUserSegment}
+              onChange={setSelectedUserSegment}
+              options={[
+                { value: 'all', label: 'Tous' },
+                { value: 'anonymous', label: 'Invités' },
+                { value: 'member', label: 'Membres' },
+                { value: 'admin', label: 'Admins' },
+              ]}
+            />
           </div>
 
           {/* Severity selector */}
           <div className="flex items-center gap-1.5 ml-auto">
             <label
               htmlFor="logs-severity-filter"
-              className="text-[11px] font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3"
+              className="text-legend font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3"
             >
               Gravité :
             </label>
@@ -281,7 +263,7 @@ export default function LogsTable({
             >
               <option value="all">Toutes</option>
               <option value="info">Info</option>
-              <option value="warn">Avertissement</option>
+              <option value="warn">{LOG_SEVERITY_LABELS.warn}</option>
               <option value="error">Erreur</option>
               <option value="security">Sécurité</option>
             </select>
@@ -296,7 +278,7 @@ export default function LogsTable({
               key={cat.id}
               type="button"
               onClick={() => setSelectedCategory(cat.id)}
-              className={`px-2.5 py-0.5 rounded-full text-[11px] font-narrow font-bold uppercase tracking-wider border transition-colors ${
+              className={`px-2.5 py-0.5 rounded-full text-legend font-narrow font-bold uppercase tracking-wider border transition-colors ${
                 selectedCategory === cat.id
                   ? 'bg-ink dark:bg-white text-white dark:text-ink border-transparent font-extrabold'
                   : 'bg-paper dark:bg-night text-ink-3 dark:text-snow-3 border-line dark:border-night-line hover:border-ink-3'
@@ -378,7 +360,7 @@ export default function LogsTable({
                       className="hover:bg-paper-2/70 dark:hover:bg-night-2/70 transition-colors cursor-pointer group"
                     >
                       {/* Timestamp */}
-                      <td data-label="Horodatage" className="py-2.5 px-3 whitespace-nowrap text-ink-3 dark:text-snow-3 font-mono text-[11px] tabular-nums">
+                      <td data-label="Horodatage" className="py-2.5 px-3 whitespace-nowrap text-ink-3 dark:text-snow-3 font-narrow text-legend tabular-nums">
                         <span className="font-semibold text-ink dark:text-snow mr-1">{dateFormatted}</span>
                         <span>{timeFormatted}</span>
                       </td>
@@ -386,11 +368,11 @@ export default function LogsTable({
                       {/* Category */}
                       <td data-label="Catégorie" className="py-2.5 px-3 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-xs text-[10px] font-narrow font-bold uppercase tracking-wider border ${getCategoryInkClass(
+                          className={`inline-flex items-center px-2 py-0.5 rounded-xs text-micro font-narrow font-bold uppercase tracking-wider border ${getCategoryInkClass(
                             log.category
                           )}`}
                         >
-                          {log.category}
+                          {logCategoryLabel(log.category)}
                         </span>
                       </td>
 
@@ -407,11 +389,11 @@ export default function LogsTable({
                               {log.user.userName || 'Visiteur'}
                             </p>
                             {log.user.userEmail ? (
-                              <p className="text-[10px] font-mono text-ink-3 dark:text-snow-3 truncate">
+                              <p className="text-micro font-narrow tabular-nums text-ink-3 dark:text-snow-3 truncate">
                                 {log.user.userEmail}
                               </p>
                             ) : (
-                              <p className="text-[10px] font-mono text-ink-3 dark:text-snow-3 truncate">
+                              <p className="text-micro font-narrow tabular-nums text-ink-3 dark:text-snow-3 truncate">
                                 {log.context.ip || 'Anonyme'}
                               </p>
                             )}
@@ -422,7 +404,7 @@ export default function LogsTable({
                       {/* Action & Title */}
                       <td data-label="Action &amp; Détails" className="py-2.5 px-3 min-w-0">
                         <p className="font-semibold text-ink dark:text-snow truncate">{log.title}</p>
-                        <div className="flex items-center gap-2 text-[11px] text-ink-3 dark:text-snow-3 font-mono truncate mt-0.5">
+                        <div className="flex items-center gap-2 text-legend text-ink-3 dark:text-snow-3 font-narrow tabular-nums truncate mt-0.5">
                           <span className="text-brand dark:text-brand-vif">{log.action}</span>
                           {log.context.path && (
                             <>
@@ -446,7 +428,7 @@ export default function LogsTable({
                             e.stopPropagation();
                             setSelectedLog(log);
                           }}
-                          className="px-2 py-1 rounded text-[11px] font-narrow font-bold uppercase tracking-wider border border-line dark:border-night-line text-ink-3 hover:text-ink dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                          className="px-2 py-1 rounded text-legend font-narrow font-bold uppercase tracking-wider border border-line dark:border-night-line text-ink-3 hover:text-ink dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                         >
                           Détail
                         </button>

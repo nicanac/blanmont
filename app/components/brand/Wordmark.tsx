@@ -50,7 +50,7 @@ export function Wordmark({
       {withSubline && (
         <span
           className={cn(
-            'hidden border-l pl-2.5 font-narrow text-[0.6875rem] font-semibold uppercase leading-[1.2] tracking-[0.1em] md:block',
+            'hidden border-l pl-2.5 font-narrow text-legend font-semibold uppercase leading-[1.2] tracking-[0.1em] md:block',
             onDark
               ? 'border-night-line text-snow-3'
               : 'border-line text-ink-3 dark:border-night-line dark:text-snow-3'
