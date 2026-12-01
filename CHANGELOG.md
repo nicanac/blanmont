@@ -96,6 +96,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.73.0] - 2026-12-01
+
+### Added
+- feat(payments): club payment setup in the back office drives the member QR code (#409) (`98b80d1`)
 ## [0.72.0] - 2026-12-01
 
 ### Added
