@@ -100,6 +100,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.74.3] - 2026-12-01
+
+### Fixed
+- fix(ui): finish the 2026-11-28 audit (19 issues): tokens, type, copy, a11y (#414) (`8aceca2`)
 ## [0.74.2] - 2026-12-01
 
 ### Fixed
