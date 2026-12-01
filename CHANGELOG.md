@@ -99,6 +99,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.74.2] - 2026-12-01
+
+### Fixed
+- fix(sondage): GR2+ takes the GR1 trace and GR2− the GR2 trace when they have none (#413) (`1af6d25`)
 ## [0.74.1] - 2026-12-01
 
 ### Fixed
