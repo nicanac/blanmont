@@ -222,7 +222,7 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
     expect(gpx.compareDocumentPosition(weather) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('turns the action into "Contrôler mon vote" once the member has answered the poll', () => {
+  it('turns the action into "J\'ai voté" once the member has answered the poll', () => {
     render(
       <HomeCover
         nextRide={sampleRide}
@@ -236,13 +236,13 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
       />
     );
 
-    const cta = screen.getByRole('link', { name: /Contrôler mon vote/i });
-    expect(cta.textContent?.trim()).toBe('Contrôler mon vote');
+    const cta = screen.getByRole('link', { name: /J'ai voté/i });
+    expect(cta.textContent?.trim()).toBe("J'ai voté");
     expect(cta).toHaveAttribute('href', '/sondage');
     expect(screen.queryByRole('link', { name: /Je roule/i })).toBeNull();
   });
 
-  it('stretches "Contrôler mon vote" and the traces to the content width at every size (#410)', () => {
+  it('stretches "J\'ai voté" and the traces to the content width at every size (#410)', () => {
     render(
       <HomeCover
         nextRide={{
@@ -260,7 +260,7 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
       />
     );
 
-    const cta = screen.getByRole('link', { name: /Contrôler mon vote/i });
+    const cta = screen.getByRole('link', { name: /J'ai voté/i });
     const traces = screen.getByRole('group', { name: 'Traces GPX' });
     // One column: each piece spans the content width, so both edges line up with the boxes below.
     expect(cta.parentElement).toBe(traces.parentElement);
@@ -273,7 +273,7 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
     expect(cta).toHaveClass('justify-center');
   });
 
-  it('keeps "Contrôler mon vote" off the calendar action when the poll is closed', () => {
+  it('keeps "J\'ai voté" off the calendar action when the poll is closed', () => {
     render(
       <HomeCover
         nextRide={sampleRide}
@@ -286,7 +286,7 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
         hasVoted
       />
     );
-    expect(screen.queryByRole('link', { name: /Contrôler mon vote/i })).toBeNull();
+    expect(screen.queryByRole('link', { name: /J'ai voté/i })).toBeNull();
     expect(screen.getByRole('link', { name: /Voir le calendrier/i })).toBeInTheDocument();
   });
 
