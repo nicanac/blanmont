@@ -13,6 +13,7 @@ import type { Trace, TraceCatalogueItem } from '@/app/types';
 import { LABELS as DIRECTION_LABELS, parseDirection, type ParsedDirection } from '@/app/utils/direction';
 import { stripSuffix } from '@/app/utils/string.utils';
 import { measured } from '@/app/utils/format';
+import { cloudinaryRendition } from '@/app/lib/cloudinary-url';
 import { isWebPageUrl } from '@/app/lib/urlUtils';
 
 export type AnyCatalogueTrace = Trace | TraceCatalogueItem;
@@ -149,7 +150,7 @@ export function tracePhoto(photoUrl: string | null | undefined): string | null {
   return normalized;
 }
 
-/** Downsizes Komoot vector map thumbnails for 3:2 grid cards (~480x320 instead of 768x576). */
+/** Downsizes Komoot vector map thumbnails and Cloudinary renditions for 3:2 grid cards. */
 export function traceCardPhoto(photo: string | null): string | null {
   if (!photo) return null;
   try {
@@ -159,6 +160,9 @@ export function traceCardPhoto(photo: string | null): string | null {
       parsed.searchParams.set('height', '320');
       parsed.searchParams.set('crop', 'true');
       return parsed.toString();
+    }
+    if (parsed.hostname === 'res.cloudinary.com') {
+      return cloudinaryRendition(photo, 600);
     }
   } catch {
     return photo;

@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { FetchMetadataApiSchema, safeValidate } from '@/app/lib/validation';
 import { verifySectionRequest } from '@/app/lib/auth/admin-access';
+import { isWebPageUrl } from '@/app/lib/urlUtils';
 
 export async function POST(req: NextRequest) {
   const authCheck = await verifySectionRequest(req, 'traces');
@@ -52,7 +53,11 @@ export async function POST(req: NextRequest) {
     name = name.split('|')[0].trim();
 
     const description = descMatch ? descMatch[1] : '';
-    const image = imageMatch ? imageMatch[1] : '';
+    const rawImage = imageMatch ? imageMatch[1].replace(/&amp;/gi, '&').trim() : '';
+    const image =
+      rawImage && !isWebPageUrl(rawImage) && !/static\.garmincdn\.com/i.test(rawImage)
+        ? rawImage
+        : '';
 
     // Attempt to parse stats
     // Look for numbers followed by "km" and "m"

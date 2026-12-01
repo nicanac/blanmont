@@ -62,6 +62,10 @@ const nextConfig: NextConfig = {
         protocol: 'https',
         hostname: 'tourpic-vector.maps.komoot.net',
       },
+      {
+        protocol: 'https',
+        hostname: 'storage.googleapis.com',
+      },
     ],
   },
   async headers() {

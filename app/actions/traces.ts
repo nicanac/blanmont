@@ -10,7 +10,7 @@ import {
 } from '../lib/validation';
 import { getSessionUser } from '../lib/auth/session';
 import { requireSectionAccess } from '../lib/auth/admin-access';
-import { isWebPageUrl } from '../lib/urlUtils';
+import { isKomootUrl, isWebPageUrl } from '../lib/urlUtils';
 
 /**
  * Server Action to manually upload a map preview image URL for a trace.
@@ -47,7 +47,7 @@ export async function uploadMapPreview(formData: FormData) {
 }
 
 /**
- * Server Action to automatically scrape and generate a map preview from the trace's Komoot URL.
+ * Server Action to generate a map preview from the trace's Komoot URL or polyline.
  *
  * @param formData - FormData containing 'traceId'.
  */
@@ -64,18 +64,25 @@ export async function generateMapPreview(formData: FormData) {
   const { traceId } = validation.data;
 
   try {
-    // 1. Fetch the trace to get the Komoot URL
     const { getTrace, getKomootImage, submitMapPreview } = await import('../lib/firebase');
+    const { generateAndUploadTraceMapImage } = await import('../lib/trace-map-image');
     const trace = await getTrace(traceId);
 
-    if (!trace || !trace.mapUrl) {
-      throw new Error('Trace not found or missing Komoot URL');
+    if (!trace) {
+      throw new Error('Trace not found');
     }
 
-    // 2. Scrape the image
-    const imageUrl = await getKomootImage(trace.mapUrl);
+    let imageUrl: string | undefined;
+    if (trace.mapUrl && isKomootUrl(trace.mapUrl)) {
+      imageUrl = await getKomootImage(trace.mapUrl);
+    }
+
+    if (!imageUrl && trace.polyline?.trim()) {
+      imageUrl = await generateAndUploadTraceMapImage(traceId, trace.polyline);
+    }
+
     if (!imageUrl) {
-      throw new Error('Could not find OG Image in Komoot URL');
+      throw new Error('Impossible de générer un aperçu cartographique pour ce parcours');
     }
 
     // 3. Save to Firebase

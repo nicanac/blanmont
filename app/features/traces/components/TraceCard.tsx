@@ -76,6 +76,9 @@ export default function TraceCard({
 }: TraceCardProps): React.ReactElement {
   const entry = useMemo(() => given ?? buildEntries([trace])[0], [given, trace]);
   const cardPhoto = useMemo(() => traceCardPhoto(entry.photo), [entry.photo]);
+  const generatedMapPhoto = trace.polyline ? `/api/traces/${trace.id}/map-image` : null;
+  const primaryPhoto = cardPhoto ?? generatedMapPhoto;
+  const fallbackPhoto = cardPhoto && generatedMapPhoto ? generatedMapPhoto : null;
   const { direction, surface, rating } = entry;
   const showSurface = surface && !(surface.score === null && surface.key === 'route');
   const tailwindHome =
@@ -92,7 +95,8 @@ export default function TraceCard({
       <div className="relative border-b border-line dark:border-night-line">
         <TraceArtwork
           name={entry.name}
-          photo={cardPhoto}
+          photo={primaryPhoto}
+          fallbackPhoto={fallbackPhoto}
           polyline={trace.polyline}
           priority={priority}
           sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"

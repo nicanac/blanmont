@@ -1,5 +1,6 @@
 import polylineCodec from '@mapbox/polyline';
 import type { Trace } from '@/app/types';
+import { computeDirectionFromPolyline, parseDirection } from '@/app/utils/direction';
 import {
   extractElevationProfile,
   extractTrackBounds,
@@ -23,6 +24,7 @@ export interface TraceEnrichmentInput {
   name?: string;
   distance?: number;
   elevation?: number;
+  direction?: string;
   polyline?: string;
   elevationProfile?: [number, number][];
   startCoords?: [number, number];
@@ -41,6 +43,7 @@ export interface TraceEnrichmentPatch {
   photoUrl?: string;
   distance?: number;
   elevation?: number;
+  direction?: string;
 }
 
 const isPlaceholderPhoto = (url: string | null | undefined): boolean => {
@@ -130,9 +133,17 @@ export function needsTraceEnrichment(trace: Partial<Trace>): boolean {
   const missingProfile = !Array.isArray(trace.elevationProfile) || trace.elevationProfile.length < 2;
   const missingCoords = !trace.startCoords || !trace.bounds;
   const missingElevation = typeof trace.elevation !== 'number' || !Number.isFinite(trace.elevation) || trace.elevation <= 0;
+  const missingDirection = !parseDirection(trace.direction);
   const missingKomootPhoto = isKomootUrl(trace.mapUrl) && isPlaceholderPhoto(trace.photoUrl);
 
-  if (!missingPolyline && !missingProfile && !missingCoords && !missingElevation && !missingKomootPhoto) {
+  if (
+    !missingPolyline &&
+    !missingProfile &&
+    !missingCoords &&
+    !missingElevation &&
+    !missingDirection &&
+    !missingKomootPhoto
+  ) {
     return false;
   }
 
@@ -258,14 +269,23 @@ export async function enrichTraceFromSources(
     }
   }
 
-  // 3. Always populate startCoords & bounds from any stored or extracted polyline
-  if (working.polyline?.trim() && (!working.startCoords || !working.bounds)) {
-    const derived = deriveBoundsFromPolyline(working.polyline.trim());
-    if (!working.startCoords && derived.startCoords) {
-      patch.startCoords = derived.startCoords;
+  // 3. Always populate startCoords, bounds & direction from any stored or extracted polyline
+  if (working.polyline?.trim()) {
+    const trimmedPolyline = working.polyline.trim();
+    if (!working.startCoords || !working.bounds) {
+      const derived = deriveBoundsFromPolyline(trimmedPolyline);
+      if (!working.startCoords && derived.startCoords) {
+        patch.startCoords = derived.startCoords;
+      }
+      if (!working.bounds && derived.bounds) {
+        patch.bounds = derived.bounds;
+      }
     }
-    if (!working.bounds && derived.bounds) {
-      patch.bounds = derived.bounds;
+    if (!parseDirection(working.direction)) {
+      const computedDir = computeDirectionFromPolyline(trimmedPolyline);
+      if (computedDir) {
+        patch.direction = computedDir.label;
+      }
     }
   }
 

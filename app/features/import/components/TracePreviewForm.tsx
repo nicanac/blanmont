@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
+import { computeDirectionFromPolyline, DIRECTION_EN_BY_CODE } from '@/app/utils/direction';
 
 // Dynamic import for Leaflet map
 const MapPreview = dynamic(() => import('../../traces/components/MapPreview'), { ssr: false });
@@ -34,7 +35,11 @@ interface TracePreviewFormProps {
 
 export default function TracePreviewForm({ data, onImport, isLoading }: TracePreviewFormProps) {
     const [editedName, setEditedName] = useState(data.name);
-    const [direction, setDirection] = useState('North');
+    const initialDirection = useMemo(() => {
+        const computed = computeDirectionFromPolyline(data.map?.summary_polyline);
+        return computed ? DIRECTION_EN_BY_CODE[computed.code] : '';
+    }, [data.map?.summary_polyline]);
+    const [direction, setDirection] = useState(initialDirection);
     const [surface, setSurface] = useState('Road');
     const [rating, setRating] = useState('⭐⭐⭐');
 
@@ -125,6 +130,7 @@ export default function TracePreviewForm({ data, onImport, isLoading }: TracePre
                                 onChange={(e) => setDirection(e.target.value)}
                                 className="mt-1 block w-full rounded-md border border-line dark:border-night-line bg-white dark:bg-night-3 text-ink dark:text-white shadow-xs focus:border-brand focus:outline-hidden focus:ring-1 focus:ring-brand sm:text-sm p-2 transition-colors duration-150"
                             >
+                                <option value="">Automatique / Non précisé</option>
                                 <option value="North">↑ Nord</option>
                                 <option value="South">↓ Sud</option>
                                 <option value="East">→ Est</option>

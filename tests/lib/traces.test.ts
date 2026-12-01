@@ -17,6 +17,7 @@ import {
 } from '@/app/lib/firebase/traces';
 import * as adminModule from '@/app/lib/firebase/admin';
 import * as clientModule from '@/app/lib/firebase/client';
+import * as mapImageModule from '@/app/lib/trace-map-image';
 import * as cacheModule from 'next/cache';
 
 vi.mock('next/cache', () => ({
@@ -62,13 +63,16 @@ describe('Firebase Traces Service (app/lib/firebase/traces.ts)', () => {
       expect(await getKomootImage('https://strava.com/routes/123')).toBeUndefined();
     });
 
-    it('extracts og:image url from Komoot page HTML', async () => {
+    it('extracts og:image url from Komoot page HTML and decodes &amp;', async () => {
       global.fetch = vi.fn().mockResolvedValue({
-        text: async () => '<html><head><meta property="og:image" content="https://komoot.com/img/tour.jpg" /></head></html>',
+        text: async () =>
+          '<html><head><meta property="og:image" content="https://tourpic-vector.maps.komoot.net/r/big/abc?width=768&amp;height=576&amp;crop=true" /></head></html>',
       } as any);
 
       const img = await getKomootImage('https://www.komoot.com/tour/12345');
-      expect(img).toBe('https://komoot.com/img/tour.jpg');
+      expect(img).toBe(
+        'https://tourpic-vector.maps.komoot.net/r/big/abc?width=768&height=576&crop=true'
+      );
     });
 
     it('returns undefined if fetch fails', async () => {
@@ -301,7 +305,27 @@ describe('Firebase Traces Service (app/lib/firebase/traces.ts)', () => {
       expect(saved.name).toBe('Sortie des Abbayes');
       expect(saved.quality).toBe(4);
       expect(saved.polyline).toBe('_p~iF~ps|U_ulLnnqC');
+      expect(saved.direction).toBe('Nord');
       expect(db.web.set).not.toHaveBeenCalled();
+    });
+
+    it('persists auto-generated map photoUrl on createTrace when available', async () => {
+      const db = mockAdminWrites();
+      const mapSpy = vi
+        .spyOn(mapImageModule, 'ensureTraceMapPhoto')
+        .mockResolvedValue('https://res.cloudinary.com/demo/image/upload/v1/traces/maps/auto.webp');
+
+      const result = await createTrace({
+        name: 'Trace Auto Map',
+        distance: 65,
+        polyline: '_p~iF~ps|U_ulLnnqC',
+      });
+
+      expect(result.success).toBe(true);
+      expect(mapSpy).toHaveBeenCalledWith(result.id, '_p~iF~ps|U_ulLnnqC', '');
+      expect(db.set.mock.calls[0][0].photoUrl).toBe(
+        'https://res.cloudinary.com/demo/image/upload/v1/traces/maps/auto.webp'
+      );
     });
 
     it('fails validation when required fields are missing or invalid', async () => {
@@ -340,6 +364,29 @@ describe('Firebase Traces Service (app/lib/firebase/traces.ts)', () => {
       expect(payload.quality).toBe(5);
       expect(payload.name).toBe('Updated Name');
       expect(db.web.update).not.toHaveBeenCalled();
+    });
+
+    it('generates and persists map photoUrl when updateTrace uploads GPX content', async () => {
+      const db = mockAdminWrites();
+      const mapSpy = vi
+        .spyOn(mapImageModule, 'ensureTraceMapPhoto')
+        .mockResolvedValue('https://res.cloudinary.com/demo/image/upload/v2/traces/maps/trace-gpx.webp');
+
+      const sampleGpx =
+        '<gpx><trk><trkseg><trkpt lat="50.6" lon="4.6"><ele>120</ele></trkpt><trkpt lat="50.65" lon="4.65"><ele>150</ele></trkpt></trkseg></trk></gpx>';
+
+      const result = await updateTrace('trace-gpx', {
+        gpxContent: sampleGpx,
+        photoUrl: '',
+      });
+
+      expect(result.success).toBe(true);
+      expect(mapSpy).toHaveBeenCalledTimes(1);
+      const payload = db.update.mock.calls[0][0];
+      expect(payload.polyline).toBeTruthy();
+      expect(payload.photoUrl).toBe(
+        'https://res.cloudinary.com/demo/image/upload/v2/traces/maps/trace-gpx.webp'
+      );
     });
 
     it('removes trace and revalidates cache', async () => {
@@ -409,6 +456,33 @@ describe('Firebase Traces Service (app/lib/firebase/traces.ts)', () => {
       expect(saved.gpxContent).toBe('<gpx>sample</gpx>');
       expect(saved.distance).toBe(68);
       expect(db.web.set).not.toHaveBeenCalled();
+    });
+
+    it('persists auto-generated map photoUrl on createTraceWithGPX when GPX yields a polyline', async () => {
+      const db = mockAdminWrites();
+      const mapSpy = vi
+        .spyOn(mapImageModule, 'ensureTraceMapPhoto')
+        .mockResolvedValue('https://res.cloudinary.com/demo/image/upload/v1/traces/maps/gpx-new.webp');
+
+      const sampleGpx =
+        '<gpx><trk><trkseg><trkpt lat="50.6" lon="4.6"><ele>110</ele></trkpt><trkpt lat="50.63" lon="4.68"><ele>140</ele></trkpt></trkseg></trk></gpx>';
+
+      const result = await createTraceWithGPX(
+        {
+          name: 'GPX Auto Photo',
+          date: '2026-07-04',
+        },
+        sampleGpx
+      );
+
+      expect(result.success).toBe(true);
+      expect(mapSpy).toHaveBeenCalledTimes(1);
+      const saved = db.set.mock.calls[0][0];
+      expect(saved.polyline).toBeTruthy();
+      expect(saved.direction).toBe('Nord-Est');
+      expect(saved.photoUrl).toBe(
+        'https://res.cloudinary.com/demo/image/upload/v1/traces/maps/gpx-new.webp'
+      );
     });
   });
 

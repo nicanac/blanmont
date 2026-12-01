@@ -52,6 +52,7 @@ describe('trace-enrichment', () => {
       needsTraceEnrichment({
         mapUrl: 'https://www.komoot.fr/tour/818637178',
         elevation: 2281,
+        direction: 'Nord',
         polyline: '_p~iF~ps|U_ulLnnqC',
         elevationProfile: [
           [0, 200],
@@ -101,6 +102,19 @@ describe('trace-enrichment', () => {
       [38.5, -120.95],
       [40.7, -120.2],
     ]);
+    expect(patch.direction).toBe('Nord');
+  });
+
+  it('preserves an explicit valid direction instead of overwriting it', async () => {
+    const patch = await enrichTraceFromSources(
+      {
+        polyline: '_p~iF~ps|U_ulLnnqC',
+        direction: 'Sud-Est',
+      },
+      { fetchRemote: false }
+    );
+
+    expect(patch.direction).toBeUndefined();
   });
 
   it('never throws when Komoot returns 403', async () => {

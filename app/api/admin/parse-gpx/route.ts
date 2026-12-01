@@ -12,6 +12,7 @@ import {
   trackStats,
 } from '@/app/lib/gpx-track';
 import { encodeTrackPolyline } from '@/app/lib/polyline';
+import { computeDirectionFromCoords } from '@/app/utils/direction';
 
 export async function POST(req: NextRequest) {
   const authCheck = await verifySectionRequest(req, 'traces');
@@ -67,6 +68,7 @@ export async function POST(req: NextRequest) {
     const polyline = latLngs.length >= 2 ? encodeTrackPolyline(latLngs) : undefined;
     const elevationProfile = extractElevationProfile(nonEmpty);
     const boundsInfo = extractTrackBounds(nonEmpty);
+    const direction = computeDirectionFromCoords(latLngs)?.label;
 
     const geoJson = {
       type: 'FeatureCollection' as const,
@@ -83,6 +85,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       distance: (distanceM / 1000).toFixed(1),
       elevation: Math.round(elevationM),
+      direction,
       polyline,
       elevationProfile,
       startCoords: boundsInfo?.startCoords,

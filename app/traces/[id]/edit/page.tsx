@@ -16,7 +16,7 @@ import { useMyAdminAccess } from '@/app/admin/components/useMyAdminAccess';
 import { Button, buttonVariants } from '@/app/components/ui/Button';
 import { encodeTrackPolyline } from '@/app/lib/polyline';
 import { cn } from '@/app/utils/cn';
-import { LABELS, parseDirection } from '@/app/utils/direction';
+import { computeDirectionFromCoords, LABELS, parseDirection } from '@/app/utils/direction';
 import type { Trace } from '@/app/types';
 
 type SurfaceType = 'route' | 'gravel' | 'vtt' | 'mixte';
@@ -189,6 +189,8 @@ export default function TraceEditPage({ params }: { params: Promise<{ id: string
         setPolyline(encoded);
         if (stats.distanceKm > 0) setDistance(String(stats.distanceKm));
         if (stats.elevationM >= 0) setElevation(String(stats.elevationM));
+        const computedDir = computeDirectionFromCoords(stats.latLngs);
+        if (computedDir) setDirection(computedDir.label);
         setGpxSummary(
           `GPX chargé (${stats.latLngs.length} pts · ${stats.distanceKm} km · ${stats.elevationM} m D+)`
         );

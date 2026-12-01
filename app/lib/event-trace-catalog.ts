@@ -16,6 +16,8 @@ import { revalidatePath, revalidateTag } from 'next/cache';
 import { getAdminDatabase } from './firebase/admin';
 import { resolveEventTraceId, traceLink } from './event-trace';
 import { MAX_RIDE_TRACES, RIDE_TRACE_LABEL_MAX } from './ride-traces';
+import { enrichTraceFromSources } from './trace-enrichment';
+import { ensureTraceMapPhoto } from './trace-map-image';
 import { garminCourseId, resolveTraceRoute, type TraceRoute } from './trace-route';
 import { isWebUiLink } from './urlUtils';
 import { formatFrenchDate } from '../utils/date';
@@ -180,7 +182,23 @@ export async function catalogTraceForRide(
   const url = String(ride.gpxUrl).trim();
   const route = await resolveTraceRoute(url);
   const traceId = `trace_${Date.now()}_${randomUUID().slice(0, 8)}`;
-  await getAdminDatabase().ref(`traces/${traceId}`).set(rideTraceRecord(url, ride, route));
+  const record = rideTraceRecord(url, ride, route);
+  if (route?.polyline) {
+    const derived = await enrichTraceFromSources(
+      { polyline: route.polyline },
+      { fetchRemote: false }
+    );
+    Object.assign(record, derived);
+    const mapPhoto = await ensureTraceMapPhoto(
+      traceId,
+      route.polyline,
+      String(record.photoUrl || '')
+    );
+    if (mapPhoto) {
+      record.photoUrl = mapPhoto;
+    }
+  }
+  await getAdminDatabase().ref(`traces/${traceId}`).set(record);
   refreshCatalogue();
 
   const entry = { traceId, gpxUrl: url };

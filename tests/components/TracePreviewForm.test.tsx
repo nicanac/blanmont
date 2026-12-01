@@ -4,6 +4,7 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
+import polylineCodec from '@mapbox/polyline';
 import TracePreviewForm from '@/app/features/import/components/TracePreviewForm';
 
 // Leaflet needs a real browser: the map is not under test here.
@@ -53,5 +54,35 @@ describe('TracePreviewForm (#254)', () => {
     render(<TracePreviewForm data={gpxPreview} onImport={vi.fn()} isLoading />);
     const button = screen.getByRole('button', { name: 'Création en cours...' }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
+  });
+
+  it('auto-selects South-West from a SW polyline and defaults to empty when polyline is absent', () => {
+    const onImportSw = vi.fn().mockResolvedValue(undefined);
+    const swPolyline = polylineCodec.encode([
+      [50.6231, 4.6422],
+      [50.45, 4.42],
+      [50.6231, 4.6422],
+    ]);
+    const { unmount } = render(
+      <TracePreviewForm
+        data={{ ...gpxPreview, map: { summary_polyline: swPolyline } }}
+        onImport={onImportSw}
+        isLoading={false}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Créer le parcours' }));
+    expect(onImportSw).toHaveBeenCalledWith(expect.objectContaining({ direction: 'South-West' }));
+    unmount();
+
+    const onImportEmpty = vi.fn().mockResolvedValue(undefined);
+    render(
+      <TracePreviewForm
+        data={{ ...gpxPreview, map: { summary_polyline: '' } }}
+        onImport={onImportEmpty}
+        isLoading={false}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Créer le parcours' }));
+    expect(onImportEmpty).toHaveBeenCalledWith(expect.objectContaining({ direction: '' }));
   });
 });
