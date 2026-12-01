@@ -7,6 +7,7 @@ import Badge from '@/app/components/ui/Badge';
 import { Button } from '@/app/components/ui/Button';
 import { formatPaymentReference } from '@/app/lib/payments/ogm';
 import type { BankTransaction, BankTransactionReason } from '@/app/types/equipment';
+import { AdminFileInput } from '@/app/admin/components/AdminFields';
 import { formatCents, formatDate, formatEuro, INPUT_CLASS, LABEL_CLASS } from '../../components/format';
 import { assignTransactionAction, ignoreTransactionAction, importCodaAction } from '../actions';
 
@@ -89,7 +90,7 @@ export default function BankClient({
         <h2 className="font-semiwide text-lg font-bold uppercase text-ink dark:text-snow">Importer un extrait CODA</h2>
         <div>
           <label htmlFor="coda-file" className={LABEL_CLASS}>Fichier CODA (.cod, .coda, .txt, 1 Mo maximum)</label>
-          <input id="coda-file" name="file" type="file" accept=".cod,.coda,.txt" required className={INPUT_CLASS} />
+          <AdminFileInput id="coda-file" name="file" accept=".cod,.coda,.txt" required />
         </div>
         <Button type="submit" variant="admin-primary" isLoading={importing}>
           Importer
@@ -156,7 +157,7 @@ export default function BankClient({
                     </div>
                     <Button
                       size="sm"
-                      variant="admin-primary"
+                      variant="admin-secondary"
                       disabled={busy || !choice[tx.id]}
                       onClick={() => resolve(tx, () => assignTransactionAction(tx.id, choice[tx.id]), 'Paiement associé')}
                     >

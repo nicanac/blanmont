@@ -37,10 +37,10 @@ describe('CoverGroups (app/components/home/CoverGroups.tsx)', () => {
     );
 
     const [first, second, third] = rows();
-    const a = within(first).getByRole('link', { name: 'Télécharger la trace GPX · A' });
+    const a = within(first).getByRole('link', { name: 'Télécharger le GPX · A' });
     expect(a.getAttribute('href')).toBe('/api/trace/evt-1');
     expect(a.textContent?.trim()).toBe('GPX');
-    const b = within(second).getByRole('link', { name: 'Télécharger la trace GPX · B · 85 km' });
+    const b = within(second).getByRole('link', { name: 'Télécharger le GPX · B · 85 km' });
     expect(b.getAttribute('href')).toBe('/api/trace/evt-1?t=1');
     expect(within(third).queryByRole('link')).toBeNull();
   });

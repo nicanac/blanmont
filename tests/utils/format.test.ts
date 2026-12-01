@@ -1,5 +1,26 @@
 import { describe, it, expect } from 'vitest';
-import { formatKm, formatMeters, formatNumber, formatRange, measured } from '@/app/utils/format';
+import {
+  formatCents,
+  formatDateShort,
+  formatDateTimeShort,
+  formatDateWeekday,
+  formatDistanceLabel,
+  formatDistances,
+  formatEuro,
+  formatKm,
+  formatLooseDate,
+  formatMeters,
+  formatMultiple,
+  formatNumber,
+  formatPriceEur,
+  formatRange,
+  formatRideDay,
+  measured,
+  pluralize,
+} from '@/app/utils/format';
+
+/** Intl joins the amount and the sign with a no-break space: compare on plain spaces. */
+const plain = (value: string): string => value.replace(/[  ]/g, ' ');
 
 describe('fr-BE number formatting', () => {
   it('uses a decimal comma and a narrow no-break space for thousands', () => {
@@ -28,5 +49,86 @@ describe('fr-BE number formatting', () => {
   it('prints ranges with an en dash', () => {
     expect(formatRange(10, 321)).toBe('10–321');
     expect(formatRange(80, 80)).toBe('80');
+  });
+});
+
+describe('fr-BE price formatting', () => {
+  it('prints two decimals with a comma and a no-break space before the euro sign', () => {
+    expect(formatPriceEur(83)).toBe('83,00 €');
+    expect(formatPriceEur(79.5)).toBe('79,50 €');
+    expect(formatPriceEur(0)).toBe('0,00 €');
+  });
+
+  it('matches formatEuro, so the shop and the back-office print the same price', () => {
+    expect(formatPriceEur(105.5)).toBe(formatEuro(105.5));
+  });
+});
+
+describe('admin dates (fr-BE, Europe/Brussels)', () => {
+  it('prints one short shape for lists, from a day or a timestamp', () => {
+    expect(plain(formatDateShort('2026-11-20'))).toBe('20 nov. 2026');
+    expect(plain(formatDateShort('2026-11-20T09:30:00.000Z'))).toBe('20 nov. 2026');
+  });
+
+  it('does not shift a bare day across the timezone', () => {
+    expect(plain(formatDateShort('2026-03-29'))).toBe('29 mars 2026');
+    expect(plain(formatDateShort('2026-01-01'))).toBe('1 janv. 2026');
+  });
+
+  it('prints a ride day without the year and the weekday form of the public pages', () => {
+    expect(formatRideDay('2026-11-28')).toBe('samedi 28 novembre');
+    expect(plain(formatDateWeekday('2026-11-28'))).toBe('sam. 28 nov. 2026');
+  });
+
+  it('adds the hour to a timestamp, read in Brussels time', () => {
+    expect(plain(formatDateTimeShort('2026-11-20T13:05:00.000Z'))).toMatch(/^20 nov\. 2026,? 14:05$/);
+  });
+
+  it('returns an empty string for a missing or invalid date', () => {
+    expect(formatDateShort(undefined)).toBe('');
+    expect(formatDateShort('')).toBe('');
+    expect(formatDateShort('pas une date')).toBe('');
+  });
+
+  it('turns stored d/m/yyyy display strings and ISO days into the same shape', () => {
+    expect(plain(formatLooseDate('4/4/2026'))).toBe('4 avr. 2026');
+    expect(plain(formatLooseDate('21/02/2026'))).toBe('21 févr. 2026');
+    expect(plain(formatLooseDate('2026-11-28'))).toBe('28 nov. 2026');
+    expect(formatLooseDate('Semaine 3')).toBe('Semaine 3');
+  });
+});
+
+describe('admin money, plurals and ride distances', () => {
+  it('prints euros with a decimal comma and two decimals', () => {
+    expect(plain(formatEuro(83))).toBe('83,00 €');
+    expect(plain(formatEuro(105.5))).toBe('105,50 €');
+    expect(plain(formatCents(8300))).toBe('83,00 €');
+  });
+
+  it('uses the singular for zero and one', () => {
+    expect(pluralize(0, 'pièce')).toBe('0 pièce');
+    expect(pluralize(1, 'pièce')).toBe('1 pièce');
+    expect(pluralize(2, 'pièce')).toBe('2 pièces');
+    expect(pluralize(2, 'cheval', 'chevaux')).toBe('2 chevaux');
+  });
+
+  it('prints distance ranges with an en dash and the unit', () => {
+    expect(formatDistances('75-95')).toBe('75–95 km');
+    expect(formatDistances('65-85-105')).toBe('65–85–105 km');
+    expect(formatDistances('70 km / 95 km')).toBe('70 km / 95 km');
+    expect(formatDistances('75-95 km')).toBe('75–95 km');
+    expect(formatDistances('')).toBeNull();
+    expect(formatDistances(undefined)).toBeNull();
+  });
+
+  it('formats trace labels as distances only when they are numbers', () => {
+    expect(formatDistanceLabel('75-95')).toBe('75–95 km');
+    expect(formatDistanceLabel('GR1')).toBe('GR1');
+    expect(formatDistanceLabel(undefined)).toBeNull();
+  });
+
+  it('writes a ratio with a decimal comma and the multiplication sign', () => {
+    expect(plain(formatMultiple(1.16))).toBe('1,16 ×');
+    expect(plain(formatMultiple(42.2, 1))).toBe('42,2 ×');
   });
 });

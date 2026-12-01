@@ -118,6 +118,16 @@ describe('Standardized AdminPageHeader across Admin Surfaces', () => {
     expect(screen.getByRole('link', { name: /Voir le site public/i })).toBeInTheDocument();
   });
 
+  it('prints the theme preview as a flat site excerpt with real buttons and no eyebrow (#293)', () => {
+    const { container } = render(<AdminSettingsPage />);
+
+    expect(screen.getByRole('button', { name: 'Bouton primaire' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Bouton secondaire' })).toBeInTheDocument();
+    expect(screen.queryByText('Peloton 2026')).toBeNull();
+    expect(screen.queryByText('Les News')).toBeNull();
+    expect(container.querySelector('[class*="bg-gradient"]')).toBeNull();
+  });
+
   it('renders standard SheetHeader cartouche on Equipements page', async () => {
     render(<AdminEquipementsPage />);
 
@@ -138,6 +148,15 @@ describe('Standardized AdminPageHeader across Admin Surfaces', () => {
     expect(screen.getByText(/Feuille · Portraits & Cadrage/i)).toBeInTheDocument();
     expect(screen.getByText(/Cadrage & Portraits/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Annuaire Membres/i })).toBeInTheDocument();
+  });
+
+  it('lists every member when nobody has a portrait yet (#295)', () => {
+    const noPhoto = mockMembers.map((m) => ({ ...m, photoUrl: '' }));
+    render(<MemberPhotosManager initialMembers={noPhoto} />);
+
+    expect(screen.queryByText('Aucun membre trouvé')).toBeNull();
+    expect(screen.getByRole('button', { name: new RegExp(`^Tous ${noPhoto.length}$`) })).toBeInTheDocument();
+    expect(screen.getAllByText(noPhoto[0].name).length).toBeGreaterThan(0);
   });
 
   it('renders standard SheetHeader cartouche on Hero page', async () => {

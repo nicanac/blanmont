@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { ArrowRightIcon } from '@heroicons/react/24/outline';
-import { SheetHeader } from '@/app/components/carte/SheetHeader';
+import AdminPageHeader from './AdminPageHeader';
 import { ADMIN_SECTIONS, type AdminSectionId } from '@/app/constants/admin-sections';
 
 /**
@@ -19,8 +19,8 @@ export default function DelegatedDashboard({
   const mine = ADMIN_SECTIONS.filter((s) => sections.includes(s.id));
   return (
     <div className="space-y-6">
-      <SheetHeader
-        sheet="Feuille · Quartier Général"
+      <AdminPageHeader
+        sheet="Quartier Général"
         title="Tableau de bord"
         description="Les sections de l’administration ouvertes à votre rôle."
       />

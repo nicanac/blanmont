@@ -22,13 +22,20 @@ describe('member form (#362)', () => {
     expect(screen.queryByLabelText(/Nom complet/)).toBeNull();
   });
 
+  it('offers the same photo uploader as the edit form instead of a bare URL field (#287)', () => {
+    render(<NewMemberPage />);
+    expect(screen.getByLabelText('Téléverser une nouvelle photo de profil')).toHaveAttribute('type', 'file');
+    expect(screen.getByLabelText('URL manuelle de la photo du membre')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Photo URL')).toBeNull();
+  });
+
   it('uses a year-free cotisation label and the new statuses', () => {
     render(<NewMemberPage />);
     const select = screen.getByLabelText('Statut Cotisation Annuelle') as HTMLSelectElement;
     const options = Array.from(select.options).map((o) => [o.value, o.textContent]);
     expect(options).toEqual([
-      ['pending', '⏳ En attente de paiement'],
-      ['paid', '✓ À jour (Payée)'],
+      ['pending', 'En attente de paiement'],
+      ['paid', 'À jour (payée)'],
       ['exempt', 'Non affilié'],
       ['honorary', "Membre d'Honneur"],
     ]);

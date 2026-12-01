@@ -3,16 +3,23 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import Image from 'next/image';
 import {
     ArrowLeftIcon,
     PencilIcon,
     CheckCircleIcon,
     XCircleIcon,
+    EyeSlashIcon,
 } from '@heroicons/react/24/outline';
 import { JerseyIcon } from '@/app/components/ui/CyclingIcons';
+import Badge from '@/app/components/ui/Badge';
+import { buttonVariants } from '@/app/components/ui/Button';
+import { formatEuro, pluralize } from '@/app/utils/format';
+import AdminPageHeader from '../../components/AdminPageHeader';
+import { ADMIN_SECTION_HEADING } from '../../components/AdminSection';
 import { Equipment } from '../../../types/equipment';
 import { EQUIPMENT_DATA } from '../../../data/equipment';
+import EquipmentPhoto from '@/app/components/equipment/EquipmentPhoto';
+import { availabilityOf, totalStock } from '@/app/utils/equipment';
 
 export default function ViewEquipmentPage() {
     const params = useParams();
@@ -51,10 +58,6 @@ export default function ViewEquipmentPage() {
         }
     }, [id]);
 
-    const getTotalStock = (stock: Record<string, number>) => {
-        return Object.values(stock).reduce((a, b) => a + b, 0);
-    };
-
     if (isLoading) {
         return (
             <div className="flex h-64 items-center justify-center">
@@ -65,13 +68,13 @@ export default function ViewEquipmentPage() {
 
     if (!equipment) {
         return (
-            <div className="rounded-xl bg-white p-12 text-center shadow-sm">
-                <JerseyIcon className="mx-auto h-16 w-16 text-gray-300" />
-                <h2 className="mt-4 text-lg font-semibold text-gray-900">Équipement non trouvé</h2>
-                <p className="mt-2 text-gray-500">L&apos;équipement demandé n&apos;existe pas.</p>
+            <div className="rounded-xl bg-white p-12 text-center shadow-sm dark:bg-night-2">
+                <JerseyIcon className="mx-auto h-16 w-16 text-line-strong" />
+                <h2 className="mt-4 text-lg font-semibold text-ink dark:text-snow">Équipement non trouvé</h2>
+                <p className="mt-2 text-ink-3 dark:text-snow-3">L&apos;équipement demandé n&apos;existe pas.</p>
                 <Link
                     href="/admin/equipements"
-                    className="mt-6 inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-white hover:bg-red-700"
+                    className={`${buttonVariants({ variant: 'admin-primary' })} mt-6`}
                 >
                     <ArrowLeftIcon className="h-4 w-4" />
                     Retour à la liste
@@ -80,51 +83,33 @@ export default function ViewEquipmentPage() {
         );
     }
 
+    const availability = availabilityOf(equipment);
+
     return (
         <div className="space-y-6">
-            {/* Header */}
-            <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                    <Link
-                        href="/admin/equipements"
-                        aria-label="Retour à la liste des équipements"
-                        className="rounded-lg p-2 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
-                    >
-                        <ArrowLeftIcon className="h-5 w-5" aria-hidden="true" />
-                    </Link>
-                    <div>
-                        <h1 className="text-2xl font-bold text-gray-900">{equipment.name}</h1>
-                        <p className="text-sm text-gray-500">Détails de l&apos;équipement</p>
-                    </div>
-                </div>
-                <Link
-                    href={`/admin/equipements/${equipment.id}/edit`}
-                    className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-red-700"
-                >
-                    <PencilIcon className="h-4 w-4" />
-                    Modifier
-                </Link>
-            </div>
+            <AdminPageHeader
+                variant="compact"
+                backHref="/admin/equipements"
+                backLabel="Retour à la liste des équipements"
+                title={equipment.name}
+                description="Détails de l’équipement"
+                actions={[{ label: 'Modifier', href: `/admin/equipements/${equipment.id}/edit`, icon: PencilIcon }]}
+            />
 
             {/* Content */}
             <div className="grid gap-6 lg:grid-cols-3">
                 {/* Image */}
                 <div className="lg:col-span-1">
-                    <div className="overflow-hidden rounded-xl bg-white shadow-sm">
-                        <div className="aspect-square bg-gradient-to-br from-gray-100 to-gray-200">
-                            {equipment.imageUrl ? (
-                                <Image
+                    <div className="overflow-hidden rounded-xl bg-white shadow-sm dark:bg-night-2">
+                        <div className="aspect-square bg-paper-2 dark:bg-night-3">
+                            <div className="relative flex h-full w-full items-center justify-center">
+                                <EquipmentPhoto
                                     src={equipment.imageUrl}
                                     alt={equipment.name}
-                                    width={400}
-                                    height={400}
-                                    className="h-full w-full object-cover"
+                                    sizes="(max-width: 1024px) 100vw, 33vw"
+                                    fallback={<JerseyIcon className="h-24 w-24 text-line-strong" />}
                                 />
-                            ) : (
-                                <div className="flex h-full w-full items-center justify-center">
-                                    <JerseyIcon className="h-24 w-24 text-gray-300" />
-                                </div>
-                            )}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -132,65 +117,61 @@ export default function ViewEquipmentPage() {
                 {/* Details */}
                 <div className="lg:col-span-2 space-y-6">
                     {/* Main Info */}
-                    <div className="rounded-xl bg-white p-6 shadow-sm">
-                        <h2 className="text-lg font-semibold text-gray-900 mb-4">Informations générales</h2>
+                    <div className="rounded-xl bg-white p-6 shadow-sm dark:bg-night-2">
+                        <h2 className={`${ADMIN_SECTION_HEADING} mb-4`}>Informations générales</h2>
                         <dl className="grid gap-4 sm:grid-cols-2">
                             <div>
-                                <dt className="text-sm font-medium text-gray-500">Catégorie</dt>
+                                <dt className="text-sm font-medium text-ink-3 dark:text-snow-3">Catégorie</dt>
                                 <dd className="mt-1">
-                                    <span className="inline-flex rounded-full bg-gray-100 px-3 py-1 text-sm font-medium text-gray-800">
+                                    <span className="inline-flex rounded-full bg-paper-2 dark:bg-night-3 px-3 py-1 text-sm font-medium text-ink-2 dark:text-snow-2">
                                         {equipment.category}
                                     </span>
                                 </dd>
                             </div>
                             <div>
-                                <dt className="text-sm font-medium text-gray-500">Prix</dt>
-                                <dd className="mt-1 text-2xl font-bold text-gray-900">{equipment.price.toFixed(2)} €</dd>
+                                <dt className="text-sm font-medium text-ink-3 dark:text-snow-3">Prix</dt>
+                                <dd className="mt-1 text-2xl font-bold text-ink dark:text-snow">{formatEuro(equipment.price)}</dd>
                             </div>
                             <div>
-                                <dt className="text-sm font-medium text-gray-500">Statut</dt>
+                                <dt className="text-sm font-medium text-ink-3 dark:text-snow-3">Statut</dt>
                                 <dd className="mt-1">
-                                    {equipment.isAvailable ? (
-                                        <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-800">
-                                            <CheckCircleIcon className="h-4 w-4" />
-                                            Disponible
-                                        </span>
+                                    {availability === 'unlisted' ? (
+                                        <Badge variant="neutral" icon={EyeSlashIcon}>Masqué : non commandable</Badge>
+                                    ) : availability === 'sold-out' ? (
+                                        <Badge variant="danger" icon={XCircleIcon}>Épuisé</Badge>
                                     ) : (
-                                        <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-3 py-1 text-sm font-medium text-red-800">
-                                            <XCircleIcon className="h-4 w-4" />
-                                            Indisponible
-                                        </span>
+                                        <Badge variant="success" icon={CheckCircleIcon}>En stock</Badge>
                                     )}
                                 </dd>
                             </div>
                             <div>
-                                <dt className="text-sm font-medium text-gray-500">Stock total</dt>
-                                <dd className="mt-1 text-2xl font-bold text-gray-900">{getTotalStock(equipment.stock)} pièces</dd>
+                                <dt className="text-sm font-medium text-ink-3 dark:text-snow-3">Stock total</dt>
+                                <dd className="mt-1 text-2xl font-bold text-ink dark:text-snow">{pluralize(totalStock(equipment), 'pièce')}</dd>
                             </div>
                             {equipment.productCode && (
                                 <div>
-                                    <dt className="text-sm font-medium text-gray-500">Code produit</dt>
-                                    <dd className="mt-1 font-mono text-sm text-gray-900">{equipment.productCode}</dd>
+                                    <dt className="text-sm font-medium text-ink-3 dark:text-snow-3">Code produit</dt>
+                                    <dd className="mt-1 font-mono text-sm text-ink dark:text-snow">{equipment.productCode}</dd>
                                 </div>
                             )}
                             {equipment.gobikReference && (
                                 <div>
-                                    <dt className="text-sm font-medium text-gray-500">Référence GOBIK</dt>
-                                    <dd className="mt-1 text-sm text-gray-900">{equipment.gobikReference}</dd>
+                                    <dt className="text-sm font-medium text-ink-3 dark:text-snow-3">Référence GOBIK</dt>
+                                    <dd className="mt-1 text-sm text-ink dark:text-snow">{equipment.gobikReference}</dd>
                                 </div>
                             )}
                         </dl>
                     </div>
 
                     {/* Description */}
-                    <div className="rounded-xl bg-white p-6 shadow-sm">
-                        <h2 className="text-lg font-semibold text-gray-900 mb-4">Description</h2>
-                        <p className="text-gray-600 leading-relaxed">{equipment.description}</p>
+                    <div className="rounded-xl bg-white p-6 shadow-sm dark:bg-night-2">
+                        <h2 className={`${ADMIN_SECTION_HEADING} mb-4`}>Description</h2>
+                        <p className="text-ink-3 dark:text-snow-3 leading-relaxed">{equipment.description}</p>
                     </div>
 
                     {/* Stock by Size */}
-                    <div className="rounded-xl bg-white p-6 shadow-sm">
-                        <h2 className="text-lg font-semibold text-gray-900 mb-4">Stock par taille</h2>
+                    <div className="rounded-xl bg-white p-6 shadow-sm dark:bg-night-2">
+                        <h2 className={`${ADMIN_SECTION_HEADING} mb-4`}>Stock par taille</h2>
                         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6">
                             {equipment.sizes.map((size) => (
                                 <div
@@ -200,7 +181,7 @@ export default function ViewEquipmentPage() {
                                         : 'bg-red-50 border border-red-200'
                                         }`}
                                 >
-                                    <p className="text-sm font-medium text-gray-900">{size}</p>
+                                    <p className="text-sm font-medium text-ink dark:text-snow">{size}</p>
                                     <p className={`text-lg font-bold ${equipment.stock[size] > 0 ? 'text-green-600' : 'text-red-600'
                                         }`}>
                                         {equipment.stock[size] || 0}

@@ -1,15 +1,10 @@
 import type { EquipmentOrderStatus } from '@/app/types/equipment';
+import { formatCents, formatDateShort, formatEuro } from '@/app/utils/format';
 
-export const formatEuro = (value: number): string => `${value.toFixed(2).replace('.', ',')} €`;
+export { formatCents, formatEuro };
 
-export const formatCents = (cents: number): string => formatEuro(cents / 100);
-
-/** DD/MM/YYYY from a YYYY-MM-DD day or an ISO timestamp (Europe/Brussels). Empty when missing. */
-export function formatDate(value?: string): string {
-  if (!value) return '';
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value.split('-').reverse().join('/');
-  return new Date(value).toLocaleDateString('fr-BE', { timeZone: 'Europe/Brussels' });
-}
+/** "20 nov. 2026" from a YYYY-MM-DD day or an ISO timestamp (Europe/Brussels). Empty when missing. */
+export const formatDate = (value?: string): string => formatDateShort(value);
 
 export const STATUS_LABELS: Record<EquipmentOrderStatus, string> = {
   pending: 'En attente de paiement',
@@ -21,7 +16,5 @@ export const STATUS_LABELS: Record<EquipmentOrderStatus, string> = {
 
 export { toCsv, downloadCsv } from '@/app/lib/csv';
 
-export const INPUT_CLASS =
-  'min-h-[44px] w-full rounded-md border border-line bg-paper px-3.5 py-2.5 text-sm text-ink placeholder-ink-3 focus:border-brand focus:outline-hidden dark:border-night-line dark:bg-night-2 dark:text-white';
-
-export const LABEL_CLASS = 'mb-1 block text-xs font-semibold text-ink-3 dark:text-snow-3';
+/** Shared admin field and label (app/admin/components/admin-field-classes.ts). */
+export { adminInputClass as INPUT_CLASS, adminLabelClass as LABEL_CLASS } from '@/app/admin/components/admin-field-classes';

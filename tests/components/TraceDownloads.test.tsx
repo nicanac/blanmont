@@ -38,21 +38,55 @@ describe('TraceDownloads (app/components/home/TraceDownloads.tsx)', () => {
     const links = within(group).getAllByRole('link');
     expect(links).toHaveLength(2);
 
-    const first = screen.getByRole('link', { name: 'Télécharger la trace GPX · A' });
+    const first = screen.getByRole('link', { name: 'Télécharger le GPX · A' });
     expect(first.getAttribute('href')).toBe('/api/trace/evt-1');
     expect(first.textContent).toBe('A');
     // A group's trace carries the group's road symbol; a distance does not.
     expect(first.querySelector('svg')).not.toBeNull();
-    const second = screen.getByRole('link', { name: 'Télécharger la trace GPX · 110 km' });
+    const second = screen.getByRole('link', { name: 'Télécharger le GPX · 110 km' });
     expect(second.getAttribute('href')).toBe('/api/trace/evt-1?t=1');
     expect(second.querySelector('svg')).toBeNull();
+  });
+
+  it('keeps the group as tall as the action beside it and lets its segments share a stretch', () => {
+    render(
+      <TraceDownloads
+        traces={[
+          { index: 0, href: '/api/trace/evt-1', title: 'GR1' },
+          { index: 1, href: '/api/trace/evt-1?t=1', title: 'GR2' },
+        ]}
+        className="grow"
+      />
+    );
+
+    const group = screen.getByRole('group', { name: 'Traces GPX' });
+    expect(group).toHaveClass('grow');
+    // The group's 1px border wraps its cells: they are 2px under the action's 44px / 48px.
+    const key = group.querySelector('[aria-hidden="true"]');
+    expect(key).toHaveClass('min-h-[2.625rem]', 'lg:min-h-[2.875rem]');
+    expect(key).not.toHaveClass('grow');
+    for (const segment of within(group).getAllByRole('link')) {
+      expect(segment).toHaveClass(
+        'min-h-[2.625rem]',
+        'lg:min-h-[2.875rem]',
+        'grow',
+        'justify-center'
+      );
+      expect(segment).not.toHaveClass('min-h-11');
+    }
+  });
+
+  it('keeps a lone "GPX" link at the action height, its own border included', () => {
+    render(<TraceDownloads traces={[{ index: 0, href: '/api/trace/evt-1', title: '' }]} />);
+    const link = screen.getByRole('link', { name: 'Télécharger le GPX' });
+    expect(link).toHaveClass('min-h-11', 'lg:min-h-12', 'justify-center');
   });
 
   it('shows a single "GPX" link for a ride with one unnamed trace', () => {
     render(<TraceDownloads traces={[{ index: 0, href: '/api/trace/evt-1', title: '' }]} />);
 
     expect(screen.queryByRole('group')).toBeNull();
-    const link = screen.getByRole('link', { name: 'Télécharger la trace GPX' });
+    const link = screen.getByRole('link', { name: 'Télécharger le GPX' });
     expect(link.textContent?.trim()).toBe('GPX');
     expect(link.getAttribute('target')).toBeNull();
   });

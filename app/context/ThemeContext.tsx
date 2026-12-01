@@ -1,7 +1,6 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { usePathname } from 'next/navigation';
 
 export type Theme = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
@@ -24,18 +23,15 @@ function getSystemTheme(): ResolvedTheme {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  const isAdmin = pathname?.startsWith('/admin') ?? false;
-
   const [theme, setThemeState] = useState<Theme>('light');
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>('light');
   const [isMounted, setIsMounted] = useState(false);
 
-  // Apply theme classes to document element (locks to light on /admin routes)
-  const applyTheme = useCallback((resolved: ResolvedTheme, forceLight = false) => {
+  // Apply theme classes to document element (public site and back-office follow the same sheet)
+  const applyTheme = useCallback((resolved: ResolvedTheme) => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
-    if (!forceLight && resolved === 'dark') {
+    if (resolved === 'dark') {
       root.classList.add('dark');
       root.classList.remove('light');
       root.setAttribute('data-theme', 'dark');
@@ -60,9 +56,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
       const resolved = newTheme === 'system' ? getSystemTheme() : newTheme;
       setResolvedTheme(resolved);
-      applyTheme(resolved, isAdmin);
+      applyTheme(resolved);
     },
-    [applyTheme, isAdmin]
+    [applyTheme]
   );
 
   const toggleTheme = useCallback(() => {
@@ -74,7 +70,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- legitimate external sync: read localStorage/DOM on mount
     setIsMounted(true);
-    const onAdmin = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
     try {
       const stored = localStorage.getItem(STORAGE_KEY) as Theme | null;
       const initialTheme: Theme = stored === 'light' || stored === 'dark' || stored === 'system' ? stored : 'light';
@@ -82,19 +77,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
       const resolved = initialTheme === 'system' ? getSystemTheme() : initialTheme;
       setResolvedTheme(resolved);
-      applyTheme(resolved, onAdmin);
+      applyTheme(resolved);
     } catch {
       const fallback = getSystemTheme();
       setResolvedTheme(fallback);
-      applyTheme(fallback, onAdmin);
+      applyTheme(fallback);
     }
   }, [applyTheme]);
-
-  // Handle route transitions between /admin and public site
-  useEffect(() => {
-    if (!isMounted) return;
-    applyTheme(resolvedTheme, isAdmin);
-  }, [pathname, isAdmin, resolvedTheme, isMounted, applyTheme]);
 
   // Listen for system theme changes if in 'system' mode
   useEffect(() => {
@@ -104,12 +93,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const handleChange = (e: MediaQueryListEvent) => {
       const nextResolved: ResolvedTheme = e.matches ? 'dark' : 'light';
       setResolvedTheme(nextResolved);
-      applyTheme(nextResolved, isAdmin);
+      applyTheme(nextResolved);
     };
 
     mediaQuery.addEventListener('change', handleChange);
     return () => mediaQuery.removeEventListener('change', handleChange);
-  }, [theme, isAdmin, applyTheme]);
+  }, [theme, applyTheme]);
 
   return (
     <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, toggleTheme, isMounted }}>

@@ -60,8 +60,9 @@ export default async function LeaderboardPage(
 
     const isAuthenticated = Boolean(sessionUser);
 
-    // Available years: dynamically discovered, guaranteeing baseline [2024, 2025, 2026, 2027]
-    const availableYears = getAvailableYears(events, allAttendance, rawEntries, [2024, 2025, 2026, 2027]);
+    // Available years: discovered from the data, from the first baseline season up to the current one:
+    // a season that has not started yet has no tab (#345).
+    const availableYears = getAvailableYears(events, allAttendance, rawEntries, [2024, 2025, 2026], currentYear);
 
     const isHallOfFame = params.year === 'all' || params.year === 'hall-of-fame';
     const parsed = params.year ? parseInt(params.year, 10) : currentYear;

@@ -45,7 +45,7 @@ export default function CarreVertHeader({
     <>
       <AdminPageHeader
         id="carre-vert-header"
-        title="Carré Vert"
+        title="Pointage Carré Vert"
         badge={{ icon: CheckBadgeIcon, label: "Challenge d'Assiduité" }}
         description="Gestion des présences aux sorties officielles et synchronisation continue du classement."
         legend={legend}

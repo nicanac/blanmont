@@ -9,11 +9,11 @@ import {
   DocumentArrowUpIcon,
   ArrowRightIcon,
   InformationCircleIcon,
-  AcademicCapIcon,
 } from '@heroicons/react/24/outline';
 import TracesTutorialModal from './components/TracesTutorialModal';
 import EventTraceLinker from './components/EventTraceLinker';
 import { useAdminTours } from '../components/tours/adminTours';
+import AdminPageHeader from '../components/AdminPageHeader';
 
 export default function AdminTracesPage(): React.ReactElement {
   const [modalOpen, setModalOpen] = useState(false);
@@ -49,42 +49,16 @@ export default function AdminTracesPage(): React.ReactElement {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div id="traces-header-section" className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-line">
-        <div>
-          <div className="inline-flex items-center gap-2 rounded-full bg-ink px-3 py-1 text-xs font-bold uppercase tracking-wider text-white mb-2">
-            <MapIcon className="h-3.5 w-3.5 text-brand" />
-            <span>Gestion des Parcours</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink">
-            Traces &amp; Parcours GPS
-          </h1>
-          <p className="mt-1 text-xs sm:text-sm text-ink-3">
-            Ajoutez, importez et organisez la bibliothèque d&apos;itinéraires du CC Saint-Martin Blanmont.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Tuto Button */}
-          <button
-            type="button"
-            onClick={() => setModalOpen(true)}
-            className="inline-flex items-center gap-2 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-ink dark:text-white hover:bg-paper-2 dark:hover:bg-night-3 transition-colors"
-            title="Ouvrir le guide des parcours"
-          >
-            <AcademicCapIcon className="h-4 w-4 text-brand" />
-            <span>Tutoriel &amp; Guide</span>
-          </button>
-
-          <Link
-            href="/traces"
-            target="_blank"
-            className="inline-flex items-center gap-2 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-ink dark:text-white hover:bg-paper-2 dark:hover:bg-night-3 transition-colors"
-          >
-            <span>Catalogue public</span>
-            <ArrowTopRightOnSquareIcon className="h-4 w-4 text-ink-3 dark:text-snow-3" />
-          </Link>
-        </div>
-      </div>
+      <AdminPageHeader
+        id="traces-header-section"
+        sheet="Traces & Parcours"
+        title="Traces & Parcours GPS"
+        description="Ajoutez, importez et organisez la bibliothèque d’itinéraires du CC Saint-Martin Blanmont."
+        onOpenTutorial={() => setModalOpen(true)}
+        actions={[
+          { label: 'Catalogue public', href: '/traces', external: true, icon: ArrowTopRightOnSquareIcon, variant: 'secondary' },
+        ]}
+      />
 
       {/* Action Cards Grid */}
       <div id="traces-action-grid" className="grid grid-cols-1 gap-5 md:grid-cols-3">

@@ -18,6 +18,7 @@ import { toast } from 'sonner';
 import AdminPageHeader from '../components/AdminPageHeader';
 import GalerieTutorialModal from './components/GalerieTutorialModal';
 import { useAdminTours } from '../components/tours/adminTours';
+import FilterChips from '../components/FilterChips';
 
 interface AdminGalerieClientProps {
   initialAlbums: PhotoAlbum[];
@@ -158,7 +159,7 @@ export default function AdminGalerieClient({
       <AdminPageHeader
         id="galerie-header-section"
         title="Galeries Photos & Chroniques"
-        sheet="Feuille · Galeries Photos"
+        sheet="Galeries Photos"
         badge={{ icon: CameraIcon, label: `${albums.length} albums` }}
         description="Gestion des albums photos du peloton, liens Google Photos et mise en avant des saisons."
         onOpenTutorial={() => setTutorialOpen(true)}
@@ -196,24 +197,17 @@ export default function AdminGalerieClient({
             className="w-full pl-9 pr-3 py-2 text-xs bg-paper dark:bg-night-3 border border-line dark:border-night-line rounded-md text-ink dark:text-white placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:outline-none focus:border-brand"
           />
         </div>
-        <div className="flex items-center gap-2">
-          <label htmlFor="galerie-season-filter" className="text-xs font-semibold text-ink-3 dark:text-snow-3">Saison :</label>
-          <select
-            id="galerie-season-filter"
-            value={selectedSeason}
-            onChange={(e) => setSelectedSeason(e.target.value === 'all' ? 'all' : Number(e.target.value))}
-            className="px-2.5 py-2 text-xs font-semibold bg-paper dark:bg-night-3 border border-line dark:border-night-line rounded-md text-ink dark:text-white focus:outline-none focus:border-brand"
-          >
-            <option value="all">Toutes les saisons</option>
-            {Array.from(new Set(albums.map((a) => a.year)))
+        <FilterChips
+          label="Filtrer par saison"
+          value={String(selectedSeason)}
+          onChange={(value) => setSelectedSeason(value === 'all' ? 'all' : Number(value))}
+          options={[
+            { value: 'all', label: 'Toutes les saisons' },
+            ...Array.from(new Set(albums.map((a) => a.year)))
               .sort((a, b) => b - a)
-              .map((yr) => (
-                <option key={yr} value={yr}>
-                  Saison {yr}
-                </option>
-              ))}
-          </select>
-        </div>
+              .map((yr) => ({ value: String(yr), label: `Saison ${yr}` })),
+          ]}
+        />
       </div>
 
       {/* Albums Table */}
@@ -477,7 +471,7 @@ export default function AdminGalerieClient({
                       type="checkbox"
                       checked={form.featured}
                       onChange={(e) => setForm({ ...form, featured: e.target.checked })}
-                      className="rounded border-line dark:border-night-line text-brand focus:ring-brand"
+                      className="rounded border-line dark:border-night-line accent-brand"
                     />
                     <span className="font-semibold text-ink dark:text-white">Mettre à la Une</span>
                   </label>
@@ -488,7 +482,7 @@ export default function AdminGalerieClient({
                       type="checkbox"
                       checked={form.isPublic}
                       onChange={(e) => setForm({ ...form, isPublic: e.target.checked })}
-                      className="rounded border-line dark:border-night-line text-brand focus:ring-brand"
+                      className="rounded border-line dark:border-night-line accent-brand"
                     />
                     <span className="font-semibold text-ink dark:text-white">
                       Album public (visible par les visiteurs non connectés)

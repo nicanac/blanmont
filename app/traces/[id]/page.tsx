@@ -190,7 +190,6 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
               elevationM={trace.elevation}
               directionLabel={direction?.label}
               endpoints={endpoints}
-              mapUrl={trace.mapUrl}
             />
 
             {groupDurations.length > 0 && (
@@ -217,7 +216,7 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
                           {g.duration}
                         </span>
                         <span className="font-narrow text-xs text-ink-3 dark:text-snow-3">
-                          {g.speedKmh} km/h
+                          {formatNumber(g.speedKmh, 1)}&nbsp;km/h
                         </span>
                       </dd>
                     </div>

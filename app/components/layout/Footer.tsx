@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { ArrowUpRightIcon } from '@heroicons/react/24/outline';
 import { getCalendarEvents, getNextScheduledRide } from '../../lib/firebase/calendar';
 import NextRideCard from './NextRideCard';
+import { FooterColumn } from './FooterColumn';
+import FooterSessionLink from './FooterSessionLink';
 import ThemeToggle from './ThemeToggle';
 import { Wordmark } from '../brand/Wordmark';
 import TerritoryMap from '../carte/TerritoryMap';
@@ -13,38 +15,7 @@ import VersionBadge from './VersionBadge';
 import { withMemberTraceLinks } from '../../lib/member-trace';
 import { getCurrentVersion } from '../../lib/changelog-source';
 
-/**
- * One footer link column. Every heading takes the height of two lines and sits on its rule
- * from the bottom, so the rules and the first links of the columns line up even when a
- * title ("Parcours & Sorties") wraps in a narrow column (#230).
- */
-export function FooterColumn({
-  title,
-  items,
-}: {
-  title: string;
-  items: { name: string; href: string }[];
-}): React.JSX.Element {
-  return (
-    <div>
-      <h3 className="flex min-h-11 items-end border-b border-ink pb-2 font-narrow text-xs font-bold uppercase leading-4 tracking-[0.1em] text-ink dark:border-snow-3 dark:text-snow">
-        {title}
-      </h3>
-      <ul role="list" className="mt-3 space-y-2.5">
-        {items.map((item) => (
-          <li key={item.name}>
-            <Link
-              href={item.href}
-              className="text-sm leading-6 text-ink-2 underline-offset-[0.3em] transition-colors hover:text-brand hover:underline dark:text-snow-2 dark:hover:text-brand-soft"
-            >
-              {item.name}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
+export { FooterColumn };
 
 export default async function Footer(): Promise<React.JSX.Element> {
   const events = withMemberTraceLinks(await getCalendarEvents());
@@ -94,7 +65,9 @@ export default async function Footer(): Promise<React.JSX.Element> {
               <ArrowUpRightIcon className="size-3.5" aria-hidden="true" />
             </a>
           </div>
-          <div className="hidden items-end gap-4 bg-paper/85 px-3 py-2 sm:flex dark:bg-night/85">
+          {/* Scale plate in the top-right corner, from lg: at the bottom it sat on the
+              Chastre and Perbais labels (#347); it stays off the narrow bands. */}
+          <div className="mt-5 hidden items-end gap-4 self-start bg-paper/85 px-3 py-2 lg:flex dark:bg-night/85">
             <ScaleBar km={5} />
             <NorthArrow />
           </div>
@@ -121,7 +94,11 @@ export default async function Footer(): Promise<React.JSX.Element> {
                 key={column.title}
                 className={i === 2 ? 'col-span-2 min-w-0 sm:col-span-1' : 'min-w-0'}
               >
-                <FooterColumn title={column.title} items={column.items} />
+                <FooterColumn
+                  title={column.title}
+                  items={column.items}
+                  extra={column.sessionLink ? <FooterSessionLink /> : undefined}
+                />
               </div>
             ))}
           </div>

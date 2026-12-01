@@ -145,7 +145,7 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
     expect(breakdown?.textContent).toContain('Membres par groupe de niveau');
     // One line per group: the count is a bare figure, its unit is read by screen readers.
     const gr1 = within(breakdown as HTMLElement)
-      .getByText('Groupe A')
+      .getByText('A')
       .closest('li') as HTMLElement;
     expect(gr1.textContent).toContain('1 membre');
     expect(within(breakdown as HTMLElement).queryByRole('link')).toBeNull();
@@ -202,7 +202,7 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
     // Same GPX download as the home page (#259).
     expect(
       within(traces)
-        .getByRole('link', { name: /Télécharger la trace GPX/ })
+        .getByRole('link', { name: /Télécharger le GPX/ })
         .getAttribute('href')
     ).toBe('/api/trace/evt-thyle');
   });
@@ -249,7 +249,7 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
       'header section[aria-labelledby="sondage-groupes"]'
     ) as HTMLElement;
     const row = within(breakdown).getByText('GR1').closest('li') as HTMLElement;
-    const link = within(row).getByRole('link', { name: 'Télécharger la trace GPX · GR1' });
+    const link = within(row).getByRole('link', { name: 'Télécharger le GPX · GR1' });
     expect(link).toHaveTextContent('GPX');
     expect(link.getAttribute('href')).toBe('/api/trace/evt-sat');
     // The other groups carry no trace: no link in their row.
@@ -398,5 +398,76 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
     expect(screen.getByText('Laurent Cycliste')).toBeDefined();
     expect(screen.getByText('Alain D')).toBeDefined();
     expect(screen.queryByText('Nicolas Bruyère')).toBeNull();
+  });
+
+  it('offers no Saturday morning on a winter weekend, in form, legend and filter (#297)', () => {
+    mockAuthState = {
+      user: { id: 'm99', name: 'Nouveau Membre', avatarUrl: '' },
+      isAuthenticated: true,
+    };
+    const winterPoll = { ...mockPoll, weekendIsoDate: '2026-11-28' } as WeekendPoll;
+    const { container } = render(
+      <WeekendPollView poll={winterPoll} responses={[]} members={mockMembers} />
+    );
+
+    expect(screen.queryByRole('checkbox', { name: /Samedi matin/ })).toBeNull();
+    expect(screen.getByRole('checkbox', { name: /Samedi après-midi.*Départ à 13h00/ })).toBeDefined();
+    const legend = container.querySelector('header dl') as HTMLElement;
+    expect(within(legend).queryByText('Samedi matin')).toBeNull();
+    expect(within(legend).getByText('Départ à 9h00')).toBeDefined();
+    const slotFilter = screen.getByLabelText(/Filtrer par créneau/i);
+    expect(within(slotFilter).queryByText('Samedi matin')).toBeNull();
+  });
+
+  it('keeps the Saturday morning slot on a summer weekend (#297)', () => {
+    mockAuthState = {
+      user: { id: 'm99', name: 'Nouveau Membre', avatarUrl: '' },
+      isAuthenticated: true,
+    };
+    const summerPoll = { ...mockPoll, weekendIsoDate: '2026-07-11' } as WeekendPoll;
+    render(<WeekendPollView poll={summerPoll} responses={[]} members={mockMembers} />);
+    expect(screen.getByRole('checkbox', { name: /Samedi matin.*Départ à 8h30/ })).toBeDefined();
+  });
+
+  it('prints the poll title as the home page does, with no ISO date (#303)', () => {
+    const poll = { ...mockPoll, title: 'Sortie du Weekend - 2026-11-28 (Blanmont)' } as WeekendPoll;
+    render(<WeekendPollView poll={poll} responses={[]} members={mockMembers} />);
+    expect(screen.getByText('Sortie du week-end · 28 novembre (Blanmont)')).toBeDefined();
+  });
+
+  it('lists the form groups apart in legend and filter, VTT named alike (#343)', () => {
+    mockAuthState = {
+      user: { id: 'm99', name: 'Nouveau Membre', avatarUrl: '' },
+      isAuthenticated: true,
+    };
+    const responses: PollResponse[] = [
+      { id: 'r1', pollId: 'poll-123', memberId: 'm1', memberName: 'Ana', slots: ['dimanche-matin'], groupChoice: 'Groupe B', groupVariant: 'plus' },
+      { id: 'r2', pollId: 'poll-123', memberId: 'm2', memberName: 'Ben', slots: ['dimanche-matin'], groupChoice: 'Groupe B', groupVariant: 'moins' },
+      { id: 'r3', pollId: 'poll-123', memberId: 'm3', memberName: 'Cleo', slots: ['dimanche-matin'], groupChoice: 'Groupe VTT' },
+    ] as PollResponse[];
+    const { container } = render(
+      <WeekendPollView poll={mockPoll} responses={responses} members={mockMembers} />
+    );
+    const breakdown = container.querySelector(
+      'header section[aria-labelledby="sondage-groupes"]'
+    ) as HTMLElement;
+    const rows = within(breakdown)
+      .getAllByRole('listitem')
+      .map((li) => li.textContent);
+    // Default settings do not configure BC, so it prints as stored.
+    expect(rows).toEqual(['A0 membre', 'B+1 membre', 'B−1 membre', 'Groupe BC0 membre', 'C0 membre', 'VTT1 membre']);
+
+    // The filter lists the same names as the form and isolates a variant.
+    const filter = screen.getByLabelText(/Filtrer par groupe/i);
+    expect(within(filter).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Tous les groupes', 'A', 'B+', 'B−', 'Groupe BC', 'C', 'VTT',
+    ]);
+    fireEvent.change(filter, { target: { value: 'B-' } });
+    expect(screen.getByText('Ben')).toBeDefined();
+    expect(screen.queryByText('Ana')).toBeNull();
+
+    // One heading style for every question.
+    const headings = ['Quand roulez-vous ?', 'Avec quel groupe ?'].map((t) => screen.getByText(t));
+    expect(headings[0].className).toBe(headings[1].className.replace('shrink-0 ', ''));
   });
 });

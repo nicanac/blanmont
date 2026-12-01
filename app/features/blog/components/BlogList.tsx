@@ -1,5 +1,7 @@
 'use client';
 
+import { fieldClass } from '@/app/components/ui/Field';
+import { cn } from '@/app/utils/cn';
 import React, { useState, useMemo } from 'react';
 import { BlogPost } from '../../../types';
 import BlogCard from './BlogCard';
@@ -80,7 +82,7 @@ export default function BlogList({ posts }: BlogListProps): React.ReactElement {
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Rechercher un article, un auteur..."
             aria-label="Rechercher un article ou un auteur"
-            className="w-full min-h-[44px] rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-3 pl-10 pr-12 py-2.5 text-xs sm:text-sm text-ink dark:text-white placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:border-brand focus:bg-white dark:focus:bg-night-2 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand transition-colors"
+            className={cn(fieldClass, 'pl-10 pr-12')}
           />
           {search && (
             <button

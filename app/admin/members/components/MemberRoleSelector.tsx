@@ -44,10 +44,10 @@ export default function MemberRoleSelector({
       case 'Secrétaire':
         return <DocumentTextIcon className="h-5 w-5 shrink-0 text-sky-600" />;
       case 'Admin':
-        return <KeyIcon className="h-5 w-5 shrink-0 text-ink" />;
+        return <KeyIcon className="h-5 w-5 shrink-0 text-ink dark:text-snow" />;
       case 'Member':
       default:
-        return <UserIcon className="h-5 w-5 shrink-0 text-ink-3" />;
+        return <UserIcon className="h-5 w-5 shrink-0 text-ink-3 dark:text-snow-3" />;
     }
   };
 
@@ -104,14 +104,14 @@ export default function MemberRoleSelector({
       {/* Section Header */}
       <div>
         <div className="flex items-center justify-between">
-          <label className="text-sm font-bold tracking-tight text-ink">
+          <label className="text-sm font-bold tracking-tight text-ink dark:text-snow">
             Rôle(s) &amp; Responsabilités au Club
           </label>
-          <span className="text-xs text-ink-3">
+          <span className="text-xs text-ink-3 dark:text-snow-3">
             Sélection multiple autorisée
           </span>
         </div>
-        <p className="mt-1 text-xs text-ink-3 leading-relaxed">
+        <p className="mt-1 text-xs text-ink-3 leading-relaxed dark:text-snow-3">
           Désignez le rôle du membre (ex. <strong>Capitaine de Route</strong> pour l&apos;encadrement des pelotons ou <strong>Bureau</strong> pour la direction).
         </p>
       </div>
@@ -138,7 +138,7 @@ export default function MemberRoleSelector({
                 isActive
                   ? 'border-brand bg-paper shadow-xs ring-1 ring-brand/30'
                   : 'border-line bg-white hover:border-snow-2 hover:bg-paper'
-              }`}
+              } dark:bg-night-2`}
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
@@ -148,15 +148,15 @@ export default function MemberRoleSelector({
                         isActive
                           ? 'border-brand/30 bg-white shadow-xs'
                           : 'border-line bg-paper'
-                      }`}
+                      } dark:bg-night-2`}
                     >
                       {getRoleIcon(roleDef.key)}
                     </div>
                     <div className="min-w-0">
-                      <h4 className="text-xs sm:text-sm font-bold text-ink truncate">
+                      <h4 className="text-xs sm:text-sm font-bold text-ink truncate dark:text-snow">
                         {roleDef.label}
                       </h4>
-                      <span className="block text-xs font-semibold uppercase tracking-[0.08em] text-ink-3">
+                      <span className="block text-xs font-semibold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
                         {getBadgeCategory(roleDef.key)}
                       </span>
                     </div>
@@ -174,7 +174,7 @@ export default function MemberRoleSelector({
                   </div>
                 </div>
 
-                <p className="mt-2.5 text-xs text-ink-3 leading-snug">
+                <p className="mt-2.5 text-xs text-ink-3 leading-snug dark:text-snow-3">
                   {roleDef.description}
                 </p>
               </div>
@@ -186,7 +186,7 @@ export default function MemberRoleSelector({
                 >
                   {roleDef.key}
                 </span>
-                <span className="text-xs font-medium text-ink-3">
+                <span className="text-xs font-medium text-ink-3 dark:text-snow-3">
                   {isActive ? 'Actif' : 'Inactif'}
                 </span>
               </div>
@@ -196,14 +196,14 @@ export default function MemberRoleSelector({
       </div>
 
       {/* Specialized & Custom Roles (Traceur, Resp. Calendrier, Resp. Maillots...) */}
-      <div className="rounded-lg border border-line bg-paper p-4 space-y-3">
+      <div className="rounded-lg border border-line bg-paper p-4 space-y-3 dark:bg-night dark:border-night-line">
         <div className="flex items-center gap-2">
           <SparklesIcon className="h-4 w-4 text-brand" />
-          <h4 className="text-xs font-bold uppercase tracking-wider text-ink">
+          <h4 className="text-xs font-bold uppercase tracking-wider text-ink dark:text-snow">
             Spécialités &amp; Rôles Personnalisés
           </h4>
         </div>
-        <p className="text-xs text-ink-3 leading-relaxed">
+        <p className="text-xs text-ink-3 leading-relaxed dark:text-snow-3">
           Pour les fonctions spécifiques (ex. <em>Traceur</em>, <em>Resp. Calendrier</em>, <em>Resp. maillots</em>, <em>Vice-Président</em>).
         </p>
 
@@ -213,13 +213,13 @@ export default function MemberRoleSelector({
             {customRoles.map((cRole) => (
               <span
                 key={cRole}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white border border-line px-3 py-1 text-xs font-semibold text-ink shadow-xs"
+                className="inline-flex items-center gap-1.5 rounded-full bg-white border border-line px-3 py-1 text-xs font-semibold text-ink shadow-xs dark:bg-night-2 dark:text-snow dark:border-night-line"
               >
                 <span>{cRole}</span>
                 <button
                   type="button"
                   onClick={() => handleRemoveCustomRole(cRole)}
-                  className="rounded-full p-0.5 text-ink-3 hover:bg-line hover:text-ink transition-colors"
+                  className="rounded-full p-0.5 text-ink-3 hover:bg-line hover:text-ink transition-colors dark:text-snow-3 dark:hover:text-snow"
                   title={`Supprimer ${cRole}`}
                 >
                   <XMarkIcon className="h-3.5 w-3.5" />
@@ -240,14 +240,14 @@ export default function MemberRoleSelector({
               onChange={(e) => setCustomInput(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Ajouter un rôle sur mesure (ex: Traceur, Resp. Calendrier...)"
-              className="w-full rounded-md border border-line bg-white px-3.5 py-2 text-xs text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors shadow-xs"
+              className="w-full rounded-md border border-line bg-white px-3.5 py-2 text-xs text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors shadow-xs dark:bg-night-2 dark:text-snow dark:border-night-line dark:placeholder:text-snow-3"
             />
           </div>
           <button
             type="button"
             onClick={() => handleAddCustomRole()}
             disabled={!customInput.trim()}
-            className="inline-flex items-center justify-center gap-1.5 rounded-md border border-line bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wider text-ink hover:bg-paper-2 disabled:opacity-40 transition-colors shadow-xs"
+            className="inline-flex items-center justify-center gap-1.5 rounded-md border border-line bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wider text-ink hover:bg-paper-2 disabled:opacity-40 transition-colors shadow-xs dark:bg-night-2 dark:text-snow dark:border-night-line dark:hover:bg-night-3"
           >
             <PlusIcon className="h-3.5 w-3.5" />
             <span>Ajouter</span>
@@ -256,7 +256,7 @@ export default function MemberRoleSelector({
 
         {/* Suggested Quick Add Chips */}
         <div className="pt-2 border-t border-line/60">
-          <span className="block text-xs font-semibold uppercase tracking-wider text-ink-3 mb-1.5">
+          <span className="block text-xs font-semibold uppercase tracking-wider text-ink-3 mb-1.5 dark:text-snow-3">
             Suggestions rapides :
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -271,7 +271,7 @@ export default function MemberRoleSelector({
                   key={suggestion}
                   type="button"
                   onClick={() => handleAddCustomRole(suggestion)}
-                  className="inline-flex items-center gap-1 rounded-md border border-dashed border-line-strong bg-white/70 px-2 py-0.5 text-xs font-medium text-ink-3 hover:border-brand hover:text-brand hover:bg-white transition-colors"
+                  className="inline-flex items-center gap-1 rounded-md border border-dashed border-line-strong bg-white/70 px-2 py-0.5 text-xs font-medium text-ink-3 hover:border-brand hover:text-brand hover:bg-white transition-colors dark:text-snow-3"
                 >
                   <PlusIcon className="h-3 w-3" />
                   <span>{suggestion}</span>

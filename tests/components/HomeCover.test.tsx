@@ -118,6 +118,26 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
     expect(screen.queryByText(/Groupes A, B, C/)).not.toBeInTheDocument();
   });
 
+  it('lets the Allures value wrap instead of cutting it with an ellipsis (#346)', () => {
+    const cards = [
+      { id: 'card-4', icon: 'group', label: 'Allures', value: 'x', detail: '' },
+    ] as HeroSettings['cards'];
+    render(
+      <HomeCover
+        nextRide={sampleRide}
+        weather={null}
+        heroSettings={{ ...sampleSettings, cards }}
+        schedule={sampleSchedule}
+        groupNames="GR1, GR2, GR3, GR4 & VTT"
+        activePoll={null}
+        ridersAnnounced={0}
+      />
+    );
+    const value = screen.getByText('GR1, GR2, GR3, GR4 & VTT');
+    expect(value.className).not.toContain('truncate');
+    expect(value.previousElementSibling?.className).not.toContain('truncate');
+  });
+
   it('renders weather and wind telemetry in the cartouche', () => {
     render(
       <HomeCover
@@ -171,7 +191,7 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
     );
 
     expect(screen.getByRole('link', { name: /Je roule ce week-end/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Télécharger la trace GPX/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Télécharger le GPX/i })).toBeInTheDocument();
     expect(screen.getByText(/12/i)).toBeInTheDocument();
     expect(screen.getByText(/déjà annoncés/i)).toBeInTheDocument();
   });
@@ -194,7 +214,7 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
     expect(cta.textContent?.trim()).toBe('Je roule');
 
     const title = screen.getByRole('heading', { level: 1 });
-    const gpx = screen.getByRole('link', { name: 'Télécharger la trace GPX' });
+    const gpx = screen.getByRole('link', { name: 'Télécharger le GPX' });
     const weather = screen.getByText('Météo', { selector: 'dt' });
     expect(title.compareDocumentPosition(cta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // The GPX download sits right beside the action, ahead of the conditions.
@@ -220,6 +240,35 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
     expect(cta.textContent?.trim()).toBe('Contrôler mon vote');
     expect(cta).toHaveAttribute('href', '/sondage');
     expect(screen.queryByRole('link', { name: /Je roule/i })).toBeNull();
+  });
+
+  it('balances "Contrôler mon vote" and the traces as one block below the cartouche', () => {
+    render(
+      <HomeCover
+        nextRide={{
+          ...sampleRide,
+          traceLabel: 'GR1',
+          extraTraces: [{ gpxUrl: '/api/trace/evt-1?t=1', label: 'GR2' }],
+        }}
+        weather={null}
+        heroSettings={sampleSettings}
+        schedule={sampleSchedule}
+        groupNames="GR1, GR2 & VTT"
+        activePoll={samplePoll}
+        ridersAnnounced={4}
+        hasVoted
+      />
+    );
+
+    const cta = screen.getByRole('link', { name: /Contrôler mon vote/i });
+    const traces = screen.getByRole('group', { name: 'Traces GPX' });
+    // Same row, capped on phones: once the long label wraps the traces, both run its full width.
+    expect(cta.parentElement).toBe(traces.parentElement);
+    expect(cta.parentElement).toHaveClass('flex-wrap', 'max-w-md', 'lg:max-w-none');
+    for (const piece of [cta, traces]) {
+      expect(piece).toHaveClass('grow', 'lg:grow-0');
+    }
+    expect(cta).toHaveClass('justify-center');
   });
 
   it('keeps "Contrôler mon vote" off the calendar action when the poll is closed', () => {
@@ -257,11 +306,11 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
     );
 
     const traces = screen.getByRole('group', { name: 'Traces GPX' });
-    expect(within(traces).getByRole('link', { name: 'Télécharger la trace GPX · GR1' })).toHaveAttribute(
+    expect(within(traces).getByRole('link', { name: 'Télécharger le GPX · GR1' })).toHaveAttribute(
       'href',
       '/api/trace/evt-1'
     );
-    expect(within(traces).getByRole('link', { name: 'Télécharger la trace GPX · GR2' })).toHaveAttribute(
+    expect(within(traces).getByRole('link', { name: 'Télécharger le GPX · GR2' })).toHaveAttribute(
       'href',
       '/api/trace/evt-1?t=1'
     );
@@ -353,7 +402,7 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
       />
     );
 
-    const link = screen.getByRole('link', { name: /Télécharger la trace GPX/i });
+    const link = screen.getByRole('link', { name: /Télécharger le GPX/i });
     expect(link.getAttribute('href')).toBe('/api/trace/evt-1');
     expect(link.getAttribute('target')).toBeNull();
   });

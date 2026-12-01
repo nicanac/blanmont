@@ -42,7 +42,7 @@ export function traceFacts(route: Pick<TraceRoute, 'distanceKm' | 'elevationM'>)
 }
 
 /** Same label as the home page, the calendar and the next-ride card (#252, #259). */
-export const TRACE_DOWNLOAD_LABEL = 'Télécharger la trace GPX';
+export const TRACE_DOWNLOAD_LABEL = traceDownloadLabel('');
 
 /**
  * Light "GPX" download link printed at the end of a group row of the poll breakdown (a link,

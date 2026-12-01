@@ -2,7 +2,6 @@ import type React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SheetHeader } from '@/app/components/carte/SheetHeader';
-import CartLink from '@/app/components/shop/CartLink';
 import { getSessionUser } from '@/app/lib/auth/session';
 import { getEquipmentLive } from '@/app/lib/firebase/equipment';
 import { getOpenCampaign } from '@/app/lib/firebase/equipment-campaigns';
@@ -45,21 +44,18 @@ export default async function EquipementPage(): Promise<React.ReactElement> {
         description="Portez les couleurs du CC Saint-Martin Blanmont. Choisissez votre taille, remplissez votre bon de commande et payez par virement : la commande est suivie dans votre profil."
         legend={[
           { term: 'Catalogue officiel', value: `${equipment.length} articles` },
-          { term: 'Partenaire technique', value: 'GOBIK Spain' },
+          { term: 'Partenaire technique', value: 'Gobik (Espagne)' },
           { term: 'Distribution club', value: 'Place de Blanmont' },
         ]}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <CartLink />
-            {session && (
-              <Link
-                href="/profile/commandes"
-                className="inline-flex min-h-[44px] items-center rounded-md border border-line bg-paper px-3.5 py-2 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink transition-colors hover:bg-paper-2 dark:border-night-line dark:bg-night-2 dark:text-snow dark:hover:bg-night-3"
-              >
-                Mes commandes
-              </Link>
-            )}
-          </div>
+          session ? (
+            <Link
+              href="/profile/commandes"
+              className="inline-flex min-h-[44px] items-center rounded-md border border-line bg-paper px-3.5 py-2 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink transition-colors hover:bg-paper-2 dark:border-night-line dark:bg-night-2 dark:text-snow dark:hover:bg-night-3"
+            >
+              Mes commandes
+            </Link>
+          ) : undefined
         }
       />
       <EquipmentCatalogue equipment={equipment} campaign={campaign} isMember={Boolean(session)} />

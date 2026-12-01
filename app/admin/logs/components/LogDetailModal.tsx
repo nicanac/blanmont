@@ -9,6 +9,7 @@ import {
 } from '@heroicons/react/24/outline';
 
 import { ActivityLog, ReviewStatus } from '@/app/types/logging';
+import { logCategoryLabel, logSeverityLabel } from '../labels';
 
 interface Props {
   log: ActivityLog | null;
@@ -78,10 +79,10 @@ export default function LogDetailModal({ log, onClose, onUpdateReview }: Props):
                   log.severity
                 )}`}
               >
-                {log.severity}
+                {logSeverityLabel(log.severity)}
               </span>
               <span className="text-xs font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                {log.category} · {log.action}
+                {logCategoryLabel(log.category)} · {log.action}
               </span>
             </div>
             <h2 className="text-base font-wide font-extrabold text-ink dark:text-white">
@@ -208,7 +209,7 @@ export default function LogDetailModal({ log, onClose, onUpdateReview }: Props):
                 onClick={() => setReviewStatus('unreviewed')}
                 className={`px-3 py-1.5 rounded-md text-xs font-narrow font-bold uppercase tracking-wider border transition-colors ${
                   reviewStatus === 'unreviewed'
-                    ? 'bg-paper dark:bg-night border-line-2 dark:border-night-line-2 text-ink dark:text-snow shadow-xs'
+                    ? 'bg-paper dark:bg-night border-line-strong dark:border-night-line-strong text-ink dark:text-snow shadow-xs'
                     : 'border-transparent text-ink-3 hover:text-ink dark:hover:text-snow'
                 }`}
               >
@@ -249,7 +250,7 @@ export default function LogDetailModal({ log, onClose, onUpdateReview }: Props):
                 value={reviewNotes}
                 onChange={(e) => setReviewNotes(e.target.value)}
                 placeholder="Remarques éventuelles sur cet événement, conclusion du contrôle..."
-                className="w-full px-2.5 py-1.5 text-xs font-sans rounded-md border border-line dark:border-night-line bg-paper dark:bg-night text-ink dark:text-snow placeholder:text-ink-4 focus:outline-hidden focus:border-brand"
+                className="w-full px-2.5 py-1.5 text-xs font-sans rounded-md border border-line dark:border-night-line bg-paper dark:bg-night text-ink dark:text-snow placeholder:text-ink-3 focus:outline-hidden focus:border-brand"
               />
             </div>
 

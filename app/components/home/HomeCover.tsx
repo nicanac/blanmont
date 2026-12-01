@@ -1,4 +1,5 @@
 import React from 'react';
+import { TRIAL_RIDES_WORD_CAPITAL } from '@/app/constants/trial-rides';
 import Link from 'next/link';
 import { ArrowRightIcon, MapPinIcon } from '@heroicons/react/24/outline';
 import TerritoryMap from '@/app/components/carte/TerritoryMap';
@@ -24,6 +25,8 @@ import { cn } from '@/app/utils/cn';
 import type { WeekendSchedule } from '@/app/lib/weekendSchedule';
 import TraceDownloads from './TraceDownloads';
 import CoverGroups from './CoverGroups';
+import HeroInfoStrip from './HeroInfoStrip';
+import { resolveHeroCards } from '@/app/lib/heroCards';
 
 /** The club's geodetic point, printed in the margin of the sheet. */
 const COORDINATES = '50°37′23″ N · 4°38′32″ E';
@@ -45,6 +48,13 @@ const ORDER_LG = ['', 'lg:order-1', 'lg:order-2', 'lg:order-3', 'lg:order-4'];
 
 const primaryButton =
   'group inline-flex min-h-11 items-center gap-2 rounded-md bg-brand px-5 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] transition-colors hover:bg-brand-strong lg:min-h-12';
+/**
+ * Below the cartouche (phones, tablets) the action and the traces share one block: each
+ * grows, so on one line they fill it together and, once a long label ("Contrôler mon
+ * vote") wraps the traces, both rows run the block's full width instead of two ragged
+ * pills. The cartouche keeps their own widths.
+ */
+const actionFill = 'grow justify-center lg:grow-0';
 const marginLabel =
   'font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3';
 
@@ -110,13 +120,8 @@ export default function HomeCover({
   const advice = windAdvice(forecast);
   const distance = formatDistance(nextRide.distances);
   const traces = rideTraceLinks(nextRide);
-  // The default cards (ids card-2..4) are computed, not stored text.
-  const dynamicCards: Record<string, Partial<HeroSettings['cards'][number]>> = {
-    'card-2': schedule.saturday,
-    'card-3': schedule.sunday,
-    'card-4': { value: groupNames },
-  };
-  const cards = heroSettings.cards.map((card) => ({ ...card, ...dynamicCards[card.id] }));
+  // Cards 2 to 4 are computed (seasonal times, configured group names), not stored text.
+  const cards = resolveHeroCards(heroSettings.cards, schedule, groupNames);
   const pollOpen = activePoll?.status === 'active';
   const atClubSquare = !nextRide.address || /f[ée]ch[èe]re/i.test(nextRide.address);
   // A long hour ("08h15") leaves no room beside it: the note then stays under the action.
@@ -250,7 +255,7 @@ export default function HomeCover({
             {/* The action sits right under the title, with the traces beside it (#359). */}
             <div
               className={cn(
-                'rise-in rise-in-3 mt-4 flex flex-wrap items-center gap-2.5 lg:mt-6',
+                'rise-in rise-in-3 mt-4 flex max-w-md flex-wrap items-center gap-2.5 lg:mt-6 lg:max-w-none',
                 order(2),
                 sideNote && 'col-span-2 row-start-3'
               )}
@@ -262,7 +267,7 @@ export default function HomeCover({
                   aria-label={
                     hasVoted ? 'Contrôler mon vote pour ce week-end' : 'Je roule ce week-end'
                   }
-                  className={primaryButton}
+                  className={cn(primaryButton, actionFill)}
                 >
                   {hasVoted ? 'Contrôler mon vote' : 'Je roule'}
                   <ArrowRightIcon
@@ -271,7 +276,7 @@ export default function HomeCover({
                   />
                 </Link>
               ) : (
-                <Link href="/calendrier" className={primaryButton}>
+                <Link href="/calendrier" className={cn(primaryButton, actionFill)}>
                   Voir le calendrier
                   <ArrowRightIcon
                     className="size-4 transition-transform duration-300 ease-(--ease-plot) group-hover:translate-x-1"
@@ -279,7 +284,7 @@ export default function HomeCover({
                   />
                 </Link>
               )}
-              <TraceDownloads traces={traces} />
+              <TraceDownloads traces={traces} className={actionFill} />
             </div>
           </div>
         </div>
@@ -374,7 +379,7 @@ export default function HomeCover({
               <strong className="block font-semibold text-ink dark:text-snow">
                 Première sortie avec nous ?
               </strong>
-              Trois sorties d&apos;essai offertes, sans engagement.
+              {TRIAL_RIDES_WORD_CAPITAL} sorties d&apos;essai offertes, sans engagement.
             </p>
             <Link
               href="/rejoindre"
@@ -393,26 +398,7 @@ export default function HomeCover({
       {/* Lower sheet margin: standing information (managed in admin) + scale */}
       <div className="relative border-t border-ink bg-paper/[0.96] dark:border-night-line-strong dark:bg-night/[0.96]">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4 lg:flex-1 lg:gap-x-0">
-            {cards.map((card, idx) => (
-              <div
-                key={card.id || idx}
-                className={cn(
-                  'min-w-0',
-                  idx > 0 && 'lg:border-l lg:border-line lg:pl-5 dark:lg:border-night-line',
-                  idx < 3 && 'lg:pr-5'
-                )}
-              >
-                <dt className={cn(marginLabel, 'truncate')}>{card.label}</dt>
-                <dd className="truncate text-sm font-semibold text-ink dark:text-snow">
-                  {card.value}
-                  {card.detail ? (
-                    <span className="font-normal text-ink-3 dark:text-snow-3"> {card.detail}</span>
-                  ) : null}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <HeroInfoStrip cards={cards} />
           <div className="flex items-end justify-between gap-5 lg:justify-end">
             <p className="max-w-[18rem] text-[10.5px] leading-snug text-ink-3 lg:text-right dark:text-snow-3">
               {MAP_CREDITS}

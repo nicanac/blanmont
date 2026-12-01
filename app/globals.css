@@ -361,6 +361,29 @@ time {
   }
 }
 
+/* Action row: put it on any wrapping row of buttons (page headers, admin actions). Wide screens
+   keep the row as written (natural widths). Below `sm` every labelled control grows, so each
+   line of buttons fills the width with aligned edges instead of wrapping at ragged widths:
+   - `a` / `button` children and nested action rows grow; `.flex-none` (icon buttons) keep their square;
+   - labelled buttons drop their fixed height (min 44px kept) so a long label wraps on a 320px
+     screen instead of overflowing; lines of different heights stretch to the tallest.
+   Other children (chips, badges, selects) keep their size. */
+@utility action-row {
+  @media (width < 40rem) {
+    & > :is(a, button, .action-row):not(.flex-none) {
+      flex: 1 1 auto;
+    }
+    & > :is(a, button):not(.flex-none) {
+      align-self: stretch;
+      height: auto;
+      min-height: 2.75rem;
+      justify-content: center;
+      text-align: center;
+      text-wrap: balance;
+    }
+  }
+}
+
 /* Kilometric grid printed on the sheet: always sized from --sheet so each cell is 2 km */
 /* impeccable-disable-next-line codex-grid-background -- kilometric map grid aligned to the sheet scale */
 @utility map-grid {

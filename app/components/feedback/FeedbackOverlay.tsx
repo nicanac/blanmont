@@ -117,10 +117,12 @@ export default function FeedbackOverlay(): React.ReactElement {
           type="button"
           data-feedback-ignore
           onClick={start}
-          className="fixed bottom-4 left-4 z-40 inline-flex items-center gap-2 rounded-sm border border-brand bg-brand px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-brand-vif focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          // Phone: a 44px icon square, so the floating trigger no longer hides a strip of the page;
+          // the label stays the accessible name. From `sm` the labelled button is shown again.
+          className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-40 inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-2 rounded-sm border border-brand bg-brand p-2.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-brand-vif focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-4"
         >
-          <ChatBubbleBottomCenterTextIcon className="h-4 w-4" aria-hidden="true" />
-          Donner un avis
+          <ChatBubbleBottomCenterTextIcon className="h-5 w-5 sm:h-4 sm:w-4" aria-hidden="true" />
+          <span className="max-sm:sr-only">Donner un avis</span>
         </button>
       )}
 

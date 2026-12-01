@@ -17,7 +17,6 @@ import {
   FunnelIcon,
   TagIcon,
   ArrowsUpDownIcon,
-  PhotoIcon,
   LockClosedIcon,
 } from '@heroicons/react/24/outline';
 import { useAuthOptional } from '../context/AuthContext';
@@ -81,18 +80,6 @@ export default function GalleryView({
     initialAlbums.forEach((a) => set.add(a.year));
     return Array.from(set).sort((a, b) => b - a);
   }, [initialAlbums]);
-
-  // Overall statistics
-  const stats = useMemo(() => {
-    const totalPhotos = initialAlbums.reduce((acc, a) => acc + (a.photoCount || 0), 0);
-    const featuredCount = initialAlbums.filter((a) => a.featured).length;
-    return {
-      totalAlbums: initialAlbums.length,
-      totalPhotos,
-      seasonsCount: years.length,
-      featuredCount,
-    };
-  }, [initialAlbums, years]);
 
   const categories = ['all', 'Sorties', 'Ardennes & Stages', 'Événements', 'Équipements'] as const;
 
@@ -232,66 +219,6 @@ export default function GalleryView({
         </div>
       )}
 
-      {/* ── Cadre Géodésique & Télémétrie de la Feuille ── */}
-      <section
-        aria-label="Télémétrie photographique"
-        className="relative corner-ticks rounded-sm border border-line bg-white dark:border-night-line dark:bg-night-2 p-5 sm:p-6 dark:[--tick:var(--color-snow-3)]"
-      >
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 divide-y sm:divide-y-0 sm:divide-x divide-line dark:divide-night-line">
-          <div className="space-y-1">
-            <span className="font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3 flex items-center gap-1.5">
-              <CameraIcon className="size-3.5 text-brand-vif shrink-0" aria-hidden="true" />
-              Clichés numérisés
-            </span>
-            <p className="font-narrow text-2xl sm:text-3xl font-extrabold tabular-nums text-ink dark:text-snow">
-              {stats.totalPhotos.toLocaleString('fr-BE')}
-            </p>
-            <p className="font-narrow text-[11px] font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-              Fonds photographique
-            </p>
-          </div>
-
-          <div className="space-y-1 sm:pl-6 pt-4 sm:pt-0">
-            <span className="font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3 flex items-center gap-1.5">
-              <PhotoIcon className="size-3.5 text-ink-2 dark:text-snow-2 shrink-0" aria-hidden="true" />
-              Chroniques &amp; albums
-            </span>
-            <p className="font-narrow text-2xl sm:text-3xl font-extrabold tabular-nums text-ink dark:text-snow">
-              {stats.totalAlbums}
-            </p>
-            <p className="font-narrow text-[11px] font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-              Recueils officiels
-            </p>
-          </div>
-
-          <div className="space-y-1 sm:pl-6 pt-4 sm:pt-0">
-            <span className="font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3 flex items-center gap-1.5">
-              <CalendarDaysIcon className="size-3.5 text-brand-vif shrink-0" aria-hidden="true" />
-              Saisons archivées
-            </span>
-            <p className="font-narrow text-2xl sm:text-3xl font-extrabold tabular-nums text-brand-vif">
-              {stats.seasonsCount}
-            </p>
-            <p className="font-narrow text-[11px] font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-              {years.length > 0 ? `${years[years.length - 1]} — ${years[0]}` : 'Toutes saisons'}
-            </p>
-          </div>
-
-          <div className="space-y-1 sm:pl-6 pt-4 sm:pt-0">
-            <span className="font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3 flex items-center gap-1.5">
-              <SparklesIcon className="size-3.5 text-vert dark:text-vert-vif shrink-0" aria-hidden="true" />
-              Événements clés
-            </span>
-            <p className="font-narrow text-2xl sm:text-3xl font-extrabold tabular-nums text-ink dark:text-snow">
-              {stats.featuredCount}
-            </p>
-            <p className="font-narrow text-[11px] font-bold uppercase tracking-wider text-vert dark:text-vert-vif">
-              À la une du club
-            </p>
-          </div>
-        </div>
-      </section>
-
       {/* ── Multi-Filter & Search Toolbar (Tableau de repérage) ── */}
       <section
         aria-label="Filtres et recherche des archives"
@@ -369,7 +296,7 @@ export default function GalleryView({
                     : 'bg-line/70 dark:bg-night-line text-ink-3 dark:text-snow-3'
                 }`}
               >
-                {stats.totalAlbums}
+                {initialAlbums.length}
               </span>
             </button>
 
@@ -571,7 +498,7 @@ export default function GalleryView({
                 />
 
                 {/* Overlays: Year, Category & Visibility Badges */}
-                <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5 z-10">
+                <div className="absolute inset-x-2.5 top-2.5 z-10 flex flex-wrap items-center gap-1.5">
                   <span className="rounded-sm bg-ink/90 px-2 py-0.5 font-narrow text-[11px] font-bold uppercase tracking-[0.06em] text-white tabular-nums">
                     {album.year}
                   </span>
@@ -590,11 +517,11 @@ export default function GalleryView({
                   )}
                 </div>
 
-                {/* Photo Count badge */}
-                <div className="absolute top-2.5 right-2.5 z-10">
+                {/* Photo count sits bottom right so it never competes with the badge row (#307) */}
+                <div className="absolute bottom-2.5 right-2.5 z-10">
                   <span className="rounded-sm bg-ink/85 px-2 py-1 font-narrow text-xs font-bold tabular-nums text-white flex items-center gap-1.5">
                     <CameraIcon className="size-3.5 text-white/90" aria-hidden="true" />
-                    <span>{album.photoCount} photos</span>
+                    <span>{album.photoCount} {album.photoCount > 1 ? 'photos' : 'photo'}</span>
                   </span>
                 </div>
 

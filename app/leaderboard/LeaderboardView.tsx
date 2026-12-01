@@ -27,6 +27,7 @@ import { SheetHeader } from '../components/carte/SheetHeader';
 import { RoadSwatch } from '../components/carte/RoadSwatch';
 import type { CyclingGroup } from '../constants/cycling';
 import { useAuthOptional } from '../context/AuthContext';
+import { competitionRanks, ordinalRank, podiumColumns, tiedRankSet } from './ranking';
 
 type LeaderboardEntry = {
     id: string;
@@ -179,20 +180,28 @@ const HonorsBadge = ({ text }: { text: string }): React.ReactElement => (
     </span>
 );
 
+// Podium placement: phones list the cards in rank order; wide screens put the winner in the middle (#305).
+const MOBILE_ORDER = ['order-1', 'order-2', 'order-3'] as const;
+const DESKTOP_ORDER = ['lg:order-1', 'lg:order-2', 'lg:order-3'] as const;
+
 // Seasonal Podium Card Component (Flat-by-default, hairline depth)
 const SeasonalPodiumCard = ({
     entry,
     rank,
     onSelect,
+    tied,
     totalPossibleRides,
     selectedYear,
 }: {
     entry: LeaderboardEntry;
     rank: number;
+    /** The rank is shared with another rider ("1er ex æquo"). */
+    tied: boolean;
     onSelect: (id: string) => void;
     totalPossibleRides: number;
     selectedYear: number;
 }): React.ReactElement => {
+    const rankLabel = ordinalRank(rank, tied);
     const titleColor = rank === 1 ? "text-vert dark:text-vert-vif" : "text-ink dark:text-white";
     const borderStyle = rank === 1
         ? "neatline [--nl:var(--color-vert)] bg-white dark:bg-night-2 hover:shadow-md"
@@ -207,7 +216,7 @@ const SeasonalPodiumCard = ({
         <div
             tabIndex={0}
             role="button"
-            aria-label={`Voir les présences de ${entry.name}, ${rank === 1 ? 'champion' : rank === 2 ? '2ème place' : '3ème place'}`}
+            aria-label={`Voir les présences de ${entry.name}, ${rankLabel}`}
             onClick={() => onSelect(entry.id)}
             onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
@@ -222,7 +231,7 @@ const SeasonalPodiumCard = ({
                     <div className="flex items-center gap-2">
                         <PodiumMedalBadge rank={rank} variant="seasonal" />
                         <h3 className={`text-base font-bold leading-6 ${titleColor}`}>
-                            {rank === 1 ? "Champion" : rank === 2 ? "2ème Place" : "3ème Place"}
+                            {rankLabel}
                         </h3>
                     </div>
                     <GroupBadge group={entry.group} />
@@ -448,8 +457,6 @@ export default function LeaderboardView({
         };
     }, [open, handleClose]);
 
-    const { key: groupBucket } = useGroupLabels();
-
     // Seasonal computations (only members with rides > 0)
     const sortedSeasonalEntries = useMemo(() => {
         return [...entries].sort((a, b) => b.rides - a.rides);
@@ -459,45 +466,17 @@ export default function LeaderboardView({
         return sortedSeasonalEntries.filter((e) => e.rides > 0);
     }, [sortedSeasonalEntries]);
 
-    // Calculate Global Ranks (Competition Ranking: 1, 1, 3, 4...) for active seasonal members
-    const seasonalGlobalRanks = useMemo(() => {
-        const ranks: Record<string, number> = {};
-        activeSeasonalEntries.forEach((entry, index) => {
-            if (index > 0 && entry.rides === activeSeasonalEntries[index - 1].rides) {
-                ranks[entry.id] = ranks[activeSeasonalEntries[index - 1].id];
-            } else {
-                ranks[entry.id] = index + 1;
-            }
-        });
-        return ranks;
-    }, [activeSeasonalEntries]);
-
-    // Calculate Group Ranks within each group
-    const seasonalGroupRanks = useMemo(() => {
-        const ranks: Record<string, number> = {};
-        const groupLists: Record<string, LeaderboardEntry[]> = {};
-
-        // Merged codes (A, A-) rank together in their group.
-        activeSeasonalEntries.forEach((entry) => {
-            const key = groupBucket(entry.group);
-            if (!groupLists[key]) groupLists[key] = [];
-            groupLists[key].push(entry);
-        });
-
-        Object.values(groupLists).forEach((groupMembers) => {
-            groupMembers.forEach((member, index) => {
-                if (index > 0 && member.rides === groupMembers[index - 1].rides) {
-                    ranks[member.id] = ranks[groupMembers[index - 1].id];
-                } else {
-                    ranks[member.id] = index + 1;
-                }
-            });
-        });
-
-        return ranks;
-    }, [activeSeasonalEntries, groupBucket]);
+    // Competition ranking (1, 1, 3, 4...) for active seasonal members
+    const seasonalGlobalRanks = useMemo(
+        () => competitionRanks(activeSeasonalEntries.map((e) => ({ id: e.id, score: e.rides }))),
+        [activeSeasonalEntries]
+    );
+    const seasonalTiedRanks = useMemo(() => tiedRankSet(seasonalGlobalRanks), [seasonalGlobalRanks]);
 
     const seasonalTop3 = activeSeasonalEntries.slice(0, 3);
+    const seasonalColumns = podiumColumns(seasonalTop3.map((e) => seasonalGlobalRanks[e.id]));
+    // Everyone sharing first place: the legend names them all.
+    const seasonalLeaders = activeSeasonalEntries.filter((e) => seasonalGlobalRanks[e.id] === 1);
     const seasonalOthers = activeSeasonalEntries.slice(3);
 
     // Hall of Fame computations (only members with totalCarres > 0)
@@ -505,19 +484,15 @@ export default function LeaderboardView({
         return hallOfFame.filter((m) => m.totalCarres > 0);
     }, [hallOfFame]);
 
-    const hofGlobalRanks = useMemo(() => {
-        const ranks: Record<string, number> = {};
-        activeHofMembers.forEach((member, index) => {
-            if (index > 0 && member.totalCarres === activeHofMembers[index - 1].totalCarres) {
-                ranks[member.id] = ranks[activeHofMembers[index - 1].id];
-            } else {
-                ranks[member.id] = index + 1;
-            }
-        });
-        return ranks;
-    }, [activeHofMembers]);
+    const hofGlobalRanks = useMemo(
+        () => competitionRanks(activeHofMembers.map((m) => ({ id: m.id, score: m.totalCarres }))),
+        [activeHofMembers]
+    );
+    const hofTiedRanks = useMemo(() => tiedRankSet(hofGlobalRanks), [hofGlobalRanks]);
 
     const hofTop3 = activeHofMembers.slice(0, 3);
+    const hofColumns = podiumColumns(hofTop3.map((m) => hofGlobalRanks[m.id]));
+    const hofLeaders = activeHofMembers.filter((m) => hofGlobalRanks[m.id] === 1);
     const hofOthers = activeHofMembers.slice(3);
 
     return (
@@ -548,8 +523,8 @@ export default function LeaderboardView({
                             ? [
                                   {
                                       term: 'En tête du palmarès',
-                                      value: hofTop3[0]?.name || 'En cours',
-                                      hint: `Grand Pilier (${hofTop3[0] ? `${hofTop3[0].totalCarres} carrés` : '0 carré'})`,
+                                      value: hofLeaders.map((m) => m.name).join(', ') || 'En cours',
+                                      hint: `${hofLeaders.length > 1 ? 'Ex æquo' : 'Grand Pilier'} (${hofLeaders[0] ? `${hofLeaders[0].totalCarres} carrés` : '0 carré'})`,
                                   },
                                   { term: 'Membres au palmarès', value: String(activeHofMembers.length) },
                                   {
@@ -561,8 +536,8 @@ export default function LeaderboardView({
                             : [
                                   {
                                       term: 'En tête de la saison',
-                                      value: seasonalTop3[0]?.name || 'En cours',
-                                      hint: `Leader (${seasonalTop3[0] ? `${seasonalTop3[0].rides} sorties` : '0 sortie'})`,
+                                      value: seasonalLeaders.map((e) => e.name).join(', ') || 'En cours',
+                                      hint: `${seasonalLeaders.length > 1 ? 'Ex æquo' : 'Leader'} (${seasonalLeaders[0] ? `${seasonalLeaders[0].rides} ${seasonalLeaders[0].rides > 1 ? 'sorties' : 'sortie'}` : '0 sortie'})`,
                                   },
                                   { term: 'Membres classés', value: String(activeSeasonalEntries.length) },
                                   { term: 'Sorties éligibles', value: String(totalPossibleRides) },
@@ -571,7 +546,7 @@ export default function LeaderboardView({
                 >
                     <nav
                         aria-label="Sélection de la saison ou Hall of Fame"
-                        className="no-scrollbar inline-flex max-w-full items-center gap-1 overflow-x-auto border border-white/40 p-1"
+                        className="no-scrollbar inline-flex max-w-full items-center gap-1 overflow-x-auto whitespace-nowrap border border-white/40 p-1"
                     >
                         {availableYears.map((year) => {
                             const isSelected = !isHallOfFame && year === selectedYear;
@@ -581,7 +556,7 @@ export default function LeaderboardView({
                                     href={`/leaderboard?year=${year}`}
                                     prefetch={true}
                                     aria-current={isSelected ? 'page' : undefined}
-                                    className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-sm px-3.5 font-narrow text-sm font-bold tabular-nums transition-colors duration-150 ${
+                                    className={`inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-sm px-3.5 font-narrow text-sm font-bold tabular-nums transition-colors duration-150 ${
                                         isSelected ? 'bg-white text-vert-strong' : 'text-white hover:bg-white/15'
                                     }`}
                                 >
@@ -596,7 +571,7 @@ export default function LeaderboardView({
                             href="/leaderboard?year=all"
                             prefetch={true}
                             aria-current={isHallOfFame ? 'page' : undefined}
-                            className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-sm px-3.5 font-narrow text-sm font-bold uppercase tracking-[0.06em] transition-colors duration-150 ${
+                            className={`inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-sm px-3.5 font-narrow text-sm font-bold uppercase tracking-[0.06em] transition-colors duration-150 ${
                                 isHallOfFame ? 'bg-white text-ink' : 'text-white hover:bg-white/15'
                             }`}
                         >
@@ -657,38 +632,15 @@ export default function LeaderboardView({
                                     {/* Hall of Fame Podium */}
                                     {hofTop3.length > 0 && (
                                         <div className="mx-auto mt-6 sm:mt-8 grid max-w-2xl grid-cols-1 items-end gap-8 lg:mx-0 lg:max-w-none lg:grid-cols-3">
-                                            {/* 2nd Place */}
-                                            <div className="order-2 lg:order-1">
-                                                {hofTop3[1] && (
+                                            {hofTop3.map((member, i) => (
+                                                <div key={member.id} className={`${MOBILE_ORDER[i]} ${DESKTOP_ORDER[hofColumns[i]]}`}>
                                                     <HofPodiumCard
-                                                        member={hofTop3[1]}
-                                                        rank={hofGlobalRanks[hofTop3[1].id]}
+                                                        member={member}
+                                                        rank={hofGlobalRanks[member.id]}
                                                         onSelect={handleSelectMember}
                                                     />
-                                                )}
-                                            </div>
-
-                                            {/* 1st Place */}
-                                            <div className="order-1 lg:order-2">
-                                                {hofTop3[0] && (
-                                                    <HofPodiumCard
-                                                        member={hofTop3[0]}
-                                                        rank={hofGlobalRanks[hofTop3[0].id]}
-                                                        onSelect={handleSelectMember}
-                                                    />
-                                                )}
-                                            </div>
-
-                                            {/* 3rd Place */}
-                                            <div className="order-3 lg:order-3">
-                                                {hofTop3[2] && (
-                                                    <HofPodiumCard
-                                                        member={hofTop3[2]}
-                                                        rank={hofGlobalRanks[hofTop3[2].id]}
-                                                        onSelect={handleSelectMember}
-                                                    />
-                                                )}
-                                            </div>
+                                                </div>
+                                            ))}
                                         </div>
                                     )}
 
@@ -829,53 +781,28 @@ export default function LeaderboardView({
                             {/* Seasonal Podium Section */}
                             {seasonalTop3.length > 0 && (
                                 <div className="mx-auto mt-6 sm:mt-8 grid max-w-2xl grid-cols-1 items-end gap-8 lg:mx-0 lg:max-w-none lg:grid-cols-3">
-                                    {/* 2nd Place */}
-                                    <div className="order-2 lg:order-1">
-                                        {seasonalTop3[1] && (
+                                    {seasonalTop3.map((entry, i) => (
+                                        <div key={entry.id} className={`${MOBILE_ORDER[i]} ${DESKTOP_ORDER[seasonalColumns[i]]}`}>
                                             <SeasonalPodiumCard
-                                                entry={seasonalTop3[1]}
-                                                rank={seasonalGlobalRanks[seasonalTop3[1].id]}
+                                                entry={entry}
+                                                rank={seasonalGlobalRanks[entry.id]}
+                                                tied={seasonalTiedRanks.has(seasonalGlobalRanks[entry.id])}
                                                 onSelect={handleSelectMember}
                                                 totalPossibleRides={totalPossibleRides}
                                                 selectedYear={selectedYear}
                                             />
-                                        )}
-                                    </div>
-
-                                    {/* 1st Place */}
-                                    <div className="order-1 lg:order-2">
-                                        {seasonalTop3[0] && (
-                                            <SeasonalPodiumCard
-                                                entry={seasonalTop3[0]}
-                                                rank={seasonalGlobalRanks[seasonalTop3[0].id]}
-                                                onSelect={handleSelectMember}
-                                                totalPossibleRides={totalPossibleRides}
-                                                selectedYear={selectedYear}
-                                            />
-                                        )}
-                                    </div>
-
-                                    {/* 3rd Place */}
-                                    <div className="order-3 lg:order-3">
-                                        {seasonalTop3[2] && (
-                                            <SeasonalPodiumCard
-                                                entry={seasonalTop3[2]}
-                                                rank={seasonalGlobalRanks[seasonalTop3[2].id]}
-                                                onSelect={handleSelectMember}
-                                                totalPossibleRides={totalPossibleRides}
-                                                selectedYear={selectedYear}
-                                            />
-                                        )}
-                                    </div>
+                                        </div>
+                                    ))}
                                 </div>
                             )}
 
                             {/* Seasonal Table (from #4 onwards) */}
                             {seasonalOthers.length > 0 && (
                                 <div className="mt-16 sm:mt-20 overflow-hidden shadow-2xs ring-1 ring-line dark:ring-night-line sm:rounded-lg bg-white dark:bg-ink transition-colors">
-                                    <div className="overflow-x-auto table-stack">
-                                        <table className="min-w-full divide-y divide-line dark:divide-night-line">
-                                            <thead className="bg-paper-2 dark:bg-night-2">
+                                    {/* Below 40rem of table width a row becomes two lines (rank, name, group / strip, count), without repeated labels (#306). */}
+                                    <div className="@container overflow-x-auto">
+                                        <table className="min-w-full divide-y divide-line @max-[40rem]:block @max-[40rem]:min-w-0 dark:divide-night-line">
+                                            <thead className="bg-paper-2 @max-[40rem]:hidden dark:bg-night-2">
                                                 <tr>
                                                     <th scope="col" className="py-3.5 pl-4 pr-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3 sm:pl-6">
                                                         Rang
@@ -894,11 +821,9 @@ export default function LeaderboardView({
                                                     </th>
                                                 </tr>
                                             </thead>
-                                            <tbody className="divide-y divide-line dark:divide-night-line bg-white dark:bg-ink">
+                                            <tbody className="divide-y divide-line bg-white @max-[40rem]:block dark:divide-night-line dark:bg-ink">
                                                 {seasonalOthers.map((person) => {
                                                     const globalRank = seasonalGlobalRanks[person.id];
-                                                    const groupRank = seasonalGroupRanks[person.id];
-                                                    const isGroupTop3 = groupRank <= 3;
 
                                                     return (
                                                         <tr
@@ -913,23 +838,26 @@ export default function LeaderboardView({
                                                                     handleSelectMember(person.id);
                                                                 }
                                                             }}
-                                                            className="hover:bg-paper-2 dark:hover:bg-night-2 focus:outline-hidden focus-visible:bg-paper-2 dark:focus-visible:bg-night-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand transition-colors cursor-pointer"
+                                                            className="@max-[40rem]:grid @max-[40rem]:grid-cols-[2.75rem_minmax(0,1fr)_auto] @max-[40rem]:items-center @max-[40rem]:gap-x-3 @max-[40rem]:gap-y-1.5 @max-[40rem]:px-4 @max-[40rem]:py-3 hover:bg-paper-2 dark:hover:bg-night-2 focus:outline-hidden focus-visible:bg-paper-2 dark:focus-visible:bg-night-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand transition-colors cursor-pointer"
                                                         >
-                                                            <td data-label="Rang" className="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-bold text-ink dark:text-white tabular-nums sm:pl-6">
+                                                            <td data-label="Rang" className="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-bold text-ink dark:text-white tabular-nums sm:pl-6 @max-[40rem]:col-start-1 @max-[40rem]:row-start-1 @max-[40rem]:p-0">
                                                                 #{globalRank}
                                                             </td>
-                                                            <td data-label="Nom" className={`whitespace-nowrap py-4 pl-4 pr-3 text-sm ${isGroupTop3 ? 'font-bold text-ink dark:text-white' : 'font-medium text-ink-2 dark:text-snow-2'}`}>
+                                                            <td data-label="Nom" className="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-medium text-ink dark:text-white @max-[40rem]:col-start-2 @max-[40rem]:row-start-1 @max-[40rem]:truncate @max-[40rem]:p-0">
                                                                 {person.name}
                                                             </td>
-                                                            <td data-label="Groupe" className="whitespace-nowrap px-3 py-4 text-sm">
+                                                            <td data-label="Groupe" className="whitespace-nowrap px-3 py-4 text-sm @max-[40rem]:col-start-3 @max-[40rem]:row-start-1 @max-[40rem]:p-0">
                                                                 <GroupBadge group={person.group} />
                                                             </td>
-                                                            <td data-label="Sorties" className="whitespace-nowrap px-3 py-4 text-sm">
-                                                                <div className={`font-bold tabular-nums ${isGroupTop3 ? 'text-ink dark:text-white' : 'text-ink-2 dark:text-snow-2'}`}>
+                                                            <td data-label="Sorties" className="whitespace-nowrap px-3 py-4 text-sm @max-[40rem]:col-start-3 @max-[40rem]:row-start-2 @max-[40rem]:p-0 @max-[40rem]:text-right">
+                                                                <div className="font-bold tabular-nums text-ink dark:text-white">
                                                                     {person.rides}
+                                                                    <span className="ml-1 hidden text-xs font-semibold text-ink-3 @max-[40rem]:inline dark:text-snow-3">
+                                                                        {person.rides > 1 ? 'sorties' : 'sortie'}
+                                                                    </span>
                                                                 </div>
                                                             </td>
-                                                            <td data-label="Carrés verts" className="hidden px-3 py-4 md:table-cell">
+                                                            <td data-label="Carrés verts" className="hidden px-3 py-4 md:table-cell @max-[40rem]:col-start-2 @max-[40rem]:row-start-2 @max-[40rem]:block @max-[40rem]:p-0">
                                                                 <CarreStrip rides={person.rides} possible={totalPossibleRides} />
                                                             </td>
                                                         </tr>
@@ -997,6 +925,7 @@ export default function LeaderboardView({
                                             <span className="text-amber-400 font-bold tabular-nums">
                                                 #{selectedMemberId ? hofGlobalRanks[selectedMemberId] || '—' : '—'}
                                             </span>
+                                            {selectedMemberId && hofTiedRanks.has(hofGlobalRanks[selectedMemberId]) && ' (ex æquo)'}
                                         </p>
                                     ) : (
                                         <p className="text-xs font-medium text-snow-3">
@@ -1004,6 +933,7 @@ export default function LeaderboardView({
                                             <span className="text-emerald-400 font-bold tabular-nums">
                                                 #{selectedMemberId ? seasonalGlobalRanks[selectedMemberId] || '—' : '—'}
                                             </span>
+                                            {selectedMemberId && seasonalTiedRanks.has(seasonalGlobalRanks[selectedMemberId]) && ' (ex æquo)'}
                                         </p>
                                     )}
                                 </div>

@@ -27,7 +27,7 @@ export default async function AdminCampaignsPage(): Promise<React.ReactElement> 
     <div className="space-y-6">
       <MaillotsPageHeader
         initialTab="setup"
-        sheet="Feuille · Commandes groupées"
+        sheet="Commandes groupées"
         title="Commandes groupées"
         badge={{ icon: 'campaigns', label: `${campaigns.length} campagne${campaigns.length > 1 ? 's' : ''}` }}
         description="Ouvrez une commande groupée, suivez les paiements, puis commandez chez Gobik."

@@ -13,8 +13,10 @@ export interface SheetLegendRow {
 
 export interface SheetHeaderProps {
   title: React.ReactNode;
+  /** Chip printed beside the title, outside the h1 so the heading text stays the title alone. */
+  titleBadge?: React.ReactNode;
   description?: React.ReactNode;
-  /** Sheet name printed in the lower margin (e.g. "Calendrier"). */
+  /** Sheet name printed in the lower margin after "Feuille ·" (e.g. "Calendrier"). */
   sheet: string;
   /** Key facts printed as the cartouche legend. */
   legend?: SheetLegendRow[];
@@ -83,6 +85,7 @@ const toneStyles = {
  */
 export function SheetHeader({
   title,
+  titleBadge,
   description,
   sheet,
   legend,
@@ -96,6 +99,19 @@ export function SheetHeader({
 }: SheetHeaderProps): React.ReactElement {
   const t = toneStyles[tone];
   const hasLegend = Boolean(legend && legend.length > 0);
+
+  const heading = (
+    <h1
+      lang="fr"
+      className={cn(
+        'max-w-[20ch] min-w-0 text-balance hyphens-auto wrap-anywhere font-wide font-extrabold uppercase tracking-[-0.01em]',
+        size === 'lg' ? 'text-[clamp(2.4rem,6vw,5.25rem)]' : 'text-[clamp(2.1rem,4.8vw,4.25rem)]',
+        'leading-[0.94]'
+      )}
+    >
+      {title}
+    </h1>
+  );
 
   return (
     <header
@@ -132,18 +148,14 @@ export function SheetHeader({
             {/* lang="fr" + hyphens-auto let long French words (« confidentialité ») break with a
                 hyphen; wrap-anywhere is the safety net when a browser has no fr hyphenation
                 dictionary, so the display title never leaves the panel. */}
-            <h1
-              lang="fr"
-              className={cn(
-                'max-w-[20ch] min-w-0 text-balance hyphens-auto wrap-anywhere font-wide font-extrabold uppercase tracking-[-0.01em]',
-                size === 'lg'
-                  ? 'text-[clamp(2.4rem,6vw,5.25rem)]'
-                  : 'text-[clamp(2.1rem,4.8vw,4.25rem)]',
-                'leading-[0.94]'
-              )}
-            >
-              {title}
-            </h1>
+            {titleBadge ? (
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                {heading}
+                {titleBadge}
+              </div>
+            ) : (
+              heading
+            )}
             {description && (
               <div
                 className={cn(
@@ -155,7 +167,10 @@ export function SheetHeader({
               </div>
             )}
             {children && <div className="mt-6">{children}</div>}
-            {actions && <div className="mt-7 flex flex-wrap items-center gap-3">{actions}</div>}
+            {/* action-row: on phones the buttons fill each line (globals.css). */}
+            {actions && (
+              <div className="action-row mt-7 flex flex-wrap items-center gap-3">{actions}</div>
+            )}
           </div>
 
           {hasLegend && (

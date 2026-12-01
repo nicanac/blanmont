@@ -6,6 +6,10 @@ import TrialRideForm from './TrialRideForm';
 import { SheetHeader } from '../components/carte/SheetHeader';
 import GroupList from '../components/shared/GroupList';
 import GroupName from '../components/shared/GroupName';
+import { buttonVariants } from '../components/ui/Button';
+import { cn } from '../utils/cn';
+import { TRIAL_RIDES_COUNT } from '../constants/trial-rides';
+import { SECTION_HEADLINE } from '../components/ui/sectionHeadline';
 import {
   meetingHeadline,
   weekendSchedule,
@@ -22,7 +26,7 @@ export const metadata: Metadata = {
 const FAQS: Array<{ q: string; a: React.ReactNode }> = [
   {
     q: 'Faut-il être membre ou payer une cotisation dès la première sortie ?',
-    a: "Non, absolument pas ! Le club offre jusqu'à 3 sorties d'essai entièrement gratuites et sans engagement. Vous venez avec votre vélo, vous roulez dans le groupe de votre choix, et vous décidez ensuite en toute liberté si l'ambiance vous plaît.",
+    a: `Non, pas du tout. Le club offre jusqu'à ${TRIAL_RIDES_COUNT} sorties d'essai entièrement gratuites et sans engagement. Vous venez avec votre vélo, vous roulez dans le groupe de votre choix, et vous décidez ensuite en toute liberté si l'ambiance vous plaît.`,
   },
   {
     q: "Quelle allure choisir si j'hésite entre deux groupes ?",
@@ -40,11 +44,11 @@ const FAQS: Array<{ q: string; a: React.ReactNode }> = [
     q: 'Les vélos à assistance électrique (VAE) sont-ils acceptés ?',
     a: (
       <>
-        Oui ! Les vélos de route électriques homologués (25 km/h) sont les bienvenus dans les
+        Oui. Les vélos de route électriques homologués (25 km/h) sont les bienvenus dans les
         groupes <GroupName code="B" />, <GroupName code="BC" /> et <GroupName code="C" />, ainsi
         que les VTT électriques dans le groupe <GroupName code="VTT" />. La seule règle est le
         respect de l&apos;allure collective : on ne sprinte pas devant le groupe en côte avec le
-        moteur !
+        moteur.
       </>
     ),
   },
@@ -85,8 +89,8 @@ function steps(times: WeekendTimes): Array<{ title: string; text: React.ReactNod
       text: 'Un capitaine de route vous parraine pendant la sortie, vous explique les relais, les trajectoires et veille à ce que vous soyez toujours à l’abri du vent dans les roues.',
     },
     {
-      title: 'Adhésion & assurance',
-      text: 'Après vos 3 sorties d’essai concluantes, vous pouvez officialiser votre affiliation FFBC, commander la tenue Gobik du club et participer au challenge du Carré Vert.',
+      title: 'Adhésion et assurance',
+      text: `Après vos ${TRIAL_RIDES_COUNT} sorties d’essai concluantes, vous pouvez officialiser votre affiliation FFBC, commander la tenue Gobik du club et participer au challenge du Carré Vert.`,
     },
   ];
 }
@@ -102,16 +106,16 @@ export default function RejoindrePage(): React.ReactElement {
         title="Rejoindre le peloton de Blanmont"
         description={
           <>
-            Venez rouler avec nous ! Profitez de{' '}
+            Venez rouler avec nous. Profitez de{' '}
             <strong className="font-semibold text-ink dark:text-snow">
-              3 sorties d&apos;essai gratuites et encadrées
+              {TRIAL_RIDES_COUNT} sorties d&apos;essai gratuites et encadrées
             </strong>{' '}
             sans aucun engagement pour découvrir l&apos;ambiance du club et trouver votre peloton de
             niveau.
           </>
         }
         legend={[
-          { term: 'Essai libre & gratuit', value: '3 sorties' },
+          { term: 'Essai libre et gratuit', value: `${TRIAL_RIDES_COUNT} sorties` },
           {
             term: 'Rendez-vous',
             value: 'Place de Blanmont',
@@ -124,7 +128,7 @@ export default function RejoindrePage(): React.ReactElement {
         actions={
           <a
             href="#formulaire-essai"
-            className="group inline-flex min-h-[48px] items-center gap-2.5 rounded-md bg-brand px-6 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] transition-colors hover:bg-brand-strong"
+            className={cn(buttonVariants({ size: 'lg' }), 'group gap-2.5')}
           >
             Réserver ma sortie d&apos;essai
             <ArrowRightIcon
@@ -142,7 +146,7 @@ export default function RejoindrePage(): React.ReactElement {
         <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
           <h2
             id="arrivee-title"
-            className="text-balance font-wide text-[clamp(1.8rem,3.6vw,3rem)] font-extrabold uppercase leading-[0.95] text-ink lg:col-span-7 dark:text-snow"
+            className={cn(SECTION_HEADLINE, 'lg:col-span-7')}
           >
             Comment se déroule votre arrivée au club&nbsp;?
           </h2>
@@ -194,7 +198,7 @@ export default function RejoindrePage(): React.ReactElement {
           <div className="lg:col-span-4">
             <h2
               id="faq-title"
-              className="text-balance font-wide text-[clamp(1.7rem,3vw,2.5rem)] font-extrabold uppercase leading-[0.95] text-ink dark:text-snow"
+              className={SECTION_HEADLINE}
             >
               Questions fréquentes des nouveaux cyclos
             </h2>

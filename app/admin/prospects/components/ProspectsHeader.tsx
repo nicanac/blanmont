@@ -5,10 +5,6 @@ import {
   UserPlusIcon,
   ArrowDownTrayIcon,
   ArrowTopRightOnSquareIcon,
-  ClockIcon,
-  SparklesIcon,
-  CheckBadgeIcon,
-  UsersIcon,
 } from '@heroicons/react/24/outline';
 import { TrialRideRequest } from '@/app/types';
 import { memberNameParts } from '@/app/lib/member-name';
@@ -31,6 +27,30 @@ export default function ProspectsHeader({ prospects }: ProspectsHeaderProps): Re
     ['converted', 'completed'].includes(p.status)
   ).length;
   const totalCount = prospects.length;
+
+  // Headline facts live in the cartouche legend, not in a row of metric tiles.
+  const legend = [
+    {
+      term: 'À CONTACTER',
+      value: `${pendingCount}`,
+      hint: 'Nouveaux candidats non contactés',
+    },
+    {
+      term: 'EN ESSAI',
+      value: `${inTrialCount}`,
+      hint: 'Contactés ou sorties 1 à 3',
+    },
+    {
+      term: 'CONVERTIS',
+      value: totalCount > 0 ? `${convertedCount} (${Math.round((convertedCount / totalCount) * 100)} %)` : `${convertedCount}`,
+      hint: 'Compte membre créé',
+    },
+    {
+      term: 'DOSSIERS',
+      value: `${totalCount}`,
+      hint: 'Demandes enregistrées',
+    },
+  ];
 
   const handleExportCsv = (): void => {
     if (prospects.length === 0) return;
@@ -91,14 +111,15 @@ export default function ProspectsHeader({ prospects }: ProspectsHeaderProps): Re
       <AdminPageHeader
         id="prospects-header-section"
         title="Candidatures & Sorties d'essai"
-        sheet="Feuille · CRM Prospects"
-        badge={{ icon: UserPlusIcon, label: 'CRM Prospects' }}
+        sheet="Candidatures"
+        badge={{ icon: UserPlusIcon, label: 'Suivi des candidatures' }}
         description={
           <span>
             Suivi des demandes d&apos;essai reçues via{' '}
             <code className="text-brand font-mono text-xs">/rejoindre</code>, parrainage par les capitaines et adhésions.
           </span>
         }
+        legend={legend}
         onOpenTutorial={() => setModalOpen(true)}
         tutorialButtonId="prospects-tutorial-btn"
         actions={[
@@ -128,106 +149,6 @@ export default function ProspectsHeader({ prospects }: ProspectsHeaderProps): Re
           }, 200);
         }}
       />
-
-      {/* KPI Stats Strip */}
-      <div id="prospects-stats-cards" className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* À contacter */}
-        <div className="rounded-lg border border-line dark:border-night-3 bg-white dark:bg-night-2 p-4 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-              À contacter
-            </span>
-            <span className="flex h-7 w-7 items-center justify-center rounded-sm bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-600 dark:text-amber-400">
-              <ClockIcon className="h-4 w-4" />
-            </span>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-extrabold tabular-nums tracking-tight text-ink dark:text-white">
-              {pendingCount}
-            </span>
-            {pendingCount > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-ambre/20 dark:bg-ambre/30 px-2 py-0.5 text-xs font-bold text-ambre dark:text-ambre">
-                <span className="h-1.5 w-1.5 rounded-full bg-ambre animate-pulse" />
-                Action requise
-              </span>
-            )}
-          </div>
-          <p className="mt-1 text-xs text-ink-3 dark:text-snow-3">
-            Nouveaux candidats non contactés
-          </p>
-        </div>
-
-        {/* En cours d'essai */}
-        <div className="rounded-lg border border-line dark:border-night-3 bg-white dark:bg-night-2 p-4 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-              En cours d&apos;essai
-            </span>
-            <span className="flex h-7 w-7 items-center justify-center rounded-sm bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-sky-600 dark:text-sky-400">
-              <SparklesIcon className="h-4 w-4" />
-            </span>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-extrabold tabular-nums tracking-tight text-ink dark:text-white">
-              {inTrialCount}
-            </span>
-            <span className="text-xs text-ink-3 dark:text-snow-3">
-              contactés ou sorties 1-3
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-ink-3 dark:text-snow-3">
-            Accompagnement en peloton
-          </p>
-        </div>
-
-        {/* Adhésions validées */}
-        <div className="rounded-lg border border-line dark:border-night-3 bg-white dark:bg-night-2 p-4 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-              Convertis Membres
-            </span>
-            <span className="flex h-7 w-7 items-center justify-center rounded-sm bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400">
-              <CheckBadgeIcon className="h-4 w-4" />
-            </span>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-extrabold tabular-nums tracking-tight text-ink dark:text-white">
-              {convertedCount}
-            </span>
-            {totalCount > 0 && (
-              <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
-                ({Math.round((convertedCount / totalCount) * 100)}%)
-              </span>
-            )}
-          </div>
-          <p className="mt-1 text-xs text-ink-3 dark:text-snow-3">
-            Compte membre club créé
-          </p>
-        </div>
-
-        {/* Total dossiers */}
-        <div className="rounded-lg border border-line dark:border-night-3 bg-white dark:bg-night-2 p-4 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-              Total Candidats
-            </span>
-            <span className="flex h-7 w-7 items-center justify-center rounded-sm bg-paper dark:bg-ink border border-line dark:border-night-3 text-ink dark:text-snow">
-              <UsersIcon className="h-4 w-4" />
-            </span>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-extrabold tabular-nums tracking-tight text-ink dark:text-white">
-              {totalCount}
-            </span>
-            <span className="text-xs text-ink-3 dark:text-snow-3">
-              demandes enregistrées
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-ink-3 dark:text-snow-3">
-            Historique complet du club
-          </p>
-        </div>
-      </div>
     </div>
   );
 }

@@ -1,32 +1,14 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  HomeIcon,
-  DocumentTextIcon,
-  UsersIcon,
-  CalendarIcon,
-  ChartBarIcon,
   ArrowLeftIcon,
   XMarkIcon,
-  ChatBubbleLeftRightIcon,
   AcademicCapIcon,
-  CameraIcon,
-  WindowIcon,
-  UserCircleIcon,
-  UserPlusIcon,
-  ClipboardDocumentCheckIcon,
-  ClipboardDocumentListIcon,
-  Cog6ToothIcon,
-  ShoppingBagIcon,
-  TagIcon,
-  ChatBubbleBottomCenterTextIcon,
-  ShieldCheckIcon,
-  MapIcon,
+  ChevronDownIcon,
 } from '@heroicons/react/24/outline';
-import { JerseyIcon, TrophySquareIcon } from '@/app/components/ui/CyclingIcons';
 import { cn } from '../utils/cn';
 import AdminGuard from './components/AdminGuard';
 import AdminHelpModal from './components/AdminHelpModal';
@@ -34,96 +16,18 @@ import AdminTopbar from './components/AdminTopbar';
 import AdminCommandPalette from './components/AdminCommandPalette';
 import { useMyAdminAccess } from './components/useMyAdminAccess';
 import { useAuth } from '../context/AuthContext';
+import { isNavItemActive, navigationGroups, type NavigationItem } from './components/admin-nav';
 import { canOpenAdminPath } from '@/app/constants/admin-sections';
 
-interface NavigationItem {
-  name: string;
-  href: string;
-  icon: React.ComponentType<{ className?: string }>;
-  badge?: string;
-  matchExtra?: string[];
+/** Scrolls a nav container so the active entry is in view (centred when it was out of sight). */
+function revealActiveEntry(container: HTMLElement | null): void {
+  const active = container?.querySelector<HTMLElement>('[aria-current="page"]');
+  if (!container || !active) return;
+  const box = container.getBoundingClientRect();
+  const item = active.getBoundingClientRect();
+  if (item.top >= box.top && item.bottom <= box.bottom) return;
+  container.scrollTop += item.top - box.top - (box.height - item.height) / 2;
 }
-
-interface NavigationGroup {
-  title: string;
-  items: NavigationItem[];
-}
-
-const navigationGroups: NavigationGroup[] = [
-  {
-    title: "Vue d'ensemble",
-    items: [
-      { name: 'Tableau de bord', href: '/admin', icon: HomeIcon },
-      { name: 'Statistiques', href: '/admin/statistics', icon: ChartBarIcon },
-      { name: 'Retours visuels', href: '/admin/retours', icon: ChatBubbleBottomCenterTextIcon },
-    ],
-  },
-  {
-    title: 'Rituels & Sorties',
-    items: [
-      {
-        name: 'Sondages Weekend',
-        href: '/admin/sondages',
-        icon: ChatBubbleLeftRightIcon,
-        badge: 'Hebdo',
-      },
-      {
-        name: 'Événements & Sorties',
-        href: '/admin/events',
-        icon: CalendarIcon,
-        matchExtra: ['/admin/events/import', '/admin/events/new'],
-      },
-      {
-        name: 'Traces & Parcours GPS',
-        href: '/admin/traces',
-        icon: MapIcon,
-        badge: 'GPX',
-        matchExtra: ['/admin/add-trace'],
-      },
-      {
-        name: 'Pointage Express',
-        href: '/admin/pointage-express',
-        icon: ClipboardDocumentCheckIcon,
-        badge: 'Départ',
-      },
-      {
-        name: 'Pointage Carré Vert',
-        href: '/admin/carre-vert',
-        icon: TrophySquareIcon,
-      },
-    ],
-  },
-  {
-    title: 'Contenu & Médias',
-    items: [
-      { name: 'Articles & Blog', href: '/admin/blog', icon: DocumentTextIcon },
-      { name: 'Galeries Photos', href: '/admin/galerie', icon: CameraIcon },
-      { name: 'Bannière Accueil', href: '/admin/hero', icon: WindowIcon },
-    ],
-  },
-  {
-    title: 'Gestion du Club',
-    items: [
-      { name: 'Membres du Club', href: '/admin/members', icon: UsersIcon },
-      {
-        name: "Candidatures & Essais",
-        href: '/admin/prospects',
-        icon: UserPlusIcon,
-        matchExtra: ['/admin/sorties-essai'],
-      },
-      { name: 'Groupes & Pelotons', href: '/admin/groupes', icon: TagIcon },
-      { name: 'Portraits & Cadrage', href: '/admin/members/photos', icon: UserCircleIcon },
-      { name: 'Équipements Club', href: '/admin/equipements', icon: JerseyIcon },
-      { name: 'Commandes Équipement', href: '/admin/commandes', icon: ShoppingBagIcon },
-      { name: "Journal d'Activité", href: '/admin/logs', icon: ClipboardDocumentListIcon, badge: 'Audit' },
-      { name: 'Paramètres', href: '/admin/settings', icon: Cog6ToothIcon, matchExtra: ['/admin/parametres'] },
-    ],
-  },
-  {
-    title: 'Configuration',
-    items: [{ name: 'Accès & Rôles', href: '/admin/acces', icon: ShieldCheckIcon }],
-  },
-];
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -137,6 +41,15 @@ export default function AdminLayout({ children }: AdminLayoutProps): React.React
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const desktopNavRef = useRef<HTMLElement>(null);
+  const drawerNavRef = useRef<HTMLDivElement>(null);
+  // True while the desktop nav has entries below the fold: a cue says so.
+  const [moreBelow, setMoreBelow] = useState(false);
+
+  const updateScrollCue = useCallback((): void => {
+    const nav = desktopNavRef.current;
+    if (nav) setMoreBelow(nav.scrollTop + nav.clientHeight < nav.scrollHeight - 4);
+  }, []);
 
   // Initialize collapse preference from localStorage safely
   useEffect(() => {
@@ -180,6 +93,18 @@ export default function AdminLayout({ children }: AdminLayoutProps): React.React
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [toggleSidebarCollapse]);
 
+  // Keep the active entry visible when the page, the sidebar width or the drawer changes.
+  useEffect(() => {
+    revealActiveEntry(desktopNavRef.current);
+    revealActiveEntry(drawerNavRef.current);
+    updateScrollCue();
+  }, [pathname, isCollapsed, mobileSidebarOpen, access, updateScrollCue]);
+
+  useEffect(() => {
+    window.addEventListener('resize', updateScrollCue);
+    return () => window.removeEventListener('resize', updateScrollCue);
+  }, [updateScrollCue]);
+
   const closeMobileSidebar = useCallback(() => setMobileSidebarOpen(false), []);
 
   const [hoveredTooltip, setHoveredTooltip] = useState<{
@@ -198,27 +123,7 @@ export default function AdminLayout({ children }: AdminLayoutProps): React.React
     window.dispatchEvent(new CustomEvent('cc_admin_reset_onboarding'));
   };
 
-  const isItemActive = useCallback(
-    (item: NavigationItem) => {
-      if (item.href === '/admin') {
-        return pathname === '/admin';
-      }
-      if (item.href === '/admin/members') {
-        return (
-          pathname === '/admin/members' ||
-          (pathname.startsWith('/admin/members/') && !pathname.startsWith('/admin/members/photos'))
-        );
-      }
-      if (pathname === item.href || pathname.startsWith(item.href + '/')) {
-        return true;
-      }
-      if (item.matchExtra?.some((extra) => pathname === extra || pathname.startsWith(extra + '/'))) {
-        return true;
-      }
-      return false;
-    },
-    [pathname]
-  );
+  const isItemActive = useCallback((item: NavigationItem) => isNavItemActive(item, pathname), [pathname]);
 
   // Only what the user may open (cosmetic: proxy.ts guards every path).
   const visibleGroups = navigationGroups
@@ -227,7 +132,7 @@ export default function AdminLayout({ children }: AdminLayoutProps): React.React
 
   // Render navigation links list
   const renderNavItems = (isDrawer = false): React.ReactElement => (
-    <div className="space-y-6 px-3 py-4">
+    <div className="space-y-4 px-3 py-3">
       {visibleGroups.map((group) => (
         <div key={group.title}>
           {(!isCollapsed || isDrawer) && (
@@ -235,7 +140,7 @@ export default function AdminLayout({ children }: AdminLayoutProps): React.React
               {group.title}
             </h3>
           )}
-          <div className="space-y-1">
+          <div className="space-y-0.5">
             {group.items.map((item) => {
               const active = isItemActive(item);
               const Icon = item.icon;
@@ -264,12 +169,13 @@ export default function AdminLayout({ children }: AdminLayoutProps): React.React
                     'group relative flex items-center rounded-md transition-all text-xs font-narrow font-semibold uppercase tracking-wider',
                     isCollapsed && !isDrawer
                       ? 'justify-center p-2.5'
-                      : 'gap-3 px-3 py-2.5',
+                      : 'gap-3 px-3 py-2',
                     active
                       ? 'bg-paper-2 dark:bg-night-2 text-brand dark:text-brand-vif font-bold border border-line dark:border-night-line'
                       : 'text-ink-3 dark:text-snow-3 hover:bg-paper-2 dark:hover:bg-night-2 hover:text-ink dark:hover:text-white'
                   )}
                   aria-label={isCollapsed && !isDrawer ? item.name : undefined}
+                  aria-current={active ? 'page' : undefined}
                 >
                   <Icon
                     className={cn(
@@ -342,7 +248,7 @@ export default function AdminLayout({ children }: AdminLayoutProps): React.React
                 </button>
               </div>
 
-              <div className="flex-1 overflow-y-auto">
+              <div ref={drawerNavRef} className="flex-1 overflow-y-auto">
                 {renderNavItems(true)}
               </div>
 
@@ -402,12 +308,28 @@ export default function AdminLayout({ children }: AdminLayoutProps): React.React
           </div>
 
           {/* Nav List */}
-          <nav
-            onScroll={() => setHoveredTooltip(null)}
-            className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain"
-          >
-            {renderNavItems(false)}
-          </nav>
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <nav
+              ref={desktopNavRef}
+              aria-label="Sections de l’administration"
+              onScroll={() => {
+                setHoveredTooltip(null);
+                updateScrollCue();
+              }}
+              className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain"
+            >
+              {renderNavItems(false)}
+            </nav>
+            {/* Cue: more entries below the fold (hairline + chevron, solid ground). */}
+            {moreBelow && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center border-t border-line bg-paper py-0.5 text-ink-3 dark:border-night-line dark:bg-night dark:text-snow-3"
+              >
+                <ChevronDownIcon className="h-4 w-4" />
+              </div>
+            )}
+          </div>
 
           {/* Bottom quick actions */}
           <div className="border-t border-line dark:border-night-line p-3 transition-all">

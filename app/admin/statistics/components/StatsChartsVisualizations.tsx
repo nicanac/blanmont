@@ -2,6 +2,8 @@
 
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { mergeGroupStats } from '@/app/lib/groupLabels';
+import { inkColor, tooltipStyle, axisStyle, CATEGORY_INKS, INK_BG_CLASS, type ChartInk } from './chartInks';
+import { formatLooseDate, formatNumber } from '@/app/utils/format';
 
 import React, { useState, useMemo } from 'react';
 import {
@@ -16,7 +18,6 @@ import {
   Legend,
   ArcElement,
   Filler,
-  type ScriptableContext,
   type ChartDataset,
   type ChartData,
   type TooltipItem,
@@ -43,7 +44,7 @@ ChartJS.register(
   Filler
 );
 
-const MONTHS_SHORT_FR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+export const MONTHS_SHORT_FR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const DAYS_FULL_FR = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 const MONTHS_FULL_FR = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 
@@ -66,6 +67,14 @@ function formatFullDateFr(isoDate?: string, fallback: string = ''): string {
   const monthName = MONTHS_FULL_FR[parts[1] - 1];
   return `${dayName} ${parts[2]} ${monthName} ${parts[0]}`;
 }
+
+/** Series name printed in the key of the timeline chart, per view mode. */
+const CHART_SERIES_LABEL = {
+  sortie: 'Cyclistes par sortie',
+  mois: 'Présences mensuelles',
+  km: 'Kilomètres-peloton par sortie',
+  cumul: 'Cumul des présences',
+} as const;
 
 interface TelemetryTimelineChartProps {
   selectedYear: string;
@@ -137,14 +146,8 @@ export function TelemetryTimelineChart({
           {
             label: 'Présences mensuelles',
             data: monthlyData.map((m) => m.totalAttendance),
-            backgroundColor: (context: ScriptableContext<'bar'>) => {
-              const ctx = context.chart.ctx;
-              const gradient = ctx.createLinearGradient(0, 0, 0, 240);
-              gradient.addColorStop(0, '#e03e3e');
-              gradient.addColorStop(1, '#b82b2b');
-              return gradient;
-            },
-            hoverBackgroundColor: '#8e1b1b',
+            backgroundColor: inkColor('vert'),
+            hoverBackgroundColor: inkColor('vert-strong'),
             borderRadius: 4,
           },
         ],
@@ -163,20 +166,13 @@ export function TelemetryTimelineChart({
           {
             label: 'Cumul des présences',
             data: cumulativeCounts,
-            borderColor: '#2e7d45',
-            backgroundColor: (context: ScriptableContext<'line'>) => {
-              const ctx = context.chart.ctx;
-              const gradient = ctx.createLinearGradient(0, 0, 0, 260);
-              gradient.addColorStop(0, 'rgba(46, 125, 69, 0.28)');
-              gradient.addColorStop(1, 'rgba(46, 125, 69, 0.01)');
-              return gradient;
-            },
-            fill: true,
+            borderColor: inkColor('vert'),
+            fill: false,
             tension: 0.32,
             pointRadius: 2.5,
             pointHoverRadius: 5.5,
-            pointBackgroundColor: '#2e7d45',
-            pointBorderColor: '#ffffff',
+            pointBackgroundColor: inkColor('vert'),
+            pointBorderColor: inkColor('paper'),
             pointBorderWidth: 1.5,
           },
         ],
@@ -190,20 +186,13 @@ export function TelemetryTimelineChart({
           {
             label: 'Kilomètres-Peloton (km)',
             data: weeklyDistribution.map((w) => w.pelotonKm),
-            borderColor: '#1f6fbf',
-            backgroundColor: (context: ScriptableContext<'line'>) => {
-              const ctx = context.chart.ctx;
-              const gradient = ctx.createLinearGradient(0, 0, 0, 260);
-              gradient.addColorStop(0, 'rgba(31, 111, 191, 0.28)');
-              gradient.addColorStop(1, 'rgba(31, 111, 191, 0.01)');
-              return gradient;
-            },
-            fill: true,
+            borderColor: inkColor('hydro'),
+            fill: false,
             tension: 0.32,
             pointRadius: 2.5,
             pointHoverRadius: 5.5,
-            pointBackgroundColor: '#1f6fbf',
-            pointBorderColor: '#ffffff',
+            pointBackgroundColor: inkColor('hydro'),
+            pointBorderColor: inkColor('paper'),
             pointBorderWidth: 1.5,
           },
         ],
@@ -215,20 +204,13 @@ export function TelemetryTimelineChart({
       {
         label: 'Cyclistes par sortie',
         data: weeklyDistribution.map((w) => w.count),
-        borderColor: '#e03e3e',
-        backgroundColor: (context: ScriptableContext<'line'>) => {
-          const ctx = context.chart.ctx;
-          const gradient = ctx.createLinearGradient(0, 0, 0, 260);
-          gradient.addColorStop(0, 'rgba(224, 62, 62, 0.25)');
-          gradient.addColorStop(1, 'rgba(224, 62, 62, 0.01)');
-          return gradient;
-        },
-        fill: true,
+        borderColor: inkColor('vert'),
+        fill: false,
         tension: 0.34,
         pointRadius: weeklyDistribution.map((w) => (w.count === maxRideCount && maxRideCount > 0 ? 5.5 : 2.5)),
         pointHoverRadius: 6.5,
-        pointBackgroundColor: weeklyDistribution.map((w) => (w.count === maxRideCount && maxRideCount > 0 ? '#e8962a' : '#e03e3e')),
-        pointBorderColor: '#ffffff',
+        pointBackgroundColor: weeklyDistribution.map((w) => (w.count === maxRideCount && maxRideCount > 0 ? inkColor('ambre') : inkColor('vert'))),
+        pointBorderColor: inkColor('paper'),
         pointBorderWidth: weeklyDistribution.map((w) => (w.count === maxRideCount && maxRideCount > 0 ? 2 : 1)),
       },
     ];
@@ -244,7 +226,7 @@ export function TelemetryTimelineChart({
       datasets.push({
         label: 'Tendance (Moyenne mobile 4 sorties)',
         data: rollingAvg,
-        borderColor: '#b0703b',
+        borderColor: inkColor('bistre'),
         borderWidth: 2,
         borderDash: [5, 4],
         pointRadius: 0,
@@ -270,11 +252,7 @@ export function TelemetryTimelineChart({
     plugins: {
       legend: { display: false },
       tooltip: {
-        backgroundColor: '#151a1f',
-        titleColor: '#eef1f4',
-        bodyColor: '#eef1f4',
-        borderColor: '#28303a',
-        borderWidth: 1,
+        ...tooltipStyle(),
         padding: 12,
         boxPadding: 4,
         titleFont: { family: 'Archivo, sans-serif', size: 12, weight: 'bold' as const },
@@ -334,16 +312,16 @@ export function TelemetryTimelineChart({
     scales: {
       y: {
         beginAtZero: true,
-        grid: { color: 'rgba(220, 221, 212, 0.6)' },
+        grid: { color: axisStyle().grid },
         ticks: {
-          color: '#5c6069',
+          color: axisStyle().tick,
           font: { family: 'Archivo, sans-serif', size: 11 },
         },
       },
       x: {
         grid: { display: false },
         ticks: {
-          color: '#5c6069',
+          color: axisStyle().tick,
           font: { family: 'Archivo, sans-serif', size: 11 },
           maxRotation: 0,
           autoSkip: true,
@@ -359,7 +337,7 @@ export function TelemetryTimelineChart({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-line dark:border-night-line pb-4 mb-4">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow-1 font-semiwide">
+            <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow font-semiwide">
               Affluence &amp; Volume Kilométrique du Peloton
             </h3>
             <span className="rounded-full bg-brand/10 text-brand px-2 py-0.5 text-xs font-bold uppercase tracking-wider border border-brand/20 font-mono">
@@ -397,8 +375,8 @@ export function TelemetryTimelineChart({
               onClick={() => setMode('sortie')}
               className={`rounded-sm px-2.5 py-1 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer font-narrow ${
                 mode === 'sortie'
-                  ? 'bg-paper dark:bg-night text-ink dark:text-snow-1 shadow-xs border border-line/60 dark:border-night-line'
-                  : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow-1'
+                  ? 'bg-paper dark:bg-night text-ink dark:text-snow shadow-xs border border-line/60 dark:border-night-line'
+                  : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow'
               }`}
             >
               Sortie
@@ -408,8 +386,8 @@ export function TelemetryTimelineChart({
               onClick={() => setMode('mois')}
               className={`rounded-sm px-2.5 py-1 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer font-narrow ${
                 mode === 'mois'
-                  ? 'bg-paper dark:bg-night text-ink dark:text-snow-1 shadow-xs border border-line/60 dark:border-night-line'
-                  : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow-1'
+                  ? 'bg-paper dark:bg-night text-ink dark:text-snow shadow-xs border border-line/60 dark:border-night-line'
+                  : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow'
               }`}
             >
               Mois
@@ -419,8 +397,8 @@ export function TelemetryTimelineChart({
               onClick={() => setMode('km')}
               className={`rounded-sm px-2.5 py-1 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer font-narrow ${
                 mode === 'km'
-                  ? 'bg-paper dark:bg-night text-ink dark:text-snow-1 shadow-xs border border-line/60 dark:border-night-line'
-                  : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow-1'
+                  ? 'bg-paper dark:bg-night text-ink dark:text-snow shadow-xs border border-line/60 dark:border-night-line'
+                  : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow'
               }`}
             >
               Km-Peloton
@@ -430,8 +408,8 @@ export function TelemetryTimelineChart({
               onClick={() => setMode('cumul')}
               className={`rounded-sm px-2.5 py-1 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer font-narrow ${
                 mode === 'cumul'
-                  ? 'bg-paper dark:bg-night text-ink dark:text-snow-1 shadow-xs border border-line/60 dark:border-night-line'
-                  : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow-1'
+                  ? 'bg-paper dark:bg-night text-ink dark:text-snow shadow-xs border border-line/60 dark:border-night-line'
+                  : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow'
               }`}
             >
               Cumul
@@ -446,8 +424,8 @@ export function TelemetryTimelineChart({
           <span className="font-narrow uppercase tracking-wider font-bold text-ink-3 dark:text-snow-3 text-[10px]">
             Peloton Moyen
           </span>
-          <p className="font-extrabold text-ink dark:text-snow-1 text-sm tabular-nums font-mono">
-            {summary.avgSize}{' '}
+          <p className="font-extrabold text-ink dark:text-snow text-sm tabular-nums font-mono">
+            {formatNumber(summary.avgSize, 1)}{' '}
             <span className="text-[11px] font-normal text-ink-3 dark:text-snow-3 font-sans">cyclos/sortie</span>
           </p>
         </div>
@@ -455,10 +433,10 @@ export function TelemetryTimelineChart({
           <span className="font-narrow uppercase tracking-wider font-bold text-ink-3 dark:text-snow-3 text-[10px]">
             Pic de la Saison
           </span>
-          <p className="font-extrabold text-ink dark:text-snow-1 text-sm tabular-nums font-mono">
+          <p className="font-extrabold text-ink dark:text-snow text-sm tabular-nums font-mono">
             {summary.peakCount}{' '}
             <span className="text-[11px] font-normal text-ink-3 dark:text-snow-3 font-sans">
-              cyclos {summary.peakDate ? `(${summary.peakDate})` : ''}
+              cyclos {summary.peakDate ? `(${formatLooseDate(summary.peakDate)})` : ''}
             </span>
           </p>
         </div>
@@ -466,7 +444,7 @@ export function TelemetryTimelineChart({
           <span className="font-narrow uppercase tracking-wider font-bold text-ink-3 dark:text-snow-3 text-[10px]">
             Sorties au Compteur
           </span>
-          <p className="font-extrabold text-ink dark:text-snow-1 text-sm tabular-nums font-mono">
+          <p className="font-extrabold text-ink dark:text-snow text-sm tabular-nums font-mono">
             {summary.ridesCount}{' '}
             <span className="text-[11px] font-normal text-ink-3 dark:text-snow-3 font-sans">
               ({summary.totalAttendances} cyclos)
@@ -477,7 +455,7 @@ export function TelemetryTimelineChart({
           <span className="font-narrow uppercase tracking-wider font-bold text-ink-3 dark:text-snow-3 text-[10px]">
             Effort Collectif
           </span>
-          <p className="font-extrabold text-ink dark:text-snow-1 text-sm tabular-nums font-mono">
+          <p className="font-extrabold text-ink dark:text-snow text-sm tabular-nums font-mono">
             {summary.totalKm.toLocaleString('fr-FR')}{' '}
             <span className="text-[11px] font-normal text-ink-3 dark:text-snow-3 font-sans">km</span>
           </p>
@@ -486,13 +464,35 @@ export function TelemetryTimelineChart({
 
       {/* Chart Canvas */}
       {weeklyDistribution.length > 0 ? (
-        <div className="h-72 sm:h-80 w-full">
-          {mode === 'mois' ? (
-            <Bar data={chartData as unknown as ChartData<'bar'>} options={options} />
-          ) : (
-            <Line data={chartData as unknown as ChartData<'line'>} options={options} />
-          )}
-        </div>
+        <>
+          <div className="h-72 sm:h-80 w-full">
+            {mode === 'mois' ? (
+              <Bar data={chartData as unknown as ChartData<'bar'>} options={options} />
+            ) : (
+              <Line data={chartData as unknown as ChartData<'line'>} options={options} />
+            )}
+          </div>
+
+          {/* Key to every mark of the chart above */}
+          <ul aria-label="Légende du graphique" className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-ink-3 dark:text-snow-3">
+            <li className="inline-flex items-center gap-2">
+              <span className={`${mode === 'km' ? 'bg-hydro' : 'bg-vert'} ${mode === 'mois' ? 'h-2.5 w-2.5 rounded-xs' : 'h-0.5 w-5'}`} aria-hidden="true" />
+              {CHART_SERIES_LABEL[mode]}
+            </li>
+            {mode === 'sortie' && maxRideCount > 0 && (
+              <li className="inline-flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full border border-paper bg-ambre ring-1 ring-ambre" aria-hidden="true" />
+                Sortie la plus fréquentée ({maxRideCount} cyclistes)
+              </li>
+            )}
+            {mode === 'sortie' && showTrend && weeklyDistribution.length >= 4 && (
+              <li className="inline-flex items-center gap-2">
+                <span className="w-5 border-b-2 border-dashed border-bistre" aria-hidden="true" />
+                Tendance : moyenne mobile sur 4 sorties
+              </li>
+            )}
+          </ul>
+        </>
       ) : (
         <div className="flex h-60 items-center justify-center text-xs font-semibold text-ink-3">
           Aucune sortie enregistrée pour cette année
@@ -515,14 +515,8 @@ export function RidesHistogramChart({
       {
         label: 'Membres',
         data: ridesBuckets.map((b) => b.count),
-        backgroundColor: (context: ScriptableContext<'bar'>) => {
-          const ctx = context.chart.ctx;
-          const gradient = ctx.createLinearGradient(0, 0, 0, 220);
-          gradient.addColorStop(0, '#e03e3e');
-          gradient.addColorStop(1, '#b92828');
-          return gradient;
-        },
-        hoverBackgroundColor: '#8e1b1b',
+        backgroundColor: inkColor('vert'),
+        hoverBackgroundColor: inkColor('vert-strong'),
         borderRadius: 4,
       },
     ],
@@ -534,18 +528,16 @@ export function RidesHistogramChart({
     plugins: {
       legend: { display: false },
       tooltip: {
-        backgroundColor: '#101216',
-        titleColor: '#ffffff',
-        bodyColor: '#f5f6f8',
+        ...tooltipStyle(),
         padding: 10,
       },
     },
     scales: {
       y: {
         beginAtZero: true,
-        grid: { color: 'rgba(228, 224, 216, 0.6)' },
+        grid: { color: axisStyle().grid },
         ticks: {
-          color: '#5c6069',
+          color: axisStyle().tick,
           font: { family: 'Archivo', size: 12 },
           stepSize: 1,
         },
@@ -553,7 +545,7 @@ export function RidesHistogramChart({
       x: {
         grid: { display: false },
         ticks: {
-          color: '#5c6069',
+          color: axisStyle().tick,
           font: { family: 'Archivo', size: 12 },
         },
       },
@@ -563,7 +555,7 @@ export function RidesHistogramChart({
   return (
     <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 sm:p-6">
       <div className="border-b border-line dark:border-night-line pb-3 mb-4">
-        <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow-1 font-semiwide">
+        <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow font-semiwide">
           Distribution de l&apos;Assiduité
         </h3>
         <p className="text-xs text-ink-3 dark:text-snow-3">
@@ -574,7 +566,7 @@ export function RidesHistogramChart({
         <Bar data={data} options={options} />
       </div>
       <div className="mt-3 flex items-center justify-center gap-2 text-xs text-ink-3 dark:text-snow-3 font-mono">
-        <span className="h-2.5 w-2.5 rounded-xs bg-brand" />
+        <span className="h-2.5 w-2.5 rounded-xs bg-vert" />
         <span>Nombre de cyclistes par tranche de carrés</span>
       </div>
     </div>
@@ -586,97 +578,65 @@ interface GroupCompositionChartProps {
 }
 
 /**
- * Returns a cartographic spot ink color according to the IGN design system
- * for each cycling group, ensuring distinct and meaningful visual categorization.
+ * The map ink for each cycling group (design-system spot inks only), so every pace
+ * group reads as a distinct, meaningful category.
  */
-export function getGroupColor(name: string): string {
+export function getGroupInk(name: string): ChartInk {
   const trimmed = (name || '').trim();
   const lower = trimmed.toLowerCase();
 
   // 1. Explicit color keywords
-  if (lower.includes('vert')) return '#2e7d45'; // Woodland Green (vert)
-  if (lower.includes('bleu')) return '#1f6fbf'; // Hydro Blue (hydro)
-  if (lower.includes('jaune')) return '#e8962a'; // Amber Caution (ambre)
-  if (lower.includes('rouge')) return '#d63535'; // Route Red (brand)
+  if (lower.includes('vert')) return 'vert';
+  if (lower.includes('bleu')) return 'hydro';
+  if (lower.includes('jaune')) return 'ambre';
+  if (lower.includes('rouge')) return 'brand';
 
   // 2. Multi-group transitions
-  if (/^groupe\s*b\s*[\/-]?\s*c$/i.test(trimmed) || /^(bc|b\/c|b-c)$/i.test(trimmed)) {
-    return '#e8962a'; // Amber Caution (ambre)
-  }
+  if (/^groupe\s*b\s*[\/-]?\s*c$/i.test(trimmed) || /^(bc|b\/c|b-c)$/i.test(trimmed)) return 'ambre';
 
   // 3. Negative modifiers like A- / A -
-  if (/^groupe\s*a\s*-$/i.test(trimmed) || /^a\s*-$/i.test(trimmed) || lower.includes('a-')) {
-    return '#b0703b'; // Relief Bistre (bistre)
-  }
+  if (/^groupe\s*a\s*-$/i.test(trimmed) || /^a\s*-$/i.test(trimmed) || lower.includes('a-')) return 'bistre';
 
   // 4. VTT or V
-  if (/^groupe\s*v(?:tt)?$/i.test(trimmed) || /^(v|vtt)$/i.test(trimmed) || lower.includes('vtt')) {
-    return '#2e7d45'; // Woodland Green (vert)
-  }
+  if (/^groupe\s*v(?:tt)?$/i.test(trimmed) || /^(v|vtt)$/i.test(trimmed) || lower.includes('vtt')) return 'vert';
 
   // 5. Group A (standard or elite)
-  if (/^groupe\s*a$/i.test(trimmed) || /^a$/i.test(trimmed)) {
-    return '#d63535'; // Route Red (brand)
-  }
+  if (/^groupe\s*a$/i.test(trimmed) || /^a$/i.test(trimmed)) return 'brand';
 
   // 6. Group B
-  if (/^groupe\s*b$/i.test(trimmed) || /^b$/i.test(trimmed)) {
-    return '#1f6fbf'; // Hydro Blue (hydro)
-  }
+  if (/^groupe\s*b$/i.test(trimmed) || /^b$/i.test(trimmed)) return 'hydro';
 
   // 7. Group C
-  if (/^groupe\s*c$/i.test(trimmed) || /^c$/i.test(trimmed)) {
-    return '#7c3aed'; // Geodetic Violet
-  }
+  if (/^groupe\s*c$/i.test(trimmed) || /^c$/i.test(trimmed)) return 'ink-2';
 
   // 8. Other single letters / abbreviations
-  if (/^groupe\s*j$/i.test(trimmed) || /^j$/i.test(trimmed)) return '#e8962a'; // Amber
-  if (/^groupe\s*r$/i.test(trimmed) || /^r$/i.test(trimmed)) return '#d63535'; // Route Red
+  if (/^groupe\s*j$/i.test(trimmed) || /^j$/i.test(trimmed)) return 'ambre';
+  if (/^groupe\s*r$/i.test(trimmed) || /^r$/i.test(trimmed)) return 'brand';
 
   // Fallbacks with word boundaries
-  if (/\bvtt\b/i.test(trimmed)) return '#2e7d45';
-  if (/\b(?:groupe\s+)?a-\b/i.test(trimmed)) return '#b0703b';
-  if (/\b(?:groupe\s+)?bc\b/i.test(trimmed)) return '#e8962a';
-  if (/\b(?:groupe\s+)?a\b/i.test(trimmed)) return '#d63535';
-  if (/\b(?:groupe\s+)?b\b/i.test(trimmed)) return '#1f6fbf';
-  if (/\b(?:groupe\s+)?c\b/i.test(trimmed)) return '#7c3aed';
+  if (/\bvtt\b/i.test(trimmed)) return 'vert';
+  if (/\b(?:groupe\s+)?a-\b/i.test(trimmed)) return 'bistre';
+  if (/\b(?:groupe\s+)?bc\b/i.test(trimmed)) return 'ambre';
+  if (/\b(?:groupe\s+)?a\b/i.test(trimmed)) return 'brand';
+  if (/\b(?:groupe\s+)?b\b/i.test(trimmed)) return 'hydro';
+  if (/\b(?:groupe\s+)?c\b/i.test(trimmed)) return 'ink-2';
 
-  return '#5c6069'; // Muted Slate (ink-3)
+  return 'ink-3';
 }
 
 /**
- * Ensures that every group in a displayed dataset receives a unique, distinct color
+ * Ensures that every group in a displayed dataset receives a unique, distinct ink
  * so no two groups collide visually in charts or legends.
  */
-export function resolveGroupColors(groups: Array<{ group: string }>): Map<string, string> {
-  const assigned = new Map<string, string>();
-  const usedColors = new Set<string>();
-
-  // Curated IGN cartographic palette for unambiguous contrast
-  const fallbackPalette = [
-    '#d63535', // Route Red
-    '#1f6fbf', // Hydro Blue
-    '#7c3aed', // Geodetic Violet
-    '#2e7d45', // Woodland Green
-    '#b0703b', // Relief Bistre
-    '#e8962a', // Amber Caution
-    '#0284c7', // Sky / Azur
-    '#0d9488', // Emerald Teal
-    '#5c6069', // Muted Slate
-    '#c2410c', // Terracotta
-    '#475569', // Deep Slate
-  ];
+export function resolveGroupInks(groups: Array<{ group: string }>): Map<string, ChartInk> {
+  const assigned = new Map<string, ChartInk>();
+  const used = new Set<ChartInk>();
 
   groups.forEach((g) => {
-    const preferredColor = getGroupColor(g.group);
-    if (!usedColors.has(preferredColor)) {
-      assigned.set(g.group, preferredColor);
-      usedColors.add(preferredColor);
-    } else {
-      const nextColor = fallbackPalette.find((c) => !usedColors.has(c)) || preferredColor;
-      assigned.set(g.group, nextColor);
-      usedColors.add(nextColor);
-    }
+    const preferred = getGroupInk(g.group);
+    const ink = used.has(preferred) ? CATEGORY_INKS.find((c) => !used.has(c)) ?? preferred : preferred;
+    assigned.set(g.group, ink);
+    used.add(ink);
   });
 
   return assigned;
@@ -691,19 +651,17 @@ export function GroupCompositionChart({
     () => mergeGroupStats(groupDynamics.groupStats, settings),
     [groupDynamics.groupStats, settings]
   );
-  const groupColorMap = useMemo(() => resolveGroupColors(groupStats), [groupStats]);
+  const groupInkMap = useMemo(() => resolveGroupInks(groupStats), [groupStats]);
 
   const data = {
     labels: groupStats.map((g) => groupLabel(g.group)),
     datasets: [
       {
         data: groupStats.map((g) => g.totalAttendances),
-        backgroundColor: groupStats.map(
-          (g) => groupColorMap.get(g.group) || getGroupColor(g.group)
-        ),
+        backgroundColor: groupStats.map((g) => inkColor(groupInkMap.get(g.group) ?? getGroupInk(g.group))),
         hoverOffset: 6,
         borderWidth: 2,
-        borderColor: '#ffffff',
+        borderColor: inkColor('paper'),
       },
     ],
   };
@@ -717,9 +675,7 @@ export function GroupCompositionChart({
     plugins: {
       legend: { display: false },
       tooltip: {
-        backgroundColor: '#101216',
-        titleColor: '#ffffff',
-        bodyColor: '#f5f6f8',
+        ...tooltipStyle(),
         padding: 10,
         callbacks: {
           label: (context: { label?: string; parsed?: number }) => {
@@ -735,7 +691,7 @@ export function GroupCompositionChart({
   return (
     <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 sm:p-6">
       <div className="border-b border-line dark:border-night-line pb-3 mb-4">
-        <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow-1 font-semiwide">
+        <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow font-semiwide">
           Répartition de l&apos;Affluence par Groupe
         </h3>
         <p className="text-xs text-ink-3 dark:text-snow-3">
@@ -749,7 +705,7 @@ export function GroupCompositionChart({
             <Doughnut data={data} options={options} />
           </div>
           <div className="pointer-events-none absolute flex flex-col items-center justify-center text-center">
-            <span className="text-2xl font-extrabold text-ink dark:text-snow-1 tabular-nums font-mono">
+            <span className="text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-mono">
               {total}
             </span>
             <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
@@ -766,15 +722,14 @@ export function GroupCompositionChart({
             >
               <div className="flex items-center gap-2 min-w-0">
                 <span
-                  className="h-2.5 w-2.5 rounded-full shrink-0"
-                  style={{ backgroundColor: groupColorMap.get(g.group) || getGroupColor(g.group) }}
+                  className={`h-2.5 w-2.5 rounded-full shrink-0 ${INK_BG_CLASS[groupInkMap.get(g.group) ?? getGroupInk(g.group)]}`}
                 />
-                <span className="font-bold text-ink dark:text-snow-1 truncate" title={g.group}>
+                <span className="font-bold text-ink dark:text-snow truncate" title={g.group}>
                   {groupLabel(g.group)}
                 </span>
               </div>
               <div className="text-right shrink-0 font-mono whitespace-nowrap">
-                <span className="font-extrabold text-ink dark:text-snow-1 tabular-nums">
+                <span className="font-extrabold text-ink dark:text-snow tabular-nums">
                   {g.totalAttendances}
                 </span>{' '}
                 <span className="text-[11px] text-ink-3 dark:text-snow-3 font-sans">
@@ -789,6 +744,9 @@ export function GroupCompositionChart({
   );
 }
 
+/** Inks of the trace-direction slices, in order. */
+const DIRECTION_INKS: readonly ChartInk[] = ['brand', 'vert', 'hydro', 'ambre', 'bistre', 'ink-3'];
+
 interface TracesDistanceChartProps {
   tracesStats: TracesCatalogStats;
 }
@@ -802,7 +760,7 @@ export function TracesDistanceChart({
       {
         label: 'Parcours',
         data: tracesStats.distanceBuckets.map((b) => b.count),
-        backgroundColor: '#1f6fbf',
+        backgroundColor: inkColor('hydro'),
         borderRadius: 4,
       },
     ],
@@ -814,18 +772,16 @@ export function TracesDistanceChart({
     plugins: {
       legend: { display: false },
       tooltip: {
-        backgroundColor: '#101216',
-        titleColor: '#ffffff',
-        bodyColor: '#f5f6f8',
+        ...tooltipStyle(),
         padding: 10,
       },
     },
     scales: {
       y: {
         beginAtZero: true,
-        grid: { color: 'rgba(228, 224, 216, 0.6)' },
+        grid: { color: axisStyle().grid },
         ticks: {
-          color: '#5c6069',
+          color: axisStyle().tick,
           font: { family: 'Archivo', size: 12 },
           stepSize: 1,
         },
@@ -833,7 +789,7 @@ export function TracesDistanceChart({
       x: {
         grid: { display: false },
         ticks: {
-          color: '#5c6069',
+          color: axisStyle().tick,
           font: { family: 'Archivo', size: 12 },
         },
       },
@@ -843,7 +799,7 @@ export function TracesDistanceChart({
   return (
     <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 sm:p-6">
       <div className="border-b border-line dark:border-night-line pb-3 mb-4">
-        <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow-1 font-semiwide">
+        <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow font-semiwide">
           Profils Kilométriques du Catalogue
         </h3>
         <p className="text-xs text-ink-3 dark:text-snow-3">
@@ -859,7 +815,7 @@ export function TracesDistanceChart({
             key={b.label}
             className="flex flex-col rounded-md border border-line dark:border-night-line bg-paper-2/60 dark:bg-night-3/50 p-2 text-center"
           >
-            <span className="font-extrabold text-ink dark:text-snow-1 font-mono">{b.label}</span>
+            <span className="font-extrabold text-ink dark:text-snow font-mono">{b.label}</span>
             <span className="text-[11px] text-ink-3 dark:text-snow-3 mt-0.5 font-sans leading-tight">
               {b.description}
             </span>
@@ -882,9 +838,9 @@ export function TracesDirectionChart({
     datasets: [
       {
         data: tracesStats.directionDistribution.map((d) => d.count),
-        backgroundColor: ['#d63535', '#2e7d45', '#1f6fbf', '#e8962a', '#b0703b', '#5c6069'],
+        backgroundColor: DIRECTION_INKS.map((ink) => inkColor(ink)),
         borderWidth: 2,
-        borderColor: '#ffffff',
+        borderColor: inkColor('paper'),
       },
     ],
   };
@@ -896,9 +852,7 @@ export function TracesDirectionChart({
     plugins: {
       legend: { display: false },
       tooltip: {
-        backgroundColor: '#101216',
-        titleColor: '#ffffff',
-        bodyColor: '#f5f6f8',
+        ...tooltipStyle(),
         padding: 10,
       },
     },
@@ -907,7 +861,7 @@ export function TracesDirectionChart({
   return (
     <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 sm:p-6">
       <div className="border-b border-line dark:border-night-line pb-3 mb-4">
-        <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow-1 font-semiwide">
+        <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow font-semiwide">
           Orientation &amp; Terroirs Explorés
         </h3>
         <p className="text-xs text-ink-3 dark:text-snow-3">
@@ -921,7 +875,7 @@ export function TracesDirectionChart({
             <Doughnut data={data} options={options} />
           </div>
           <div className="pointer-events-none absolute flex flex-col items-center justify-center text-center">
-            <span className="text-2xl font-extrabold text-ink dark:text-snow-1 tabular-nums font-mono">
+            <span className="text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-mono">
               {tracesStats.totalTraces}
             </span>
             <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
@@ -937,18 +891,10 @@ export function TracesDirectionChart({
               className="flex items-center justify-between gap-3 rounded-md border border-line dark:border-night-line bg-paper-2/70 dark:bg-night-3/60 px-3 py-2 text-xs"
             >
               <div className="flex items-center gap-2 min-w-0">
-                <span
-                  className="h-2.5 w-2.5 rounded-full shrink-0"
-                  style={{
-                    backgroundColor:
-                      ['#d63535', '#2e7d45', '#1f6fbf', '#e8962a', '#b0703b', '#5c6069'][
-                        idx % 6
-                      ],
-                  }}
-                />
-                <span className="font-semibold text-ink dark:text-snow-1 truncate">{d.direction}</span>
+                <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${INK_BG_CLASS[DIRECTION_INKS[idx % DIRECTION_INKS.length]]}`} />
+                <span className="font-semibold text-ink dark:text-snow truncate">{d.direction}</span>
               </div>
-              <span className="font-extrabold text-ink dark:text-snow-1 tabular-nums font-mono shrink-0">
+              <span className="font-extrabold text-ink dark:text-snow tabular-nums font-mono shrink-0">
                 {d.count} <span className="font-normal font-sans text-ink-3 dark:text-snow-3 text-[11px]">parcours</span>
               </span>
             </div>
@@ -974,7 +920,7 @@ export function DemocracyPopularChart({
       {
         label: 'Suffrages reçus',
         data: popular.map((p) => p.voteCount),
-        backgroundColor: '#2e7d45',
+        backgroundColor: inkColor('vert'),
         borderRadius: 4,
         maxBarThickness: 24,
       },
@@ -988,18 +934,16 @@ export function DemocracyPopularChart({
     plugins: {
       legend: { display: false },
       tooltip: {
-        backgroundColor: '#101216',
-        titleColor: '#ffffff',
-        bodyColor: '#f5f6f8',
+        ...tooltipStyle(),
         padding: 10,
       },
     },
     scales: {
       x: {
         beginAtZero: true,
-        grid: { color: 'rgba(228, 224, 216, 0.6)' },
+        grid: { color: axisStyle().grid },
         ticks: {
-          color: '#5c6069',
+          color: axisStyle().tick,
           font: { family: 'Archivo', size: 12 },
           stepSize: 1,
         },
@@ -1007,7 +951,7 @@ export function DemocracyPopularChart({
       y: {
         grid: { display: false },
         ticks: {
-          color: '#5c6069',
+          color: axisStyle().tick,
           font: { family: 'Archivo', size: 12, weight: 'bold' as const },
         },
       },
@@ -1017,7 +961,7 @@ export function DemocracyPopularChart({
   return (
     <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 sm:p-6">
       <div className="border-b border-line dark:border-night-line pb-3 mb-4">
-        <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow-1 font-semiwide">
+        <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow font-semiwide">
           Tracés Plébiscités par le Club
         </h3>
         <p className="text-xs text-ink-3 dark:text-snow-3">

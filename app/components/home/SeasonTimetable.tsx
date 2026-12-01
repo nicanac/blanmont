@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRightIcon, ArrowUpRightIcon } from '@heroicons/react/24/outline';
+import { ArrowDownTrayIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
 import type { CalendarEvent } from '@/app/types';
 import { departureDateParts, formatDistance, humanizeAddress } from './homeData';
 import { rideTraces } from '@/app/lib/ride-traces';
@@ -57,7 +57,7 @@ export default function SeasonTimetable({
                 <li key={event.id} className="reveal border-b border-line dark:border-night-line">
                   <Link
                     href={`/calendrier?event=${encodeURIComponent(event.id)}`}
-                    className="group grid grid-cols-[4.25rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-4 transition-colors hover:bg-white md:grid-cols-[9rem_minmax(0,1fr)_8rem_6rem_7rem] md:gap-6 dark:hover:bg-night-2"
+                    className="group grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 py-4 transition-colors hover:bg-white md:grid-cols-[9rem_minmax(0,1fr)_8rem_6rem_7rem] md:gap-6 dark:hover:bg-night-2"
                   >
                     <span className="row-span-2 flex items-baseline gap-2 md:row-span-1">
                       <span className="font-narrow text-xs font-bold uppercase text-ink-3 dark:text-snow-3">
@@ -66,17 +66,13 @@ export default function SeasonTimetable({
                       <span className="font-wide text-2xl font-extrabold tabular-nums leading-none text-ink dark:text-snow">
                         {d.day}
                       </span>
-                      <span className="hidden font-narrow text-sm font-semibold text-ink-2 md:inline dark:text-snow-2">
+                      <span className="font-narrow text-sm font-semibold text-ink-2 dark:text-snow-2">
                         {d.monthShort}
                       </span>
                     </span>
                     <span className="min-w-0">
                       <span className="block truncate text-base font-bold text-ink group-hover:text-brand dark:text-snow dark:group-hover:text-brand-soft">
                         {event.location || 'Blanmont'}
-                        <span className="font-normal text-ink-3 md:hidden dark:text-snow-3">
-                          {' '}
-                          · {d.monthShort}
-                        </span>
                       </span>
                       {address && (
                         <span
@@ -99,9 +95,10 @@ export default function SeasonTimetable({
                     <span className="col-start-2 flex items-center gap-2 text-xs text-ink-3 md:col-start-auto md:justify-end dark:text-snow-3">
                       <span className="md:hidden">{distance}</span>
                       {traceCount > 0 && (
-                        <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-hydro dark:text-hydro-soft">
+                        // Dense table: "GPX" only, with the download icon of the GPX action (#314).
+                        <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-ink-2 dark:text-snow-2">
+                          <ArrowDownTrayIcon className="size-3" aria-hidden="true" />
                           {traceCount > 1 ? `${traceCount} GPX` : 'GPX'}
-                          <ArrowUpRightIcon className="size-3" aria-hidden="true" />
                         </span>
                       )}
                       <ArrowRightIcon
