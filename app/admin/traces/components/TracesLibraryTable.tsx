@@ -1,12 +1,15 @@
 'use client';
 
-import React, { useId, useMemo, useState } from 'react';
+import React, { useId, useMemo, useRef, useState } from 'react';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { cn } from '@/app/utils/cn';
 import AdminSection from '../../components/AdminSection';
 import { AdminInput } from '../../components/AdminFields';
 import { AdminEditLink, AdminPublicLink, AdminRowActions } from '../../components/AdminRowActions';
 import { useTableSort } from '../../components/useTableSort';
+import { useTablePaging } from '../../components/useTablePaging';
+import TablePagination from '../../components/TablePagination';
+import { paginate } from '../../components/table-pagination';
 import { SortableTh, TableSortPicker, TableSortStatus } from '../../components/SortableTable';
 import type { SortColumns, SortState } from '../../components/table-sort';
 import { filterTraceRows, TRACE_STATUS_LABELS, type TraceLibraryRow, type TraceLibraryStatus } from './trace-library';
@@ -43,13 +46,21 @@ const metres = new Intl.NumberFormat('fr-BE', { maximumFractionDigits: 0 });
 
 /**
  * Every trace of the catalogue on /admin/traces: search by name or place, sort by column,
- * open the public sheet or the back-office editor.
+ * 10, 20, 50 or all rows a page, open the public sheet or the back-office editor.
  */
 export default function TracesLibraryTable({ rows }: { rows: TraceLibraryRow[] }): React.ReactElement {
   const searchId = useId();
   const [query, setQuery] = useState('');
   const visible = useMemo(() => filterTraceRows(rows, query), [rows, query]);
-  const table = useTableSort({ rows: visible, columns: LIBRARY_SORT_COLUMNS, defaultSort: LIBRARY_DEFAULT_SORT });
+  const paging = useTablePaging();
+  const table = useTableSort({
+    rows: visible,
+    columns: LIBRARY_SORT_COLUMNS,
+    defaultSort: LIBRARY_DEFAULT_SORT,
+    onSort: paging.firstPage,
+  });
+  const page = useMemo(() => paginate(table.rows, paging.state), [table.rows, paging.state]);
+  const tableBox = useRef<HTMLDivElement>(null);
 
   const count = rows.length;
   const summary = query.trim() ? `${visible.length} sur ${count} parcours` : `${count} parcours au catalogue`;
@@ -73,7 +84,10 @@ export default function TracesLibraryTable({ rows }: { rows: TraceLibraryRow[] }
               id={searchId}
               type="search"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                paging.firstPage();
+              }}
               placeholder="Nom, départ ou arrivée"
               className="pl-9"
             />
@@ -95,7 +109,7 @@ export default function TracesLibraryTable({ rows }: { rows: TraceLibraryRow[] }
             : `Aucun parcours ne correspond à « ${query.trim()} ».`}
         </p>
       ) : (
-        <div className="overflow-hidden rounded-sm border border-line dark:border-night-line">
+        <div ref={tableBox} className="overflow-hidden rounded-sm border border-line dark:border-night-line">
           <div className="table-stack overflow-x-auto">
             <TableSortPicker table={table} />
             <table className="min-w-full divide-y divide-line dark:divide-night-line">
@@ -112,7 +126,7 @@ export default function TracesLibraryTable({ rows }: { rows: TraceLibraryRow[] }
                 </tr>
               </thead>
               <tbody className="divide-y divide-line bg-white text-sm dark:divide-night-line dark:bg-night-2">
-                {table.rows.map((trace) => (
+                {page.rows.map((trace) => (
                   <tr key={trace.id} className="transition-colors hover:bg-paper-2/60 dark:hover:bg-night-3/60">
                     <td className="px-5 py-3.5">
                       <p className="max-w-sm truncate font-semibold text-ink dark:text-snow">{trace.name}</p>
@@ -149,6 +163,7 @@ export default function TracesLibraryTable({ rows }: { rows: TraceLibraryRow[] }
             </table>
             <TableSortStatus table={table} />
           </div>
+          <TablePagination paging={paging} range={page} label="Pages de la bibliothèque" scrollTarget={tableBox} />
         </div>
       )}
     </AdminSection>

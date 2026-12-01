@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
+import { readSearch, readServerSearch, replaceSearch, subscribeToUrl } from './table-url';
 import {
   DEFAULT_SORT_PARAMS,
   nextSort,
@@ -13,22 +14,6 @@ import {
   type SortState,
 } from './table-sort';
 
-/** Fired after a sort rewrites the URL (replaceState does not fire popstate). */
-const SORT_URL_EVENT = 'admin-table-sort';
-
-function subscribeToUrl(onChange: () => void): () => void {
-  window.addEventListener('popstate', onChange);
-  window.addEventListener(SORT_URL_EVENT, onChange);
-  return () => {
-    window.removeEventListener('popstate', onChange);
-    window.removeEventListener(SORT_URL_EVENT, onChange);
-  };
-}
-
-const readSearch = (): string => window.location.search;
-// The server renders the default order; the client switches to the URL's order on hydration.
-const readServerSearch = (): string => '';
-
 export interface UseTableSortOptions<T, K extends string> {
   rows: readonly T[];
   /** Module-level constant: one entry per sortable column. */
@@ -37,6 +22,8 @@ export interface UseTableSortOptions<T, K extends string> {
   defaultSort?: SortState<K> | null;
   /** Query parameter names, when a page holds two sortable tables. */
   params?: SortParams;
+  /** Runs after each sort the user picks (a paged table goes back to its first page). */
+  onSort?: () => void;
 }
 
 export interface TableSort<T, K extends string> {
@@ -60,6 +47,7 @@ export function useTableSort<T, K extends string>({
   columns,
   defaultSort = null,
   params = DEFAULT_SORT_PARAMS,
+  onSort,
 }: UseTableSortOptions<T, K>): TableSort<T, K> {
   const search = useSyncExternalStore(subscribeToUrl, readSearch, readServerSearch);
   const keys = useMemo(() => Object.keys(columns) as K[], [columns]);
@@ -69,13 +57,11 @@ export function useTableSort<T, K extends string>({
 
   const apply = useCallback(
     (next: SortState<K>): void => {
-      const qs = writeSortParams(window.location.search, next, defaultSort, params);
-      const url = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
-      window.history.replaceState(window.history.state, '', url);
-      window.dispatchEvent(new Event(SORT_URL_EVENT));
+      replaceSearch(writeSortParams(window.location.search, next, defaultSort, params));
       setAnnouncement(sortAnnouncement(columns[next.key].label, next.direction, rows.length));
+      onSort?.();
     },
-    [columns, defaultSort, params, rows.length]
+    [columns, defaultSort, params, rows.length, onSort]
   );
 
   const sortBy = useCallback((key: K): void => apply(nextSort(sort, key)), [apply, sort]);
