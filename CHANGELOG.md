@@ -97,6 +97,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+
+
+## [0.74.2] - 2026-12-01
+
+### Fixed
+- fix(sondage): GR2+ takes the GR1 trace and GR2− the GR2 trace when they have none (#413) (`1af6d25`)
+## [0.74.1] - 2026-12-01
+
+### Fixed
+- fix(calendrier): tidy the agenda rows and toolbar, heart loader on every page (#412) (`97fe62c`)
+## [0.74.0] - 2026-12-01
+
+### Added
+- feat(admin): sortable column headers on the back-office tables (#411) (`b6fdd2c`)
 ## [0.73.0] - 2026-12-01
 
 ### Added

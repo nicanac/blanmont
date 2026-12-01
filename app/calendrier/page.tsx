@@ -8,7 +8,7 @@ import { calendarAttendees, type PollRespondent } from '../lib/poll-attendance';
 import { getTodayIso } from '../utils/date';
 import CalendarView from './CalendarView';
 import CalendarSubscribeButton from './CalendarSubscribeButton';
-import { Spinner } from '../components/ui/Spinner';
+import { HeartbeatLoader } from '../components/brand/HeartbeatLoader';
 import { withMemberTraceLinks } from '../lib/member-trace';
 import { hasRideTrace } from '../lib/ride-traces';
 import { SheetHeader } from '../components/carte/SheetHeader';
@@ -76,11 +76,7 @@ export default async function CalendarPage() {
 
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
         <Suspense
-          fallback={
-            <div className="flex items-center justify-center py-20 text-center">
-              <Spinner size="md" />
-            </div>
-          }
+          fallback={<HeartbeatLoader layout="inline" label="Chargement de l'agenda…" />}
         >
           <CalendarView
             events={events}

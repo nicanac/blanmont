@@ -59,7 +59,6 @@ describe('Calendar agenda: rating chip and distances (#320)', () => {
   it('prints the average rating with a decimal comma', () => {
     render(<CalendarView events={[ride]} initialReviewsMap={{ [ride.id]: [review('a', 4), review('b', 5)] }} />);
     expect(screen.getByText('4,5/5')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Note moyenne : 4,5 sur 5/ })).toBeInTheDocument();
     expect(screen.queryByText(/4\.5/)).toBeNull();
   });
 

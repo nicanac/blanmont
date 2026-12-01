@@ -45,7 +45,9 @@ describe('small-text ink pairs (#275)', () => {
 
   it('prints the weekday in the strong ink on recessed cells and the next-ride tile', () => {
     const calendar = read('app/calendrier/CalendarView.tsx');
-    expect(calendar).toContain("isNextRide\n                ? 'text-brand-strong dark:text-brand-soft'");
+    // The today pair used to be swapped (pale red by day): it now reads strong by day, soft by night.
+    expect(calendar).not.toContain("'text-brand-soft dark:text-brand'");
+    expect(calendar).toContain("? 'text-brand-strong dark:text-brand-soft'");
     expect(calendar).toContain("wd.isWeekend ? 'text-brand-strong dark:text-brand-soft bg-paper-2 dark:bg-night-3'");
   });
 

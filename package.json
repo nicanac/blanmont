@@ -1,6 +1,6 @@
 {
   "name": "sidereal-satellite",
-  "version": "0.73.0",
+  "version": "0.74.2",
   "private": true,
   "packageManager": "npm@11.8.0",
   "scripts": {

@@ -31,6 +31,20 @@ import MemberPhotosTutorialModal from './components/MemberPhotosTutorialModal';
 import { useAdminTours } from '../../components/tours/adminTours';
 import { cn } from '@/app/utils/cn';
 import FilterChips from '../../components/FilterChips';
+import { useTableSort } from '../../components/useTableSort';
+import { SortableTh, TableSortPicker, TableSortStatus } from '../../components/SortableTable';
+import type { SortColumns } from '../../components/table-sort';
+import { memberNameParts } from '@/app/lib/member-name';
+
+const PHOTO_SORT_COLUMNS: SortColumns<Member, 'membre'> = {
+  membre: {
+    label: 'Portrait & Membre',
+    value: (m) => {
+      const { firstName, lastName } = memberNameParts(m);
+      return [lastName, firstName];
+    },
+  },
+};
 
 interface MemberPhotosManagerProps {
   initialMembers: Member[];
@@ -153,6 +167,10 @@ export default function MemberPhotosManager({
       return true;
     });
   }, [memberList, search, roleFilter, brokenImages]);
+
+  // Table view only: the grid keeps the directory order. Not on the position value, which
+  // changes while a slider moves and would make the row jump under the cursor.
+  const table = useTableSort({ rows: filteredMembers, columns: PHOTO_SORT_COLUMNS });
 
   // Member position changer
   const handleSetPosition = (id: string, newPosition: string): void => {
@@ -692,12 +710,15 @@ export default function MemberPhotosManager({
         /* ── Compact Table View ── */
         <div className="overflow-hidden rounded-lg border border-line bg-white shadow-xs dark:bg-night-2 dark:border-night-line">
           <div className="overflow-x-auto table-stack">
+            <TableSortPicker table={table} />
             <table className="min-w-full divide-y divide-line dark:divide-night-line">
               <thead className="bg-paper-2 dark:bg-night-3">
                 <tr>
-                  <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                    Portrait &amp; Membre
-                  </th>
+                  <SortableTh
+                    table={table}
+                    column="membre"
+                    className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3"
+                  />
                   <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
                     Positionnement Vertical
                   </th>
@@ -710,7 +731,7 @@ export default function MemberPhotosManager({
                 </tr>
               </thead>
               <tbody className="divide-y divide-paper-2 bg-white text-xs dark:bg-night-2">
-                {filteredMembers.map((member) => {
+                {table.rows.map((member) => {
                   const hasPhoto = isValidPhotoUrl(member.photoUrl) && !brokenImages[member.id];
                   const initials = getInitials(member.name);
                   const gradient = getAvatarGradient(member.name);
@@ -828,6 +849,7 @@ export default function MemberPhotosManager({
               })}
             </tbody>
           </table>
+            <TableSortStatus table={table} />
           </div>
         </div>
       )}

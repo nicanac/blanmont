@@ -5,11 +5,11 @@ import Badge from '@/app/components/ui/Badge';
 import AdminSubpageHeader from '../../components/AdminSubpageHeader';
 import PollWhatsAppExport from './components/PollWhatsAppExport';
 import { humanizePollTitle } from '@/app/components/home/homeData';
-import { formatDateShort, formatDateTimeShort, withoutEmoji } from '@/app/utils/format';
+import { formatDateShort, formatDateTimeShort } from '@/app/utils/format';
 import GroupName from '@/app/components/shared/GroupName';
 import AdminDeletePollButton from './components/AdminDeletePollButton';
-import AdminDeleteResponseButton from './components/AdminDeleteResponseButton';
-import { POLL_SLOTS, responseSlots, slotsLabel, tallySlots } from '@/app/lib/poll-slots';
+import PollResponsesTable from './components/PollResponsesTable';
+import { POLL_SLOTS, responseSlots, tallySlots } from '@/app/lib/poll-slots';
 
 export const dynamic = 'force-dynamic';
 
@@ -172,77 +172,13 @@ export default async function AdminPollDetailPage({ params }: AdminPollDetailPag
             Aucun membre n&apos;a encore répondu à ce sondage.
           </div>
         ) : (
-          <div className="overflow-x-auto table-stack">
-            <table className="min-w-full divide-y divide-line dark:divide-night-line text-left text-xs">
-              <thead className="bg-paper-2 dark:bg-night text-ink-3 dark:text-snow-3 font-bold font-narrow tabular-nums">
-                <tr>
-                  <th className="px-5 py-3">Membre</th>
-                  <th className="px-4 py-3">Disponibilité</th>
-                  <th className="px-4 py-3">Groupe</th>
-                  <th className="px-4 py-3">Remarques / Réponses</th>
-                  <th className="px-4 py-3">Date</th>
-                  <th className="px-4 py-3 w-10 text-center">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line/40 dark:divide-night-line">
-                {responses.map((r) => (
-                  <tr key={r.id} className="hover:bg-paper-2/60 dark:hover:bg-night-3/60 transition-colors duration-150">
-                    <td className="px-5 py-3.5 font-bold text-ink dark:text-snow">
-                      {r.memberName}
-                    </td>
-                    <td data-label="Disponibilité" className="px-4 py-3.5">
-                      <span
-                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          responseSlots(r).length === 0
-                            ? 'bg-paper-2 dark:bg-night text-ink-3 dark:text-snow-3 border border-line dark:border-night-line'
-                            : 'bg-vert/10 text-vert dark:text-vert-vif border border-vert/30'
-                        }`}
-                      >
-                        {slotsLabel(responseSlots(r))}
-                      </span>
-                    </td>
-                    <td data-label="Groupe" className="px-4 py-3.5 font-semibold text-ink-2 dark:text-snow-2">
-                      {responseSlots(r).length > 0 && r.groupChoice ? (
-                        r.groupChoice === 'Autre' ? (
-                          r.groupChoice
-                        ) : (
-                          <>
-                            <GroupName code={r.groupChoice} variant="full" />
-                            {r.groupVariant === 'plus' ? '+' : r.groupVariant === 'moins' ? '−' : ''}
-                          </>
-                        )
-                      ) : '—'}
-                    </td>
-                    <td data-label="Remarques / Réponses" className="px-4 py-3.5 text-ink-2 dark:text-snow-3 max-w-sm">
-                      {r.customAnswers && Object.keys(r.customAnswers).length > 0 && (
-                        <div className="flex flex-wrap gap-1 mb-1">
-                          {Object.values(r.customAnswers).map((ans, idx) => (
-                            <span
-                              key={idx}
-                              className="inline-flex items-center rounded-xs bg-ambre/10 border border-ambre/30 px-2 py-0.5 text-xs font-semibold text-ambre-ink dark:text-ambre font-narrow tabular-nums"
-                            >
-                              {withoutEmoji(Array.isArray(ans) ? ans.join(', ') : String(ans))}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                      {r.comment ? (
-                        <span className="italic text-ink-2 dark:text-snow-2 block">« {r.comment} »</span>
-                      ) : (
-                        (!r.customAnswers || Object.keys(r.customAnswers).length === 0) && '—'
-                      )}
-                    </td>
-                    <td data-label="Date" className="px-4 py-3.5 text-ink-3 dark:text-snow-3 font-narrow text-xs tabular-nums">
-                      {r.updatedAt ? formatDateTimeShort(r.updatedAt) : '—'}
-                    </td>
-                    <td data-label="Action" className="px-4 py-3.5 text-center">
-                      <AdminDeleteResponseButton pollId={poll.id} memberId={r.memberId} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <PollResponsesTable
+            pollId={poll.id}
+            responses={responses.map((r) => ({
+              ...r,
+              dateLabel: r.updatedAt ? formatDateTimeShort(r.updatedAt) : '—',
+            }))}
+          />
         )}
       </div>
     </div>

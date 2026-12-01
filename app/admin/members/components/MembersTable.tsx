@@ -21,16 +21,46 @@ import { BicycleIcon } from '@/app/components/ui/CyclingIcons';
 import DeleteMemberButton from './DeleteMemberButton';
 import { Member } from '@/app/types';
 import GroupName from '@/app/components/shared/GroupName';
-import { roleLabel } from '@/app/constants/roles';
+import { memberRoleRank, roleLabel } from '@/app/constants/roles';
 import FilterChips from '../../components/FilterChips';
 import MembersCsvActions from './MembersCsvActions';
 import { memberNameParts } from '@/app/lib/member-name';
+import { useTableSort } from '../../components/useTableSort';
+import { SortableTh, TableSortPicker, TableSortStatus } from '../../components/SortableTable';
+import type { SortColumns, SortState } from '../../components/table-sort';
 
 interface MembersTableProps {
   initialMembers: Member[];
 }
 
 type MemberTabFilter = 'all' | 'capitaines' | 'bureau' | 'admin' | 'paid' | 'pending' | 'no-ice';
+
+type MemberSortKey = 'nom' | 'prenom' | 'email' | 'roles' | 'cotisation' | 'ice';
+
+/** Cotisation order: settled first, then honorary, not affiliated, still to pay. */
+const COTISATION_RANK: Record<string, number> = { paid: 0, honorary: 1, exempt: 2 };
+
+function nameKey(member: Member): [string, string] {
+  const { firstName, lastName } = memberNameParts(member);
+  return [lastName, firstName];
+}
+
+const MEMBER_SORT_COLUMNS: SortColumns<Member, MemberSortKey> = {
+  nom: { label: 'Nom', value: (m) => nameKey(m) },
+  prenom: { label: 'Prénom', value: (m) => [nameKey(m)[1], nameKey(m)[0]] },
+  email: { label: 'Email & Tél', value: (m) => m.email },
+  // Role importance (Président first), then the directory order.
+  roles: { label: 'Rôle(s)', value: (m) => [memberRoleRank(m.role), ...nameKey(m)] },
+  cotisation: {
+    label: 'Cotisation',
+    value: (m) => [COTISATION_RANK[m.cotisation2026Status ?? ''] ?? 3, ...nameKey(m)],
+  },
+  // Filled-in emergency contacts first (by contact name), missing ones last.
+  ice: { label: 'Sécurité ICE', value: (m) => [m.iceContactPhone ? 0 : 1, m.iceContactName, ...nameKey(m)] },
+};
+
+/** The page already sends the directory by Nom, then Prénom (#362). */
+const MEMBER_DEFAULT_SORT: SortState<MemberSortKey> = { key: 'nom', direction: 'asc' };
 
 function isValidPhotoUrl(url?: string): boolean {
   if (!url) return false;
@@ -143,6 +173,12 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
     });
   }, [initialMembers, searchTerm, tabFilter]);
 
+  const table = useTableSort({
+    rows: filteredMembers,
+    columns: MEMBER_SORT_COLUMNS,
+    defaultSort: MEMBER_DEFAULT_SORT,
+  });
+
   const getRoleBadgeStyle = (role: string): string => {
     const r = role.toLowerCase();
     if (r.includes('président') || r.includes('president')) {
@@ -210,40 +246,31 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
           ]}
         />
 
-        <MembersCsvActions members={filteredMembers} />
+        <MembersCsvActions members={table.rows} />
       </div>
 
       {/* Table Container */}
       <div id="members-table-section" className="overflow-hidden rounded-lg border border-line bg-white shadow-xs dark:bg-night-2 dark:border-night-line">
         <div className="overflow-x-auto table-stack">
+          <TableSortPicker table={table} />
           <table className="min-w-full divide-y divide-line dark:divide-night-line">
             <thead className="bg-paper-2 dark:bg-night-3">
               <tr>
-                <th className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                  Nom
-                </th>
-                <th className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                  Prénom
-                </th>
-                <th className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                  Email &amp; Tél
-                </th>
-                <th className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                  Rôle(s)
-                </th>
-                <th className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                  Cotisation
-                </th>
-                <th className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                  Sécurité ICE
-                </th>
-                <th className="bg-paper-2 px-3 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-ink-3 @min-[640px]:sticky @min-[640px]:right-0 dark:bg-night-3 dark:text-snow-3">
+                {(Object.keys(MEMBER_SORT_COLUMNS) as MemberSortKey[]).map((key) => (
+                  <SortableTh
+                    key={key}
+                    table={table}
+                    column={key}
+                    className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3"
+                  />
+                ))}
+                <th scope="col" className="bg-paper-2 px-3 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-ink-3 @min-[640px]:sticky @min-[640px]:right-0 dark:bg-night-3 dark:text-snow-3">
                   Actions
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-paper-2 bg-white text-xs dark:bg-night-2">
-              {filteredMembers.map((member) => {
+              {table.rows.map((member) => {
                 const hasPhoto = isValidPhotoUrl(member.photoUrl) && !imgErrors[member.id];
                 const { firstName, lastName } = memberNameParts(member);
                 const initials = getInitials(member.name);
@@ -387,6 +414,7 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
               })}
             </tbody>
           </table>
+          <TableSortStatus table={table} />
         </div>
 
         {filteredMembers.length === 0 && (

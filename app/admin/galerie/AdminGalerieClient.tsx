@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Image from 'next/image';
 import type { PhotoAlbum } from '@/app/types';
 import {
@@ -19,6 +19,21 @@ import AdminPageHeader from '../components/AdminPageHeader';
 import GalerieTutorialModal from './components/GalerieTutorialModal';
 import { useAdminTours } from '../components/tours/adminTours';
 import FilterChips from '../components/FilterChips';
+import { useTableSort } from '../components/useTableSort';
+import { SortableTh, TableSortPicker, TableSortStatus } from '../components/SortableTable';
+import type { SortColumns } from '../components/table-sort';
+
+type AlbumSortKey = 'titre' | 'saison' | 'categorie' | 'visibilite' | 'photos';
+
+// No default order: the albums stay in the order the page loads them until a header is clicked.
+const ALBUM_SORT_COLUMNS: SortColumns<PhotoAlbum, AlbumSortKey> = {
+  titre: { label: 'Titre & Description', value: (a) => a.title },
+  saison: { label: 'Saison', value: (a) => [a.year, a.title] },
+  categorie: { label: 'Catégorie', value: (a) => [a.category, a.title] },
+  // Public first, then the members-only albums.
+  visibilite: { label: 'Visibilité', value: (a) => [a.isPublic ? 0 : 1, a.title] },
+  photos: { label: 'Photos', value: (a) => [a.photoCount, a.title] },
+};
 
 interface AdminGalerieClientProps {
   initialAlbums: PhotoAlbum[];
@@ -153,6 +168,21 @@ export default function AdminGalerieClient({
     }
   };
 
+  const filteredAlbums = useMemo(() => albums.filter((album) => {
+    if (selectedSeason !== 'all' && album.year !== selectedSeason) return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      return (
+        album.title.toLowerCase().includes(q) ||
+        album.description?.toLowerCase().includes(q) ||
+        album.category.toLowerCase().includes(q)
+      );
+    }
+    return true;
+  }), [albums, selectedSeason, searchQuery]);
+
+  const table = useTableSort({ rows: filteredAlbums, columns: ALBUM_SORT_COLUMNS });
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -213,34 +243,22 @@ export default function AdminGalerieClient({
       {/* Albums Table */}
       <div id="galerie-table-section" className="rounded-sm border border-line dark:border-night-line bg-paper dark:bg-night-2 overflow-hidden">
         <div className="overflow-x-auto table-stack">
+          <TableSortPicker table={table} />
           <table className="w-full text-left text-xs">
             <thead className="bg-paper-2 dark:bg-night-3 text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 border-b border-line dark:border-night-line">
               <tr>
-                <th className="py-3 px-4">Couverture</th>
-                <th className="py-3 px-4">Titre &amp; Description</th>
-                <th className="py-3 px-4">Saison</th>
-                <th className="py-3 px-4">Catégorie</th>
-                <th className="py-3 px-4">Visibilité</th>
-                <th className="py-3 px-4">Photos</th>
-                <th className="py-3 px-4">Lien Externe</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+                <th scope="col" className="py-3 px-4">Couverture</th>
+                <SortableTh table={table} column="titre" className="py-3 px-4" />
+                <SortableTh table={table} column="saison" className="py-3 px-4" />
+                <SortableTh table={table} column="categorie" className="py-3 px-4" />
+                <SortableTh table={table} column="visibilite" className="py-3 px-4" />
+                <SortableTh table={table} column="photos" className="py-3 px-4" />
+                <th scope="col" className="py-3 px-4">Lien Externe</th>
+                <th scope="col" className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line dark:divide-night-line">
-              {albums
-                .filter((album) => {
-                  if (selectedSeason !== 'all' && album.year !== selectedSeason) return false;
-                  if (searchQuery.trim()) {
-                    const q = searchQuery.toLowerCase();
-                    return (
-                      album.title.toLowerCase().includes(q) ||
-                      album.description?.toLowerCase().includes(q) ||
-                      album.category.toLowerCase().includes(q)
-                    );
-                  }
-                  return true;
-                })
-                .map((album) => (
+              {table.rows.map((album) => (
                 <tr key={album.id} className="hover:bg-paper-2/60 dark:hover:bg-night-3/60 transition-colors">
                   <td data-label="Couverture" className="py-3 px-4">
                     <div className="h-12 w-20 rounded-md overflow-hidden bg-night-2 border border-line dark:border-night-line relative shrink-0">
@@ -330,6 +348,7 @@ export default function AdminGalerieClient({
               ))}
             </tbody>
           </table>
+          <TableSortStatus table={table} />
         </div>
       </div>
 
