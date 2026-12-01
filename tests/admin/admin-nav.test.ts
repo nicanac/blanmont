@@ -78,6 +78,8 @@ describe('admin breadcrumbs', () => {
     expect(labels('/admin/equipements/MaiCXPRO')).toEqual(['Admin', 'Équipements Club', 'Détail']);
     expect(labels('/admin/equipements/MaiCXPRO/edit')).toEqual(['Admin', 'Équipements Club', 'Modifier']);
     expect(labels('/admin/members/m-julie/edit')).toEqual(['Admin', 'Membres du Club', 'Modifier']);
+    expect(labels('/admin/traces/trace_01/edit')).toEqual(['Admin', 'Traces & Parcours GPS', 'Modifier']);
+    expect(labels('/admin/traces/import')).toEqual(['Admin', 'Traces & Parcours GPS', 'Importer un parcours']);
     expect(labels('/admin/members/m-julie/reset-password')).toEqual(['Admin', 'Membres du Club', 'Mot de passe']);
     expect(labels('/admin/events/new')).toEqual(['Admin', 'Événements & Sorties', 'Nouvelle sortie']);
     expect(labels('/admin/events/import')).toEqual(['Admin', 'Événements & Sorties', 'Import du calendrier']);

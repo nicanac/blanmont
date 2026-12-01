@@ -1,0 +1,77 @@
+/**
+ * @vitest-environment jsdom
+ */
+import React from 'react';
+import { render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const nav = vi.hoisted(() => ({
+  push: vi.fn(),
+  refresh: vi.fn(),
+  redirect: vi.fn((url: string) => {
+    throw new Error(`NEXT_REDIRECT ${url}`);
+  }),
+}));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: nav.push, refresh: nav.refresh }),
+  redirect: nav.redirect,
+}));
+vi.mock('next/link', () => ({
+  default: ({ children, href, ...props }: { children: React.ReactNode; href: string }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
+}));
+// Leaflet needs a real browser: the map is not under test here.
+vi.mock('next/dynamic', () => ({ default: () => () => <div data-testid="map-preview" /> }));
+
+import AdminTraceEditPage from '@/app/admin/traces/[id]/edit/page';
+import TraceEditRedirect from '@/app/traces/[id]/edit/page';
+
+const trace = {
+  id: 'trace_01',
+  name: 'Blanmont Namur',
+  distance: 87,
+  elevation: 508,
+  direction: 'Sud-Est',
+  status: 'Done',
+  polyline: '_p~iF~ps|U_ulLnnqC',
+  mapUrl: 'https://connect.garmin.com/app/course/532931468',
+};
+
+/** A promise `use()` can read synchronously, as in the framework. */
+function resolvedParams(id: string): Promise<{ id: string }> {
+  const value = { id };
+  return Object.assign(Promise.resolve(value), { status: 'fulfilled' as const, value });
+}
+
+describe('Route sheet editor in the back office', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => trace })));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('uses the admin compact header, sections and the track panel', async () => {
+    render(<AdminTraceEditPage params={resolvedParams('trace_01')} />);
+    await screen.findByRole('heading', { level: 1, name: 'Modifier le parcours' });
+
+    expect(screen.getByRole('link', { name: /Retour à la fiche du parcours/ })).toHaveAttribute('href', '/traces/trace_01');
+    for (const title of ['Identité', 'Profil', 'Terrain et évaluation', 'Description', 'Liens', 'Tracé']) {
+      expect(screen.getByRole('heading', { level: 2, name: title })).toBeInTheDocument();
+    }
+    // The track panel shows the saved polyline and its figures.
+    expect(screen.getByTestId('map-preview')).toBeInTheDocument();
+    expect(screen.getByText('87 km')).toBeInTheDocument();
+    expect(screen.getByText('508 m')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Enregistrer les modifications' })).toHaveAttribute('type', 'submit');
+    expect(screen.getByRole('button', { name: /Supprimer le parcours/ })).toBeInTheDocument();
+  });
+
+  it('sends the old /traces/[id]/edit address to the back office', async () => {
+    await expect(TraceEditRedirect({ params: Promise.resolve({ id: 'trace_01' }) })).rejects.toThrow(/NEXT_REDIRECT/);
+    expect(nav.redirect).toHaveBeenCalledWith('/admin/traces/trace_01/edit');
+  });
+});

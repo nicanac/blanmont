@@ -420,7 +420,8 @@ if (only.includes('12')) {
   }).join('');
   fs.writeFileSync(gpx, `<?xml version="1.0"?><gpx version="1.1" creator="manuel" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Boucle de démonstration</name><trkseg>${pts}</trkseg></trk></gpx>`);
   await admin.context().addCookies([{ name: 'strava_access_token', value: 'demo', url: 'http://localhost:3000' }]);
-  await goA(admin, '/import/garmin', { wait: 3000 });
+  await goA(admin, '/admin/traces/import', { wait: 3000 });
+  await admin.getByRole('button', { name: 'Fichier GPX' }).click();
   await shot(admin, f('12-import-1.jpg'), await region(admin, [admin.getByRole('heading', { level: 1 }), admin.locator('input[type=file]').first().locator('xpath=ancestor::div[3]')], 20).catch(() => undefined));
   await admin.locator('input[type=file]').first().setInputFiles(gpx);
   await waitIdle(admin, 3500);
