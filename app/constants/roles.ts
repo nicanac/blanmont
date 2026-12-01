@@ -14,7 +14,7 @@ export const CLUB_ROLES: RoleDefinition[] = [
     key: 'Capitaine de Route',
     label: 'Capitaine de Route',
     description: 'Encadrement des pelotons, pointage Carré Vert et sécurité des sorties.',
-    badgeStyle: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30',
+    badgeStyle: 'bg-vert/10 text-vert-strong border-vert/30',
     synonyms: ['capitaine', 'capitaine de route', 'captain', 'road captain'],
   },
   {
@@ -29,14 +29,14 @@ export const CLUB_ROLES: RoleDefinition[] = [
     key: 'Trésorier',
     label: 'Trésorier',
     description: 'Gestion financière, cotisations annuelles et commandes d\'équipements.',
-    badgeStyle: 'bg-amber-500/10 text-amber-700 border-amber-500/30',
+    badgeStyle: 'bg-ambre/10 text-ambre-ink border-ambre/30',
     synonyms: ['trésorier', 'tresorier', 'treasurer'],
   },
   {
     key: 'Secrétaire',
     label: 'Secrétaire',
     description: 'Gestion des adhésions, convocations, PV et correspondances officielles.',
-    badgeStyle: 'bg-sky-500/10 text-sky-700 border-sky-500/30',
+    badgeStyle: 'bg-hydro/10 text-hydro border-hydro/30',
     synonyms: ['secrétaire', 'secretaire', 'secretary'],
   },
   {

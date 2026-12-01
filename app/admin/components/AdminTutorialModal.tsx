@@ -127,7 +127,7 @@ export default function AdminTutorialModal({
                 {tab.badge && (
                   <span
                     className={cn(
-                      'shrink-0 ml-1 rounded-full px-1.5 py-0.2 text-[10px] font-narrow font-bold uppercase tracking-wider border',
+                      'shrink-0 ml-1 rounded-full px-1.5 py-0.2 text-micro font-narrow font-bold uppercase tracking-wider border',
                       tab.badge === 'Débutant' || tab.badge === 'Essentiel'
                         ? 'bg-vert/10 text-vert dark:text-vert-strong border-vert/30'
                         : tab.badge === 'Confirmé'

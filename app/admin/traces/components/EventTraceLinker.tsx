@@ -241,7 +241,7 @@ function EventTraceRowForm({ row, traces, onSaved }: RowProps): React.ReactEleme
                     ))}
                   </select>
                   {manual && (
-                    <p className="mt-1 truncate font-mono text-xs text-ink-3 dark:text-snow-3" title={r.gpxUrl}>
+                    <p className="mt-1 truncate font-narrow tabular-nums text-xs text-ink-3 dark:text-snow-3" title={r.gpxUrl}>
                       {r.gpxUrl}
                     </p>
                   )}
@@ -392,12 +392,12 @@ export default function EventTraceLinker(): React.ReactElement | null {
         <div className="flex items-center justify-between gap-3">
           <h2
             id="traces-event-links-title"
-            className="text-xs font-bold uppercase tracking-wider text-ink dark:text-snow font-mono"
+            className="text-xs font-bold uppercase tracking-wider text-ink dark:text-snow font-narrow tabular-nums"
           >
             Lier une trace à une sortie
           </h2>
           {status === 'ready' && (
-            <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 font-mono tabular-nums">
+            <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 font-narrow tabular-nums">
               {rows.length} sorties à venir
             </span>
           )}

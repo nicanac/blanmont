@@ -76,7 +76,7 @@ export default function CalendarSubscribeButton() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="subscribe-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in duration-200"
         >
           <div
             className="relative w-full max-w-lg rounded-lg bg-white dark:bg-night-2 p-6 sm:p-8 shadow-2xl border border-line dark:border-night-line space-y-6"
@@ -135,11 +135,11 @@ export default function CalendarSubscribeButton() {
                 className="min-h-[44px] flex items-center justify-between p-3.5 rounded-md border border-line dark:border-night-line hover:border-hydro/40 hover:bg-paper dark:hover:bg-night-3 transition-all group"
               >
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-md bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400 font-extrabold text-sm shrink-0">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-md bg-hydro-tint dark:bg-hydro/40 border border-hydro/30 dark:border-hydro/40 text-hydro dark:text-hydro-soft font-extrabold text-sm shrink-0">
                     G
                   </div>
                   <div>
-                    <div className="text-sm font-semibold text-ink dark:text-snow group-hover:text-blue-600 transition-colors">
+                    <div className="text-sm font-semibold text-ink dark:text-snow group-hover:text-hydro transition-colors">
                       Google Agenda (Android, Web)
                     </div>
                     <div className="text-xs text-ink-3 dark:text-snow-3">
@@ -147,7 +147,7 @@ export default function CalendarSubscribeButton() {
                     </div>
                   </div>
                 </div>
-                <ArrowTopRightOnSquareIcon className="h-4 w-4 text-ink-3 dark:text-snow-3 group-hover:text-blue-600 transition-colors" />
+                <ArrowTopRightOnSquareIcon className="h-4 w-4 text-ink-3 dark:text-snow-3 group-hover:text-hydro transition-colors" />
               </a>
 
               {/* Outlook */}
@@ -155,14 +155,14 @@ export default function CalendarSubscribeButton() {
                 href={outlookUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[44px] flex items-center justify-between p-3.5 rounded-md border border-line dark:border-night-line hover:border-sky-300 dark:hover:border-sky-700 hover:bg-paper dark:hover:bg-night-3 transition-all group"
+                className="min-h-[44px] flex items-center justify-between p-3.5 rounded-md border border-line dark:border-night-line hover:border-hydro/30 dark:hover:border-hydro/40 hover:bg-paper dark:hover:bg-night-3 transition-all group"
               >
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-md bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-sky-600 dark:text-sky-400 font-extrabold text-sm shrink-0">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-md bg-hydro-tint dark:bg-hydro/40 border border-hydro/30 dark:border-hydro/40 text-hydro dark:text-hydro-soft font-extrabold text-sm shrink-0">
                     O
                   </div>
                   <div>
-                    <div className="text-sm font-semibold text-ink dark:text-snow group-hover:text-sky-600 transition-colors">
+                    <div className="text-sm font-semibold text-ink dark:text-snow group-hover:text-hydro transition-colors">
                       Microsoft Outlook (Web &amp; Application)
                     </div>
                     <div className="text-xs text-ink-3 dark:text-snow-3">
@@ -170,7 +170,7 @@ export default function CalendarSubscribeButton() {
                     </div>
                   </div>
                 </div>
-                <ArrowTopRightOnSquareIcon className="h-4 w-4 text-ink-3 dark:text-snow-3 group-hover:text-sky-600 transition-colors" />
+                <ArrowTopRightOnSquareIcon className="h-4 w-4 text-ink-3 dark:text-snow-3 group-hover:text-hydro transition-colors" />
               </a>
             </div>
 
@@ -197,7 +197,7 @@ export default function CalendarSubscribeButton() {
                   readOnly
                   value={httpsUrl}
                   aria-label="URL du flux calendrier iCal à copier"
-                  className="flex-1 rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night px-3 py-2.5 text-xs text-ink-2 dark:text-snow-2 font-mono focus:outline-hidden"
+                  className="flex-1 rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night px-3 py-2.5 text-xs text-ink-2 dark:text-snow-2 font-narrow tabular-nums focus:outline-hidden"
                 />
                 <button
                   type="button"
@@ -207,7 +207,7 @@ export default function CalendarSubscribeButton() {
                 >
                   {copied ? (
                     <>
-                      <ClipboardDocumentCheckIcon className="h-4 w-4 text-emerald-400" />
+                      <ClipboardDocumentCheckIcon className="h-4 w-4 text-vert-vif" />
                       <span>Copié !</span>
                     </>
                   ) : (

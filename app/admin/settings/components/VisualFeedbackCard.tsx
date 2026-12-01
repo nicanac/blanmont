@@ -173,7 +173,7 @@ export default function VisualFeedbackCard(): React.ReactElement {
             <div className="space-y-1">
               <h3 className="text-xs font-bold uppercase tracking-wider text-ink dark:text-white">Connexion GitHub</h3>
               <p className="text-xs text-ink-3 dark:text-snow-3">
-                Dépôt cible : <span className="font-mono font-bold text-ink dark:text-white">{data.repo}</span>
+                Dépôt cible : <span className="font-narrow tabular-nums font-bold text-ink dark:text-white">{data.repo}</span>
               </p>
               {data.token.source === 'none' && (
                 <p role="alert" className="text-xs font-semibold text-brand">
@@ -213,7 +213,7 @@ export default function VisualFeedbackCard(): React.ReactElement {
                   value={tokenInput}
                   onChange={(e) => setTokenInput(e.target.value)}
                   placeholder="github_pat_…"
-                  className="w-full rounded-sm border border-line bg-white px-3 py-2 font-mono text-sm focus-visible:outline-2 focus-visible:outline-brand dark:border-night-line dark:bg-night"
+                  className="w-full rounded-sm border border-line bg-white px-3 py-2 font-narrow tabular-nums text-sm focus-visible:outline-2 focus-visible:outline-brand dark:border-night-line dark:bg-night"
                 />
               </label>
               {tokenError && (

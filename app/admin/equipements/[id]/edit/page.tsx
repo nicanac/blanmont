@@ -269,16 +269,16 @@ export default function EditEquipmentPage() {
 
             {/* Success Message */}
             {success && (
-                <div className="rounded-lg bg-green-50 border border-green-200 p-4 flex items-center gap-3">
-                    <CheckIcon className="h-5 w-5 text-green-600" />
-                    <p className="text-green-800">Équipement modifié avec succès! Redirection...</p>
+                <div className="rounded-lg bg-vert-tint border border-vert/30 p-4 flex items-center gap-3">
+                    <CheckIcon className="h-5 w-5 text-vert" />
+                    <p className="text-vert-strong">Équipement modifié avec succès! Redirection...</p>
                 </div>
             )}
 
             {/* Error Message */}
             {(error || uploadError) && (
-                <div className="rounded-lg bg-red-50 border border-red-200 p-4">
-                    <p className="text-red-800">{error || uploadError}</p>
+                <div className="rounded-lg bg-brand-tint border border-brand/30 p-4">
+                    <p className="text-brand-strong">{error || uploadError}</p>
                 </div>
             )}
 
@@ -311,8 +311,8 @@ export default function EditEquipmentPage() {
                                     className={`relative aspect-square rounded-lg overflow-hidden transition-all duration-200 ${formData.imageUrl
                                         ? 'bg-paper dark:bg-ink'
                                         : isDragOver
-                                             ? 'bg-red-50 dark:bg-red-950/20 border border-dashed border-brand cursor-pointer'
-                                             : 'bg-paper dark:bg-ink border border-dashed border-line dark:border-ink-2 cursor-pointer hover:border-brand hover:bg-red-50/20 transition-colors duration-150'
+                                             ? 'bg-brand-tint dark:bg-brand-strong/20 border border-dashed border-brand cursor-pointer'
+                                             : 'bg-paper dark:bg-ink border border-dashed border-line dark:border-ink-2 cursor-pointer hover:border-brand hover:bg-brand/20 transition-colors duration-150'
                                         }`}
                                 >
                                     {formData.imageUrl ? (

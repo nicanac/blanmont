@@ -89,7 +89,7 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
   if (isSubmitted) {
     return (
       <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-8 sm:p-10 shadow-xs text-center space-y-6 animate-fadeIn">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-vert/10 text-vert border border-vert/20">
           <CheckCircleIcon className="h-8 w-8 md:h-8 md:w-8" />
         </div>
 

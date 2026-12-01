@@ -41,7 +41,7 @@ export default function AdminTraceTools({ traceId, canGenerateFromKomoot }: Admi
 
       <form action={uploadMapPreview} className="space-y-2 border-t border-line pt-4 dark:border-night-line">
         <input type="hidden" name="traceId" value={traceId} />
-        <label htmlFor="trace-apercu-url" className="block font-narrow text-[11px] font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
+        <label htmlFor="trace-apercu-url" className="block font-narrow text-legend font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
           Image de la carte (URL)
         </label>
         <input

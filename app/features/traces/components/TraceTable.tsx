@@ -16,7 +16,7 @@ function Unknown(): React.ReactElement {
   );
 }
 
-const th = 'px-3 py-3 text-left font-narrow text-[11px] font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3';
+const th = 'px-3 py-3 text-left font-narrow text-legend font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3';
 const td = 'px-3 py-3 align-middle';
 
 /** The catalogue as a table: one row per route, sortable from the toolbar. */

@@ -112,7 +112,7 @@ export default function MembersView({ members }: MembersViewProps): React.ReactE
             onClick={() => setSelectedFilter('capitaines')}
             className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 min-h-[44px] text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
               selectedFilter === 'capitaines'
-                ? 'bg-sky-600 text-white'
+                ? 'bg-hydro text-white'
                 : 'bg-paper-2 text-ink-3 hover:bg-line hover:text-ink dark:bg-night-3 dark:text-snow-3 dark:hover:bg-night-line dark:hover:text-white'
             }`}
           >

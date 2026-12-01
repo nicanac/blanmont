@@ -425,22 +425,22 @@ export default function PointageExpressClient({
       <div className="bg-paper dark:bg-night-2 rounded-md border border-line dark:border-night-line p-4 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2 flex-wrap">
-            <label htmlFor="express-event-select" className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-2 dark:text-snow-2 cursor-pointer font-mono">
+            <label htmlFor="express-event-select" className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-2 dark:text-snow-2 cursor-pointer font-narrow tabular-nums">
               <CalendarDaysIcon className="h-4 w-4 text-brand" />
               <span>Sortie sélectionnée</span>
             </label>
             {currentEvent?.isoDate === todayIso && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase bg-vert/10 text-vert border border-vert/30 font-mono">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-micro font-bold tracking-wide uppercase bg-vert/10 text-vert border border-vert/30 font-narrow tabular-nums">
                 Aujourd&apos;hui
               </span>
             )}
             {currentEvent?.isoDate && currentEvent.isoDate > todayIso && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase bg-brand/10 text-brand border border-brand/30 font-mono">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-micro font-bold tracking-wide uppercase bg-brand/10 text-brand border border-brand/30 font-narrow tabular-nums">
                 À venir
               </span>
             )}
             {currentEvent?.isoDate && currentEvent.isoDate < todayIso && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase bg-paper-2 dark:bg-night text-ink-3 dark:text-snow-3 border border-line dark:border-night-line font-mono">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-micro font-bold tracking-wide uppercase bg-paper-2 dark:bg-night text-ink-3 dark:text-snow-3 border border-line dark:border-night-line font-narrow tabular-nums">
                 Passée
               </span>
             )}
@@ -453,7 +453,7 @@ export default function PointageExpressClient({
               value={selectedEventId}
               onChange={(e) => setSelectedEventId(e.target.value)}
               disabled={initialEvents.length === 0}
-              className="w-full appearance-none rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night py-2 pl-3 pr-8 text-xs font-medium text-ink dark:text-snow focus:border-brand focus:outline-hidden font-mono disabled:opacity-50"
+              className="w-full appearance-none rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night py-2 pl-3 pr-8 text-xs font-medium text-ink dark:text-snow focus:border-brand focus:outline-hidden font-narrow tabular-nums disabled:opacity-50"
             >
               {upcomingEvents.length > 0 && (
                 <optgroup label="Sorties du jour & à venir">
@@ -496,32 +496,32 @@ export default function PointageExpressClient({
         {/* Live Counters */}
         <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-2 border-t border-line/40 dark:border-night-line">
           <div className="p-2.5 rounded-sm bg-vert/10 border border-vert/30 text-center col-span-2 sm:col-span-1">
-            <div className="text-lg font-bold text-vert dark:text-vert-vif tabular-nums font-mono">
+            <div className="text-lg font-bold text-vert dark:text-vert-vif tabular-nums font-narrow">
               {stats.present} / {stats.total}
             </div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-vert dark:text-vert-vif font-mono">
+            <div className="text-xs font-semibold uppercase tracking-wider text-vert dark:text-vert-vif font-narrow tabular-nums">
               Présents
             </div>
           </div>
           <div className="p-2.5 rounded-sm bg-paper-2 dark:bg-night border border-line dark:border-night-line text-center">
-            <div className="text-base font-bold text-ink dark:text-snow tabular-nums font-mono">{stats.groupA}</div>
-            <div className="text-xs font-medium text-ink-3 dark:text-snow-3 font-mono">{groupFullName('A')}</div>
+            <div className="text-base font-bold text-ink dark:text-snow tabular-nums font-narrow">{stats.groupA}</div>
+            <div className="text-xs font-medium text-ink-3 dark:text-snow-3 font-narrow tabular-nums">{groupFullName('A')}</div>
           </div>
           <div className="p-2.5 rounded-sm bg-paper-2 dark:bg-night border border-line dark:border-night-line text-center">
-            <div className="text-base font-bold text-ink dark:text-snow tabular-nums font-mono">{stats.groupB}</div>
-            <div className="text-xs font-medium text-ink-3 dark:text-snow-3 font-mono">{groupFullName('B')}</div>
+            <div className="text-base font-bold text-ink dark:text-snow tabular-nums font-narrow">{stats.groupB}</div>
+            <div className="text-xs font-medium text-ink-3 dark:text-snow-3 font-narrow tabular-nums">{groupFullName('B')}</div>
           </div>
           <div className="p-2.5 rounded-sm bg-paper-2 dark:bg-night border border-line dark:border-night-line text-center">
-            <div className="text-base font-bold text-ink dark:text-snow tabular-nums font-mono">{stats.groupBC}</div>
-            <div className="text-xs font-medium text-ink-3 dark:text-snow-3 font-mono">{groupFullName('BC')}</div>
+            <div className="text-base font-bold text-ink dark:text-snow tabular-nums font-narrow">{stats.groupBC}</div>
+            <div className="text-xs font-medium text-ink-3 dark:text-snow-3 font-narrow tabular-nums">{groupFullName('BC')}</div>
           </div>
           <div className="p-2.5 rounded-sm bg-paper-2 dark:bg-night border border-line dark:border-night-line text-center">
-            <div className="text-base font-bold text-ink dark:text-snow tabular-nums font-mono">{stats.groupC}</div>
-            <div className="text-xs font-medium text-ink-3 dark:text-snow-3 font-mono">{groupFullName('C')}</div>
+            <div className="text-base font-bold text-ink dark:text-snow tabular-nums font-narrow">{stats.groupC}</div>
+            <div className="text-xs font-medium text-ink-3 dark:text-snow-3 font-narrow tabular-nums">{groupFullName('C')}</div>
           </div>
           <div className="p-2.5 rounded-sm bg-paper-2 dark:bg-night border border-line dark:border-night-line text-center">
-            <div className="text-base font-bold text-ink dark:text-snow tabular-nums font-mono">{stats.groupVTT}</div>
-            <div className="text-xs font-medium text-ink-3 dark:text-snow-3 font-mono">VTT / Gravel</div>
+            <div className="text-base font-bold text-ink dark:text-snow tabular-nums font-narrow">{stats.groupVTT}</div>
+            <div className="text-xs font-medium text-ink-3 dark:text-snow-3 font-narrow tabular-nums">VTT / Gravel</div>
           </div>
         </div>
       </div>
@@ -537,7 +537,7 @@ export default function PointageExpressClient({
             <div className="space-y-0.5">
               <h2
                 id="poll-prefill-title"
-                className="font-mono text-xs font-bold uppercase tracking-wider text-ink dark:text-snow"
+                className="font-narrow tabular-nums text-xs font-bold uppercase tracking-wider text-ink dark:text-snow"
               >
                 Sondage du week-end
               </h2>
@@ -562,7 +562,7 @@ export default function PointageExpressClient({
               type="button"
               onClick={() => void prefillFromPoll(false)}
               disabled={isPrefilling}
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-sm bg-hydro px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-hydro/90 disabled:opacity-60 cursor-pointer"
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-sm bg-hydro px-4 py-2 font-narrow tabular-nums text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-hydro/90 disabled:opacity-60 cursor-pointer"
             >
               <CheckIcon className="h-4 w-4" aria-hidden="true" />
               {isPrefilling
@@ -630,7 +630,7 @@ export default function PointageExpressClient({
       {/* Member Cards Grid */}
       <div id="pointage-express-roster" className="space-y-2">
         {filteredMembers.length === 0 ? (
-          <div className="bg-paper dark:bg-night-2 rounded-sm border border-line dark:border-night-line p-8 text-center text-xs text-ink-3 dark:text-snow-3 font-mono">
+          <div className="bg-paper dark:bg-night-2 rounded-sm border border-line dark:border-night-line p-8 text-center text-xs text-ink-3 dark:text-snow-3 font-narrow tabular-nums">
             Aucun coureur ne correspond à votre filtre.
           </div>
         ) : (
@@ -686,19 +686,19 @@ export default function PointageExpressClient({
                       )}
                       {respondent && (
                         <span
-                          className="shrink-0 rounded-full border border-hydro/30 bg-hydro/10 px-1.5 py-px font-mono text-[10px] font-bold uppercase tracking-wide text-hydro dark:text-hydro-soft"
+                          className="shrink-0 rounded-full border border-hydro/30 bg-hydro/10 px-1.5 py-px font-narrow tabular-nums text-micro font-bold uppercase tracking-wide text-hydro dark:text-hydro-soft"
                           title={`A répondu au sondage : ${respondent.slotsLabel}`}
                         >
                           Sondage
                         </span>
                       )}
                     </div>
-                    <div className="flex items-center gap-2 mt-0.5 text-xs font-mono">
+                    <div className="flex items-center gap-2 mt-0.5 text-xs font-narrow tabular-nums">
                       <span className="font-semibold text-ink-3 dark:text-snow-3">
                         {groupFullName(member.preferredGroup || 'B')}
                       </span>
                       {member.phone && (
-                        <span className="text-ink-3 dark:text-snow-3 font-mono tabular-nums text-xs">
+                        <span className="text-ink-3 dark:text-snow-3 font-narrow tabular-nums text-xs">
                           {member.phone}
                         </span>
                       )}
@@ -713,7 +713,7 @@ export default function PointageExpressClient({
                   className={`shrink-0 p-2.5 rounded-sm border transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer ${
                     hasIce
                       ? 'border-line dark:border-night-line bg-paper-2 dark:bg-night text-ink-2 dark:text-snow-2 hover:bg-line'
-                      : 'border-ambre/30 bg-ambre/10 text-ambre-ink dark:text-ambre hover:bg-ambre/20 font-mono'
+                      : 'border-ambre/30 bg-ambre/10 text-ambre-ink dark:text-ambre hover:bg-ambre/20 font-narrow tabular-nums'
                   }`}
                   title={hasIce ? 'Fiche urgence ICE' : 'Aucun contact ICE renseigné'}
                 >
@@ -727,7 +727,7 @@ export default function PointageExpressClient({
 
       {/* Sticky summary bar: sticks inside the content column (never over the sidebar), hairline only */}
       <div className="sticky bottom-0 z-30 rounded-sm bg-paper dark:bg-night border border-line dark:border-night-line p-3">
-        <div className="flex items-center justify-between gap-4 font-mono">
+        <div className="flex items-center justify-between gap-4 font-narrow tabular-nums">
           <div className="flex items-center gap-2">
             <span className="flex h-2.5 w-2.5 rounded-full bg-vert animate-pulse" />
             <span className="text-xs font-bold text-ink dark:text-snow tabular-nums">
@@ -754,7 +754,7 @@ export default function PointageExpressClient({
             <div className="p-4 border-b border-line dark:border-night-line bg-paper-2 dark:bg-night flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ShieldCheckIcon className="h-5 w-5 text-brand" />
-                <h3 className="text-sm font-bold text-ink dark:text-snow uppercase tracking-wider font-mono">
+                <h3 className="text-sm font-bold text-ink dark:text-snow uppercase tracking-wider font-narrow tabular-nums">
                   Contact Urgence ICE — {activeIceMember.name}
                 </h3>
               </div>
@@ -772,18 +772,18 @@ export default function PointageExpressClient({
                 <>
                   <div className="rounded-sm bg-paper-2 dark:bg-night p-4 border border-line dark:border-night-line space-y-2">
                     <div className="flex justify-between text-xs">
-                      <span className="text-ink-3 dark:text-snow-3 font-mono">Contact ICE</span>
+                      <span className="text-ink-3 dark:text-snow-3 font-narrow tabular-nums">Contact ICE</span>
                       <span className="font-bold text-ink dark:text-snow">
                         {activeIceMember.iceContactName || 'Non spécifié'}
                       </span>
                     </div>
                     {activeIceMember.iceRelationship && (
                       <div className="flex justify-between text-xs">
-                        <span className="text-ink-3 dark:text-snow-3 font-mono">Lien de parenté</span>
+                        <span className="text-ink-3 dark:text-snow-3 font-narrow tabular-nums">Lien de parenté</span>
                         <span className="text-ink dark:text-snow">{activeIceMember.iceRelationship}</span>
                       </div>
                     )}
-                    <div className="flex justify-between text-xs font-mono">
+                    <div className="flex justify-between text-xs font-narrow tabular-nums">
                       <span className="text-ink-3 dark:text-snow-3">Téléphone ICE</span>
                       <span className="font-bold text-brand tabular-nums">
                         {activeIceMember.iceContactPhone}
@@ -793,14 +793,14 @@ export default function PointageExpressClient({
 
                   <a
                     href={`tel:${activeIceMember.iceContactPhone}`}
-                    className="w-full flex items-center justify-center gap-2 py-3 bg-brand hover:bg-brand-strong text-white rounded-sm font-bold text-xs uppercase tracking-wider transition-colors min-h-[48px] font-mono"
+                    className="w-full flex items-center justify-center gap-2 py-3 bg-brand hover:bg-brand-strong text-white rounded-sm font-bold text-xs uppercase tracking-wider transition-colors min-h-[48px] font-narrow tabular-nums"
                   >
                     <PhoneIcon className="h-4 w-4" />
                     <span>Appeler le contact ICE ({activeIceMember.iceContactPhone})</span>
                   </a>
                 </>
               ) : (
-                <div className="rounded-sm bg-ambre/10 border border-ambre/30 p-4 text-xs text-ambre-ink dark:text-ambre font-mono">
+                <div className="rounded-sm bg-ambre/10 border border-ambre/30 p-4 text-xs text-ambre-ink dark:text-ambre font-narrow tabular-nums">
                   <p className="font-bold">Aucun contact ICE renseigné pour ce coureur.</p>
                   <p className="mt-1">
                     Invitez le membre à compléter son profil dans l&apos;espace membre ou mettez-le à jour
@@ -813,7 +813,7 @@ export default function PointageExpressClient({
               {activeIceMember.phone && (
                 <a
                   href={`tel:${activeIceMember.phone}`}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 bg-paper-2 dark:bg-night hover:bg-line dark:hover:bg-night-line text-ink dark:text-snow rounded-sm font-semibold text-xs transition-colors min-h-[44px] font-mono"
+                  className="w-full flex items-center justify-center gap-2 py-2.5 bg-paper-2 dark:bg-night hover:bg-line dark:hover:bg-night-line text-ink dark:text-snow rounded-sm font-semibold text-xs transition-colors min-h-[44px] font-narrow tabular-nums"
                 >
                   <PhoneIcon className="h-4 w-4 text-ink-3 dark:text-snow-3" />
                   <span>Appeler le coureur ({activeIceMember.phone})</span>
@@ -823,7 +823,7 @@ export default function PointageExpressClient({
               <button
                 type="button"
                 onClick={() => setActiveIceMember(null)}
-                className="w-full py-2.5 text-xs font-semibold text-ink-3 hover:text-ink dark:hover:text-snow font-mono cursor-pointer"
+                className="w-full py-2.5 text-xs font-semibold text-ink-3 hover:text-ink dark:hover:text-snow font-narrow tabular-nums cursor-pointer"
               >
                 Fermer
               </button>

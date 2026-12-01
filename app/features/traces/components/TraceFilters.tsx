@@ -125,7 +125,7 @@ function Compass({
             <span
               key={`centre-${i}`}
               aria-hidden="true"
-              className="flex size-14 items-center justify-center rounded-full border border-dashed border-line text-[10px] font-narrow font-bold uppercase tracking-[0.1em] text-ink-3 dark:border-night-line dark:text-snow-3"
+              className="flex size-14 items-center justify-center rounded-full border border-dashed border-line text-micro font-narrow font-bold uppercase tracking-[0.1em] text-ink-3 dark:border-night-line dark:text-snow-3"
             >
               Cap
             </span>
@@ -155,7 +155,7 @@ function Compass({
               <BearingArrow bearing={BEARINGS[code]} className="size-3" />
               {code}
             </span>
-            <span className={cn('text-[11px] tabular-nums', active ? 'opacity-80' : 'text-ink-3 dark:text-snow-3')}>{count}</span>
+            <span className={cn('text-legend tabular-nums', active ? 'opacity-80' : 'text-ink-3 dark:text-snow-3')}>{count}</span>
           </button>
         );
       })}

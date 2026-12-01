@@ -393,7 +393,7 @@ export default function GarminImportPage() {
                     )}
 
                     {error && (
-                        <div className="m-6 p-4 bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300 rounded-md border border-red-200 dark:border-red-900/50">
+                        <div className="m-6 p-4 bg-brand-tint dark:bg-brand-strong/30 text-brand-strong dark:text-brand-soft rounded-md border border-brand/30 dark:border-brand/50">
                             {error}
                             {stravaAuthLink && (
                                 <a
@@ -407,20 +407,20 @@ export default function GarminImportPage() {
                     )}
 
                     {successMessage && (
-                        <div className="rounded-md bg-green-50 dark:bg-emerald-950/30 p-4 border border-green-200 dark:border-emerald-900/50">
+                        <div className="rounded-md bg-vert-tint dark:bg-vert-strong/30 p-4 border border-vert/30 dark:border-vert/50">
                             <div className="flex">
                                 <div className="flex-shrink-0">
-                                    <CheckCircleIcon className="h-5 w-5 text-green-400" aria-hidden="true" />
+                                    <CheckCircleIcon className="h-5 w-5 text-vert-vif" aria-hidden="true" />
                                 </div>
                                 <div className="ml-3">
-                                    <p className="text-sm font-medium text-green-800 dark:text-emerald-200">{successMessage}</p>
+                                    <p className="text-sm font-medium text-vert-strong dark:text-vert-vif">{successMessage}</p>
                                 </div>
                                 <div className="ml-auto pl-3">
                                     <div className="-mx-1.5 -my-1.5">
                                         <button
                                             type="button"
                                             onClick={() => setSuccessMessage(null)}
-                                            className="inline-flex items-center justify-center rounded-md bg-green-50 dark:bg-emerald-950/30 p-2 min-h-[44px] min-w-[44px] text-green-500 dark:text-emerald-400 hover:bg-green-100 dark:hover:bg-emerald-900/40 focus:outline-none focus:ring-2 focus:ring-green-600 focus:ring-offset-2 cursor-pointer"
+                                            className="inline-flex items-center justify-center rounded-md bg-vert-tint dark:bg-vert-strong/30 p-2 min-h-[44px] min-w-[44px] text-vert dark:text-vert-vif hover:bg-vert-tint dark:hover:bg-vert-strong/40 focus:outline-none focus:ring-2 focus:ring-vert focus:ring-offset-2 cursor-pointer"
                                         >
                                             <span className="sr-only">Fermer</span>
                                             <XMarkIcon className="h-5 w-5" aria-hidden="true" />
@@ -432,13 +432,13 @@ export default function GarminImportPage() {
                                 <div className="action-row mt-4 flex gap-3 flex-wrap">
                                     <Link
                                         href={`/traces/${createdTraceId}`}
-                                        className="inline-flex items-center justify-center px-4 py-2 min-h-[44px] text-sm font-medium text-white bg-green-600 rounded-md hover:bg-green-700 transition-colors duration-150"
+                                        className="inline-flex items-center justify-center px-4 py-2 min-h-[44px] text-sm font-medium text-white bg-vert rounded-md hover:bg-vert-strong transition-colors duration-150"
                                     >
                                         Voir le parcours →
                                     </Link>
                                     <Link
                                         href={`/traces/${createdTraceId}/edit`}
-                                        className="inline-flex items-center justify-center px-4 py-2 min-h-[44px] text-sm font-medium text-green-700 dark:text-emerald-300 bg-white dark:bg-night-2 border border-green-300 dark:border-emerald-800 rounded-md hover:bg-green-50 dark:hover:bg-emerald-950/50 transition-colors duration-150"
+                                        className="inline-flex items-center justify-center px-4 py-2 min-h-[44px] text-sm font-medium text-vert-strong dark:text-vert-vif bg-white dark:bg-night-2 border border-vert/30 dark:border-vert/40 rounded-md hover:bg-vert-tint dark:hover:bg-vert-strong/50 transition-colors duration-150"
                                     >
                                         <PencilIcon className="h-4 w-4 mr-1.5" />
                                         Modifier
@@ -446,7 +446,7 @@ export default function GarminImportPage() {
                                     <button
                                         onClick={handleDelete}
                                         disabled={loading}
-                                        className="inline-flex items-center justify-center px-4 py-2 min-h-[44px] text-sm font-medium text-red-700 dark:text-red-300 bg-white dark:bg-night-2 border border-red-300 dark:border-red-800 rounded-md hover:bg-red-50 dark:hover:bg-red-950/50 disabled:opacity-50 transition-colors duration-150 cursor-pointer"
+                                        className="inline-flex items-center justify-center px-4 py-2 min-h-[44px] text-sm font-medium text-brand-strong dark:text-brand-soft bg-white dark:bg-night-2 border border-brand/30 dark:border-brand/40 rounded-md hover:bg-brand-tint dark:hover:bg-brand-strong/50 disabled:opacity-50 transition-colors duration-150 cursor-pointer"
                                     >
                                         <TrashIcon className="h-4 w-4 mr-1.5" />
                                         Supprimer

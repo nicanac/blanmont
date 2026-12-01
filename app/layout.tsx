@@ -25,14 +25,15 @@ const archivo = Archivo({
   display: 'swap',
 });
 
-const DIRECTION_CONTRACT = `<!--
-THESIS: The club's hub printed as a topographic sheet of its own territory (real relief, rivers and roads around the Place de la Féchère), refusing the cycling-club default of a full-bleed peloton photo, stat cards and a news grid.
-OWN-WORLD: White map paper, black Archivo lettering whose width carries hierarchy, the map's spot inks (route red #e03e3e, relief bistre, hydro blue, woodland green, amber), neat-line frames, graduated scale strips, legend swatches, 2-6px sheet corners.
-STORY: A member reads Saturday's departure and the wind over the real terrain, then answers the weekend poll; a newcomer sees where the club rides and books a free trial ride.
-FIRST VIEWPORT: Full-bleed territory sheet with wind streaming from the forecast bearing; cartouche at left with the date and departure time as display, meeting place, weather and wind legend, groups as road classes, red "Je roule ce week-end" action.
-FORM: Carte IGN, candidate 6 of 7; seed e34bd4a0.
-FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
--->`;
+/*
+ * Impeccable direction contract. Kept as a source comment, never rendered into the page.
+ * THESIS: The club's hub printed as a topographic sheet of its own territory (real relief, rivers and roads around the Place de la Féchère), refusing the cycling-club default of a full-bleed peloton photo, stat cards and a news grid.
+ * OWN-WORLD: White map paper, black Archivo lettering whose width carries hierarchy, the map's spot inks (route red #e03e3e, relief bistre, hydro blue, woodland green, amber), neat-line frames, graduated scale strips, legend swatches, 2-6px sheet corners.
+ * STORY: A member reads Saturday's departure and the wind over the real terrain, then answers the weekend poll; a newcomer sees where the club rides and books a free trial ride.
+ * FIRST VIEWPORT: Full-bleed territory sheet with wind streaming from the forecast bearing; cartouche at left with the date and departure time as display, meeting place, weather and wind legend, groups as road classes, red "Je roule ce week-end" action.
+ * FORM: Carte IGN, candidate 6 of 7; seed e34bd4a0.
+ * FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+ */
 
 /** Metadata with the group names the admins configured (GR1, GR2…), cached by tag. */
 export async function generateMetadata(): Promise<Metadata> {
@@ -116,7 +117,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body
         className={`h-full bg-paper dark:bg-night text-ink dark:text-snow transition-colors duration-200 ${archivo.variable} font-sans`}
       >
-        <div hidden aria-hidden="true" dangerouslySetInnerHTML={{ __html: DIRECTION_CONTRACT }} />
         <ThemeProvider>
           <AuthProvider>
             <GroupLabelsProvider initialSettings={groupSettings}>

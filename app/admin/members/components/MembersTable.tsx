@@ -62,12 +62,8 @@ function getAvatarGradient(name: string): string {
     hash = (hash << 5) - hash + name.charCodeAt(i);
     hash |= 0;
   }
-  const gradients = [
-    'from-night-2 to-night',
-    'from-[#2e1216] to-ink',
-    'from-[#112233] to-night',
-    'from-[#14261c] to-night',
-  ];
+  // Flat sheet grounds, no gradient: initials read in white on each.
+  const gradients = ['bg-night-2', 'bg-brand-strong', 'bg-hydro', 'bg-vert-strong'];
   return gradients[Math.abs(hash) % gradients.length];
 }
 
@@ -153,16 +149,16 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
       return 'bg-brand/10 text-brand border-brand/30 font-bold';
     }
     if (r.includes('trésorier') || r.includes('tresorier') || r.includes('treasurer')) {
-      return 'bg-amber-50 text-amber-700 border-amber-200 font-semibold';
+      return 'bg-ambre/10 text-ambre-ink border-ambre/40 font-semibold';
     }
     if (r.includes('secrétaire') || r.includes('secretaire') || r.includes('secretary')) {
-      return 'bg-sky-50 text-sky-700 border-sky-200 font-semibold';
+      return 'bg-hydro-tint text-hydro border-hydro/30 font-semibold';
     }
     if (r.includes('admin') || r.includes('webmaster')) {
       return 'bg-ink text-white border-white/10 font-bold';
     }
     if (r.includes('capitaine')) {
-      return 'bg-emerald-50 text-emerald-800 border-emerald-300 font-bold';
+      return 'bg-vert-tint text-vert-strong border-vert/30 font-bold';
     }
     return 'bg-paper-2 text-ink-3 border-line';
   };
@@ -275,7 +271,7 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
                               className="object-cover"
                             />
                           ) : (
-                            <div className={`h-full w-full bg-gradient-to-br ${gradient} flex items-center justify-center text-xs font-extrabold text-white`}>
+                            <div className={`h-full w-full ${gradient} flex items-center justify-center text-xs font-extrabold text-white`}>
                               {initials}
                             </div>
                           )}
@@ -295,7 +291,7 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
                       <div className="space-y-0.5">
                         <p>{member.email || '-'}</p>
                         {member.phone && (
-                          <p className="text-xs text-ink-3 font-mono dark:text-snow-3">{member.phone}</p>
+                          <p className="text-xs text-ink-3 font-narrow tabular-nums dark:text-snow-3">{member.phone}</p>
                         )}
                       </div>
                     </td>
@@ -320,8 +316,8 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
                     </td>
                     <td data-label="Cotisation" className="whitespace-nowrap px-3 py-4">
                       {isCotisationPaid ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-0.5 text-xs font-bold">
-                          <CheckCircleIcon className="h-3.5 w-3.5 text-emerald-600" />
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-vert-tint text-vert-strong border border-vert/30 px-2.5 py-0.5 text-xs font-bold">
+                          <CheckCircleIcon className="h-3.5 w-3.5 text-vert" />
                           <span>À jour</span>
                         </span>
                       ) : isCotisationHonorary ? (
@@ -333,8 +329,8 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
                           <span>Non affilié</span>
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-0.5 text-xs font-bold">
-                          <ClockIcon className="h-3.5 w-3.5 text-amber-600" />
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-ambre/10 text-ambre-ink border border-ambre/40 px-2.5 py-0.5 text-xs font-bold">
+                          <ClockIcon className="h-3.5 w-3.5 text-ambre-ink" />
                           <span>En attente</span>
                         </span>
                       )}
@@ -344,15 +340,15 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
                         <button
                           type="button"
                           onClick={() => setSelectedIceMember(member)}
-                          className="inline-flex max-w-44 items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-left text-xs font-bold text-amber-900 hover:bg-amber-500/20 transition-colors duration-150 cursor-pointer"
+                          className="inline-flex max-w-44 items-center gap-1.5 rounded-md border border-ambre/30 bg-ambre/10 px-2.5 py-1 text-left text-xs font-bold text-ambre-ink hover:bg-ambre/20 transition-colors duration-150 cursor-pointer"
                           title="Afficher la fiche d'urgence ICE"
                         >
-                          <PhoneIcon className="h-3.5 w-3.5 shrink-0 text-amber-700" />
+                          <PhoneIcon className="h-3.5 w-3.5 shrink-0 text-ambre-ink" />
                           <span className="min-w-0 wrap-anywhere">{member.iceContactName || 'ICE renseigné'}</span>
                         </button>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-xs text-ink-3 dark:text-snow-3">
-                          <ExclamationTriangleIcon className="h-3.5 w-3.5 text-amber-500" />
+                          <ExclamationTriangleIcon className="h-3.5 w-3.5 text-ambre-ink" />
                           <span>Non renseigné</span>
                         </span>
                       )}
@@ -375,7 +371,7 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
                         </Link>
                         <Link
                           href={`/admin/members/${member.id}/reset-password`}
-                          className="rounded-md p-1.5 text-ink-3 hover:bg-sky-50 hover:text-sky-600 transition-colors dark:text-snow-3"
+                          className="rounded-md p-1.5 text-ink-3 hover:bg-hydro-tint hover:text-hydro transition-colors dark:text-snow-3"
                           title="Réinitialiser mot de passe"
                         >
                           <KeyIcon className="h-4 w-4" />
@@ -426,11 +422,11 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
 
       {/* ICE Emergency Modal */}
       {selectedIceMember && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
           <div className="relative w-full max-w-md rounded-lg border border-line bg-white p-6 shadow-2xl space-y-6 dark:bg-night-2 dark:border-night-line">
             <div className="flex items-center justify-between border-b border-line pb-4 dark:border-night-line">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-md bg-amber-500/10 text-amber-700">
+                <div className="flex h-9 w-9 items-center justify-center rounded-md bg-ambre/10 text-ambre-ink">
                   <ShieldCheckIcon className="h-5 w-5" />
                 </div>
                 <div>
@@ -468,7 +464,7 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
                       <span>{selectedIceMember.iceContactPhone}</span>
                     </a>
                   ) : (
-                    <span className="text-amber-700 font-semibold">Non renseigné</span>
+                    <span className="text-ambre-ink font-semibold">Non renseigné</span>
                   )}
                 </div>
               </div>

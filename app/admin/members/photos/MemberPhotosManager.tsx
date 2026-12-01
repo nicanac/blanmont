@@ -69,13 +69,8 @@ function getAvatarGradient(name: string): string {
     hash = (hash << 5) - hash + name.charCodeAt(i);
     hash |= 0;
   }
-  const gradients = [
-    'from-night-2 via-night-3 to-night',
-    'from-[#2e1216] via-[#3d181d] to-ink',
-    'from-[#112233] via-[#1a324a] to-night',
-    'from-[#14261c] via-[#1e3b2b] to-night',
-    'from-[#2a1e12] via-[#3d2c1a] to-ink',
-  ];
+  // Flat sheet grounds, no gradient: initials read in white on each.
+  const gradients = ['bg-night-2', 'bg-brand-strong', 'bg-hydro', 'bg-vert-strong', 'bg-bistre-ink'];
   return gradients[Math.abs(hash) % gradients.length];
 }
 
@@ -510,7 +505,7 @@ export default function MemberPhotosManager({
                       />
                       {/* Current Vertical % Pill */}
                       <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5">
-                        <span className="rounded bg-black/80 backdrop-blur-sm px-2 py-0.5 text-xs font-mono font-bold text-white border border-white/10">
+                        <span className="rounded bg-ink px-2 py-0.5 text-xs font-narrow tabular-nums font-bold text-white border border-white/10">
                           {currentY}% Y
                         </span>
                         {isModified && (
@@ -520,8 +515,8 @@ export default function MemberPhotosManager({
                     </>
                   ) : (
                     /* Monogram fallback */
-                    <div className={`relative h-full w-full bg-gradient-to-br ${gradient} flex flex-col items-center justify-center select-none overflow-hidden p-6`}>
-                      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-white/10 border border-white/15 backdrop-blur-sm">
+                    <div className={`relative h-full w-full ${gradient} flex flex-col items-center justify-center select-none overflow-hidden p-6`}>
+                      <div className="flex h-16 w-16 items-center justify-center rounded-full border border-white/30">
                         <span className="text-xl font-extrabold uppercase tracking-tight text-white">
                           {initials}
                         </span>
@@ -538,7 +533,7 @@ export default function MemberPhotosManager({
                       {roles.slice(0, 1).map((r, i) => (
                         <span
                           key={i}
-                          className="rounded-full bg-ink/85 backdrop-blur-md px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-white border border-white/15 truncate"
+                          className="rounded-full bg-ink px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-white border border-white/15 truncate"
                         >
                           {r}
                         </span>
@@ -575,7 +570,7 @@ export default function MemberPhotosManager({
                     </div>
 
                     {isModified && (
-                      <span className="shrink-0 rounded bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider text-amber-800">
+                      <span className="shrink-0 rounded bg-ambre/10 border border-ambre/40 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider text-ambre-ink">
                         Modifié
                       </span>
                     )}
@@ -590,7 +585,7 @@ export default function MemberPhotosManager({
                             <ArrowsUpDownIcon className="h-3 w-3 text-brand" />
                             <span>Alignement vertical</span>
                           </span>
-                          <span className="font-mono font-bold text-ink dark:text-snow">{currentY}%</span>
+                          <span className="font-narrow tabular-nums font-bold text-ink dark:text-snow">{currentY}%</span>
                         </div>
 
                         {/* Presets Row */}
@@ -739,7 +734,7 @@ export default function MemberPhotosManager({
                                 className="object-cover"
                               />
                             ) : (
-                              <div className={`h-full w-full bg-gradient-to-br ${gradient} flex items-center justify-center font-bold text-white text-xs`}>
+                              <div className={`h-full w-full ${gradient} flex items-center justify-center font-bold text-white text-xs`}>
                                 {initials}
                               </div>
                             )}
@@ -790,7 +785,7 @@ export default function MemberPhotosManager({
                       )}
                     </td>
 
-                    <td data-label="Valeur" className="whitespace-nowrap px-6 py-3.5 text-center font-mono font-bold text-xs text-ink dark:text-snow">
+                    <td data-label="Valeur" className="whitespace-nowrap px-6 py-3.5 text-center font-narrow tabular-nums font-bold text-xs text-ink dark:text-snow">
                       {hasPhoto ? `${currentY}%` : '-'}
                     </td>
 

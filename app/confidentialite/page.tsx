@@ -74,12 +74,12 @@ export default function ConfidentialitePage(): React.JSX.Element {
                   <li>
                     <strong>Masquage IP strict :</strong> L&apos;adresse IP de connexion est
                     immédiatement tronquée et anonymisée dès l&apos;ingestion (ex.{' '}
-                    <code className="font-mono text-[11px]">192.168.xxx.xxx</code>). Aucune adresse
+                    <code className="font-mono text-legend">192.168.xxx.xxx</code>). Aucune adresse
                     IP complète n&apos;est persistée.
                   </li>
                   <li>
                     <strong>Identifiant de session éphémère :</strong> Généré aléatoirement
-                    uniquement avec votre consentement (<code className="font-mono text-[11px]">anon_...</code>),
+                    uniquement avec votre consentement (<code className="font-mono text-legend">anon_...</code>),
                     permettant de mesurer le succès d&apos;un parcours ou les téléchargements GPX.
                   </li>
                   <li>
@@ -138,11 +138,11 @@ export default function ConfidentialitePage(): React.JSX.Element {
                 </thead>
                 <tbody className="divide-y divide-line dark:divide-night-line">
                   <tr className="bg-white/70 dark:bg-night-2/40">
-                    <td className="p-3 font-mono font-bold text-ink dark:text-snow">
+                    <td className="p-3 font-narrow tabular-nums font-bold text-ink dark:text-snow">
                       ccb_cookie_consent
                     </td>
                     <td data-label="Catégorie" className="p-3">
-                      <span className="rounded-full bg-vert/10 px-2 py-0.5 font-narrow text-[10px] font-bold text-vert border border-vert/20 uppercase">
+                      <span className="rounded-full bg-vert/10 px-2 py-0.5 font-narrow text-micro font-bold text-vert border border-vert/20 uppercase">
                         Essentiel
                       </span>
                     </td>
@@ -152,11 +152,11 @@ export default function ConfidentialitePage(): React.JSX.Element {
                     <td data-label="Durée de conservation" className="p-3 tabular-nums text-ink-3 dark:text-snow-3">6 mois</td>
                   </tr>
                   <tr className="bg-white/70 dark:bg-night-2/40">
-                    <td className="p-3 font-mono font-bold text-ink dark:text-snow">
+                    <td className="p-3 font-narrow tabular-nums font-bold text-ink dark:text-snow">
                       ccb_session / session
                     </td>
                     <td data-label="Catégorie" className="p-3">
-                      <span className="rounded-full bg-vert/10 px-2 py-0.5 font-narrow text-[10px] font-bold text-vert border border-vert/20 uppercase">
+                      <span className="rounded-full bg-vert/10 px-2 py-0.5 font-narrow text-micro font-bold text-vert border border-vert/20 uppercase">
                         Essentiel
                       </span>
                     </td>
@@ -166,11 +166,11 @@ export default function ConfidentialitePage(): React.JSX.Element {
                     <td data-label="Durée de conservation" className="p-3 text-ink-3 dark:text-snow-3">Session (30 jours)</td>
                   </tr>
                   <tr className="bg-white/70 dark:bg-night-2/40">
-                    <td className="p-3 font-mono font-bold text-ink dark:text-snow">
+                    <td className="p-3 font-narrow tabular-nums font-bold text-ink dark:text-snow">
                       ccb_visitor_id
                     </td>
                     <td data-label="Catégorie" className="p-3">
-                      <span className="rounded-full bg-ambre/10 px-2 py-0.5 font-narrow text-[10px] font-bold text-ambre border border-ambre/20 uppercase">
+                      <span className="rounded-full bg-ambre/10 px-2 py-0.5 font-narrow text-micro font-bold text-ambre border border-ambre/20 uppercase">
                         Analytique (Optionnel)
                       </span>
                     </td>

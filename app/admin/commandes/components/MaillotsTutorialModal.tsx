@@ -66,7 +66,7 @@ export default function MaillotsTutorialModal({
             <strong>format CODA</strong> (sinon, demandez l’activation à l’agence). Sans compte configuré, les membres n’ont pas de QR code.
           </Step>
           <Step title="Ouvrir une commande groupée">
-            <strong>Commandes Équipement → Commandes groupées</strong>, formulaire <strong>« Nouvelle commande groupée »</strong> en bas de page : titre, articles, date de clôture et, pour le stock du club, unités supplémentaires par taille. Annoncez-la avec le lien vers <span className="font-mono">/le-club/equipement</span>. Après la clôture, plus personne ne peut commander.
+            <strong>Commandes Équipement → Commandes groupées</strong>, formulaire <strong>« Nouvelle commande groupée »</strong> en bas de page : titre, articles, date de clôture et, pour le stock du club, unités supplémentaires par taille. Annoncez-la avec le lien vers <span className="font-narrow tabular-nums">/le-club/equipement</span>. Après la clôture, plus personne ne peut commander.
           </Step>
         </div>
       ),

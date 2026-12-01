@@ -138,7 +138,7 @@ export default function AdminHelpModal({
                     <h4 className="font-bold text-ink dark:text-white text-sm">Ouverture Automatique du Sondage</h4>
                   </div>
                   <p className="text-ink-3 dark:text-snow-3 text-xs">
-                    Création du sondage du week-end (automatique via cron ou manuelle sur <span className="font-mono text-xs">/admin/sondages</span>). Les membres votent sur <span className="font-mono text-xs">/sondage</span> pour leur présence (Samedi / Dimanche / Les deux) et leur groupe (<GroupList />).
+                    Création du sondage du week-end (automatique via cron ou manuelle sur <span className="font-narrow tabular-nums text-xs">/admin/sondages</span>). Les membres votent sur <span className="font-narrow tabular-nums text-xs">/sondage</span> pour leur présence (Samedi / Dimanche / Les deux) et leur groupe (<GroupList />).
                   </p>
                 </div>
 
@@ -162,7 +162,7 @@ export default function AdminHelpModal({
                     <h4 className="font-bold text-ink dark:text-white text-sm">Départ &amp; Pointage Express</h4>
                   </div>
                   <p className="text-ink-3 dark:text-snow-3 text-xs">
-                    Rassemblement Place de la Féchère. Les capitaines émargent le peloton sur mobile via <span className="font-mono text-xs">/admin/pointage-express</span> (1-tap ou scan QR Pass Numérique) pour alimenter le classement Carré Vert.
+                    Rassemblement Place de la Féchère. Les capitaines émargent le peloton sur mobile via <span className="font-narrow tabular-nums text-xs">/admin/pointage-express</span> (1-tap ou scan QR Pass Numérique) pour alimenter le classement Carré Vert.
                   </p>
                 </div>
 
@@ -174,7 +174,7 @@ export default function AdminHelpModal({
                     <h4 className="font-bold text-ink dark:text-white text-sm">Compte-rendu &amp; Albums Photos</h4>
                   </div>
                   <p className="text-ink-3 dark:text-snow-3 text-xs">
-                    Publication des photos sur <span className="font-mono text-xs">/admin/galerie</span> et d&apos;un récit de sortie sur le blog pour relater les exploits du weekend.
+                    Publication des photos sur <span className="font-narrow tabular-nums text-xs">/admin/galerie</span> et d&apos;un récit de sortie sur le blog pour relater les exploits du weekend.
                   </p>
                 </div>
               </div>
@@ -239,7 +239,7 @@ export default function AdminHelpModal({
                     <BoltIcon className="h-4 w-4 text-brand shrink-0" />
                     <div>
                       <div className="text-xs font-narrow font-bold uppercase tracking-wider text-ink dark:text-white">Pointage Express</div>
-                      <div className="text-[11px] text-ink-3 dark:text-snow-3">Émargement &amp; secours ICE</div>
+                      <div className="text-legend text-ink-3 dark:text-snow-3">Émargement &amp; secours ICE</div>
                     </div>
                   </div>
                   <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5 text-ink-3 group-hover:text-brand transition-colors" />
@@ -254,7 +254,7 @@ export default function AdminHelpModal({
                     <TrophySquareIcon className="h-4 w-4 text-vert shrink-0" />
                     <div>
                       <div className="text-xs font-narrow font-bold uppercase tracking-wider text-ink dark:text-white">Carré Vert</div>
-                      <div className="text-[11px] text-ink-3 dark:text-snow-3">Challenge &amp; assiduité</div>
+                      <div className="text-legend text-ink-3 dark:text-snow-3">Challenge &amp; assiduité</div>
                     </div>
                   </div>
                   <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5 text-ink-3 group-hover:text-brand transition-colors" />
@@ -269,7 +269,7 @@ export default function AdminHelpModal({
                     <UserPlusIcon className="h-4 w-4 text-ambre shrink-0" />
                     <div>
                       <div className="text-xs font-narrow font-bold uppercase tracking-wider text-ink dark:text-white">Candidatures CRM</div>
-                      <div className="text-[11px] text-ink-3 dark:text-snow-3">Sorties d’essai &amp; parrainage</div>
+                      <div className="text-legend text-ink-3 dark:text-snow-3">Sorties d’essai &amp; parrainage</div>
                     </div>
                   </div>
                   <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5 text-ink-3 group-hover:text-brand transition-colors" />
@@ -284,7 +284,7 @@ export default function AdminHelpModal({
                     <ChatBubbleLeftRightIcon className="h-4 w-4 text-brand shrink-0" />
                     <div>
                       <div className="text-xs font-narrow font-bold uppercase tracking-wider text-ink dark:text-white">Sondages week-end</div>
-                      <div className="text-[11px] text-ink-3 dark:text-snow-3">Votes de présence &amp; allures</div>
+                      <div className="text-legend text-ink-3 dark:text-snow-3">Votes de présence &amp; allures</div>
                     </div>
                   </div>
                   <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5 text-ink-3 group-hover:text-brand transition-colors" />
@@ -299,7 +299,7 @@ export default function AdminHelpModal({
                     <CalendarDaysIcon className="h-4 w-4 text-hydro shrink-0" />
                     <div>
                       <div className="text-xs font-narrow font-bold uppercase tracking-wider text-ink dark:text-white">Sorties &amp; Calendrier</div>
-                      <div className="text-[11px] text-ink-3 dark:text-snow-3">Programme &amp; import PDF</div>
+                      <div className="text-legend text-ink-3 dark:text-snow-3">Programme &amp; import PDF</div>
                     </div>
                   </div>
                   <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5 text-ink-3 group-hover:text-brand transition-colors" />
@@ -314,7 +314,7 @@ export default function AdminHelpModal({
                     <CameraIcon className="h-4 w-4 text-vert shrink-0" />
                     <div>
                       <div className="text-xs font-narrow font-bold uppercase tracking-wider text-ink dark:text-white">Galeries Photos</div>
-                      <div className="text-[11px] text-ink-3 dark:text-snow-3">Albums &amp; liens HD</div>
+                      <div className="text-legend text-ink-3 dark:text-snow-3">Albums &amp; liens HD</div>
                     </div>
                   </div>
                   <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5 text-ink-3 group-hover:text-brand transition-colors" />
@@ -329,7 +329,7 @@ export default function AdminHelpModal({
                     <WindowIcon className="h-4 w-4 text-brand shrink-0" />
                     <div>
                       <div className="text-xs font-narrow font-bold uppercase tracking-wider text-ink dark:text-white">Bannière Accueil</div>
-                      <div className="text-[11px] text-ink-3 dark:text-snow-3">Slider 21:9 &amp; télémétrie</div>
+                      <div className="text-legend text-ink-3 dark:text-snow-3">Slider 21:9 &amp; télémétrie</div>
                     </div>
                   </div>
                   <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5 text-ink-3 group-hover:text-brand transition-colors" />
@@ -344,7 +344,7 @@ export default function AdminHelpModal({
                     <UsersIcon className="h-4 w-4 text-hydro shrink-0" />
                     <div>
                       <div className="text-xs font-narrow font-bold uppercase tracking-wider text-ink dark:text-white">Annuaire Membres</div>
-                      <div className="text-[11px] text-ink-3 dark:text-snow-3">Comptes, rôles &amp; sécurité</div>
+                      <div className="text-legend text-ink-3 dark:text-snow-3">Comptes, rôles &amp; sécurité</div>
                     </div>
                   </div>
                   <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5 text-ink-3 group-hover:text-brand transition-colors" />
@@ -359,7 +359,7 @@ export default function AdminHelpModal({
                     <UserCircleIcon className="h-4 w-4 text-hydro shrink-0" />
                     <div>
                       <div className="text-xs font-narrow font-bold uppercase tracking-wider text-ink dark:text-white">Portraits &amp; Cadrage</div>
-                      <div className="text-[11px] text-ink-3 dark:text-snow-3">Trombinoscope &amp; visages</div>
+                      <div className="text-legend text-ink-3 dark:text-snow-3">Trombinoscope &amp; visages</div>
                     </div>
                   </div>
                   <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5 text-ink-3 group-hover:text-brand transition-colors" />
@@ -374,7 +374,7 @@ export default function AdminHelpModal({
                     <JerseyIcon className="h-4 w-4 text-ink dark:text-snow shrink-0" />
                     <div>
                       <div className="text-xs font-narrow font-bold uppercase tracking-wider text-ink dark:text-white">Vestiaire Gobik</div>
-                      <div className="text-[11px] text-ink-3 dark:text-snow-3">Stocks &amp; commandes</div>
+                      <div className="text-legend text-ink-3 dark:text-snow-3">Stocks &amp; commandes</div>
                     </div>
                   </div>
                   <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5 text-ink-3 group-hover:text-brand transition-colors" />
@@ -389,7 +389,7 @@ export default function AdminHelpModal({
                     <ChartBarIcon className="h-4 w-4 text-hydro shrink-0" />
                     <div>
                       <div className="text-xs font-narrow font-bold uppercase tracking-wider text-ink dark:text-white">Statistiques</div>
-                      <div className="text-[11px] text-ink-3 dark:text-snow-3">Fréquentation &amp; bilans AG</div>
+                      <div className="text-legend text-ink-3 dark:text-snow-3">Fréquentation &amp; bilans AG</div>
                     </div>
                   </div>
                   <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5 text-ink-3 group-hover:text-brand transition-colors" />
@@ -404,7 +404,7 @@ export default function AdminHelpModal({
                     <Cog6ToothIcon className="h-4 w-4 text-ink-3 dark:text-snow-3 shrink-0" />
                     <div>
                       <div className="text-xs font-narrow font-bold uppercase tracking-wider text-ink dark:text-white">Paramètres &amp; Thème</div>
-                      <div className="text-[11px] text-ink-3 dark:text-snow-3">Charte IGN &amp; mode jour/nuit</div>
+                      <div className="text-legend text-ink-3 dark:text-snow-3">Charte IGN &amp; mode jour/nuit</div>
                     </div>
                   </div>
                   <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5 text-ink-3 group-hover:text-brand transition-colors" />

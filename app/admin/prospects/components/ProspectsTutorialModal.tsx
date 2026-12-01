@@ -32,7 +32,7 @@ export default function ProspectsTutorialModal({
       content: (
         <div className="space-y-4">
           <div className="rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 p-4 text-xs sm:text-sm text-ink dark:text-snow leading-relaxed">
-            Le CRM des candidatures centralise les demandes de cyclistes ayant rempli le formulaire public <span className="font-mono text-brand text-xs">/rejoindre</span> pour découvrir le peloton du CC Saint-Martin Blanmont.
+            Le CRM des candidatures centralise les demandes de cyclistes ayant rempli le formulaire public <span className="font-narrow tabular-nums text-brand text-xs">/rejoindre</span> pour découvrir le peloton du CC Saint-Martin Blanmont.
           </div>
 
           <div className="space-y-3">

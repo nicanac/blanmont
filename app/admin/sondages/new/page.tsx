@@ -217,7 +217,7 @@ function NewWeekendPollForm() {
           </div>
 
           {hasAppliedInfo && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-vert/10 border border-vert/30 px-3 py-1 text-xs font-semibold text-vert dark:text-vert-vif self-start sm:self-auto font-mono">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-vert/10 border border-vert/30 px-3 py-1 text-xs font-semibold text-vert dark:text-vert-vif self-start sm:self-auto font-narrow tabular-nums">
               <CheckCircleIcon className="h-4 w-4 text-vert dark:text-vert-vif" />
               <span>Infos du samedi appliquées</span>
             </span>
@@ -236,7 +236,7 @@ function NewWeekendPollForm() {
               <div className="rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night p-3 flex items-start gap-2.5">
                 <MapPinIcon className="h-4 w-4 text-brand shrink-0 mt-0.5" />
                 <div className="min-w-0">
-                  <div className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-mono">Lieu &amp; RDV</div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow tabular-nums">Lieu &amp; RDV</div>
                   <div className="text-xs font-bold text-ink dark:text-snow truncate">{sortieInfo.location}</div>
                   {sortieInfo.address && (
                     <div className="text-xs text-ink-3 dark:text-snow-3 truncate">{sortieInfo.address}</div>
@@ -247,8 +247,8 @@ function NewWeekendPollForm() {
               <div className="rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night p-3 flex items-start gap-2.5">
                 <ClockIcon className="h-4 w-4 text-brand shrink-0 mt-0.5" />
                 <div className="min-w-0">
-                  <div className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-mono">Départ</div>
-                  <div className="text-xs font-bold text-ink dark:text-snow font-mono">{sortieInfo.departure}</div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow tabular-nums">Départ</div>
+                  <div className="text-xs font-bold text-ink dark:text-snow font-narrow tabular-nums">{sortieInfo.departure}</div>
                   <div className="text-xs text-ink-3 dark:text-snow-3">{sortieInfo.formattedDate}</div>
                 </div>
               </div>
@@ -256,8 +256,8 @@ function NewWeekendPollForm() {
               <div className="rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night p-3 flex items-start gap-2.5">
                 <CalendarDaysIcon className="h-4 w-4 text-brand shrink-0 mt-0.5" />
                 <div className="min-w-0">
-                  <div className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-mono">Distances prévues</div>
-                  <div className="text-xs font-bold text-brand tabular-nums font-mono">
+                  <div className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow tabular-nums">Distances prévues</div>
+                  <div className="text-xs font-bold text-brand tabular-nums font-narrow">
                     {sortieInfo.distancesRaw ? (
                       sortieInfo.distancesRaw.toLowerCase().includes('km')
                         ? sortieInfo.distancesRaw
@@ -274,7 +274,7 @@ function NewWeekendPollForm() {
             </div>
 
             {sortieInfo.remarks && (
-              <div className="text-xs text-ambre-ink dark:text-ambre rounded-sm bg-ambre/10 border border-ambre/30 px-3 py-2 font-mono">
+              <div className="text-xs text-ambre-ink dark:text-ambre rounded-sm bg-ambre/10 border border-ambre/30 px-3 py-2 font-narrow tabular-nums">
                 <strong className="font-semibold text-ambre-ink dark:text-ambre">Note au calendrier :</strong> {sortieInfo.remarks}
               </div>
             )}
@@ -283,7 +283,7 @@ function NewWeekendPollForm() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
               <div className="text-xs text-ink-3 dark:text-snow-3">
                 Options qui seront ajoutées au sondage :{' '}
-                <span className="font-semibold text-ink-2 dark:text-snow-2 font-mono">
+                <span className="font-semibold text-ink-2 dark:text-snow-2 font-narrow tabular-nums">
                   {sortieInfo.distanceOptions.join(' • ')}
                 </span>
               </div>
@@ -303,7 +303,7 @@ function NewWeekendPollForm() {
             <div className="flex items-center gap-2 text-xs text-ink-2 dark:text-snow-2">
               <InformationCircleIcon className="h-4 w-4 text-ink-3 shrink-0" />
               <span>
-                Aucune sortie spécifique enregistrée au calendrier pour le <strong className="font-mono">{formatRideDay(weekendIsoDate)}</strong>.
+                Aucune sortie spécifique enregistrée au calendrier pour le <strong className="font-narrow tabular-nums">{formatRideDay(weekendIsoDate)}</strong>.
               </span>
             </div>
 
@@ -422,7 +422,7 @@ function NewWeekendPollForm() {
           </div>
 
           {customQuestions.length === 0 ? (
-            <div className="rounded-sm border border-dashed border-line dark:border-night-line p-6 text-center text-xs text-ink-3 dark:text-snow-3 font-mono">
+            <div className="rounded-sm border border-dashed border-line dark:border-night-line p-6 text-center text-xs text-ink-3 dark:text-snow-3 font-narrow tabular-nums">
               Aucune question supplémentaire. Le sondage demandera uniquement le jour (Samedi/Dimanche) et le groupe (<GroupList />).
               {sortieInfo?.found && (
                 <div className="mt-2">
@@ -444,7 +444,7 @@ function NewWeekendPollForm() {
                   className="rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night p-5 space-y-4"
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-xs font-bold text-ink dark:text-snow font-mono">
+                    <span className="text-xs font-bold text-ink dark:text-snow font-narrow tabular-nums">
                       Question #{qIndex + 1}
                     </span>
                     <button
@@ -470,7 +470,7 @@ function NewWeekendPollForm() {
 
                   {/* Options */}
                   <div className="space-y-2 pl-2">
-                    <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 uppercase tracking-wider block font-mono">
+                    <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 uppercase tracking-wider block font-narrow tabular-nums">
                       Options de réponse :
                     </span>
                     {q.options.map((opt, optIdx) => (
@@ -540,7 +540,7 @@ export default function NewWeekendPollPage() {
   return (
     <Suspense
       fallback={
-        <div className="max-w-4xl mx-auto p-12 text-center text-xs text-slate-500">
+        <div className="max-w-4xl mx-auto p-12 text-center text-xs text-ink-3">
           Chargement du formulaire de sondage...
         </div>
       }

@@ -120,7 +120,7 @@ export default function ThemeToggle({ variant = 'pill', className }: ThemeToggle
                   <Icon className="h-5 w-5" />
                 </div>
                 {isSelected && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-white">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-brand px-2 py-0.5 text-legend font-bold uppercase tracking-wider text-white">
                     Actif
                   </span>
                 )}

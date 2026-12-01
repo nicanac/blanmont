@@ -169,7 +169,7 @@ export default function Navbar(): React.ReactElement {
       <Popover
         as="nav"
         aria-label="Navigation principale"
-        className="sticky top-0 z-50 w-full border-b border-line bg-paper/90 backdrop-blur-md transition-colors duration-200 dark:border-night-line dark:bg-night/90"
+        className="sticky top-0 z-50 w-full border-b border-line bg-paper transition-colors duration-200 dark:border-night-line dark:bg-night"
       >
         {({ open }) => (
           <>
@@ -497,7 +497,7 @@ export default function Navbar(): React.ReactElement {
                               </span>
                             </span>
                             {item.isLive ? (
-                              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-vert/30 bg-vert-tint px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-vert dark:border-vert-vif/30 dark:bg-vert/15 dark:text-vert-vif">
+                              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-vert/30 bg-vert-tint px-2 py-0.5 text-legend font-bold uppercase tracking-wider text-vert dark:border-vert-vif/30 dark:bg-vert/15 dark:text-vert-vif">
                                 <LiveDot />
                                 Ouvert
                               </span>

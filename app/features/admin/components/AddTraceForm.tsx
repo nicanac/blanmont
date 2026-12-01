@@ -12,7 +12,7 @@ type GpxGeoJson = ReturnType<typeof gpx>;
 // Dynamic import for Map to avoid SSR issues with Leaflet
 const MapPreview = dynamic(() => import('./MapPreview'), {
     ssr: false,
-    loading: () => <div className="h-full w-full flex items-center justify-center bg-gray-100">Chargement de la carte...</div>
+    loading: () => <div className="h-full w-full flex items-center justify-center bg-paper-2">Chargement de la carte...</div>
 });
 
 export default function AddTraceForm() {
@@ -278,7 +278,7 @@ export default function AddTraceForm() {
 
                     {/* Floating Stats Summary (Optional overlay) */}
                     {(formData.distance || formData.elevation) && (
-                        <div className="absolute bottom-4 right-4 bg-white/90 dark:bg-night-2/90 backdrop-blur-xs p-3 rounded-lg shadow-xs border border-line dark:border-night-line text-xs sm:text-sm flex gap-4 z-[400]">
+                        <div className="absolute bottom-4 right-4 bg-white dark:bg-night-2 p-3 rounded-lg shadow-xs border border-line dark:border-night-line text-xs sm:text-sm flex gap-4 z-[400]">
                             <div>
                                 <span className="block text-ink-3 dark:text-snow-3 font-medium">Distance</span>
                                 <span className="block font-bold text-ink dark:text-white">{formData.distance ? `${formData.distance} km` : '-'}</span>
@@ -350,7 +350,7 @@ export default function AddTraceForm() {
                         <h3 className={`${ADMIN_SECTION_HEADING} mb-4`}>Localisation & Stats</h3>
                         <div className="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-6">
 
-                            <div className="col-span-full bg-red-50/40 dark:bg-red-950/20 p-4 rounded-md border border-line dark:border-red-900/40">
+                            <div className="col-span-full bg-brand/40 dark:bg-brand-strong/20 p-4 rounded-md border border-line dark:border-brand/40">
                                 <label htmlFor="trace-gpx-upload" className="block text-sm font-semibold text-ink dark:text-white mb-2 cursor-pointer">
                                     Importer un fichier GPX (Recommandé)
                                 </label>

@@ -130,7 +130,7 @@ export default function ProductDialog({ product, campaign, onClose }: ProductDia
                   {product.name}
                 </h1>
                 {(product.gobikReference || product.cut) && (
-                  <p className="mt-1 font-mono text-xs text-ink-3 dark:text-snow-3">
+                  <p className="mt-1 font-narrow tabular-nums text-xs text-ink-3 dark:text-snow-3">
                     {[product.gobikReference, product.cut && cutLabel(product.cut)].filter(Boolean).join(' · ')}
                   </p>
                 )}
@@ -189,7 +189,7 @@ export default function ProductDialog({ product, campaign, onClose }: ProductDia
                       }`}
                     >
                       <span className="font-narrow text-sm font-bold uppercase">{s}</span>
-                      <span className="text-[11px] font-medium tabular-nums">{stockLabel(state)}</span>
+                      <span className="text-legend font-medium tabular-nums">{stockLabel(state)}</span>
                     </button>
                   );
                 })}

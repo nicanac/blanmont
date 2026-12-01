@@ -222,7 +222,7 @@ export default function SecuriteInteractive(): React.ReactElement {
         <div>
           <div
             aria-hidden="true"
-            className="hidden border-b border-ink py-2.5 font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 lg:grid lg:grid-cols-[minmax(0,15rem)_11rem_minmax(0,1fr)_minmax(0,1fr)] lg:gap-6 dark:border-snow-3 dark:text-snow-3"
+            className="hidden border-b border-ink py-2.5 font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 lg:grid lg:grid-cols-[minmax(0,15rem)_11rem_minmax(0,1fr)_minmax(0,1fr)] lg:gap-6 dark:border-snow-3 dark:text-snow-3"
           >
             <span>Signal</span>
             <span>Annonce</span>

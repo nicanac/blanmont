@@ -69,7 +69,7 @@ interface TraceListProps {
   wind?: CatalogueWind | null;
 }
 
-const fieldLabel = 'mb-1.5 block font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3';
+const fieldLabel = 'mb-1.5 block font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3';
 const fieldBox =
   'h-11 w-full rounded-md border border-line bg-white text-sm text-ink transition-colors duration-150 placeholder:text-ink-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand dark:border-night-line dark:bg-night-2 dark:text-snow dark:placeholder:text-snow-3';
 
@@ -290,7 +290,7 @@ export default function TraceList({
                 <AdjustmentsHorizontalIcon className="size-4" aria-hidden="true" />
                 Filtres
                 {facetCount > 0 && (
-                  <span className="ml-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] leading-5 tabular-nums text-white">
+                  <span className="ml-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-legend leading-5 tabular-nums text-white">
                     {facetCount}
                   </span>
                 )}

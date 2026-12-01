@@ -121,7 +121,7 @@ export default function TraceDetailMap({
               onClick={() => setLayer(key)}
               aria-pressed={layer === key}
               className={cn(
-                'min-h-8 rounded-sm px-2.5 font-narrow text-[11px] font-bold uppercase tracking-[0.08em] transition-colors',
+                'min-h-8 rounded-sm px-2.5 font-narrow text-legend font-bold uppercase tracking-[0.08em] transition-colors',
                 layer === key
                   ? 'bg-ink text-paper dark:bg-snow dark:text-night'
                   : 'text-ink-2 hover:text-ink dark:text-snow-2 dark:hover:text-snow'
@@ -136,7 +136,7 @@ export default function TraceDetailMap({
           type="button"
           onClick={() => setResetSignal((n) => n + 1)}
           title="Recentrer sur le parcours"
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-line bg-paper/95 px-2.5 font-narrow text-[11px] font-bold uppercase tracking-[0.08em] text-ink shadow-sm transition-colors hover:bg-paper-2 dark:border-night-line dark:bg-night-2/95 dark:text-snow dark:hover:bg-night-3"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-line bg-paper/95 px-2.5 font-narrow text-legend font-bold uppercase tracking-[0.08em] text-ink shadow-sm transition-colors hover:bg-paper-2 dark:border-night-line dark:bg-night-2/95 dark:text-snow dark:hover:bg-night-3"
         >
           <ArrowsPointingInIcon className="size-3.5" aria-hidden="true" />
           Recentrer

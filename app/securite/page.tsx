@@ -81,7 +81,7 @@ export default function SecuritePage(): React.ReactElement {
       {/* ──── Sticky Jump Navigator Bar ──── */}
       <nav
         aria-label="Sommaire de la charte"
-        className="sticky top-16 z-30 bg-white/95 dark:bg-night/95 backdrop-blur-md border-b border-line dark:border-night-line py-2.5 px-4 transition-colors"
+        className="sticky top-16 z-30 bg-paper dark:bg-night border-b border-line dark:border-night-line py-2.5 px-4 transition-colors"
       >
         <div className="max-w-7xl mx-auto flex items-center gap-2 overflow-x-auto scrollbar-none text-xs">
           <span className="text-ink-3 text-xs font-semibold uppercase tracking-wider shrink-0 mr-1">

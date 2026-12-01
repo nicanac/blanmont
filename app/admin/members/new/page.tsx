@@ -232,12 +232,12 @@ export default function NewMemberPage(): React.ReactElement {
               </div>
 
               {/* ICE Contact */}
-              <div className="rounded-md border border-amber-500/20 bg-amber-500/5 p-4 space-y-3">
+              <div className="rounded-md border border-ambre/20 bg-ambre/5 p-4 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-amber-900">
+                  <span className="text-xs font-bold uppercase tracking-wider text-ambre-ink">
                     Contact d&apos;urgence en peloton
                   </span>
-                  <span className="text-xs text-amber-800">Accessible aux capitaines</span>
+                  <span className="text-xs text-ambre-ink">Accessible aux capitaines</span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

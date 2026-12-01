@@ -208,7 +208,7 @@ export default function ReviewTriageTab({
     const st = status || 'unreviewed';
     if (st === 'reviewed') {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-narrow font-extrabold uppercase tracking-wider bg-vert/15 border border-vert/35 text-vert">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-narrow font-extrabold uppercase tracking-wider bg-vert/15 border border-vert/35 text-vert">
           <CheckCircleIcon className="w-3 h-3" />
           Examiné
         </span>
@@ -216,14 +216,14 @@ export default function ReviewTriageTab({
     }
     if (st === 'flagged') {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-narrow font-extrabold uppercase tracking-wider bg-brand/15 border border-brand/35 text-brand dark:text-brand-vif">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-narrow font-extrabold uppercase tracking-wider bg-brand/15 border border-brand/35 text-brand dark:text-brand-vif">
           <FlagIcon className="w-3 h-3" />
           Signalé
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-narrow font-bold uppercase tracking-wider bg-paper-2 dark:bg-night-2 border border-line dark:border-night-line text-ink-3 dark:text-snow-3">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-narrow font-bold uppercase tracking-wider bg-paper-2 dark:bg-night-2 border border-line dark:border-night-line text-ink-3 dark:text-snow-3">
         <ClockIcon className="w-3 h-3" />
         À examiner
       </span>
@@ -359,7 +359,7 @@ export default function ReviewTriageTab({
                 key={tw.id}
                 type="button"
                 onClick={() => setTimeFilter(tw.id)}
-                className={`px-2.5 py-1 rounded-xs text-[11px] font-narrow font-bold uppercase tracking-wider transition-colors ${
+                className={`px-2.5 py-1 rounded-xs text-legend font-narrow font-bold uppercase tracking-wider transition-colors ${
                   timeFilter === tw.id
                     ? 'bg-paper-2 dark:bg-night-2 text-ink dark:text-white font-extrabold shadow-xs'
                     : 'text-ink-3 dark:text-snow-3 hover:text-ink'
@@ -417,7 +417,7 @@ export default function ReviewTriageTab({
             <option value="admin">Administrateurs</option>
           </select>
 
-          <span className="text-[11px] font-sans text-ink-3 dark:text-snow-3 ml-auto tabular-nums">
+          <span className="text-legend font-sans text-ink-3 dark:text-snow-3 ml-auto tabular-nums">
             {filteredLogs.length} sur {logs.length} affichés
           </span>
         </div>
@@ -427,7 +427,7 @@ export default function ReviewTriageTab({
       <div className="overflow-x-auto table-stack rounded-lg border border-line dark:border-night-line bg-paper dark:bg-night">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
-            <tr className="border-b border-line dark:border-night-line bg-paper-2/60 dark:bg-night-2/60 font-narrow font-bold uppercase tracking-wider text-[11px] text-ink-3 dark:text-snow-3">
+            <tr className="border-b border-line dark:border-night-line bg-paper-2/60 dark:bg-night-2/60 font-narrow font-bold uppercase tracking-wider text-legend text-ink-3 dark:text-snow-3">
               <th className="py-2.5 px-3 w-8 text-center">
                 <input
                   type="checkbox"
@@ -453,7 +453,7 @@ export default function ReviewTriageTab({
                   <p className="font-narrow font-bold uppercase tracking-wider">
                     Aucun événement correspondant aux critères de tri
                   </p>
-                  <p className="text-[11px] mt-1 text-ink-3">
+                  <p className="text-legend mt-1 text-ink-3">
                     Modifiez les filtres de file d&apos;attente ou la recherche.
                   </p>
                 </td>
@@ -490,7 +490,7 @@ export default function ReviewTriageTab({
                     </td>
 
                     {/* Timestamp */}
-                    <td data-label="Horodatage" className="py-2 px-3 font-mono text-[11px] text-ink-3 dark:text-snow-3 tabular-nums whitespace-nowrap">
+                    <td data-label="Horodatage" className="py-2 px-3 font-narrow text-legend text-ink-3 dark:text-snow-3 tabular-nums whitespace-nowrap">
                       {new Date(log.timestamp).toLocaleDateString('fr-BE', {
                         day: '2-digit',
                         month: '2-digit',
@@ -512,7 +512,7 @@ export default function ReviewTriageTab({
                     {/* Category */}
                     <td data-label="Catégorie" className="py-2 px-3 whitespace-nowrap">
                       <span
-                        className={`inline-block px-1.5 py-0.5 rounded-xs text-[10px] font-narrow font-bold uppercase tracking-wider border ${getCategoryInkClass(
+                        className={`inline-block px-1.5 py-0.5 rounded-xs text-micro font-narrow font-bold uppercase tracking-wider border ${getCategoryInkClass(
                           log.category
                         )}`}
                       >
@@ -524,7 +524,7 @@ export default function ReviewTriageTab({
                     <td data-label="Événement &amp; Contexte" className="py-2 px-3">
                       <div className="flex items-center gap-2">
                         <span
-                          className={`inline-block px-1 py-0.2 rounded-xs text-[9px] font-narrow font-bold uppercase border ${getSeverityBadgeClass(
+                          className={`inline-block px-1 py-0.2 rounded-xs text-micro font-narrow font-bold uppercase border ${getSeverityBadgeClass(
                             log.severity
                           )}`}
                         >
@@ -534,7 +534,7 @@ export default function ReviewTriageTab({
                           {log.title}
                         </span>
                       </div>
-                      <div className="text-[10px] text-ink-3 dark:text-snow-3 font-mono mt-0.5 line-clamp-1 flex items-center gap-2">
+                      <div className="text-micro text-ink-3 dark:text-snow-3 font-narrow tabular-nums mt-0.5 line-clamp-1 flex items-center gap-2">
                         <span>{log.action}</span>
                         {log.context.path && (
                           <span className="text-ink-3 dark:text-snow-3">
@@ -561,7 +561,7 @@ export default function ReviewTriageTab({
                           {log.user.userName || 'Anonyme'}
                         </span>
                       </div>
-                      <div className="text-[10px] font-mono text-ink-3 dark:text-snow-3 mt-0.5">
+                      <div className="text-micro font-narrow tabular-nums text-ink-3 dark:text-snow-3 mt-0.5">
                         {log.context.ip || '—'}
                       </div>
                     </td>

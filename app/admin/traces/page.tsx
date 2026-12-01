@@ -26,7 +26,7 @@ export default function AdminTracesPage(): React.ReactElement {
       description: 'Depuis un fichier GPX (Garmin, Wahoo, Komoot…) ou un lien Strava, Komoot ou Garmin Connect, avec calcul automatique du profil.',
       href: '/import/garmin',
       icon: DocumentArrowUpIcon,
-      accent: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20',
+      accent: 'bg-vert/10 text-vert border-vert/20',
     },
     {
       name: 'Prendre depuis la plateforme',
@@ -34,7 +34,7 @@ export default function AdminTracesPage(): React.ReactElement {
       description: 'Reprendre un parcours déjà publié : parcourir le catalogue, filtrer par dénivelé ou distance et le lier à une sortie.',
       href: '/traces',
       icon: MapIcon,
-      accent: 'bg-sky-500/10 text-sky-600 border-sky-500/20',
+      accent: 'bg-hydro/10 text-hydro border-hydro/20',
     },
     {
       name: 'Ajouter une trace',

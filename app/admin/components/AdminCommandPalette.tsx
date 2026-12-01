@@ -464,7 +464,7 @@ function CommandPaletteModal({ onClose, access }: Omit<AdminCommandPaletteProps,
               Fermer
             </span>
           </div>
-          <span className="font-semibold text-ink-3 dark:text-snow-3 font-mono text-xs">CC Blanmont Command</span>
+          <span className="font-semibold text-ink-3 dark:text-snow-3 font-narrow tabular-nums text-xs">CC Blanmont Command</span>
         </div>
       </div>
     </div>

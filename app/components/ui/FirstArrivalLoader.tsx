@@ -71,7 +71,7 @@ export default function FirstArrivalLoader() {
     <div
       className={`fixed inset-0 z-[99999] flex flex-col items-center justify-center bg-night text-white select-none transition-all duration-500 ease-out ${
         isExiting
-          ? 'opacity-0 scale-105 pointer-events-none backdrop-blur-md'
+          ? 'opacity-0 scale-105 pointer-events-none'
           : 'opacity-100 scale-100 pointer-events-auto'
       }`}
       aria-label="Chargement du Club de Blanmont"
@@ -112,7 +112,7 @@ export default function FirstArrivalLoader() {
             </svg>
 
             {/* Inner aerodynamic hub */}
-            <div className="h-10 w-10 rounded-full bg-brand flex items-center justify-center shadow-lg shadow-red-500/30 transform transition-transform animate-pulse">
+            <div className="h-10 w-10 rounded-full bg-brand flex items-center justify-center shadow-lg shadow-brand/30 transform transition-transform animate-pulse">
               <span className="text-white font-extrabold text-xs tracking-wider">
                 CCB
               </span>
@@ -131,7 +131,7 @@ export default function FirstArrivalLoader() {
             BLAN<span className="text-brand">MONT</span>
           </h1>
 
-          <p className="text-xs font-medium text-slate-400 tracking-wider uppercase">
+          <p className="text-xs font-medium text-ink-3 tracking-wider uppercase">
             Cyclo Club Saint-Martin • Brabant Wallon
           </p>
         </div>
@@ -140,13 +140,13 @@ export default function FirstArrivalLoader() {
         <div className="w-48 sm:w-64 space-y-2 pt-2">
           <div className="h-1.5 w-full bg-night-2 rounded-full overflow-hidden p-0.5 border border-night-line">
             <div
-              className="h-full bg-gradient-to-r from-red-600 to-brand rounded-full transition-all duration-300 ease-out"
+              className="h-full bg-gradient-to-r from-brand to-brand rounded-full transition-all duration-300 ease-out"
               style={{ width: `${progress}%` }}
             />
           </div>
           <div className="flex items-center justify-between text-xs font-medium text-ink-3 uppercase tracking-wider tabular-nums">
             <span>Mise en route</span>
-            <span className="font-semibold text-slate-300">{progress}%</span>
+            <span className="font-semibold text-ink-3">{progress}%</span>
           </div>
         </div>
       </div>

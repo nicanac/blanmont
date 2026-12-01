@@ -191,7 +191,7 @@ export function SheetHeader({
                   >
                     <dt
                       className={cn(
-                        'font-narrow text-[11px] font-bold uppercase tracking-[0.12em]',
+                        'font-narrow text-legend font-bold uppercase tracking-[0.12em]',
                         t.term
                       )}
                     >
@@ -216,7 +216,7 @@ export function SheetHeader({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 py-3 font-narrow text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 py-3 font-narrow text-legend font-semibold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
           <span>Feuille · {sheet}</span>
           <span className="tabular-nums normal-case tracking-[0.04em]">
             {focusCoordinates(focus.x, focus.y)}

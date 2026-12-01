@@ -38,7 +38,7 @@ export default function HeaderCart({ className }: { className?: string }): React
         <ShoppingBagIcon className="size-6" aria-hidden="true" />
         <span
           aria-hidden="true"
-          className="absolute right-0.5 top-0.5 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-brand px-1 text-[11px] font-bold leading-none tabular-nums text-white"
+          className="absolute right-0.5 top-0.5 flex h-[1.125rem] min-w-[1.125rem] items-center justify-center rounded-full bg-brand px-1 text-legend font-bold leading-none tabular-nums text-white"
         >
           {pieces > 99 ? '99+' : pieces}
         </span>

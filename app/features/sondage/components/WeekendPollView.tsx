@@ -511,7 +511,7 @@ export default function WeekendPollView({
     <section aria-labelledby="sondage-groupes" className="space-y-3">
       <h2
         id="sondage-groupes"
-        className="font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3"
+        className="font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3"
       >
         Membres par groupe de niveau
       </h2>

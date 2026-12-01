@@ -15,7 +15,7 @@ export default function LogsTutorialModal({ isOpen, onClose }: Props): React.Rea
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in"
     >
       <div className="relative w-full max-w-2xl bg-paper dark:bg-night border border-line dark:border-night-line rounded-lg shadow-2xl p-6 overflow-hidden">
         {/* Header */}

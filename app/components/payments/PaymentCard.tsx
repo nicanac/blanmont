@@ -58,7 +58,7 @@ function CopyRow({
         <div className="font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
           {label}
         </div>
-        <div className="break-all font-mono text-sm font-semibold tabular-nums text-ink dark:text-snow">{value}</div>
+        <div className="break-all font-narrow text-sm font-semibold tabular-nums text-ink dark:text-snow">{value}</div>
         {note && <div className="text-xs text-ink-2 dark:text-snow-2">{note}</div>}
       </div>
       <button

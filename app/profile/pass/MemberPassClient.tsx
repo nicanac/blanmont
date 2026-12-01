@@ -360,7 +360,7 @@ END:VCARD`;
               Modifier mes coordonnées
             </Button>
             {isOfflineCache && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-ambre/10 text-ambre-ink border border-ambre/40 dark:bg-ambre-ink/40 dark:text-ambre dark:border-ambre/40">
                 <ClockIcon className="h-3.5 w-3.5" /> Hors-Ligne
               </span>
             )}
@@ -393,7 +393,7 @@ END:VCARD`;
                 </div>
 
                 <div className="text-right">
-                  <span className="inline-block font-mono text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-paper dark:bg-night border border-line dark:border-night-line text-ink dark:text-snow">
+                  <span className="inline-block font-narrow tabular-nums text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-paper dark:bg-night border border-line dark:border-night-line text-ink dark:text-snow">
                     Saison {season}
                   </span>
                 </div>
@@ -448,13 +448,13 @@ END:VCARD`;
                   </span>
                   <div>
                     {cotisationStatus === 'paid' ? (
-                      <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300 font-bold">
-                        <CheckCircleIcon className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <div className="flex items-center gap-1.5 text-vert-strong dark:text-vert-vif font-bold">
+                        <CheckCircleIcon className="h-4 w-4 shrink-0 text-vert dark:text-vert-vif" />
                         <span>En règle pour la saison</span>
                       </div>
                     ) : cotisationStatus === 'honorary' ? (
-                      <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300 font-bold">
-                        <CheckCircleIcon className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <div className="flex items-center gap-1.5 text-vert-strong dark:text-vert-vif font-bold">
+                        <CheckCircleIcon className="h-4 w-4 shrink-0 text-vert dark:text-vert-vif" />
                         <span>Membre d&apos;Honneur</span>
                       </div>
                     ) : cotisationStatus === 'exempt' ? (
@@ -463,8 +463,8 @@ END:VCARD`;
                         <span>Statut : Non affilié</span>
                       </div>
                     ) : (
-                      <div className="flex items-center gap-1.5 text-amber-800 dark:text-amber-300 font-bold">
-                        <ClockIcon className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                      <div className="flex items-center gap-1.5 text-ambre-ink dark:text-ambre font-bold">
+                        <ClockIcon className="h-4 w-4 shrink-0 text-ambre-ink dark:text-ambre" />
                         <span>Cotisation en attente</span>
                       </div>
                     )}
@@ -483,7 +483,7 @@ END:VCARD`;
                   </span>
                   <div>
                     {hasLicense ? (
-                      <span className="font-mono font-bold text-sm text-ink dark:text-snow tracking-wider select-all">
+                      <span className="font-narrow tabular-nums font-bold text-sm text-ink dark:text-snow tracking-wider select-all">
                         {memberData.ffbcLicenseNumber}
                       </span>
                     ) : (
@@ -561,7 +561,7 @@ END:VCARD`;
                       <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
                         Numéro de téléphone
                       </span>
-                      <p className="text-sm font-mono font-bold text-ink dark:text-snow mt-0.5 tabular-nums select-all">
+                      <p className="text-sm font-narrow font-bold text-ink dark:text-snow mt-0.5 tabular-nums select-all">
                         {memberData.iceContactPhone}
                       </p>
                     </div>
@@ -592,12 +592,12 @@ END:VCARD`;
                   </div>
                 </div>
               ) : (
-                <div className="rounded-lg border border-amber-200 bg-amber-50/80 dark:border-amber-800/60 dark:bg-amber-950/30 p-4 text-xs text-amber-900 dark:text-amber-200 space-y-2">
-                  <div className="flex items-center gap-2 font-bold text-amber-900 dark:text-amber-100">
-                    <ExclamationTriangleIcon className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                <div className="rounded-lg border border-ambre/40 bg-ambre/80 dark:border-ambre/60 dark:bg-ambre-ink/30 p-4 text-xs text-ambre-ink dark:text-ambre space-y-2">
+                  <div className="flex items-center gap-2 font-bold text-ambre-ink dark:text-ambre">
+                    <ExclamationTriangleIcon className="h-4 w-4 text-ambre-ink dark:text-ambre shrink-0" />
                     <span>Aucun contact ICE renseigné</span>
                   </div>
-                  <p className="text-amber-800 dark:text-amber-300 leading-relaxed">
+                  <p className="text-ambre-ink dark:text-ambre leading-relaxed">
                     Pour rouler en toute sérénité au sein des pelotons de Blanmont, renseignez une
                     personne de confiance à prévenir en cas de pépin mécanique ou d&apos;accident.
                   </p>
@@ -626,7 +626,7 @@ END:VCARD`;
                   </h3>
                 </div>
 
-                <span className="text-xs font-mono font-semibold text-ink-3 dark:text-snow-3 uppercase">
+                <span className="text-xs font-narrow tabular-nums font-semibold text-ink-3 dark:text-snow-3 uppercase">
                   Scan Rapide
                 </span>
               </div>
@@ -678,7 +678,7 @@ END:VCARD`;
                 )}
 
                 <div className="mt-3 text-center">
-                  <span className="text-xs font-mono font-bold text-ink tracking-wider uppercase">
+                  <span className="text-xs font-narrow tabular-nums font-bold text-ink tracking-wider uppercase">
                     {qrMode === 'pointage'
                       ? 'Embarquement Sortie Club'
                       : 'Carte Secours vCard Numérique'}
@@ -728,7 +728,7 @@ END:VCARD`;
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-xs p-4 animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 animate-in fade-in duration-200"
           onClick={() => setIsFullscreenQr(false)}
         >
           <div
@@ -781,7 +781,7 @@ END:VCARD`;
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4 animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 animate-in fade-in duration-200"
         >
           <div className="bg-white dark:bg-night-2 rounded-lg border border-line dark:border-night-line max-w-lg w-full p-6 space-y-5 shadow-2xl overflow-y-auto max-h-[90vh]">
             <div className="flex items-center justify-between border-b border-paper-2 dark:border-night-line pb-3">

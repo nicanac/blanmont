@@ -115,7 +115,7 @@ export default async function Footer(): Promise<React.JSX.Element> {
               &copy; {new Date().getFullYear()} Cyclo Club Saint-Martin Blanmont. Tous droits
               réservés.
             </p>
-            <p className="text-[11px] leading-snug text-ink-3 dark:text-snow-3">{MAP_CREDITS}</p>
+            <p className="text-legend leading-snug text-ink-3 dark:text-snow-3">{MAP_CREDITS}</p>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1">
               <Link
                 href="/confidentialite"

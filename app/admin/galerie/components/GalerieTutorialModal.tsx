@@ -57,7 +57,7 @@ export default function GalerieTutorialModal({
                 Photo de Couverture HD
               </h4>
               <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-                Choisissez une belle photo panoramique de groupe ou d&apos;action sur le vélo (ratio paysage 16:9 recommandé). Elle illustrera la carte de l&apos;album sur <span className="font-mono text-brand text-xs">/galerie</span>.
+                Choisissez une belle photo panoramique de groupe ou d&apos;action sur le vélo (ratio paysage 16:9 recommandé). Elle illustrera la carte de l&apos;album sur <span className="font-narrow tabular-nums text-brand text-xs">/galerie</span>.
               </p>
             </div>
           </div>

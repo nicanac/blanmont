@@ -3,7 +3,7 @@ import type { HeroTelemetryCard } from '@/app/types';
 import { cn } from '@/app/utils/cn';
 
 const marginLabel =
-  'font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3';
+  'font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3';
 
 /**
  * The four standing-information cards printed in the lower margin of the home cover.

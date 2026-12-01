@@ -33,7 +33,7 @@ export default function HeroTutorialModal({
       content: (
         <div className="space-y-4">
           <div className="rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 p-4 text-xs sm:text-sm text-ink dark:text-snow leading-relaxed">
-            La <strong>bannière d&apos;accueil</strong> est la première impression offerte aux visiteurs et aux futurs membres sur <span className="font-mono text-brand text-xs">/</span>. Elle combine un diaporama immersif grand angle et un cartouche de télémétrie du peloton.
+            La <strong>bannière d&apos;accueil</strong> est la première impression offerte aux visiteurs et aux futurs membres sur <span className="font-narrow tabular-nums text-brand text-xs">/</span>. Elle combine un diaporama immersif grand angle et un cartouche de télémétrie du peloton.
           </div>
 
           <div className="space-y-3">
@@ -51,7 +51,7 @@ export default function HeroTutorialModal({
                 Bouton d&apos;Appel à l&apos;Action (CTA)
               </h4>
               <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-                Chaque diapositive dispose d&apos;un lien d&apos;action ciblé (ex. <em>« Rejoindre le Club »</em> vers <span className="font-mono text-xs">/rejoindre</span> ou <em>« Consulter le Calendrier »</em> vers <span className="font-mono text-xs">/le-club/calendrier</span>).
+                Chaque diapositive dispose d&apos;un lien d&apos;action ciblé (ex. <em>« Rejoindre le Club »</em> vers <span className="font-narrow tabular-nums text-xs">/rejoindre</span> ou <em>« Consulter le Calendrier »</em> vers <span className="font-narrow tabular-nums text-xs">/le-club/calendrier</span>).
               </p>
             </div>
           </div>
@@ -76,7 +76,7 @@ export default function HeroTutorialModal({
       content: (
         <div className="space-y-4">
           <div className="rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 p-4 text-xs sm:text-sm text-ink dark:text-snow leading-relaxed">
-            La charte visuelle <strong>La Feuille de Blanmont</strong> utilise un ratio panoramique cinéma <span className="font-mono font-bold text-xs text-brand">21:9</span> pour une immersion cartographique maximale.
+            La charte visuelle <strong>La Feuille de Blanmont</strong> utilise un ratio panoramique cinéma <span className="font-narrow tabular-nums font-bold text-xs text-brand">21:9</span> pour une immersion cartographique maximale.
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

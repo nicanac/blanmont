@@ -340,7 +340,7 @@ export function TelemetryTimelineChart({
             <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow font-semiwide">
               Affluence &amp; Volume Kilométrique du Peloton
             </h3>
-            <span className="rounded-full bg-brand/10 text-brand px-2 py-0.5 text-xs font-bold uppercase tracking-wider border border-brand/20 font-mono">
+            <span className="rounded-full bg-brand/10 text-brand px-2 py-0.5 text-xs font-bold uppercase tracking-wider border border-brand/20 font-narrow tabular-nums">
               Saison {selectedYear}
             </span>
           </div>
@@ -421,43 +421,43 @@ export function TelemetryTimelineChart({
       {/* Integrated Telemetry KPI strip for instant analytical clarity */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4 p-3 rounded-md bg-paper-2/60 dark:bg-night-3/40 border border-line dark:border-night-line text-xs">
         <div>
-          <span className="font-narrow uppercase tracking-wider font-bold text-ink-3 dark:text-snow-3 text-[10px]">
+          <span className="font-narrow uppercase tracking-wider font-bold text-ink-3 dark:text-snow-3 text-micro">
             Peloton Moyen
           </span>
-          <p className="font-extrabold text-ink dark:text-snow text-sm tabular-nums font-mono">
+          <p className="font-extrabold text-ink dark:text-snow text-sm tabular-nums font-narrow">
             {formatNumber(summary.avgSize, 1)}{' '}
-            <span className="text-[11px] font-normal text-ink-3 dark:text-snow-3 font-sans">cyclos/sortie</span>
+            <span className="text-legend font-normal text-ink-3 dark:text-snow-3 font-sans">cyclos/sortie</span>
           </p>
         </div>
         <div>
-          <span className="font-narrow uppercase tracking-wider font-bold text-ink-3 dark:text-snow-3 text-[10px]">
+          <span className="font-narrow uppercase tracking-wider font-bold text-ink-3 dark:text-snow-3 text-micro">
             Pic de la Saison
           </span>
-          <p className="font-extrabold text-ink dark:text-snow text-sm tabular-nums font-mono">
+          <p className="font-extrabold text-ink dark:text-snow text-sm tabular-nums font-narrow">
             {summary.peakCount}{' '}
-            <span className="text-[11px] font-normal text-ink-3 dark:text-snow-3 font-sans">
+            <span className="text-legend font-normal text-ink-3 dark:text-snow-3 font-sans">
               cyclos {summary.peakDate ? `(${formatLooseDate(summary.peakDate)})` : ''}
             </span>
           </p>
         </div>
         <div>
-          <span className="font-narrow uppercase tracking-wider font-bold text-ink-3 dark:text-snow-3 text-[10px]">
+          <span className="font-narrow uppercase tracking-wider font-bold text-ink-3 dark:text-snow-3 text-micro">
             Sorties au Compteur
           </span>
-          <p className="font-extrabold text-ink dark:text-snow text-sm tabular-nums font-mono">
+          <p className="font-extrabold text-ink dark:text-snow text-sm tabular-nums font-narrow">
             {summary.ridesCount}{' '}
-            <span className="text-[11px] font-normal text-ink-3 dark:text-snow-3 font-sans">
+            <span className="text-legend font-normal text-ink-3 dark:text-snow-3 font-sans">
               ({summary.totalAttendances} cyclos)
             </span>
           </p>
         </div>
         <div>
-          <span className="font-narrow uppercase tracking-wider font-bold text-ink-3 dark:text-snow-3 text-[10px]">
+          <span className="font-narrow uppercase tracking-wider font-bold text-ink-3 dark:text-snow-3 text-micro">
             Effort Collectif
           </span>
-          <p className="font-extrabold text-ink dark:text-snow text-sm tabular-nums font-mono">
+          <p className="font-extrabold text-ink dark:text-snow text-sm tabular-nums font-narrow">
             {summary.totalKm.toLocaleString('fr-FR')}{' '}
-            <span className="text-[11px] font-normal text-ink-3 dark:text-snow-3 font-sans">km</span>
+            <span className="text-legend font-normal text-ink-3 dark:text-snow-3 font-sans">km</span>
           </p>
         </div>
       </div>
@@ -565,7 +565,7 @@ export function RidesHistogramChart({
       <div className="h-64 w-full">
         <Bar data={data} options={options} />
       </div>
-      <div className="mt-3 flex items-center justify-center gap-2 text-xs text-ink-3 dark:text-snow-3 font-mono">
+      <div className="mt-3 flex items-center justify-center gap-2 text-xs text-ink-3 dark:text-snow-3 font-narrow tabular-nums">
         <span className="h-2.5 w-2.5 rounded-xs bg-vert" />
         <span>Nombre de cyclistes par tranche de carrés</span>
       </div>
@@ -705,7 +705,7 @@ export function GroupCompositionChart({
             <Doughnut data={data} options={options} />
           </div>
           <div className="pointer-events-none absolute flex flex-col items-center justify-center text-center">
-            <span className="text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-mono">
+            <span className="text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-narrow">
               {total}
             </span>
             <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
@@ -728,11 +728,11 @@ export function GroupCompositionChart({
                   {groupLabel(g.group)}
                 </span>
               </div>
-              <div className="text-right shrink-0 font-mono whitespace-nowrap">
+              <div className="text-right shrink-0 font-narrow tabular-nums whitespace-nowrap">
                 <span className="font-extrabold text-ink dark:text-snow tabular-nums">
                   {g.totalAttendances}
                 </span>{' '}
-                <span className="text-[11px] text-ink-3 dark:text-snow-3 font-sans">
+                <span className="text-legend text-ink-3 dark:text-snow-3 font-sans">
                   ({g.percentOfTotal}%)
                 </span>
               </div>
@@ -815,8 +815,8 @@ export function TracesDistanceChart({
             key={b.label}
             className="flex flex-col rounded-md border border-line dark:border-night-line bg-paper-2/60 dark:bg-night-3/50 p-2 text-center"
           >
-            <span className="font-extrabold text-ink dark:text-snow font-mono">{b.label}</span>
-            <span className="text-[11px] text-ink-3 dark:text-snow-3 mt-0.5 font-sans leading-tight">
+            <span className="font-extrabold text-ink dark:text-snow font-narrow tabular-nums">{b.label}</span>
+            <span className="text-legend text-ink-3 dark:text-snow-3 mt-0.5 font-sans leading-tight">
               {b.description}
             </span>
           </div>
@@ -875,7 +875,7 @@ export function TracesDirectionChart({
             <Doughnut data={data} options={options} />
           </div>
           <div className="pointer-events-none absolute flex flex-col items-center justify-center text-center">
-            <span className="text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-mono">
+            <span className="text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-narrow">
               {tracesStats.totalTraces}
             </span>
             <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
@@ -894,8 +894,8 @@ export function TracesDirectionChart({
                 <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${INK_BG_CLASS[DIRECTION_INKS[idx % DIRECTION_INKS.length]]}`} />
                 <span className="font-semibold text-ink dark:text-snow truncate">{d.direction}</span>
               </div>
-              <span className="font-extrabold text-ink dark:text-snow tabular-nums font-mono shrink-0">
-                {d.count} <span className="font-normal font-sans text-ink-3 dark:text-snow-3 text-[11px]">parcours</span>
+              <span className="font-extrabold text-ink dark:text-snow tabular-nums font-narrow shrink-0">
+                {d.count} <span className="font-normal font-sans text-ink-3 dark:text-snow-3 text-legend">parcours</span>
               </span>
             </div>
           ))}

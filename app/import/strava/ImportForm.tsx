@@ -117,19 +117,19 @@ export default function ImportForm() {
             </div>
 
             {error && (
-                <div className="p-4 bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300 rounded-md border border-red-200 dark:border-red-900/50 text-sm">
+                <div className="p-4 bg-brand-tint dark:bg-brand-strong/30 text-brand-strong dark:text-brand-soft rounded-md border border-brand/30 dark:border-brand/50 text-sm">
                     {error}
                 </div>
             )}
 
             {successMessage && (
-                <div className="rounded-md border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/30 p-4 shadow-xs">
+                <div className="rounded-md border border-vert/30 dark:border-vert/50 bg-vert-tint dark:bg-vert-strong/30 p-4 shadow-xs">
                     <div className="flex items-start justify-between">
                         <div className="flex items-start gap-3">
-                            <CheckCircleIcon className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                            <CheckCircleIcon className="h-5 w-5 text-vert dark:text-vert-vif shrink-0 mt-0.5" />
                             <div>
-                                <h4 className="text-sm font-bold text-emerald-900 dark:text-emerald-200">Importation réussie</h4>
-                                <p className="text-xs text-emerald-700 dark:text-emerald-300 mt-0.5">{successMessage}</p>
+                                <h4 className="text-sm font-bold text-vert-strong dark:text-vert-vif">Importation réussie</h4>
+                                <p className="text-xs text-vert-strong dark:text-vert-vif mt-0.5">{successMessage}</p>
                                 {createdTraceId && (
                                     <div className="mt-3 flex items-center gap-4 text-xs font-semibold">
                                         <Link
@@ -140,7 +140,7 @@ export default function ImportForm() {
                                         </Link>
                                         <button
                                             onClick={handleDelete}
-                                            className="text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 transition-colors duration-150 cursor-pointer"
+                                            className="text-brand dark:text-brand-soft hover:text-brand-strong dark:hover:text-brand-soft transition-colors duration-150 cursor-pointer"
                                         >
                                             Supprimer
                                         </button>
@@ -151,7 +151,7 @@ export default function ImportForm() {
                         <button
                             type="button"
                             onClick={() => setSuccessMessage(null)}
-                            className="text-emerald-500 hover:text-emerald-800 dark:text-emerald-400 dark:hover:text-emerald-200 transition-colors duration-150"
+                            className="text-vert hover:text-vert-strong dark:text-vert-vif dark:hover:text-vert-vif transition-colors duration-150"
                         >
                             <XMarkIcon className="h-4 w-4" />
                         </button>

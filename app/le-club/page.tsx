@@ -140,14 +140,14 @@ export default async function LeClubPage(): Promise<React.ReactElement> {
               <dl className="grid grid-cols-2 gap-4 text-sm md:col-start-2 lg:col-start-auto lg:block lg:space-y-3">
                 {extra.captains && (
                   <div>
-                    <dt className="font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
+                    <dt className="font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
                       Capitaines
                     </dt>
                     <dd className="font-semibold text-ink dark:text-snow">{extra.captains}</dd>
                   </div>
                 )}
                 <div>
-                  <dt className="font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
+                  <dt className="font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
                     Profil
                   </dt>
                   <dd className="font-semibold text-ink dark:text-snow">{extra.tag}</dd>

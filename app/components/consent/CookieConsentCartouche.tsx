@@ -75,12 +75,12 @@ export default function CookieConsentCartouche(): React.JSX.Element | null {
             {/* Cartouche Header */}
             <div className="flex items-center justify-between border-b border-line pb-2.5 dark:border-night-line">
               <div className="flex items-center gap-2">
-                <span className="font-mono text-xs text-brand dark:text-brand-soft">⊞</span>
+                <span className="font-narrow tabular-nums text-xs text-brand dark:text-brand-soft">⊞</span>
                 <span className="font-narrow text-xs font-bold uppercase tracking-widest text-ink dark:text-snow">
                   Feuille de Blanmont · Respect de la vie privée
                 </span>
               </div>
-              <span className="font-narrow text-[10px] font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+              <span className="font-narrow text-micro font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
                 RGPD · 1978
               </span>
             </div>
@@ -120,7 +120,7 @@ export default function CookieConsentCartouche(): React.JSX.Element | null {
             </div>
 
             {/* Footer link */}
-            <div className="mt-3 border-t border-line/60 pt-2 text-[11px] text-ink-3 dark:border-night-line/60 dark:text-snow-3">
+            <div className="mt-3 border-t border-line/60 pt-2 text-legend text-ink-3 dark:border-night-line/60 dark:text-snow-3">
               <Link
                 href="/confidentialite"
                 className="underline underline-offset-2 hover:text-brand dark:hover:text-brand-soft"
@@ -138,7 +138,7 @@ export default function CookieConsentCartouche(): React.JSX.Element | null {
           role="dialog"
           aria-modal="true"
           aria-labelledby="cookie-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 animate-in fade-in duration-200"
         >
           <div className="relative w-full max-w-lg border border-line bg-paper p-6 shadow-2xl dark:border-night-line dark:bg-night sm:rounded-sm">
             {/* Header */}
@@ -177,11 +177,11 @@ export default function CookieConsentCartouche(): React.JSX.Element | null {
                   <div className="flex items-center gap-2 font-bold text-ink dark:text-snow">
                     <span>Témoins indispensables &amp; Sécurité</span>
                   </div>
-                  <span className="inline-flex items-center rounded-full border border-vert/30 bg-vert/10 px-2.5 py-0.5 font-narrow text-[10px] font-bold uppercase tracking-wider text-vert">
+                  <span className="inline-flex items-center rounded-full border border-vert/30 bg-vert/10 px-2.5 py-0.5 font-narrow text-micro font-bold uppercase tracking-wider text-vert">
                     Toujours actif
                   </span>
                 </div>
-                <p className="mt-2 text-[11px] leading-relaxed text-ink-3 dark:text-snow-3">
+                <p className="mt-2 text-legend leading-relaxed text-ink-3 dark:text-snow-3">
                   Nécessaires à l&apos;authentification de l&apos;espace membre, à la protection
                   CSRF, à la sécurité des requêtes et à la sauvegarde de votre choix de consentement.
                 </p>
@@ -204,7 +204,7 @@ export default function CookieConsentCartouche(): React.JSX.Element | null {
                     className="size-4 cursor-pointer accent-brand rounded-xs"
                   />
                 </div>
-                <p className="mt-2 text-[11px] leading-relaxed text-ink-3 dark:text-snow-3">
+                <p className="mt-2 text-legend leading-relaxed text-ink-3 dark:text-snow-3">
                   Permet de comptabiliser anonymement les consultations de parcours, les
                   téléchargements de traces GPX et l&apos;affluence des sorties du samedi.
                   L&apos;adresse IP est masquée dès l&apos;ingestion (conformité RGPD) et aucune
@@ -213,7 +213,7 @@ export default function CookieConsentCartouche(): React.JSX.Element | null {
               </div>
 
               {/* Notice */}
-              <p className="border-l-2 border-ambre pl-2.5 font-mono text-[11px] text-ink-3 dark:text-snow-3">
+              <p className="border-l-2 border-ambre pl-2.5 font-narrow tabular-nums text-legend text-ink-3 dark:text-snow-3">
                 Votre choix est enregistré pour 6 mois. Vous pouvez le modifier à tout moment
                 depuis le pied de page ou sur la page{' '}
                 <Link

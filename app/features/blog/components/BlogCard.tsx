@@ -97,7 +97,7 @@ export default function BlogCard({ post, featured = false }: BlogCardProps): Rea
             </svg>
 
             <div className="relative z-10 flex items-center justify-between">
-              <span className="text-xs font-mono uppercase tracking-widest text-snow-3">
+              <span className="text-xs font-narrow tabular-nums uppercase tracking-widest text-snow-3">
                 CC SAINT-MARTIN
               </span>
               <NewspaperIcon className="h-6 w-6 md:h-6 md:w-6 text-brand/50" aria-hidden="true" />
@@ -116,7 +116,7 @@ export default function BlogCard({ post, featured = false }: BlogCardProps): Rea
           <Badge
             variant="neutral"
             size="sm"
-            className="backdrop-blur-md border border-white/20"
+            className="border border-line dark:border-night-line"
           >
             {post.category || 'Actualité'}
           </Badge>

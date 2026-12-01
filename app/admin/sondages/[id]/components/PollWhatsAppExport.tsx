@@ -111,7 +111,7 @@ export default function PollWhatsAppExport({ poll, responses }: PollWhatsAppExpo
       <button
         type="button"
         onClick={handleCopy}
-        className="w-full inline-flex items-center justify-center gap-2 rounded-sm bg-vert hover:bg-vert-strong text-white font-semibold py-2.5 text-xs transition-colors uppercase tracking-wider font-mono cursor-pointer min-h-[44px]"
+        className="w-full inline-flex items-center justify-center gap-2 rounded-sm bg-vert hover:bg-vert-strong text-white font-semibold py-2.5 text-xs transition-colors uppercase tracking-wider font-narrow tabular-nums cursor-pointer min-h-[44px]"
       >
         {copied ? (
           <>

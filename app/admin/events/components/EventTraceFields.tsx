@@ -190,7 +190,7 @@ function TraceRow({
           autoCorrect="off"
           autoCapitalize="none"
           spellCheck={false}
-          className={`${fieldClass} font-mono read-only:text-ink-3 dark:read-only:text-snow-3`}
+          className={`${fieldClass} font-narrow tabular-nums read-only:text-ink-3 dark:read-only:text-snow-3`}
           placeholder="https://connect.garmin.com/modern/course/... ou https://www.strava.com/routes/..."
         />
         <p id={`gpxUrl${suffix}-hint`} className="mt-1 text-xs text-ink-3 dark:text-snow-3">

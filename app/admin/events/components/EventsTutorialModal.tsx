@@ -104,7 +104,7 @@ export default function EventsTutorialModal({
       content: (
         <div className="space-y-4">
           <div className="rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 p-4 text-xs sm:text-sm text-ink dark:text-snow leading-relaxed">
-            Le site propose un <strong>flux iCalendar en temps réel</strong> (<span className="text-brand font-mono text-xs">/api/calendar/subscribe.ics</span>) pour les smartphones et compteurs des cyclistes.
+            Le site propose un <strong>flux iCalendar en temps réel</strong> (<span className="text-brand font-narrow tabular-nums text-xs">/api/calendar/subscribe.ics</span>) pour les smartphones et compteurs des cyclistes.
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

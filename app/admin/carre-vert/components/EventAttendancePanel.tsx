@@ -147,7 +147,7 @@ export default function EventAttendancePanel({
             )}
           </div>
           <div className="text-right">
-            <div className="text-3xl font-bold tabular-nums font-mono">{presentCount}</div>
+            <div className="text-3xl font-bold tabular-nums font-narrow">{presentCount}</div>
             <div className="text-xs uppercase tracking-wider opacity-90">présent{presentCount !== 1 ? 's' : ''}</div>
           </div>
         </div>
@@ -245,9 +245,9 @@ export default function EventAttendancePanel({
                 <span
                   className={`inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${
                     member.group.startsWith('A')
-                      ? 'bg-brand/10 dark:bg-brand/20 text-brand dark:text-red-300 ring-brand/20'
+                      ? 'bg-brand/10 dark:bg-brand/20 text-brand dark:text-brand-soft ring-brand/20'
                       : member.group.startsWith('B')
-                      ? 'bg-hydro/10 dark:bg-hydro/20 text-hydro dark:text-sky-300 ring-hydro/20'
+                      ? 'bg-hydro/10 dark:bg-hydro/20 text-hydro dark:text-hydro-soft ring-hydro/20'
                       : member.group.startsWith('C')
                       ? 'bg-bois/40 dark:bg-vert/20 text-vert dark:text-bois ring-vert/20'
                       : 'bg-paper-2 dark:bg-night-3 text-ink-3 dark:text-snow-3 ring-line dark:ring-night-line'

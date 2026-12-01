@@ -279,7 +279,7 @@ function AgendaItem({
                 className="inline-flex max-w-full items-start gap-1.5 rounded-md bg-paper dark:bg-night-3 border border-line dark:border-night-line px-2.5 py-1 text-xs text-ink-3 dark:text-snow-3"
                 title={`Raccourci : ${event.alternative}`}
               >
-                <span className="mt-1 h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0" />
+                <span className="mt-1 h-1.5 w-1.5 rounded-full bg-ambre shrink-0" />
                 <span className="font-semibold text-ink dark:text-white shrink-0 whitespace-nowrap">
                   Raccourci&nbsp;:
                 </span>
@@ -324,7 +324,7 @@ function AgendaItem({
               title={`${attendees.length} membre${attendees.length > 1 ? 's' : ''} inscrit${attendees.length > 1 ? 's' : ''} au départ. Cliquez pour afficher le peloton.`}
               aria-label={`${attendees.length} cycliste${attendees.length > 1 ? 's' : ''} au départ`}
             >
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
+              <span className="h-1.5 w-1.5 rounded-full bg-vert shrink-0" />
               <UserGroupIcon className="h-3.5 w-3.5 text-ink-3 dark:text-snow-3" />
               <span className="tabular-nums">{attendees.length}</span>
               <span className="hidden sm:inline text-xs font-normal text-ink-3 dark:text-snow-3">
@@ -871,7 +871,7 @@ export default function CalendarView({
               className={cn(
                 'min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 rounded-md text-xs font-semibold transition-all cursor-pointer border',
                 filterType === 'gpx'
-                  ? 'bg-sky-600 text-white border-sky-600 shadow-2xs'
+                  ? 'bg-hydro text-white border-hydro shadow-2xs'
                   : 'bg-paper dark:bg-night-3 border-line dark:border-night-line text-ink dark:text-white hover:border-ink/30 dark:hover:border-white/30',
                 filterCounts.gpx === 0 && 'opacity-40 cursor-not-allowed'
               )}
@@ -1078,7 +1078,7 @@ export default function CalendarView({
                               )}
 
                               {attendees.length > 0 && (
-                                <div className="mt-0.5 sm:mt-1 flex items-center gap-1 text-xs sm:text-xs text-emerald-600 dark:text-emerald-400">
+                                <div className="mt-0.5 sm:mt-1 flex items-center gap-1 text-xs sm:text-xs text-vert dark:text-vert-vif">
                                   <UserGroupIcon className="h-3 w-3 shrink-0" />
                                   <span className="tabular-nums">{attendees.length}</span>
                                 </div>
