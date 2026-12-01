@@ -108,6 +108,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.77.2] - 2026-12-01
+
+### Fixed
+- fix(sondage): show group GPX links above the participants on phones (#423) (`79708a9`)
 ## [0.77.1] - 2026-12-01
 
 ### Fixed
