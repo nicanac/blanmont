@@ -98,6 +98,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.74.1] - 2026-12-01
+
+### Fixed
+- fix(calendrier): tidy the agenda rows and toolbar, heart loader on every page (#412) (`97fe62c`)
 ## [0.74.0] - 2026-12-01
 
 ### Added
