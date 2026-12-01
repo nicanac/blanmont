@@ -242,7 +242,7 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
     expect(screen.queryByRole('link', { name: /Je roule/i })).toBeNull();
   });
 
-  it('balances "Contrôler mon vote" and the traces as one block below the cartouche', () => {
+  it('stretches "Contrôler mon vote" and the traces to the content width at every size (#410)', () => {
     render(
       <HomeCover
         nextRide={{
@@ -262,11 +262,13 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
 
     const cta = screen.getByRole('link', { name: /Contrôler mon vote/i });
     const traces = screen.getByRole('group', { name: 'Traces GPX' });
-    // Same row, capped on phones: once the long label wraps the traces, both run its full width.
+    // One column: each piece spans the content width, so both edges line up with the boxes below.
     expect(cta.parentElement).toBe(traces.parentElement);
-    expect(cta.parentElement).toHaveClass('flex-wrap', 'max-w-md', 'lg:max-w-none');
+    expect(cta.parentElement).toHaveClass('grid');
+    expect(cta.parentElement).not.toHaveClass('max-w-md');
     for (const piece of [cta, traces]) {
-      expect(piece).toHaveClass('grow', 'lg:grow-0');
+      expect(piece).toHaveClass('w-full');
+      expect(piece).not.toHaveClass('lg:grow-0');
     }
     expect(cta).toHaveClass('justify-center');
   });

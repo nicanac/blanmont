@@ -123,7 +123,8 @@ export default async function BlogPostPage({
       />
 
       {/* ──── Article Body (Paper) ──── */}
-      <article className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      {/* Same container as the SheetHeader cartouche, so the body fills the sheet like the header (#415). */}
+      <article className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
         {/* Cover Photo if present */}
         {hasCoverImage && (
           <figure className="mb-12">
@@ -134,63 +135,65 @@ export default async function BlogPostPage({
                 fill
                 unoptimized
                 priority
-                sizes="(max-width: 1024px) 100vw, 896px"
+                sizes="(max-width: 1280px) 100vw, 1216px"
                 className="object-cover"
               />
             </div>
           </figure>
         )}
 
-        {/* Reading measure, flush left with the header and the cover so title, photo, text and share box share one left edge (#348) */}
-        <div className="prose max-w-[68ch]">
-          {isHtmlContent(post.content) ? (
-            <div
-              dangerouslySetInnerHTML={{
-                __html: sanitizeBlogHtml(post.content),
-              }}
-            />
-          ) : (
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-              {post.content}
-            </ReactMarkdown>
-          )}
-        </div>
+        {/* The header's 8 + 4 columns: the text runs under the title column, the share box under the
+            legend column, so title, photo, text and share box share the header's edges (#348, #415). */}
+        <div className="grid gap-y-14 lg:grid-cols-12 lg:gap-x-12">
+          <div className="prose min-w-0 lg:col-span-8">
+            {isHtmlContent(post.content) ? (
+              <div
+                dangerouslySetInnerHTML={{
+                  __html: sanitizeBlogHtml(post.content),
+                }}
+              />
+            ) : (
+              <ReactMarkdown remarkPlugins={[remarkGfm]}>{post.content}</ReactMarkdown>
+            )}
+          </div>
 
-        {/* Share & Footer Strip */}
-        <footer className="mt-14 max-w-[68ch] space-y-6 border-t-2 border-ink pt-8 dark:border-snow-2">
-          <div className="flex flex-col gap-3 border border-line bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 dark:border-night-line dark:bg-night-2">
-            <div>
-              <h2 className="text-sm font-bold text-ink dark:text-white">Partager cette chronique</h2>
-              <p className="text-xs text-ink-3 dark:text-snow-3">Partagez le récit avec le groupe et vos amis cyclistes.</p>
+          {/* Share & Footer Strip */}
+          <footer className="min-w-0 space-y-6 self-start border-t-2 border-ink pt-8 lg:col-span-4 dark:border-snow-2">
+            <div className="flex flex-col gap-3 border border-line bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 lg:flex-col lg:items-stretch dark:border-night-line dark:bg-night-2">
+              <div>
+                <h2 className="text-sm font-bold text-ink dark:text-white">
+                  Partager cette chronique
+                </h2>
+                <p className="text-xs text-ink-3 dark:text-snow-3">
+                  Partagez le récit avec le groupe et vos amis cyclistes.
+                </p>
+              </div>
+              <a
+                href={`https://api.whatsapp.com/send?text=${encodedShareText}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(buttonVariants({ variant: 'outline' }), 'shrink-0 gap-2')}
+              >
+                <ChatBubbleLeftRightIcon className="size-4" aria-hidden="true" />
+                <span>Partager sur WhatsApp</span>
+              </a>
             </div>
-            <a
-              href={`https://api.whatsapp.com/send?text=${encodedShareText}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={cn(buttonVariants({ variant: 'outline' }), 'shrink-0 gap-2')}
-            >
-              <ChatBubbleLeftRightIcon className="size-4" aria-hidden="true" />
-              <span>Partager sur WhatsApp</span>
-            </a>
-          </div>
 
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <Link
-              href="/blog"
-              className={cn(buttonVariants({ variant: 'ghost' }), 'gap-2')}
-            >
-              <ArrowLeftIcon className="size-4" aria-hidden="true" />
-              <span>Tous les articles</span>
-            </Link>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between lg:flex-col lg:items-stretch">
+              <Link href="/blog" className={cn(buttonVariants({ variant: 'ghost' }), 'gap-2')}>
+                <ArrowLeftIcon className="size-4" aria-hidden="true" />
+                <span>Tous les articles</span>
+              </Link>
 
-            <Link
-              href="/calendrier"
-              className={cn(buttonVariants({ variant: 'outline' }), 'gap-2')}
-            >
-              <span>Consulter le calendrier des sorties</span>
-            </Link>
-          </div>
-        </footer>
+              <Link
+                href="/calendrier"
+                className={cn(buttonVariants({ variant: 'outline' }), 'gap-2')}
+              >
+                <span>Consulter le calendrier des sorties</span>
+              </Link>
+            </div>
+          </footer>
+        </div>
       </article>
     </main>
   );

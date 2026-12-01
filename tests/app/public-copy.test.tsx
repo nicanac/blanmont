@@ -138,6 +138,23 @@ describe('one red-filled control per view (#326)', () => {
       'border-ink'
     );
   });
+
+  it("article: the body fills the header's container, text and share box on its 8 + 4 columns (#415)", async () => {
+    const { container } = render(
+      await BlogPostPage({ params: Promise.resolve({ slug: 'recit' }) })
+    );
+    const article = container.querySelector('article')!;
+    // Same container as the SheetHeader cartouche, no narrower reading column.
+    expect(article).toHaveClass('max-w-7xl');
+    expect(article).not.toHaveClass('max-w-4xl');
+    const prose = article.querySelector('.prose')!;
+    expect(prose).toHaveClass('lg:col-span-8');
+    expect(prose.className).not.toMatch(/max-w-\[/);
+    const footer = article.querySelector('footer')!;
+    expect(footer).toHaveClass('lg:col-span-4');
+    expect(prose.parentElement).toBe(footer.parentElement);
+    expect(prose.parentElement).toHaveClass('lg:grid-cols-12');
+  });
 });
 
 describe('one section headline on /rejoindre, /securite and /confidentialite (#333)', () => {
