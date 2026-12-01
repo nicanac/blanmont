@@ -28,7 +28,7 @@ describe('heading levels (#350)', () => {
   });
 
   it('keeps « Partager cette chronique » at h2 and the Saturday ride empty state at h2', () => {
-    expect(read('app/blog/[slug]/page.tsx')).toMatch(/<h2[^>]*>Partager cette chronique<\/h2>/);
+    expect(read('app/blog/[slug]/page.tsx')).toMatch(/<h2[^>]*>\s*Partager cette chronique\s*<\/h2>/);
     const ride = read('app/features/saturday-ride/components/SaturdayRideView.tsx');
     expect(ride).toContain('headingLevel={2}');
     expect(ride).toMatch(/<h2[^>]*>Aucune session de vote active<\/h2>/);
