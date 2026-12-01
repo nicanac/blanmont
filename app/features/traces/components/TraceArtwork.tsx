@@ -9,6 +9,7 @@ import { cn } from '@/app/utils/cn';
 interface TraceArtworkProps {
   name: string;
   photo: string | null;
+  fallbackPhoto?: string | null;
   polyline?: string | null;
   sizes: string;
   alt?: string;
@@ -20,12 +21,13 @@ interface TraceArtworkProps {
 }
 
 /**
- * The picture of a route: its cover photo (falling back on error), else its own track
- * drawn from the polyline on the kilometric grid, else the grid with the Heart Line mark.
+ * The picture of a route: its cover photo (falling back to a secondary map URL on error),
+ * else its own track drawn from the polyline on the kilometric grid, else the Heart Line mark.
  */
 export default function TraceArtwork({
   name,
   photo,
+  fallbackPhoto = null,
   polyline,
   sizes,
   alt = '',
@@ -33,8 +35,13 @@ export default function TraceArtwork({
   hoverZoom = true,
   priority = false,
 }: TraceArtworkProps): React.ReactElement {
-  const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
-  const activePhoto = photo && failedPhoto !== photo ? photo : null;
+  const [failedUrls, setFailedUrls] = useState<string[]>([]);
+  const activePhoto =
+    photo && !failedUrls.includes(photo)
+      ? photo
+      : fallbackPhoto && !failedUrls.includes(fallbackPhoto)
+        ? fallbackPhoto
+        : null;
   const shape = useMemo(
     () => (activePhoto ? null : polylineToShape(polyline)),
     [activePhoto, polyline]
@@ -52,7 +59,9 @@ export default function TraceArtwork({
           fetchPriority={priority ? 'high' : undefined}
           decoding="async"
           sizes={sizes}
-          onError={() => setFailedPhoto(activePhoto)}
+          onError={() =>
+            setFailedUrls((prev) => (prev.includes(activePhoto) ? prev : [...prev, activePhoto]))
+          }
           className={cn(
             'object-cover object-center',
             hoverZoom && 'transition-transform duration-700 ease-(--ease-plot) group-hover:scale-[1.04] motion-reduce:transition-none'

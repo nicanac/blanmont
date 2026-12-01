@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import * as adminModule from '@/app/lib/firebase/admin';
 import * as adminAccessModule from '@/app/lib/auth/admin-access';
+import * as mapImageModule from '@/app/lib/trace-map-image';
 import { resolveTraceRoute } from '@/app/lib/trace-route';
 import {
   backfillRideTraces,
@@ -191,6 +192,34 @@ describe('event trace catalogue (#263)', () => {
       const link = await catalogTraceForRide({ gpxUrl: GARMIN }, new Map());
       expect(link).toMatchObject({ created: true });
       expect(set).toHaveBeenCalledTimes(1);
+    });
+
+    it('derives startCoords, bounds, and auto-generated photoUrl when route has a polyline', async () => {
+      const { set } = stubDatabase({});
+      vi.mocked(resolveTraceRoute).mockResolvedValueOnce({
+        name: 'Boucle Garmin',
+        distanceKm: 91.4,
+        elevationM: 640,
+        polyline: '_p~iF~ps|U_ulLnnqC',
+      });
+      const mapSpy = vi
+        .spyOn(mapImageModule, 'ensureTraceMapPhoto')
+        .mockResolvedValue('https://res.cloudinary.com/demo/image/upload/v1/traces/maps/ride.webp');
+
+      const link = await catalogTraceForRide({ gpxUrl: GARMIN, location: 'Blanmont' }, new Map());
+      expect(link?.created).toBe(true);
+      expect(mapSpy).toHaveBeenCalledWith(link?.traceId, '_p~iF~ps|U_ulLnnqC', '');
+
+      const saved = set.mock.calls[0][1] as Record<string, unknown>;
+      expect(saved.startCoords).toEqual([38.5, -120.2]);
+      expect(saved.bounds).toEqual([
+        [38.5, -120.95],
+        [40.7, -120.2],
+      ]);
+      expect(saved.direction).toBe('Nord');
+      expect(saved.photoUrl).toBe(
+        'https://res.cloudinary.com/demo/image/upload/v1/traces/maps/ride.webp'
+      );
     });
   });
 

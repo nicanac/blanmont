@@ -101,6 +101,7 @@ describe('GET /api/cron/sync-elevation', () => {
           [40.7, -120.95],
         ],
         photoUrl: 'https://tourpic.maps.komoot.net/b.jpg',
+        direction: 'Nord',
       },
       c: { mapUrl: 'https://maps.google.com/x', elevation: 0 },
       d: { mapUrl: KOMOOT, elevation: 420, photoUrl: KOMOOT },

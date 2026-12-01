@@ -16,7 +16,12 @@ import fs from 'node:fs';
 import { resolve } from 'node:path';
 import { getAdminDatabase, isAdminConfigured } from '@/app/lib/firebase/admin';
 import { enrichTraceFromSources } from '@/app/lib/trace-enrichment';
+import {
+  generateAndUploadTraceMapImage,
+  hasUsableTracePhoto,
+} from '@/app/lib/trace-map-image';
 import { komootTourId } from '@/app/lib/trace-route';
+import { computeDirectionFromPolyline } from '@/app/utils/direction';
 import type { Trace } from '@/app/types';
 import { buildTraceCleanupPatch } from './lib/trace-cleanup';
 
@@ -33,6 +38,7 @@ interface AuditRow {
   hasPolyline: boolean;
   hasProfile: boolean;
   hasPhoto: boolean;
+  dir: string;
   ele: number;
   patchKeys: string[];
 }
@@ -67,6 +73,7 @@ async function main(): Promise<void> {
       name: working.name,
       distance: typeof working.distance === 'number' ? working.distance : undefined,
       elevation: typeof working.elevation === 'number' ? working.elevation : undefined,
+      direction: working.direction,
       polyline: working.polyline,
       elevationProfile: working.elevationProfile,
       startCoords: working.startCoords,
@@ -101,13 +108,39 @@ async function main(): Promise<void> {
       }
     }
 
-    if (Object.keys(merged).length > 0) {
+    if (after.polyline?.trim()) {
+      const computedDir = computeDirectionFromPolyline(after.polyline);
+      if (computedDir && after.direction !== computedDir.label) {
+        merged.direction = computedDir.label;
+        after.direction = computedDir.label;
+      }
+    }
+
+    let pendingMapPhoto = false;
+    if (after.polyline?.trim() && !hasUsableTracePhoto(after.photoUrl)) {
+      if (APPLY) {
+        const mapPhoto = await generateAndUploadTraceMapImage(trace.id, after.polyline);
+        if (mapPhoto) {
+          merged.photoUrl = mapPhoto;
+          after.photoUrl = mapPhoto;
+        }
+      } else {
+        pendingMapPhoto = true;
+      }
+    }
+
+    if (Object.keys(merged).length > 0 || pendingMapPhoto) {
       backup[trace.id] = trace;
       updates[trace.id] = {
         ...merged,
         updatedAt: new Date().toISOString(),
       };
     }
+
+    const patchKeys = [
+      ...Object.keys(merged),
+      ...(pendingMapPhoto ? ['photoUrl(map-image)'] : []),
+    ];
 
     const hasPoly = Boolean(after.polyline?.trim());
     const hasProf = Array.isArray(after.elevationProfile) && after.elevationProfile.length >= 2;
@@ -136,8 +169,9 @@ async function main(): Promise<void> {
       hasPolyline: hasPoly,
       hasProfile: hasProf,
       hasPhoto,
+      dir: String(after.direction || '(none)'),
       ele: Number(after.elevation) || 0,
-      patchKeys: Object.keys(merged),
+      patchKeys,
     });
   }
 
@@ -150,6 +184,7 @@ async function main(): Promise<void> {
       poly: r.hasPolyline,
       prof: r.hasProfile,
       photo: r.hasPhoto,
+      dir: r.dir,
       ele: r.ele,
       patched: r.patchKeys.join(','),
     }))

@@ -10,8 +10,10 @@ import { cn } from '@/app/utils/cn';
 
 interface AdminTraceToolsProps {
   traceId: string;
-  /** Komoot can give a picture of the route; other services cannot. */
+  /** Komoot can give a picture of the route; other services use the generated map image. */
   canGenerateFromKomoot: boolean;
+  /** True when the route carries a polyline that can render a static map preview. */
+  hasPolyline?: boolean;
 }
 
 /**
@@ -19,7 +21,11 @@ interface AdminTraceToolsProps {
  * `traces` section officers (#309): the page itself is static, so the check uses the
  * client session; the server actions check section access again.
  */
-export default function AdminTraceTools({ traceId, canGenerateFromKomoot }: AdminTraceToolsProps): React.ReactElement | null {
+export default function AdminTraceTools({
+  traceId,
+  canGenerateFromKomoot,
+  hasPolyline = false,
+}: AdminTraceToolsProps): React.ReactElement | null {
   const { user, isAdmin } = useAuth();
   const access = useMyAdminAccess(isAdmin ? null : user?.id);
   const canManageTraces = Boolean(isAdmin || access?.sections.includes('traces'));
@@ -58,11 +64,11 @@ export default function AdminTraceTools({ traceId, canGenerateFromKomoot }: Admi
         </button>
       </form>
 
-      {canGenerateFromKomoot && (
+      {(canGenerateFromKomoot || hasPolyline) && (
         <form action={generateMapPreview} className="border-t border-line pt-4 dark:border-night-line">
           <input type="hidden" name="traceId" value={traceId} />
           <button type="submit" className={cn(buttonVariants({ variant: 'admin-secondary', size: 'sm' }), 'w-full')}>
-            Reprendre l’image Komoot
+            {canGenerateFromKomoot ? 'Reprendre l’image Komoot' : 'Générer l’aperçu carte'}
           </button>
         </form>
       )}

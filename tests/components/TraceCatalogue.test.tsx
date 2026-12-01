@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import React from 'react';
-import { render, screen, within, act } from '@testing-library/react';
+import { fireEvent, render, screen, within, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import TraceList from '@/app/features/traces/components/TraceList';
@@ -160,9 +160,34 @@ describe('TraceCard', () => {
     expect(screen.queryByRole('link', { name: /télécharger le gpx/i })).not.toBeInTheDocument();
   });
 
-  it('draws the track from the polyline when there is no photo', () => {
+  it('renders /api/traces/[id]/map-image when there is no photo and falls back to SVG on error', () => {
     // Two points near Blanmont, encoded with the Google polyline algorithm.
-    render(<TraceCard trace={trace({ name: 'Tracé', polyline: '_p~iF~ps|U_ulLnnqC_mqNvxq`@' })} />);
+    render(<TraceCard trace={trace({ id: 'tr-1', name: 'Tracé', polyline: '_p~iF~ps|U_ulLnnqC_mqNvxq`@' })} />);
+    const img = document.querySelector('img[src="/api/traces/tr-1/map-image"]');
+    expect(img).not.toBeNull();
+    fireEvent.error(img!);
     expect(screen.getByRole('img', { name: 'Tracé de Tracé' })).toBeInTheDocument();
+  });
+
+  it('falls back from broken cover photoUrl to /api/traces/[id]/map-image and then SVG', () => {
+    render(
+      <TraceCard
+        trace={trace({
+          id: 'tr-2',
+          name: 'Boucle Fallback',
+          photoUrl: 'https://tourpic-vector.maps.komoot.net/r/big/broken.jpg',
+          polyline: '_p~iF~ps|U_ulLnnqC_mqNvxq`@',
+        })}
+      />
+    );
+    const primary = document.querySelector('img[src*="tourpic-vector.maps.komoot.net"]');
+    expect(primary).not.toBeNull();
+    fireEvent.error(primary!);
+
+    const fallback = document.querySelector('img[src="/api/traces/tr-2/map-image"]');
+    expect(fallback).not.toBeNull();
+    fireEvent.error(fallback!);
+
+    expect(screen.getByRole('img', { name: 'Tracé de Boucle Fallback' })).toBeInTheDocument();
   });
 });

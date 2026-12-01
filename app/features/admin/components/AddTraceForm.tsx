@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { gpx } from '@tmcw/togeojson';
+import { computeDirectionFromCoords, DIRECTION_EN_BY_CODE } from '@/app/utils/direction';
 import { ADMIN_SECTION_HEADING } from '@/app/admin/components/AdminSection';
 import AdminFormActions from '@/app/admin/components/AdminFormActions';
 import { AdminFileInput, adminInputClass, adminLabelClass } from '@/app/admin/components/AdminFields';
@@ -134,13 +135,15 @@ export default function AddTraceForm() {
                 setGpxGeoJson(geoJson);
                 setMapKey(prev => prev + 1); // Force map re-render
 
-                // Calculate Stats
-                const { totalDistance, totalElevation } = calculateStats(geoJson);
+                // Calculate Stats & Direction
+                const { totalDistance, totalElevation, latLngs } = calculateStats(geoJson);
+                const computedDir = computeDirectionFromCoords(latLngs);
 
                 setFormData(prev => ({
                     ...prev,
                     distance: (totalDistance / 1000).toFixed(1), // km
                     elevation: Math.round(totalElevation).toString(), // m
+                    direction: computedDir ? DIRECTION_EN_BY_CODE[computedDir.code] : prev.direction,
                 }));
 
             } catch (err) {
@@ -154,10 +157,11 @@ export default function AddTraceForm() {
         reader.readAsText(file);
     };
 
-    // Helper: Calculate stats from GeoJSON
+    // Helper: Calculate stats & coordinates from GeoJSON
     const calculateStats = (geoJson: GpxGeoJson) => {
         let totalDistance = 0;
         let totalElevation = 0;
+        const latLngs: [number, number][] = [];
 
         const getDist = (c1: number[], c2: number[]) => {
             const R = 6371e3;
@@ -173,21 +177,33 @@ export default function AddTraceForm() {
 
         if (geoJson.features) {
             geoJson.features.forEach((feature) => {
-                if (feature.geometry?.type === 'LineString') {
-                    const coords = feature.geometry.coordinates as number[][];
-                    for (let i = 0; i < coords.length - 1; i++) {
-                        const p1 = coords[i];
-                        const p2 = coords[i + 1];
-                        totalDistance += getDist(p1, p2);
-                        if (p1.length > 2 && p2.length > 2) {
-                            const diff = p2[2] - p1[2];
-                            if (diff > 0) totalElevation += diff;
+                const geom = feature.geometry;
+                if (!geom) return;
+                const lines =
+                    geom.type === 'LineString'
+                        ? [geom.coordinates as number[][]]
+                        : geom.type === 'MultiLineString'
+                            ? (geom.coordinates as number[][][])
+                            : [];
+                lines.forEach((coords) => {
+                    for (let i = 0; i < coords.length; i++) {
+                        const pt = coords[i];
+                        if (Number.isFinite(pt[1]) && Number.isFinite(pt[0])) {
+                            latLngs.push([pt[1], pt[0]]);
+                        }
+                        if (i < coords.length - 1) {
+                            const p2 = coords[i + 1];
+                            totalDistance += getDist(pt, p2);
+                            if (pt.length > 2 && p2.length > 2) {
+                                const diff = p2[2] - pt[2];
+                                if (diff > 0) totalElevation += diff;
+                            }
                         }
                     }
-                }
+                });
             });
         }
-        return { totalDistance, totalElevation };
+        return { totalDistance, totalElevation, latLngs };
     };
 
     // Helper to get embed URL from Komoot link

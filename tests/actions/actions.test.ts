@@ -463,14 +463,44 @@ describe('Server Actions (app/actions.ts)', () => {
       expect(redirect).toHaveBeenCalledWith('/traces/trace-456');
     });
 
-    it('generateMapPreview throws if trace has no Komoot URL', async () => {
+    it('generateMapPreview generates a map image from polyline when Komoot URL is absent', async () => {
+      vi.spyOn(adminAccessModule, 'requireSectionAccess').mockResolvedValue({ id: 'admin-1', isAdmin: true } as any);
+      vi.spyOn(firebaseRoot, 'getTrace').mockResolvedValue({
+        id: 'trace-788',
+        polyline: '_p~iF~ps|U_ulLnnqC',
+      } as any);
+      const mapImageModule = await import('@/app/lib/trace-map-image');
+      vi.spyOn(mapImageModule, 'generateAndUploadTraceMapImage').mockResolvedValue(
+        'https://res.cloudinary.com/demo/image/upload/v1/traces/maps/trace-788.webp'
+      );
+      vi.spyOn(firebaseRoot, 'submitMapPreview').mockResolvedValue(undefined as any);
+
+      const formData = new FormData();
+      formData.set('traceId', 'trace-788');
+
+      await generateMapPreview(formData);
+
+      expect(mapImageModule.generateAndUploadTraceMapImage).toHaveBeenCalledWith(
+        'trace-788',
+        '_p~iF~ps|U_ulLnnqC'
+      );
+      expect(firebaseRoot.submitMapPreview).toHaveBeenCalledWith(
+        'trace-788',
+        'https://res.cloudinary.com/demo/image/upload/v1/traces/maps/trace-788.webp'
+      );
+      expect(redirect).toHaveBeenCalledWith('/traces/trace-788');
+    });
+
+    it('generateMapPreview throws if trace has neither Komoot URL nor polyline', async () => {
       vi.spyOn(adminAccessModule, 'requireSectionAccess').mockResolvedValue({ id: 'admin-1', isAdmin: true } as any);
       vi.spyOn(firebaseRoot, 'getTrace').mockResolvedValue({ id: 'trace-789' } as any);
 
       const formData = new FormData();
       formData.set('traceId', 'trace-789');
 
-      await expect(generateMapPreview(formData)).rejects.toThrow(/Trace not found or missing Komoot URL/);
+      await expect(generateMapPreview(formData)).rejects.toThrow(
+        /Impossible de générer un aperçu cartographique pour ce parcours/
+      );
     });
   });
 

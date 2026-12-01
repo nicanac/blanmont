@@ -100,6 +100,13 @@ describe('Route sheet: admin tools (#309)', () => {
     adminAccess.value = { isAdmin: false, isOwner: false, sections: ['traces'] };
     render(<AdminTraceTools traceId="trace_01" canGenerateFromKomoot />);
     expect(screen.getAllByRole('link', { name: /modifier le parcours/i })).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Reprendre l’image Komoot' })).toBeInTheDocument();
+  });
+
+  it('offers map preview generation for non-Komoot routes that have a polyline', () => {
+    signIn({ id: 'm-nicolas', name: 'Nicolas' }, true);
+    render(<AdminTraceTools traceId="trace_02" canGenerateFromKomoot={false} hasPolyline />);
+    expect(screen.getByRole('button', { name: 'Générer l’aperçu carte' })).toBeInTheDocument();
   });
 });
 

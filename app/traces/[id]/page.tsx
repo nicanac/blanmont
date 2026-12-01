@@ -56,7 +56,9 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
   const facts = [km && `${km} km`, dplus && `${dplus} m D+`, traceEndpoints(trace.start, trace.end)]
     .filter(Boolean)
     .join(' · ');
-  const ogPhoto = tracePhoto(trace.photoUrl);
+  const ogPhoto =
+    tracePhoto(trace.photoUrl) ??
+    (trace.polyline?.trim() ? `/api/traces/${trace.id}/map-image` : null);
   const descText = facts
     ? `${name}\u00a0: ${facts}. Parcours du CC Saint-Martin Blanmont.`
     : `${name}, parcours du CC Saint-Martin Blanmont.`;
@@ -292,7 +294,11 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
               <FeedbackForm traceId={trace.id} feedbackList={feedbackList} />
             </section>
 
-            <AdminTraceTools traceId={trace.id} canGenerateFromKomoot={/komoot\./i.test(trace.mapUrl ?? '')} />
+            <AdminTraceTools
+              traceId={trace.id}
+              canGenerateFromKomoot={/komoot\./i.test(trace.mapUrl ?? '')}
+              hasPolyline={Boolean(trace.polyline?.trim())}
+            />
           </aside>
         </div>
       </div>
