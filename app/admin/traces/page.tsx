@@ -24,7 +24,7 @@ export default function AdminTracesPage(): React.ReactElement {
       name: 'Importer un parcours',
       category: 'Import',
       description: 'Depuis un fichier GPX (Garmin, Wahoo, Komoot…) ou un lien Strava, Komoot ou Garmin Connect, avec calcul automatique du profil.',
-      href: '/import/garmin',
+      href: '/admin/traces/import',
       icon: DocumentArrowUpIcon,
       accent: 'bg-vert/10 text-vert border-vert/20',
     },

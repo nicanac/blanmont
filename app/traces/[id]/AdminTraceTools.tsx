@@ -40,7 +40,7 @@ export default function AdminTraceTools({
         Outils administrateur
       </h2>
 
-      <Link href={`/traces/${traceId}/edit`} className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'w-full')}>
+      <Link href={`/admin/traces/${traceId}/edit`} className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'w-full')}>
         <PencilSquareIcon className="size-4" aria-hidden="true" />
         Modifier le parcours
       </Link>

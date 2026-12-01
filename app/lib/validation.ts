@@ -189,7 +189,7 @@ export const FetchKomootTourSchema = z.object({
 export type FetchKomootTourInput = z.infer<typeof FetchKomootTourSchema>;
 
 /**
- * GPX file / Garmin import (`/import/garmin`): the trace the admin reviewed in the
+ * GPX file / Garmin import (`/admin/traces/import`): the trace the admin reviewed in the
  * preview form, written to Firebase `/traces` (#254). Messages are shown in the UI.
  */
 export const ImportGpxTraceSchema = z.object({

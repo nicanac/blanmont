@@ -34,7 +34,7 @@ describe('Admin traces page', () => {
     expect(screen.getAllByRole('link', { name: /Ajouter une trace/i })).toHaveLength(1);
 
     const imports = screen.getByRole('link', { name: /Importer un parcours/i });
-    expect(imports.getAttribute('href')).toBe('/import/garmin');
+    expect(imports.getAttribute('href')).toBe('/admin/traces/import');
     expect(imports.textContent).toMatch(/GPX/);
     expect(imports.textContent).toMatch(/Strava/);
     expect(imports.textContent).toMatch(/Komoot/);

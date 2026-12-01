@@ -53,7 +53,7 @@ vi.mock('@/app/admin/components/tours/adminTours', () => ({
 }));
 
 import AdminTopbar from '@/app/admin/components/AdminTopbar';
-import TraceEditPage from '@/app/traces/[id]/edit/page';
+import TraceEditPage from '@/app/admin/traces/[id]/edit/page';
 import ReviewTriageTab from '@/app/admin/logs/components/ReviewTriageTab';
 import LogsTable from '@/app/admin/logs/components/LogsTable';
 import AdminGalerieClient from '@/app/admin/galerie/AdminGalerieClient';
@@ -122,7 +122,7 @@ describe('Back-office top bar', () => {
   });
 });
 
-describe('Route sheet editor (/traces/[id]/edit)', () => {
+describe('Route sheet editor (/admin/traces/[id]/edit)', () => {
   const trace = {
     id: 'trace_01',
     name: 'Boucle de Blanmont',

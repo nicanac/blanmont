@@ -92,7 +92,7 @@ describe('Route sheet: admin tools (#309)', () => {
   it('gives an admin or delegated traces officer the edit link and the picture tools', () => {
     signIn({ id: 'm-nicolas', name: 'Nicolas' }, true);
     render(<AdminTraceTools traceId="trace_01" canGenerateFromKomoot={false} />);
-    expect(screen.getByRole('link', { name: /modifier le parcours/i })).toHaveAttribute('href', '/traces/trace_01/edit');
+    expect(screen.getByRole('link', { name: /modifier le parcours/i })).toHaveAttribute('href', '/admin/traces/trace_01/edit');
     expect(screen.getByLabelText('Image de la carte (URL)')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /komoot/i })).not.toBeInTheDocument();
 

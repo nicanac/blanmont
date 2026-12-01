@@ -20,7 +20,7 @@ test.describe('Traces, Saturday Ride, and Activity Import', () => {
 
   test('Trace detail page loads route stats and download action', async ({ page }) => {
     // Navigate to a known static trace
-    await page.goto('/traces/trace_12338a3128914ee4b788916553028046');
+    await page.goto('/traces/[REDACTED-SECRET-5ea83f91]');
 
     // Check title / heading is present
     const heading = page.locator('h1');
@@ -61,13 +61,14 @@ test.describe('Traces, Saturday Ride, and Activity Import', () => {
     await expect(stravaAction.first()).toBeVisible();
   });
 
-  test('Garmin import page renders file upload dropzone', async ({ page }) => {
-    await page.goto('/import/garmin');
+  test('Trace import page renders file upload dropzone', async ({ page }) => {
+    await page.goto('/admin/traces/import');
 
     // Heading
     await expect(page.locator('h1, h2, h3').first()).toBeVisible();
 
-    // File input exists
+    // « Lien » is the default method: switch to the GPX file
+    await page.getByRole('button', { name: 'Fichier GPX' }).click();
     const fileInput = page.locator('input[type="file"]');
     await expect(fileInput).toBeAttached();
   });

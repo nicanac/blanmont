@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('next/link', () => ({
@@ -12,6 +12,12 @@ vi.mock('next/link', () => ({
     </a>
   ),
 }));
+const redirectSpy = vi.hoisted(() =>
+  vi.fn((url: string) => {
+    throw new Error(`NEXT_REDIRECT ${url}`);
+  })
+);
+vi.mock('next/navigation', () => ({ redirect: redirectSpy }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('@/app/features/import/components/TracePreviewForm', () => ({ default: () => null }));
 vi.mock('@/app/import/garmin/actions', () => ({
@@ -27,31 +33,40 @@ vi.mock('@/app/import/strava/actions', () => ({
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock('@/app/import/strava/ImportForm', () => ({ default: () => null }));
 
-import GarminImportPage from '@/app/import/garmin/page';
+import AdminTraceImportPage from '@/app/admin/traces/import/page';
+import GarminImportRedirect from '@/app/import/garmin/page';
 import StravaImportPage from '@/app/import/strava/page';
 
 describe('tool pages share one head (#302)', () => {
-  it('opens /import/garmin with the cartouche, a back link and a plain French mode switch (#342)', () => {
-    const { container } = render(<GarminImportPage />);
+  it('opens the back-office import with the admin header, the link method first and selected (#342)', () => {
+    const { container } = render(<AdminTraceImportPage />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Importer un parcours' })).toBeInTheDocument();
-    expect(screen.getByText(/Feuille · Import GPX/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Retour aux parcours/ })).toHaveAttribute('href', '/traces');
+    // Back to the back-office hub it was opened from, not the public catalogue.
+    expect(screen.getByRole('link', { name: /Retour aux traces et parcours/ })).toHaveAttribute('href', '/admin/traces');
 
-    // No emoji in the controls, size written « Mo », space before the colon.
+    // No emoji in the controls, space before the colon.
     expect(container.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
-    expect(container.textContent).toMatch(/10\s*Mo/);
-    expect(container.textContent).not.toContain('10MB');
     expect(screen.getByText(/Méthode d’import\s:/)).toBeInTheDocument();
 
-    // The active mode is the ink button, not a red fill; switching moves it.
-    const file = screen.getByRole('button', { name: 'Fichier GPX' });
-    const link = screen.getByRole('button', { name: 'Lien' });
-    expect(file).toHaveAttribute('aria-pressed', 'true');
-    expect(file.className).not.toMatch(/bg-brand/);
-    fireEvent.click(link);
-    expect(link).toHaveAttribute('aria-pressed', 'true');
+    // « Lien » comes first and is the default; the active mode is the ink button, not a red fill.
+    const [first, second] = within(screen.getByRole('group', { name: /Méthode d’import/ })).getAllByRole('button');
+    expect(first).toHaveAccessibleName('Lien');
+    expect(second).toHaveAccessibleName('Fichier GPX');
+    expect(first).toHaveAttribute('aria-pressed', 'true');
+    expect(first.className).not.toMatch(/bg-brand/);
     expect(screen.getByLabelText('Lien de l’activité')).toBeInTheDocument();
+
+    // Switching shows the GPX drop zone, size written « Mo ».
+    fireEvent.click(second);
+    expect(second).toHaveAttribute('aria-pressed', 'true');
+    expect(container.textContent).toMatch(/10\s*Mo/);
+    expect(container.textContent).not.toContain('10MB');
+  });
+
+  it('sends the old /import/garmin address to the back-office import', () => {
+    expect(() => GarminImportRedirect()).toThrow(/NEXT_REDIRECT/);
+    expect(redirectSpy).toHaveBeenCalledWith('/admin/traces/import');
   });
 
   it('opens /import/strava with the same head and the shared red button, no Strava orange', async () => {

@@ -85,4 +85,22 @@ describe('TracePreviewForm (#254)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Créer le parcours' }));
     expect(onImportEmpty).toHaveBeenCalledWith(expect.objectContaining({ direction: '' }));
   });
+  it('replaces an id-like name by one built from the track and says so (#import)', () => {
+    const onImport = vi.fn().mockResolvedValue(undefined);
+    render(<TracePreviewForm data={{ ...gpxPreview, name: 'COURSE_440063455' }} onImport={onImport} isLoading={false} />);
+
+    const name = screen.getByRole('textbox', { name: 'Nom du Parcours' });
+    expect(name).toHaveValue('Parcours Nord · 105 km');
+    expect(name).toHaveAccessibleDescription(/COURSE_440063455/);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Créer le parcours' }));
+    expect(onImport).toHaveBeenCalledWith(expect.objectContaining({ name: 'Parcours Nord · 105 km' }));
+  });
+
+  it('keeps a meaningful name without a hint', () => {
+    render(<TracePreviewForm data={gpxPreview} onImport={vi.fn()} isLoading={false} />);
+    const name = screen.getByRole('textbox', { name: 'Nom du Parcours' });
+    expect(name).toHaveValue('NordEst_Tirlemont_105km');
+    expect(name).not.toHaveAttribute('aria-describedby');
+  });
 });
