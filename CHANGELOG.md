@@ -103,6 +103,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.74.6] - 2026-12-01
+
+### Fixed
+- fix(home): cover GPX download as a text link, like the season timetable (#418) (`4f591d5`)
 ## [0.74.5] - 2026-12-01
 
 ### Fixed
