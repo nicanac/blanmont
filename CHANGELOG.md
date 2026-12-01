@@ -102,6 +102,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.74.5] - 2026-12-01
+
+### Fixed
+- fix(traces): auto-generate static map thumbnails and route directions (#416) (`a8302b4`)
 ## [0.74.4] - 2026-12-01
 
 ### Fixed
