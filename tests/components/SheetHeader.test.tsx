@@ -62,6 +62,41 @@ describe('SheetHeader Component (app/components/carte/SheetHeader.tsx)', () => {
     expect(screen.getByTestId('child-element')).toBeDefined();
   });
 
+  it('prints the main footer after the legend on phones and under the main column from lg', () => {
+    const { container } = render(
+      <SheetHeader
+        sheet="Sondage"
+        title="Sondage du weekend"
+        legend={[{ term: 'Samedi', value: '6 membres' }]}
+        legendFooter={<a href="/gpx">GPX</a>}
+        mainFooter={<p>Liste des participants</p>}
+      >
+        <span>Vote</span>
+      </SheetHeader>
+    );
+
+    const footer = container.querySelector('[data-slot="sheet-main-footer"]') as HTMLElement;
+    // Source order = phone order: main column, legend (with its footer), then the main footer.
+    const gpx = screen.getByRole('link', { name: 'GPX' });
+    expect(gpx.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(footer).toHaveTextContent('Liste des participants');
+    // From lg: footer on row 2 of the main column, legend spanning both rows on the right.
+    expect(footer.className).toContain('lg:col-start-1');
+    expect(footer.className).toContain('lg:row-start-2');
+    const legend = container.querySelector('dl')!.parentElement!;
+    expect(legend.className).toContain('lg:row-span-2');
+  });
+
+  it('keeps the main footer full width when there is no legend', () => {
+    const { container } = render(
+      <SheetHeader sheet="Sondage" title="Sondage" mainFooter={<p>Liste</p>} />
+    );
+
+    const footer = container.querySelector('[data-slot="sheet-main-footer"]') as HTMLElement;
+    expect(footer.className).toContain('lg:col-span-12');
+    expect(footer.className).not.toContain('lg:row-start-2');
+  });
+
   it('renders with different color tones (vert, rouge, nuit)', () => {
     const { container: vertContainer } = render(
       <SheetHeader sheet="Carré Vert" title="Le Carré Vert" tone="vert" />

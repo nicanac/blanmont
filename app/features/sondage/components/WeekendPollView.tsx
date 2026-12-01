@@ -555,14 +555,15 @@ export default function WeekendPollView({
     </section>
   );
 
-  // Participants, printed in the form column of the cartouche, under the vote.
+  // Participants: the cartouche's main footer, under the vote from lg and after the legend
+  // (group breakdown with the GPX links) on phones, so the downloads stay above the long list.
   // Guests never get the names or photos (left out on the server too): a sign-in prompt instead.
   const participants = !signedIn ? (
-    <p className="border-t border-line pt-5 text-xs text-ink-3 dark:border-night-line dark:text-snow-3">
+    <p className="text-xs text-ink-3 dark:text-snow-3">
       La liste des participants est réservée aux membres connectés.
     </p>
   ) : (
-      <div className="space-y-4 border-t border-line pt-5 dark:border-night-line">
+      <div className="space-y-4">
         <div className="flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-center sm:justify-between dark:border-night-line">
           <h2 className="font-semiwide text-sm font-extrabold uppercase tracking-tight tabular-nums text-ink dark:text-snow">
             Liste des participants ({filteredResponses.length})
@@ -673,6 +674,7 @@ export default function WeekendPollView({
             )}
           </>
         }
+        mainFooter={participants}
         actions={
           signedIn ? undefined : (
             <Link href="/login?redirect=/sondage" className={ctaClass}>
@@ -695,7 +697,6 @@ export default function WeekendPollView({
             Connectez-vous avec votre compte membre pour indiquer vos créneaux et votre groupe.
           </p>
         )}
-        {participants}
       </SheetHeader>
 
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">

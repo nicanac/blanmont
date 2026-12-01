@@ -166,6 +166,38 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
     expect(list.className).toContain('overflow-y-auto');
   });
 
+  it('prints the group breakdown and its GPX links before the participants on phones', () => {
+    mockAuthState = {
+      user: { id: 'm99', name: 'Nouveau Membre', avatarUrl: '' },
+      isAuthenticated: true,
+    };
+    const { container } = render(
+      <WeekendPollView
+        poll={mockPoll}
+        responses={mockResponses}
+        members={mockMembers}
+        traces={[
+          {
+            eventId: 'evt-sat',
+            index: 0,
+            label: 'GR1',
+            isoDate: '2026-09-26',
+            url: 'https://example.org/gr1.gpx',
+          },
+        ]}
+      />
+    );
+
+    // Phones follow the source order (one column): the GPX link must come before the list.
+    const gpx = screen.getAllByRole('link', { name: /Télécharger le GPX/ })[0];
+    const list = screen.getByRole('list', { name: 'Liste des participants' });
+    expect(gpx.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // From lg the list goes back under the vote, in the main column of the cartouche.
+    const footer = container.querySelector('header [data-slot="sheet-main-footer"]');
+    expect(footer).toContainElement(list);
+    expect(footer?.className).toContain('lg:col-start-1');
+  });
+
   it('hides the participants (names, photos) from a guest but keeps the counts', () => {
     const { container } = render(
       <WeekendPollView poll={mockPoll} responses={mockResponses} members={mockMembers} />
