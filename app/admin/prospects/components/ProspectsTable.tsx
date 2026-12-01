@@ -25,6 +25,9 @@ import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { PACE_GROUPS } from '@/app/constants/cycling';
 import { groupChip } from '@/app/lib/groupChip';
 import FilterChips from '../../components/FilterChips';
+import { useTableSort } from '../../components/useTableSort';
+import { SortableTh, TableSortPicker, TableSortStatus } from '../../components/SortableTable';
+import type { SortColumns, SortState } from '../../components/table-sort';
 
 interface ProspectsTableProps {
   initialProspects: TrialRideRequest[];
@@ -32,6 +35,38 @@ interface ProspectsTableProps {
 }
 
 type TabFilter = 'all' | 'pending' | 'in_trial' | 'converted' | 'archived';
+
+type ProspectSortKey = 'recu' | 'candidat' | 'groupe' | 'sortie' | 'mentor' | 'statut';
+
+/** The CRM funnel, in the order a candidate goes through it. */
+const STATUS_RANK: Record<TrialRideStatus, number> = {
+  pending: 0,
+  contacted: 1,
+  ride_1: 2,
+  ride_2: 3,
+  ride_3: 4,
+  converted: 5,
+  completed: 5,
+  archived: 6,
+};
+
+function candidateName(p: TrialRideRequest): [string, string] {
+  const { firstName, lastName } = memberNameParts(p);
+  return [lastName || p.name, firstName];
+}
+
+const PROSPECT_SORT_COLUMNS: SortColumns<TrialRideRequest, ProspectSortKey> = {
+  // No column of its own: the request date, the order the page loads in (newest first).
+  recu: { label: 'Date de la demande', value: (p) => p.createdAt },
+  candidat: { label: 'Candidat', value: (p) => candidateName(p) },
+  groupe: { label: 'Groupe & Vélo', value: (p) => [p.preferredGroup, p.bikeType, ...candidateName(p)] },
+  // ISO dates from the form sort as text; « À convenir » (empty) goes last.
+  sortie: { label: '1ère Sortie Voulue', value: (p) => [p.firstRideDate, ...candidateName(p)] },
+  mentor: { label: 'Capitaine Mentor', value: (p) => [p.mentorCaptainName, ...candidateName(p)] },
+  statut: { label: 'Statut CRM', value: (p) => [STATUS_RANK[p.status] ?? 7, ...candidateName(p)] },
+};
+
+const PROSPECT_DEFAULT_SORT: SortState<ProspectSortKey> = { key: 'recu', direction: 'desc' };
 
 function cleanPhoneForWhatsApp(phone: string): string {
   let cleaned = phone.replace(/[^0-9+]/g, '');
@@ -181,6 +216,12 @@ export default function ProspectsTable({
       return true;
     });
   }, [prospects, tabFilter, groupFilter, bikeFilter, searchTerm, groupBucket]);
+
+  const table = useTableSort({
+    rows: filteredProspects,
+    columns: PROSPECT_SORT_COLUMNS,
+    defaultSort: PROSPECT_DEFAULT_SORT,
+  });
 
   // Actions
   const handleOpenDetail = (prospect: TrialRideRequest): void => {
@@ -394,45 +435,18 @@ export default function ProspectsTable({
           </div>
         ) : (
           <div className="overflow-x-auto table-stack">
+            <TableSortPicker table={table} />
             <table className="min-w-full divide-y divide-line dark:divide-night-3">
               <thead className="bg-paper-2 dark:bg-night">
                 <tr>
-                  <th
-                    scope="col"
-                    className="px-4 sm:px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3"
-                  >
-                    Candidat
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-4 sm:px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3"
-                  >
+                  <SortableTh table={table} column="candidat" className="px-4 sm:px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3" />
+                  <th scope="col" className="px-4 sm:px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
                     Contact Rapide
                   </th>
-                  <th
-                    scope="col"
-                    className="px-4 sm:px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3"
-                  >
-                    Groupe &amp; Vélo
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-4 sm:px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3"
-                  >
-                    1ère Sortie Voulue
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-4 sm:px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3"
-                  >
-                    Capitaine Mentor
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-4 sm:px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3"
-                  >
-                    Statut CRM
-                  </th>
+                  <SortableTh table={table} column="groupe" className="px-4 sm:px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3" />
+                  <SortableTh table={table} column="sortie" className="px-4 sm:px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3" />
+                  <SortableTh table={table} column="mentor" className="px-4 sm:px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3" />
+                  <SortableTh table={table} column="statut" className="px-4 sm:px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3" />
                   <th
                     scope="col"
                     className="px-4 sm:px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3"
@@ -442,7 +456,7 @@ export default function ProspectsTable({
                 </tr>
               </thead>
               <tbody className="divide-y divide-paper-2 dark:divide-night-3 bg-white dark:bg-night-2 text-xs">
-                {filteredProspects.map((p) => {
+                {table.rows.map((p) => {
                   const statusInfo = getStatusBadge(p.status);
                   const groupInfo = groupChip(p.preferredGroup, groupSettings);
                   const cleanPhone = cleanPhoneForWhatsApp(p.phone);
@@ -576,6 +590,7 @@ export default function ProspectsTable({
                 })}
               </tbody>
             </table>
+            <TableSortStatus table={table} />
           </div>
         )}
       </div>
