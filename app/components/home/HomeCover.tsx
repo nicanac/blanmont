@@ -68,7 +68,7 @@ interface HomeCoverProps {
   ridersAnnounced: number;
   /** Riders announced per group in the open poll (`tallyPoll().byGroup`). */
   groupCounts?: Partial<Record<PaceGroupCode, number>>;
-  /** The signed-in member already answered the open poll: the action becomes "Contrôler mon vote". */
+  /** The signed-in member already answered the open poll: the action becomes "J'ai voté". */
   hasVoted?: boolean;
 }
 
@@ -264,11 +264,11 @@ export default function HomeCover({
                   href="/sondage"
                   // Short on screen (#359); the full name keeps the visible label inside it (WCAG 2.5.3).
                   aria-label={
-                    hasVoted ? 'Contrôler mon vote pour ce week-end' : 'Je roule ce week-end'
+                    hasVoted ? "J'ai voté pour ce week-end" : 'Je roule ce week-end'
                   }
                   className={cn(primaryButton, actionFill)}
                 >
-                  {hasVoted ? 'Contrôler mon vote' : 'Je roule'}
+                  {hasVoted ? "J'ai voté" : 'Je roule'}
                   <ArrowRightIcon
                     className="size-4 transition-transform duration-300 ease-(--ease-plot) group-hover:translate-x-1"
                     aria-hidden="true"

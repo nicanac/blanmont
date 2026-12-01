@@ -81,10 +81,10 @@ describe('WeekendBoard Component (app/components/home/WeekendBoard.tsx)', () => 
     expect(screen.getByText('Week-end du 26 septembre')).toBeInTheDocument();
   });
 
-  it('turns "Répondre au sondage" into "Contrôler mon vote" once the member has answered', () => {
+  it('turns "Répondre au sondage" into "J\'ai voté" once the member has answered', () => {
     render(<WeekendBoard poll={samplePoll} tally={sampleTally} hasVoted />);
 
-    expect(screen.getByRole('link', { name: /Contrôler mon vote/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /J'ai voté/i })).toHaveAttribute(
       'href',
       '/sondage'
     );
