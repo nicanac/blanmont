@@ -6,6 +6,11 @@ import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { HeartbeatLoader, HeartbeatMark } from '@/app/components/brand/HeartbeatLoader';
 import RootLoading from '@/app/loading';
+import CalendarLoading from '@/app/calendrier/loading';
+import SondageLoading from '@/app/sondage/loading';
+import BlogLoading from '@/app/blog/loading';
+import MembersLoading from '@/app/members/loading';
+import TracesLoading from '@/app/traces/loading';
 
 describe('HeartbeatLoader (app/components/brand/HeartbeatLoader.tsx)', () => {
   it('announces a busy status with the default French label', () => {
@@ -36,5 +41,18 @@ describe('HeartbeatLoader (app/components/brand/HeartbeatLoader.tsx)', () => {
     render(<RootLoading />);
     expect(screen.getByRole('status')).toBeTruthy();
     expect(document.querySelector('.heartbeat-trace')).not.toBeNull();
+  });
+
+  it.each([
+    ['calendrier', CalendarLoading, 'Chargement du calendrier…'],
+    ['sondage', SondageLoading, 'Chargement du sondage…'],
+    ['blog', BlogLoading, 'Chargement des articles…'],
+    ['members', MembersLoading, 'Chargement des membres…'],
+    ['traces', TracesLoading, 'Chargement des parcours…'],
+  ])('is the loading state of /%s, not a skeleton of another layout', (_route, Loading, label) => {
+    render(<Loading />);
+    expect(screen.getByRole('status').textContent).toContain(label);
+    expect(document.querySelector('.heartbeat-trace')).not.toBeNull();
+    expect(document.querySelector('.neatline')).toBeNull();
   });
 });
