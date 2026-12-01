@@ -30,6 +30,11 @@ export interface SheetHeaderProps {
   children?: React.ReactNode;
   /** Extra block printed in the legend column, under the legend rows. */
   legendFooter?: React.ReactNode;
+  /**
+   * Block printed under the main column from `lg`, and after the legend column on phones,
+   * so a long list (participants) never pushes the legend to the bottom of the page.
+   */
+  mainFooter?: React.ReactNode;
   className?: string;
 }
 
@@ -95,10 +100,14 @@ export function SheetHeader({
   size = 'md',
   children,
   legendFooter,
+  mainFooter,
   className,
 }: SheetHeaderProps): React.ReactElement {
   const t = toneStyles[tone];
   const hasLegend = Boolean(legend && legend.length > 0);
+  // From lg the legend spans both rows on the right: main column on row 1, its footer on row 2.
+  // On phones the source order applies: main, legend, footer.
+  const splitMain = hasLegend && Boolean(mainFooter);
 
   const heading = (
     <h1
@@ -139,11 +148,16 @@ export function SheetHeader({
         <div
           className={cn(
             'neatline relative -mt-14 grid shadow-md sm:-mt-20 lg:grid-cols-12',
+            splitMain && 'lg:grid-rows-[auto_1fr]',
             t.panel
           )}
         >
           <div
-            className={cn('min-w-0 p-6 sm:p-10', hasLegend ? 'lg:col-span-8' : 'lg:col-span-12')}
+            className={cn(
+              'min-w-0 p-6 sm:p-10',
+              hasLegend ? 'lg:col-span-8' : 'lg:col-span-12',
+              splitMain && 'lg:col-start-1 lg:row-start-1 lg:pb-6'
+            )}
           >
             {/* lang="fr" + hyphens-auto let long French words (« confidentialité ») break with a
                 hyphen; wrap-anywhere is the safety net when a browser has no fr hyphenation
@@ -177,6 +191,7 @@ export function SheetHeader({
             <div
               className={cn(
                 'border-t px-6 py-5 sm:px-10 lg:col-span-4 lg:border-l lg:border-t-0 lg:px-8 lg:py-9',
+                splitMain && 'lg:col-start-9 lg:row-span-2 lg:row-start-1',
                 t.legendBorder
               )}
             >
@@ -212,6 +227,25 @@ export function SheetHeader({
               {legendFooter && (
                 <div className={cn('mt-5 border-t pt-5', t.legendBorder)}>{legendFooter}</div>
               )}
+            </div>
+          )}
+
+          {mainFooter && (
+            <div
+              data-slot="sheet-main-footer"
+              className={cn(
+                'min-w-0 border-t px-6 pt-5 pb-6 sm:px-10 sm:pb-10',
+                splitMain
+                  ? 'lg:col-span-8 lg:col-start-1 lg:row-start-2 lg:border-t-0 lg:pt-0'
+                  : 'lg:col-span-12',
+                t.legendBorder
+              )}
+            >
+              {/* From lg the footer continues the main column: an inset rule instead of the
+                  full-width one that separates it from the legend on phones. */}
+              <div className={cn(splitMain && 'lg:border-t lg:pt-5', t.legendBorder)}>
+                {mainFooter}
+              </div>
             </div>
           )}
         </div>
