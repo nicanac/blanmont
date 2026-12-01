@@ -25,6 +25,15 @@ describe('GpxLink (app/components/ui/GpxLink.tsx, #314)', () => {
     expect(link.textContent?.trim()).toBe('GPX');
   });
 
+  it('renders as a quiet text link, not a button, with variant="text"', () => {
+    render(<GpxLink href="/api/trace/e1" compact variant="text" aria-label="Télécharger le GPX · GR1" />);
+    const link = screen.getByRole('link', { name: 'Télécharger le GPX · GR1' });
+    expect(link.textContent?.trim()).toBe('GPX');
+    expect(link.className).not.toContain('border-ink');
+    expect(link.className).toContain('min-h-11');
+    expect(link.className).not.toContain('text-brand');
+  });
+
   it('names a trace among several after its group or distance', () => {
     render(<GpxLink href="/api/trace/e1?t=1" title="110 km" />);
     const link = screen.getByRole('link', { name: 'Télécharger le GPX · 110 km' });

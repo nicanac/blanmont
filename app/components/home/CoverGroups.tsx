@@ -62,8 +62,9 @@ export default function CoverGroups({ traces, counts }: CoverGroupsProps): React
               <span className={counts ? 'flex w-20 justify-end' : 'ml-auto flex w-20 justify-end'}>
                 {trace && (
                   // Member link (/api/trace/<id>): a Garmin course downloads as GPX (#246), guests log in (#252).
-                  // The row already names the group: the button reads "GPX", its accessible name keeps the group.
-                  <GpxLink href={trace.href} aria-label={traceDownloadLabel(trace.title)} compact />
+                  // The row already names the group: the text link reads "GPX" (as in the season timetable),
+                  // its accessible name keeps the group.
+                  <GpxLink href={trace.href} aria-label={traceDownloadLabel(trace.title)} compact variant="text" />
                 )}
               </span>
             )}
