@@ -95,6 +95,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.72.0] - 2026-12-01
+
+### Added
+- feat(admin,profile): add-trace as third block on traces page, wider member orders page (#403) (`ac2b876`)
 ## [0.71.4] - 2026-11-30
 
 ### Fixed
