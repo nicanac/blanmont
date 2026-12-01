@@ -24,6 +24,29 @@ import {
 import LogDetailModal from './LogDetailModal';
 import FilterChips from '../../components/FilterChips';
 import { logCategoryLabel, logSeverityLabel } from '../labels';
+import { useTableSort } from '../../components/useTableSort';
+import { SortableTh, TableSortPicker, TableSortStatus } from '../../components/SortableTable';
+import type { SortColumns, SortState } from '../../components/table-sort';
+
+type TriageSortKey = 'date' | 'moderation' | 'categorie' | 'evenement' | 'utilisateur';
+
+/** Moderation queue order: still to review, flagged, done. */
+const REVIEW_RANK: Record<ReviewStatus, number> = { unreviewed: 0, flagged: 1, reviewed: 2 };
+
+const TRIAGE_SORT_COLUMNS: SortColumns<ActivityLog, TriageSortKey> = {
+  date: { label: 'Horodatage', value: (l) => l.timestampMs },
+  moderation: {
+    label: 'Statut Modération',
+    value: (l) => [REVIEW_RANK[l.review?.status ?? 'unreviewed'], -l.timestampMs],
+  },
+  categorie: { label: 'Catégorie', value: (l) => [logCategoryLabel(l.category), -l.timestampMs] },
+  evenement: { label: 'Événement & Contexte', value: (l) => [l.title, -l.timestampMs] },
+  // Anonymous visitors (no name) go last.
+  utilisateur: { label: 'Utilisateur', value: (l) => [l.user.userName, -l.timestampMs] },
+};
+
+/** Newest first, the order the journal loads in. */
+const TRIAGE_DEFAULT_SORT: SortState<TriageSortKey> = { key: 'date', direction: 'desc' };
 
 interface Props {
   logs: ActivityLog[];
@@ -145,6 +168,12 @@ export default function ReviewTriageTab({
 
     return result;
   }, [logs, reviewFilter, timeFilter, selectedCategory, selectedSeverity, selectedUserSegment, searchQuery]);
+
+  const table = useTableSort({
+    rows: filteredLogs,
+    columns: TRIAGE_SORT_COLUMNS,
+    defaultSort: TRIAGE_DEFAULT_SORT,
+  });
 
   // Bulk selection handlers
   const handleSelectAll = () => {
@@ -425,6 +454,7 @@ export default function ReviewTriageTab({
 
       {/* Main Triage Table */}
       <div className="overflow-x-auto table-stack rounded-lg border border-line dark:border-night-line bg-paper dark:bg-night">
+        <TableSortPicker table={table} />
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="border-b border-line dark:border-night-line bg-paper-2/60 dark:bg-night-2/60 font-narrow font-bold uppercase tracking-wider text-[11px] text-ink-3 dark:text-snow-3">
@@ -437,12 +467,12 @@ export default function ReviewTriageTab({
                   aria-label="Sélectionner tout"
                 />
               </th>
-              <th className="py-2.5 px-3 w-28">Horodatage</th>
-              <th className="py-2.5 px-3 w-28">Statut Modération</th>
-              <th className="py-2.5 px-3 w-24">Catégorie</th>
-              <th className="py-2.5 px-3">Événement &amp; Contexte</th>
-              <th className="py-2.5 px-3 w-40">Utilisateur</th>
-              <th className="py-2.5 px-3 w-24 text-right">Actions</th>
+              <SortableTh table={table} column="date" className="py-2.5 px-3 w-28" />
+              <SortableTh table={table} column="moderation" className="py-2.5 px-3 w-28" />
+              <SortableTh table={table} column="categorie" className="py-2.5 px-3 w-24" />
+              <SortableTh table={table} column="evenement" className="py-2.5 px-3" />
+              <SortableTh table={table} column="utilisateur" className="py-2.5 px-3 w-40" />
+              <th scope="col" className="py-2.5 px-3 w-24 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line/60 dark:divide-night-line/60">
@@ -459,7 +489,7 @@ export default function ReviewTriageTab({
                 </td>
               </tr>
             ) : (
-              filteredLogs.map((log) => {
+              table.rows.map((log) => {
                 const isSelected = selectedIds.has(log.id);
                 const isReviewed = log.review?.status === 'reviewed';
                 const isFlagged = log.review?.status === 'flagged';
@@ -598,6 +628,7 @@ export default function ReviewTriageTab({
             )}
           </tbody>
         </table>
+        <TableSortStatus table={table} />
       </div>
 
       {/* Log Detail Modal with Moderation */}

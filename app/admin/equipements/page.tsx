@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   PlusIcon,
   TrashIcon,
@@ -19,6 +19,28 @@ import EquipmentPhoto from '@/app/components/equipment/EquipmentPhoto';
 import { availabilityOf, totalStock } from '@/app/utils/equipment';
 import { AdminEditLink, AdminRowActions, AdminViewLink, adminRowActionClass } from '../components/AdminRowActions';
 import FilterChips from '../components/FilterChips';
+import { useTableSort } from '../components/useTableSort';
+import { SortableTh, TableSortPicker, TableSortStatus } from '../components/SortableTable';
+import type { SortColumns } from '../components/table-sort';
+
+type EquipmentSortKey = 'equipement' | 'categorie' | 'prix' | 'stock' | 'statut';
+
+/** Status order as the badge reads: on sale (a campaign item shows « En stock » too), sold out, hidden. */
+const AVAILABILITY_RANK: Record<ReturnType<typeof availabilityOf>, number> = {
+  'in-stock': 0,
+  campaign: 0,
+  'sold-out': 1,
+  unlisted: 2,
+};
+
+// No default order: the catalogue keeps the API order until a header is clicked.
+const EQUIPMENT_SORT_COLUMNS: SortColumns<Equipment, EquipmentSortKey> = {
+  equipement: { label: 'Équipement', value: (e) => e.name },
+  categorie: { label: 'Catégorie', value: (e) => [e.category, e.name] },
+  prix: { label: 'Prix', value: (e) => [e.price, e.name] },
+  stock: { label: 'Stock', value: (e) => [totalStock(e), e.name] },
+  statut: { label: 'Statut', value: (e) => [AVAILABILITY_RANK[availabilityOf(e)], e.name] },
+};
 
 export default function AdminEquipementsPage() {
   const [equipment, setEquipment] = useState<Equipment[]>([]);
@@ -45,13 +67,19 @@ export default function AdminEquipementsPage() {
     fetchEquipment();
   }, []);
 
-  const filteredEquipment = equipment.filter((item) => {
-    const matchesSearch =
-      item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.description.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesCategory = selectedCategory === 'Tous' || item.category === selectedCategory;
-    return matchesSearch && matchesCategory;
-  });
+  const filteredEquipment = useMemo(
+    () =>
+      equipment.filter((item) => {
+        const matchesSearch =
+          item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          item.description.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesCategory = selectedCategory === 'Tous' || item.category === selectedCategory;
+        return matchesSearch && matchesCategory;
+      }),
+    [equipment, searchTerm, selectedCategory]
+  );
+
+  const table = useTableSort({ rows: filteredEquipment, columns: EQUIPMENT_SORT_COLUMNS });
 
   // Headline facts live in the cartouche legend, not in a row of stat cards.
   // Availability and stock come from the shared helpers of the catalogue (#322).
@@ -146,31 +174,22 @@ export default function AdminEquipementsPage() {
       {/* Equipment Table */}
       <div id="equipements-grid-section" className="overflow-hidden rounded-lg border border-line bg-white shadow-xs dark:bg-night-2 dark:border-night-line">
         <div className="overflow-x-auto table-stack">
+          <TableSortPicker table={table} />
           <table className="min-w-full divide-y divide-line dark:divide-night-line">
             <thead className="bg-paper-2 dark:bg-night-3">
               <tr>
-                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                  Équipement
-                </th>
-                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                  Catégorie
-                </th>
-                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                  Prix
-                </th>
-                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                  Stock
-                </th>
-                <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                  Statut
-                </th>
+                <SortableTh table={table} column="equipement" className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3" />
+                <SortableTh table={table} column="categorie" className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3" />
+                <SortableTh table={table} column="prix" className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3" />
+                <SortableTh table={table} column="stock" className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3" />
+                <SortableTh table={table} column="statut" className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3" />
                 <th className="px-6 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
                   Actions
                 </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-paper-2 bg-white text-xs dark:bg-night-2">
-              {filteredEquipment.map((item) => (
+              {table.rows.map((item) => (
                 <tr key={item.id} className="hover:bg-paper transition-colors">
                   <td className="whitespace-nowrap px-6 py-4">
                     <div className="flex items-center gap-3">
@@ -243,6 +262,7 @@ export default function AdminEquipementsPage() {
               ))}
             </tbody>
           </table>
+          <TableSortStatus table={table} />
         </div>
 
         {filteredEquipment.length === 0 && (
