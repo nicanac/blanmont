@@ -252,8 +252,11 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
     const link = within(row).getByRole('link', { name: 'Télécharger le GPX · GR1' });
     expect(link).toHaveTextContent('GPX');
     expect(link.getAttribute('href')).toBe('/api/trace/evt-sat');
-    // The other groups carry no trace: no link in their row.
-    expect(within(breakdown).getAllByRole('link')).toHaveLength(1);
+    // GR2+ rides GR1's route, so its row links the same trace; the other groups have none.
+    expect(within(breakdown).getAllByRole('link').map((a) => a.getAttribute('aria-label'))).toEqual([
+      'Télécharger le GPX · GR1',
+      'Télécharger le GPX · GR2+',
+    ]);
 
     // The map keeps its caption but loses the button; the unmatched trace keeps its own.
     const traces = container.querySelector(
@@ -263,6 +266,50 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
     const downloads = within(traces).getAllByRole('link');
     expect(downloads).toHaveLength(1);
     expect(downloads[0].getAttribute('href')).toBe('/api/trace/evt-sat?t=1');
+  });
+
+  it('gives GR2+ the GR1 trace (same route) and GR2− the GR2 trace when they have none of their own', () => {
+    const { container } = render(
+      <GroupLabelsProvider
+        initialSettings={{
+          groups: [
+            { code: 'A', label: 'GR1', aliases: ['A-'] },
+            { code: 'B', label: 'GR2' },
+            { code: 'BC', label: 'GR3' },
+            { code: 'C', label: 'GR4' },
+            { code: 'VTT', label: 'VTT' },
+          ],
+        }}
+      >
+        <WeekendPollView
+          poll={mockPoll}
+          responses={mockResponses}
+          members={mockMembers}
+          traces={[
+            { eventId: 'evt-sat', index: 0, label: 'GR1', isoDate: '2026-09-26', url: 'https://example.org/gr1.gpx' },
+            { eventId: 'evt-sat', index: 1, label: 'GR2', isoDate: '2026-09-26', url: 'https://example.org/gr2.gpx' },
+          ]}
+        />
+      </GroupLabelsProvider>
+    );
+
+    const breakdown = container.querySelector(
+      'header section[aria-labelledby="sondage-groupes"]'
+    ) as HTMLElement;
+    const hrefOf = (group: string): string | null =>
+      within(within(breakdown).getByText(group).closest('li') as HTMLElement)
+        .getByRole('link', { name: `Télécharger le GPX · ${group}` })
+        .getAttribute('href');
+    expect(hrefOf('GR1')).toBe('/api/trace/evt-sat');
+    expect(hrefOf('GR2+')).toBe('/api/trace/evt-sat');
+    expect(hrefOf('GR2−')).toBe('/api/trace/evt-sat?t=1');
+    // GR1, GR2 (older answers without variant), GR2+ and GR2−; GR3, GR4 and VTT have no trace.
+    expect(within(breakdown).getAllByRole('link').map((a) => a.getAttribute('aria-label'))).toEqual([
+      'Télécharger le GPX · GR1',
+      'Télécharger le GPX · GR2',
+      'Télécharger le GPX · GR2+',
+      'Télécharger le GPX · GR2−',
+    ]);
   });
 
   it('prints no trace block when the calendar has no trace for the weekend', () => {

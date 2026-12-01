@@ -49,4 +49,50 @@ describe('traceForGroup', () => {
     const two = [trace('GR1 · 110 km', 0), trace('GR1 · 95 km', 1)];
     expect(traceForGroup(two, ['GR1'])).toBe(two[0]);
   });
+
+  describe('variant groups (GR2+, GR2−)', () => {
+    const gr1gr2 = [trace('GR1', 0), trace('GR2', 1)];
+
+    it('ride the base group trace when they have none of their own', () => {
+      expect(traceForGroup(gr1gr2, ['GR2+'])).toBe(gr1gr2[1]);
+      expect(traceForGroup(gr1gr2, ['GR2−'])).toBe(gr1gr2[1]);
+      expect(traceForGroup([trace('GR2 · 85 km')], ['GR2-'])).not.toBeNull();
+    });
+
+    it('keep their own trace when the ride has one', () => {
+      const own = [trace('GR2', 0), trace('GR2+ · 110 km', 1), trace('GR2− · 85 km', 2)];
+      expect(traceForGroup(own, ['GR2+'])).toBe(own[1]);
+      expect(traceForGroup(own, ['GR2−'])).toBe(own[2]);
+    });
+
+    it('never take the other variant trace', () => {
+      const minusOnly = [trace('GR1', 0), trace('GR2− · 85 km', 1)];
+      expect(traceForGroup(minusOnly, ['GR2+'])).toBeNull();
+      expect(traceForGroup([trace('GR2+')], ['GR2−'])).toBeNull();
+    });
+
+    it('read a typed hyphen and the minus sign as the same variant', () => {
+      expect(traceForGroup([trace('GR2-')], ['GR2−'])).not.toBeNull();
+      expect(traceForGroup([trace('GR2−')], ['GR2-'])).not.toBeNull();
+    });
+
+    it('fall back on any of the names given for the group (home cover: name, long name, code)', () => {
+      expect(traceForGroup([trace('B')], ['Groupe B+', 'GR2+', 'B+'])).not.toBeNull();
+      expect(traceForGroup([trace('BC')], ['GR2+', 'B+'])).toBeNull();
+    });
+
+    it('ride the trace of the group they share the route with, before their base group', () => {
+      // GR2+ rides GR1's route: GR1's trace, never GR2's.
+      expect(traceForGroup(gr1gr2, ['GR2+'], { sameRouteAs: ['GR1'] })).toBe(gr1gr2[0]);
+      expect(traceForGroup([trace('GR2')], ['GR2+'], { sameRouteAs: ['GR1'] })).toBeNull();
+      // Its own trace still wins.
+      const own = [trace('GR1', 0), trace('GR2+ · 120 km', 1)];
+      expect(traceForGroup(own, ['GR2+'], { sameRouteAs: ['GR1'] })).toBe(own[1]);
+    });
+
+    it('leave groups without variant unchanged', () => {
+      expect(traceForGroup(gr1gr2, ['GR3'])).toBeNull();
+      expect(traceForGroup(gr1gr2, ['VTT'])).toBeNull();
+    });
+  });
 });

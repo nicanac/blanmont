@@ -500,8 +500,14 @@ export default function WeekendPollView({
 
   // A trace labelled for a group ("GR1", "GR2− · 85 km") puts its GPX link in that group's row;
   // the others (unlabelled, or a label no group carries) keep their button under the map.
+  // Without its own trace, GR2+ takes GR1's (same route) and GR2− takes GR2's.
+  const rowName = (key: string): string | undefined => groupRows.find((g) => g.key === key)?.name;
   const groupTraces = Object.fromEntries(
-    groupRows.map((g) => [g.key, traceForGroup(traces, [g.name])])
+    groupRows.map((g) => {
+      const routeKey = POLL_GROUP_OPTIONS.find((o) => o.key === g.key)?.sameRouteAs;
+      const routeName = routeKey ? rowName(routeKey) : undefined;
+      return [g.key, traceForGroup(traces, [g.name], routeName ? { sameRouteAs: [routeName] } : {})];
+    })
   );
   const linkedKeys = new Set(Object.values(groupTraces).flatMap((t) => (t ? [traceKey(t)] : [])));
 

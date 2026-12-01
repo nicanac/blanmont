@@ -54,11 +54,13 @@ export interface PollGroupOption {
   variant?: PollGroupVariant;
   /** Speed and route; {GR1} is replaced by the admin name of group A. */
   detail: string;
+  /** Key of the group whose route this one rides: its trace is the fallback when this group has none. */
+  sameRouteAs?: string;
 }
 
 export const POLL_GROUP_OPTIONS: readonly PollGroupOption[] = [
   { key: 'A', group: 'Groupe A', detail: '> 30 km/h · parcours le plus long' },
-  { key: 'B+', group: 'Groupe B', variant: 'plus', detail: '25–28 km/h · même parcours que {GR1}' },
+  { key: 'B+', group: 'Groupe B', variant: 'plus', detail: '25–28 km/h · même parcours que {GR1}', sameRouteAs: 'A' },
   { key: 'B-', group: 'Groupe B', variant: 'moins', detail: '25–28 km/h · parcours plus court' },
   { key: 'BC', group: 'Groupe BC', detail: '24–27 km/h · route de liaison' },
   { key: 'C', group: 'Groupe C', detail: '< 25 km/h · route locale' },
