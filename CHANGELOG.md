@@ -97,6 +97,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.74.0] - 2026-12-01
+
+### Added
+- feat(admin): sortable column headers on the back-office tables (#411) (`b6fdd2c`)
 ## [0.73.0] - 2026-12-01
 
 ### Added
