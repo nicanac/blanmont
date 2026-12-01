@@ -68,6 +68,24 @@ function formatFullDateFr(isoDate?: string, fallback: string = ''): string {
   return `${dayName} ${parts[2]} ${monthName} ${parts[0]}`;
 }
 
+/**
+ * Accessible name of a chart canvas: its title, then the series as « label valeur » pairs (at most 12),
+ * so a screen reader gets what the picture shows.
+ */
+export function chartSummary(
+  title: string,
+  data: { labels?: unknown[]; datasets: { label?: string; data: unknown[] }[] }
+): string {
+  const labels = data.labels ?? [];
+  const MAX_POINTS = 12;
+  const parts = data.datasets.map((set) => {
+    const points = set.data.slice(0, MAX_POINTS).map((value, i) => `${labels[i] ?? i + 1} ${value}`);
+    const more = set.data.length > MAX_POINTS ? `, et ${set.data.length - MAX_POINTS} autres` : '';
+    return `${set.label ? `${set.label} : ` : ''}${points.join(', ')}${more}`;
+  });
+  return `${title}. ${parts.join(' ; ') || 'Aucune donnée'}`;
+}
+
 /** Series name printed in the key of the timeline chart, per view mode. */
 const CHART_SERIES_LABEL = {
   sortie: 'Cyclistes par sortie',
@@ -340,7 +358,7 @@ export function TelemetryTimelineChart({
             <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow font-semiwide">
               Affluence &amp; Volume Kilométrique du Peloton
             </h3>
-            <span className="rounded-full bg-brand/10 text-brand px-2 py-0.5 text-xs font-bold uppercase tracking-wider border border-brand/20 font-narrow tabular-nums">
+            <span className="rounded-full bg-brand/10 text-brand-strong dark:text-brand-soft px-2 py-0.5 text-xs font-bold uppercase tracking-wider border border-brand/20 font-narrow tabular-nums">
               Saison {selectedYear}
             </span>
           </div>
@@ -467,9 +485,17 @@ export function TelemetryTimelineChart({
         <>
           <div className="h-72 sm:h-80 w-full">
             {mode === 'mois' ? (
-              <Bar data={chartData as unknown as ChartData<'bar'>} options={options} />
+              <Bar
+                data={chartData as unknown as ChartData<'bar'>}
+                options={options}
+                aria-label={chartSummary(`${CHART_SERIES_LABEL[mode]} ${selectedYear}`, chartData)}
+              />
             ) : (
-              <Line data={chartData as unknown as ChartData<'line'>} options={options} />
+              <Line
+                data={chartData as unknown as ChartData<'line'>}
+                options={options}
+                aria-label={chartSummary(`${CHART_SERIES_LABEL[mode]} ${selectedYear}`, chartData)}
+              />
             )}
           </div>
 
@@ -563,7 +589,7 @@ export function RidesHistogramChart({
         </p>
       </div>
       <div className="h-64 w-full">
-        <Bar data={data} options={options} />
+        <Bar data={data} options={options} aria-label={chartSummary('Répartition des membres par nombre de sorties', data)} />
       </div>
       <div className="mt-3 flex items-center justify-center gap-2 text-xs text-ink-3 dark:text-snow-3 font-narrow tabular-nums">
         <span className="h-2.5 w-2.5 rounded-xs bg-vert" />
@@ -702,7 +728,7 @@ export function GroupCompositionChart({
       <div className="grid grid-cols-1 sm:grid-cols-2 items-center gap-6 py-2">
         <div className="relative flex h-52 items-center justify-center">
           <div className="h-full w-full max-w-[200px]">
-            <Doughnut data={data} options={options} />
+            <Doughnut data={data} options={options} aria-label={chartSummary('Répartition de l’affluence par groupe', data)} />
           </div>
           <div className="pointer-events-none absolute flex flex-col items-center justify-center text-center">
             <span className="text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-narrow">
@@ -807,7 +833,7 @@ export function TracesDistanceChart({
         </p>
       </div>
       <div className="h-64 w-full">
-        <Bar data={data} options={options} />
+        <Bar data={data} options={options} aria-label={chartSummary('Parcours par distance', data)} />
       </div>
       <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 border-t border-line dark:border-night-line text-xs">
         {tracesStats.distanceBuckets.map((b) => (
@@ -872,7 +898,7 @@ export function TracesDirectionChart({
       <div className="grid grid-cols-1 sm:grid-cols-2 items-center gap-6 py-2">
         <div className="relative flex h-52 items-center justify-center">
           <div className="h-full w-full max-w-[200px]">
-            <Doughnut data={data} options={options} />
+            <Doughnut data={data} options={options} aria-label={chartSummary('Orientation des parcours', data)} />
           </div>
           <div className="pointer-events-none absolute flex flex-col items-center justify-center text-center">
             <span className="text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-narrow">
@@ -971,7 +997,7 @@ export function DemocracyPopularChart({
 
       {popular.length > 0 ? (
         <div className="h-60 w-full">
-          <Bar data={data} options={options} />
+          <Bar data={data} options={options} aria-label={chartSummary('Tracés les plus plébiscités', data)} />
         </div>
       ) : (
         <div className="flex h-48 items-center justify-center text-xs text-ink-3 dark:text-snow-3">

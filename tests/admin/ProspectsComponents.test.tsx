@@ -85,7 +85,7 @@ describe('ProspectsHeader', () => {
     render(<ProspectsHeader prospects={mockProspects} />);
 
     expect(
-      screen.getByRole('heading', { level: 1, name: /Candidatures & Sorties d'essai/i })
+      screen.getByRole('heading', { level: 1, name: /^Candidatures & Essais$/i })
     ).toBeInTheDocument();
 
     // Headline facts sit in the cartouche legend (#290), not in a row of metric tiles

@@ -225,7 +225,7 @@ export default function GarminImportPage() {
                     { name: details.name, direction: details.direction, surface: details.surface, rating: details.rating }
                 );
                 if (stravaResult.success) {
-                    setSuccessMessage('Parcours importé avec succès !');
+                    setSuccessMessage('Parcours importé.');
                     setCreatedTraceId(stravaResult.traceId || null);
                     setPreview(null);
                     setStravaActivity(null);
@@ -253,7 +253,7 @@ export default function GarminImportPage() {
             });
 
             if (result.success) {
-                setSuccessMessage('Parcours importé avec succès !');
+                setSuccessMessage('Parcours importé.');
                 setCreatedTraceId(result.traceId);
                 setPreview(null);
                 setFile(null);

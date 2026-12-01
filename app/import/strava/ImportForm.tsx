@@ -29,7 +29,7 @@ export default function ImportForm() {
                 toast.error(result.error);
             } else if (result.activity) {
                 setPreview(result.activity);
-                toast.success('Activité Strava chargée !');
+                toast.success('Activité Strava chargée.');
             }
         } catch {
             setError('Une erreur inattendue est survenue.');
@@ -66,11 +66,11 @@ export default function ImportForm() {
             });
 
             if (result.success) {
-                setSuccessMessage('Parcours importé avec succès !');
+                setSuccessMessage('Parcours importé.');
                 setCreatedTraceId(result.traceId || null);
                 setPreview(null);
                 setUrl('');
-                toast.success('Parcours importé avec succès dans la base de données !');
+                toast.success('Parcours importé dans le catalogue.');
             } else {
                 setError(result.error || 'Échec de l’importation.');
                 toast.error(result.error || 'Échec de l’importation.');

@@ -14,6 +14,8 @@ import {
   formatNumber,
   formatPriceEur,
   formatRange,
+  formatRating,
+  frenchTypography,
   formatRideDay,
   measured,
   pluralize,
@@ -113,16 +115,16 @@ describe('admin money, plurals and ride distances', () => {
   });
 
   it('prints distance ranges with an en dash and the unit', () => {
-    expect(formatDistances('75-95')).toBe('75–95 km');
-    expect(formatDistances('65-85-105')).toBe('65–85–105 km');
-    expect(formatDistances('70 km / 95 km')).toBe('70 km / 95 km');
-    expect(formatDistances('75-95 km')).toBe('75–95 km');
+    expect(formatDistances('75-95')).toBe('75–95\u00a0km');
+    expect(formatDistances('65-85-105')).toBe('65–85–105\u00a0km');
+    expect(formatDistances('70 km / 95 km')).toBe('70\u00a0km / 95\u00a0km');
+    expect(formatDistances('75-95 km')).toBe('75–95\u00a0km');
     expect(formatDistances('')).toBeNull();
     expect(formatDistances(undefined)).toBeNull();
   });
 
   it('formats trace labels as distances only when they are numbers', () => {
-    expect(formatDistanceLabel('75-95')).toBe('75–95 km');
+    expect(formatDistanceLabel('75-95')).toBe('75–95\u00a0km');
     expect(formatDistanceLabel('GR1')).toBe('GR1');
     expect(formatDistanceLabel(undefined)).toBeNull();
   });
@@ -130,5 +132,27 @@ describe('admin money, plurals and ride distances', () => {
   it('writes a ratio with a decimal comma and the multiplication sign', () => {
     expect(plain(formatMultiple(1.16))).toBe('1,16 ×');
     expect(plain(formatMultiple(42.2, 1))).toBe('42,2 ×');
+  });
+});
+
+describe('ratings and French punctuation (#320)', () => {
+  it('writes an average rating with a decimal comma', () => {
+    expect(formatRating(4.5)).toBe('4,5');
+    expect(formatRating(4)).toBe('4');
+    expect(`${formatRating(3.75)}/5`).toBe('3,8/5');
+  });
+
+  it('keeps « : ; ? ! % » and the quotes attached to their word', () => {
+    expect(frenchTypography('Assemblée générale : le bilan de la saison')).toBe(
+      'Assemblée générale\u00a0: le bilan de la saison'
+    );
+    expect(frenchTypography('Prêts ? Partez !')).toBe('Prêts\u00a0? Partez\u00a0!');
+    expect(frenchTypography('81 %')).toBe('81\u00a0%');
+    expect(frenchTypography('Le « week-end » du club')).toBe('Le «\u00a0week-end\u00a0» du club');
+  });
+
+  it('leaves URLs, times and already attached signs alone', () => {
+    expect(frenchTypography('https://cc-blanmont.be à 9:30')).toBe('https://cc-blanmont.be à 9:30');
+    expect(frenchTypography('Déjà\u00a0: ok')).toBe('Déjà\u00a0: ok');
   });
 });

@@ -158,7 +158,7 @@ export default function AdminGalerieClient({
       {/* Header */}
       <AdminPageHeader
         id="galerie-header-section"
-        title="Galeries Photos & Chroniques"
+        title="Galeries Photos"
         sheet="Galeries Photos"
         badge={{ icon: CameraIcon, label: `${albums.length} albums` }}
         description="Gestion des albums photos du peloton, liens Google Photos et mise en avant des saisons."

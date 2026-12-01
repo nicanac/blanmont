@@ -282,7 +282,7 @@ function QuickVoteCard({
     <section aria-label={`Réponse de ${user.name}`} className="flex flex-col gap-3 sm:gap-4">
       {isClosed && (
         <p className="rounded-sm border border-line bg-paper-2 px-3 py-2 text-sm text-ink-2 dark:border-night-line dark:bg-night-3 dark:text-snow-2">
-          Les votes sont clôturés. Rendez-vous au départ selon les groupes ci-dessous !
+          Les votes sont clôturés. Rendez-vous au départ selon les groupes ci-dessous.
         </p>
       )}
 
@@ -597,7 +597,11 @@ export default function WeekendPollView({
             Aucune réponse correspondant aux filtres sélectionnés.
           </p>
         ) : (
-          <ul className="grid max-h-[460px] grid-cols-1 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-2">
+          <ul
+            tabIndex={0}
+            aria-label="Liste des participants"
+            className="grid max-h-[460px] grid-cols-1 gap-2.5 overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:grid-cols-2"
+          >
             {filteredResponses.map((res) => {
               const slots = responseSlots(res);
               const isAbsentRow = slots.length === 0;

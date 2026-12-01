@@ -46,11 +46,54 @@ describe('EquipmentCatalogue', () => {
     render(<EquipmentCatalogue equipment={equipment} campaign={null} isMember />);
     const card = screen.getByRole('heading', { name: 'Maillot été' }).closest('article') as HTMLElement;
     expect(within(card).getByText(/79,50 €/)).toBeInTheDocument();
+    expect(within(card).getByText('S–L')).toBeInTheDocument();
     expect(within(card).getByText('L · 5')).toBeInTheDocument();
     expect(within(card).getByText('M · 1')).toBeInTheDocument();
     const out = screen.getByRole('heading', { name: 'Veste' }).closest('article') as HTMLElement;
     expect(within(out).getByText('Épuisé')).toBeInTheDocument();
     expect(within(out).getByText(/pas de stock/i)).toBeInTheDocument();
+  });
+
+  it('keeps the supplier reference and the internal code out of the public cards and sheet', () => {
+    const raw = {
+      ...jersey,
+      id: 'r1',
+      name: 'Maillot HYDER',
+      description: 'Maillot manche longue HYDER. Code: MaiManLonHO',
+      gobikReference: 'LONG SLEEVE JERSEY HYDER MEN CUSTOM',
+      productCode: 'MaiManLonHO',
+      cut: 'Slim fit',
+    };
+    render(<EquipmentCatalogue equipment={[raw]} campaign={null} isMember />);
+    const card = screen.getByRole('heading', { name: 'Maillot HYDER' }).closest('article') as HTMLElement;
+    expect(card).toHaveTextContent('Maillot manche longue HYDER.');
+    expect(card).not.toHaveTextContent(/custom|sleeve|MaiManLonHO|code/i);
+
+    open('Maillot HYDER');
+    const dialog = screen.getByRole('dialog', { name: 'Maillot HYDER' });
+    expect(dialog).toHaveTextContent('Coupe ajustée');
+    expect(dialog).not.toHaveTextContent(/custom|sleeve|MaiManLonHO|slim fit/i);
+  });
+
+  it('draws a placeholder per garment without writing a code over the labels', () => {
+    const sock = { ...jersey, id: 's1', name: 'Chaussettes club', category: 'Accessoire', productCode: 'ChausClub' };
+    const { container } = render(<EquipmentCatalogue equipment={[sock]} campaign={null} isMember />);
+    const art = container.querySelector('article [aria-hidden="true"] svg') as SVGElement;
+    expect(art.querySelector('rect[width="48"]')).not.toBeNull(); // the ribbed cuff of a sock, not a jersey chest band
+    expect(container.querySelector('article')).not.toHaveTextContent('ChausClub');
+  });
+
+  it('presents the club kit as a flat section: semiwide headline, no icon tiles, sentence-case h3', () => {
+    render(<EquipmentCatalogue equipment={equipment} campaign={null} isMember />);
+    const section = screen.getByRole('region', { name: 'Une tenue club pensée pour durer' });
+    const title = within(section).getByRole('heading', { level: 2 });
+    expect(title.className).toMatch(/font-semiwide/);
+    expect(title.className).toMatch(/uppercase/);
+    expect(section.querySelector('svg')).toBeNull();
+    expect(within(section).getByRole('heading', { level: 3, name: 'Essayage et échantillons' })).toBeInTheDocument();
+    expect(within(section).getByRole('heading', { level: 3, name: 'Peaux de chamois K10 et K9' })).toBeInTheDocument();
+    expect(section).toHaveTextContent('a choisi Gobik');
+    expect(section.className).toMatch(/dark:bg-night-2/);
   });
 
   it('filters by category (taken from the catalogue) and by what can be ordered now', () => {

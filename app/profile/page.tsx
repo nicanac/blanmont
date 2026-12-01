@@ -102,7 +102,7 @@ export default function ProfilePage(): React.ReactElement | null {
 
       if (newUrl) {
         updateUser({ avatarUrl: newUrl });
-        toast.success('Photo de profil mise à jour avec succès !', { id: toastId });
+        toast.success('Photo de profil mise à jour.', { id: toastId });
         if (lowResolution) {
           toast.warning(
             'Photo de faible résolution : elle sera floue sur la page Membres. Choisissez une photo plus grande ou dézoomez.'
@@ -184,7 +184,7 @@ export default function ProfilePage(): React.ReactElement | null {
       await updateMemberEmergencyAction(emergencyForm);
       setProfileData((prev) => ({ ...prev, ...emergencyForm }));
       setIsEditingEmergency(false);
-      toast.success('Coordonnées d’urgence mises à jour avec succès !');
+      toast.success('Coordonnées d’urgence mises à jour.');
     } catch (err: unknown) {
       const error = err as Error;
       toast.error(error.message || 'Erreur lors de l’enregistrement');
@@ -200,7 +200,7 @@ export default function ProfilePage(): React.ReactElement | null {
   return (
     <main className="min-h-screen bg-paper dark:bg-night transition-colors duration-200">
       <SheetHeader
-        sheet="Espace Membre"
+        sheet="Espace membre"
         focus={{ x: 50, y: 50 }}
         title="Mon profil membre"
         description="Gérez vos coordonnées personnelles, votre contact d'urgence ICE et vos accès au Club."
@@ -300,7 +300,7 @@ export default function ProfilePage(): React.ReactElement | null {
                   className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-ink hover:bg-night-line dark:bg-white dark:hover:bg-paper-2 text-white dark:text-ink text-xs font-bold uppercase tracking-wider transition-colors shadow-2xs min-h-[44px]"
                 >
                   <QrCodeIcon className="h-4 w-4 text-brand" />
-                  <span>Pass Sécurité &amp; Carte Digitale</span>
+                  <span>Pass sécurité et carte numérique</span>
                 </Link>
               </div>
             </div>
@@ -392,7 +392,7 @@ export default function ProfilePage(): React.ReactElement | null {
               <div className="flex items-center justify-between py-3.5">
                 <span className="flex items-center gap-2 font-medium text-ink-2 dark:text-snow-2">
                   <EnvelopeIcon className="h-4 w-4 text-ink-3 dark:text-snow-3" />
-                  <span>Adresse Email</span>
+                  <span>Adresse e-mail</span>
                 </span>
                 <span className="font-semibold text-ink dark:text-snow select-all">{user.email}</span>
               </div>
@@ -400,7 +400,7 @@ export default function ProfilePage(): React.ReactElement | null {
               <div className="flex items-center justify-between py-3.5">
                 <span className="flex items-center gap-2 font-medium text-ink-2 dark:text-snow-2">
                   <PhoneIcon className="h-4 w-4 text-ink-3 dark:text-snow-3" />
-                  <span>Téléphone Mobile</span>
+                  <span>Téléphone mobile</span>
                 </span>
                 <span className="font-semibold text-ink dark:text-snow tabular-nums select-all">
                   {emergencyForm.phone || user.phone || 'Non renseigné'}
@@ -416,7 +416,7 @@ export default function ProfilePage(): React.ReactElement | null {
                 <div className="flex items-center gap-2">
                   <ShieldCheckIcon className="h-5 w-5 text-brand" />
                   <h3 className="text-lg font-bold text-ink dark:text-snow">
-                    Sécurité Peloton & Contact d&apos;Urgence (ICE)
+                    Sécurité en peloton et contact d&apos;urgence (ICE)
                   </h3>
                 </div>
                 <p className="mt-1 text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
@@ -478,7 +478,7 @@ export default function ProfilePage(): React.ReactElement | null {
                       type="text"
                       value={emergencyForm.ffbcLicenseNumber}
                       onChange={(e) => setEmergencyForm({ ...emergencyForm, ffbcLicenseNumber: e.target.value })}
-                      placeholder="ex: 2026-B-12345"
+                      placeholder="ex. : 2026-B-12345"
                       className="w-full rounded-md border border-line dark:border-night-line dark:bg-night px-3 py-2 text-xs text-ink dark:text-snow placeholder:text-snow-3 dark:placeholder:text-ink-3 focus:border-brand focus:outline-hidden"
                     />
                   </div>
@@ -515,7 +515,7 @@ export default function ProfilePage(): React.ReactElement | null {
                       required
                       value={emergencyForm.iceContactName}
                       onChange={(e) => setEmergencyForm({ ...emergencyForm, iceContactName: e.target.value })}
-                      placeholder="ex: Marie Dupont"
+                      placeholder="ex. : Marie Dupont"
                       className="w-full rounded-md border border-line dark:border-night-line dark:bg-night px-3 py-2 text-xs text-ink dark:text-snow placeholder:text-snow-3 dark:placeholder:text-ink-3 focus:border-brand focus:outline-hidden"
                     />
                   </div>
@@ -594,7 +594,7 @@ export default function ProfilePage(): React.ReactElement | null {
           </div>
 
           <div className="rounded-md bg-paper-2 dark:bg-night-3 p-4 text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
-            Pour modifier votre adresse email ou vos informations d&apos;adhésion au comité, veuillez contacter le secrétariat du CC Saint-Martin Blanmont.
+            Pour modifier votre adresse e-mail ou vos informations d&apos;adhésion au comité, veuillez contacter le secrétariat du CC Saint-Martin Blanmont.
           </div>
         </div>
       </div>

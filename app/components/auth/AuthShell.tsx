@@ -7,7 +7,7 @@ import { cn } from '@/app/utils/cn';
 /** Full-bleed page of the auth screens: the night/day sheet of the territory behind one card. */
 export function AuthShell({ children }: { children: React.ReactNode }): React.ReactElement {
   return (
-    <main className="relative flex min-h-[85vh] items-center justify-center overflow-hidden bg-paper px-4 py-12 text-ink dark:bg-night dark:text-white [--sheet:1700px] sm:px-6 sm:[--sheet:2400px] lg:px-8">
+    <main data-full-map className="relative flex min-h-[85vh] items-center justify-center overflow-hidden bg-paper px-4 py-12 text-ink dark:bg-night dark:text-white [--sheet:1700px] sm:px-6 sm:[--sheet:2400px] lg:px-8">
       <TerritoryMap
         labels={2}
         marker="hero"

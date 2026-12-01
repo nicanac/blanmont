@@ -58,7 +58,7 @@ export default function NextRideCard({ nextRide, defaultExpanded = false }: Next
           <span className="flex items-center gap-2">
             <HeartLineMark className="size-3.5 text-brand-vif" />
             <span className="font-narrow text-xs font-bold uppercase tracking-[0.1em] text-ink dark:text-snow">
-              Prochain Rendez-vous
+              Prochain rendez-vous
             </span>
           </span>
           <ChevronDownIcon

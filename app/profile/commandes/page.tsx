@@ -36,7 +36,7 @@ export default async function MemberOrdersPage(): Promise<React.ReactElement> {
   return (
     <main className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night">
       <SheetHeader
-        sheet="Espace Membre"
+        sheet="Espace membre"
         focus={{ x: 50, y: 50 }}
         title="Mes commandes"
         description="Suivez le paiement, la commande chez Gobik et la remise de votre équipement."

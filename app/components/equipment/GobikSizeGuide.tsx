@@ -11,20 +11,20 @@ export interface SizeMeasurement {
 }
 
 export const MEN_SIZE_CHART: SizeMeasurement[] = [
-  { size: 'XS', chest: '88 - 92', waist: '75 - 79', hips: '89 - 93' },
-  { size: 'S', chest: '93 - 97', waist: '80 - 84', hips: '94 - 98' },
-  { size: 'M', chest: '98 - 102', waist: '85 - 89', hips: '99 - 103' },
-  { size: 'L', chest: '103 - 107', waist: '90 - 94', hips: '104 - 108' },
-  { size: 'XL', chest: '108 - 112', waist: '95 - 99', hips: '109 - 113' },
-  { size: 'XXL', chest: '113 - 117', waist: '100 - 104', hips: '114 - 118' },
+  { size: 'XS', chest: '88–92', waist: '75–79', hips: '89–93' },
+  { size: 'S', chest: '93–97', waist: '80–84', hips: '94–98' },
+  { size: 'M', chest: '98–102', waist: '85–89', hips: '99–103' },
+  { size: 'L', chest: '103–107', waist: '90–94', hips: '104–108' },
+  { size: 'XL', chest: '108–112', waist: '95–99', hips: '109–113' },
+  { size: 'XXL', chest: '113–117', waist: '100–104', hips: '114–118' },
 ];
 
 export const WOMEN_SIZE_CHART: SizeMeasurement[] = [
-  { size: 'XS', chest: '78 - 82', waist: '62 - 66', hips: '86 - 90' },
-  { size: 'S', chest: '83 - 87', waist: '67 - 71', hips: '91 - 95' },
-  { size: 'M', chest: '88 - 92', waist: '72 - 76', hips: '96 - 100' },
-  { size: 'L', chest: '93 - 97', waist: '77 - 81', hips: '101 - 105' },
-  { size: 'XL', chest: '98 - 102', waist: '82 - 86', hips: '106 - 110' },
+  { size: 'XS', chest: '78–82', waist: '62–66', hips: '86–90' },
+  { size: 'S', chest: '83–87', waist: '67–71', hips: '91–95' },
+  { size: 'M', chest: '88–92', waist: '72–76', hips: '96–100' },
+  { size: 'L', chest: '93–97', waist: '77–81', hips: '101–105' },
+  { size: 'XL', chest: '98–102', waist: '82–86', hips: '106–110' },
 ];
 
 interface GobikSizeGuideProps {
@@ -58,15 +58,12 @@ export default function GobikSizeGuide({
         />
 
         {/* Modal Window */}
-        <div className="relative w-full max-w-2xl overflow-hidden rounded-lg bg-white dark:bg-ink border border-line dark:border-night-line shadow-2xl z-10 transition-colors p-6 sm:p-8">
+        <div className="relative w-full max-w-2xl overflow-hidden rounded-lg bg-white dark:bg-night-2 border border-line dark:border-night-line z-10 transition-colors p-6 sm:p-8">
           {/* Header */}
           <div className="flex items-start justify-between pb-4 border-b border-line dark:border-night-line">
             <div className="space-y-1">
-              <span className="text-xs font-bold uppercase tracking-[0.08em] text-brand">
-                Guide Technique Gobik Spain
-              </span>
               <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-ink dark:text-white">
-                Guide des tailles &amp; Mensurations
+                Guide des tailles et mensurations
               </h2>
             </div>
             <button
@@ -89,7 +86,7 @@ export default function GobikSizeGuide({
                   : 'bg-paper dark:bg-night-2 text-ink-3 dark:text-snow-3 border-line dark:border-night-line hover:border-ink/40 dark:hover:border-white/40'
               }`}
             >
-              Coupe Homme (Men Fit)
+              Coupe homme
             </button>
             <button
               type="button"
@@ -100,7 +97,7 @@ export default function GobikSizeGuide({
                   : 'bg-paper dark:bg-night-2 text-ink-3 dark:text-snow-3 border-line dark:border-night-line hover:border-ink/40 dark:hover:border-white/40'
               }`}
             >
-              Coupe Femme (Women Fit)
+              Coupe femme
             </button>
           </div>
 
@@ -111,8 +108,8 @@ export default function GobikSizeGuide({
                 <tr>
                   <th className="px-4 py-3">Taille</th>
                   <th className="px-4 py-3">Poitrine (cm)</th>
-                  <th className="px-4 py-3">Taille (cm)</th>
-                  <th className="px-4 py-3">Bassin / Hanches (cm)</th>
+                  <th className="px-4 py-3">Tour de taille (cm)</th>
+                  <th className="px-4 py-3">Tour de bassin (cm)</th>
                   {onSelectSize && <th className="px-4 py-3 text-right">Action</th>}
                 </tr>
               </thead>
@@ -169,10 +166,10 @@ export default function GobikSizeGuide({
             <InformationCircleIcon className="h-5 w-5 text-brand shrink-0 mt-0.5" />
             <div className="space-y-1">
               <div className="font-bold text-ink dark:text-white">
-                Conseil d&apos;ajustement Gobik Performance
+                Conseil d&apos;ajustement Gobik
               </div>
               <p className="text-ink-3 dark:text-snow-3 leading-relaxed">
-                Les tenues Gobik adoptent une <strong>coupe anatomique ajustée (Slim / Aero)</strong>. Si vous êtes entre deux tailles ou préférez un porter plus décontracté pour les longues sorties d&apos;endurance, nous vous conseillons de <strong>choisir la taille supérieure</strong>.
+                Les tenues Gobik adoptent une <strong>coupe anatomique ajustée</strong>. Si vous êtes entre deux tailles ou préférez un maintien plus décontracté pour les longues sorties d&apos;endurance, nous vous conseillons de <strong>choisir la taille supérieure</strong>.
               </p>
             </div>
           </div>

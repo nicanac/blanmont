@@ -72,13 +72,13 @@ export default function ThemeToggle({ variant = 'pill', className }: ThemeToggle
     const options: { value: Theme; title: string; desc: string; icon: React.ComponentType<{ className?: string }> }[] = [
       {
         value: 'light',
-        title: 'Mode Clair',
+        title: 'Mode clair',
         desc: 'Carte de jour : papier blanc, lettrage noir et encres de la carte, lisible en plein soleil',
         icon: SunIcon,
       },
       {
         value: 'dark',
-        title: 'Mode Sombre',
+        title: 'Mode sombre',
         desc: 'Carte de nuit : fond nuit et encres atténuées pour consulter le soir sans éblouissement',
         icon: MoonIcon,
       },

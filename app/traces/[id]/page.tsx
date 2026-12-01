@@ -58,7 +58,7 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
     .join(' · ');
   const ogPhoto = tracePhoto(trace.photoUrl);
   const descText = facts
-    ? `${name} : ${facts}. Parcours du CC Saint-Martin Blanmont.`
+    ? `${name}\u00a0: ${facts}. Parcours du CC Saint-Martin Blanmont.`
     : `${name}, parcours du CC Saint-Martin Blanmont.`;
   return {
     title: name,

@@ -56,11 +56,11 @@ describe('ThemeToggle component', () => {
     mockTheme('light', 'light', true);
     render(<ThemeToggle variant="cards" />);
 
-    expect(screen.getByText('Mode Clair')).toBeInTheDocument();
-    expect(screen.getByText('Mode Sombre')).toBeInTheDocument();
+    expect(screen.getByText('Mode clair')).toBeInTheDocument();
+    expect(screen.getByText('Mode sombre')).toBeInTheDocument();
     expect(screen.getByText('Automatique')).toBeInTheDocument();
 
-    const darkCard = screen.getByText('Mode Sombre').closest('button');
+    const darkCard = screen.getByText('Mode sombre').closest('button');
     expect(darkCard).not.toBeNull();
     fireEvent.click(darkCard!);
 

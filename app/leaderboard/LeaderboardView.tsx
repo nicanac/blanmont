@@ -280,7 +280,7 @@ const HofPodiumCard = ({
         <div
             tabIndex={0}
             role="button"
-            aria-label={`Voir le palmarès de ${member.name}, ${rank === 1 ? '1ère place historique' : rank === 2 ? '2ème place historique' : '3ème place historique'}`}
+            aria-label={`Voir le palmarès de ${member.name}, ${rank === 1 ? '1re place historique' : rank === 2 ? '2e place historique' : '3e place historique'}`}
             onClick={() => onSelect(member.id)}
             onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
@@ -295,7 +295,7 @@ const HofPodiumCard = ({
                     <div className="flex items-center gap-2">
                         <PodiumMedalBadge rank={rank} variant="hof" />
                         <h3 className={`text-base font-bold leading-6 ${titleColor}`}>
-                            {rank === 1 ? "Grand Pilier" : rank === 2 ? "2ème Légende" : "3ème Légende"}
+                            {rank === 1 ? "Grand pilier" : rank === 2 ? "2e légende" : "3e légende"}
                         </h3>
                     </div>
                     <GroupBadge group={member.group} />
@@ -499,10 +499,10 @@ export default function LeaderboardView({
         <>
             <main className="min-h-screen bg-paper dark:bg-night transition-colors duration-200">
                 <SheetHeader
-                    sheet={isHallOfFame ? 'Hall of Fame' : `Carré Vert ${selectedYear}`}
+                    sheet={isHallOfFame ? 'Panthéon' : `Carré Vert ${selectedYear}`}
                     focus={{ x: 62, y: 52 }}
                     tone={isHallOfFame ? 'nuit' : 'vert'}
-                    title={isHallOfFame ? 'Hall of Fame' : `Le Carré Vert ${selectedYear}`}
+                    title={isHallOfFame ? 'Panthéon' : `Le Carré Vert ${selectedYear}`}
                     description={
                         isHallOfFame
                             ? "Le panthéon et classement historique cumulé récompensant la fidélité, l'engagement et l'assiduité des cyclistes de Blanmont au fil des saisons."
@@ -524,7 +524,7 @@ export default function LeaderboardView({
                                   {
                                       term: 'En tête du palmarès',
                                       value: hofLeaders.map((m) => m.name).join(', ') || 'En cours',
-                                      hint: `${hofLeaders.length > 1 ? 'Ex æquo' : 'Grand Pilier'} (${hofLeaders[0] ? `${hofLeaders[0].totalCarres} carrés` : '0 carré'})`,
+                                      hint: `${hofLeaders.length > 1 ? 'Ex æquo' : 'Grand pilier'} (${hofLeaders[0] ? `${hofLeaders[0].totalCarres} carrés` : '0 carré'})`,
                                   },
                                   { term: 'Membres au palmarès', value: String(activeHofMembers.length) },
                                   {
@@ -545,7 +545,7 @@ export default function LeaderboardView({
                     }
                 >
                     <nav
-                        aria-label="Sélection de la saison ou Hall of Fame"
+                        aria-label="Sélection de la saison ou du Panthéon"
                         className="no-scrollbar inline-flex max-w-full items-center gap-1 overflow-x-auto whitespace-nowrap border border-white/40 p-1"
                     >
                         {availableYears.map((year) => {
@@ -576,7 +576,7 @@ export default function LeaderboardView({
                             }`}
                         >
                             <TrophySquareIcon className="size-4" aria-hidden="true" />
-                            <span>Hall of Fame</span>
+                            <span>Panthéon</span>
                         </Link>
                     </nav>
                 </SheetHeader>
@@ -589,7 +589,7 @@ export default function LeaderboardView({
                             </div>
                             <div className="space-y-2">
                                 <h3 className="font-semiwide text-xl font-extrabold uppercase text-ink dark:text-snow tracking-tight">
-                                    Espace Membres — Données d&apos;Assiduité Réservées
+                                    Espace membres — données d&apos;assiduité réservées
                                 </h3>
                                 <p className="text-sm text-ink-2 dark:text-snow-2 leading-relaxed max-w-lg mx-auto">
                                     Pour préserver la vie privée et les données personnelles des cyclistes du club, le classement nominatif du Carré Vert, le détail des participations et l&apos;historique des sorties sont réservés aux membres connectés.
@@ -597,7 +597,7 @@ export default function LeaderboardView({
                             </div>
                             <div className="rounded-sm border border-line dark:border-night-line bg-paper-2/60 dark:bg-night-3/60 p-4 text-xs font-narrow uppercase tracking-wider text-ink-3 dark:text-snow-3 space-y-1">
                                 <p className="font-bold text-ink dark:text-snow">
-                                    {isHallOfFame ? 'Palmarès & Hall of Fame' : `Saison ${selectedYear} · ${totalPossibleRides} sorties éligibles`}
+                                    {isHallOfFame ? 'Palmarès et Panthéon' : `Saison ${selectedYear} · ${totalPossibleRides} sorties éligibles`}
                                 </p>
                                 <p>
                                     {isHallOfFame ? `${hallOfFame.length} cyclistes classés dans l'histoire du club` : `${entries.length} membres inscrits au challenge cette saison`}
@@ -624,7 +624,7 @@ export default function LeaderboardView({
                                         Aucun historique de présence répertorié
                                     </h3>
                                     <p className="mt-2 text-sm text-ink-3 dark:text-snow-3 max-w-md mx-auto leading-relaxed">
-                                        Le Hall of Fame agrège les participations enregistrées sur toutes les saisons officielles.
+                                        Le Panthéon agrège les participations enregistrées sur toutes les saisons officielles.
                                     </p>
                                 </div>
                             ) : (
@@ -655,7 +655,7 @@ export default function LeaderboardView({
                                                                 Rang
                                                             </th>
                                                             <th scope="col" className="py-3.5 pl-4 pr-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                                                                Cycliste & Titre
+                                                                Cycliste et titre
                                                             </th>
                                                             <th scope="col" className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
                                                                 Groupe
@@ -692,7 +692,7 @@ export default function LeaderboardView({
                                                                     <td data-label="Rang" className="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-bold text-ink dark:text-white tabular-nums sm:pl-6">
                                                                         #{rank}
                                                                     </td>
-                                                                    <td data-label="Cycliste & Titre" className="whitespace-nowrap py-4 pl-4 pr-3 text-sm">
+                                                                    <td data-label="Cycliste et titre" className="whitespace-nowrap py-4 pl-4 pr-3 text-sm">
                                                                         <div className="flex flex-col sm:flex-row sm:items-center gap-1.5">
                                                                             <span className="font-bold text-ink dark:text-white">
                                                                                 {member.name}
@@ -763,7 +763,7 @@ export default function LeaderboardView({
                                             href="/leaderboard?year=all"
                                             className="min-h-[44px] inline-flex items-center justify-center rounded-md border border-line dark:border-night-line bg-paper dark:bg-ink hover:bg-paper-2 dark:hover:bg-night-3 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-ink dark:text-white shadow-2xs transition-[background-color,transform] duration-150 active:scale-95 motion-reduce:transition-none"
                                         >
-                                            Consulter le Hall of Fame
+                                            Consulter le Panthéon
                                         </Link>
                                         {availableYears.filter((y) => y !== selectedYear).slice(0, 1).map((fallbackYear) => (
                                             <Link
@@ -898,7 +898,7 @@ export default function LeaderboardView({
                             <div className="bg-night-2 border-b border-night-line text-white p-6">
                                 <div className="flex items-center justify-between mb-4">
                                     <span className="text-xs font-semibold uppercase tracking-wider text-snow-3">
-                                        {isHallOfFame ? 'Dossier Palmarès' : `Saison ${selectedYear}`}
+                                        {isHallOfFame ? 'Dossier palmarès' : `Saison ${selectedYear}`}
                                     </span>
                                     <button
                                         ref={closeButtonRef}
@@ -921,7 +921,7 @@ export default function LeaderboardView({
                                     )}
                                     {isHallOfFame ? (
                                         <p className="text-xs font-medium text-snow-3">
-                                            Rang All-Time :{' '}
+                                            Rang historique :{' '}
                                             <span className="text-ambre font-bold tabular-nums">
                                                 #{selectedMemberId ? hofGlobalRanks[selectedMemberId] || '—' : '—'}
                                             </span>
@@ -1062,9 +1062,9 @@ export default function LeaderboardView({
                                                     </div>
                                                 </div>
                                                 <div className="rounded-md border border-line dark:border-night-line bg-paper-2/70 dark:bg-night-2 p-4">
-                                                    <div className="text-xs font-medium text-ink-3 dark:text-snow-3">Taux de Fidélité</div>
+                                                    <div className="text-xs font-medium text-ink-3 dark:text-snow-3">Taux de fidélité</div>
                                                     <div className="mt-1 text-xl font-extrabold text-vert dark:text-vert-vif tabular-nums">
-                                                        {totalPossibleRides > 0 ? Math.round((selectedSeasonalEntry.rides / totalPossibleRides) * 100) : 0}%
+                                                        {totalPossibleRides > 0 ? Math.round((selectedSeasonalEntry.rides / totalPossibleRides) * 100) : 0}&nbsp;%
                                                     </div>
                                                 </div>
                                                 <div className="rounded-md border border-line dark:border-night-line bg-paper-2/70 dark:bg-night-2 p-4">
@@ -1083,7 +1083,7 @@ export default function LeaderboardView({
                                                 >
                                                     <span className="flex items-center gap-2">
                                                         <TrophySquareIcon className="h-4 w-4 text-ambre-ink dark:text-ambre" />
-                                                        <span>Voir le palmarès de carrière au Hall of Fame</span>
+                                                        <span>Voir le palmarès de carrière au Panthéon</span>
                                                     </span>
                                                     <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5 opacity-70" />
                                                 </Link>

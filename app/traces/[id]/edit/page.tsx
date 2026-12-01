@@ -509,7 +509,7 @@ export default function TraceEditPage({ params }: { params: Promise<{ id: string
                 >
                   <option value="">Auto / hérité</option>
                   <option value="route">Route</option>
-                  <option value="gravel">Gravel</option>
+                  <option value="gravel">Gravier</option>
                   <option value="vtt">VTT</option>
                   <option value="mixte">Mixte</option>
                 </select>
@@ -564,9 +564,9 @@ export default function TraceEditPage({ params }: { params: Promise<{ id: string
                   onChange={(e) => setStatus(e.target.value as TraceStatus)}
                   className={INPUT_CLASS}
                 >
-                  <option value="Done">Validé (Done)</option>
-                  <option value="To Do">À faire (To Do)</option>
-                  <option value="To rate">À évaluer (To rate)</option>
+                  <option value="Done">Validé</option>
+                  <option value="To Do">À faire</option>
+                  <option value="To rate">À évaluer</option>
                   <option value="In Progress">En cours</option>
                   <option value="Archive">Archivé</option>
                 </select>
@@ -575,7 +575,7 @@ export default function TraceEditPage({ params }: { params: Promise<{ id: string
 
             <div className="sm:max-w-xs">
               <label htmlFor="edit-last-done" className={LABEL_CLASS}>
-                Dernière sortie (YYYY-MM-DD)
+                Dernière sortie
               </label>
               <input
                 id="edit-last-done"

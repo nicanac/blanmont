@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { buttonVariants } from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
+import FilterPill from '../components/ui/FilterPill';
 import { cn } from '../utils/cn';
 import { SECTION_HEADLINE } from '../components/ui/sectionHeadline';
 import {
@@ -148,8 +149,18 @@ const EMERGENCY_STEPS = [
   },
 ];
 
+type SignalFilter = 'all' | SignalItem['category'];
+
+/** Filter pills above the signal lexicon ("Tous" gets the signal count appended). */
+const SIGNAL_FILTERS: ReadonlyArray<{ id: SignalFilter; label: string }> = [
+  { id: 'all', label: 'Tous' },
+  { id: 'sol', label: 'Chaussée' },
+  { id: 'trafic', label: 'Trafic' },
+  { id: 'groupe', label: 'Peloton' },
+];
+
 export default function SecuriteInteractive(): React.ReactElement {
-  const [activeCategory, setActiveCategory] = useState<'all' | 'sol' | 'trafic' | 'groupe'>('all');
+  const [activeCategory, setActiveCategory] = useState<SignalFilter>('all');
 
   const filteredSignals = SIGNALS_DATA.filter((s) =>
     activeCategory === 'all' ? true : s.category === activeCategory
@@ -170,51 +181,16 @@ export default function SecuriteInteractive(): React.ReactElement {
           </div>
 
           {/* Category Filter Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 scrollbar-none text-xs">
-            <button
-              type="button"
-              onClick={() => setActiveCategory('all')}
-              className={`px-3 py-1.5 min-h-[44px] inline-flex items-center justify-center rounded-md font-semibold transition-colors shrink-0 ${
-                activeCategory === 'all'
-                  ? 'bg-ink text-white dark:bg-white dark:text-ink'
-                  : 'bg-white dark:bg-night-2 border border-line dark:border-night-line text-ink-3 dark:text-snow-3 hover:border-line-strong'
-              }`}
-            >
-              Tous ({SIGNALS_DATA.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveCategory('sol')}
-              className={`px-3 py-1.5 min-h-[44px] inline-flex items-center justify-center rounded-md font-semibold transition-colors shrink-0 ${
-                activeCategory === 'sol'
-                  ? 'bg-ink text-white dark:bg-snow dark:text-night'
-                  : 'bg-white dark:bg-night-2 border border-line dark:border-night-line text-ink-3 dark:text-snow-3 hover:border-line-strong'
-              }`}
-            >
-              Chaussée
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveCategory('trafic')}
-              className={`px-3 py-1.5 min-h-[44px] inline-flex items-center justify-center rounded-md font-semibold transition-colors shrink-0 ${
-                activeCategory === 'trafic'
-                  ? 'bg-ink text-white dark:bg-snow dark:text-night'
-                  : 'bg-white dark:bg-night-2 border border-line dark:border-night-line text-ink-3 dark:text-snow-3 hover:border-line-strong'
-              }`}
-            >
-              Trafic
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveCategory('groupe')}
-              className={`px-3 py-1.5 min-h-[44px] inline-flex items-center justify-center rounded-md font-semibold transition-colors shrink-0 ${
-                activeCategory === 'groupe'
-                  ? 'bg-ink text-white dark:bg-snow dark:text-night'
-                  : 'bg-white dark:bg-night-2 border border-line dark:border-night-line text-ink-3 dark:text-snow-3 hover:border-line-strong'
-              }`}
-            >
-              Peloton
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {SIGNAL_FILTERS.map((filter) => (
+              <FilterPill
+                key={filter.id}
+                active={activeCategory === filter.id}
+                onClick={() => setActiveCategory(filter.id)}
+              >
+                {filter.id === 'all' ? `${filter.label} (${SIGNALS_DATA.length})` : filter.label}
+              </FilterPill>
+            ))}
           </div>
         </div>
 
@@ -303,7 +279,7 @@ export default function SecuriteInteractive(): React.ReactElement {
             </p>
           </div>
 
-          <Badge variant="outline">Appel d&apos;urgence : 112</Badge>
+          <Badge variant="warning" className="whitespace-nowrap">Appel d’urgence : 112</Badge>
         </div>
 
         {/* 4 emergency steps as a numbered list: each title appears once (#349). */}

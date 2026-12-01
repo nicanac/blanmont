@@ -27,7 +27,7 @@ export default function AdminSettingsPage(): React.ReactElement {
       {/* Page Header */}
       <AdminPageHeader
         id="settings-header-section"
-        title="Paramètres du Site & du Club"
+        title="Paramètres"
         sheet="Configuration"
         badge={{ icon: Cog6ToothIcon, label: 'Administration · Configuration' }}
         description="Gérez l'apparence visuelle globale du site (thème clair ou sombre) et consultez les paramètres officiels du CC Saint-Martin Blanmont."

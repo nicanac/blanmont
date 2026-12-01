@@ -38,15 +38,16 @@ describe('GroupRoads Component (app/components/home/GroupRoads.tsx)', () => {
   it('renders pace groups A, B, BC, C, and VTT with details', () => {
     render(<GroupRoads />);
 
+    // The default text matcher folds no-break spaces; the unit still never separates from its figure.
     expect(screen.getByText('A')).toBeInTheDocument();
     expect(screen.getByText('> 30 km/h')).toBeInTheDocument();
 
     expect(screen.getByText('B')).toBeInTheDocument();
-    expect(screen.getByText('25 – 28 km/h')).toBeInTheDocument();
+    expect(screen.getByText('25–28 km/h')).toBeInTheDocument();
 
     // GR3 (code BC) sits between B and C
     expect(screen.getByText('BC')).toBeInTheDocument();
-    expect(screen.getByText('24 – 27 km/h')).toBeInTheDocument();
+    expect(screen.getByText('24–27 km/h')).toBeInTheDocument();
 
     expect(screen.getByText('C')).toBeInTheDocument();
     expect(screen.getByText('< 25 km/h')).toBeInTheDocument();

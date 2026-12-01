@@ -134,7 +134,7 @@ export default function OrdersTable({
       <MaillotsPageHeader
         initialTab="payments"
         sheet="Commandes"
-        title="Commandes équipement"
+        title="Commandes Équipement"
         badge={{ icon: ShoppingBagIcon, label: `${pending.length} à payer` }}
         description={`${orders.length} commande${orders.length > 1 ? 's' : ''} · ${formatEuro(pendingTotal)} en attente de paiement`}
         actions={[

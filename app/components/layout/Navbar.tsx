@@ -497,7 +497,7 @@ export default function Navbar(): React.ReactElement {
                               </span>
                             </span>
                             {item.isLive ? (
-                              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-vert/30 bg-vert-tint px-2 py-0.5 text-legend font-bold uppercase tracking-wider text-vert dark:border-vert-vif/30 dark:bg-vert/15 dark:text-vert-vif">
+                              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-vert/30 bg-vert-tint px-2 py-0.5 text-legend font-bold uppercase tracking-wider text-vert-strong dark:border-vert-vif/30 dark:bg-vert/15 dark:text-vert-vif">
                                 <LiveDot />
                                 Ouvert
                               </span>
@@ -528,7 +528,7 @@ export default function Navbar(): React.ReactElement {
                           <span className="block font-narrow text-sm font-bold uppercase tracking-[0.06em]">
                             Rejoindre le club
                           </span>
-                          <span className="block text-xs text-white/85">
+                          <span className="block text-xs text-white">
                             {TRIAL_RIDES_WORD_CAPITAL} sorties d&apos;essai offertes
                           </span>
                         </span>

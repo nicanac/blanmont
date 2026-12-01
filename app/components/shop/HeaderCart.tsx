@@ -55,7 +55,7 @@ export default function HeaderCart({ className }: { className?: string }): React
       >
         <PopoverPanel className="absolute inset-x-4 top-full z-10 mt-2 sm:inset-x-auto sm:right-0 sm:w-96">
           {({ close }) => (
-            <div className="overflow-hidden border border-ink/80 bg-white shadow-xl dark:border-night-line-strong dark:bg-night-2">
+            <div className="overflow-hidden border border-ink/80 bg-white dark:border-night-line-strong dark:bg-night-2">
               <div className="scale-strip h-[3px] opacity-80 [--seg:18px] dark:opacity-40" aria-hidden="true" />
               <div className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3 dark:border-night-line">
                 <p className="font-narrow text-xs font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">

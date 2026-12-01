@@ -65,7 +65,7 @@ export async function generateMetadata(): Promise<Metadata> {
       siteName: 'CC Saint-Martin Blanmont',
       title: 'Cyclo Club Saint-Martin Blanmont | Cyclisme en Brabant Wallon',
       description:
-        'Club cycliste sur route et VTT à Blanmont (Chastre). Sorties encadrées le week-end en groupes de niveau. 3 sorties d’essai gratuites offertes !',
+        'Club cycliste sur route et VTT à Blanmont (Chastre). Sorties encadrées le week-end en groupes de niveau. 3 sorties d’essai gratuites.',
     },
     other: {
       'geo.region': 'BE-WBR',

@@ -15,9 +15,9 @@ import { cn } from '../utils/cn';
 import { SECTION_HEADLINE } from '../components/ui/sectionHeadline';
 
 export const metadata: Metadata = {
-  title: 'Sécurité en Peloton & Code 43bis | CC Saint-Martin Blanmont',
+  title: 'Sécurité en peloton et code 43bis | CC Saint-Martin Blanmont',
   description:
-    'Règles de sécurité en peloton, Code de la route belge (Art. 43bis), gestuelle normalisée et protocoles d’urgence du Cyclo Club Saint-Martin Blanmont.',
+    'Règles de sécurité en peloton, code de la route belge (art. 43bis), gestuelle normalisée et protocoles d’urgence du Cyclo Club Saint-Martin Blanmont.',
 };
 
 /** Pre-departure checklists: icon, title and one line per check (bold lead + rest of the sentence). */
@@ -26,19 +26,19 @@ const CHECKLISTS = [
     title: 'Atelier (avant le départ)',
     icon: WrenchScrewdriverIcon,
     items: [
-      { strong: 'Pression pneus 28–30 mm', text: ' : 4,5–5,5 bar (chambre) / 3,5–4,5 bar (tubeless).' },
+      { strong: 'Pression des pneus 28–30 mm', text: ' : 4,5–5,5 bar (chambre) / 3,5–4,5 bar (tubeless).' },
       { strong: 'Freinage', text: ' : usure des patins/plaquettes et course ferme.' },
       { strong: 'Axes traversants', text: ' : serrage ferme vérifié au départ.' },
       { strong: 'Transmission', text: ' : chaîne lubrifiée, zéro saut sous l’effort.' },
     ],
   },
   {
-    title: 'Sacoche (Autonomie)',
+    title: 'Sacoche (autonomie)',
     icon: CheckBadgeIcon,
     items: [
       { strong: '1 à 2 chambres à air', text: ' adaptées à la hauteur de vos jantes.' },
       { strong: 'Démonte-pneus', text: ' + mini-pompe ou 2 cartouches CO2.' },
-      { strong: 'Multi-tool', text: ' avec dérive-chaîne et maillon rapide compatible.' },
+      { strong: 'Multi-outil', text: ' avec dérive-chaîne et maillon rapide compatible.' },
       { strong: 'Mèches tubeless', text: ' pour montage sans chambre.' },
     ],
   },
@@ -61,7 +61,7 @@ export default function SecuritePage(): React.ReactElement {
         sheet="Charte de sécurité"
         focus={{ x: 44, y: 56 }}
         title="Sécurité en peloton"
-        description="« On part ensemble, on rentre ensemble ». Règles de circulation belge (Art. 43bis), gestuelle officielle du peloton et protocoles d’urgence du Cyclo Club Saint-Martin Blanmont."
+        description="« On part ensemble, on rentre ensemble ». Règles de circulation belge (art. 43bis), gestuelle officielle du peloton et protocoles d’urgence du Cyclo Club Saint-Martin Blanmont."
         legend={[
           { term: 'Code de la route belge', value: 'Article 43bis', hint: 'Double file dès 15 · Capitaines C3' },
           { term: 'Groupes encadrés', value: '15 à 50 cyclistes' },
@@ -84,20 +84,20 @@ export default function SecuritePage(): React.ReactElement {
         className="sticky top-16 z-30 bg-paper dark:bg-night border-b border-line dark:border-night-line py-2.5 px-4 transition-colors"
       >
         <div className="max-w-7xl mx-auto flex items-center gap-2 overflow-x-auto scrollbar-none text-xs">
-          <span className="text-ink-3 text-xs font-semibold uppercase tracking-wider shrink-0 mr-1">
+          <span className="text-ink-3 dark:text-snow-3 text-xs font-semibold uppercase tracking-wider shrink-0 mr-1">
             Aller à :
           </span>
           <a
             href="#art43bis"
             className="px-3 py-1.5 min-h-[44px] inline-flex items-center justify-center rounded-md bg-paper dark:bg-night-2 border border-line dark:border-night-line font-semibold text-ink dark:text-snow hover:border-ink dark:hover:border-snow-3 shrink-0 transition-colors"
           >
-            Code Art. 43bis
+            Code, art. 43bis
           </a>
           <a
             href="#demi-roue"
             className="px-3 py-1.5 min-h-[44px] inline-flex items-center justify-center rounded-md bg-paper dark:bg-night-2 border border-line dark:border-night-line font-semibold text-ink dark:text-snow hover:border-ink dark:hover:border-snow-3 shrink-0 transition-colors"
           >
-            Roue Croisée
+            Roue croisée
           </a>
           <a
             href="#signaux"
@@ -121,7 +121,7 @@ export default function SecuritePage(): React.ReactElement {
             href="#materiel"
             className="px-3 py-1.5 min-h-[44px] inline-flex items-center justify-center rounded-md bg-paper dark:bg-night-2 border border-line dark:border-night-line font-semibold text-ink dark:text-snow hover:border-ink dark:hover:border-snow-3 shrink-0 transition-colors"
           >
-            Checklist
+            Matériel
           </a>
         </div>
       </nav>

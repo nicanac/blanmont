@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { getCalendarEvents, getNextScheduledRide } from '../lib/firebase/calendar';
 import { getAllAttendance } from '../lib/firebase/attendance';
@@ -15,6 +16,13 @@ import { SheetHeader } from '../components/carte/SheetHeader';
 // Admin edits refresh the page at once (revalidateCalendarPages), and so does every poll vote
 // (app/actions/polls.ts); this only bounds edits made outside the app (Firebase console).
 export const revalidate = 300;
+
+export const metadata: Metadata = {
+  // Starts with the page's H1 (WCAG 2.4.2); the layout template appends the club name.
+  title: 'Calendrier des sorties',
+  description:
+    'Les sorties du week-end du CC Saint-Martin Blanmont : horaires de départ, groupes, distances et trace de chaque sortie.',
+};
 
 export default async function CalendarPage() {
   const [rawEvents, allAttendance, allReviews] = await Promise.all([

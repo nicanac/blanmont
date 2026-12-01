@@ -15,6 +15,7 @@ import { useAuth } from '../context/AuthContext';
 import { useGroupLabels } from '../context/GroupLabelsContext';
 import { useIsMounted } from '../utils/useIsMounted';
 import { cn } from '../utils/cn';
+import { formatDistances, formatRating } from '../utils/format';
 import RideWeatherBadge from '../components/ui/RideWeatherBadge';
 import { submitEventReviewAction, deleteEventReviewAction } from '../actions';
 import { hasAnsweredPollForRideAction } from '../actions/polls';
@@ -92,7 +93,7 @@ const RATING_LABELS: Record<number, string> = {
   2: 'Difficile / météo rude',
   3: 'Bonne sortie d’entraînement',
   4: 'Très belle sortie / peloton soudé',
-  5: 'Sortie d’anthologie / mémorable !',
+  5: 'Sortie d’anthologie, mémorable',
 };
 
 const EFFORT_OPTIONS: { id: RideEffortLevel; label: string; icon: string }[] = [
@@ -175,7 +176,7 @@ function EventReviewForm({
         });
 
         if (res.success && res.review) {
-          toast.success(existingReview ? 'Votre débrief a été mis à jour !' : 'Merci pour votre débrief de sortie !');
+          toast.success(existingReview ? 'Votre débrief a été mis à jour.' : 'Merci pour votre débrief de sortie.');
           onSubmitSuccess(res.review);
         }
       } catch (err: unknown) {
@@ -487,9 +488,8 @@ export default function CalendarDrawer({
   const canDebrief = eventDone || isAdmin;
 
   // Aggregate stats
-  const averageRating = reviews.length
-    ? (reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length).toFixed(1)
-    : null;
+  const averageValue = reviews.length ? reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length : null;
+  const averageRating = averageValue === null ? null : formatRating(averageValue);
 
   // Attendees grouped by cycling group
   const groupedAttendees = attendees.reduce<Record<string, AttendeeInfo[]>>((acc, curr) => {
@@ -547,7 +547,7 @@ export default function CalendarDrawer({
                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-brand/20 text-brand-soft border border-brand/30 px-2 sm:px-2.5 py-0.5 text-xs font-bold uppercase tracking-[0.06em]">
                     <span className="h-1.5 w-1.5 rounded-full bg-brand" />
-                    <span>{isWeekend ? 'Sortie Club' : 'Événement'}</span>
+                    <span>{isWeekend ? 'Sortie club' : 'Événement'}</span>
                     <span className="hidden sm:inline">{isWeekend ? 'officielle' : 'officiel'}</span>
                   </span>
 
@@ -613,7 +613,7 @@ export default function CalendarDrawer({
                 <span className="sm:hidden">Distance</span>
               </span>
               <span className="text-base sm:text-lg font-extrabold text-ink dark:text-white tabular-nums block truncate mt-0.5">
-                {event.distances ? `${event.distances} km` : '—'}
+                {formatDistances(event.distances) ?? '—'}
               </span>
             </div>
 
@@ -846,11 +846,11 @@ export default function CalendarDrawer({
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="space-y-1">
                       <div className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                        Évaluation Générale du Peloton
+                        Évaluation générale du peloton
                       </div>
                       <div className="flex items-center gap-3">
                         <span className="text-3xl font-extrabold text-ink dark:text-white tabular-nums tracking-tight">
-                          {averageRating ? `${averageRating} / 5` : '—'}
+                          {averageRating ? `${averageRating}/5` : '—'}
                         </span>
                         {averageRating && (
                           <div className="flex items-center text-ambre">
@@ -858,7 +858,7 @@ export default function CalendarDrawer({
                               <StarIcon
                                 key={star}
                                 className={`h-5 w-5 ${
-                                  star <= Math.round(Number(averageRating))
+                                  star <= Math.round(averageValue ?? 0)
                                     ? 'text-ambre'
                                     : 'text-line dark:text-night-line'
                                 }`}

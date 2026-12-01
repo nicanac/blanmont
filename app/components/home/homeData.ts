@@ -3,6 +3,7 @@ import type { RideWeather } from '@/app/lib/weather';
 import type { CyclingGroup } from '@/app/constants/cycling';
 import { isAbsent, tallySlots } from '@/app/lib/poll-slots';
 import { humanizePollTitle } from '@/app/lib/pollTitle';
+import { formatDistances } from '@/app/utils/format';
 
 const CARDINAL_NAMES: Record<string, string> = {
   N: 'nord',
@@ -55,7 +56,7 @@ export function windAdvice(
   weather: Pick<RideWeather, 'windSpeed' | 'windCardinal'> | null | undefined
 ): string | null {
   if (!weather) return null;
-  if (weather.windSpeed < 10) return 'Vent faible : tous les parcours se valent.';
+  if (weather.windSpeed < 10) return 'Vent faible\u00a0: tous les parcours se valent.';
   const toward = CARDINAL_NAMES[weather.windCardinal] ?? weather.windCardinal.toLowerCase();
   return `Partir face au vent, vers le ${toward}, et rentrer vent dans le dos.`;
 }
@@ -135,11 +136,9 @@ export function upcomingEvents(
     .slice(0, limit);
 }
 
+/** A ride's announced distances as "75–95 km": en dash range, no-break space before the unit. */
 export function formatDistance(distances?: string): string | null {
-  if (!distances) return null;
-  const trimmed = distances.trim();
-  if (!trimmed) return null;
-  return /km/i.test(trimmed) ? trimmed : `${trimmed} km`;
+  return formatDistances(distances);
 }
 
 // Poll titles are humanized in app/lib/pollTitle (shared with /sondage); kept importable from here.

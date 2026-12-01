@@ -52,7 +52,7 @@ export default function LogsHeader({
     <>
       <AdminPageHeader
         id="logs-page-header"
-        title="Journal d'Activité & Audit"
+        title="Journal d'Activité"
         badge={{ icon: ShieldCheckIcon, label: 'Observabilité' }}
         description="Surveillance en continu et traçabilité des parcours utilisateurs : visiteurs anonymes, membres connectés et interventions administratives."
         legend={legend}

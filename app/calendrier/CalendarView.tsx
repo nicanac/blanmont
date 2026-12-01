@@ -27,6 +27,7 @@ import {
 import { BicycleIcon } from '@/app/components/ui/CyclingIcons';
 import GpxLink from '@/app/components/ui/GpxLink';
 import { cn } from '../utils/cn';
+import { formatDistances, formatRating } from '../utils/format';
 import { useAuth } from '../context/AuthContext';
 import { useGroupLabels } from '../context/GroupLabelsContext';
 import { useIsMounted } from '../utils/useIsMounted';
@@ -125,7 +126,7 @@ function AgendaItem({
   }
 
   const avgRating = reviews.length
-    ? (reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length).toFixed(1)
+    ? formatRating(reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length)
     : null;
 
   return (
@@ -162,10 +163,13 @@ function AgendaItem({
           <span
             className={cn(
               'text-xs font-extrabold uppercase tracking-wider',
-              isToday
-                ? 'text-brand-soft dark:text-brand'
+              // The next-ride tile is a pale wash: red lettering on it needs the strong ink by day.
+              isNextRide
+                ? 'text-brand-strong dark:text-brand-soft'
+                : isToday
+                ? 'text-brand-soft dark:text-brand-strong'
                 : isWeekend
-                ? 'text-brand'
+                ? 'text-brand-strong dark:text-brand-soft'
                 : 'text-ink-3 dark:text-snow-3'
             )}
           >
@@ -217,11 +221,11 @@ function AgendaItem({
             ) : (
               !isNextRide && (
                 <span
-                  className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 text-brand dark:bg-brand/20 dark:text-brand-soft border border-brand/20 px-2.5 py-0.5 text-xs font-bold uppercase tracking-[0.06em]"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-brand/10 text-brand-strong dark:bg-brand/20 dark:text-brand-soft border border-brand/20 px-2.5 py-0.5 text-xs font-bold uppercase tracking-[0.06em]"
                   title={isWeekend ? 'Sortie club officielle' : 'Événement spécial / Randonnée extérieure'}
                 >
                   <span className="h-1.5 w-1.5 rounded-full bg-brand" />
-                  {isWeekend ? 'Sortie Club' : 'Événement'}
+                  {isWeekend ? 'Sortie club' : 'Événement'}
                 </span>
               )
             )}
@@ -257,7 +261,7 @@ function AgendaItem({
                 title="Distance approximative du parcours officiel"
               >
                 <BicycleIcon className="h-3.5 w-3.5 text-ink dark:text-white shrink-0" />
-                <strong className="text-ink dark:text-white font-bold">{event.distances} km</strong>
+                <strong className="text-ink dark:text-white font-bold">{formatDistances(event.distances)}</strong>
               </span>
             )}
 
@@ -768,7 +772,7 @@ export default function CalendarView({
               <button
                 type="button"
                 onClick={() => setFilterType('all')}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-brand-strong dark:text-brand-soft hover:underline cursor-pointer"
               >
                 <span>Tous les parcours</span>
                 <XMarkIcon className="h-3.5 w-3.5" />
@@ -895,7 +899,7 @@ export default function CalendarView({
               <button
                 type="button"
                 onClick={() => setFilterType('all')}
-                className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline ml-2 cursor-pointer"
+                className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-brand-strong dark:text-brand-soft hover:underline ml-2 cursor-pointer"
                 title="Réinitialiser tous les filtres"
               >
                 <span>Effacer le filtre</span>
@@ -913,7 +917,7 @@ export default function CalendarView({
             <div className="flex items-center gap-2.5">
               <span className="h-2 w-2 rounded-full bg-brand animate-pulse shrink-0" />
               <p className="text-xs sm:text-sm text-ink dark:text-white">
-                Recherche globale sur <strong className="font-bold">toute la saison</strong> pour « <span className="font-semibold text-brand">{searchQuery}</span> »
+                Recherche globale sur <strong className="font-bold">toute la saison</strong> pour « <span className="font-semibold text-brand-strong dark:text-brand-soft">{searchQuery}</span> »
               </p>
             </div>
             <div className="flex items-center gap-3">
@@ -923,7 +927,7 @@ export default function CalendarView({
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="min-h-[44px] inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline cursor-pointer"
+                className="min-h-[44px] inline-flex items-center gap-1 text-xs font-semibold text-brand-strong dark:text-brand-soft hover:underline cursor-pointer"
               >
                 <span>Effacer</span>
                 <XMarkIcon className="h-3.5 w-3.5" />
@@ -999,7 +1003,7 @@ export default function CalendarView({
                     key={i}
                     className={cn(
                       'py-2 sm:py-3 border-r border-line dark:border-night-line last:border-r-0',
-                      wd.isWeekend ? 'text-brand bg-paper-2 dark:bg-night-3' : ''
+                      wd.isWeekend ? 'text-brand-strong dark:text-brand-soft bg-paper-2 dark:bg-night-3' : ''
                     )}
                   >
                     <span className="hidden sm:inline">{wd.full}</span>
@@ -1073,7 +1077,7 @@ export default function CalendarView({
 
                               {event.distances && (
                                 <p className="text-xs sm:text-xs opacity-80 truncate mt-0.5 tabular-nums">
-                                  {event.distances} km
+                                  {formatDistances(event.distances)}
                                 </p>
                               )}
 
@@ -1129,7 +1133,7 @@ export default function CalendarView({
                       <button
                         type="button"
                         onClick={() => setFilterType('all')}
-                        className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-3 hover:border-brand text-xs font-semibold text-brand transition-colors cursor-pointer"
+                        className="min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-3 hover:border-brand text-xs font-semibold text-brand-strong dark:text-brand-soft transition-colors cursor-pointer"
                       >
                         Afficher toutes les sorties de {MONTH_NAMES[month]} {year}
                       </button>

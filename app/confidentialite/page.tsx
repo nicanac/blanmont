@@ -2,6 +2,7 @@ import React from 'react';
 import type { Metadata } from 'next';
 import SheetHeader, { SheetLegendRow } from '@/app/components/carte/SheetHeader';
 import { SECTION_HEADLINE } from '@/app/components/ui/sectionHeadline';
+import Badge from '@/app/components/ui/Badge';
 import OpenCookiePreferencesButton from '@/app/components/consent/OpenCookiePreferencesButton';
 import {
   ShieldCheckIcon,
@@ -11,7 +12,7 @@ import {
 } from '@heroicons/react/24/outline';
 
 export const metadata: Metadata = {
-  title: 'Politique de Confidentialité & Cookies | Cyclo Club Saint-Martin Blanmont',
+  title: 'Politique de confidentialité et cookies | Cyclo Club Saint-Martin Blanmont',
   description:
     'Protection des données personnelles, conformité RGPD, gestion des cookies et anonymisation télémétrique au Cyclo Club Saint-Martin Blanmont.',
 };
@@ -142,9 +143,9 @@ export default function ConfidentialitePage(): React.JSX.Element {
                       ccb_cookie_consent
                     </td>
                     <td data-label="Catégorie" className="p-3">
-                      <span className="rounded-full bg-vert/10 px-2 py-0.5 font-narrow text-micro font-bold text-vert border border-vert/20 uppercase">
+                      <Badge variant="success" size="sm" className="whitespace-nowrap">
                         Essentiel
-                      </span>
+                      </Badge>
                     </td>
                     <td data-label="Finalité" className="p-3 text-ink-2 dark:text-snow-2">
                       Mémorise vos préférences de consentement aux cookies.
@@ -156,9 +157,9 @@ export default function ConfidentialitePage(): React.JSX.Element {
                       ccb_session / session
                     </td>
                     <td data-label="Catégorie" className="p-3">
-                      <span className="rounded-full bg-vert/10 px-2 py-0.5 font-narrow text-micro font-bold text-vert border border-vert/20 uppercase">
+                      <Badge variant="success" size="sm" className="whitespace-nowrap">
                         Essentiel
-                      </span>
+                      </Badge>
                     </td>
                     <td data-label="Finalité" className="p-3 text-ink-2 dark:text-snow-2">
                       Permet l&apos;authentification et la persistance de session membre.
@@ -170,9 +171,9 @@ export default function ConfidentialitePage(): React.JSX.Element {
                       ccb_visitor_id
                     </td>
                     <td data-label="Catégorie" className="p-3">
-                      <span className="rounded-full bg-ambre/10 px-2 py-0.5 font-narrow text-micro font-bold text-ambre border border-ambre/20 uppercase">
-                        Analytique (Optionnel)
-                      </span>
+                      <Badge variant="warning" size="sm" className="whitespace-nowrap">
+                        Analytique (optionnel)
+                      </Badge>
                     </td>
                     <td data-label="Finalité" className="p-3 text-ink-2 dark:text-snow-2">
                       Mesure anonymisée de l&apos;audience des parcours et téléchargements GPX. Bloqué

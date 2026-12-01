@@ -208,7 +208,7 @@ export default function CalendarSubscribeButton() {
                   {copied ? (
                     <>
                       <ClipboardDocumentCheckIcon className="h-4 w-4 text-vert-vif" />
-                      <span>Copié !</span>
+                      <span>Copié</span>
                     </>
                   ) : (
                     <>

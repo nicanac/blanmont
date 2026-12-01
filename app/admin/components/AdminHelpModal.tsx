@@ -144,7 +144,7 @@ export default function AdminHelpModal({
 
                 <div className="relative pl-6 border-l-2 border-ambre space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-narrow font-extrabold uppercase tracking-wider text-white text-xs bg-ambre px-2 py-0.5 rounded-xs">
+                    <span className="font-narrow font-extrabold uppercase tracking-wider text-ink text-xs bg-ambre px-2 py-0.5 rounded-xs">
                       Vendredi 18h
                     </span>
                     <h4 className="font-bold text-ink dark:text-white text-sm">Briefing WhatsApp &amp; Traces GPX</h4>

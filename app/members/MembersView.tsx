@@ -116,7 +116,7 @@ export default function MembersView({ members }: MembersViewProps): React.ReactE
                 : 'bg-paper-2 text-ink-3 hover:bg-line hover:text-ink dark:bg-night-3 dark:text-snow-3 dark:hover:bg-night-line dark:hover:text-white'
             }`}
           >
-            <span>Capitaines de Route</span>
+            <span>Capitaines de route</span>
             <span className={`text-xs tabular-nums ${selectedFilter === 'capitaines' ? 'text-white/80' : 'text-ink-3 dark:text-snow-3'}`}>
               ({captainsCount})
             </span>

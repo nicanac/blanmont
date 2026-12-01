@@ -55,7 +55,7 @@ describe('NextRideCard component', () => {
   it('renders summary information when collapsed', () => {
     render(<NextRideCard nextRide={sampleRide} />);
 
-    expect(screen.getByText(/Prochain Rendez-vous/i)).toBeInTheDocument();
+    expect(screen.getByText(/Prochain rendez-vous/i)).toBeInTheDocument();
     expect(screen.getByText('Samedi 16 Mai 2026')).toBeInTheDocument();
     expect(screen.getByText('Blanmont')).toBeInTheDocument();
     expect(screen.getByText('8h30')).toBeInTheDocument();

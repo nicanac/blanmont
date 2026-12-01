@@ -70,7 +70,7 @@ describe('login context line (#331)', () => {
 describe('auth pages share one card, one field and 44 px targets (#325, #329, #330)', () => {
   it('prints login fields with the shared field style, 16 px text on phones', () => {
     const { container } = render(<LoginPage />);
-    const email = screen.getByLabelText('Adresse email');
+    const email = screen.getByLabelText('Adresse e-mail');
     const password = screen.getByLabelText('Mot de passe');
     for (const field of [email, password]) {
       expect(field.className).toMatch(/\btext-base\b/);
@@ -78,7 +78,7 @@ describe('auth pages share one card, one field and 44 px targets (#325, #329, #3
       expect(field.className).toMatch(/\bbg-white\b/);
     }
     // One label style: narrow uppercase.
-    expect(screen.getByText('Adresse email').className).toMatch(/font-narrow/);
+    expect(screen.getByText('Adresse e-mail').className).toMatch(/font-narrow/);
 
     // Opaque card framed by the neatline only: no map through it, no dialog shadow, no amber.
     const html = container.innerHTML;
@@ -98,7 +98,7 @@ describe('auth pages share one card, one field and 44 px targets (#325, #329, #3
 
   it('opens the activation form with an enabled red submit', () => {
     render(<LoginPage />);
-    fireEvent.click(screen.getByRole('button', { name: /1ère connexion/ }));
+    fireEvent.click(screen.getByRole('button', { name: /1re connexion/ }));
     const submit = screen.getByRole('button', { name: /Recevoir le lien par email/ });
     expect(submit).toBeEnabled();
     expect(submit.className).toMatch(/bg-brand/);

@@ -335,7 +335,7 @@ export default function MemberPhotosManager({
       {/* ── Page Header ── */}
       <AdminPageHeader
         id="member-photos-header-section"
-        title="Cadrage des Photos Membres"
+        title="Portraits & Cadrage"
         sheet="Portraits & Cadrage"
         badge={{ icon: PhotoIcon, label: 'Cadrage & Portraits' }}
         description="Ajustez précisément la position verticale et le cadrage des photos de tous les membres. Les modifications se répercutent instantanément sur la page publique."

@@ -239,7 +239,7 @@ export default function TraceFilters({
         )}
       </Section>
 
-      <Section title="Note &amp; GPX">
+      <Section title="Note et GPX">
         {(headingId) => (
           <div role="group" aria-labelledby={headingId}>
             <FacetRow

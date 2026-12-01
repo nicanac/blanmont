@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { CheckBadgeIcon, ShieldCheckIcon, ShoppingBagIcon, TruckIcon } from '@heroicons/react/24/outline';
+import { ShoppingBagIcon } from '@heroicons/react/24/outline';
 import type { Equipment } from '@/app/types/equipment';
 import Badge from '@/app/components/ui/Badge';
 import EmptyState from '@/app/components/ui/EmptyState';
@@ -13,6 +13,7 @@ import ProductDialog from '@/app/components/shop/ProductDialog';
 import ProductPhoto from '@/app/components/shop/ProductPhoto';
 import { inCampaign, isOrderable, stockOf, type ShopCampaign } from '@/app/lib/shop/availability';
 import { useCart } from '@/app/lib/shop/useCart';
+import { cleanDescription } from '@/app/utils/equipment';
 
 interface EquipmentCatalogueProps {
   equipment: Equipment[];
@@ -21,6 +22,21 @@ interface EquipmentCatalogueProps {
   /** Club payment contact for the help block; null = the treasurer in general. */
   paymentContact?: PaymentContact | null;
 }
+
+const CLUB_KIT_POINTS = [
+  {
+    title: 'Peaux de chamois K10 et K9',
+    text: 'Inserts ergonomiques conçus pour plus de 8 heures en selle, éliminant les frottements lors des longues sorties d’endurance.',
+  },
+  {
+    title: 'Distribution locale gratuite',
+    text: 'Toutes les commandes sont remises en mains propres sur la Place de Blanmont au départ des sorties du club, sans frais de port.',
+  },
+  {
+    title: 'Essayage et échantillons',
+    text: 'Des tenues témoins sont disponibles auprès des membres du comité pour essayer votre taille avant de passer commande.',
+  },
+];
 
 const ALL = 'Tous';
 const GROUP_ORDER = 'Commande groupée';
@@ -86,10 +102,9 @@ export default function EquipmentCatalogue({
           </aside>
         )}
 
-        <div className="flex flex-col gap-4 rounded-lg border border-line bg-white p-4 sm:p-5 dark:border-night-line dark:bg-ink">
+        <div className="flex flex-col gap-4 rounded-lg border border-line bg-white p-4 sm:p-5 dark:border-night-line dark:bg-night-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 inline-flex items-center gap-2 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
-              <CheckBadgeIcon className="h-4 w-4 text-brand" aria-hidden="true" />
+            <span className="mr-1 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
               Catégories
             </span>
             {filters.map((name) => (
@@ -139,13 +154,12 @@ export default function EquipmentCatalogue({
               const viaCampaign = inCampaign(item, campaign);
               return (
                 <li key={item.id} className="flex">
-                  <article className="group relative flex w-full flex-col overflow-hidden rounded-lg border border-line bg-white transition-colors focus-within:border-brand hover:border-brand/40 dark:border-night-line dark:bg-ink">
+                  <article className="group relative flex w-full flex-col overflow-hidden rounded-lg border border-line bg-white transition-colors focus-within:border-brand hover:border-brand/40 dark:border-night-line dark:bg-night-2">
                     <div className="relative">
                       <ProductPhoto
                         product={item}
                         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                         className="aspect-[4/5] w-full"
-                        imageClassName="transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
                       />
                       <span className="absolute left-3 top-3 inline-flex items-center rounded-full bg-ink px-2.5 py-0.5 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-white">
                         {item.category}
@@ -169,7 +183,7 @@ export default function EquipmentCatalogue({
                           </button>
                         </h2>
                         <p className="line-clamp-2 text-xs leading-relaxed text-ink-3 dark:text-snow-3">
-                          {item.gobikReference || item.description}
+                          {cleanDescription(item.description)}
                         </p>
                       </div>
 
@@ -179,7 +193,7 @@ export default function EquipmentCatalogue({
                             {formatEuro(item.price)}
                           </span>
                           <span className="text-xs font-medium text-ink-3 dark:text-snow-3">
-                            {item.sizes[0]} – {item.sizes[item.sizes.length - 1]}
+                            {item.sizes[0]}–{item.sizes[item.sizes.length - 1]}
                           </span>
                         </div>
 
@@ -223,41 +237,28 @@ export default function EquipmentCatalogue({
 
         <OrderHowTo contact={paymentContact} />
 
-        <section className="rounded-lg border border-line bg-white p-8 text-ink transition-colors sm:p-10 dark:border-night-line dark:bg-ink dark:text-white">
-          <div className="mb-8 max-w-3xl space-y-2">
-            <h2 className="text-2xl font-bold tracking-[-0.015em] text-ink sm:text-3xl dark:text-white">
+        <section
+          aria-labelledby="tenue-club-title"
+          className="space-y-6 rounded-lg border border-line bg-white p-6 text-ink dark:border-night-line dark:bg-night-2 dark:text-snow"
+        >
+          <div className="max-w-3xl space-y-2">
+            <h2
+              id="tenue-club-title"
+              className="text-balance font-semiwide text-2xl font-extrabold uppercase leading-tight text-ink dark:text-snow"
+            >
               Une tenue club pensée pour durer
             </h2>
-            <p className="text-sm leading-relaxed text-ink-3 dark:text-snow-3">
-              Le Club Cyclo Saint-Martin de Blanmont a sélectionné le fabricant GOBIK pour équiper ses membres avec des
-              matériaux professionnels.
+            <p className="text-sm leading-relaxed text-ink-2 dark:text-snow-2">
+              Le Club Cyclo Saint-Martin de Blanmont a choisi Gobik pour équiper ses membres avec des matériaux
+              professionnels.
             </p>
           </div>
 
           <div className="grid grid-cols-1 gap-6 border-t border-line pt-6 md:grid-cols-3 dark:border-night-line">
-            {[
-              {
-                Icon: ShieldCheckIcon,
-                title: 'Peaux de chamois K10 & K9',
-                text: 'Inserts ergonomiques conçus pour plus de 8 heures en selle, éliminant les frottements lors des longues sorties d’endurance.',
-              },
-              {
-                Icon: TruckIcon,
-                title: 'Distribution locale gratuite',
-                text: 'Toutes les commandes sont remises en mains propres sur la Place de Blanmont au départ des sorties du club, sans frais de port.',
-              },
-              {
-                Icon: CheckBadgeIcon,
-                title: 'Essayage & échantillons',
-                text: 'Des tenues témoins sont disponibles auprès des membres du comité pour essayer votre taille avant de passer commande.',
-              },
-            ].map(({ Icon, title, text }) => (
-              <div key={title} className="space-y-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-sm border border-line bg-paper text-ink dark:border-night-line dark:bg-night-2 dark:text-white">
-                  <Icon className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <h3 className="text-base font-bold text-ink dark:text-white">{title}</h3>
-                <p className="text-xs leading-relaxed text-ink-3 dark:text-snow-3">{text}</p>
+            {CLUB_KIT_POINTS.map(({ title, text }) => (
+              <div key={title} className="space-y-2">
+                <h3 className="text-base font-bold text-ink dark:text-snow">{title}</h3>
+                <p className="text-sm leading-relaxed text-ink-2 dark:text-snow-2">{text}</p>
               </div>
             ))}
           </div>

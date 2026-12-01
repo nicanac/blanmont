@@ -7,6 +7,7 @@ import { getEquipmentLive } from '@/app/lib/firebase/equipment';
 import { getOpenCampaign } from '@/app/lib/firebase/equipment-campaigns';
 import { getPaymentSettings } from '@/app/lib/firebase/payment-settings';
 import { toPaymentInfo } from '@/app/lib/payments/settings';
+import { pluralize } from '@/app/utils/format';
 import type { ShopCampaign } from '@/app/lib/shop/availability';
 import EquipmentCatalogue from './EquipmentCatalogue';
 
@@ -47,10 +48,10 @@ export default async function EquipementPage(): Promise<React.ReactElement> {
       <SheetHeader
         sheet="Équipement officiel"
         focus={{ x: 55, y: 44 }}
-        title="Tenues & équipements"
+        title="Tenues et équipements"
         description="Portez les couleurs du CC Saint-Martin Blanmont. Choisissez votre taille, remplissez votre bon de commande et payez par virement : la commande est suivie dans votre profil."
         legend={[
-          { term: 'Catalogue officiel', value: `${equipment.length} articles` },
+          { term: 'Catalogue officiel', value: pluralize(equipment.length, 'article') },
           { term: 'Partenaire technique', value: 'Gobik (Espagne)' },
           { term: 'Distribution club', value: payment.pickupPlace },
         ]}

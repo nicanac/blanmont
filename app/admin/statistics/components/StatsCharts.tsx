@@ -165,11 +165,11 @@ export default function StatsCharts({
   const getTierBadgeStyle = (tier: string): string => {
     switch (tier) {
       case 'or':
-        return 'bg-bois/40 text-vert dark:text-bois border-vert/30';
+        return 'bg-bois/40 text-vert-strong dark:text-bois border-vert/30';
       case 'argent':
         return 'bg-hydro/10 text-hydro border-hydro/30';
       case 'bronze':
-        return 'bg-ambre/15 text-ambre border-ambre/30';
+        return 'bg-ambre/15 text-ambre-ink dark:text-ambre border-ambre/30';
       case 'peloton':
         return 'bg-paper-2 dark:bg-night-3 text-ink-2 dark:text-snow-2 border-line dark:border-night-line';
       default:

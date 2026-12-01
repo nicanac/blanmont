@@ -176,7 +176,7 @@ describe('Route sheet editor (/traces/[id]/edit)', () => {
     for (const label of ['Cap / Direction', 'Type de terrain', 'État revêtement (1–7)', 'Qualité (1 à 5)', 'Statut']) {
       expect(screen.getByRole('combobox', { name: label })).toBeInTheDocument();
     }
-    expect(screen.getByLabelText('Dernière sortie (YYYY-MM-DD)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Dernière sortie')).toBeInTheDocument();
   });
 
   it('has no unnamed field, select or link', async () => {

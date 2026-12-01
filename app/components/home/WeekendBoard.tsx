@@ -85,7 +85,7 @@ export default function WeekendBoard({
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-narrow text-legend font-bold uppercase tracking-[0.1em]',
                 open
-                  ? 'border-vert/30 bg-vert-tint text-vert dark:border-vert-vif/30 dark:bg-vert/15 dark:text-vert-vif'
+                  ? 'border-vert/30 bg-vert-tint text-vert-strong dark:border-vert-vif/30 dark:bg-vert/15 dark:text-vert-vif'
                   : 'border-line bg-paper-2 text-ink-3 dark:border-night-line dark:bg-night-3 dark:text-snow-3'
               )}
             >
