@@ -60,7 +60,7 @@ export default async function MemberOrdersPage() {
           { term: 'Club', value: 'CC Saint-Martin Blanmont' },
         ]}
       />
-      <div className="mx-auto max-w-3xl space-y-6 px-4 py-12 sm:px-6">
+      <div className="mx-auto max-w-7xl space-y-6 px-4 py-12 sm:px-6 lg:px-8">
         {!orders ? (
           <p role="alert" className="rounded-lg border border-line bg-white p-6 text-sm font-semibold text-brand-strong dark:border-night-line dark:bg-ink">
             Impossible de charger les commandes pour le moment. Réessayez plus tard.

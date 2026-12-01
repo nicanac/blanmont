@@ -20,12 +20,18 @@ vi.mock('@/app/admin/traces/components/EventTraceLinker', () => ({ default: () =
 vi.mock('@/app/admin/traces/components/TracesTutorialModal', () => ({ default: () => null }));
 
 describe('Admin traces page', () => {
-  it('offers exactly two blocks: one import (GPX or link) and the platform catalogue', () => {
+  it('offers exactly three blocks: import (GPX or link), the platform catalogue and a manual add', () => {
     const { container } = render(<AdminTracesPage />);
 
     const grid = container.querySelector('#traces-action-grid') as HTMLElement;
     const cards = grid.querySelectorAll('a');
-    expect(cards).toHaveLength(2);
+    expect(cards).toHaveLength(3);
+
+    // The add-trace entry lives in the grid, no longer as a header button.
+    const add = screen.getByRole('link', { name: /Ajouter une trace/i });
+    expect(add.getAttribute('href')).toBe('/admin/add-trace');
+    expect(grid.contains(add)).toBe(true);
+    expect(screen.getAllByRole('link', { name: /Ajouter une trace/i })).toHaveLength(1);
 
     const imports = screen.getByRole('link', { name: /Importer un parcours/i });
     expect(imports.getAttribute('href')).toBe('/import/garmin');
