@@ -1,6 +1,7 @@
 'use client';
 
 import { fieldClass } from '@/app/components/ui/Field';
+import FilterPill from '@/app/components/ui/FilterPill';
 import { cn } from '@/app/utils/cn';
 import React, { useState, useMemo } from 'react';
 import { BlogPost } from '../../../types';
@@ -57,7 +58,7 @@ export default function BlogList({ posts }: BlogListProps): React.ReactElement {
     return (
       <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-12 sm:p-16 text-center space-y-3">
         <NewspaperIcon className="mx-auto h-12 w-12 text-ink-3 dark:text-snow-3" aria-hidden="true" />
-        <h3 className="text-base font-bold text-ink dark:text-white">Aucun article publié</h3>
+        <h2 className="text-base font-bold text-ink dark:text-white">Aucun article publié</h2>
         <p className="text-xs sm:text-sm text-ink-3 dark:text-snow-3">
           Les prochaines actualités et récits du club seront publiés ici prochainement.
         </p>
@@ -99,19 +100,13 @@ export default function BlogList({ posts }: BlogListProps): React.ReactElement {
         {/* Category Pills (Touch Target >= 44px) */}
         <div className="flex flex-wrap items-center gap-2">
           {categories.map((category) => (
-            <button
+            <FilterPill
               key={category}
-              type="button"
-              aria-pressed={selectedCategory === category}
+              active={selectedCategory === category}
               onClick={() => setSelectedCategory(category)}
-              className={`min-h-[44px] inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors focus-visible:ring-2 focus-visible:ring-brand focus:outline-hidden ${
-                selectedCategory === category
-                  ? 'bg-ink dark:bg-white text-white dark:text-ink'
-                  : 'bg-paper-2 dark:bg-night-3 text-ink-3 dark:text-snow-3 hover:bg-line dark:hover:bg-night-line hover:text-ink dark:hover:text-white'
-              }`}
             >
-              <span>{category}</span>
-            </button>
+              {category}
+            </FilterPill>
           ))}
         </div>
       </div>
@@ -139,7 +134,7 @@ export default function BlogList({ posts }: BlogListProps): React.ReactElement {
         /* Empty State */
         <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-12 text-center space-y-4">
           <NewspaperIcon className="mx-auto h-12 w-12 text-ink-3 dark:text-snow-3" aria-hidden="true" />
-          <h3 className="text-base font-bold text-ink dark:text-white">Aucun article trouvé</h3>
+          <h2 className="text-base font-bold text-ink dark:text-white">Aucun article trouvé</h2>
           <p className="text-xs sm:text-sm text-ink-3 dark:text-snow-3 max-w-sm mx-auto">
             Aucun article ne correspond à votre recherche « {search} ».
           </p>

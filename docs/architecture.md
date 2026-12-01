@@ -136,7 +136,7 @@ Sidereal Satellite is a web application for the **Club de Blanmont**. It serves 
 3.  **Styling & UI**:
     - **Tailwind First**: All new components should use Tailwind CSS classes.
     - **Aesthetics**: "Carte IGN" topographic sheet — map paper, black Archivo lettering, spot inks (route red, relief bistre, hydro blue, woodland green, amber), 2–6px sheet corners. Use the semantic tokens (`bg-paper`, `text-ink`, `bg-brand`, `border-line`…), never raw hex classes.
-    - **Page headers**: Use `SheetHeader` (`app/components/carte/SheetHeader.tsx`); `PageHero` is a compatibility wrapper around it.
+    - **Page headers**: Use `SheetHeader` (`app/components/carte/SheetHeader.tsx`).
     - **Fonts**: Archivo via `font-sans` (`--font-archivo`); hierarchy is carried by width (`font-wide`) and weight, not uppercase tracking.
     - **Responsive**: Mobile-first approach is mandatory.
 

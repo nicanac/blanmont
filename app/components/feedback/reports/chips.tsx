@@ -9,7 +9,7 @@ import {
   type ReportStatus,
 } from '@/app/lib/feedback/labels';
 
-const chip = 'inline-flex items-center rounded-full border px-2 py-0.5 font-narrow text-[11px] font-bold uppercase tracking-wider';
+const chip = 'inline-flex items-center rounded-full border px-2 py-0.5 font-narrow text-legend font-bold uppercase tracking-wider';
 
 const PRIORITY_STYLE: Record<FeedbackPriority, string> = {
   critical: 'border-brand/40 bg-brand/10 text-brand',

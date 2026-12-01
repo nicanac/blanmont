@@ -271,7 +271,7 @@ export default function Tooltip({
           >
             <span>{content}</span>
             {badge && (
-              <span className="ml-1.5 px-1.5 py-0.5 rounded-xs bg-brand text-white text-[10px] font-bold tracking-wide uppercase font-mono">
+              <span className="ml-1.5 px-1.5 py-0.5 rounded-xs bg-brand text-white text-micro font-bold tracking-wide uppercase font-narrow tabular-nums">
                 {badge}
               </span>
             )}

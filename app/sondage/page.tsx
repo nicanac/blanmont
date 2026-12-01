@@ -10,9 +10,9 @@ import WeekendPollView from '../features/sondage/components/WeekendPollView';
 // Reading the session cookie makes this page dynamic: the weekend trace is for members only (#252).
 
 export const metadata: Metadata = {
-  title: 'Sondage du Weekend | CC Saint-Martin Blanmont',
+  title: 'Sondage du week-end | CC Saint-Martin Blanmont',
   description:
-    'Indiquez vos créneaux et votre groupe de niveau pour les sorties vélo du weekend au départ de Blanmont.',
+    'Indiquez vos créneaux et votre groupe de niveau pour les sorties vélo du week-end au départ de Blanmont.',
 };
 
 export default async function SondagePage(): Promise<React.ReactElement> {

@@ -154,6 +154,18 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
     expect(screen.getByText('Samedi matin + Dimanche matin')).toBeDefined();
   });
 
+  it('makes the scrollable participant list reachable by keyboard (#350)', () => {
+    mockAuthState = {
+      user: { id: 'm99', name: 'Nouveau Membre', avatarUrl: '' },
+      isAuthenticated: true,
+    };
+    render(<WeekendPollView poll={mockPoll} responses={mockResponses} members={mockMembers} />);
+
+    const list = screen.getByRole('list', { name: 'Liste des participants' });
+    expect(list.getAttribute('tabindex')).toBe('0');
+    expect(list.className).toContain('overflow-y-auto');
+  });
+
   it('hides the participants (names, photos) from a guest but keeps the counts', () => {
     const { container } = render(
       <WeekendPollView poll={mockPoll} responses={mockResponses} members={mockMembers} />

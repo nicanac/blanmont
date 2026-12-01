@@ -112,7 +112,7 @@ export default function TraceSharePanel({
         <div className="space-y-5 p-6">
           <div className="flex items-start justify-between gap-4 border-b border-line pb-3 dark:border-night-line">
             <div>
-              <p className="font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
+              <p className="font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
                 Partager au peloton
               </p>
               <h2 id={titleId} className="mt-0.5 font-semiwide text-lg font-extrabold text-ink dark:text-snow">

@@ -83,15 +83,15 @@ export default async function AdminPollDetailPage({ params }: AdminPollDetailPag
               { key: 'absent', label: 'Absents', value: tally.absent, tone: 'text-ink-3 dark:text-snow-3' },
             ].map((row) => (
               <div key={row.key} className="flex items-baseline justify-between gap-4 border-b border-line px-5 py-3 dark:border-night-line">
-                <dt className="text-xs font-medium uppercase tracking-wider text-ink-3 dark:text-snow-3 font-mono">{row.label}</dt>
-                <dd className={`text-xl font-bold font-mono tabular-nums ${row.tone}`}>{row.value}</dd>
+                <dt className="text-xs font-medium uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow tabular-nums">{row.label}</dt>
+                <dd className={`text-xl font-bold font-narrow tabular-nums ${row.tone}`}>{row.value}</dd>
               </div>
             ))}
           </dl>
 
           {/* Group breakdown */}
           <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-6 space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-ink-2 dark:text-snow-2 font-mono">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-ink-2 dark:text-snow-2 font-narrow tabular-nums">
               Répartition par groupe
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -100,7 +100,7 @@ export default async function AdminPollDetailPage({ params }: AdminPollDetailPag
                   <div className="text-xs font-bold text-ink dark:text-snow">
                     <GroupName code={grp} variant="full" />
                   </div>
-                  <div className="text-lg font-extrabold text-ink dark:text-snow font-mono tabular-nums mt-1">
+                  <div className="text-lg font-extrabold text-ink dark:text-snow font-narrow tabular-nums mt-1">
                     {groupCounts[grp] || 0}
                   </div>
                 </div>
@@ -128,7 +128,7 @@ export default async function AdminPollDetailPage({ params }: AdminPollDetailPag
 
                 return (
                   <div key={q.id} className="space-y-2">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-ink-2 dark:text-snow-2 font-mono">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-ink-2 dark:text-snow-2 font-narrow tabular-nums">
                       {q.title}
                     </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
@@ -140,7 +140,7 @@ export default async function AdminPollDetailPage({ params }: AdminPollDetailPag
                           <span className="text-xs font-semibold text-ink dark:text-snow truncate mr-2">
                             {opt}
                           </span>
-                          <span className="rounded-xs bg-paper dark:bg-night-2 border border-line dark:border-night-line px-2 py-0.5 text-xs font-bold text-brand font-mono tabular-nums">
+                          <span className="rounded-xs bg-paper dark:bg-night-2 border border-line dark:border-night-line px-2 py-0.5 text-xs font-bold text-brand font-narrow tabular-nums">
                             {counts[opt] || 0}
                           </span>
                         </div>
@@ -162,7 +162,7 @@ export default async function AdminPollDetailPage({ params }: AdminPollDetailPag
       {/* Responses Table */}
       <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 overflow-hidden">
         <div className="px-6 py-4 border-b border-line dark:border-night-line bg-paper-2 dark:bg-night flex items-center justify-between">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-ink dark:text-snow font-mono">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-ink dark:text-snow font-narrow tabular-nums">
             Toutes les réponses ({responses.length})
           </h2>
         </div>

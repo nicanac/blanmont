@@ -47,7 +47,7 @@ export default function PollResponsesTable({
     <div className="overflow-x-auto table-stack">
       <TableSortPicker table={table} />
       <table className="min-w-full divide-y divide-line dark:divide-night-line text-left text-xs">
-        <thead className="bg-paper-2 dark:bg-night text-ink-3 dark:text-snow-3 font-bold font-mono">
+        <thead className="bg-paper-2 dark:bg-night text-ink-3 dark:text-snow-3 font-bold font-narrow tabular-nums">
           <tr>
             <SortableTh table={table} column="membre" className="px-5 py-3" />
             <SortableTh table={table} column="disponibilite" className="px-4 py-3" />
@@ -92,7 +92,7 @@ export default function PollResponsesTable({
                     {Object.values(r.customAnswers).map((ans, idx) => (
                       <span
                         key={idx}
-                        className="inline-flex items-center rounded-xs bg-ambre/10 border border-ambre/30 px-2 py-0.5 text-xs font-semibold text-ambre-ink dark:text-ambre font-mono"
+                        className="inline-flex items-center rounded-xs bg-ambre/10 border border-ambre/30 px-2 py-0.5 text-xs font-semibold text-ambre-ink dark:text-ambre font-narrow tabular-nums"
                       >
                         {withoutEmoji(Array.isArray(ans) ? ans.join(', ') : String(ans))}
                       </span>
@@ -105,7 +105,7 @@ export default function PollResponsesTable({
                   (!r.customAnswers || Object.keys(r.customAnswers).length === 0) && '—'
                 )}
               </td>
-              <td data-label="Date" className="px-4 py-3.5 text-ink-3 dark:text-snow-3 font-mono text-xs tabular-nums">
+              <td data-label="Date" className="px-4 py-3.5 text-ink-3 dark:text-snow-3 font-narrow text-xs tabular-nums">
                 {r.dateLabel}
               </td>
               <td data-label="Action" className="px-4 py-3.5 text-center">

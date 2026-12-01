@@ -290,7 +290,7 @@ export default function GalleryView({
             >
               <span>Toutes les saisons</span>
               <span
-                className={`px-1.5 py-0.5 rounded-xs font-narrow text-[10px] font-bold tabular-nums ${
+                className={`px-1.5 py-0.5 rounded-xs font-narrow text-micro font-bold tabular-nums ${
                   selectedYear === 'all'
                     ? 'bg-white/20 text-white dark:bg-black/20 dark:text-ink'
                     : 'bg-line/70 dark:bg-night-line text-ink-3 dark:text-snow-3'
@@ -316,7 +316,7 @@ export default function GalleryView({
                 >
                   <span>{yr}</span>
                   <span
-                    className={`px-1.5 py-0.5 rounded-xs font-narrow text-[10px] font-bold tabular-nums ${
+                    className={`px-1.5 py-0.5 rounded-xs font-narrow text-micro font-bold tabular-nums ${
                       isSelected
                         ? 'bg-black/25 text-white'
                         : 'bg-line/70 dark:bg-night-line text-ink-3 dark:text-snow-3'
@@ -354,7 +354,7 @@ export default function GalleryView({
                 >
                   <span>{cat === 'all' ? 'Tous les thèmes' : cat}</span>
                   <span
-                    className={`px-1.5 py-0.5 rounded-xs font-narrow text-[10px] font-bold tabular-nums ${
+                    className={`px-1.5 py-0.5 rounded-xs font-narrow text-micro font-bold tabular-nums ${
                       isSelected
                         ? 'bg-white/20 text-white dark:bg-black/20 dark:text-ink'
                         : 'bg-line/70 dark:bg-night-line text-ink-3 dark:text-snow-3'
@@ -499,18 +499,18 @@ export default function GalleryView({
 
                 {/* Overlays: Year, Category & Visibility Badges */}
                 <div className="absolute inset-x-2.5 top-2.5 z-10 flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-sm bg-ink/90 px-2 py-0.5 font-narrow text-[11px] font-bold uppercase tracking-[0.06em] text-white tabular-nums">
+                  <span className="rounded-sm bg-ink/90 px-2 py-0.5 font-narrow text-legend font-bold uppercase tracking-[0.06em] text-white tabular-nums">
                     {album.year}
                   </span>
-                  <span className="rounded-sm bg-paper/95 px-2 py-0.5 font-narrow text-[11px] font-bold uppercase tracking-[0.06em] text-ink dark:bg-night-2/95 dark:text-snow border border-line dark:border-night-line">
+                  <span className="rounded-sm bg-paper/95 px-2 py-0.5 font-narrow text-legend font-bold uppercase tracking-[0.06em] text-ink dark:bg-night-2/95 dark:text-snow border border-line dark:border-night-line">
                     {album.category}
                   </span>
                   {album.isPublic ? (
-                    <span className="rounded-sm bg-emerald-700/90 px-2 py-0.5 font-narrow text-[11px] font-bold uppercase tracking-[0.06em] text-white">
+                    <span className="rounded-sm bg-vert-strong/90 px-2 py-0.5 font-narrow text-legend font-bold uppercase tracking-[0.06em] text-white">
                       Public
                     </span>
                   ) : (
-                    <span className="rounded-sm bg-ink/90 px-2 py-0.5 font-narrow text-[11px] font-bold uppercase tracking-[0.06em] text-white flex items-center gap-1">
+                    <span className="rounded-sm bg-ink/90 px-2 py-0.5 font-narrow text-legend font-bold uppercase tracking-[0.06em] text-white flex items-center gap-1">
                       <LockClosedIcon className="size-3 text-white" aria-hidden="true" />
                       <span>Membres</span>
                     </span>
@@ -527,7 +527,7 @@ export default function GalleryView({
 
                 {album.featured && (
                   <div className="absolute bottom-2.5 left-2.5 z-10">
-                    <span className="rounded-sm bg-brand px-2 py-0.5 font-narrow text-[11px] font-bold uppercase tracking-[0.07em] text-white flex items-center gap-1 shadow-2xs">
+                    <span className="rounded-sm bg-brand px-2 py-0.5 font-narrow text-legend font-bold uppercase tracking-[0.07em] text-white flex items-center gap-1 shadow-2xs">
                       <SparklesIcon className="size-3" aria-hidden="true" />
                       <span>À la Une</span>
                     </span>
@@ -727,7 +727,7 @@ export default function GalleryView({
                               className="object-cover transition-transform duration-300 group-hover:scale-105"
                             />
                             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-end justify-end p-1.5">
-                              <span className="opacity-0 group-hover:opacity-100 px-1.5 py-0.5 rounded-xs bg-ink/90 text-white font-narrow text-[10px] tabular-nums font-bold transition-opacity">
+                              <span className="opacity-0 group-hover:opacity-100 px-1.5 py-0.5 rounded-xs bg-ink/90 text-white font-narrow text-micro tabular-nums font-bold transition-opacity">
                                 #{idx + 1}
                               </span>
                             </div>

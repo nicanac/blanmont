@@ -88,12 +88,12 @@ export default function ResetPasswordPage({ params }: ResetPasswordPageProps): R
           backLabel="Retour à l’annuaire des membres"
           title="Mot de passe réinitialisé"
         />
-        <div className="rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 p-6">
-          <p className="text-emerald-800 dark:text-emerald-200">
+        <div className="rounded-lg border border-vert/30 dark:border-vert/40 bg-vert-tint dark:bg-vert-strong/30 p-6">
+          <p className="text-vert-strong dark:text-vert-vif">
             Le mot de passe de <strong>{memberName}</strong> a été réinitialisé avec succès.
           </p>
           {loginEmail && (
-            <p className="mt-2 text-emerald-800 dark:text-emerald-200">
+            <p className="mt-2 text-vert-strong dark:text-vert-vif">
               Transmettez-lui son identifiant : <strong className="break-all">{loginEmail}</strong> et ce mot de passe, à
               saisir dans l&apos;onglet « Connexion » de la page de connexion.
             </p>

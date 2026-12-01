@@ -8,7 +8,7 @@ import GobikSizeGuide from '@/app/components/equipment/GobikSizeGuide';
 import { formatCampaignDeadline, formatEuro } from '@/app/components/payments/format';
 import { maxAddable, sizeAvailability, type ShopCampaign } from '@/app/lib/shop/availability';
 import { useCart } from '@/app/lib/shop/useCart';
-import { cutLabel } from '@/app/utils/equipment';
+import { cleanDescription, cutLabel } from '@/app/utils/equipment';
 import ProductPhoto from './ProductPhoto';
 
 interface ProductDialogProps {
@@ -111,7 +111,7 @@ export default function ProductDialog({ product, campaign, onClose }: ProductDia
         aria-labelledby={titleId}
         // closedby is not in React's types yet; the pointer fallback above covers Safari.
         {...({ closedby: 'any' } as Record<string, string>)}
-        className="m-auto max-h-[calc(100dvh-1.5rem)] w-[min(56rem,calc(100vw-1.5rem))] overflow-y-auto overscroll-contain rounded-xl border border-line bg-white p-0 text-ink shadow-2xl backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-black/70 dark:border-night-line dark:bg-ink dark:text-snow"
+        className="m-auto max-h-[calc(100dvh-1.5rem)] w-[min(56rem,calc(100vw-1.5rem))] overflow-y-auto overscroll-contain rounded-xl border border-line bg-white p-0 text-ink backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-black/70 dark:border-night-line dark:bg-night-2 dark:text-snow"
       >
         <div className="grid md:grid-cols-[2fr_3fr]">
           <ProductPhoto
@@ -129,11 +129,7 @@ export default function ProductDialog({ product, campaign, onClose }: ProductDia
                 <h1 id={titleId} className="mt-1 text-xl font-bold tracking-tight text-ink dark:text-white">
                   {product.name}
                 </h1>
-                {(product.gobikReference || product.cut) && (
-                  <p className="mt-1 font-mono text-xs text-ink-3 dark:text-snow-3">
-                    {[product.gobikReference, product.cut && cutLabel(product.cut)].filter(Boolean).join(' · ')}
-                  </p>
-                )}
+                {product.cut && <p className="mt-1 text-xs text-ink-3 dark:text-snow-3">{cutLabel(product.cut)}</p>}
               </div>
               <button
                 type="button"
@@ -145,7 +141,7 @@ export default function ProductDialog({ product, campaign, onClose }: ProductDia
               </button>
             </div>
 
-            <p className="text-sm leading-relaxed text-ink-2 dark:text-snow-2">{product.description}</p>
+            <p className="text-sm leading-relaxed text-ink-2 dark:text-snow-2">{cleanDescription(product.description)}</p>
 
             <div className="flex items-baseline justify-between gap-3 border-t border-line pt-4 dark:border-night-line">
               <span className="font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
@@ -189,7 +185,7 @@ export default function ProductDialog({ product, campaign, onClose }: ProductDia
                       }`}
                     >
                       <span className="font-narrow text-sm font-bold uppercase">{s}</span>
-                      <span className="text-[11px] font-medium tabular-nums">{stockLabel(state)}</span>
+                      <span className="text-legend font-medium tabular-nums">{stockLabel(state)}</span>
                     </button>
                   );
                 })}

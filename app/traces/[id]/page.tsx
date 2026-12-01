@@ -58,7 +58,7 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
     .join(' · ');
   const ogPhoto = tracePhoto(trace.photoUrl);
   const descText = facts
-    ? `${name} : ${facts}. Parcours du CC Saint-Martin Blanmont.`
+    ? `${name}\u00a0: ${facts}. Parcours du CC Saint-Martin Blanmont.`
     : `${name}, parcours du CC Saint-Martin Blanmont.`;
   return {
     title: name,
@@ -208,7 +208,7 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
                       key={g.code}
                       className="rounded-md border border-line bg-white px-3.5 py-3 dark:border-night-line dark:bg-night-2"
                     >
-                      <dt className="font-narrow text-[11px] font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
+                      <dt className="font-narrow text-legend font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
                         {g.label}
                       </dt>
                       <dd className="mt-1 flex items-baseline justify-between gap-2 tabular-nums">

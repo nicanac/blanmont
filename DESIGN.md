@@ -259,6 +259,7 @@ The territory layers (`map-paper`, `map-woods`, `map-contour`, `map-contour-inde
 - **Title** (700, 1.125rem, line-height 1.3, normal width): route names, card, drawer and dialog titles.
 - **Body** (400, 1rem, line-height 1.6): descriptions, regulations, form help, 65–75ch.
 - **Label** (700, 0.75rem, letter-spacing 0.08em, narrow 87.5%, uppercase): badges, table headers, legend terms and the sheet margin (those two at 11px and 0.12em).
+- **Micro steps** (`text-legend` 0.6875rem / 11px, `text-micro` 0.625rem / 10px): legend terms, chips and captions on `text-legend`; scale and badge annotations on `text-micro`. No literal `text-[11px]` sizes, and no HTML text below 10px (SVG map annotations excepted).
 - **Button** (700, 0.8125rem, letter-spacing 0.07em, narrow, uppercase): button lettering; sm 0.75rem, lg 0.875rem.
 - **Telemetry** (700, tabular figures, semiwide in legends): every metric with its unit and a non-breaking space before it.
 - **Carnet de route** (`.prose`): body 1.0625rem / 1.72 in body ink, h1 clamp(2rem, 4.5vw, 2.75rem) and h2 clamp(1.45rem, 2.8vw, 1.9rem) semiwide, h2 with a hairline above.

@@ -66,7 +66,7 @@ export default function SondagesTutorialModal({
                 </span>
               </div>
               <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-                Les membres se connectent sur <span className="font-mono text-brand font-semibold">/sondage</span> pour indiquer leur présence (Samedi, Dimanche, Les deux jours, ou Absent) et choisir leur groupe de niveau.
+                Les membres se connectent sur <span className="font-narrow tabular-nums text-brand font-semibold">/sondage</span> pour indiquer leur présence (Samedi, Dimanche, Les deux jours, ou Absent) et choisir leur groupe de niveau.
               </p>
             </div>
 
@@ -117,7 +117,7 @@ export default function SondagesTutorialModal({
                 </h4>
               </div>
               <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-                Sur <span className="font-mono text-brand text-xs">/admin/sondages/[id]</span>, cliquez sur <strong>« Copier pour WhatsApp »</strong>. Le texte structuré avec la composition par groupe est copié dans votre presse-papiers.
+                Sur <span className="font-narrow tabular-nums text-brand text-xs">/admin/sondages/[id]</span>, cliquez sur <strong>« Copier pour WhatsApp »</strong>. Le texte structuré avec la composition par groupe est copié dans votre presse-papiers.
               </p>
             </div>
 
@@ -129,7 +129,7 @@ export default function SondagesTutorialModal({
                 </h4>
               </div>
               <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-                Directement depuis le tableau de bord <span className="font-mono text-brand text-xs">/admin</span>, le bouton <strong>« Briefing WhatsApp »</strong> génère le rappel du weekend avec l&apos;heure, le lieu de départ et le lien GPX.
+                Directement depuis le tableau de bord <span className="font-narrow tabular-nums text-brand text-xs">/admin</span>, le bouton <strong>« Briefing WhatsApp »</strong> génère le rappel du weekend avec l&apos;heure, le lieu de départ et le lien GPX.
               </p>
             </div>
           </div>
@@ -138,7 +138,7 @@ export default function SondagesTutorialModal({
             <span className="font-bold text-ink dark:text-white text-xs uppercase tracking-wider font-narrow">
               Exemple de message généré :
             </span>
-            <div className="font-mono text-xs p-3 rounded-xs bg-paper dark:bg-night border border-line dark:border-night-line text-ink dark:text-snow space-y-1 select-all">
+            <div className="font-narrow tabular-nums text-xs p-3 rounded-xs bg-paper dark:bg-night border border-line dark:border-night-line text-ink dark:text-snow space-y-1 select-all">
               <p>🚴 CC SAINT-MARTIN BLANMONT · WEEKEND</p>
               <p>📍 Départ : Place de la Féchère · 09h00</p>
               <p>🟢 <GroupName code="B" variant="full" /> ({paceOf('B')}) : Laurent, Nicolas, Marc, Sophie (4)</p>

@@ -22,10 +22,10 @@ import {
 } from '@/app/constants/cycling';
 
 const GROUPS = [
-  { id: 'A', name: 'Groupe A', speed: '> 30 km/h', desc: 'Sportif et rythmé' },
-  { id: 'B', name: 'Groupe B', speed: '25 – 28 km/h', desc: 'Cœur du peloton' },
-  { id: 'BC', name: 'Groupe BC', speed: '24 – 27 km/h', desc: 'Allure intermédiaire' },
-  { id: 'C', name: 'Groupe C', speed: '< 25 km/h', desc: 'Rando et progression' },
+  { id: 'A', name: 'Groupe A', speed: '>\u00a030\u00a0km/h', desc: 'Sportif et rythmé' },
+  { id: 'B', name: 'Groupe B', speed: '25–28\u00a0km/h', desc: 'Cœur du peloton' },
+  { id: 'BC', name: 'Groupe BC', speed: '24–27\u00a0km/h', desc: 'Allure intermédiaire' },
+  { id: 'C', name: 'Groupe C', speed: '<\u00a025\u00a0km/h', desc: 'Rando et progression' },
   { id: 'VTT', name: 'Groupe VTT', speed: 'Chemins et bois', desc: 'Sentiers techniques' },
 ] as const;
 
@@ -89,16 +89,16 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
   if (isSubmitted) {
     return (
       <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-8 sm:p-10 shadow-xs text-center space-y-6 animate-fadeIn">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-vert/10 text-vert border border-vert/20">
           <CheckCircleIcon className="h-8 w-8 md:h-8 md:w-8" />
         </div>
 
         <div className="space-y-2 max-w-md mx-auto">
           <h3 className="text-2xl font-extrabold text-ink dark:text-white tracking-tight">
-            Demande d&apos;essai bien reçue !
+            Demande d&apos;essai bien reçue
           </h3>
           <p className="text-sm text-ink-3 dark:text-snow-3 leading-relaxed">
-            Merci <strong className="text-ink dark:text-white">{formData.firstName}</strong>. Un capitaine de route du {groupFullName(formData.preferredGroup)} prendra contact avec vous par email ou téléphone avant votre première sortie.
+            Merci <strong className="text-ink dark:text-white">{formData.firstName}</strong>. Un capitaine de route du {groupFullName(formData.preferredGroup)} prendra contact avec vous par e-mail ou téléphone avant votre première sortie.
           </p>
         </div>
 
@@ -269,7 +269,7 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
               autoComplete="family-name"
               value={formData.lastName}
               onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
-              placeholder="ex: Dupont"
+              placeholder="ex. : Dupont"
               className={fieldClass}
             />
           </div>
@@ -285,7 +285,7 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
               autoComplete="given-name"
               value={formData.firstName}
               onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
-              placeholder="ex: Jean"
+              placeholder="ex. : Jean"
               className={fieldClass}
             />
           </div>
@@ -300,14 +300,14 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
               required
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-              placeholder="ex: jean.dupont@email.be"
+              placeholder="ex. : jean.dupont@email.be"
               className={fieldClass}
             />
           </div>
 
           <div>
             <label htmlFor="trial-phone" className={labelClass}>
-              Numéro de Téléphone / GSM *
+              Numéro de téléphone / GSM *
             </label>
             <input
               id="trial-phone"
@@ -315,7 +315,7 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
               required
               value={formData.phone}
               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-              placeholder="ex: +32 470 12 34 56"
+              placeholder="ex. : +32 470 12 34 56"
               className={fieldClass}
             />
           </div>

@@ -35,7 +35,7 @@ export default async function MembersPage() {
         sheet="Membres"
         focus={{ x: 49, y: 53 }}
         title="Le peloton & le comité"
-        description="Découvrez les membres bénévoles, les capitaines de route et le comité qui animent le Club Cyclo Saint-Martin de Blanmont chaque weekend."
+        description="Découvrez les membres bénévoles, les capitaines de route et le comité qui animent le Club Cyclo Saint-Martin de Blanmont chaque week-end."
         legend={[
           { term: 'Membres encadrants', value: `${members.length}` },
           { term: 'Bureau & comité', value: `${bureauCount}` },

@@ -88,7 +88,7 @@ export default function TraceInteractiveRoute({
     <figure className="overflow-hidden rounded-md border border-line bg-white dark:border-night-line dark:bg-night-2">
       {hasPolyline && hasPhoto && (
         <div className="flex items-center justify-between border-b border-line bg-paper-2 px-4 py-2 dark:border-night-line dark:bg-night-3">
-          <span className="font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
+          <span className="font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
             Visualisation du parcours
           </span>
           <div className="inline-flex rounded-md border border-line bg-white p-0.5 dark:border-night-line dark:bg-night-2">
@@ -158,7 +158,7 @@ export default function TraceInteractiveRoute({
             <circle cx="320" cy="180" r="110" stroke="currentColor" strokeDasharray="4 4" strokeWidth="0.9" />
           </svg>
           <div className="relative z-10 max-w-md space-y-3">
-            <span className="inline-flex items-center rounded-full border border-line bg-white px-3 py-1 font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-2 dark:border-night-line dark:bg-night-2 dark:text-snow-2">
+            <span className="inline-flex items-center rounded-full border border-line bg-white px-3 py-1 font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-2 dark:border-night-line dark:bg-night-2 dark:text-snow-2">
               Carte topographique indisponible
             </span>
             <p className="font-semiwide text-base font-extrabold text-ink dark:text-snow">

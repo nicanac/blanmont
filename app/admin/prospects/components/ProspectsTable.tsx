@@ -89,38 +89,38 @@ function getStatusBadge(status: TrialRideStatus): {
       return {
         label: 'Nouveau',
         classes:
-          'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60',
+          'bg-ambre/10 text-ambre-ink border-ambre/40 dark:bg-ambre-ink/40 dark:text-ambre dark:border-ambre/60',
       };
     case 'contacted':
       return {
         label: 'Contacté',
         classes:
-          'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800/60',
+          'bg-hydro-tint text-hydro border-hydro/30 dark:bg-hydro/40 dark:text-hydro-soft dark:border-hydro/60',
       };
     case 'ride_1':
       return {
         label: 'Sortie 1 faite',
         classes:
-          'bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/60',
+          'bg-hydro-tint text-hydro border-hydro/30 dark:bg-hydro/40 dark:text-hydro-soft dark:border-hydro/60',
       };
     case 'ride_2':
       return {
         label: 'Sortie 2 faite',
         classes:
-          'bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/60',
+          'bg-hydro-tint text-hydro border-hydro/30 dark:bg-hydro/40 dark:text-hydro-soft dark:border-hydro/60',
       };
     case 'ride_3':
       return {
         label: 'Sortie 3 faite',
         classes:
-          'bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/60',
+          'bg-hydro-tint text-hydro border-hydro/30 dark:bg-hydro/40 dark:text-hydro-soft dark:border-hydro/60',
       };
     case 'converted':
     case 'completed':
       return {
         label: 'Membre validé',
         classes:
-          'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60',
+          'bg-vert-tint text-vert-strong border-vert/30 dark:bg-vert-strong/40 dark:text-vert-vif dark:border-vert/60',
       };
     case 'archived':
     default:
@@ -497,7 +497,7 @@ export default function ProspectsTable({
                             href={waUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-sm bg-[#25D366]/15 hover:bg-[#25D366] text-[#25D366] hover:text-white transition-colors"
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-sm bg-whatsapp/15 hover:bg-whatsapp text-vert-strong dark:text-vert-vif hover:text-ink transition-colors"
                             title={`Envoyer un WhatsApp à ${p.name}`}
                           >
                             <ChatBubbleLeftEllipsisIcon className="h-4 w-4" />
@@ -521,7 +521,7 @@ export default function ProspectsTable({
                             <EnvelopeIcon className="h-3.5 w-3.5" />
                           </a>
 
-                          <span className="text-xs tabular-nums text-ink-3 dark:text-snow-3 ml-1 font-mono">
+                          <span className="text-xs tabular-nums text-ink-3 dark:text-snow-3 ml-1 font-narrow">
                             {p.phone}
                           </span>
                         </div>
@@ -545,7 +545,7 @@ export default function ProspectsTable({
                       <td data-label="1ère Sortie Voulue" className="px-4 sm:px-6 py-3.5 whitespace-nowrap text-ink-3 dark:text-snow-3">
                         <div className="flex items-center gap-1.5">
                           <CalendarDaysIcon className="h-4 w-4 text-brand" />
-                          <span className="tabular-nums font-semibold text-ink dark:text-white font-mono">
+                          <span className="tabular-nums font-semibold text-ink dark:text-white font-narrow">
                             {p.firstRideDate || 'À convenir'}
                           </span>
                         </div>

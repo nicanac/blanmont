@@ -64,7 +64,7 @@ function EntryLine({ entry }: { entry: ChangelogEntry }): React.ReactElement {
     >
       {entry.area && (
         <>
-          <span className="mr-1 font-narrow text-[11px] font-bold uppercase tracking-[0.1em] text-ink dark:text-snow">
+          <span className="mr-1 font-narrow text-legend font-bold uppercase tracking-[0.1em] text-ink dark:text-snow">
             {entry.area}
           </span>{' '}
         </>
@@ -86,7 +86,7 @@ function KindGroup({
 
   return (
     <div className="mt-5 first:mt-0">
-      <h4 className="flex items-center gap-2 font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
+      <h4 className="flex items-center gap-2 font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
         <KindSwatch kind={kind} />
         {KIND_LABELS[kind]}
       </h4>

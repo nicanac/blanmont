@@ -138,12 +138,29 @@ export function formatDistances(raw: string | null | undefined): string | null {
   const trimmed = raw?.trim();
   if (!trimmed) return null;
   const dashed = trimmed.replace(/(\d)\s*-\s*(?=\d)/g, '$1–');
-  return /km/i.test(dashed) ? dashed : `${dashed} km`;
+  // A no-break space keeps the figure and its unit on one line.
+  return /km/i.test(dashed) ? dashed.replace(/(\d)\s+km\b/gi, '$1\u00a0km') : `${dashed}\u00a0km`;
 }
 
 /** A ratio such as "1,16 ×": fr-BE decimal comma, a no-break space and the multiplication sign. */
 export function formatMultiple(value: number, maxFractionDigits = 2): string {
   return `${formatNumber(value, maxFractionDigits)} ×`;
+}
+
+/** An average rating out of 5 with a decimal comma: "4,5". Callers append "/5" or " sur 5". */
+export function formatRating(value: number): string {
+  return formatNumber(value, 1);
+}
+
+/**
+ * French typography for a displayed title: a no-break space before « : ; ? ! % » and inside « … »,
+ * so a line never starts with its punctuation. Only a space before the sign is replaced, so
+ * "https://" and "12:30" are left alone.
+ */
+export function frenchTypography(text: string): string {
+  return text
+    .replace(/[ \t]+([:;?!%»])/g, '\u00a0$1')
+    .replace(/(«)[ \t]+/g, '$1\u00a0');
 }
 
 /** A trace label: formatted as distances when it is only numbers ("75-95"), left alone when it is a name ("GR1"). */

@@ -46,7 +46,7 @@ export function BearingArrow({ bearing, className }: { bearing: number; classNam
 function Metric({ term, value, unit, tone }: { term: string; value: string | null; unit: string; tone?: string }): React.ReactElement {
   return (
     <div className="min-w-0">
-      <dt className="font-narrow text-[11px] font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">{term}</dt>
+      <dt className="font-narrow text-legend font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">{term}</dt>
       <dd className={cn('mt-0.5 font-narrow text-xl font-extrabold leading-none tabular-nums', tone ?? 'text-ink dark:text-snow')}>
         {value ?? (
           <>
@@ -99,14 +99,14 @@ export default function TraceCard({
           className="aspect-[3/2]"
         />
         {direction && (
-          <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-sm bg-ink/85 px-2 py-1 font-narrow text-[11px] font-bold uppercase tracking-[0.08em] text-white">
+          <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-sm bg-ink/85 px-2 py-1 font-narrow text-legend font-bold uppercase tracking-[0.08em] text-white">
             <BearingArrow bearing={direction.bearing} />
             <span className="sr-only">Direction </span>
             {direction.label}
           </span>
         )}
         {tailwindHome && (
-          <span className="absolute bottom-2.5 left-2.5 inline-flex items-center rounded-full bg-hydro/90 px-2.5 py-0.5 font-narrow text-[10px] font-bold uppercase tracking-[0.08em] text-white">
+          <span className="absolute bottom-2.5 left-2.5 inline-flex items-center rounded-full bg-hydro/90 px-2.5 py-0.5 font-narrow text-micro font-bold uppercase tracking-[0.08em] text-white">
             Vent retour
           </span>
         )}

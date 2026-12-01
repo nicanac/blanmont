@@ -364,7 +364,7 @@ export default function AdminHeroPage(): React.ReactElement {
       {/* ── Page Header ── */}
       <AdminPageHeader
         id="hero-header-section"
-        title="Bannière Hero & Télémétrie"
+        title="Bannière Accueil"
         sheet="Bannière Accueil"
         badge={{ icon: PhotoIcon, label: "Page d'Accueil" }}
         description="Gérez les photos du slider, ajustez précisément leur cadrage et configurez les 4 cartes d'informations sous l'image."
@@ -427,7 +427,7 @@ export default function AdminHeroPage(): React.ReactElement {
       <section id="hero-preview-section" className="space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="h-2 w-2 rounded-full bg-vert animate-pulse" />
             <h2 className={ADMIN_SECTION_HEADING}>Aperçu en direct (rendu public)</h2>
           </div>
           <span className="text-xs text-ink-3 dark:text-snow-3">
@@ -508,13 +508,13 @@ export default function AdminHeroPage(): React.ReactElement {
                         <span className="absolute bottom-1 left-1 rounded bg-black/80 px-1.5 py-0.5 text-xs font-bold text-white">
                           #{index + 1}
                         </span>
-                        <span className="absolute top-1 right-1 rounded bg-brand/90 px-1 py-0.2 text-xs font-mono font-bold text-white">
+                        <span className="absolute top-1 right-1 rounded bg-brand/90 px-1 py-0.2 text-xs font-narrow tabular-nums font-bold text-white">
                           {currentY}%
                         </span>
                       </div>
 
                       <div className="min-w-0 flex-1 space-y-1">
-                        <p className="text-xs font-mono text-ink-3 truncate max-w-sm sm:max-w-md dark:text-snow-3">
+                        <p className="text-xs font-narrow tabular-nums text-ink-3 truncate max-w-sm sm:max-w-md dark:text-snow-3">
                           {slide.url}
                         </p>
                         <input
@@ -573,7 +573,7 @@ export default function AdminHeroPage(): React.ReactElement {
                       <button
                         type="button"
                         onClick={() => removeSlide(index)}
-                        className="rounded p-1.5 text-ink-3 hover:bg-rose-50 hover:text-rose-600 transition-colors border border-transparent hover:border-rose-200 dark:text-snow-3"
+                        className="rounded p-1.5 text-ink-3 hover:bg-brand-tint hover:text-brand transition-colors border border-transparent hover:border-brand/30 dark:text-snow-3"
                         title="Supprimer cette photo"
                       >
                         <TrashIcon className="h-4 w-4" />
@@ -872,7 +872,7 @@ export default function AdminHeroPage(): React.ReactElement {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-sm p-4 sm:p-6"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 sm:p-6"
         >
           <div className="bg-ink border border-night-line rounded-xl overflow-hidden w-full max-w-4xl shadow-2xl animate-in zoom-in-95 flex flex-col max-h-[90vh]">
             {/* Modal Header */}
@@ -952,7 +952,7 @@ export default function AdminHeroPage(): React.ReactElement {
                 >
                   <MagnifyingGlassPlusIcon className="h-4 w-4" />
                 </button>
-                <span className="text-xs font-mono text-white shrink-0 w-12 text-right">
+                <span className="text-xs font-narrow tabular-nums text-white shrink-0 w-12 text-right">
                   {zoom.toFixed(1)}x
                 </span>
               </div>

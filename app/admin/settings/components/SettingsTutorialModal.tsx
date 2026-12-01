@@ -45,7 +45,7 @@ export default function SettingsTutorialModal({
                 </h4>
               </div>
               <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-                Fond Day Map Paper (<span className="font-mono text-xs">#fbfbf8</span>). Idéal pour consulter les parcours et pointer les membres en plein soleil au départ.
+                Fond Day Map Paper (<span className="font-narrow tabular-nums text-xs">#fbfbf8</span>). Idéal pour consulter les parcours et pointer les membres en plein soleil au départ.
               </p>
             </div>
 
@@ -57,7 +57,7 @@ export default function SettingsTutorialModal({
                 </h4>
               </div>
               <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-                Feuille Nocturne (<span className="font-mono text-xs">#0d1013</span>). Repose les yeux lors des réunions du comité ou de la rédaction du briefing le vendredi soir.
+                Feuille Nocturne (<span className="font-narrow tabular-nums text-xs">#0d1013</span>). Repose les yeux lors des réunions du comité ou de la rédaction du briefing le vendredi soir.
               </p>
             </div>
 
@@ -106,7 +106,7 @@ export default function SettingsTutorialModal({
                 </h4>
               </div>
               <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-                Coordonnées officielles du siège : <span className="font-mono text-xs font-bold text-ink dark:text-white">50°37′23″ N · 4°38′32″ E</span> (Place de la Féchère, 1450 Blanmont, Belgique).
+                Coordonnées officielles du siège : <span className="font-narrow tabular-nums text-xs font-bold text-ink dark:text-white">50°37′23″ N · 4°38′32″ E</span> (Place de la Féchère, 1450 Blanmont, Belgique).
               </p>
             </div>
 

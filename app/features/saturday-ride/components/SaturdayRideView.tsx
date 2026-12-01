@@ -43,7 +43,7 @@ export default function SaturdayRideView({ traces, members, activeRides, votes }
 
         try {
             await submitVoteAction(rideId, currentUser.id, traceId);
-            toast.success('Votre vote a été enregistré avec succès !');
+            toast.success('Votre vote a été enregistré.');
         } catch (e) {
             console.error(e);
             if (previousOptimistic) {
@@ -64,7 +64,7 @@ export default function SaturdayRideView({ traces, members, activeRides, votes }
     return (
         <div className="transition-colors duration-200">
             <SheetHeader
-                sheet="Sortie du Samedi"
+                sheet="Sortie du samedi"
                 focus={{ x: 50, y: 50 }}
                 title="La sortie du samedi"
                 description="Votez pour le parcours de la prochaine sortie club et consultez les propositions en direct."
@@ -80,6 +80,7 @@ export default function SaturdayRideView({ traces, members, activeRides, votes }
                     <EmptyState
                         icon={LockClosedIcon}
                         title="Connexion requise"
+                        headingLevel={2}
                         description="Connectez-vous pour voter le parcours de samedi."
                         primaryAction={{ label: 'Se connecter pour voter', href: loginUrlFor('/saturday-ride') }}
                     />
@@ -89,10 +90,10 @@ export default function SaturdayRideView({ traces, members, activeRides, votes }
                     <>
                         {activeRides.length === 0 ? (
                             <div className="text-center py-12 bg-white dark:bg-night-2 border border-line dark:border-night-line rounded-lg shadow-xs">
-                                <h3 className="mt-2 text-sm font-semibold text-ink dark:text-snow">Aucune session de vote active</h3>
+                                <h2 className="mt-2 text-sm font-semibold text-ink dark:text-snow">Aucune session de vote active</h2>
                                 <p className="mt-1 text-sm text-ink-3 dark:text-snow-3">
                                     Il n&apos;y a actuellement aucune sortie ouverte au vote.
-                                    {!isAdmin && " Revenez plus tard !"}
+                                    {!isAdmin && " Revenez plus tard."}
                                 </p>
                             </div>
                         ) : (
@@ -127,7 +128,7 @@ export default function SaturdayRideView({ traces, members, activeRides, votes }
                                         <div key={ride.id}>
                                             <div className="mb-4 flex items-center gap-4">
                                                 <h2 className="text-xl font-bold text-ink dark:text-snow">Vote pour le Samedi {ride.date}</h2>
-                                                <span className="inline-flex items-center rounded-md bg-green-50 px-2 py-1 text-xs font-medium text-green-700 ring-1 ring-inset ring-green-600/20 dark:bg-emerald-950/40 dark:text-emerald-300 dark:ring-emerald-800">
+                                                <span className="inline-flex items-center rounded-md bg-vert-tint px-2 py-1 text-xs font-medium text-vert-strong ring-1 ring-inset ring-vert/20 dark:bg-vert-strong/40 dark:text-vert-vif dark:ring-vert/40">
                                                     {ride.status}
                                                 </span>
                                             </div>
@@ -188,14 +189,14 @@ export default function SaturdayRideView({ traces, members, activeRides, votes }
                                                                     <>
                                                                         {isVoted && (
                                                                             <div className="absolute top-2 left-2">
-                                                                                <span className="inline-flex items-center gap-1 rounded-full bg-brand px-2 py-1 text-xs font-medium text-white shadow-sm ring-1 ring-inset ring-red-600/10">
+                                                                                <span className="inline-flex items-center gap-1 rounded-full bg-brand px-2 py-1 text-xs font-medium text-white shadow-sm ring-1 ring-inset ring-brand/10">
                                                                                     <CheckCircleIcon className="h-3 w-3" /> Votre Vote
                                                                                 </span>
                                                                             </div>
                                                                         )}
                                                                         {voteCount > 0 && (
                                                                             <div className="absolute bottom-2 left-2">
-                                                                                <span className="inline-flex items-center gap-1 rounded-full bg-black/60 px-2 py-1 text-xs font-medium text-white backdrop-blur-sm">
+                                                                                <span className="inline-flex items-center gap-1 rounded-full bg-ink px-2 py-1 text-xs font-medium text-white">
                                                                                     {voteCount} vote{voteCount !== 1 ? 's' : ''}
                                                                                 </span>
                                                                             </div>

@@ -39,7 +39,7 @@ export default function SeasonTimetable({
         </div>
 
         <div className="mt-8 border-t-2 sm:mt-10 border-ink dark:border-snow-2">
-          <div className="hidden grid-cols-[9rem_minmax(0,1fr)_8rem_6rem_7rem] gap-6 border-b border-ink py-2.5 font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 md:grid dark:border-snow-3 dark:text-snow-3">
+          <div className="hidden grid-cols-[9rem_minmax(0,1fr)_8rem_6rem_7rem] gap-6 border-b border-ink py-2.5 font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 md:grid dark:border-snow-3 dark:text-snow-3">
             <span>Date</span>
             <span>Rendez-vous</span>
             <span>Distances</span>

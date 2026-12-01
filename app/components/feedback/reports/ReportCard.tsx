@@ -49,8 +49,8 @@ export default function ReportCard({ report, onOpen }: ReportCardProps): React.R
           </div>
           <h3 className="line-clamp-2 text-sm font-bold text-ink dark:text-white">{report.title}</h3>
           <p className="line-clamp-2 text-xs text-ink-2 dark:text-snow-2">{report.comment}</p>
-          <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-[11px] text-ink-3 dark:text-snow-3">
-            <span className="font-mono">{report.routePath}</span>
+          <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-legend text-ink-3 dark:text-snow-3">
+            <span className="font-narrow tabular-nums">{report.routePath}</span>
             <span>{report.author}</span>
             <span>{relativeDate(report.createdAt)}</span>
             {report.commentsCount > 0 && (

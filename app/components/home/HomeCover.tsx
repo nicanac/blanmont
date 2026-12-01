@@ -56,7 +56,7 @@ const primaryButton =
  */
 const actionFill = 'grow justify-center lg:grow-0';
 const marginLabel =
-  'font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3';
+  'font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3';
 
 interface HomeCoverProps {
   nextRide: ScheduledRideInfo;
@@ -89,7 +89,7 @@ function DepartureLabel({ small = false }: { small?: boolean }): React.ReactElem
       <span
         className={cn(
           'map-label mt-1 block font-medium italic leading-none text-(--map-label)',
-          small ? 'text-[10px]' : 'text-[11px]'
+          small ? 'text-micro' : 'text-legend'
         )}
       >
         {DEPARTURE_POINT.name}
@@ -291,7 +291,7 @@ export default function HomeCover({
 
         {/* Phones: the territory framed as a sheet, its conditions printed under it. */}
         <div className="mt-7 lg:hidden" aria-hidden="true">
-          <div className="flex items-center justify-between font-narrow text-[11px] font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
+          <div className="flex items-center justify-between font-narrow text-legend font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
             <span className="tabular-nums">{COORDINATES}</span>
             <span className="flex items-center gap-1 text-ink dark:text-snow">
               <NorthArrow className="h-3.5" />N
@@ -400,7 +400,7 @@ export default function HomeCover({
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
           <HeroInfoStrip cards={cards} />
           <div className="flex items-end justify-between gap-5 lg:justify-end">
-            <p className="max-w-[18rem] text-[10.5px] leading-snug text-ink-3 lg:text-right dark:text-snow-3">
+            <p className="max-w-[18rem] text-legend leading-snug text-ink-3 lg:text-right dark:text-snow-3">
               {MAP_CREDITS}
             </p>
             <div className="flex shrink-0 items-end gap-3 [--sheet:1400px] sm:[--sheet:1900px] lg:[--sheet:2700px]">

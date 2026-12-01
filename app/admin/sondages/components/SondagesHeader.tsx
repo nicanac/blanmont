@@ -87,7 +87,7 @@ export default function SondagesHeader({
               {sessionCount !== 1 ? 's' : ''}.
             </span>
             <span
-              className="inline-flex items-center gap-1.5 rounded-full bg-vert/10 border border-vert/30 px-2.5 py-0.5 text-xs font-semibold text-vert dark:text-vert-vif font-mono"
+              className="inline-flex items-center gap-1.5 rounded-full bg-vert/10 border border-vert/30 px-2.5 py-0.5 text-xs font-semibold text-vert dark:text-vert-vif font-narrow tabular-nums"
               title="Le sondage est généré automatiquement chaque lundi matin via Vercel Cron"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-vert animate-pulse" />

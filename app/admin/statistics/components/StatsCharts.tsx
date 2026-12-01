@@ -165,11 +165,11 @@ export default function StatsCharts({
   const getTierBadgeStyle = (tier: string): string => {
     switch (tier) {
       case 'or':
-        return 'bg-bois/40 text-vert dark:text-bois border-vert/30';
+        return 'bg-bois/40 text-vert-strong dark:text-bois border-vert/30';
       case 'argent':
         return 'bg-hydro/10 text-hydro border-hydro/30';
       case 'bronze':
-        return 'bg-ambre/15 text-ambre border-ambre/30';
+        return 'bg-ambre/15 text-ambre-ink dark:text-ambre border-ambre/30';
       case 'peloton':
         return 'bg-paper-2 dark:bg-night-3 text-ink-2 dark:text-snow-2 border-line dark:border-night-line';
       default:
@@ -275,7 +275,7 @@ export default function StatsCharts({
             <span className="absolute top-0 left-2 right-2 h-0.5 bg-brand rounded-full" />
           )}
           <div className="flex items-center justify-between gap-1 mb-1.5">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+            <span className="font-narrow tabular-nums text-micro font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
               01 &bull; Direct
             </span>
             <BicycleIcon className="h-4 w-4 text-brand shrink-0" />
@@ -283,7 +283,7 @@ export default function StatsCharts({
           <span className="text-xs font-extrabold uppercase tracking-tight font-semiwide leading-snug">
             1. Télémétrie &amp; Affluence
           </span>
-          <span className="mt-1 text-[11px] text-ink-3 dark:text-snow-3 font-normal font-sans">
+          <span className="mt-1 text-legend text-ink-3 dark:text-snow-3 font-normal font-sans">
             {stats.telemetry.officialRidesCount} sorties &bull; {stats.telemetry.avgPelotonSize} moy.
           </span>
         </button>
@@ -303,7 +303,7 @@ export default function StatsCharts({
             <span className="absolute top-0 left-2 right-2 h-0.5 bg-ambre rounded-full" />
           )}
           <div className="flex items-center justify-between gap-1 mb-1.5">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+            <span className="font-narrow tabular-nums text-micro font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
               02 &bull; Trophée
             </span>
             <TrophyIcon className="h-4 w-4 text-ambre shrink-0" />
@@ -311,7 +311,7 @@ export default function StatsCharts({
           <span className="text-xs font-extrabold uppercase tracking-tight font-semiwide leading-snug">
             2. Carré Vert &amp; Assiduité
           </span>
-          <span className="mt-1 text-[11px] text-ink-3 dark:text-snow-3 font-normal font-sans">
+          <span className="mt-1 text-legend text-ink-3 dark:text-snow-3 font-normal font-sans">
             {stats.carreVert.activeMembers} actifs &bull; {stats.carreVert.totalPossibleCarres} max
           </span>
         </button>
@@ -331,7 +331,7 @@ export default function StatsCharts({
             <span className="absolute top-0 left-2 right-2 h-0.5 bg-hydro rounded-full" />
           )}
           <div className="flex items-center justify-between gap-1 mb-1.5">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+            <span className="font-narrow tabular-nums text-micro font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
               03 &bull; Répertoire
             </span>
             <MapIcon className="h-4 w-4 text-hydro shrink-0" />
@@ -339,7 +339,7 @@ export default function StatsCharts({
           <span className="text-xs font-extrabold uppercase tracking-tight font-semiwide leading-snug">
             3. Traces &amp; Parcours GPS
           </span>
-          <span className="mt-1 text-[11px] text-ink-3 dark:text-snow-3 font-normal font-sans">
+          <span className="mt-1 text-legend text-ink-3 dark:text-snow-3 font-normal font-sans">
             {stats.traces.totalTraces} tracés &bull; {stats.traces.avgTraceDistance} km moy.
           </span>
         </button>
@@ -359,7 +359,7 @@ export default function StatsCharts({
             <span className="absolute top-0 left-2 right-2 h-0.5 bg-vert rounded-full" />
           )}
           <div className="flex items-center justify-between gap-1 mb-1.5">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+            <span className="font-narrow tabular-nums text-micro font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
               04 &bull; Allures
             </span>
             <UserGroupIcon className="h-4 w-4 text-vert shrink-0" />
@@ -367,7 +367,7 @@ export default function StatsCharts({
           <span className="text-xs font-extrabold uppercase tracking-tight font-semiwide leading-snug">
             4. Groupes &amp; Démocratie
           </span>
-          <span className="mt-1 text-[11px] text-ink-3 dark:text-snow-3 font-normal font-sans">
+          <span className="mt-1 text-legend text-ink-3 dark:text-snow-3 font-normal font-sans">
             {stats.democracy.totalVotes} votes &bull; {new Set(stats.groupDynamics.groupStats.map((g) => groupBucket(g.group))).size} groupes
           </span>
         </button>
@@ -387,7 +387,7 @@ export default function StatsCharts({
             <span className="absolute top-0 left-2 right-2 h-0.5 bg-brand rounded-full" />
           )}
           <div className="flex items-center justify-between gap-1 mb-1.5">
-            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+            <span className="font-narrow tabular-nums text-micro font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
               05 &bull; Statuts
             </span>
             <DocumentChartBarIcon className="h-4 w-4 text-brand shrink-0" />
@@ -395,7 +395,7 @@ export default function StatsCharts({
           <span className="text-xs font-extrabold uppercase tracking-tight font-semiwide leading-snug">
             5. Bilan AG &amp; Synthèse
           </span>
-          <span className="mt-1 text-[11px] text-ink-3 dark:text-snow-3 font-normal font-sans">
+          <span className="mt-1 text-legend text-ink-3 dark:text-snow-3 font-normal font-sans">
             Rapport officiel &bull; Imprimer
           </span>
         </button>
@@ -526,7 +526,7 @@ export default function StatsCharts({
                           title={`${m.totalAttendance} présences (${m.pelotonKm} km)`}
                         />
                       </div>
-                      <span className="text-xs font-bold text-ink dark:text-snow tabular-nums font-mono">
+                      <span className="text-xs font-bold text-ink dark:text-snow tabular-nums font-narrow">
                         {m.totalAttendance}
                       </span>
                     </div>
@@ -551,7 +551,7 @@ export default function StatsCharts({
                 <p className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
                   Record d&apos;Affluence
                 </p>
-                <p className="mt-1 text-xl font-extrabold text-ink dark:text-snow font-mono tabular-nums">
+                <p className="mt-1 text-xl font-extrabold text-ink dark:text-snow font-narrow tabular-nums">
                   {stats.telemetry.biggestPelotonEvent
                     ? `${stats.telemetry.biggestPelotonEvent.count} cyclistes`
                     : '-'}
@@ -568,7 +568,7 @@ export default function StatsCharts({
                 <p className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
                   Sortie la Plus Longue
                 </p>
-                <p className="mt-1 text-xl font-extrabold text-ink dark:text-snow font-mono tabular-nums">
+                <p className="mt-1 text-xl font-extrabold text-ink dark:text-snow font-narrow tabular-nums">
                   {stats.telemetry.longestRideEvent
                     ? `${stats.telemetry.longestRideEvent.distance} km`
                     : '-'}
@@ -585,7 +585,7 @@ export default function StatsCharts({
                 <p className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
                   Sortie la Plus Exigeante
                 </p>
-                <p className="mt-1 text-xl font-extrabold text-ink dark:text-snow font-mono tabular-nums">
+                <p className="mt-1 text-xl font-extrabold text-ink dark:text-snow font-narrow tabular-nums">
                   {stats.telemetry.toughestRideEvent
                     ? `${stats.telemetry.toughestRideEvent.elevation} m D+`
                     : '-'}
@@ -602,7 +602,7 @@ export default function StatsCharts({
                 <p className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
                   Mois le Plus Actif
                 </p>
-                <p className="mt-1 text-xl font-extrabold text-ink dark:text-snow font-mono">
+                <p className="mt-1 text-xl font-extrabold text-ink dark:text-snow font-narrow tabular-nums">
                   {stats.telemetry.mostActiveMonth?.monthName || '-'}
                 </p>
                 <p className="mt-1.5 text-xs text-ink-3 dark:text-snow-3 font-sans truncate">
@@ -633,7 +633,7 @@ export default function StatsCharts({
                   Règle officielle : 1 carré maximum par week-end (samedi ou dimanche) + sorties semaine retenues
                 </p>
               </div>
-              <span className="text-xs font-bold text-ink dark:text-snow bg-paper-2 dark:bg-night-3 px-2.5 py-1 rounded-md border border-line dark:border-night-line font-mono">
+              <span className="text-xs font-bold text-ink dark:text-snow bg-paper-2 dark:bg-night-3 px-2.5 py-1 rounded-md border border-line dark:border-night-line font-narrow tabular-nums">
                 {stats.carreVert.totalPossibleCarres} carrés possibles
               </span>
             </div>
@@ -643,7 +643,7 @@ export default function StatsCharts({
                 <span className="text-xs font-extrabold uppercase tracking-wider text-vert dark:text-bois font-narrow">
                   Carré d&apos;Or (≥80%)
                 </span>
-                <p className="mt-1 text-2xl font-extrabold text-vert-strong dark:text-bois tabular-nums font-mono">
+                <p className="mt-1 text-2xl font-extrabold text-vert-strong dark:text-bois tabular-nums font-narrow">
                   {stats.carreVert.tiersDistribution.or}
                 </p>
                 <p className="text-xs text-vert dark:text-bois/80">piliers du peloton</p>
@@ -653,7 +653,7 @@ export default function StatsCharts({
                 <span className="text-xs font-extrabold uppercase tracking-wider text-hydro font-narrow">
                   Argent (60–79%)
                 </span>
-                <p className="mt-1 text-2xl font-extrabold text-hydro tabular-nums font-mono">
+                <p className="mt-1 text-2xl font-extrabold text-hydro tabular-nums font-narrow">
                   {stats.carreVert.tiersDistribution.argent}
                 </p>
                 <p className="text-xs text-hydro/80">très réguliers</p>
@@ -663,7 +663,7 @@ export default function StatsCharts({
                 <span className="text-xs font-extrabold uppercase tracking-wider text-ambre font-narrow">
                   Bronze (40–59%)
                 </span>
-                <p className="mt-1 text-2xl font-extrabold text-ambre tabular-nums font-mono">
+                <p className="mt-1 text-2xl font-extrabold text-ambre tabular-nums font-narrow">
                   {stats.carreVert.tiersDistribution.bronze}
                 </p>
                 <p className="text-xs text-ambre/80">fidèles</p>
@@ -673,7 +673,7 @@ export default function StatsCharts({
                 <span className="text-xs font-extrabold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
                   Peloton (20–39%)
                 </span>
-                <p className="mt-1 text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-mono">
+                <p className="mt-1 text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-narrow">
                   {stats.carreVert.tiersDistribution.peloton}
                 </p>
                 <p className="text-xs text-ink-3 dark:text-snow-3">occasionnels</p>
@@ -683,7 +683,7 @@ export default function StatsCharts({
                 <span className="text-xs font-extrabold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
                   Occasionnel (&lt;20%)
                 </span>
-                <p className="mt-1 text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-mono">
+                <p className="mt-1 text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-narrow">
                   {stats.carreVert.tiersDistribution.occasionnel}
                 </p>
                 <p className="text-xs text-ink-3 dark:text-snow-3">en reprise</p>
@@ -704,7 +704,7 @@ export default function StatsCharts({
                     <h2 className="text-base font-extrabold uppercase tracking-tight text-ink dark:text-snow font-semiwide">
                       Classement Officiel du Carré Vert {selectedYear}
                     </h2>
-                    <span className="rounded-full bg-ink dark:bg-snow px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-paper dark:text-ink font-mono">
+                    <span className="rounded-full bg-ink dark:bg-snow px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-paper dark:text-ink font-narrow tabular-nums">
                       {displayedEntries.length} Inscrits
                     </span>
                   </div>
@@ -784,19 +784,19 @@ export default function StatsCharts({
                         {/* Rank / Podium Badge */}
                         <td data-label="Rang" className="whitespace-nowrap px-5 py-3 font-extrabold text-ink dark:text-snow">
                           {index === 0 ? (
-                            <span className="inline-flex items-center gap-1 rounded-sm bg-ambre/20 px-2 py-0.5 text-xs font-bold text-amber-900 dark:text-amber-200 border border-ambre/40 font-mono">
+                            <span className="inline-flex items-center gap-1 rounded-sm bg-ambre/20 px-2 py-0.5 text-xs font-bold text-ambre-ink dark:text-ambre border border-ambre/40 font-narrow tabular-nums">
                               1er
                             </span>
                           ) : index === 1 ? (
-                            <span className="inline-flex items-center gap-1 rounded-sm bg-paper-2 dark:bg-night-3 px-2 py-0.5 text-xs font-bold text-ink dark:text-snow border border-line-strong dark:border-night-line font-mono">
+                            <span className="inline-flex items-center gap-1 rounded-sm bg-paper-2 dark:bg-night-3 px-2 py-0.5 text-xs font-bold text-ink dark:text-snow border border-line-strong dark:border-night-line font-narrow tabular-nums">
                               2e
                             </span>
                           ) : index === 2 ? (
-                            <span className="inline-flex items-center gap-1 rounded-sm bg-bistre/15 px-2 py-0.5 text-xs font-bold text-bistre-ink dark:text-bistre border border-bistre/30 font-mono">
+                            <span className="inline-flex items-center gap-1 rounded-sm bg-bistre/15 px-2 py-0.5 text-xs font-bold text-bistre-ink dark:text-bistre border border-bistre/30 font-narrow tabular-nums">
                               3e
                             </span>
                           ) : (
-                            <span className="text-ink-3 dark:text-snow-3 tabular-nums pl-1.5 font-bold font-mono">
+                            <span className="text-ink-3 dark:text-snow-3 tabular-nums pl-1.5 font-bold font-narrow">
                               {index + 1}
                             </span>
                           )}
@@ -832,7 +832,7 @@ export default function StatsCharts({
                         </td>
 
                         {/* Rides Count */}
-                        <td data-label="Carrés Validés" className="whitespace-nowrap px-5 py-3 text-right font-extrabold text-ink dark:text-snow tabular-nums font-mono">
+                        <td data-label="Carrés Validés" className="whitespace-nowrap px-5 py-3 text-right font-extrabold text-ink dark:text-snow tabular-nums font-narrow">
                           {entry.rides}
                         </td>
 
@@ -842,7 +842,7 @@ export default function StatsCharts({
                             className="flex items-center justify-end gap-2.5"
                             title={`${entry.rides} sur ${stats.carreVert.totalPossibleCarres} carrés possibles`}
                           >
-                            <span className="w-9 text-right font-bold text-ink dark:text-snow tabular-nums font-mono">
+                            <span className="w-9 text-right font-bold text-ink dark:text-snow tabular-nums font-narrow">
                               {entry.percent}%
                             </span>
                             <div className="h-2 w-20 overflow-hidden rounded-xs bg-paper-2 dark:bg-night-3 border border-line dark:border-night-line">
@@ -883,7 +883,7 @@ export default function StatsCharts({
               <p className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
                 Catalogue des Traces
               </p>
-              <div className="mt-1 flex items-baseline gap-1.5 font-mono">
+              <div className="mt-1 flex items-baseline gap-1.5 font-narrow tabular-nums">
                 <AnimatedCounter
                   value={stats.traces.totalTraces}
                   className="text-3xl font-extrabold text-ink dark:text-snow tabular-nums"
@@ -899,7 +899,7 @@ export default function StatsCharts({
               <p className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
                 Distance Totale Répertoire
               </p>
-              <div className="mt-1 flex items-baseline gap-1.5 font-mono">
+              <div className="mt-1 flex items-baseline gap-1.5 font-narrow tabular-nums">
                 <AnimatedCounter
                   value={stats.traces.totalCatalogKm}
                   className="text-3xl font-extrabold text-ink dark:text-snow tabular-nums"
@@ -915,7 +915,7 @@ export default function StatsCharts({
               <p className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
                 Dénivelé Moyen
               </p>
-              <div className="mt-1 flex items-baseline gap-1.5 font-mono">
+              <div className="mt-1 flex items-baseline gap-1.5 font-narrow tabular-nums">
                 <AnimatedCounter
                   value={stats.traces.avgTraceElevation}
                   className="text-3xl font-extrabold text-ink dark:text-snow tabular-nums"
@@ -931,7 +931,7 @@ export default function StatsCharts({
               <p className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
                 Satisfaction Cyclos
               </p>
-              <div className="mt-1 flex items-baseline gap-1.5 font-mono">
+              <div className="mt-1 flex items-baseline gap-1.5 font-narrow tabular-nums">
                 <div className="flex items-center gap-1.5">
                   <StarIcon className="h-6 w-6 text-ambre fill-ambre shrink-0" />
                   <span className="text-3xl font-extrabold text-ink dark:text-snow tabular-nums">
@@ -976,12 +976,12 @@ export default function StatsCharts({
                     className="py-3 px-2 flex items-center justify-between text-xs hover:bg-paper-2/50 dark:hover:bg-night-3/50 transition-colors rounded-sm"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-sm bg-paper-2 dark:bg-night-3 border border-line dark:border-night-line font-mono text-xs font-bold text-ink-2 dark:text-snow-2">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-sm bg-paper-2 dark:bg-night-3 border border-line dark:border-night-line font-narrow tabular-nums text-xs font-bold text-ink-2 dark:text-snow-2">
                         #{idx + 1}
                       </span>
                       <div className="min-w-0">
                         <p className="font-bold text-ink dark:text-snow truncate">{t.name}</p>
-                        <div className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-3 dark:text-snow-3 font-mono">
+                        <div className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-3 dark:text-snow-3 font-narrow tabular-nums">
                           <span className="tabular-nums font-semibold">{t.distance} km</span>
                           {t.elevation ? (
                             <>
@@ -992,15 +992,15 @@ export default function StatsCharts({
                         </div>
                       </div>
                     </div>
-                    <div className="text-right shrink-0 font-mono ml-4">
+                    <div className="text-right shrink-0 font-narrow tabular-nums ml-4">
                       <div className="flex items-center justify-end gap-1">
                         <StarIcon className="h-3.5 w-3.5 text-ambre fill-ambre" />
                         <span className="font-extrabold text-ink dark:text-snow tabular-nums">
                           {t.rating}
                         </span>
-                        <span className="text-[11px] text-ink-3 dark:text-snow-3 font-sans">/ 5</span>
+                        <span className="text-legend text-ink-3 dark:text-snow-3 font-sans">/ 5</span>
                       </div>
-                      <p className="text-[11px] text-ink-3 dark:text-snow-3 font-sans">
+                      <p className="text-legend text-ink-3 dark:text-snow-3 font-sans">
                         {t.reviewCount} {t.reviewCount > 1 ? 'avis' : 'avis'}
                       </p>
                     </div>
@@ -1049,10 +1049,10 @@ export default function StatsCharts({
                 <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
                   Sorties Proposées
                 </span>
-                <p className="mt-1 text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-mono">
+                <p className="mt-1 text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-narrow">
                   {stats.democracy.totalSaturdayRides}
                 </p>
-                <p className="mt-1 text-[11px] text-ink-3 dark:text-snow-3">
+                <p className="mt-1 text-legend text-ink-3 dark:text-snow-3">
                   calendrier officiel
                 </p>
               </div>
@@ -1062,10 +1062,10 @@ export default function StatsCharts({
                 <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
                   Sorties Votées
                 </span>
-                <p className="mt-1 text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-mono">
+                <p className="mt-1 text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-narrow">
                   {stats.democracy.votedRidesCount}
                 </p>
-                <p className="mt-1 text-[11px] text-ink-3 dark:text-snow-3">
+                <p className="mt-1 text-legend text-ink-3 dark:text-snow-3">
                   soumises aux membres
                 </p>
               </div>
@@ -1075,10 +1075,10 @@ export default function StatsCharts({
                 <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
                   Total Suffrages
                 </span>
-                <p className="mt-1 text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-mono">
+                <p className="mt-1 text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-narrow">
                   {stats.democracy.totalVotes}
                 </p>
-                <p className="mt-1 text-[11px] text-ink-3 dark:text-snow-3">
+                <p className="mt-1 text-legend text-ink-3 dark:text-snow-3">
                   voix exprimées
                 </p>
               </div>
@@ -1088,10 +1088,10 @@ export default function StatsCharts({
                 <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
                   Moyenne Votants
                 </span>
-                <p className="mt-1 text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-mono">
+                <p className="mt-1 text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-narrow">
                   {stats.democracy.avgVotesPerRide}
                 </p>
-                <p className="mt-1 text-[11px] text-ink-3 dark:text-snow-3">
+                <p className="mt-1 text-legend text-ink-3 dark:text-snow-3">
                   votes / sortie
                 </p>
               </div>
@@ -1109,7 +1109,7 @@ export default function StatsCharts({
                   Cotisations statutaires, affiliation FFBC et adoption Strava
                 </p>
               </div>
-              <span className="rounded-full bg-ink dark:bg-snow text-paper dark:text-ink px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider font-mono">
+              <span className="rounded-full bg-ink dark:bg-snow text-paper dark:text-ink px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider font-narrow tabular-nums">
                 {stats.administration.totalMembers} Adhérents
               </span>
             </div>
@@ -1120,11 +1120,11 @@ export default function StatsCharts({
                   <p className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
                     Cotisations {selectedYear} en Règle
                   </p>
-                  <span className="rounded-full bg-vert/15 px-2 py-0.5 text-xs font-bold font-mono text-vert border border-vert/20">
+                  <span className="rounded-full bg-vert/15 px-2 py-0.5 text-xs font-bold font-narrow tabular-nums text-vert border border-vert/20">
                     {stats.administration.cotisationComplianceRate}%
                   </span>
                 </div>
-                <div className="mt-2 flex items-baseline gap-1.5 font-mono">
+                <div className="mt-2 flex items-baseline gap-1.5 font-narrow tabular-nums">
                   <span className="text-2xl font-extrabold text-ink dark:text-snow tabular-nums">
                     {stats.administration.cotisationPaid + stats.administration.cotisationExempt + stats.administration.cotisationHonorary}
                   </span>
@@ -1145,11 +1145,11 @@ export default function StatsCharts({
                   <p className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
                     Licenciés Fédération FFBC
                   </p>
-                  <span className="rounded-full bg-hydro/15 px-2 py-0.5 text-xs font-bold font-mono text-hydro border border-hydro/20">
+                  <span className="rounded-full bg-hydro/15 px-2 py-0.5 text-xs font-bold font-narrow tabular-nums text-hydro border border-hydro/20">
                     {stats.administration.ffbcComplianceRate}%
                   </span>
                 </div>
-                <div className="mt-2 flex items-baseline gap-1.5 font-mono">
+                <div className="mt-2 flex items-baseline gap-1.5 font-narrow tabular-nums">
                   <span className="text-2xl font-extrabold text-ink dark:text-snow tabular-nums">
                     {stats.administration.ffbcLicensedCount}
                   </span>
@@ -1170,11 +1170,11 @@ export default function StatsCharts({
                   <p className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
                     Profils Strava Connectés
                   </p>
-                  <span className="rounded-full bg-ambre/15 px-2 py-0.5 text-xs font-bold font-mono text-ambre border border-ambre/20">
+                  <span className="rounded-full bg-ambre/15 px-2 py-0.5 text-xs font-bold font-narrow tabular-nums text-ambre border border-ambre/20">
                     {stats.administration.stravaAdoptionRate}%
                   </span>
                 </div>
-                <div className="mt-2 flex items-baseline gap-1.5 font-mono">
+                <div className="mt-2 flex items-baseline gap-1.5 font-narrow tabular-nums">
                   <span className="text-2xl font-extrabold text-ink dark:text-snow tabular-nums">
                     {stats.administration.stravaLinkedCount}
                   </span>

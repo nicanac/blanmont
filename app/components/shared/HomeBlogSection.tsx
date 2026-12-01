@@ -5,6 +5,7 @@ import { BlogPost } from '../../types';
 import { ArrowRightIcon } from '@heroicons/react/24/outline';
 
 import { parseDateInfo } from '@/app/lib/carreVert';
+import { frenchTypography } from '@/app/utils/format';
 
 interface HomeBlogSectionProps {
   posts: BlogPost[];
@@ -94,7 +95,7 @@ export default function HomeBlogSection({
                 </time>
               </div>
               <h3 className="mt-3 text-balance font-semiwide text-[clamp(1.5rem,2.6vw,2.25rem)] font-extrabold leading-[1.05] text-ink transition-colors group-hover:text-brand dark:text-snow dark:group-hover:text-brand-soft">
-                {featuredPost.title}
+                {frenchTypography(featuredPost.title)}
               </h3>
               <p className="mt-3 line-clamp-3 max-w-[62ch] text-base leading-relaxed text-ink-2 dark:text-snow-2">
                 {featuredPost.excerpt}
@@ -118,7 +119,7 @@ export default function HomeBlogSection({
                       </time>
                     </div>
                     <h4 className="mt-2 line-clamp-2 text-lg font-bold leading-snug text-ink transition-colors group-hover:text-brand dark:text-snow dark:group-hover:text-brand-soft">
-                      {post.title}
+                      {frenchTypography(post.title)}
                     </h4>
                     <p className="mt-1 line-clamp-2 max-w-[62ch] text-sm leading-relaxed text-ink-2 dark:text-snow-2">
                       {post.excerpt}

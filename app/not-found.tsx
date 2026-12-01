@@ -14,7 +14,7 @@ const ROUTES_BACK = [
  */
 export default function NotFound() {
   return (
-    <main className="relative flex min-h-[80vh] items-center overflow-hidden bg-paper px-4 py-16 [--sheet:1600px] sm:px-6 sm:[--sheet:2400px] lg:px-8 dark:bg-night">
+    <main data-full-map className="relative flex min-h-[80vh] items-center overflow-hidden bg-paper px-4 py-16 [--sheet:1600px] sm:px-6 sm:[--sheet:2400px] lg:px-8 dark:bg-night">
       <TerritoryMap
         labels={2}
         marker="point"

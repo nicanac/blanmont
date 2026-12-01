@@ -33,7 +33,7 @@ export default function ProductPhoto({ product, sizes, className, imageClassName
           className={cn('object-cover', imageClassName)}
         />
       ) : (
-        <EquipmentIllustration category={product.category} name={product.name} productCode={product.productCode} />
+        <EquipmentIllustration category={product.category} name={product.name} />
       )}
     </div>
   );

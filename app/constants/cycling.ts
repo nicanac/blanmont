@@ -28,19 +28,19 @@ export const POLL_DAY_LABELS: Record<string, string> = {
 
 export const GROUP_DESCRIPTIONS: Record<CyclingGroup, { speed: string; description: string }> = {
   A: {
-    speed: '28 - 32+ km/h',
+    speed: '28–32+\u00a0km/h',
     description: 'Peloton rapide, sorties rythmées et dénivelé soutenu.',
   },
   B: {
-    speed: '25 - 28 km/h',
+    speed: '25–28\u00a0km/h',
     description: 'Peloton régulier, allure soutenue et dynamique.',
   },
   BC: {
-    speed: '24 - 27 km/h',
+    speed: '24–27\u00a0km/h',
     description: 'Allure intermédiaire et régulière, pour progresser sans brûler les étapes.',
   },
   C: {
-    speed: '22 - 25 km/h',
+    speed: '22–25\u00a0km/h',
     description: 'Peloton convivial, accent sur le plaisir et l’esprit de groupe.',
   },
   VTT: {
@@ -74,7 +74,7 @@ export const PACE_GROUPS: readonly PaceGroup[] = [
   {
     id: 'A',
     name: 'Groupe A',
-    speed: '> 30 km/h',
+    speed: '>\u00a030\u00a0km/h',
     roadClass: 'Route principale',
     description:
       'Sportif, rythmé et soutenu. Pour les cyclistes aguerris habitués aux relais dynamiques.',
@@ -82,7 +82,7 @@ export const PACE_GROUPS: readonly PaceGroup[] = [
   {
     id: 'B',
     name: 'Groupe B',
-    speed: '25 – 28 km/h',
+    speed: '25–28\u00a0km/h',
     roadClass: 'Route secondaire',
     description:
       'Équilibré, fluide et convivial en peloton régulier. Idéal pour progresser et rouler groupé.',
@@ -90,7 +90,7 @@ export const PACE_GROUPS: readonly PaceGroup[] = [
   {
     id: 'BC',
     name: 'Groupe BC',
-    speed: '24 – 27 km/h',
+    speed: '24–27\u00a0km/h',
     roadClass: 'Route de liaison',
     description:
       'Allure intermédiaire et régulière. Pour progresser vers le groupe supérieur sans brûler les étapes.',
@@ -98,7 +98,7 @@ export const PACE_GROUPS: readonly PaceGroup[] = [
   {
     id: 'C',
     name: 'Groupe C',
-    speed: '< 25 km/h',
+    speed: '<\u00a025\u00a0km/h',
     roadClass: 'Route locale',
     description:
       'Découverte, reprise et plaisir sans pression. Adapté aux vélos traditionnels et VAE.',

@@ -54,19 +54,19 @@ const toneStyles = {
   },
   vert: {
     panel: 'bg-vert text-white [--nl:rgb(255_255_255/0.85)] dark:bg-vert-strong',
-    description: 'text-white/90',
+    description: 'text-white',
     legendBorder: 'border-white/25',
-    term: 'text-white/80',
+    term: 'text-white',
     value: 'text-white',
-    hint: 'text-white/80',
+    hint: 'text-white',
   },
   rouge: {
     panel: 'bg-brand text-white [--nl:rgb(255_255_255/0.85)]',
-    description: 'text-white/90',
+    description: 'text-white',
     legendBorder: 'border-white/25',
-    term: 'text-white/85',
+    term: 'text-white',
     value: 'text-white',
-    hint: 'text-white/85',
+    hint: 'text-white',
   },
   nuit: {
     panel: 'bg-ink text-snow [--nl:var(--color-snow-3)] dark:bg-night-3',
@@ -191,7 +191,7 @@ export function SheetHeader({
                   >
                     <dt
                       className={cn(
-                        'font-narrow text-[11px] font-bold uppercase tracking-[0.12em]',
+                        'font-narrow text-legend font-bold uppercase tracking-[0.12em]',
                         t.term
                       )}
                     >
@@ -216,7 +216,7 @@ export function SheetHeader({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 py-3 font-narrow text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 py-3 font-narrow text-legend font-semibold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
           <span>Feuille · {sheet}</span>
           <span className="tabular-nums normal-case tracking-[0.04em]">
             {focusCoordinates(focus.x, focus.y)}

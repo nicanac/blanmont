@@ -40,9 +40,9 @@ export default function MemberRoleSelector({
       case 'Président':
         return <ShieldCheckIcon className="h-5 w-5 shrink-0 text-brand" />;
       case 'Trésorier':
-        return <BanknotesIcon className="h-5 w-5 shrink-0 text-amber-600" />;
+        return <BanknotesIcon className="h-5 w-5 shrink-0 text-ambre-ink" />;
       case 'Secrétaire':
-        return <DocumentTextIcon className="h-5 w-5 shrink-0 text-sky-600" />;
+        return <DocumentTextIcon className="h-5 w-5 shrink-0 text-hydro" />;
       case 'Admin':
         return <KeyIcon className="h-5 w-5 shrink-0 text-ink dark:text-snow" />;
       case 'Member':

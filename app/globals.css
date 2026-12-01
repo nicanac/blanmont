@@ -55,6 +55,10 @@
   --color-ambre-ink: #9a560a;
   --color-jaune: #f2cd48;
 
+  /* Third-party brand marks: fills and icons only, never small text on paper (Strava orange is 3.4:1). */
+  --color-strava: #fc4c02;
+  --color-whatsapp: #25d366;
+
   /* Sheet geometry: printed edges stay crisp */
   --radius-xs: 1px;
   --radius-sm: 2px;
@@ -72,6 +76,10 @@
   --shadow-lg: 0 10px 24px -8px rgb(22 24 27 / 0.18);
   --shadow-xl: 0 18px 36px -14px rgb(22 24 27 / 0.24);
   --shadow-2xl: 0 28px 56px -20px rgb(13 16 19 / 0.38);
+
+  /* Micro steps of the type ramp: legend terms and chips (11px), scale and badge annotations (10px). Nothing smaller in HTML text. */
+  --text-legend: 0.6875rem;
+  --text-micro: 0.625rem;
 
   --ease-plot: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-stamp: cubic-bezier(0.2, 0.9, 0.3, 1);

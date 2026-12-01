@@ -145,13 +145,13 @@ export default function ReportDialog({
               <StatusChip status={report.status} />
               <PriorityChip priority={report.priority} />
               <CategoryChip category={report.category} />
-              <span className="font-mono text-[11px] text-ink-3 dark:text-snow-3">#{report.number}</span>
+              <span className="font-narrow tabular-nums text-legend text-ink-3 dark:text-snow-3">#{report.number}</span>
             </div>
             <h2 id="report-title" className="text-lg font-bold leading-tight">
               {report.title}
             </h2>
             <p className="text-xs text-ink-3 dark:text-snow-3">
-              {report.author} · {relativeDate(report.createdAt)} · <span className="font-mono">{report.routePath}</span>
+              {report.author} · {relativeDate(report.createdAt)} · <span className="font-narrow tabular-nums">{report.routePath}</span>
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-1">
@@ -248,7 +248,7 @@ export default function ReportDialog({
                 {report.consoleErrors.length > 0 && (
                   <>
                     <dt className={dt}>Erreurs</dt>
-                    <dd className="space-y-1 font-mono">
+                    <dd className="space-y-1 font-narrow tabular-nums">
                       {report.consoleErrors.map((e, i) => (
                         <div key={i} className="break-all">
                           {e}
@@ -289,7 +289,7 @@ export default function ReportDialog({
                 <ol className="space-y-3">
                   {comments?.map((c) => (
                     <li key={c.id} className="rounded-sm border border-line bg-white p-3 text-sm dark:border-night-line dark:bg-night">
-                      <p className="mb-1 text-[11px] text-ink-3 dark:text-snow-3">
+                      <p className="mb-1 text-legend text-ink-3 dark:text-snow-3">
                         <strong className="text-ink dark:text-snow">{c.author}</strong> · {relativeDate(c.createdAt)}
                       </p>
                       <p className="whitespace-pre-wrap">{c.text}</p>

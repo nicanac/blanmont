@@ -113,7 +113,7 @@ describe('MemberPassClient (/profile/pass)', () => {
     expect(screen.getByText('Lien : Conjointe')).toBeInTheDocument();
 
     const callButton = screen.getByRole('link', {
-      name: /Appel Direct ICE : \+32 470 99 88 77/i,
+      name: /Appel direct ICE : \+32 470 99 88 77/i,
     });
     expect(callButton).toBeInTheDocument();
     expect(callButton).toHaveAttribute('href', 'tel:+32 470 99 88 77');
@@ -125,36 +125,36 @@ describe('MemberPassClient (/profile/pass)', () => {
     expect(emergency112).toHaveAttribute('href', 'tel:112');
   });
 
-  it('allows toggling between Pointage Départ and Fiche Secours ICE QR codes', async () => {
+  it('allows toggling between Pointage au départ and Fiche de secours ICE QR codes', async () => {
     render(<MemberPassClient />);
 
-    await screen.findByText('Pointage Express Départ');
+    await screen.findByText('Pointage express au départ');
 
-    const iceTab = screen.getByRole('button', { name: /Fiche Secours ICE/i });
+    const iceTab = screen.getByRole('button', { name: /Fiche de secours ICE/i });
     act(() => {
       fireEvent.click(iceTab);
     });
 
     expect(
-      screen.getByText('Carte Secours vCard Numérique')
+      screen.getByText('Carte de secours vCard numérique')
     ).toBeInTheDocument();
 
-    const pointageTab = screen.getByRole('button', { name: /Pointage Départ/i });
+    const pointageTab = screen.getByRole('button', { name: /Pointage au départ/i });
     act(() => {
       fireEvent.click(pointageTab);
     });
 
     expect(
-      screen.getByText('Embarquement Sortie Club')
+      screen.getByText('Pointage de la sortie du club')
     ).toBeInTheDocument();
   });
 
   it('opens and closes the fullscreen QR code modal for departure check-in', async () => {
     render(<MemberPassClient />);
 
-    await screen.findByText('Pointage Express Départ');
+    await screen.findByText('Pointage express au départ');
 
-    const fullscreenBtn = screen.getByRole('button', { name: /Plein Écran/i });
+    const fullscreenBtn = screen.getByRole('button', { name: /Plein écran/i });
     fireEvent.click(fullscreenBtn);
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -177,10 +177,10 @@ describe('MemberPassClient (/profile/pass)', () => {
     fireEvent.click(editButtons[0]);
 
     expect(
-      screen.getByText('Mettre à jour ma Carte & Coordonnées')
+      screen.getByText('Mettre à jour ma carte et mes coordonnées')
     ).toBeInTheDocument();
 
-    const licenseInput = screen.getByPlaceholderText('ex: 2026-B-12345');
+    const licenseInput = screen.getByPlaceholderText('ex. : 2026-B-12345');
     fireEvent.change(licenseInput, { target: { value: '2026-B-554433' } });
 
     const saveBtn = screen.getByRole('button', { name: /Enregistrer/i });
@@ -231,11 +231,11 @@ describe('MemberPassClient (/profile/pass)', () => {
     expect(screen.getByText('Hors-Ligne')).toBeInTheDocument();
   });
 
-  it('opens with the Espace Membre cartouche and a way back to the profile (#299)', async () => {
+  it('opens with the Espace membre cartouche and a way back to the profile (#299)', async () => {
     render(<MemberPassClient />);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Mon pass membre' })).toBeInTheDocument();
-    expect(screen.getByText(/Feuille · Espace Membre/)).toBeInTheDocument();
+    expect(screen.getByText(/Feuille · Espace membre/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Mon profil/ })).toHaveAttribute('href', '/profile');
     for (const term of ['Saison', 'Cotisation', 'Groupe']) {
       expect(screen.getByText(term, { selector: 'dt' })).toBeInTheDocument();

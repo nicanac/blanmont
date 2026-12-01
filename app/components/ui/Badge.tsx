@@ -36,7 +36,7 @@ const variantStyles: Record<BadgeVariant, string> = {
 };
 
 const sizeStyles = {
-  sm: 'px-2 py-0.5 text-[11px] gap-1',
+  sm: 'px-2 py-0.5 text-legend gap-1',
   md: 'px-2.5 py-1 text-xs gap-1.5',
   lg: 'px-4 py-2 text-xs gap-2 min-h-[44px]',
 };

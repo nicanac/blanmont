@@ -106,7 +106,7 @@ describe('Standardized AdminPageHeader across Admin Surfaces', () => {
     render(<AdminSettingsPage />);
 
     expect(
-      screen.getByRole('heading', { level: 1, name: /Paramètres du Site & du Club/i })
+      screen.getByRole('heading', { level: 1, name: /^Paramètres$/i })
     ).toBeInTheDocument();
     expect(screen.getByText(/Feuille · Configuration/i)).toBeInTheDocument();
     expect(screen.getByText(/Administration · Configuration/i)).toBeInTheDocument();
@@ -127,7 +127,7 @@ describe('Standardized AdminPageHeader across Admin Surfaces', () => {
     render(<AdminEquipementsPage />);
 
     expect(
-      screen.getByRole('heading', { level: 1, name: /Équipements Gobik/i })
+      screen.getByRole('heading', { level: 1, name: /^Équipements Club$/i })
     ).toBeInTheDocument();
     expect(screen.getByText(/Feuille · Boutique Gobik/i)).toBeInTheDocument();
     expect(screen.getByText(/Catalogue Officiel/i)).toBeInTheDocument();
@@ -138,7 +138,7 @@ describe('Standardized AdminPageHeader across Admin Surfaces', () => {
     render(<MemberPhotosManager initialMembers={mockMembers} />);
 
     expect(
-      screen.getByRole('heading', { level: 1, name: /Cadrage des Photos Membres/i })
+      screen.getByRole('heading', { level: 1, name: /^Portraits & Cadrage$/i })
     ).toBeInTheDocument();
     expect(screen.getByText(/Feuille · Portraits & Cadrage/i)).toBeInTheDocument();
     expect(screen.getByText(/Cadrage & Portraits/i)).toBeInTheDocument();
@@ -159,7 +159,7 @@ describe('Standardized AdminPageHeader across Admin Surfaces', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole('heading', { level: 1, name: /Bannière Hero & Télémétrie/i })
+        screen.getByRole('heading', { level: 1, name: /^Bannière Accueil$/i })
       ).toBeInTheDocument();
     });
 
@@ -172,7 +172,7 @@ describe('Standardized AdminPageHeader across Admin Surfaces', () => {
     render(<AdminGalerieClient initialAlbums={mockAlbums} />);
 
     expect(
-      screen.getByRole('heading', { level: 1, name: /Galeries Photos & Chroniques/i })
+      screen.getByRole('heading', { level: 1, name: /^Galeries Photos$/i })
     ).toBeInTheDocument();
     expect(screen.getByText(/Feuille · Galeries Photos/i)).toBeInTheDocument();
     expect(screen.getByText(/1 albums/i)).toBeInTheDocument();

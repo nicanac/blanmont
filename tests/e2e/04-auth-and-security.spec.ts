@@ -24,7 +24,7 @@ test.describe('Authentication, Account Activation, and Security Access', () => {
 
     // Locate activation tab button
     const activationTab = page.locator('button').filter({
-      hasText: /1ère connexion|première connexion|activer/i,
+      hasText: /1re connexion|1ère connexion|première connexion|activer/i,
     }).first();
 
     await expect(activationTab).toBeVisible();

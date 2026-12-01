@@ -15,6 +15,7 @@ import { useAuth } from '../context/AuthContext';
 import { useGroupLabels } from '../context/GroupLabelsContext';
 import { useIsMounted } from '../utils/useIsMounted';
 import { cn } from '../utils/cn';
+import { formatDistances, formatRating } from '../utils/format';
 import RideWeatherBadge from '../components/ui/RideWeatherBadge';
 import { submitEventReviewAction, deleteEventReviewAction } from '../actions';
 import { hasAnsweredPollForRideAction } from '../actions/polls';
@@ -92,7 +93,7 @@ const RATING_LABELS: Record<number, string> = {
   2: 'Difficile / météo rude',
   3: 'Bonne sortie d’entraînement',
   4: 'Très belle sortie / peloton soudé',
-  5: 'Sortie d’anthologie / mémorable !',
+  5: 'Sortie d’anthologie, mémorable',
 };
 
 const EFFORT_OPTIONS: { id: RideEffortLevel; label: string; icon: string }[] = [
@@ -175,7 +176,7 @@ function EventReviewForm({
         });
 
         if (res.success && res.review) {
-          toast.success(existingReview ? 'Votre débrief a été mis à jour !' : 'Merci pour votre débrief de sortie !');
+          toast.success(existingReview ? 'Votre débrief a été mis à jour.' : 'Merci pour votre débrief de sortie.');
           onSubmitSuccess(res.review);
         }
       } catch (err: unknown) {
@@ -203,7 +204,7 @@ function EventReviewForm({
           <button
             type="button"
             onClick={() => onDelete(existingReview.memberId)}
-            className="min-h-[44px] inline-flex items-center gap-1 text-xs text-rose-500 hover:text-rose-600 font-semibold"
+            className="min-h-[44px] inline-flex items-center gap-1 text-xs text-brand hover:text-brand font-semibold"
             title="Supprimer définitivement mon débrief"
           >
             <TrashIcon className="h-4 w-4" />
@@ -231,7 +232,7 @@ function EventReviewForm({
               <StarIcon
                 className={`h-7 w-7 md:h-7 md:w-7 transition-colors ${
                   star <= (hoverRating ?? rating)
-                    ? 'text-amber-400'
+                    ? 'text-ambre'
                     : 'text-line dark:text-night-line'
                 }`}
               />
@@ -487,9 +488,8 @@ export default function CalendarDrawer({
   const canDebrief = eventDone || isAdmin;
 
   // Aggregate stats
-  const averageRating = reviews.length
-    ? (reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length).toFixed(1)
-    : null;
+  const averageValue = reviews.length ? reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length : null;
+  const averageRating = averageValue === null ? null : formatRating(averageValue);
 
   // Attendees grouped by cycling group
   const groupedAttendees = attendees.reduce<Record<string, AttendeeInfo[]>>((acc, curr) => {
@@ -527,7 +527,7 @@ export default function CalendarDrawer({
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
+        className="fixed inset-0 bg-black/60 transition-opacity animate-in fade-in duration-200"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -547,12 +547,12 @@ export default function CalendarDrawer({
                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-brand/20 text-brand-soft border border-brand/30 px-2 sm:px-2.5 py-0.5 text-xs font-bold uppercase tracking-[0.06em]">
                     <span className="h-1.5 w-1.5 rounded-full bg-brand" />
-                    <span>{isWeekend ? 'Sortie Club' : 'Événement'}</span>
+                    <span>{isWeekend ? 'Sortie club' : 'Événement'}</span>
                     <span className="hidden sm:inline">{isWeekend ? 'officielle' : 'officiel'}</span>
                   </span>
 
                   {eventDone ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 sm:px-2.5 py-0.5 text-xs font-semibold">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-vert/20 text-vert-vif border border-vert/30 px-2 sm:px-2.5 py-0.5 text-xs font-semibold">
                       <CheckCircleIcon className="h-3.5 w-3.5 shrink-0" />
                       <span>Terminée</span>
                       <span className="hidden sm:inline">· Débriefings ouverts</span>
@@ -613,7 +613,7 @@ export default function CalendarDrawer({
                 <span className="sm:hidden">Distance</span>
               </span>
               <span className="text-base sm:text-lg font-extrabold text-ink dark:text-white tabular-nums block truncate mt-0.5">
-                {event.distances ? `${event.distances} km` : '—'}
+                {formatDistances(event.distances) ?? '—'}
               </span>
             </div>
 
@@ -764,12 +764,12 @@ export default function CalendarDrawer({
                     )}
 
                     {event.alternative && (
-                      <div className="rounded-lg border border-amber-200 dark:border-amber-900/40 bg-amber-50/50 dark:bg-amber-950/20 p-4 sm:p-5 space-y-2">
-                        <div className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-400 flex items-center gap-2">
-                          <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
+                      <div className="rounded-lg border border-ambre/40 dark:border-ambre/40 bg-ambre/50 dark:bg-ambre-ink/20 p-4 sm:p-5 space-y-2">
+                        <div className="text-xs font-bold uppercase tracking-wider text-ambre-ink dark:text-ambre flex items-center gap-2">
+                          <span className="h-2 w-2 rounded-full bg-ambre shrink-0" />
                           <span>Option Alternative / Raccourci proposé</span>
                         </div>
-                        <p className="text-xs text-ink-2 dark:text-amber-200/80 leading-relaxed sm:pl-4">
+                        <p className="text-xs text-ink-2 dark:text-ambre/80 leading-relaxed sm:pl-4">
                           {event.alternative}
                         </p>
                       </div>
@@ -846,20 +846,20 @@ export default function CalendarDrawer({
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="space-y-1">
                       <div className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                        Évaluation Générale du Peloton
+                        Évaluation générale du peloton
                       </div>
                       <div className="flex items-center gap-3">
                         <span className="text-3xl font-extrabold text-ink dark:text-white tabular-nums tracking-tight">
-                          {averageRating ? `${averageRating} / 5` : '—'}
+                          {averageRating ? `${averageRating}/5` : '—'}
                         </span>
                         {averageRating && (
-                          <div className="flex items-center text-amber-400">
+                          <div className="flex items-center text-ambre">
                             {[1, 2, 3, 4, 5].map((star) => (
                               <StarIcon
                                 key={star}
                                 className={`h-5 w-5 ${
-                                  star <= Math.round(Number(averageRating))
-                                    ? 'text-amber-400'
+                                  star <= Math.round(averageValue ?? 0)
+                                    ? 'text-ambre'
                                     : 'text-line dark:text-night-line'
                                 }`}
                               />
@@ -877,7 +877,7 @@ export default function CalendarDrawer({
                       <button
                         type="button"
                         onClick={() => setShowForm(!showForm)}
-                        className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-md bg-ink dark:bg-white text-white dark:text-ink hover:bg-night-2 dark:hover:bg-slate-200 px-4 py-2 text-xs font-bold uppercase tracking-[0.06em] shadow-xs transition-colors shrink-0 cursor-pointer"
+                        className="min-h-[44px] w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-md bg-ink dark:bg-white text-white dark:text-ink hover:bg-night-2 dark:hover:bg-night-3 px-4 py-2 text-xs font-bold uppercase tracking-[0.06em] shadow-xs transition-colors shrink-0 cursor-pointer"
                       >
                         <PencilSquareIcon className="h-4 w-4" />
                         <span>{existingReview ? 'Modifier mon débrief' : 'Partager mon débrief de sortie'}</span>
@@ -1016,7 +1016,7 @@ export default function CalendarDrawer({
                                     key={star}
                                     className={`h-4 w-4 ${
                                       star <= rev.rating
-                                        ? 'text-amber-400'
+                                        ? 'text-ambre'
                                         : 'text-line dark:text-night-line'
                                     }`}
                                   />
@@ -1070,7 +1070,7 @@ export default function CalendarDrawer({
                                   href={rev.stravaActivityUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#fc5200] hover:underline"
+                                  className="inline-flex items-center gap-1.5 text-xs font-bold text-ink-2 dark:text-snow-2 underline decoration-strava decoration-2 underline-offset-2 hover:text-ink dark:hover:text-snow"
                                 >
                                   <span>Activité Strava du coureur</span>
                                   <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5" />
@@ -1083,7 +1083,7 @@ export default function CalendarDrawer({
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteReview(rev.memberId)}
-                                  className="min-h-[44px] inline-flex items-center text-xs font-semibold text-ink-3 dark:text-snow-3 hover:text-rose-600 transition-colors cursor-pointer"
+                                  className="min-h-[44px] inline-flex items-center text-xs font-semibold text-ink-3 dark:text-snow-3 hover:text-brand transition-colors cursor-pointer"
                                 >
                                   Supprimer
                                 </button>
@@ -1114,7 +1114,7 @@ export default function CalendarDrawer({
             {mounted && isAdmin ? (
               <Link
                 href={`/admin/events/${event.id}/edit`}
-                className="min-h-[44px] flex-1 sm:flex-initial inline-flex items-center justify-center rounded-md bg-ink dark:bg-white px-4 py-2 text-xs font-semibold text-white dark:text-ink hover:bg-night-2 dark:hover:bg-slate-200 transition-colors"
+                className="min-h-[44px] flex-1 sm:flex-initial inline-flex items-center justify-center rounded-md bg-ink dark:bg-white px-4 py-2 text-xs font-semibold text-white dark:text-ink hover:bg-night-2 dark:hover:bg-night-3 transition-colors"
               >
                 <PencilSquareIcon className="h-4 w-4 mr-1.5 shrink-0" />
                 <span>Modifier dans l&apos;admin</span>

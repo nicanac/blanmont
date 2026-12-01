@@ -77,7 +77,7 @@ export default function TerritoryMap({
         {riverLabels.map((river) => (
           <span
             key={river.name}
-            className="map-label absolute left-(--x) top-(--y) -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[10.5px] font-medium italic tracking-[0.16em] text-(--map-water)"
+            className="map-label absolute left-(--x) top-(--y) -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-legend font-medium italic tracking-[0.16em] text-(--map-water)"
             style={{ '--x': `${river.x}%`, '--y': `${river.y}%` } as CSSVars}
           >
             {river.name}
@@ -106,7 +106,7 @@ export default function TerritoryMap({
               style={{ '--x': `${label.x}%`, '--y': `${label.y}%` } as CSSVars}
             >
               <span className="-ml-[3px] size-[6px] rounded-full border border-(--map-label) bg-(--map-paper)" />
-              <span className="map-label text-[11px] font-medium tracking-[0.02em] text-(--map-label)">
+              <span className="map-label text-legend font-medium tracking-[0.02em] text-(--map-label)">
                 {label.name}
               </span>
             </span>

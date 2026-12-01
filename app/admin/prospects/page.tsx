@@ -7,7 +7,7 @@ import ProspectsTable from './components/ProspectsTable';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Candidatures & Sorties d’essai | Administration CC Blanmont',
+  title: 'Candidatures & Essais | Administration CC Blanmont',
   description: 'Gestion et accompagnement des demandes de sorties d’essai du club.',
 };
 

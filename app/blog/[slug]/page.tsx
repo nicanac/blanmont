@@ -160,7 +160,7 @@ export default async function BlogPostPage({
         <footer className="mt-14 max-w-[68ch] space-y-6 border-t-2 border-ink pt-8 dark:border-snow-2">
           <div className="flex flex-col gap-3 border border-line bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5 dark:border-night-line dark:bg-night-2">
             <div>
-              <h3 className="text-sm font-bold text-ink dark:text-white">Partager cette chronique</h3>
+              <h2 className="text-sm font-bold text-ink dark:text-white">Partager cette chronique</h2>
               <p className="text-xs text-ink-3 dark:text-snow-3">Partagez le récit avec le groupe et vos amis cyclistes.</p>
             </div>
             <a

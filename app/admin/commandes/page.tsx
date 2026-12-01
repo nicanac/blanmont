@@ -9,7 +9,7 @@ import OrdersTable, { type OrderTransitions } from './components/OrdersTable';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Commandes équipement | Administration CC Blanmont',
+  title: 'Commandes Équipement | Administration CC Blanmont',
   description: 'Suivi des commandes de tenues et équipements du club.',
 };
 

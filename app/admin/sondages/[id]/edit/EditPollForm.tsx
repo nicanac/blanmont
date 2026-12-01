@@ -267,7 +267,7 @@ export default function EditPollForm({ poll }: EditPollFormProps): React.ReactEl
           </div>
 
           {customQuestions.length === 0 ? (
-            <div className="rounded-sm border border-dashed border-line dark:border-night-line p-6 text-center text-xs text-ink-3 dark:text-snow-3 font-mono">
+            <div className="rounded-sm border border-dashed border-line dark:border-night-line p-6 text-center text-xs text-ink-3 dark:text-snow-3 font-narrow tabular-nums">
               Aucune question supplémentaire.
             </div>
           ) : (
@@ -278,7 +278,7 @@ export default function EditPollForm({ poll }: EditPollFormProps): React.ReactEl
                   className="rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night p-5 space-y-4"
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <span className="text-xs font-bold text-ink dark:text-snow font-mono">
+                    <span className="text-xs font-bold text-ink dark:text-snow font-narrow tabular-nums">
                       Question #{qIndex + 1}
                     </span>
                     <button

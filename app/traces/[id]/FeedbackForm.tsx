@@ -40,7 +40,7 @@ function ReviewForm({ traceId, existing }: { traceId: string; existing: Feedback
       <input type="hidden" name="traceId" value={traceId} />
 
       <fieldset>
-        <legend className="mb-1.5 font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
+        <legend className="mb-1.5 font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
           Votre note
         </legend>
         <div className="flex items-center">
@@ -78,7 +78,7 @@ function ReviewForm({ traceId, existing }: { traceId: string; existing: Feedback
         <div className="mb-1.5 flex items-baseline justify-between">
           <label
             htmlFor="trace-avis-commentaire"
-            className="font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3"
+            className="font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3"
           >
             Votre avis
           </label>

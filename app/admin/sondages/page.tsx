@@ -46,10 +46,10 @@ export default async function AdminSondagesPage(): Promise<React.ReactElement> {
       {/* Polls List */}
       <div id="sondages-list-section" className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 overflow-hidden">
         <div className="px-6 py-4 border-b border-line dark:border-night-line bg-paper-2 dark:bg-night flex items-center justify-between">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-ink dark:text-snow font-mono">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-ink dark:text-snow font-narrow tabular-nums">
             Historique des sondages
           </h2>
-          <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 font-mono tabular-nums">
+          <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 font-narrow tabular-nums">
             {pollsWithCounts.length} sessions
           </span>
         </div>
@@ -97,7 +97,7 @@ export default async function AdminSondagesPage(): Promise<React.ReactElement> {
                         ? 'Brouillon'
                         : 'Clôturé'}
                     </span>
-                    <span className="text-xs text-ink-3 dark:text-snow-3 font-mono tabular-nums">
+                    <span className="text-xs text-ink-3 dark:text-snow-3 font-narrow tabular-nums">
                       Week-end du {formatDateShort(p.weekendIsoDate)}
                     </span>
                   </div>

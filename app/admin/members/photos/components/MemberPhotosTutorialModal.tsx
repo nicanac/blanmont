@@ -31,7 +31,7 @@ export default function MemberPhotosTutorialModal({
       content: (
         <div className="space-y-4">
           <div className="rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 p-4 text-xs sm:text-sm text-ink dark:text-snow leading-relaxed">
-            Ce gestionnaire permet d&apos;administrer les <strong>portraits photographiques</strong> de tous les cyclistes du club pour le trombinoscope public (<span className="font-mono text-brand text-xs">/le-club/membres</span>), les fiches membres et le Pointage Express.
+            Ce gestionnaire permet d&apos;administrer les <strong>portraits photographiques</strong> de tous les cyclistes du club pour le trombinoscope public (<span className="font-narrow tabular-nums text-brand text-xs">/le-club/membres</span>), les fiches membres et le Pointage Express.
           </div>
 
           <div className="space-y-3">

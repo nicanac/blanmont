@@ -315,7 +315,7 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
       '/api/trace/evt-1?t=1'
     );
 
-    const legend = screen.getByRole('list', { name: 'Groupes · 85 km' });
+    const legend = screen.getByRole('list', { name: /^Groupes · 85\s+km$/ });
     expect(within(legend).getAllByRole('listitem')).toHaveLength(5);
     expect(within(legend).queryAllByRole('link')).toHaveLength(0);
   });

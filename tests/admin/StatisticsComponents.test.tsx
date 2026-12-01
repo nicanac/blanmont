@@ -12,6 +12,7 @@ import {
   getGroupInk,
   MONTHS_SHORT_FR,
   resolveGroupInks,
+  chartSummary,
 } from '@/app/admin/statistics/components/StatsChartsVisualizations';
 import { computeClubStatistics } from '@/app/lib/clubStatistics';
 import type { LeaderboardEntry } from '@/app/lib/firebase/leaderboard';
@@ -19,9 +20,21 @@ import type { CalendarEvent, Member, Trace } from '@/app/types';
 import type { EventAttendance } from '@/app/lib/firebase/attendance';
 
 vi.mock('react-chartjs-2', () => ({
-  Line: () => <div data-testid="line-chart">Line Chart</div>,
-  Bar: () => <div data-testid="bar-chart">Bar Chart</div>,
-  Doughnut: () => <div data-testid="doughnut-chart">Doughnut Chart</div>,
+  Line: (props: { 'aria-label'?: string }) => (
+    <div data-testid="line-chart" aria-label={props['aria-label']}>
+      Line Chart
+    </div>
+  ),
+  Bar: (props: { 'aria-label'?: string }) => (
+    <div data-testid="bar-chart" aria-label={props['aria-label']}>
+      Bar Chart
+    </div>
+  ),
+  Doughnut: (props: { 'aria-label'?: string }) => (
+    <div data-testid="doughnut-chart" aria-label={props['aria-label']}>
+      Doughnut Chart
+    </div>
+  ),
 }));
 
 const mockEntries: LeaderboardEntry[] = [
@@ -244,6 +257,38 @@ describe('TelemetryTimelineChart component', () => {
     const cumulBtn = screen.getByRole('button', { name: /^Cumul$/i });
     fireEvent.click(cumulBtn);
     expect(screen.getByTestId('line-chart')).toBeInTheDocument();
+  });
+});
+
+describe('chart canvases have an accessible name (#350)', () => {
+  it('chartSummary lists the title then the series as label / value pairs', () => {
+    expect(
+      chartSummary('Présences', { labels: ['Janvier', 'Février'], datasets: [{ label: 'Membres', data: [40, 55] }] })
+    ).toBe('Présences. Membres : Janvier 40, Février 55');
+  });
+
+  it('chartSummary caps long series and survives empty data', () => {
+    const data = Array.from({ length: 15 }, (_, i) => i);
+    const text = chartSummary('Long', { labels: data.map((i) => `S${i}`), datasets: [{ data }] });
+    expect(text).toContain('S11 11');
+    expect(text).not.toContain('S12 12');
+    expect(text).toContain('et 3 autres');
+    expect(chartSummary('Vide', { datasets: [] })).toBe('Vide. Aucune donnée');
+  });
+
+  it('names the timeline chart after its series and year', () => {
+    render(
+      <TelemetryTimelineChart
+        selectedYear="2026"
+        weeklyDistribution={[
+          { week: '04/04/2026', count: 18, isoDate: '2026-04-04', month: 4, distance: 85, elevation: 600, pelotonKm: 1530 },
+        ]}
+        monthlyData={[]}
+      />
+    );
+    const label = screen.getByTestId('line-chart').getAttribute('aria-label') ?? '';
+    expect(label).toContain('Cyclistes par sortie 2026');
+    expect(label).toContain('18');
   });
 });
 

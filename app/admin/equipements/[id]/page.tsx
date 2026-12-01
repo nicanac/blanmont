@@ -61,7 +61,7 @@ export default function ViewEquipmentPage() {
     if (isLoading) {
         return (
             <div className="flex h-64 items-center justify-center">
-                <div className="h-8 w-8 md:h-8 md:w-8 animate-spin rounded-full border-4 border-red-600 border-t-transparent"></div>
+                <div className="h-8 w-8 md:h-8 md:w-8 animate-spin rounded-full border-4 border-brand border-t-transparent"></div>
             </div>
         );
     }
@@ -151,7 +151,7 @@ export default function ViewEquipmentPage() {
                             {equipment.productCode && (
                                 <div>
                                     <dt className="text-sm font-medium text-ink-3 dark:text-snow-3">Code produit</dt>
-                                    <dd className="mt-1 font-mono text-sm text-ink dark:text-snow">{equipment.productCode}</dd>
+                                    <dd className="mt-1 font-narrow tabular-nums text-sm text-ink dark:text-snow">{equipment.productCode}</dd>
                                 </div>
                             )}
                             {equipment.gobikReference && (
@@ -177,12 +177,12 @@ export default function ViewEquipmentPage() {
                                 <div
                                     key={size}
                                     className={`rounded-lg p-3 text-center ${equipment.stock[size] > 0
-                                        ? 'bg-green-50 border border-green-200'
-                                        : 'bg-red-50 border border-red-200'
+                                        ? 'bg-vert-tint border border-vert/30'
+                                        : 'bg-brand-tint border border-brand/30'
                                         }`}
                                 >
                                     <p className="text-sm font-medium text-ink dark:text-snow">{size}</p>
-                                    <p className={`text-lg font-bold ${equipment.stock[size] > 0 ? 'text-green-600' : 'text-red-600'
+                                    <p className={`text-lg font-bold ${equipment.stock[size] > 0 ? 'text-vert' : 'text-brand'
                                         }`}>
                                         {equipment.stock[size] || 0}
                                     </p>

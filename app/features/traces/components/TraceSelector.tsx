@@ -32,7 +32,7 @@ export default function TraceSelector({ traces, selectedIds, onToggle }: Props) 
                             key={trace.id}
                             className={`rounded-lg border p-4 transition-all duration-150 ease-out cursor-pointer ${
                                 isSelected
-                                    ? 'border-brand bg-red-50/60 dark:bg-red-950/30 ring-2 ring-brand/20 shadow-xs'
+                                    ? 'border-brand bg-brand/60 dark:bg-brand-strong/30 ring-2 ring-brand/20 shadow-xs'
                                     : 'border-line dark:border-night-line bg-white dark:bg-night-2 hover:border-line-strong dark:hover:border-night-line-strong hover:bg-paper-2 dark:hover:bg-night-3'
                             }`}
                             onClick={() => onToggle(trace.id)}

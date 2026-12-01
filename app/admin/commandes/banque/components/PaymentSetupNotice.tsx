@@ -25,7 +25,7 @@ export default function PaymentSetupNotice({ iban }: { iban: string | null }): R
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-line bg-white px-4 py-2 text-sm text-ink-2 dark:border-night-line dark:bg-night-2 dark:text-snow-2">
       <span className="flex-1">
         Les membres paient sur{' '}
-        <span className="font-mono font-semibold tabular-nums text-ink dark:text-snow">
+        <span className="font-narrow font-semibold tabular-nums text-ink dark:text-snow">
           {iban.replace(/(.{4})(?=.)/g, '$1 ')}
         </span>
         .

@@ -110,7 +110,7 @@ export default function ProspectsHeader({ prospects }: ProspectsHeaderProps): Re
       {/* Title & Action Bar */}
       <AdminPageHeader
         id="prospects-header-section"
-        title="Candidatures & Sorties d'essai"
+        title="Candidatures & Essais"
         sheet="Candidatures"
         badge={{ icon: UserPlusIcon, label: 'Suivi des candidatures' }}
         description={

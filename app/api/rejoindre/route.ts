@@ -10,7 +10,7 @@ const namePart = (label: string): z.ZodString =>
 const TrialRequestSchema = z.object({
   firstName: namePart('Prénom'),
   lastName: namePart('Nom'),
-  email: z.string().email('Adresse email invalide'),
+  email: z.string().email('Adresse e-mail invalide'),
   phone: z.string().min(6, 'Numéro de téléphone requis'),
   preferredGroup: z.enum(CYCLING_GROUPS),
   bikeType: z.enum(['Route', 'VTT', 'Gravel', 'VAE']),

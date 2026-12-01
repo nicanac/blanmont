@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRightIcon, EnvelopeIcon } from '@heroicons/react/24/outline';
@@ -58,6 +59,13 @@ const PLATES = [
   { src: '/images/IMG_5777.JPG', alt: 'Groupe de cyclistes' },
   { src: '/images/6efc2d5e-2326-446d-98d8-47889f881454.jpg', alt: 'Ambiance club' },
 ];
+
+export const metadata: Metadata = {
+  // Starts with the page's H1 (WCAG 2.4.2); the layout template appends the club name.
+  title: 'L’esprit du peloton',
+  description:
+    'Le CC Saint-Martin Blanmont : un club cyclo convivial, des groupes de niveau, le respect des allures et l’entraide sur les routes du Brabant wallon.',
+};
 
 export default async function LeClubPage(): Promise<React.ReactElement> {
   const settings = await getCachedGroupSettings();
@@ -140,14 +148,14 @@ export default async function LeClubPage(): Promise<React.ReactElement> {
               <dl className="grid grid-cols-2 gap-4 text-sm md:col-start-2 lg:col-start-auto lg:block lg:space-y-3">
                 {extra.captains && (
                   <div>
-                    <dt className="font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
+                    <dt className="font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
                       Capitaines
                     </dt>
                     <dd className="font-semibold text-ink dark:text-snow">{extra.captains}</dd>
                   </div>
                 )}
                 <div>
-                  <dt className="font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
+                  <dt className="font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
                     Profil
                   </dt>
                   <dd className="font-semibold text-ink dark:text-snow">{extra.tag}</dd>

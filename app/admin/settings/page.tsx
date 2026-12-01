@@ -27,7 +27,7 @@ export default function AdminSettingsPage(): React.ReactElement {
       {/* Page Header */}
       <AdminPageHeader
         id="settings-header-section"
-        title="Paramètres du Site & du Club"
+        title="Paramètres"
         sheet="Configuration"
         badge={{ icon: Cog6ToothIcon, label: 'Administration · Configuration' }}
         description="Gérez l'apparence visuelle globale du site (thème clair ou sombre) et consultez les paramètres officiels du CC Saint-Martin Blanmont."
@@ -79,7 +79,7 @@ export default function AdminSettingsPage(): React.ReactElement {
                 </>
               ) : (
                 <>
-                  <SunIcon className="h-4 w-4 text-amber-500" />
+                  <SunIcon className="h-4 w-4 text-ambre-ink" />
                   <span>Mode Clair</span>
                 </>
               )}
@@ -111,7 +111,7 @@ export default function AdminSettingsPage(): React.ReactElement {
                 </h4>
               </div>
               <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 flex items-center gap-1">
-                <CheckCircleIcon className="h-3.5 w-3.5 text-emerald-500" />
+                <CheckCircleIcon className="h-3.5 w-3.5 text-vert" />
                 Rendu instantané
               </span>
             </div>
@@ -178,7 +178,7 @@ export default function AdminSettingsPage(): React.ReactElement {
             <span className="text-xs font-bold uppercase tracking-wider text-ink-3">
               Coordonnées Géodésiques
             </span>
-            <span className="sm:col-span-2 text-sm font-mono font-bold text-brand tabular-nums">
+            <span className="sm:col-span-2 text-sm font-narrow font-bold text-brand tabular-nums">
               50°37′23″ N · 4°38′32″ E
             </span>
           </div>

@@ -327,9 +327,9 @@ export default function AdminGroupesPage(): React.ReactElement {
                           {' '}
                           ←{' '}
                         </span>
-                        <span className="break-words font-mono text-ink-2 dark:text-snow-2">{codeList(g)}</span>
+                        <span className="break-words font-narrow tabular-nums text-ink-2 dark:text-snow-2">{codeList(g)}</span>
                       </span>
-                      <span className="shrink-0 font-mono text-xs text-ink-3 tabular-nums dark:text-snow-3">
+                      <span className="shrink-0 font-narrow text-xs text-ink-3 tabular-nums dark:text-snow-3">
                         {n} {n > 1 ? 'fiches' : 'fiche'}
                       </span>
                     </li>
@@ -339,7 +339,7 @@ export default function AdminGroupesPage(): React.ReactElement {
               {proposal.unmatched.length > 0 && (
                 <p className="text-xs text-ink-3 dark:text-snow-3">
                   Codes non reconnus, laissés tels quels :{' '}
-                  <span className="font-mono text-ink-2 dark:text-snow-2">{proposal.unmatched.join(', ')}</span>
+                  <span className="font-narrow tabular-nums text-ink-2 dark:text-snow-2">{proposal.unmatched.join(', ')}</span>
                 </p>
               )}
               <button
@@ -424,7 +424,7 @@ export default function AdminGroupesPage(): React.ReactElement {
                         {isSavedCode ? (
                           <p
                             id={`code-${row.id}`}
-                            className="py-2 font-mono text-sm font-bold text-ink tabular-nums dark:text-snow"
+                            className="py-2 font-narrow text-sm font-bold text-ink tabular-nums dark:text-snow"
                           >
                             {row.code}
                           </p>
@@ -440,7 +440,7 @@ export default function AdminGroupesPage(): React.ReactElement {
                             onChange={(e) => updateRow(row.id, { code: e.target.value })}
                             aria-invalid={codeError ? 'true' : 'false'}
                             aria-describedby={codeError ? `code-error-${row.id}` : undefined}
-                            className={`${inputClass} font-mono`}
+                            className={`${inputClass} font-narrow tabular-nums`}
                           />
                         )}
                         {codeError && (
@@ -480,7 +480,7 @@ export default function AdminGroupesPage(): React.ReactElement {
 
                       {/* Usage */}
                       <p className="col-start-2 text-xs text-ink-3 sm:col-start-auto sm:text-right dark:text-snow-3">
-                        <span className="font-mono text-sm font-bold text-ink tabular-nums dark:text-snow">
+                        <span className="font-narrow text-sm font-bold text-ink tabular-nums dark:text-snow">
                           {count}
                         </span>{' '}
                         {count > 1 ? 'fiches' : 'fiche'}
@@ -510,7 +510,7 @@ export default function AdminGroupesPage(): React.ReactElement {
                               key={alias}
                               className="inline-flex items-center gap-1 rounded-full border border-line bg-paper-2 py-0.5 pl-2.5 pr-1 text-xs dark:bg-night-3 dark:border-night-line"
                             >
-                              <span className="font-mono font-bold text-ink dark:text-snow">{alias}</span>
+                              <span className="font-narrow tabular-nums font-bold text-ink dark:text-snow">{alias}</span>
                               <span className="text-ink-3 tabular-nums dark:text-snow-3">
                                 · {usage[groupKey(alias)]?.count ?? 0}
                               </span>
@@ -570,7 +570,7 @@ export default function AdminGroupesPage(): React.ReactElement {
                         className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-bold text-ink hover:border-ink-3 disabled:opacity-40 dark:bg-night dark:text-snow dark:border-night-line"
                       >
                         <PlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span className="font-mono">{u.code}</span>
+                        <span className="font-narrow tabular-nums">{u.code}</span>
                         <span className="text-ink-3 tabular-nums dark:text-snow-3">· {u.count}</span>
                       </button>
                     ))}
@@ -602,7 +602,7 @@ export default function AdminGroupesPage(): React.ReactElement {
                         setNewCode('');
                       }
                     }}
-                    className={`${inputClass} font-mono`}
+                    className={`${inputClass} font-narrow tabular-nums`}
                   />
                 </div>
                 <button
@@ -638,7 +638,7 @@ export default function AdminGroupesPage(): React.ReactElement {
                   key={row.id}
                   className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper-2 px-3 py-1 text-xs dark:bg-night-3 dark:border-night-line"
                 >
-                  <span className="font-mono text-ink-3 dark:text-snow-3">{codeList(row).trim() || '?'}</span>
+                  <span className="font-narrow tabular-nums text-ink-3 dark:text-snow-3">{codeList(row).trim() || '?'}</span>
                   <span aria-hidden="true" className="text-ink-3 dark:text-snow-3">
                     →
                   </span>

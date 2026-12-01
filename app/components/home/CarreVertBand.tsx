@@ -74,19 +74,19 @@ export default function CarreVertBand({
           >
             Le Carré Vert {year}
           </h2>
-          <p className="mt-5 max-w-[42ch] text-base leading-relaxed text-white/90">
+          <p className="mt-5 max-w-[42ch] text-base leading-relaxed text-white">
             Un carré par sortie roulée. {possible} sorties comptent déjà cette saison, et
             l&apos;assiduité est récompensée chaque année à l&apos;Assemblée générale.
           </p>
           {isAuthed && leader ? (
-            <p className="mt-6 text-sm text-white/90">
+            <p className="mt-6 text-sm text-white">
               En tête : <strong className="text-white">{leader.name}</strong>,{' '}
               <span className="tabular-nums">{leader.rides}</span> carrés sur{' '}
               <span className="tabular-nums">{possible}</span>.
             </p>
           ) : (
-            <p className="mt-6 text-sm text-white/90 flex items-center gap-2">
-              <LockClosedIcon className="size-4 shrink-0 text-white/80" aria-hidden="true" />
+            <p className="mt-6 text-sm text-white flex items-center gap-2">
+              <LockClosedIcon className="size-4 shrink-0 text-white" aria-hidden="true" />
               <span>Classement nominatif réservé aux adhérents connectés.</span>
             </p>
           )}
@@ -110,13 +110,13 @@ export default function CarreVertBand({
                 key={rider.id}
                 className="grid grid-cols-[2rem_minmax(0,1fr)_3rem] items-center gap-x-3 gap-y-2 border-b border-white/25 py-3.5 sm:grid-cols-[2.25rem_11rem_minmax(0,1fr)_3rem] sm:gap-x-4"
               >
-                <span className="font-narrow text-lg font-extrabold tabular-nums text-white/85">
+                <span className="font-narrow text-lg font-extrabold tabular-nums text-white">
                   {index + 1}
                 </span>
                 <span className="min-w-0 truncate text-sm font-semibold">
                   {rider.name}
                   {rider.group && (
-                    <span className="ml-1.5 font-narrow text-xs font-bold text-white/90">
+                    <span className="ml-1.5 font-narrow text-xs font-bold text-white">
                       {groupLabel(rider.group)}
                     </span>
                   )}
@@ -149,7 +149,7 @@ export default function CarreVertBand({
             <h3 className="font-semiwide text-lg sm:text-xl font-extrabold uppercase tracking-tight text-white">
               Données d&apos;assiduité réservées aux membres
             </h3>
-            <p className="mt-2 max-w-md text-sm text-white/85 leading-relaxed">
+            <p className="mt-2 max-w-md text-sm text-white leading-relaxed">
               Pour respecter la vie privée des membres du peloton, le détail des participations individuelles et le classement annuel sont accessibles aux membres connectés.
             </p>
             <div className="mt-6">

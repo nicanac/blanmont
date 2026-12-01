@@ -18,6 +18,8 @@ export interface EmptyStateProps {
   secondaryAction?: EmptyStateAction;
   tip?: string;
   className?: string;
+  /** Heading level of the title: 3 by default, 2 when the empty state sits right under the page h1. */
+  headingLevel?: 2 | 3;
 }
 
 export default function EmptyState({
@@ -28,7 +30,9 @@ export default function EmptyState({
   secondaryAction,
   tip,
   className = '',
+  headingLevel = 3,
 }: EmptyStateProps): React.ReactElement {
+  const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
     <div
       className={cn(
@@ -43,7 +47,7 @@ export default function EmptyState({
 
       {/* Content */}
       <div className="space-y-2 max-w-md mx-auto">
-        <h3 className="font-semiwide text-lg font-extrabold uppercase text-ink dark:text-white">{title}</h3>
+        <Heading className="font-semiwide text-lg font-extrabold uppercase text-ink dark:text-white">{title}</Heading>
         <p className="text-sm text-ink-2 dark:text-snow-2 leading-relaxed">
           {description}
         </p>

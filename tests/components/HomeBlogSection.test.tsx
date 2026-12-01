@@ -48,6 +48,13 @@ describe('HomeBlogSection Component (app/components/shared/HomeBlogSection.tsx)'
     },
   ];
 
+  it('keeps the colon of a title on the line of its first word (#320)', () => {
+    render(<HomeBlogSection posts={[{ ...mockPosts[0], title: 'Assemblée générale : le bilan de la saison' }, mockPosts[1]]} />);
+    expect(screen.getByRole('heading', { level: 3 }).textContent).toBe(
+      'Assemblée générale\u00a0: le bilan de la saison'
+    );
+  });
+
   it('renders null when posts array is empty or undefined', () => {
     const { container: c1 } = render(<HomeBlogSection posts={[]} />);
     expect(c1.firstChild).toBeNull();

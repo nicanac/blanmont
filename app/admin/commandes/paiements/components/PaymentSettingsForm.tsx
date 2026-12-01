@@ -163,7 +163,7 @@ export default function PaymentSettingsForm({
         <input
           id={id(field)}
           name={field}
-          className={`${FIELD} ${mono ? 'font-mono tabular-nums' : ''}`}
+          className={`${FIELD} ${mono ? 'font-narrow tabular-nums' : ''}`}
           value={values[field] as string}
           onChange={(e) => set(field, e.target.value)}
           onBlur={check(field)}

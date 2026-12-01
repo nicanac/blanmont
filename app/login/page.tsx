@@ -160,7 +160,7 @@ function LoginForm(): React.ReactElement {
             className={tabClass(mode === 'activate')}
           >
             <SparklesIcon className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>1ère connexion</span>
+            <span>1re connexion</span>
           </button>
         </div>
 
@@ -192,7 +192,7 @@ function LoginForm(): React.ReactElement {
               id="login-email"
               name="email"
               type="email"
-              label="Adresse email"
+              label="Adresse e-mail"
               icon={EnvelopeIcon}
               maxLength={254}
               autoComplete="email"
@@ -265,7 +265,7 @@ function LoginForm(): React.ReactElement {
               id="activate-email"
               name="email"
               type="email"
-              label="Adresse email du membre"
+              label="Adresse e-mail du membre"
               icon={EnvelopeIcon}
               maxLength={254}
               autoComplete="email"

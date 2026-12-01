@@ -162,7 +162,7 @@ export default function MemberCard({ member }: MemberCardProps) {
               href={`https://www.strava.com/athletes/${member.stravaId}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-semibold text-[#fc4c02] hover:underline transition-colors duration-150"
+              className="inline-flex min-h-11 sm:min-h-0 items-center gap-1 font-semibold text-ink-2 dark:text-snow-2 underline decoration-strava decoration-2 underline-offset-2 hover:text-ink dark:hover:text-snow transition-colors duration-150"
               title="Profil Strava"
             >
               <span>Strava</span>

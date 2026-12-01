@@ -62,7 +62,7 @@ export default function StatsAgSummary({ stats }: StatsAgSummaryProps): React.Re
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5">
         <div>
           <div className="flex items-center gap-2">
-            <span className="rounded-full bg-ink dark:bg-snow px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-paper dark:text-ink font-mono">
+            <span className="rounded-full bg-ink dark:bg-snow px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-paper dark:text-ink font-narrow tabular-nums">
               Saison {stats.selectedYear}
             </span>
             <span className="rounded-full bg-bois/40 dark:bg-vert/20 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-vert dark:text-bois font-narrow">
@@ -129,7 +129,7 @@ export default function StatsAgSummary({ stats }: StatsAgSummaryProps): React.Re
             </div>
             <div className="text-right">
               <p className="text-xs font-semibold text-ink-3 dark:text-snow-3 font-narrow">Année Officielle</p>
-              <p className="text-lg font-extrabold text-ink dark:text-snow tabular-nums font-mono">
+              <p className="text-lg font-extrabold text-ink dark:text-snow tabular-nums font-narrow">
                 {stats.selectedYear}
               </p>
             </div>
@@ -148,7 +148,7 @@ export default function StatsAgSummary({ stats }: StatsAgSummaryProps): React.Re
               <p className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
                 Kilomètres-Peloton
               </p>
-              <p className="mt-1 text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-mono">
+              <p className="mt-1 text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-narrow">
                 {stats.telemetry.totalPelotonKm.toLocaleString('fr-BE')}{' '}
                 <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 font-sans">km</span>
               </p>
@@ -161,7 +161,7 @@ export default function StatsAgSummary({ stats }: StatsAgSummaryProps): React.Re
               <p className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
                 Dénivelé Positif
               </p>
-              <p className="mt-1 text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-mono">
+              <p className="mt-1 text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-narrow">
                 {stats.telemetry.totalPelotonElevation.toLocaleString('fr-BE')}{' '}
                 <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 font-sans">m D+</span>
               </p>
@@ -174,7 +174,7 @@ export default function StatsAgSummary({ stats }: StatsAgSummaryProps): React.Re
               <p className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
                 Sorties Tenues
               </p>
-              <p className="mt-1 text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-mono">
+              <p className="mt-1 text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-narrow">
                 {stats.telemetry.officialRidesCount}
               </p>
               <p className="mt-1 text-xs text-ink-3 dark:text-snow-3">
@@ -186,7 +186,7 @@ export default function StatsAgSummary({ stats }: StatsAgSummaryProps): React.Re
               <p className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
                 Peloton Moyen
               </p>
-              <p className="mt-1 text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-mono">
+              <p className="mt-1 text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-narrow">
                 {stats.telemetry.avgPelotonSize}
               </p>
               <p className="mt-1 text-xs text-ink-3 dark:text-snow-3">
@@ -228,7 +228,7 @@ export default function StatsAgSummary({ stats }: StatsAgSummaryProps): React.Re
                 <p className="mt-3 text-base font-extrabold text-ink dark:text-snow">
                   {p.name}
                 </p>
-                <p className="mt-1 text-xs font-bold text-ink dark:text-snow tabular-nums font-mono">
+                <p className="mt-1 text-xs font-bold text-ink dark:text-snow tabular-nums font-narrow">
                   {p.rides} carrés validés ({p.percent}% d&apos;assiduité)
                 </p>
               </div>
@@ -245,7 +245,7 @@ export default function StatsAgSummary({ stats }: StatsAgSummaryProps): React.Re
                 <span className="text-xs font-bold uppercase text-vert dark:text-bois font-narrow">
                   Carré d&apos;Or (≥80%)
                 </span>
-                <p className="mt-1 text-xl font-extrabold text-vert-strong dark:text-bois tabular-nums font-mono">
+                <p className="mt-1 text-xl font-extrabold text-vert-strong dark:text-bois tabular-nums font-narrow">
                   {stats.carreVert.tiersDistribution.or}
                 </p>
               </div>
@@ -253,7 +253,7 @@ export default function StatsAgSummary({ stats }: StatsAgSummaryProps): React.Re
                 <span className="text-xs font-bold uppercase text-hydro font-narrow">
                   Argent (60-79%)
                 </span>
-                <p className="mt-1 text-xl font-extrabold text-hydro tabular-nums font-mono">
+                <p className="mt-1 text-xl font-extrabold text-hydro tabular-nums font-narrow">
                   {stats.carreVert.tiersDistribution.argent}
                 </p>
               </div>
@@ -261,7 +261,7 @@ export default function StatsAgSummary({ stats }: StatsAgSummaryProps): React.Re
                 <span className="text-xs font-bold uppercase text-ambre font-narrow">
                   Bronze (40-59%)
                 </span>
-                <p className="mt-1 text-xl font-extrabold text-ambre tabular-nums font-mono">
+                <p className="mt-1 text-xl font-extrabold text-ambre tabular-nums font-narrow">
                   {stats.carreVert.tiersDistribution.bronze}
                 </p>
               </div>
@@ -269,7 +269,7 @@ export default function StatsAgSummary({ stats }: StatsAgSummaryProps): React.Re
                 <span className="text-xs font-bold uppercase text-ink-3 dark:text-snow-3 font-narrow">
                   Peloton (20-39%)
                 </span>
-                <p className="mt-1 text-xl font-extrabold text-ink dark:text-snow tabular-nums font-mono">
+                <p className="mt-1 text-xl font-extrabold text-ink dark:text-snow tabular-nums font-narrow">
                   {stats.carreVert.tiersDistribution.peloton}
                 </p>
               </div>
@@ -277,7 +277,7 @@ export default function StatsAgSummary({ stats }: StatsAgSummaryProps): React.Re
                 <span className="text-xs font-bold uppercase text-ink-3 dark:text-snow-3 font-narrow">
                   Occasionnel (&lt;20%)
                 </span>
-                <p className="mt-1 text-xl font-extrabold text-ink dark:text-snow tabular-nums font-mono">
+                <p className="mt-1 text-xl font-extrabold text-ink dark:text-snow tabular-nums font-narrow">
                   {stats.carreVert.tiersDistribution.occasionnel}
                 </p>
               </div>
@@ -300,19 +300,19 @@ export default function StatsAgSummary({ stats }: StatsAgSummaryProps): React.Re
               <ul className="text-xs text-ink dark:text-snow space-y-1">
                 <li className="flex justify-between">
                   <span>Traces répertoriées :</span>
-                  <span className="font-extrabold tabular-nums font-mono">{stats.traces.totalTraces}</span>
+                  <span className="font-extrabold tabular-nums font-narrow">{stats.traces.totalTraces}</span>
                 </li>
                 <li className="flex justify-between">
                   <span>Distance totale du catalogue :</span>
-                  <span className="font-extrabold tabular-nums font-mono">{stats.traces.totalCatalogKm.toLocaleString('fr-BE')} km</span>
+                  <span className="font-extrabold tabular-nums font-narrow">{stats.traces.totalCatalogKm.toLocaleString('fr-BE')} km</span>
                 </li>
                 <li className="flex justify-between">
                   <span>Distance moyenne d&apos;une trace :</span>
-                  <span className="font-extrabold tabular-nums font-mono">{stats.traces.avgTraceDistance} km</span>
+                  <span className="font-extrabold tabular-nums font-narrow">{stats.traces.avgTraceDistance} km</span>
                 </li>
                 <li className="flex justify-between">
                   <span>Satisfaction moyenne des membres :</span>
-                  <span className="font-extrabold tabular-nums font-mono">{formatNumber(stats.traces.feedbackStats.averageRating, 1)} / 5</span>
+                  <span className="font-extrabold tabular-nums font-narrow">{formatNumber(stats.traces.feedbackStats.averageRating, 1)} / 5</span>
                 </li>
               </ul>
             </div>
@@ -324,19 +324,19 @@ export default function StatsAgSummary({ stats }: StatsAgSummaryProps): React.Re
               <ul className="text-xs text-ink dark:text-snow space-y-1">
                 <li className="flex justify-between">
                   <span>Sorties du samedi proposées :</span>
-                  <span className="font-extrabold tabular-nums font-mono">{stats.democracy.totalSaturdayRides}</span>
+                  <span className="font-extrabold tabular-nums font-narrow">{stats.democracy.totalSaturdayRides}</span>
                 </li>
                 <li className="flex justify-between">
                   <span>Sorties soumises au vote démocratique :</span>
-                  <span className="font-extrabold tabular-nums font-mono">{stats.democracy.votedRidesCount}</span>
+                  <span className="font-extrabold tabular-nums font-narrow">{stats.democracy.votedRidesCount}</span>
                 </li>
                 <li className="flex justify-between">
                   <span>Total votes enregistrés :</span>
-                  <span className="font-extrabold tabular-nums font-mono">{stats.democracy.totalVotes}</span>
+                  <span className="font-extrabold tabular-nums font-narrow">{stats.democracy.totalVotes}</span>
                 </li>
                 <li className="flex justify-between">
                   <span>Moyenne de votes par sortie :</span>
-                  <span className="font-extrabold tabular-nums font-mono">{stats.democracy.avgVotesPerRide} votants</span>
+                  <span className="font-extrabold tabular-nums font-narrow">{stats.democracy.avgVotesPerRide} votants</span>
                 </li>
               </ul>
             </div>

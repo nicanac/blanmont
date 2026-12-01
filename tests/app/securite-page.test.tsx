@@ -29,9 +29,29 @@ describe('/securite composition (#349)', () => {
 
   it('renders the three checklists as columns of checks', () => {
     render(<SecuritePage />);
-    for (const title of ['Atelier (avant le départ)', 'Sacoche (Autonomie)', 'Sur le cycliste']) {
+    for (const title of ['Atelier (avant le départ)', 'Sacoche (autonomie)', 'Sur le cycliste']) {
       expect(screen.getByRole('heading', { level: 3, name: title })).toBeInTheDocument();
     }
     expect(screen.getByText('Freinage')).toBeInTheDocument();
+  });
+
+  it('filters the signals with the same round pills as /blog (#324)', () => {
+    render(<SecuritePage />);
+    const pills = screen.getAllByRole('button', { pressed: false }).concat(screen.getAllByRole('button', { pressed: true }));
+    const labels = ['Tous (8)', 'Chaussée', 'Trafic', 'Peloton'];
+    for (const label of labels) {
+      const pill = pills.find((b) => b.textContent === label);
+      expect(pill, label).toBeDefined();
+      expect(pill!.className).toContain('rounded-full');
+      expect(pill!.className).not.toContain('rounded-md');
+    }
+    expect(screen.getByRole('button', { name: 'Tous (8)' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('shows the 112 chip as a non-wrapping warning Badge with accessible ink (#324)', () => {
+    render(<SecuritePage />);
+    const chip = screen.getByText('Appel d’urgence : 112').parentElement as HTMLElement;
+    expect(chip.className).toContain('whitespace-nowrap');
+    expect(chip.className).toContain('text-ambre-ink');
   });
 });

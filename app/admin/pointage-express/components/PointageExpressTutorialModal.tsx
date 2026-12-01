@@ -105,7 +105,7 @@ export default function PointageExpressTutorialModal({
       content: (
         <div className="space-y-4">
           <div className="rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 p-4 text-xs sm:text-sm text-ink dark:text-snow leading-relaxed">
-            Chaque membre inscrit dispose d&apos;un <strong>Pass Numérique officiel</strong> accessible sur son profil membre (<span className="font-mono text-brand text-xs">/profile/pass</span>) pouvant être ajouté à l&apos;écran d&apos;accueil de son smartphone.
+            Chaque membre inscrit dispose d&apos;un <strong>Pass Numérique officiel</strong> accessible sur son profil membre (<span className="font-narrow tabular-nums text-brand text-xs">/profile/pass</span>) pouvant être ajouté à l&apos;écran d&apos;accueil de son smartphone.
           </div>
 
           <div className="space-y-3">
@@ -168,7 +168,7 @@ export default function PointageExpressTutorialModal({
                 </h4>
               </div>
               <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-                Chaque pointage enregistré sur le terrain alimente immédiatement la base de données Firebase et incrémente le classement annuel d&apos;assiduité visible sur <span className="font-mono text-vert text-xs">/leaderboard</span>.
+                Chaque pointage enregistré sur le terrain alimente immédiatement la base de données Firebase et incrémente le classement annuel d&apos;assiduité visible sur <span className="font-narrow tabular-nums text-vert text-xs">/leaderboard</span>.
               </p>
             </div>
           </div>

@@ -63,7 +63,7 @@ describe('home sheet data helpers', () => {
       'Partir face au vent, vers le sud-ouest, et rentrer vent dans le dos.'
     );
     expect(windAdvice({ windSpeed: 6, windCardinal: 'N' })).toBe(
-      'Vent faible : tous les parcours se valent.'
+      'Vent faible\u00a0: tous les parcours se valent.'
     );
     expect(windAdvice(null)).toBeNull();
     expect(cardinalName('NO')).toBe('nord-ouest');
@@ -101,8 +101,8 @@ describe('home sheet data helpers', () => {
 
   it('formats local today and distances', () => {
     expect(localTodayIso(new Date(2026, 8, 3))).toBe('2026-09-03');
-    expect(formatDistance('80-110')).toBe('80-110 km');
-    expect(formatDistance('120 km')).toBe('120 km');
+    expect(formatDistance('80-110')).toBe('80–110\u00a0km');
+    expect(formatDistance('120 km')).toBe('120\u00a0km');
     expect(formatDistance('  ')).toBeNull();
     expect(formatDistance(undefined)).toBeNull();
   });

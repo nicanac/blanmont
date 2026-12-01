@@ -188,7 +188,7 @@ export default function AdminGalerieClient({
       {/* Header */}
       <AdminPageHeader
         id="galerie-header-section"
-        title="Galeries Photos & Chroniques"
+        title="Galeries Photos"
         sheet="Galeries Photos"
         badge={{ icon: CameraIcon, label: `${albums.length} albums` }}
         description="Gestion des albums photos du peloton, liens Google Photos et mise en avant des saisons."
@@ -293,11 +293,11 @@ export default function AdminGalerieClient({
                   </td>
                   <td data-label="Visibilité" className="py-3 px-4">
                     {album.isPublic ? (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-legend font-semibold bg-vert/10 text-vert-strong dark:text-vert-vif border border-vert/30">
                         Public
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-paper-2 dark:bg-night-3 border border-line dark:border-night-line text-ink-2 dark:text-snow-2">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-legend font-semibold bg-paper-2 dark:bg-night-3 border border-line dark:border-night-line text-ink-2 dark:text-snow-2">
                         <LockClosedIcon className="size-3" />
                         <span>Membres</span>
                       </span>
@@ -451,7 +451,7 @@ export default function AdminGalerieClient({
                   value={form.coverUrl}
                   onChange={(e) => setForm({ ...form, coverUrl: e.target.value })}
                   placeholder="/images/home-hero.jpg ou https://..."
-                  className="w-full rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-3 px-3 py-2 text-ink dark:text-white placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:border-brand focus:outline-hidden font-mono"
+                  className="w-full rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-3 px-3 py-2 text-ink dark:text-white placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:border-brand focus:outline-hidden font-narrow tabular-nums"
                 />
               </div>
 
@@ -465,7 +465,7 @@ export default function AdminGalerieClient({
                   value={form.externalAlbumUrl}
                   onChange={(e) => setForm({ ...form, externalAlbumUrl: e.target.value })}
                   placeholder="https://photos.google.com/..."
-                  className="w-full rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-3 px-3 py-2 text-ink dark:text-white placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:border-brand focus:outline-hidden font-mono"
+                  className="w-full rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-3 px-3 py-2 text-ink dark:text-white placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:border-brand focus:outline-hidden font-narrow tabular-nums"
                 />
               </div>
 
@@ -507,7 +507,7 @@ export default function AdminGalerieClient({
                       Album public (visible par les visiteurs non connectés)
                     </span>
                   </label>
-                  <p className="text-[11px] text-ink-3 dark:text-snow-3">
+                  <p className="text-legend text-ink-3 dark:text-snow-3">
                     Par défaut, les albums restent réservés aux membres connectés pour respecter la vie privée des coureurs.
                   </p>
                 </div>

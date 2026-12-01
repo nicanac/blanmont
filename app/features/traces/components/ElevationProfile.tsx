@@ -288,7 +288,7 @@ export default function ElevationProfile({
         </svg>
       </div>
 
-      <figcaption className="mt-1.5 text-[11px] text-ink-3 dark:text-snow-3">
+      <figcaption className="mt-1.5 text-legend text-ink-3 dark:text-snow-3">
         Courbe bistre extraite du tracé GPX.
       </figcaption>
 

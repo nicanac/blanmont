@@ -446,7 +446,7 @@ export default function RichTextEditor({
           role="dialog"
           aria-modal="true"
           aria-labelledby="image-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fadeIn"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-fadeIn"
         >
           <div className="relative w-full max-w-lg rounded-lg border border-line bg-white shadow-2xl overflow-hidden animate-scaleIn dark:bg-night-2 dark:border-night-line">
             {/* Modal Header */}

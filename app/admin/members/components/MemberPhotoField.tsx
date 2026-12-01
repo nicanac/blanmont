@@ -78,7 +78,7 @@ export default function MemberPhotoField({
                 Aucune photo
               </div>
             )}
-            <span className="absolute bottom-2 right-2 rounded bg-black/80 px-1.5 py-0.5 text-xs font-mono font-bold text-white">
+            <span className="absolute bottom-2 right-2 rounded bg-black/80 px-1.5 py-0.5 text-xs font-narrow tabular-nums font-bold text-white">
               {parseVerticalPosition(photoPosition)}% Y
             </span>
           </div>
@@ -123,7 +123,7 @@ export default function MemberPhotoField({
                   <ArrowsUpDownIcon className="h-3.5 w-3.5 text-brand" />
                   <span>Alignement vertical</span>
                 </span>
-                <span className="font-mono font-bold text-brand">{parseVerticalPosition(photoPosition)}%</span>
+                <span className="font-narrow tabular-nums font-bold text-brand">{parseVerticalPosition(photoPosition)}%</span>
               </div>
 
               <div className="flex flex-wrap gap-2">

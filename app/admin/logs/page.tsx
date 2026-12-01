@@ -320,7 +320,7 @@ export default function AdminLogsPage(): React.ReactElement {
               <Icon className={`w-4 h-4 ${isActive ? 'text-brand' : 'text-ink-3'}`} />
               <span>{tab.label}</span>
               {tab.badge !== undefined && (
-                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono tabular-nums bg-ambre/20 text-ambre font-extrabold">
+                <span className="px-1.5 py-0.2 rounded-full text-micro font-narrow tabular-nums bg-ambre/20 text-ambre font-extrabold">
                   {tab.badge}
                 </span>
               )}
@@ -363,7 +363,7 @@ export default function AdminLogsPage(): React.ReactElement {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in"
         >
           <div className="w-full max-w-md bg-paper dark:bg-night border border-line dark:border-night-line rounded-lg p-6 shadow-2xl space-y-4">
             <h3 className="text-base font-wide font-extrabold uppercase text-ink dark:text-white">

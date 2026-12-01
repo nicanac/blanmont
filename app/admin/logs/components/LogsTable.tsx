@@ -138,20 +138,20 @@ export default function LogsTable({
       case 'security':
       case 'error':
         return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-[10px] font-narrow font-bold uppercase tracking-wider bg-brand/15 text-brand dark:text-brand-vif border border-brand/30">
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-micro font-narrow font-bold uppercase tracking-wider bg-brand/15 text-brand dark:text-brand-vif border border-brand/30">
             <ShieldExclamationIcon className="h-3 w-3" />
             {logSeverityLabel(severity)}
           </span>
         );
       case 'warn':
         return (
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded-xs text-[10px] font-narrow font-bold uppercase tracking-wider bg-ambre/15 text-ambre border border-ambre/30">
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded-xs text-micro font-narrow font-bold uppercase tracking-wider bg-ambre/15 text-ambre border border-ambre/30">
             Alerte
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded-xs text-[10px] font-narrow font-bold uppercase tracking-wider bg-black/5 dark:bg-white/5 text-ink-3 dark:text-snow-3 border border-line dark:border-night-line">
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded-xs text-micro font-narrow font-bold uppercase tracking-wider bg-black/5 dark:bg-white/5 text-ink-3 dark:text-snow-3 border border-line dark:border-night-line">
             Info
           </span>
         );
@@ -213,7 +213,7 @@ export default function LogsTable({
         <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-line dark:border-night-line text-xs font-narrow">
           {/* Period selector */}
           <div className="flex items-center gap-1.5 mr-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+            <span className="text-legend font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
               Période :
             </span>
             <FilterChips<'all' | 'today' | '7d' | '30d'>
@@ -231,7 +231,7 @@ export default function LogsTable({
 
           {/* User Segment */}
           <div className="flex items-center gap-1.5 mr-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+            <span className="text-legend font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
               Profil :
             </span>
             <FilterChips<UserSegment | 'all'>
@@ -251,7 +251,7 @@ export default function LogsTable({
           <div className="flex items-center gap-1.5 ml-auto">
             <label
               htmlFor="logs-severity-filter"
-              className="text-[11px] font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3"
+              className="text-legend font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3"
             >
               Gravité :
             </label>
@@ -278,7 +278,7 @@ export default function LogsTable({
               key={cat.id}
               type="button"
               onClick={() => setSelectedCategory(cat.id)}
-              className={`px-2.5 py-0.5 rounded-full text-[11px] font-narrow font-bold uppercase tracking-wider border transition-colors ${
+              className={`px-2.5 py-0.5 rounded-full text-legend font-narrow font-bold uppercase tracking-wider border transition-colors ${
                 selectedCategory === cat.id
                   ? 'bg-ink dark:bg-white text-white dark:text-ink border-transparent font-extrabold'
                   : 'bg-paper dark:bg-night text-ink-3 dark:text-snow-3 border-line dark:border-night-line hover:border-ink-3'
@@ -360,7 +360,7 @@ export default function LogsTable({
                       className="hover:bg-paper-2/70 dark:hover:bg-night-2/70 transition-colors cursor-pointer group"
                     >
                       {/* Timestamp */}
-                      <td data-label="Horodatage" className="py-2.5 px-3 whitespace-nowrap text-ink-3 dark:text-snow-3 font-mono text-[11px] tabular-nums">
+                      <td data-label="Horodatage" className="py-2.5 px-3 whitespace-nowrap text-ink-3 dark:text-snow-3 font-narrow text-legend tabular-nums">
                         <span className="font-semibold text-ink dark:text-snow mr-1">{dateFormatted}</span>
                         <span>{timeFormatted}</span>
                       </td>
@@ -368,7 +368,7 @@ export default function LogsTable({
                       {/* Category */}
                       <td data-label="Catégorie" className="py-2.5 px-3 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-xs text-[10px] font-narrow font-bold uppercase tracking-wider border ${getCategoryInkClass(
+                          className={`inline-flex items-center px-2 py-0.5 rounded-xs text-micro font-narrow font-bold uppercase tracking-wider border ${getCategoryInkClass(
                             log.category
                           )}`}
                         >
@@ -389,11 +389,11 @@ export default function LogsTable({
                               {log.user.userName || 'Visiteur'}
                             </p>
                             {log.user.userEmail ? (
-                              <p className="text-[10px] font-mono text-ink-3 dark:text-snow-3 truncate">
+                              <p className="text-micro font-narrow tabular-nums text-ink-3 dark:text-snow-3 truncate">
                                 {log.user.userEmail}
                               </p>
                             ) : (
-                              <p className="text-[10px] font-mono text-ink-3 dark:text-snow-3 truncate">
+                              <p className="text-micro font-narrow tabular-nums text-ink-3 dark:text-snow-3 truncate">
                                 {log.context.ip || 'Anonyme'}
                               </p>
                             )}
@@ -404,7 +404,7 @@ export default function LogsTable({
                       {/* Action & Title */}
                       <td data-label="Action &amp; Détails" className="py-2.5 px-3 min-w-0">
                         <p className="font-semibold text-ink dark:text-snow truncate">{log.title}</p>
-                        <div className="flex items-center gap-2 text-[11px] text-ink-3 dark:text-snow-3 font-mono truncate mt-0.5">
+                        <div className="flex items-center gap-2 text-legend text-ink-3 dark:text-snow-3 font-narrow tabular-nums truncate mt-0.5">
                           <span className="text-brand dark:text-brand-vif">{log.action}</span>
                           {log.context.path && (
                             <>
@@ -428,7 +428,7 @@ export default function LogsTable({
                             e.stopPropagation();
                             setSelectedLog(log);
                           }}
-                          className="px-2 py-1 rounded text-[11px] font-narrow font-bold uppercase tracking-wider border border-line dark:border-night-line text-ink-3 hover:text-ink dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+                          className="px-2 py-1 rounded text-legend font-narrow font-bold uppercase tracking-wider border border-line dark:border-night-line text-ink-3 hover:text-ink dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
                         >
                           Détail
                         </button>

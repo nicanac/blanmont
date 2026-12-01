@@ -129,7 +129,7 @@ export default function AdminEquipementsPage() {
       {/* Header */}
       <AdminPageHeader
         id="equipements-header-section"
-        title="Équipements Gobik"
+        title="Équipements Club"
         sheet="Boutique Gobik"
         badge={{ icon: JerseyIcon, label: 'Catalogue Officiel' }}
         description="Gérez le stock, les tailles et les articles officiels du club."

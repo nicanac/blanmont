@@ -162,7 +162,7 @@ export default async function AdminDashboardPage({
       {/* Topographic Sheet Cartouche Header */}
       <AdminPageHeader
         sheet="Quartier Général"
-        title="Tableau de bord · Quartier Général"
+        title="Tableau de bord"
         description="Poste de commandement des opérations du club, coordination du peloton hebdomadaire et suivi communautaire."
         legend={legendRows}
         actionsSlot={
@@ -345,7 +345,7 @@ export default async function AdminDashboardPage({
                         {groupCounts[`Groupe ${grp.code}`]}
                       </span>
                     </div>
-                    <p className="text-xs text-ink-3 dark:text-snow-3 font-mono">
+                    <p className="text-xs text-ink-3 dark:text-snow-3 font-narrow tabular-nums">
                       {paceOf(grp.code)}
                     </p>
                   </div>
@@ -407,7 +407,7 @@ export default async function AdminDashboardPage({
 
                 <Link
                   href="/admin/prospects"
-                  className="inline-flex items-center gap-1.5 rounded-md bg-ambre hover:bg-ambre/90 text-white px-3.5 py-2 text-xs font-narrow font-bold uppercase tracking-[0.07em] transition-colors shrink-0 active:translate-y-px"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-ambre hover:bg-ambre/90 text-ink px-3.5 py-2 text-xs font-narrow font-bold uppercase tracking-[0.07em] transition-colors shrink-0 active:translate-y-px"
                 >
                   <span>Gérer les candidatures</span>
                   <ArrowRightIcon className="h-3.5 w-3.5" />
@@ -430,7 +430,7 @@ export default async function AdminDashboardPage({
                     <p className="text-ink-3 dark:text-snow-3 text-xs">
                       {trial.experienceLevel || 'Intermédiaire'} · Vélo {trial.bikeType || 'Route'}
                     </p>
-                    <div className="flex items-center gap-3 pt-1 text-xs font-mono text-ink-3">
+                    <div className="flex items-center gap-3 pt-1 text-xs font-narrow tabular-nums text-ink-3">
                       <a href={`mailto:${trial.email}`} className="text-ink dark:text-snow underline underline-offset-2 hover:text-brand">
                         {trial.email}
                       </a>

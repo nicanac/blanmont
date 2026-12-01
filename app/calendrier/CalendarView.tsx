@@ -30,6 +30,7 @@ import Badge from '@/app/components/ui/Badge';
 import { buttonVariants } from '@/app/components/ui/Button';
 import FilterChips from '@/app/components/ui/FilterChips';
 import { cn } from '../utils/cn';
+import { formatDistances, formatRating } from '../utils/format';
 import { useAuth } from '../context/AuthContext';
 import { useGroupLabels } from '../context/GroupLabelsContext';
 import { useIsMounted } from '../utils/useIsMounted';
@@ -157,7 +158,7 @@ function AgendaItem({
   const attendeeCount = attendees.length;
   // French decimal comma, like every figure of the site: « 4,5/5 ».
   const avgRating = reviews.length
-    ? (reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length).toFixed(1).replace('.', ',')
+    ? formatRating(reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length)
     : null;
   const hasStats = attendeeCount > 0 || avgRating !== null;
   const groupName = event.group ? groupLabel(event.group) : '';
@@ -229,7 +230,7 @@ function AgendaItem({
             className={cn(
               'font-narrow text-xs font-bold uppercase tracking-[0.1em]',
               isToday && !isNextRide
-                ? 'text-brand-soft dark:text-brand'
+                ? 'text-brand-strong dark:text-brand-soft'
                 : isNextRide || isWeekend
                   ? 'text-brand-strong dark:text-brand-soft'
                   : 'text-ink-3 dark:text-snow-3'
@@ -279,7 +280,7 @@ function AgendaItem({
                 {event.distances && (
                   <li className="inline-flex items-center gap-1.5">
                     <BicycleIcon className="size-4 shrink-0 text-ink-3 dark:text-snow-3" aria-hidden="true" />
-                    <strong className="font-semibold tabular-nums text-ink dark:text-snow">{event.distances}&nbsp;km</strong>
+                    <strong className="font-semibold tabular-nums text-ink dark:text-snow">{formatDistances(event.distances)}</strong>
                   </li>
                 )}
                 {event.address && (
@@ -867,7 +868,7 @@ export default function CalendarView({
                     key={i}
                     className={cn(
                       'py-2 sm:py-3 border-r border-line dark:border-night-line last:border-r-0',
-                      wd.isWeekend ? 'text-brand bg-paper-2 dark:bg-night-3' : ''
+                      wd.isWeekend ? 'text-brand-strong dark:text-brand-soft bg-paper-2 dark:bg-night-3' : ''
                     )}
                   >
                     <span className="hidden sm:inline">{wd.full}</span>
@@ -941,7 +942,7 @@ export default function CalendarView({
 
                               {event.distances && (
                                 <p className="text-xs sm:text-xs opacity-80 truncate mt-0.5 tabular-nums">
-                                  {event.distances} km
+                                  {formatDistances(event.distances)}
                                 </p>
                               )}
 

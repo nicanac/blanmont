@@ -102,7 +102,7 @@ export default function ProfilePage(): React.ReactElement | null {
 
       if (newUrl) {
         updateUser({ avatarUrl: newUrl });
-        toast.success('Photo de profil mise à jour avec succès !', { id: toastId });
+        toast.success('Photo de profil mise à jour.', { id: toastId });
         if (lowResolution) {
           toast.warning(
             'Photo de faible résolution : elle sera floue sur la page Membres. Choisissez une photo plus grande ou dézoomez.'
@@ -184,7 +184,7 @@ export default function ProfilePage(): React.ReactElement | null {
       await updateMemberEmergencyAction(emergencyForm);
       setProfileData((prev) => ({ ...prev, ...emergencyForm }));
       setIsEditingEmergency(false);
-      toast.success('Coordonnées d’urgence mises à jour avec succès !');
+      toast.success('Coordonnées d’urgence mises à jour.');
     } catch (err: unknown) {
       const error = err as Error;
       toast.error(error.message || 'Erreur lors de l’enregistrement');
@@ -200,7 +200,7 @@ export default function ProfilePage(): React.ReactElement | null {
   return (
     <main className="min-h-screen bg-paper dark:bg-night transition-colors duration-200">
       <SheetHeader
-        sheet="Espace Membre"
+        sheet="Espace membre"
         focus={{ x: 50, y: 50 }}
         title="Mon profil membre"
         description="Gérez vos coordonnées personnelles, votre contact d'urgence ICE et vos accès au Club."
@@ -254,11 +254,11 @@ export default function ProfilePage(): React.ReactElement | null {
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">Cotisation annuelle</span>
                 {cotisationStatus === 'paid' ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-vert-tint text-vert-strong border border-vert/30 dark:bg-vert-strong/40 dark:text-vert-vif dark:border-vert/40">
                     <CheckCircleIcon className="h-3.5 w-3.5" /> En règle
                   </span>
                 ) : cotisationStatus === 'honorary' ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-vert-tint text-vert-strong border border-vert/30 dark:bg-vert-strong/40 dark:text-vert-vif dark:border-vert/40">
                     <CheckCircleIcon className="h-3.5 w-3.5" /> Membre d&apos;Honneur
                   </span>
                 ) : cotisationStatus === 'exempt' ? (
@@ -266,7 +266,7 @@ export default function ProfilePage(): React.ReactElement | null {
                     Non affilié
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-ambre/10 text-ambre-ink border border-ambre/40 dark:bg-ambre-ink/40 dark:text-ambre dark:border-ambre/40">
                     <ClockIcon className="h-3.5 w-3.5" /> En attente
                   </span>
                 )}
@@ -274,7 +274,7 @@ export default function ProfilePage(): React.ReactElement | null {
 
               <div className="flex items-center justify-between text-xs">
                 <span className="text-ink-3 dark:text-snow-3">Licence FFBC</span>
-                <span className="font-mono font-medium text-ink dark:text-snow">
+                <span className="font-narrow tabular-nums font-medium text-ink dark:text-snow">
                   {profileData?.ffbcLicenseNumber || 'Non renseignée'}
                 </span>
               </div>
@@ -300,7 +300,7 @@ export default function ProfilePage(): React.ReactElement | null {
                   className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-md bg-ink hover:bg-night-line dark:bg-white dark:hover:bg-paper-2 text-white dark:text-ink text-xs font-bold uppercase tracking-wider transition-colors shadow-2xs min-h-[44px]"
                 >
                   <QrCodeIcon className="h-4 w-4 text-brand" />
-                  <span>Pass Sécurité &amp; Carte Digitale</span>
+                  <span>Pass sécurité et carte numérique</span>
                 </Link>
               </div>
             </div>
@@ -312,7 +312,7 @@ export default function ProfilePage(): React.ReactElement | null {
           <div
             role="dialog"
             aria-modal="true"
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
           >
             <div className="bg-white dark:bg-night-2 rounded-lg border border-line dark:border-night-line overflow-hidden w-full max-w-md shadow-2xl animate-in zoom-in-95">
               <div className="p-4 border-b border-paper-2 dark:border-night-line flex items-center justify-between">
@@ -392,7 +392,7 @@ export default function ProfilePage(): React.ReactElement | null {
               <div className="flex items-center justify-between py-3.5">
                 <span className="flex items-center gap-2 font-medium text-ink-2 dark:text-snow-2">
                   <EnvelopeIcon className="h-4 w-4 text-ink-3 dark:text-snow-3" />
-                  <span>Adresse Email</span>
+                  <span>Adresse e-mail</span>
                 </span>
                 <span className="font-semibold text-ink dark:text-snow select-all">{user.email}</span>
               </div>
@@ -400,7 +400,7 @@ export default function ProfilePage(): React.ReactElement | null {
               <div className="flex items-center justify-between py-3.5">
                 <span className="flex items-center gap-2 font-medium text-ink-2 dark:text-snow-2">
                   <PhoneIcon className="h-4 w-4 text-ink-3 dark:text-snow-3" />
-                  <span>Téléphone Mobile</span>
+                  <span>Téléphone mobile</span>
                 </span>
                 <span className="font-semibold text-ink dark:text-snow tabular-nums select-all">
                   {emergencyForm.phone || user.phone || 'Non renseigné'}
@@ -416,7 +416,7 @@ export default function ProfilePage(): React.ReactElement | null {
                 <div className="flex items-center gap-2">
                   <ShieldCheckIcon className="h-5 w-5 text-brand" />
                   <h3 className="text-lg font-bold text-ink dark:text-snow">
-                    Sécurité Peloton & Contact d&apos;Urgence (ICE)
+                    Sécurité en peloton et contact d&apos;urgence (ICE)
                   </h3>
                 </div>
                 <p className="mt-1 text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
@@ -436,11 +436,11 @@ export default function ProfilePage(): React.ReactElement | null {
             </div>
 
             {!hasIce && !isEditingEmergency && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50/70 dark:border-amber-800/60 dark:bg-amber-950/30 p-4 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-3">
-                <ClockIcon className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <div className="rounded-lg border border-ambre/40 bg-ambre/70 dark:border-ambre/60 dark:bg-ambre-ink/30 p-4 text-xs text-ambre-ink dark:text-ambre flex items-start gap-3">
+                <ClockIcon className="h-5 w-5 text-ambre-ink dark:text-ambre shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <p className="font-semibold">Aucun contact ICE renseigné</p>
-                  <p className="text-amber-800 dark:text-amber-300 leading-relaxed">
+                  <p className="text-ambre-ink dark:text-ambre leading-relaxed">
                     Pour la sécurité de tous lors des sorties club, merci de renseigner une personne à contacter
                     en cas d&apos;urgence ainsi que votre numéro de GSM.
                   </p>
@@ -478,7 +478,7 @@ export default function ProfilePage(): React.ReactElement | null {
                       type="text"
                       value={emergencyForm.ffbcLicenseNumber}
                       onChange={(e) => setEmergencyForm({ ...emergencyForm, ffbcLicenseNumber: e.target.value })}
-                      placeholder="ex: 2026-B-12345"
+                      placeholder="ex. : 2026-B-12345"
                       className="w-full rounded-md border border-line dark:border-night-line dark:bg-night px-3 py-2 text-xs text-ink dark:text-snow placeholder:text-snow-3 dark:placeholder:text-ink-3 focus:border-brand focus:outline-hidden"
                     />
                   </div>
@@ -515,7 +515,7 @@ export default function ProfilePage(): React.ReactElement | null {
                       required
                       value={emergencyForm.iceContactName}
                       onChange={(e) => setEmergencyForm({ ...emergencyForm, iceContactName: e.target.value })}
-                      placeholder="ex: Marie Dupont"
+                      placeholder="ex. : Marie Dupont"
                       className="w-full rounded-md border border-line dark:border-night-line dark:bg-night px-3 py-2 text-xs text-ink dark:text-snow placeholder:text-snow-3 dark:placeholder:text-ink-3 focus:border-brand focus:outline-hidden"
                     />
                   </div>
@@ -575,7 +575,7 @@ export default function ProfilePage(): React.ReactElement | null {
                 </div>
                 <div className="flex items-center justify-between py-3">
                   <span className="text-ink-3 dark:text-snow-3">Téléphone d&apos;urgence</span>
-                  <span className="font-mono font-semibold text-ink dark:text-snow tabular-nums">
+                  <span className="font-narrow font-semibold text-ink dark:text-snow tabular-nums">
                     {profileData?.iceContactPhone ? (
                       <a href={`tel:${profileData.iceContactPhone}`} className="text-brand hover:underline">
                         {profileData.iceContactPhone}
@@ -594,7 +594,7 @@ export default function ProfilePage(): React.ReactElement | null {
           </div>
 
           <div className="rounded-md bg-paper-2 dark:bg-night-3 p-4 text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
-            Pour modifier votre adresse email ou vos informations d&apos;adhésion au comité, veuillez contacter le secrétariat du CC Saint-Martin Blanmont.
+            Pour modifier votre adresse e-mail ou vos informations d&apos;adhésion au comité, veuillez contacter le secrétariat du CC Saint-Martin Blanmont.
           </div>
         </div>
       </div>
