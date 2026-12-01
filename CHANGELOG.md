@@ -107,6 +107,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.77.1] - 2026-12-01
+
+### Fixed
+- fix(home): replace "Contrôler mon vote" CTA label with "J'ai voté" (#422) (`f2992bf`)
 ## [0.77.0] - 2026-12-01
 
 ### Added
