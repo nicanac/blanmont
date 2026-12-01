@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  *
- * Regression: /admin/commandes/banque and /admin/commandes/campagnes are server components that
+ * Regression: /admin/commandes/banque, /campagnes and /paiements are server components that
  * render the client component MaillotsPageHeader. Passing heroicon components (functions) in its
  * props made both pages crash with "Functions cannot be passed directly to Client Components".
  */
@@ -15,7 +15,8 @@ vi.mock('@/app/lib/firebase/equipment-orders', () => ({ getEquipmentOrders: vi.f
 vi.mock('@/app/lib/firebase/equipment-campaigns', () => ({ getEquipmentCampaigns: vi.fn(async () => []) }));
 vi.mock('@/app/lib/firebase/equipment', () => ({ getEquipment: vi.fn(async () => []) }));
 vi.mock('@/app/admin/commandes/banque/components/BankClient', () => ({ default: () => null }));
-vi.mock('@/app/admin/settings/components/PaymentSettingsCard', () => ({ default: () => null }));
+vi.mock('@/app/lib/firebase/payment-settings', () => ({ getPaymentSettings: vi.fn(async () => null) }));
+vi.mock('@/app/admin/commandes/paiements/components/PaymentSettingsForm', () => ({ default: () => null }));
 vi.mock('@/app/admin/commandes/campagnes/components/CampaignForm', () => ({ default: () => null }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 
@@ -44,6 +45,7 @@ describe('maillots server pages', () => {
   it.each([
     ['banque', () => import('@/app/admin/commandes/banque/page')],
     ['campagnes', () => import('@/app/admin/commandes/campagnes/page')],
+    ['paiements', () => import('@/app/admin/commandes/paiements/page')],
   ])('%s passes only serialisable props to MaillotsPageHeader', async (_name, load) => {
     const { default: Page } = await load();
     const header = findHeader(await Page());

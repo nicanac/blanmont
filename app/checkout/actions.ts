@@ -7,7 +7,7 @@ import { getEquipmentById } from '@/app/lib/firebase/equipment';
 import { createEquipmentOrder } from '@/app/lib/firebase/equipment-orders';
 import { getEquipmentCampaign, isCampaignOpen } from '@/app/lib/firebase/equipment-campaigns';
 import { getPaymentSettings } from '@/app/lib/firebase/payment-settings';
-import { buildEpcPayload } from '@/app/lib/payments/epc';
+import { epcPayloadFor, toPaymentInfo } from '@/app/lib/payments/settings';
 import { RecordIdSchema } from '@/app/lib/validation';
 import { ValidationError } from '@/app/lib/errors';
 import { EQUIPMENT_DATA } from '@/app/data/equipment';
@@ -119,16 +119,9 @@ export async function submitEquipmentOrderAction(input: unknown): Promise<Submit
   // The order exists from here on: a payment-card problem must not report a failure.
   let epcPayload: string | null = null;
   try {
-    const settings = await getPaymentSettings();
-    if (settings) {
-      epcPayload = buildEpcPayload({
-        ...settings,
-        amountEur: total,
-        reference: order.paymentReference as string,
-      });
-    }
+    epcPayload = epcPayloadFor(toPaymentInfo(await getPaymentSettings()), total, order.paymentReference);
   } catch (error) {
-    console.error('Error building the EPC payload:', error);
+    console.error('Error reading the club payment settings:', error);
   }
 
   revalidatePath('/admin/commandes');

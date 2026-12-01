@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { BuildingLibraryIcon, ShoppingBagIcon, UserGroupIcon } from '@heroicons/react/24/outline';
+import { BanknotesIcon, BuildingLibraryIcon, ShoppingBagIcon, UserGroupIcon } from '@heroicons/react/24/outline';
 import AdminPageHeader, {
   type AdminHeaderAction,
   type AdminPageHeaderProps,
@@ -17,6 +17,7 @@ export const MAILLOTS_ICONS = {
   orders: ShoppingBagIcon,
   campaigns: UserGroupIcon,
   bank: BuildingLibraryIcon,
+  payments: BanknotesIcon,
 } as const;
 
 export type MaillotsIconName = keyof typeof MAILLOTS_ICONS;

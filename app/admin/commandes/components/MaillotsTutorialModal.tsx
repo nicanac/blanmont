@@ -61,8 +61,8 @@ export default function MaillotsTutorialModal({
             <strong>QR code</strong> de paiement. Vous importez ensuite le fichier <strong>CODA</strong> de la banque : les paiements corrects sont reconnus automatiquement.
           </div>
           <Step title="Une seule fois : le compte du club">
-            Ouvrez <strong>Banque du club → Paiements — compte du club</strong> (en bas de la page Banque) : bénéficiaire, IBAN (vérifié) et BIC. Scannez le{' '}
-            <strong>QR de test (1,00 €)</strong> avec une application bancaire, vérifiez les champs préremplis puis <strong>annulez</strong> le virement. Vérifiez aussi que la banque en ligne exporte les extraits au{' '}
+            Ouvrez <strong>Commandes Équipement → Paiements</strong> : bénéficiaire, IBAN (vérifié) et BIC, espèces, délai de paiement, lieu de remise et contact. L’aperçu à droite montre la carte de paiement du membre : scannez son{' '}
+            <strong>QR de test (1,00 €)</strong> avec une application bancaire, vérifiez les champs préremplis puis <strong>annulez</strong> le virement. Si la communication n’est pas reprise, changez l’option <strong>Communication dans le QR code</strong> et rescannez. Vérifiez aussi que la banque en ligne exporte les extraits au{' '}
             <strong>format CODA</strong> (sinon, demandez l’activation à l’agence). Sans compte configuré, les membres n’ont pas de QR code.
           </Step>
           <Step title="Ouvrir une commande groupée">

@@ -8,6 +8,7 @@ import { BuildingLibraryIcon } from '@heroicons/react/24/outline';
 import MaillotsTutorialModal from '@/app/admin/commandes/components/MaillotsTutorialModal';
 import MaillotsPageHeader from '@/app/admin/commandes/components/MaillotsPageHeader';
 import OrderHowTo from '@/app/components/payments/OrderHowTo';
+import { toPaymentInfo } from '@/app/lib/payments/settings';
 import PaymentCard from '@/app/components/payments/PaymentCard';
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -54,6 +55,13 @@ describe('Member order help', () => {
     expect(screen.queryByText('Arrivé au club le')).not.toBeInTheDocument();
   });
 
+  it('shows the payment contact the club set, with mail and phone links', () => {
+    render(<OrderHowTo contact={{ name: 'Marc Dupont', email: 'tresorier@example.org', phone: '0470 12 34 56' }} />);
+    expect(screen.getByText(/Contactez Marc Dupont/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'tresorier@example.org' })).toHaveAttribute('href', 'mailto:tresorier@example.org');
+    expect(screen.getByRole('link', { name: '0470 12 34 56' })).toHaveAttribute('href', 'tel:0470123456');
+  });
+
   it('explains each date on the orders page', () => {
     render(<OrderHowTo showDates />);
     expect(screen.getByText('Commandé chez Gobik le')).toBeInTheDocument();
@@ -61,7 +69,7 @@ describe('Member order help', () => {
   });
 
   it('reminds the exact amount and structured communication on the payment card', () => {
-    render(<PaymentCard reference="123456789002" amountEur={10} epcPayload={null} />);
+    render(<PaymentCard reference="123456789002" amountEur={10} epcPayload={null} info={toPaymentInfo(null)} />);
     expect(screen.getByText(/Montant exact et communication structurée obligatoires/)).toBeInTheDocument();
   });
 });

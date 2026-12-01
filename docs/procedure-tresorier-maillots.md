@@ -15,10 +15,11 @@ Le membre suit tout dans **Mon profil → Mes commandes** : commandé le, payé 
 
 ## 0. Une seule fois : le compte du club
 
-1. Ouvrez **Administration → Commandes Équipement → Banque du club**, carte **Paiements — compte du club** (en bas de la page).
+1. Ouvrez **Administration → Commandes Équipement → Paiements** (bouton en haut des pages Commandes et Banque).
 2. Saisissez le **bénéficiaire** (nom exact du compte), l'**IBAN** et, si vous l'avez, le **BIC**. L'IBAN est vérifié avant l'enregistrement.
-3. Scannez le **QR de test (1,00 €)** avec l'application bancaire d'un téléphone : vérifiez que le bénéficiaire, l'IBAN, le montant et la communication structurée sont bien préremplis, puis **annulez** le virement.
-4. Dans la banque en ligne du club, vérifiez que vous pouvez **exporter les extraits au format CODA** (fichier `.cod`). Si l'option n'apparaît pas, demandez son activation à l'agence.
+3. Réglez le reste de ce que voit le membre : **espèces** acceptées ou non (et où payer), **délai de paiement** en jours, **lieu de remise** et **contact paiements** (nom, email, téléphone).
+4. L'aperçu à droite est la carte de paiement du membre. Scannez son **QR de test (1,00 €)** avec l'application bancaire d'un téléphone : vérifiez que le bénéficiaire, l'IBAN, le montant et la communication structurée sont bien préremplis, puis **annulez** le virement. Si la communication n'est pas reprise, choisissez **Texte libre +++…+++** sous « Communication dans le QR code » et rescannez.
+5. Dans la banque en ligne du club, vérifiez que vous pouvez **exporter les extraits au format CODA** (fichier `.cod`). Si l'option n'apparaît pas, demandez son activation à l'agence.
 
 Tant que le compte du club n'est pas configuré, les membres reçoivent leur communication structurée mais pas de QR code.
 

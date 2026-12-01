@@ -6,6 +6,7 @@ import type { Equipment } from '@/app/types/equipment';
 import Badge from '@/app/components/ui/Badge';
 import EmptyState from '@/app/components/ui/EmptyState';
 import OrderHowTo from '@/app/components/payments/OrderHowTo';
+import type { PaymentContact } from '@/app/lib/payments/settings';
 import { formatCampaignDeadline, formatEuro } from '@/app/components/payments/format';
 import CartBar from '@/app/components/shop/CartBar';
 import ProductDialog from '@/app/components/shop/ProductDialog';
@@ -17,6 +18,8 @@ interface EquipmentCatalogueProps {
   equipment: Equipment[];
   campaign: ShopCampaign | null;
   isMember: boolean;
+  /** Club payment contact for the help block; null = the treasurer in general. */
+  paymentContact?: PaymentContact | null;
 }
 
 const ALL = 'Tous';
@@ -25,7 +28,12 @@ const GROUP_ORDER = 'Commande groupée';
 const FILTER_BUTTON =
   'inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 font-narrow text-xs font-bold uppercase tracking-[0.08em] transition-colors';
 
-export default function EquipmentCatalogue({ equipment, campaign, isMember }: EquipmentCatalogueProps): React.ReactElement {
+export default function EquipmentCatalogue({
+  equipment,
+  campaign,
+  isMember,
+  paymentContact = null,
+}: EquipmentCatalogueProps): React.ReactElement {
   const { cart } = useCart();
   const [filter, setFilter] = useState(ALL);
   const [onlyOrderable, setOnlyOrderable] = useState(false);
@@ -213,7 +221,7 @@ export default function EquipmentCatalogue({ equipment, campaign, isMember }: Eq
           </ul>
         )}
 
-        <OrderHowTo />
+        <OrderHowTo contact={paymentContact} />
 
         <section className="rounded-lg border border-line bg-white p-8 text-ink transition-colors sm:p-10 dark:border-night-line dark:bg-ink dark:text-white">
           <div className="mb-8 max-w-3xl space-y-2">

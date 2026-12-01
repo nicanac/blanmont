@@ -44,7 +44,7 @@ import {
   ignoreTransactionAction,
   importCodaAction,
 } from '@/app/admin/commandes/banque/actions';
-import { savePaymentSettingsAction } from '@/app/admin/settings/payment-actions';
+import { savePaymentSettingsAction } from '@/app/admin/commandes/paiements/actions';
 
 const allMocks = [
   ...Object.values(orders),
@@ -158,11 +158,14 @@ describe('jersey admin actions', () => {
     expect(await savePaymentSettingsAction({ beneficiary: 'CC', iban: 'BE68539007547035' })).toEqual({
       success: false,
       error: 'IBAN invalide',
+      field: 'iban',
     });
     expect(savePaymentSettings).not.toHaveBeenCalled();
     expect(await savePaymentSettingsAction({ beneficiary: 'CC', iban: 'be68 5390 0754 7034' })).toEqual({
       success: true,
     });
-    expect(savePaymentSettings).toHaveBeenCalledWith({ beneficiary: 'CC', iban: 'BE68539007547034' });
+    expect(savePaymentSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ beneficiary: 'CC', iban: 'BE68539007547034', ogmPlacement: 'structured', cashEnabled: true })
+    );
   });
 });

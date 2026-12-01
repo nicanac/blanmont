@@ -5,6 +5,7 @@ import { ClipboardDocumentCheckIcon, ClipboardDocumentIcon } from '@heroicons/re
 import { toast } from 'sonner';
 import { generateQrCodeSvg } from '@/app/lib/qrcode';
 import { formatPaymentReference } from '@/app/lib/payments/ogm';
+import type { PaymentInfo } from '@/app/lib/payments/settings';
 import { formatEuro } from './format';
 
 interface PaymentCardProps {
@@ -13,8 +14,8 @@ interface PaymentCardProps {
   amountEur: number;
   /** EPC QR text, or null while the club account is not configured. */
   epcPayload: string | null;
-  iban?: string;
-  beneficiary?: string;
+  /** Club payment setup (account, cash, deadline), from toPaymentInfo. */
+  info: PaymentInfo;
 }
 
 /** IBAN in groups of four: BE68 5390 0754 7034. */
@@ -22,7 +23,24 @@ function groupIban(iban: string): string {
   return iban.replace(/\s/g, '').replace(/(.{4})(?=.)/g, '$1 ');
 }
 
-function CopyRow({ label, value, copyValue }: { label: string; value: string; copyValue: string }) {
+/** "À régler dans les 7 jours." — empty when the club sets no deadline. */
+export function deadlineSentence(days: number): string {
+  if (days <= 0) return '';
+  return days === 1 ? 'À régler dans les 24 heures.' : `À régler dans les ${days} jours.`;
+}
+
+function CopyRow({
+  label,
+  value,
+  copyValue,
+  note,
+}: {
+  label: string;
+  value: string;
+  copyValue: string;
+  /** Plain text under the value, not copied (e.g. the account holder). */
+  note?: string;
+}): React.ReactElement {
   const [copied, setCopied] = useState(false);
   const copy = async (): Promise<void> => {
     try {
@@ -41,6 +59,7 @@ function CopyRow({ label, value, copyValue }: { label: string; value: string; co
           {label}
         </div>
         <div className="break-all font-mono text-sm font-semibold tabular-nums text-ink dark:text-snow">{value}</div>
+        {note && <div className="text-xs text-ink-2 dark:text-snow-2">{note}</div>}
       </div>
       <button
         type="button"
@@ -58,7 +77,7 @@ function CopyRow({ label, value, copyValue }: { label: string; value: string; co
   );
 }
 
-export default function PaymentCard({ reference, amountEur, epcPayload, iban, beneficiary }: PaymentCardProps): React.ReactElement {
+export default function PaymentCard({ reference, amountEur, epcPayload, info }: PaymentCardProps): React.ReactElement {
   const [qrSvg, setQrSvg] = useState('');
 
   useEffect(() => {
@@ -73,6 +92,8 @@ export default function PaymentCard({ reference, amountEur, epcPayload, iban, be
   }, [epcPayload]);
 
   const formattedReference = formatPaymentReference(reference);
+  const { account, cash } = info;
+  const deadline = deadlineSentence(info.deadlineDays);
 
   return (
     <section
@@ -96,8 +117,8 @@ export default function PaymentCard({ reference, amountEur, epcPayload, iban, be
             dangerouslySetInnerHTML={{ __html: qrSvg }}
           />
           <p className="text-sm text-ink-2 dark:text-snow-2">
-            Scannez avec l&apos;app de votre banque : la communication structurée est déjà remplie. Le paiement est
-            reconnu automatiquement.
+            Scannez avec l&apos;app de votre banque : montant et communication structurée sont déjà remplis. Le paiement
+            est reconnu automatiquement.
           </p>
         </>
       ) : (
@@ -106,15 +127,27 @@ export default function PaymentCard({ reference, amountEur, epcPayload, iban, be
         </p>
       )}
 
-      <p className="text-xs font-semibold text-ink dark:text-snow">Montant exact et communication structurée obligatoires.</p>
+      <p className="text-xs font-semibold text-ink dark:text-snow">
+        Montant exact et communication structurée obligatoires.{deadline ? ` ${deadline}` : ''}
+      </p>
 
       <CopyRow label="Communication structurée" value={formattedReference} copyValue={formattedReference} />
-      {epcPayload && iban && (
-        <CopyRow
-          label="IBAN"
-          value={`${groupIban(iban)}${beneficiary ? ` · ${beneficiary}` : ''}`}
-          copyValue={iban.replace(/\s/g, '')}
-        />
+      {epcPayload && account && (
+        <>
+          <CopyRow
+            label="IBAN"
+            value={groupIban(account.iban)}
+            copyValue={account.iban}
+            note={`Au nom de ${account.beneficiary}`}
+          />
+          {account.bic && <CopyRow label="BIC" value={account.bic} copyValue={account.bic} />}
+        </>
+      )}
+
+      {cash && (
+        <p className="border-t border-line pt-3 text-xs text-ink-2 dark:border-night-line dark:text-snow-2">
+          Espèces acceptées {cash.instructions} : le trésorier marque alors la commande payée.
+        </p>
       )}
     </section>
   );
