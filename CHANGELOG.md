@@ -106,6 +106,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.77.0] - 2026-12-01
+
+### Added
+- feat(admin): page the trace library by 10, 20, 50 or all rows (#421) (`7fc4682`)
 ## [0.76.0] - 2026-12-01
 
 ### Added
