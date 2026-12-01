@@ -1,13 +1,14 @@
+import type { OgmPlacement } from '../../types/equipment';
 import { formatPaymentReference, isValidPaymentReference } from './ogm';
 
 /**
  * EPC069-12 v2 ("SEPA QR") payload for a club payment. Spec: docs/maillots.md, "EPC QR payload".
  *
- * Belgian banking apps differ on where they read the OGM. true = structured remittance
- * field; false = unstructured field as '+++…+++' text. Switch after the bank-app tests
- * (KBC, BNP Paribas Fortis, ING, Belfius).
+ * Belgian banking apps differ on where they read the OGM: 'structured' = structured remittance
+ * field (default); 'unstructured' = free-text field as '+++…+++'. The treasurer picks it on
+ * /admin/commandes/paiements after testing the club's banking apps.
  */
-export const OGM_IN_STRUCTURED_FIELD = true;
+export const DEFAULT_OGM_PLACEMENT: OgmPlacement = 'structured';
 
 const MAX_PAYLOAD_BYTES = 331;
 const MAX_AMOUNT_CENTS = 99_999_999_999;
@@ -37,10 +38,18 @@ export interface EpcPayloadInput {
   amountEur: number;
   /** 12-digit OGM, unformatted. */
   reference: string;
+  ogmPlacement?: OgmPlacement;
 }
 
 /** Builds the QR text; throws on any invalid input. Render with generateQrCodeSvg (level M). */
-export function buildEpcPayload({ beneficiary, iban, bic, amountEur, reference }: EpcPayloadInput): string {
+export function buildEpcPayload({
+  beneficiary,
+  iban,
+  bic,
+  amountEur,
+  reference,
+  ogmPlacement = DEFAULT_OGM_PLACEMENT,
+}: EpcPayloadInput): string {
   const name = beneficiary.trim();
   if (!name || name.length > 70 || /[\r\n]/.test(name)) {
     throw new Error('EPC payload: beneficiary must be 1-70 characters on one line');
@@ -63,8 +72,8 @@ export function buildEpcPayload({ beneficiary, iban, bic, amountEur, reference }
     normalize(iban),
     `EUR${(cents / 100).toFixed(2)}`,
     '', // purpose
-    OGM_IN_STRUCTURED_FIELD ? reference : '',
-    OGM_IN_STRUCTURED_FIELD ? '' : formatPaymentReference(reference),
+    ogmPlacement === 'structured' ? reference : '',
+    ogmPlacement === 'structured' ? '' : formatPaymentReference(reference),
   ];
   while (lines[lines.length - 1] === '') lines.pop();
 

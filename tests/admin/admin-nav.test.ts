@@ -40,6 +40,7 @@ describe('admin breadcrumbs', () => {
       '/admin/commandes/banque',
       '/admin/commandes/campagnes',
       '/admin/commandes/campagnes/campaign_2026_maillots',
+      '/admin/commandes/paiements',
       '/admin/logs',
       '/admin/retours',
       '/admin/inconnu',
@@ -61,6 +62,7 @@ describe('admin breadcrumbs', () => {
     expect(labels('/admin/commandes')).toEqual(['Admin', 'Commandes Équipement']);
     expect(labels('/admin/commandes/banque')).toEqual(['Admin', 'Commandes Équipement', 'Banque']);
     expect(labels('/admin/commandes/campagnes')).toEqual(['Admin', 'Commandes Équipement', 'Commandes groupées']);
+    expect(labels('/admin/commandes/paiements')).toEqual(['Admin', 'Commandes Équipement', 'Paiements']);
     expect(labels('/admin/commandes/campagnes/campaign_1')).toEqual([
       'Admin',
       'Commandes Équipement',

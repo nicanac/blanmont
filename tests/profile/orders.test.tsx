@@ -18,6 +18,7 @@ vi.mock('@/app/lib/firebase/payment-settings', () => ({ getPaymentSettings: asyn
 
 import { buildTimeline } from '@/app/profile/commandes/timeline';
 import OrderCard from '@/app/profile/commandes/OrderCard';
+import { toPaymentInfo } from '@/app/lib/payments/settings';
 import MemberOrdersPage from '@/app/profile/commandes/page';
 import { formatDate } from '@/app/components/payments/format';
 import type { EquipmentCampaign, EquipmentOrder } from '@/app/types/equipment';
@@ -68,7 +69,7 @@ describe('formatDate', () => {
 
 describe('OrderCard', () => {
   it('shows items, total, chip, dates and a collapsed Payer disclosure for a pending order', () => {
-    const { container } = render(<ul><OrderCard order={order} campaign={campaign} epcPayload="BCD" iban="BE68539007547034" beneficiary="CC" /></ul>);
+    const { container } = render(<ul><OrderCard order={order} campaign={campaign} epcPayload="BCD" payment={toPaymentInfo({ beneficiary: 'CC', iban: 'BE68539007547034' })} /></ul>);
     expect(screen.getByText(/2 × Maillot été · taille M/)).toBeInTheDocument();
     expect(screen.getAllByText('159,00 €').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('À payer')).toBeInTheDocument();

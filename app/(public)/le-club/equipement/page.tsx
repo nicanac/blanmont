@@ -5,6 +5,8 @@ import { SheetHeader } from '@/app/components/carte/SheetHeader';
 import { getSessionUser } from '@/app/lib/auth/session';
 import { getEquipmentLive } from '@/app/lib/firebase/equipment';
 import { getOpenCampaign } from '@/app/lib/firebase/equipment-campaigns';
+import { getPaymentSettings } from '@/app/lib/firebase/payment-settings';
+import { toPaymentInfo } from '@/app/lib/payments/settings';
 import type { ShopCampaign } from '@/app/lib/shop/availability';
 import EquipmentCatalogue from './EquipmentCatalogue';
 
@@ -18,14 +20,19 @@ export const metadata: Metadata = {
 };
 
 export default async function EquipementPage(): Promise<React.ReactElement> {
-  const [equipment, openCampaign, session] = await Promise.all([
+  const [equipment, openCampaign, session, settings] = await Promise.all([
     getEquipmentLive(),
     getOpenCampaign().catch((error: unknown) => {
       console.error('Failed to fetch the open campaign:', error);
       return null; // the shop still works from the club stock
     }),
     getSessionUser(),
+    getPaymentSettings().catch((error: unknown) => {
+      console.error('Failed to fetch the payment settings:', error);
+      return null; // defaults: pickup place and the treasurer in general
+    }),
   ]);
+  const payment = toPaymentInfo(settings);
   const campaign: ShopCampaign | null = openCampaign
     ? {
         id: openCampaign.id,
@@ -45,7 +52,7 @@ export default async function EquipementPage(): Promise<React.ReactElement> {
         legend={[
           { term: 'Catalogue officiel', value: `${equipment.length} articles` },
           { term: 'Partenaire technique', value: 'Gobik (Espagne)' },
-          { term: 'Distribution club', value: 'Place de Blanmont' },
+          { term: 'Distribution club', value: payment.pickupPlace },
         ]}
         actions={
           session ? (
@@ -58,7 +65,12 @@ export default async function EquipementPage(): Promise<React.ReactElement> {
           ) : undefined
         }
       />
-      <EquipmentCatalogue equipment={equipment} campaign={campaign} isMember={Boolean(session)} />
+      <EquipmentCatalogue
+        equipment={equipment}
+        campaign={campaign}
+        isMember={Boolean(session)}
+        paymentContact={payment.contact}
+      />
     </main>
   );
 }

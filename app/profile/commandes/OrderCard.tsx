@@ -2,6 +2,7 @@ import React from 'react';
 import Badge, { type BadgeVariant } from '@/app/components/ui/Badge';
 import PaymentCard from '@/app/components/payments/PaymentCard';
 import { formatDate, formatEuro } from '@/app/components/payments/format';
+import { toPaymentInfo, type PaymentInfo } from '@/app/lib/payments/settings';
 import type { EquipmentCampaign, EquipmentOrder, EquipmentOrderStatus } from '@/app/types/equipment';
 import { buildTimeline } from './timeline';
 import CancelOrderButton from './CancelOrderButton';
@@ -19,11 +20,13 @@ interface OrderCardProps {
   campaign?: EquipmentCampaign | null;
   /** EPC QR text, null when the club account is not configured. */
   epcPayload: string | null;
-  iban?: string;
-  beneficiary?: string;
+  /** Club payment setup; defaults (no account) when omitted. */
+  payment?: PaymentInfo;
 }
 
-export default function OrderCard({ order, campaign, epcPayload, iban, beneficiary }: OrderCardProps): React.ReactElement {
+const NO_SETUP = toPaymentInfo(null);
+
+export default function OrderCard({ order, campaign, epcPayload, payment = NO_SETUP }: OrderCardProps): React.ReactElement {
   const status = STATUS[order.status];
   const timeline = buildTimeline(order, campaign);
 
@@ -73,8 +76,7 @@ export default function OrderCard({ order, campaign, epcPayload, iban, beneficia
                   reference={order.paymentReference}
                   amountEur={order.totalPrice}
                   epcPayload={epcPayload}
-                  iban={iban}
-                  beneficiary={beneficiary}
+                  info={payment}
                 />
               </div>
             </details>

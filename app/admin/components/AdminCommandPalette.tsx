@@ -190,7 +190,16 @@ const COMMAND_ITEMS: CommandItem[] = [
     description: 'Import CODA et rapprochement des paiements',
     href: '/admin/commandes/banque',
     icon: JerseyIcon,
-    keywords: ['banque', 'coda', 'paiements', 'virements', 'rapprochement', 'tresorier'],
+    keywords: ['banque', 'coda', 'virements', 'rapprochement', 'tresorier'],
+  },
+  {
+    id: 'page-paiements',
+    name: 'Paiements',
+    category: 'Pages',
+    description: 'Compte du club, QR code, espèces, délai, remise et contact',
+    href: '/admin/commandes/paiements',
+    icon: JerseyIcon,
+    keywords: ['paiements', 'iban', 'bic', 'qr', 'compte', 'especes', 'tresorier', 'virement'],
   },
   {
     id: 'page-settings',

@@ -6,6 +6,7 @@ import {
   ShoppingBagIcon,
   TrashIcon,
   ArrowDownTrayIcon,
+  BanknotesIcon,
   BuildingLibraryIcon,
   UserGroupIcon,
 } from '@heroicons/react/24/outline';
@@ -139,6 +140,7 @@ export default function OrdersTable({
         actions={[
           { label: 'Commandes groupées', href: '/admin/commandes/campagnes', icon: UserGroupIcon, variant: 'secondary' },
           { label: 'Banque', href: '/admin/commandes/banque', icon: BuildingLibraryIcon, variant: 'secondary' },
+          { label: 'Paiements', href: '/admin/commandes/paiements', icon: BanknotesIcon, variant: 'secondary' },
           { label: 'Exporter CSV', onClick: handleExport, icon: ArrowDownTrayIcon, variant: 'secondary' },
         ]}
       />

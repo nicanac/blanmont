@@ -80,6 +80,12 @@ describe('EPC QR payload', () => {
     );
   });
 
+  it('puts the OGM in the free-text field when asked', () => {
+    expect(buildEpcPayload({ ...input, ogmPlacement: 'unstructured' })).toBe(
+      'BCD\n002\n1\nSCT\n\nCC Saint-Martin Blanmont\nBE68539007547034\nEUR79.50\n\n\n+++100/0000/01246+++'
+    );
+  });
+
   it('throws on invalid input', () => {
     expect(() => buildEpcPayload({ ...input, iban: 'BE68539007547035' })).toThrow();
     expect(() => buildEpcPayload({ ...input, beneficiary: '' })).toThrow();

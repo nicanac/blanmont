@@ -19,6 +19,7 @@ import { Button } from '@/app/components/ui/Button';
 import EmptyState from '@/app/components/ui/EmptyState';
 import PaymentCard from '@/app/components/payments/PaymentCard';
 import { formatCampaignDeadline, formatEuro } from '@/app/components/payments/format';
+import type { PaymentInfo } from '@/app/lib/payments/settings';
 import ProductPhoto from '@/app/components/shop/ProductPhoto';
 import { cartPieces, cartTotal, lineTotalCents, MAX_LINE_QUANTITY, priceCart } from '@/app/lib/shop/cart';
 import {
@@ -33,16 +34,21 @@ import { submitEquipmentOrderAction } from './actions';
 
 export type CheckoutCampaign = ShopCampaign;
 
-export interface CheckoutPayment {
-  iban: string;
-  beneficiary: string;
-}
-
 interface CheckoutProps {
   memberName: string;
   equipment: Equipment[];
   campaign: CheckoutCampaign | null;
-  payment: CheckoutPayment | null;
+  /** Club payment setup (/admin/commandes/paiements), from toPaymentInfo. */
+  payment: PaymentInfo;
+}
+
+/** "Comment payer" before ordering, from what the club accepts. */
+function howToPay({ account, cash }: PaymentInfo): string {
+  const cashText = cash ? `Espèces acceptées ${cash.instructions}.` : '';
+  if (account) {
+    return `Après validation : un QR code de virement et une communication structurée, reconnus automatiquement par le club. ${cashText}`.trim();
+  }
+  return `Après validation : une communication structurée à garder, le virement s’ouvre dès que le club a enregistré son compte. ${cashText}`.trim();
 }
 
 /** What the member sees once the order is saved; the cart is already empty by then. */
@@ -157,22 +163,27 @@ function CheckoutContent({ memberName, equipment, campaign, payment }: CheckoutP
       title={placed ? 'Commande enregistrée' : 'Bon de commande'}
       description={
         placed
-          ? 'Payez maintenant : votre commande est validée dès que le virement est reconnu.'
-          : 'Vérifiez vos articles, choisissez le retrait, puis payez par virement. Un seul paiement pour tout le bon.'
+          ? payment.account
+            ? 'Payez maintenant : votre commande est validée dès que le virement est reconnu.'
+            : 'Gardez votre communication structurée : votre commande est validée dès que le paiement est reconnu.'
+          : 'Vérifiez vos articles, choisissez le retrait, puis payez. Un seul paiement pour tout le bon.'
       }
       legend={[
         { term: 'Partenaire', value: 'Gobik (Espagne)' },
-        { term: 'Distribution', value: 'Place de Blanmont' },
+        { term: 'Distribution', value: payment.pickupPlace },
         { term: 'Frais de port', value: '0,00 €' },
       ]}
+      // Once the order is placed, the way back sits with « Suivre ma commande » under the payment card.
       actions={
+        placed ? undefined : (
         <Link
           href="/le-club/equipement"
           className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-line bg-paper px-3.5 py-2 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink transition-colors hover:bg-paper-2 dark:border-night-line dark:bg-night-2 dark:text-snow dark:hover:bg-night-3"
         >
           <ArrowLeftIcon className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{placed ? 'Continuer mes achats' : 'Catalogue'}</span>
+          <span>Catalogue</span>
         </Link>
+        )
       }
     />
   );
@@ -183,18 +194,19 @@ function CheckoutContent({ memberName, equipment, campaign, payment }: CheckoutP
         {header}
         <div className="mx-auto grid max-w-7xl items-start gap-8 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-12 lg:px-8">
           <div className="space-y-6 lg:col-span-7">
+            {/* Success, not an error: woodland green, never route red. */}
             <p
               role="status"
-              className="rounded-md border border-brand bg-brand-tint p-4 text-sm font-semibold text-ink dark:bg-brand/10 dark:text-snow"
+              className="flex items-start gap-2 rounded-md border border-vert bg-vert-tint p-4 text-sm font-semibold text-ink dark:border-vert-vif dark:bg-vert/15 dark:text-snow"
             >
-              Commande enregistrée (réf. {placed.orderId.slice(-6)}). Payez maintenant pour la valider.
+              <CheckBadgeIcon className="h-5 w-5 shrink-0 text-vert-strong dark:text-vert-vif" aria-hidden="true" />
+              <span>Commande enregistrée. Payez-la avec la communication structurée ci-dessous pour la valider.</span>
             </p>
             <PaymentCard
               reference={placed.paymentReference}
               amountEur={placed.total}
               epcPayload={placed.epcPayload}
-              iban={payment?.iban}
-              beneficiary={payment?.beneficiary}
+              info={payment}
             />
             <div className="flex flex-wrap gap-3">
               <Link
@@ -236,8 +248,7 @@ function CheckoutContent({ memberName, equipment, campaign, payment }: CheckoutP
             <p className="text-xs leading-relaxed text-ink-2 dark:text-snow-2">
               {placed.mode === 'campaign'
                 ? 'Commande groupée : le club commande chez Gobik à la clôture. Vous voyez chaque étape dans Mes commandes.'
-                : 'Retrait du stock : la tenue vous est remise Place de Blanmont dès que le paiement est reconnu.'}{' '}
-              Vous pouvez aussi payer en espèces auprès du trésorier, qui marquera la commande payée.
+                : `Retrait du stock : la tenue vous est remise ${payment.pickupPlace} dès que le paiement est reconnu.`}
             </p>
           </aside>
         </div>
@@ -457,7 +468,7 @@ function CheckoutContent({ memberName, equipment, campaign, payment }: CheckoutP
                   </div>
                   <div className="flex justify-between gap-3">
                     <dt className="text-ink-3 dark:text-snow-3">Remise</dt>
-                    <dd className="font-semibold">Place de Blanmont</dd>
+                    <dd className="font-semibold">{payment.pickupPlace}</dd>
                   </div>
                 </dl>
                 <p className="flex items-baseline justify-between border-t-2 border-dashed border-line pt-4 dark:border-night-line">
@@ -472,10 +483,7 @@ function CheckoutContent({ memberName, equipment, campaign, payment }: CheckoutP
                     <CheckBadgeIcon className="h-4 w-4 text-brand" aria-hidden="true" />
                     Comment payer
                   </p>
-                  <p className="leading-relaxed text-ink-2 dark:text-snow-2">
-                    Après validation : un QR code de virement et une communication structurée, reconnus automatiquement
-                    par le club. Les espèces sont aussi acceptées auprès du trésorier.
-                  </p>
+                  <p className="leading-relaxed text-ink-2 dark:text-snow-2">{howToPay(payment)}</p>
                 </div>
 
                 {/* Honeypot field: hidden from people and assistive tech */}

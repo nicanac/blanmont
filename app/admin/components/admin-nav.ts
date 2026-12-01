@@ -154,6 +154,7 @@ export interface AdminCrumb {
 const COMMANDES_SUBPAGES: { prefix: string; label: string }[] = [
   { prefix: '/admin/commandes/banque', label: 'Banque' },
   { prefix: '/admin/commandes/campagnes', label: 'Commandes groupées' },
+  { prefix: '/admin/commandes/paiements', label: 'Paiements' },
 ];
 
 /**

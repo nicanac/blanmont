@@ -5,6 +5,7 @@ import { getSessionUser } from '@/app/lib/auth/session';
 import { getEquipmentLive } from '@/app/lib/firebase/equipment';
 import { getOpenCampaign } from '@/app/lib/firebase/equipment-campaigns';
 import { getPaymentSettings } from '@/app/lib/firebase/payment-settings';
+import { toPaymentInfo } from '@/app/lib/payments/settings';
 import CheckoutClient from './CheckoutClient';
 
 export const dynamic = 'force-dynamic';
@@ -48,7 +49,7 @@ export default async function CheckoutPage({
           ? { id: campaign.id, title: campaign.title, closesAt: campaign.closesAt, equipmentIds: campaign.equipmentIds }
           : null
       }
-      payment={settings ? { iban: settings.iban, beneficiary: settings.beneficiary } : null}
+      payment={toPaymentInfo(settings)}
     />
   );
 }

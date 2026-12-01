@@ -140,10 +140,31 @@ export interface BankTransaction {
 }
 
 /** Club bank account shown on the payment card and encoded in the EPC QR. */
+/** Where the EPC QR carries the OGM: structured remittance field, or '+++…+++' as free text. */
+export type OgmPlacement = 'structured' | 'unstructured';
+
+/**
+ * Club payment setup, edited on /admin/commandes/paiements (RTDB `settings/payment`).
+ * Records saved before 2026-12 hold only beneficiary, iban and bic: read them through
+ * toPaymentInfo (app/lib/payments/settings.ts), which fills the defaults.
+ */
 export interface PaymentSettings {
+    /** Empty with `iban` while the club has no account: no bank transfer, no QR. */
     beneficiary: string;
-    /** Upper case, no spaces. */
+    /** Upper case, no spaces; empty when not configured. */
     iban: string;
     bic?: string;
+    ogmPlacement?: OgmPlacement;
+    /** Cash accepted by the treasurer (default true). */
+    cashEnabled?: boolean;
+    /** Where / to whom cash is paid, e.g. "auprès du trésorier, au départ des sorties". */
+    cashInstructions?: string;
+    /** Days to pay after ordering; 0 = no deadline shown. */
+    paymentDeadlineDays?: number;
+    /** Where the kit is handed over. */
+    pickupPlace?: string;
+    contactName?: string;
+    contactEmail?: string;
+    contactPhone?: string;
     updatedAt?: string;
 }

@@ -2,8 +2,10 @@ import React from 'react';
 import MaillotsPageHeader from '../components/MaillotsPageHeader';
 import { listBankTransactions } from '@/app/lib/firebase/bank-transactions';
 import { getEquipmentOrders } from '@/app/lib/firebase/equipment-orders';
+import { getPaymentSettings } from '@/app/lib/firebase/payment-settings';
+import { toPaymentInfo } from '@/app/lib/payments/settings';
 import BankClient from './components/BankClient';
-import PaymentSettingsCard from '../../settings/components/PaymentSettingsCard';
+import PaymentSetupNotice from './components/PaymentSetupNotice';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,11 +15,13 @@ export const metadata = {
 };
 
 export default async function AdminBankPage(): Promise<React.ReactElement> {
-  const [unmatched, matched, orders] = await Promise.all([
+  const [unmatched, matched, orders, settings] = await Promise.all([
     listBankTransactions('unmatched'),
     listBankTransactions('matched'),
     getEquipmentOrders(),
+    getPaymentSettings(),
   ]);
+  const account = toPaymentInfo(settings).account;
   const names = new Map(orders.map((o) => [o.id, o.memberName]));
 
   return (
@@ -31,8 +35,10 @@ export default async function AdminBankPage(): Promise<React.ReactElement> {
         actions={[
           { label: 'Commandes', href: '/admin/commandes', icon: 'orders', variant: 'secondary' },
           { label: 'Commandes groupées', href: '/admin/commandes/campagnes', icon: 'campaigns', variant: 'secondary' },
+          { label: 'Paiements', href: '/admin/commandes/paiements', icon: 'payments', variant: 'secondary' },
         ]}
       />
+      <PaymentSetupNotice iban={account?.iban ?? null} />
       <BankClient
         unmatched={unmatched}
         matched={matched.slice(0, 10).map((t) => ({ ...t, memberName: t.orderId ? names.get(t.orderId) : undefined }))}
@@ -45,8 +51,6 @@ export default async function AdminBankPage(): Promise<React.ReactElement> {
             totalPrice: o.totalPrice,
           }))}
       />
-      {/* Club account (IBAN for the payment card and QR): here so the Trésorier does not need Paramètres. */}
-      <PaymentSettingsCard />
     </div>
   );
 }

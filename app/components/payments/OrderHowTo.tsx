@@ -1,4 +1,5 @@
 import React from 'react';
+import type { PaymentContact } from '@/app/lib/payments/settings';
 
 const STEPS = [
   { title: 'Connectez-vous', text: 'Commander demande un compte membre : c’est lui qui relie votre paiement à votre commande.' },
@@ -15,8 +16,51 @@ const DATES: [string, string][] = [
   ['Remis le', 'la tenue vous a été remise.'],
 ];
 
-/** « Comment commander et payer » — member-facing help; `showDates` adds the meaning of each date (Mes commandes). */
-export default function OrderHowTo({ showDates = false }: { showDates?: boolean }): React.ReactElement {
+const LINK = 'font-bold text-brand-strong underline underline-offset-2 dark:text-brand-soft';
+
+/** "Contactez Marc Dupont : tresorier@… · 0470 …", or the treasurer in general when the club set no contact. */
+function ContactLine({ contact }: { contact?: PaymentContact | null }): React.ReactElement {
+  if (!contact) {
+    return <p className="text-xs text-ink-3 dark:text-snow-3">Une question sur un paiement ? Contactez le trésorier du club.</p>;
+  }
+  const ways = [
+    contact.email && (
+      <a key="email" href={`mailto:${contact.email}`} className={LINK}>
+        {contact.email}
+      </a>
+    ),
+    contact.phone && (
+      <a key="phone" href={`tel:${contact.phone.replace(/[^\d+]/g, '')}`} className={`${LINK} tabular-nums`}>
+        {contact.phone}
+      </a>
+    ),
+  ].filter(Boolean);
+  return (
+    <p className="text-xs text-ink-3 dark:text-snow-3">
+      Une question sur un paiement ? Contactez {contact.name || 'le trésorier du club'}
+      {ways.length > 0 && ' : '}
+      {ways.map((way, i) => (
+        <React.Fragment key={i}>
+          {i > 0 && ' · '}
+          {way}
+        </React.Fragment>
+      ))}
+      .
+    </p>
+  );
+}
+
+/**
+ * « Comment commander et payer » — member-facing help; `showDates` adds the meaning of each date (Mes commandes),
+ * `contact` the club's payment contact (set on /admin/commandes/paiements).
+ */
+export default function OrderHowTo({
+  showDates = false,
+  contact,
+}: {
+  showDates?: boolean;
+  contact?: PaymentContact | null;
+}): React.ReactElement {
   return (
     <section
       aria-labelledby="order-howto-title"
@@ -58,7 +102,7 @@ export default function OrderHowTo({ showDates = false }: { showDates?: boolean 
           ))}
         </dl>
       )}
-      <p className="text-xs text-ink-3 dark:text-snow-3">Une question sur un paiement ? Contactez le trésorier du club.</p>
+      <ContactLine contact={contact} />
     </section>
   );
 }
