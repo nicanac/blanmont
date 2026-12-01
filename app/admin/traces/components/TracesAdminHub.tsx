@@ -1,0 +1,152 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import {
+  PlusCircleIcon,
+  MapIcon,
+  ArrowTopRightOnSquareIcon,
+  DocumentArrowUpIcon,
+  ArrowRightIcon,
+  InformationCircleIcon,
+} from '@heroicons/react/24/outline';
+import TracesTutorialModal from './TracesTutorialModal';
+import EventTraceLinker from './EventTraceLinker';
+import { useAdminTours } from '../../components/tours/adminTours';
+import AdminPageHeader from '../../components/AdminPageHeader';
+
+/**
+ * Client part of /admin/traces: header, the three tool cards, the library (rendered by the server
+ * page and passed in), the ride linker and the help band.
+ */
+export default function TracesAdminHub({ library }: { library?: React.ReactNode }): React.ReactElement {
+  const [modalOpen, setModalOpen] = useState(false);
+  const { startTracesTour } = useAdminTours();
+
+  const traceActions = [
+    {
+      name: 'Importer un parcours',
+      category: 'Import',
+      description: 'Depuis un fichier GPX (Garmin, Wahoo, Komoot…) ou un lien Strava, Komoot ou Garmin Connect, avec calcul automatique du profil.',
+      href: '/admin/traces/import',
+      icon: DocumentArrowUpIcon,
+      accent: 'bg-vert/10 text-vert border-vert/20',
+    },
+    {
+      name: 'Prendre depuis la plateforme',
+      category: 'Catalogue',
+      description: 'Reprendre un parcours déjà publié : parcourir le catalogue, filtrer par dénivelé ou distance et le lier à une sortie.',
+      href: '/traces',
+      icon: MapIcon,
+      accent: 'bg-hydro/10 text-hydro border-hydro/20',
+    },
+    {
+      name: 'Ajouter une trace',
+      category: 'Nouvelle',
+      description: 'Créer une trace à la main : nom, distance, dénivelé, revêtement et lien GPX, sans passer par un import.',
+      href: '/admin/add-trace',
+      icon: PlusCircleIcon,
+      accent: 'bg-brand/10 text-brand border-brand/20',
+    },
+  ];
+
+  return (
+    <div className="space-y-8">
+      {/* Header */}
+      <AdminPageHeader
+        id="traces-header-section"
+        sheet="Traces & Parcours"
+        title="Traces & Parcours GPS"
+        description="Ajoutez, importez et organisez la bibliothèque d’itinéraires du CC Saint-Martin Blanmont."
+        onOpenTutorial={() => setModalOpen(true)}
+        actions={[
+          { label: 'Catalogue public', href: '/traces', external: true, icon: ArrowTopRightOnSquareIcon, variant: 'secondary' },
+        ]}
+      />
+
+      {/* Action Cards Grid */}
+      <div id="traces-action-grid" className="grid grid-cols-1 gap-5 md:grid-cols-3">
+        {traceActions.map((action) => (
+          <Link
+            key={action.name}
+            href={action.href}
+            className="group rounded-sm border border-line dark:border-night-line bg-paper dark:bg-night-2 p-6 hover:border-brand/40 transition-all flex flex-col justify-between space-y-4"
+          >
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="rounded-full bg-paper-2 dark:bg-night-3 text-ink-3 dark:text-snow-3 border border-line dark:border-night-line px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider">
+                  {action.category}
+                </span>
+                <div className={`flex h-10 w-10 items-center justify-center rounded-md border ${action.accent}`}>
+                  <action.icon className="h-5 w-5" />
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-base font-bold text-ink dark:text-white group-hover:text-brand transition-colors">
+                  {action.name}
+                </h3>
+                <p className="mt-1.5 text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
+                  {action.description}
+                </p>
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-line dark:border-night-line flex items-center justify-between text-xs font-semibold text-ink-3 dark:text-snow-3 group-hover:text-ink dark:group-hover:text-white">
+              <span>Accéder à l&apos;outil</span>
+              <ArrowRightIcon className="h-3.5 w-3.5 text-brand transition-transform group-hover:translate-x-1" />
+            </div>
+          </Link>
+        ))}
+      </div>
+
+      {/* Every trace of the catalogue, with its edit link */}
+      {library}
+
+      {/* Link a catalog trace to an upcoming ride (#255) */}
+      <EventTraceLinker />
+
+      {/* Contextual Information Band */}
+      <div id="traces-info-section" className="rounded-sm border border-line dark:border-night-line bg-paper dark:bg-night-2 p-6 space-y-4">
+        <div className="flex items-start gap-3.5">
+          <div className="flex h-8 w-8 md:h-8 md:w-8 shrink-0 items-center justify-center rounded-md bg-ink text-brand">
+            <InformationCircleIcon className="h-5 w-5" />
+          </div>
+          <div className="space-y-1">
+            <h4 className="text-sm font-bold uppercase tracking-wider text-ink dark:text-white">
+              Comment fonctionnent les traces pour le club ?
+            </h4>
+            <p className="text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
+              Les traces GPS constituent le patrimoine cycliste du CC Saint-Martin Blanmont. Chaque trace publiée est automatiquement cartographiée avec son profil altimétrique (dénivelé D+), sa distance en kilomètres, son type de revêtement et un bouton de téléchargement direct GPX pour les compteurs GPS.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs border-t border-line dark:border-night-line">
+          <div className="p-3 rounded-md bg-paper-2 dark:bg-night-3 border border-line dark:border-night-line">
+            <div className="font-bold text-ink dark:text-white uppercase tracking-wider mb-0.5">Format GPX</div>
+            <div className="text-ink-3 dark:text-snow-3">Compatible avec Garmin Connect, Wahoo ELEMNT, Hammerhead Karoo.</div>
+          </div>
+          <div className="p-3 rounded-md bg-paper-2 dark:bg-night-3 border border-line dark:border-night-line">
+            <div className="font-bold text-ink dark:text-white uppercase tracking-wider mb-0.5">Sondage &amp; Sortie</div>
+            <div className="text-ink-3 dark:text-snow-3">Les traces peuvent être liées à une sortie du calendrier (ci-dessus) et associées aux choix de vote du sondage de la semaine.</div>
+          </div>
+          <div className="p-3 rounded-md bg-paper-2 dark:bg-night-3 border border-line dark:border-night-line">
+            <div className="font-bold text-ink dark:text-white uppercase tracking-wider mb-0.5">Carré Vert</div>
+            <div className="text-ink-3 dark:text-snow-3">Les points de participation sont enregistrés lors de chaque sortie officielle.</div>
+          </div>
+        </div>
+      </div>
+
+      <TracesTutorialModal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        onStartTour={() => {
+          setTimeout(() => {
+            startTracesTour();
+          }, 200);
+        }}
+      />
+    </div>
+  );
+}
