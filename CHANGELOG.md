@@ -101,6 +101,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.74.4] - 2026-12-01
+
+### Fixed
+- fix(ui): cover actions span the cartouche, article body fills the header width (#410, #415) (#417) (`f3b5600`)
 ## [0.74.3] - 2026-12-01
 
 ### Fixed
