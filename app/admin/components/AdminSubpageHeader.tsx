@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import { cn } from '@/app/utils/cn';
 import AdminHeaderActions, { type AdminHeaderAction } from './AdminHeaderActions';
+import { adminBandClass } from './admin-ui';
 
 export interface AdminSubpageHeaderProps {
   id?: string;
@@ -16,12 +17,15 @@ export interface AdminSubpageHeaderProps {
   actions?: AdminHeaderAction[];
   /** Free-form controls printed with the actions (a delete button, a selector). */
   rightExtra?: React.ReactNode;
+  onOpenTutorial?: () => void;
+  tutorialLabel?: string;
+  tutorialButtonId?: string;
   className?: string;
 }
 
 /**
- * Compact admin header for new / edit / detail / import pages: back link, one semiwide title,
- * optional chips and actions, no map band. The index pages keep the cartouche (AdminPageHeader).
+ * Command bar of a new / edit / detail / import page: the dashboard bar (ink top rule, wide
+ * uppercase title, actions on the right) with a back link to the list above the title.
  */
 export default function AdminSubpageHeader({
   id,
@@ -32,36 +36,49 @@ export default function AdminSubpageHeader({
   chips,
   actions,
   rightExtra,
+  onOpenTutorial,
+  tutorialLabel,
+  tutorialButtonId,
   className,
 }: AdminSubpageHeaderProps): React.ReactElement {
   return (
     <header
       id={id}
-      className={cn('border-b border-line pb-5 dark:border-night-line', className)}
+      className={cn(adminBandClass, 'space-y-2 px-4 py-3 sm:px-5 sm:py-3.5', className)}
     >
       <Link
         href={backHref}
-        className="inline-flex min-h-11 items-center gap-1.5 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 transition-colors hover:text-ink dark:text-snow-3 dark:hover:text-snow sm:min-h-0"
+        className="inline-flex min-h-11 items-center gap-1.5 font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 transition-colors hover:text-ink dark:text-snow-3 dark:hover:text-snow sm:min-h-0"
       >
         <ArrowLeftIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>{backLabel}</span>
       </Link>
 
-      <div className="mt-2 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <h1 className="min-w-0 font-semiwide text-2xl font-bold tracking-tight text-ink wrap-anywhere dark:text-snow">
+            <h1
+              lang="fr"
+              className="min-w-0 font-wide text-lg font-extrabold uppercase tracking-tight text-ink wrap-anywhere hyphens-auto dark:text-snow sm:text-xl"
+            >
               {title}
             </h1>
             {chips}
           </div>
           {description && (
-            <div className="mt-1.5 max-w-[62ch] text-sm leading-relaxed text-ink-3 dark:text-snow-3">
+            <div className="mt-1 max-w-[72ch] text-sm leading-relaxed text-ink-3 dark:text-snow-3">
               {description}
             </div>
           )}
         </div>
-        <AdminHeaderActions actions={actions} rightExtra={rightExtra} className="shrink-0" />
+        <AdminHeaderActions
+          actions={actions}
+          rightExtra={rightExtra}
+          onOpenTutorial={onOpenTutorial}
+          tutorialLabel={tutorialLabel}
+          tutorialButtonId={tutorialButtonId}
+          className="shrink-0"
+        />
       </div>
     </header>
   );

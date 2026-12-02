@@ -23,11 +23,10 @@ export default function DashboardTutorialButton(): React.ReactElement {
           id="dashboard-tutorial-btn"
           type="button"
           onClick={() => setIsOpen(true)}
-          className={buttonVariants({ variant: 'admin-secondary', size: 'sm' })}
+          className={buttonVariants({ variant: 'admin-secondary', size: 'icon' })}
           aria-label="Ouvrir le guide du Quartier Général"
         >
           <AcademicCapIcon className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-          <span>Guide du QG</span>
         </button>
       </Tooltip>
 
