@@ -116,6 +116,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.83.1] - 2026-12-02
+
+### Fixed
+- fix(calendrier): phone layout of the agenda ride card (#433) (`e0af66f`)
 ## [0.83.0] - 2026-12-02
 
 ### Added
