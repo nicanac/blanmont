@@ -21,8 +21,11 @@ export interface AdminPageHeaderProps {
   /** Bare sheet name: the bar prints « Feuille · {sheet} » itself. */
   sheet?: string;
   title: string;
+  /** Section icon leading the title (the sidebar icon of the page). Defaults to `badge.icon`, then the geodetic mark. */
+  icon?: React.ComponentType<{ className?: string }>;
   /**
-   * Section mark: its icon leads the title (the label only names the sheet when `sheet` is not set).
+   * Chip beside the title, for a label that adds information (« 3 à payer »): never a repeat of the
+   * title. Its icon leads the title (the label only names the sheet when `sheet` is not set).
    * On the compact variant the label is printed as a status chip beside the title.
    */
   badge?: {
@@ -63,6 +66,7 @@ export default function AdminPageHeader({
   id,
   sheet,
   title,
+  icon,
   badge,
   description,
   legend,
@@ -109,7 +113,7 @@ export default function AdminPageHeader({
     );
   }
 
-  const Mark = badge?.icon;
+  const Mark = icon ?? badge?.icon;
   const sheetName = sheet || badge?.label || 'Administration';
   const hasActions = Boolean(actionsSlot || onOpenTutorial || rightExtra || actions.length > 0);
   const hasLegend = Boolean(legend && legend.length > 0);
