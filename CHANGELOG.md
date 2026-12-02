@@ -120,6 +120,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.86.0] - 2026-12-02
+
+### Added
+- feat(pointage): live counts in the header, compact two-row filters (#439) (`6251bdb`)
+- feat(app): replace the Mon tableau header block with a tool icon in the navbar (#438) (`7a1a8e8`)
 ## [0.85.0] - 2026-12-02
 
 ### Added
