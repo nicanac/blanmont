@@ -121,6 +121,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.86.1] - 2026-12-02
+
+### Fixed
+- fix(pointage-express): resolve rider groups from attendance, poll and leaderboard (#425) (`dfe4647`)
 ## [0.86.0] - 2026-12-02
 
 ### Added
