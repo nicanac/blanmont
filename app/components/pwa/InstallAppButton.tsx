@@ -1,34 +1,77 @@
 'use client';
 
-import React, { useSyncExternalStore } from 'react';
+import React, { useRef, useSyncExternalStore } from 'react';
 import { DevicePhoneMobileIcon } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
-import { canInstallApp, promptInstall, subscribeInstallPrompt } from '@/app/lib/pwa/install-prompt';
+import {
+  installMode,
+  promptInstall,
+  subscribeInstallPrompt,
+  type InstallMode,
+} from '@/app/lib/pwa/install-prompt';
+import { cn } from '@/app/utils/cn';
+import IosInstallSheet, { type IosInstallSheetHandle } from './IosInstallSheet';
 
-/** True when the browser can install the app now. Always false on the server and with the PWA off. */
-export function useCanInstallApp(): boolean {
-  return useSyncExternalStore(subscribeInstallPrompt, canInstallApp, () => false);
+/** What the install button can do here. Always null on the server and with the PWA off. */
+export function useInstallMode(): InstallMode {
+  return useSyncExternalStore(subscribeInstallPrompt, installMode, () => null);
 }
 
 interface Props {
-  /** `footer`: a link-styled entry of the footer's bottom row, with its leading « · ». `pass`: a button. */
-  variant: 'footer' | 'pass';
+  /**
+   * `nav`: icon button in the header bar (desktop and mobile), next to the theme toggle.
+   * `footer`: link-styled entry of the footer's bottom row, with its leading « · ».
+   * `pass`: button on the member pass tip, one-tap installs only (the tip already explains iOS).
+   */
+  variant: 'nav' | 'footer' | 'pass';
+  /** Extra classes for the `nav` button, e.g. the breakpoint at which the desktop bar has room. */
+  className?: string;
 }
 
+const LABEL = 'Installer l’app';
+
 /**
- * « Installer l'app » (docs/pwa.md). Renders nothing unless the browser has said it can install
- * the app, so with the PWA flag off, on iOS, on Firefox and once installed, the page is unchanged.
+ * « Installer l'app » (docs/pwa.md). Renders nothing when there is nothing to offer: PWA flag off,
+ * app already installed or running installed, or a browser that cannot install (Firefox desktop).
+ * On iPhone it opens a how-to sheet; elsewhere it opens the browser's install dialog.
  */
-export default function InstallAppButton({ variant }: Props): React.JSX.Element | null {
-  const canInstall = useCanInstallApp();
-  if (!canInstall) return null;
+export default function InstallAppButton({ variant, className }: Props): React.JSX.Element | null {
+  const mode = useInstallMode();
+  const sheetRef = useRef<IosInstallSheetHandle>(null);
+  if (mode === null || (variant === 'pass' && mode === 'ios')) return null;
 
   const onClick = async (): Promise<void> => {
+    if (mode === 'ios') {
+      sheetRef.current?.open();
+      return;
+    }
     // promptInstall() is the first await: the browser dialog needs this click's user activation.
     const outcome = await promptInstall();
     if (outcome === 'accepted') toast.success('L’app Blanmont est installée sur cet appareil.');
     else if (outcome === 'unavailable') toast.error('Installation impossible depuis ce navigateur.');
   };
+
+  const sheet = mode === 'ios' ? <IosInstallSheet ref={sheetRef} /> : null;
+
+  if (variant === 'nav') {
+    return (
+      <>
+        <button
+          type="button"
+          onClick={onClick}
+          title={LABEL}
+          aria-label={LABEL}
+          className={cn(
+            'group inline-flex size-10 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-md border border-line bg-white text-ink transition-colors duration-200 hover:border-ink/40 active:translate-y-px sm:min-h-[40px] sm:min-w-[40px] dark:border-night-line dark:bg-night-2 dark:text-snow dark:hover:border-snow-3',
+            className,
+          )}
+        >
+          <DevicePhoneMobileIcon className="h-[18px] w-[18px] text-brand dark:text-brand-soft" aria-hidden="true" />
+        </button>
+        {sheet}
+      </>
+    );
+  }
 
   if (variant === 'footer') {
     return (
@@ -41,8 +84,9 @@ export default function InstallAppButton({ variant }: Props): React.JSX.Element 
           onClick={onClick}
           className="cursor-pointer text-left text-xs text-ink-3 underline-offset-4 hover:text-brand hover:underline dark:text-snow-3 dark:hover:text-brand-soft"
         >
-          Installer l’app
+          {LABEL}
         </button>
+        {sheet}
       </>
     );
   }

@@ -44,6 +44,7 @@ import { isFeedbackReviewer } from '../../lib/feedback/access';
 import ThemeToggle from './ThemeToggle';
 import { Wordmark } from '../brand/Wordmark';
 import HeaderCart from '../shop/HeaderCart';
+import InstallAppButton from '../pwa/InstallAppButton';
 
 function isCurrentPath(pathname: string | null, href: string): boolean {
   return pathname === href || (href !== '/' && Boolean(pathname?.startsWith(`${href}/`)));
@@ -297,6 +298,10 @@ export default function Navbar(): React.ReactElement {
                 </div>
 
                 <div className="hidden items-center gap-3 lg:flex xl:gap-4">
+                  {/* « Installer l'app »: first in the group so it grows leftwards and moves nothing. Only from
+                      1440px: below, the desktop bar has no room for a sixth control (it overflowed at 1180–1365px);
+                      the footer link still offers it there. */}
+                  <InstallAppButton variant="nav" className="hidden min-[90rem]:inline-flex" />
                   <HeaderCart />
                   <ThemeToggle variant="icon" />
                   <div className="h-5 w-px bg-line dark:bg-night-line" aria-hidden="true" />
@@ -410,6 +415,7 @@ export default function Navbar(): React.ReactElement {
                 </div>
 
                 <div className="-mr-2 flex items-center gap-1 lg:hidden">
+                  <InstallAppButton variant="nav" />
                   <HeaderCart />
                   <ThemeToggle variant="icon" />
                   <PopoverButton className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-ink transition-colors hover:bg-paper-2 focus:outline-none focus-visible:outline-2 dark:text-snow dark:hover:bg-night-3">
