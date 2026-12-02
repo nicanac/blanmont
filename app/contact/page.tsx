@@ -63,7 +63,7 @@ export default function ContactPage(): React.ReactElement {
 
           <aside className="space-y-6 lg:col-span-4">
             <div className="corner-ticks border border-line bg-white p-6 dark:border-night-line dark:bg-night-2">
-              <p className="font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
+              <p className="font-narrow text-xs font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
                 Point de rendez-vous
               </p>
               <h2 className="mt-2 font-semiwide text-lg font-extrabold uppercase leading-tight text-ink dark:text-snow">
@@ -104,7 +104,7 @@ export default function ContactPage(): React.ReactElement {
             </div>
 
             <div className="border border-ink bg-paper-2 p-6 dark:border-night-line-strong dark:bg-night-3">
-              <p className="font-narrow text-[11px] font-bold uppercase tracking-[0.12em] text-brand-strong dark:text-brand-soft">
+              <p className="font-narrow text-xs font-bold uppercase tracking-[0.12em] text-brand-strong dark:text-brand-soft">
                 Sortie d&apos;essai
               </p>
               <h2 className="mt-2 font-semiwide text-lg font-extrabold uppercase leading-tight text-ink dark:text-snow">

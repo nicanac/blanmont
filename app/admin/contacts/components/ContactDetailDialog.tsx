@@ -217,13 +217,13 @@ export default function ContactDetailDialog({
             {/* Sender Info */}
             <div className="grid gap-3 rounded-md border border-line bg-paper-2 p-4 text-sm sm:grid-cols-2 dark:border-night-line dark:bg-night-3">
               <div>
-                <p className="font-narrow text-[11px] font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
+                <p className="font-narrow text-xs font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
                   Expéditeur
                 </p>
                 <p className="mt-0.5 font-bold text-ink dark:text-snow">{contact.fullName}</p>
               </div>
               <div className="space-y-1">
-                <p className="font-narrow text-[11px] font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
+                <p className="font-narrow text-xs font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
                   Coordonnées
                 </p>
                 <a
