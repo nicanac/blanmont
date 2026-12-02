@@ -1,0 +1,161 @@
+<!doctype html>
+<!--
+  Offline fallback served by public/sw.js when a page cannot be loaded (docs/pwa.md).
+  Deliberately outside the React app and self-contained (inline styles, script and icon, system fonts):
+  it is stored once by the service worker and must render without the network, whatever build is
+  live, so it cannot depend on the hashed Tailwind/Next assets of one deploy. Colours are the
+  Carte IGN tokens of app/globals.css. Bump VERSION in public/sw.js when this file changes.
+-->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbfbf8" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0d1013" />
+    <title>Hors réseau | CC Saint-Martin Blanmont</title>
+    <script>
+      // Same theme choice as the site (app/layout.tsx themeInitScript), before first paint.
+      try {
+        var t = localStorage.getItem('cc_blanmont_theme');
+        if (t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.className = 'dark';
+        } else if (t) {
+          document.documentElement.className = 'light';
+        }
+      } catch (e) {}
+    </script>
+    <style>
+      :root {
+        --paper: #fbfbf8;
+        --ink: #16181b;
+        --ink-3: #5c6069;
+        --line: #dcddd4;
+        --brand: #d63535;
+        --on-brand: #ffffff;
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not(.light) {
+          --paper: #0d1013;
+          --ink: #eef1f4;
+          --ink-3: #9aa3ad;
+          --line: #28303a;
+          --brand: #ff7b72;
+          --on-brand: #0d1013;
+          color-scheme: dark;
+        }
+      }
+      :root.dark {
+        --paper: #0d1013;
+        --ink: #eef1f4;
+        --ink-3: #9aa3ad;
+        --line: #28303a;
+        --brand: #ff7b72;
+        --on-brand: #0d1013;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-items: center;
+        padding: 24px 16px;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: Archivo, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        line-height: 1.5;
+      }
+      main {
+        width: 100%;
+        max-width: 28rem;
+        border: 1px solid var(--ink);
+        border-radius: 2px;
+        background: var(--paper);
+        padding: 28px 24px;
+      }
+      .mark {
+        display: block;
+        width: 48px;
+        height: 48px;
+        color: var(--brand);
+      }
+      .legend {
+        margin: 20px 0 4px;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--brand);
+      }
+      h1 {
+        margin: 0;
+        font-size: 28px;
+        font-weight: 800;
+        line-height: 1.15;
+        text-transform: uppercase;
+        font-stretch: 125%;
+      }
+      p {
+        margin: 12px 0 0;
+        color: var(--ink-3);
+      }
+      button {
+        margin-top: 24px;
+        min-height: 44px;
+        padding: 10px 20px;
+        border: 0;
+        border-radius: 2px;
+        background: var(--brand);
+        color: var(--on-brand);
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      button:focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 2px;
+      }
+      .coords {
+        margin-top: 24px;
+        padding-top: 12px;
+        border-top: 1px solid var(--line);
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <!-- Heart Line of app/icon.svg, inline: the page must not fetch anything while offline. -->
+      <svg class="mark" viewBox="10 28 236 236" aria-hidden="true" focusable="false">
+        <path
+          d="M46.04 135.56 A52 52 0 1 1 128 73.75 A52 52 0 1 1 209.96 135.56 L128 214 L46.04 135.56 H90 L104 116 L122 170 L140 102 L154 135.56 H209.96"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="24"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <p class="legend">CC Saint-Martin Blanmont</p>
+      <h1>Pas de réseau</h1>
+      <p>
+        Cette page a besoin d’une connexion. Elle se rechargera d’elle-même dès que le réseau revient.
+      </p>
+      <button type="button" id="retry">Réessayer</button>
+      <p class="coords">50°37′23″ N · 4°38′32″ E · Place de la Féchère</p>
+    </main>
+    <script>
+      document.getElementById('retry').addEventListener('click', function () {
+        location.reload();
+      });
+      window.addEventListener('online', function () {
+        location.reload();
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,74 @@
+/*
+ * CC Saint-Martin Blanmont service worker (PWA proof of concept, docs/pwa.md).
+ *
+ * One job: when a page navigation fails because there is no network, show /offline.html
+ * instead of the browser's error page. Everything else goes to the network exactly as without
+ * a worker:
+ * - Pages are never cached (they are per member: session cookie, admin menus, the pass), so a
+ *   cached page can never be stale or someone else's.
+ * - Only GET navigations on this origin are handled. Subresources, RSC payloads, Server Actions
+ *   (POST), uploads, Firebase and Sentry calls are not touched.
+ * - The response is the network's own response (navigation preload when available), so cookies,
+ *   redirects (login, Strava OAuth) and streaming behave as before.
+ * - The only thing stored is /offline.html (self-contained: inline styles and icon), in the
+ *   `blanmont-offline-*` cache.
+ *
+ * Registered by app/components/pwa/PwaRegistrar.tsx only when the PWA flag is on. When the flag
+ * is off, the same component unregisters this worker and deletes its cache (kill switch).
+ * Bump VERSION whenever this file or offline.html changes: the old cache is dropped on activate.
+ */
+const VERSION = 'v1';
+const CACHE_PREFIX = 'blanmont-';
+const CACHE = `${CACHE_PREFIX}offline-${VERSION}`;
+const OFFLINE_URL = '/offline.html';
+const PRECACHE = [OFFLINE_URL];
+// Navigations that never get the offline page: a JSON or OAuth endpoint opened as a page must
+// fail the browser's way rather than show a page that hides the error.
+const NO_FALLBACK = /^\/(api|_next|_vercel)(\/|$)/;
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(CACHE);
+      // cache: 'reload' skips the HTTP cache so the stored fallback is the deployed one.
+      await cache.addAll(PRECACHE.map((url) => new Request(url, { cache: 'reload' })));
+      // The worker serves no stale content, so a new version can take over at once.
+      await self.skipWaiting();
+    })(),
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE).map((key) => caches.delete(key)),
+      );
+      // Starts the page request in parallel with the worker's boot, so navigations are not slower.
+      if (self.registration.navigationPreload) await self.registration.navigationPreload.enable();
+    })(),
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.mode !== 'navigate' || request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  // The network's response; the offline page only when the network itself failed.
+  event.respondWith(
+    (async () => {
+      try {
+        // Navigation preload already sent this request: use it, never send it a second time.
+        const preloaded = await event.preloadResponse;
+        if (preloaded) return preloaded;
+        return await fetch(request);
+      } catch {
+        if (NO_FALLBACK.test(url.pathname)) return Response.error();
+        const offline = await caches.match(OFFLINE_URL, { cacheName: CACHE });
+        return offline || Response.error();
+      }
+    })(),
+  );
+});

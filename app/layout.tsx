@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Suspense } from 'react';
 import './globals.css';
 import { Archivo } from 'next/font/google';
@@ -14,6 +14,8 @@ import ActivityTracker from './components/analytics/ActivityTracker';
 import CookieConsentCartouche from './components/consent/CookieConsentCartouche';
 import { Toaster } from 'sonner';
 import FeedbackGate from './components/feedback/FeedbackGate';
+import PwaRegistrar from './components/pwa/PwaRegistrar';
+import { pwaMetadata, pwaViewport } from './lib/pwa/config';
 
 import LocalClubJsonLd from './components/seo/LocalClubJsonLd';
 
@@ -73,8 +75,13 @@ export async function generateMetadata(): Promise<Metadata> {
       'geo.position': '50.6087;4.6738',
       ICBM: '50.6087, 4.6738',
     },
+    // PWA proof of concept (docs/pwa.md): iOS home-screen title; nothing when the flag is off.
+    ...pwaMetadata(),
   };
 }
+
+// PWA proof of concept (docs/pwa.md): status-bar colour of the installed app; {} when the flag is off.
+export const viewport: Viewport = pwaViewport();
 
 const themeInitScript = `
   (function() {
@@ -141,6 +148,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 toastOptions={{ className: 'font-sans' }}
               />
               <FeedbackGate />
+              <PwaRegistrar />
             </GroupLabelsProvider>
           </AuthProvider>
         </ThemeProvider>

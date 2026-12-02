@@ -34,6 +34,7 @@ import {
 import { BoltIcon } from '@heroicons/react/24/solid';
 import { ClubCrestIcon } from '@/app/components/ui/CyclingIcons';
 import { toast } from 'sonner';
+import InstallAppButton from '@/app/components/pwa/InstallAppButton';
 
 interface MemberPassData {
   id: string;
@@ -717,6 +718,8 @@ END:VCARD`;
                 <strong>Conseil :</strong> Ajoutez cette page à l&apos;écran d&apos;accueil de
                 votre téléphone (PWA). Le pass et le QR code restent disponibles même sans réseau
                 4G/5G en pleine campagne brabançonne.
+                {/* Only where the browser can install the app (PWA flag on, Chromium). */}
+                <InstallAppButton variant="pass" />
               </div>
             </div>
           </div>
