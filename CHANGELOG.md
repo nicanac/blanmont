@@ -119,6 +119,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.85.0] - 2026-12-02
+
+### Added
+- feat(admin): link-first add-trace that prefills the form from the trace link (#436) (`aea8dc2`)
+
+### Fixed
+- fix(admin): topbar controls share one size and line up, main role only (#437) (`9c05eea`)
 ## [0.84.1] - 2026-12-02
 
 ### Fixed
