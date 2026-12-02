@@ -8,7 +8,7 @@ a page opened without network shows a club offline page instead of the browser's
 
 | Build | `NEXT_PUBLIC_PWA_ENABLED` | Result |
 |---|---|---|
-| Vercel **Production** (cc-blanmont.be) | not set → `0` | Unchanged site: manifest `display: browser`, no worker, no install button, no extra `<head>` tags |
+| Vercel **Production** (blanmont.vercel.app) | not set → `0` | Unchanged site: manifest `display: browser`, no worker, no install button, no extra `<head>` tags |
 | Vercel **Preview** (every PR) | not set → `1` | PWA on |
 | Local `next build` / `next dev` | not set → `0` | Unchanged site |
 | Any | `1` / `0` set explicitly | Wins over the defaults above |

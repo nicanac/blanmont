@@ -2,6 +2,7 @@ import type { CalendarEvent, PollResponse, WeekendPoll } from '@/app/types';
 import { formatFrenchDate } from '@/app/utils/date';
 import type { TraceRoute } from './trace-route';
 import { rideTraces, rideTraceTitle } from './ride-traces';
+import { SITE_URL } from '../constants/site';
 import {
   POLL_GROUP_OPTIONS,
   offeredPollSlots,
@@ -11,7 +12,7 @@ import {
   tallySlots,
 } from './poll-slots';
 
-export const SONDAGE_URL = 'https://blanmont.be/sondage';
+export const SONDAGE_URL = `${SITE_URL}/sondage`;
 
 export interface WeekendTrace {
   /** Calendar event of the ride: the page links its member download, `/api/trace/<eventId>` (#259). */

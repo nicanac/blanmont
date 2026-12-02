@@ -13,6 +13,7 @@ import { sanitizeBlogHtml, isHtmlContent } from '@/app/lib/sanitizeHtml';
 import { SheetHeader } from '@/app/components/carte/SheetHeader';
 import { buttonVariants } from '@/app/components/ui/Button';
 import { cn } from '@/app/utils/cn';
+import { SITE_URL } from '@/app/constants/site';
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
@@ -98,7 +99,7 @@ export default async function BlogPostPage({
   const readingTimeMinutes = Math.max(1, Math.ceil(wordCount / 200));
 
   const encodedShareText = encodeURIComponent(
-    `🚴‍♂️ ${post.title} — Club Cyclo Saint-Martin de Blanmont : https://blanmont.be/blog/${post.slug}`
+    `🚴‍♂️ ${post.title} — Club Cyclo Saint-Martin de Blanmont : ${SITE_URL}/blog/${post.slug}`
   );
 
   return (

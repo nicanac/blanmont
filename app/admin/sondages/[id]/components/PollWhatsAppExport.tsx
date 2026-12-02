@@ -10,6 +10,7 @@ import {
 import { toast } from 'sonner';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { POLL_SLOTS, isAbsent, pollGroupName, responseSlots } from '@/app/lib/poll-slots';
+import { SONDAGE_URL } from '@/app/lib/poll-share';
 
 const GROUP_ORDER = ['Groupe A', 'Groupe B', 'Groupe BC', 'Groupe C', 'Groupe VTT', 'Autre'];
 const VARIANT_ORDER = ['plus', undefined, 'moins'];
@@ -81,7 +82,7 @@ export default function PollWhatsAppExport({ poll, responses }: PollWhatsAppExpo
       });
     }
 
-    msg += `📲 Sondage en direct : https://blanmont.be/sondage`;
+    msg += `📲 Sondage en direct : ${SONDAGE_URL}`;
     return msg;
   };
 

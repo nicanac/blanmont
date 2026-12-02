@@ -4,6 +4,7 @@ import { isCloudinaryConfigured, uploadImageToCloudinary } from './cloudinary';
 import { getAdminStorage } from './firebase/admin';
 import { decimate } from './polyline';
 import { isWebPageUrl } from './urlUtils';
+import { SITE_URL } from '../constants/site';
 
 export const DEFAULT_MAP_IMAGE_WIDTH = 600;
 export const DEFAULT_MAP_IMAGE_HEIGHT = 400;
@@ -14,7 +15,7 @@ const MAX_ZOOM = 15;
 const MAX_LAT = 85.05112878;
 const TILE_TIMEOUT_MS = 4500;
 const MIN_TILE_BYTES = 1000;
-const TILE_USER_AGENT = 'CC-Saint-Martin-Blanmont/1.0 (+https://blanmont.vercel.app)';
+const TILE_USER_AGENT = `CC-Saint-Martin-Blanmont/1.0 (+${SITE_URL})`;
 const PAPER_BG = { r: 240, g: 241, b: 235, alpha: 1 } as const;
 
 const TILE_PROVIDERS: ReadonlyArray<{

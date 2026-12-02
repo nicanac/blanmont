@@ -1,13 +1,14 @@
 import { NextRequest } from 'next/server';
 import { getCalendarEvents } from '@/app/lib/firebase/calendar';
 import { generateICalendarFeed } from '@/app/lib/calendar-ics';
+import { SITE_HOST } from '@/app/constants/site';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
   try {
     const events = await getCalendarEvents();
-    const host = request.headers.get('host') || 'blanmont.be';
+    const host = request.headers.get('host') || SITE_HOST;
     const protocol = host.includes('localhost') ? 'http' : 'https';
     const siteUrl = `${protocol}://${host}`;
 

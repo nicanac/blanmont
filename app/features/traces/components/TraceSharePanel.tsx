@@ -11,6 +11,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { Button } from '@/app/components/ui/Button';
 import { formatKm, formatMeters } from '@/app/utils/format';
+import { SITE_URL } from '@/app/constants/site';
 
 export interface TraceSharePanelProps {
   traceId: string;
@@ -36,7 +37,7 @@ export default function TraceSharePanel({
   const [open, setOpen] = useState(false);
   const [qrMode, setQrMode] = useState<'gpx' | 'page'>(hasGpx ? 'gpx' : 'page');
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
-  const [origin, setOrigin] = useState('https://blanmont.vercel.app');
+  const [origin, setOrigin] = useState(SITE_URL);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && window.location?.origin) {

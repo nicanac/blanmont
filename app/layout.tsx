@@ -16,6 +16,7 @@ import { Toaster } from 'sonner';
 import FeedbackGate from './components/feedback/FeedbackGate';
 import PwaRegistrar from './components/pwa/PwaRegistrar';
 import { pwaMetadata, pwaViewport } from './lib/pwa/config';
+import { SITE_URL } from './constants/site';
 
 import LocalClubJsonLd from './components/seo/LocalClubJsonLd';
 
@@ -41,7 +42,7 @@ const archivo = Archivo({
 export async function generateMetadata(): Promise<Metadata> {
   const groups = groupSummaryText(await getCachedGroupSettings());
   return {
-    metadataBase: new URL('https://cc-blanmont.be'),
+    metadataBase: new URL(SITE_URL),
     title: {
       default: 'Cyclo Club Saint-Martin Blanmont | Cyclisme sur route & VTT en Brabant Wallon',
       template: '%s | CC Saint-Martin Blanmont',
@@ -63,7 +64,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       type: 'website',
       locale: 'fr_BE',
-      url: 'https://cc-blanmont.be',
+      url: SITE_URL,
       siteName: 'CC Saint-Martin Blanmont',
       title: 'Cyclo Club Saint-Martin Blanmont | Cyclisme en Brabant Wallon',
       description:
