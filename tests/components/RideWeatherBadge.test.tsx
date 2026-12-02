@@ -105,7 +105,9 @@ describe('RideWeatherBadge component', () => {
     const badge = await screen.findByTitle(/éclaircies/i);
     expect(badge).toHaveClass('max-sm:flex-col', '[grid-area:wx]');
     expect(badge).toHaveTextContent(/2\s+km\/h N/);
-    expect(screen.getByText(/km\/h N/)).toHaveClass('max-sm:basis-full');
+    expect(screen.getByText(/km\/h/)).toHaveClass('max-sm:basis-full');
+    // The arrow gives the direction in the narrow stack: the letter stays for screen readers only.
+    expect(screen.getByText('N')).toHaveClass('max-sm:sr-only');
   });
 
   it('keeps the inline compact layout on every width without stackOnPhone', async () => {

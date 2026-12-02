@@ -15,7 +15,14 @@ vi.mock('next/link', () => ({
 }));
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }));
 vi.mock('@/app/components/ui/RideWeatherBadge', () => ({ default: () => null }));
-vi.mock('@/app/context/GroupLabelsContext', () => ({ useGroupLabels: () => ({ label: (code: string) => code }) }));
+// Codes are their own labels; « B- » merges into « B », like a merged code of the admin settings.
+vi.mock('@/app/context/GroupLabelsContext', () => ({
+  useGroupLabels: () => ({
+    label: (code: string) => code,
+    key: (code: string | null | undefined) => (code ?? '').replace(/-$/, ''),
+    compare: (a: string, b: string) => a.localeCompare(b),
+  }),
+}));
 let mockIsAdmin = false;
 vi.mock('@/app/context/AuthContext', () => ({ useAuth: () => ({ isAdmin: mockIsAdmin }) }));
 // The drawer has its own tests; here only "is the ride over" matters.
@@ -98,6 +105,35 @@ describe('CalendarView · agenda of December', () => {
     expect(within(footer).getByRole('button', { name: '5 inscrits' })).toBeInTheDocument();
     expect(within(footer).getAllByRole('link')).toHaveLength(2);
     expect(card(/dimanche 6 décembre/).querySelector('footer')).toBeNull();
+  });
+
+  it('counts the sign-ups per group in the phone badges, in group order, members without a group last', () => {
+    render(
+      <CalendarView
+        events={[ride({ id: 'sat-5', group: 'GR2' }), ride({ id: 'sun-6', isoDate: '2026-12-06', group: 'GR3' })]}
+        attendanceMap={{
+          'sat-5': [
+            { name: 'a', group: 'GR2' },
+            { name: 'b', group: '' },
+            { name: 'c', group: 'GR1' },
+            { name: 'd', group: 'GR2-' },
+            { name: 'e', group: 'GR1' },
+          ],
+        }}
+      />
+    );
+    const tallies = (title: RegExp): string[] =>
+      [...card(title).querySelectorAll('.sm\\:hidden')].map((badge) => badge.textContent ?? '');
+    expect(tallies(/samedi 5 décembre/)).toEqual([
+      'GR1\u00a0: 2 inscrits',
+      'GR2\u00a0: 2 inscrits',
+      'Sans groupe\u00a0: 1 inscrit',
+    ]);
+    // The ride's own group keeps its badge, with no count while nobody from it signed up.
+    expect(tallies(/dimanche 6 décembre/)).toEqual(['GR3']);
+    // From sm: the plain group badge and the « inscrits » button of the footer, both hidden on a phone.
+    expect(within(card(/samedi 5 décembre/)).getByText('GR2').closest('.max-sm\\:hidden')).not.toBeNull();
+    expect(within(card(/samedi 5 décembre/)).getByRole('button', { name: '5 inscrits' })).toHaveClass('max-sm:hidden');
   });
 
   it('shows the shortcut as plain text, never cut', () => {

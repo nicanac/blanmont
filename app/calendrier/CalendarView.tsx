@@ -139,7 +139,7 @@ function AgendaItem({
   isAdmin,
   mounted,
 }: AgendaItemProps): ReactElement {
-  const { label: groupLabel } = useGroupLabels();
+  const { label: groupLabel, key: groupKey, compare: compareGroups } = useGroupLabels();
   const dateInfo = parseDateInfo(event.isoDate);
   const isWeekend = dateInfo?.isWeekend ?? false;
   let weekdayStr = '';
@@ -167,8 +167,21 @@ function AgendaItem({
     : null;
   const hasStats = attendeeCount > 0 || avgRating !== null;
   const hasFooter = traces.length > 0 || hasStats;
+  // On a phone the sign-ups move into the group badges, so the footer keeps the GPX and debriefings.
+  const hasPhoneFooter = traces.length > 0 || avgRating !== null;
   const groupName = event.group ? groupLabel(event.group) : '';
   const openDetails = (): void => onSelectEvent(event);
+
+  // Sign-ups per group for the phone badges (« GR1 : 6 »), in the admin order, like the drawer:
+  // merged codes (A, A-) count together, members without a group come last. The ride's own group
+  // keeps its badge with no count while nobody from it has signed up.
+  const signUps = new Map<string, number>();
+  if (event.group) signUps.set(groupKey(event.group), 0);
+  for (const attendee of attendees) {
+    const bucket = groupKey(attendee.group);
+    signUps.set(bucket, (signUps.get(bucket) ?? 0) + 1);
+  }
+  const groupTallies = [...signUps].sort(([a], [b]) => (a && b ? compareGroups(a, b) : a ? -1 : b ? 1 : 0));
 
   // Status chips: only what sets a ride apart. Every weekend ride is a club ride, so no chip says so.
   const chips: ReactNode[] = [];
@@ -200,8 +213,22 @@ function AgendaItem({
   }
   if (groupName) {
     chips.push(
-      <Badge key="group" variant="paper" size="sm">
+      // From sm the sign-ups stay in the footer (« 6 inscrits »), so this badge only names the group.
+      <Badge key="group" variant="paper" size="sm" className="max-sm:hidden">
         {groupName}
+      </Badge>
+    );
+  }
+  for (const [bucket, count] of groupTallies) {
+    chips.push(
+      <Badge key={`signups-${bucket}`} variant="paper" size="sm" className="sm:hidden">
+        {bucket ? groupLabel(bucket) : 'Sans groupe'}
+        {count > 0 && (
+          <>
+            &nbsp;: <span className="tabular-nums">{count}</span>
+            <span className="sr-only"> {count === 1 ? 'inscrit' : 'inscrits'}</span>
+          </>
+        )}
       </Badge>
     );
   }
@@ -303,8 +330,9 @@ function AgendaItem({
               )}
             </ul>
 
+            {/* Hidden on a phone to keep the card short; the drawer still shows the shortcut. */}
             {event.alternative && (
-              <p className="mt-1.5 flex items-start gap-1.5 text-sm text-ink-2 dark:text-snow-2">
+              <p className="mt-1.5 flex items-start gap-1.5 text-sm text-ink-2 max-sm:hidden dark:text-snow-2">
                 <ArrowTurnDownRightIcon className="mt-0.5 size-4 shrink-0 text-ambre-ink dark:text-ambre" aria-hidden="true" />
                 {/* Wraps: the rain plan is a key fact, never cut by an ellipsis (#346). */}
                 <span className="min-w-0 text-pretty">
@@ -328,7 +356,7 @@ function AgendaItem({
                 className={cn(
                   buttonVariants({ variant: 'admin-secondary', size: 'icon' }),
                   'relative z-10 mt-3 self-end justify-self-center sm:mt-0 sm:self-auto',
-                  hasFooter ? '[grid-area:edit]' : '[grid-area:3/1]'
+                  hasPhoneFooter ? '[grid-area:edit]' : '[grid-area:3/1]'
                 )}
                 title="Modifier la sortie"
                 aria-label={`Modifier la sortie ${event.location}`}
@@ -340,7 +368,12 @@ function AgendaItem({
         </div>
 
         {hasFooter && (
-          <footer className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line pt-3 [grid-area:foot] dark:border-night-line">
+          <footer
+            className={cn(
+              'mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line pt-3 [grid-area:foot] dark:border-night-line',
+              !hasPhoneFooter && 'max-sm:hidden'
+            )}
+          >
             {traces.length > 0 && (
               <div className="action-row flex grow flex-wrap gap-2 sm:grow-0">
                 {traces.map((trace) => (
@@ -358,9 +391,10 @@ function AgendaItem({
             )}
 
             {hasStats && (
-              <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
+              <div className={cn('ml-auto flex flex-wrap items-center justify-end gap-1', !avgRating && 'max-sm:hidden')}>
                 {attendeeCount > 0 && (
-                  <button type="button" onClick={openDetails} aria-haspopup="dialog" className={quietAction}>
+                  // On a phone the group badges carry the sign-ups.
+                  <button type="button" onClick={openDetails} aria-haspopup="dialog" className={cn(quietAction, 'max-sm:hidden')}>
                     <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-vert" />
                     <span>
                       <strong className="font-semibold tabular-nums text-ink dark:text-snow">{attendeeCount}</strong>{' '}

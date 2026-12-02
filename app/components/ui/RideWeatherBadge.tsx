@@ -143,7 +143,8 @@ export default function RideWeatherBadge({
           <span>{weather.windSpeed}</span>
           <span className={cn(stacked && 'max-sm:basis-full')}>
             {/* The space keeps « 2 km/h » apart for screen readers and copy; flex hides it. */}{' '}
-            km/h {weather.windCardinal}
+            km/h {/* The arrow already gives the direction in the narrow phone stack. */}
+            <span className={cn(stacked && 'max-sm:sr-only')}>{weather.windCardinal}</span>
           </span>
         </span>
       </div>
