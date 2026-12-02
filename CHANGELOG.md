@@ -122,6 +122,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.87.0] - 2026-12-02
+
+### Added
+- feat(pointage): tick members with signed NFC tags (Web NFC scan + tag writer) (#440) (`66534d5`)
 ## [0.86.1] - 2026-12-02
 
 ### Fixed
