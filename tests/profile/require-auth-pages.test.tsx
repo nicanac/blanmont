@@ -38,7 +38,7 @@ vi.mock('@/app/lib/qrcode', () => ({
   generateQrCodeDataUrl: vi.fn().mockResolvedValue(''),
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock('../../app/features/admin/components/AddTraceForm', () => ({
+vi.mock('../../app/features/admin/components/AddTraceFlow', () => ({
   default: () => <div>Formulaire parcours</div>,
 }));
 

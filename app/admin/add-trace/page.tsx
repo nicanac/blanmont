@@ -1,11 +1,11 @@
 'use client';
 
-import AddTraceForm from '../../features/admin/components/AddTraceForm';
+import AddTraceFlow from '../../features/admin/components/AddTraceFlow';
 import { Spinner } from '@/app/components/ui/Spinner';
 import { useRequireAuth } from '@/app/hooks/useRequireAuth';
 import AdminPageHeader from '../components/AdminPageHeader';
 
-export default function AddTracePage() {
+export default function AddTracePage(): React.ReactElement {
     // Waits for the session check before redirecting a visitor, so a signed-in member who reloads
     // the page is not bounced to the login page (#273 pattern).
     const { ready } = useRequireAuth('/admin/add-trace');
@@ -25,9 +25,9 @@ export default function AddTracePage() {
                 backHref="/admin/traces"
                 backLabel="Retour aux traces et parcours"
                 title="Ajouter un parcours"
-                description="Saisie manuelle d’un parcours au catalogue du club."
+                description="Collez le lien du parcours : les champs se remplissent, vous ajustez avant d’enregistrer."
             />
-            <AddTraceForm />
+            <AddTraceFlow />
         </div>
     );
 }
