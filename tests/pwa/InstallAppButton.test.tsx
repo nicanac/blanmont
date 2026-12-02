@@ -3,18 +3,30 @@
  */
 import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { toast } from 'sonner';
 import InstallAppButton from '@/app/components/pwa/InstallAppButton';
 import { resetInstallPromptForTests, startInstallPromptCapture } from '@/app/lib/pwa/install-prompt';
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-/** « Installer l'app » (docs/pwa.md): absent unless the browser can install the app. */
+/** « Installer l'app » (docs/pwa.md): absent unless there is something to offer. */
 
-function fakeWindow() {
+const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1';
+
+beforeAll(() => {
+  // jsdom has no modal dialogs: enough of showModal()/close() for the sheet.
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute('open', '');
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.removeAttribute('open');
+  };
+});
+
+function fakeWindow(userAgent = 'Mozilla/5.0 (Linux; Android 16) Chrome/158.0 Mobile') {
   return Object.assign(new EventTarget(), {
-    navigator: {},
+    navigator: { userAgent, maxTouchPoints: 5 },
     matchMedia: () => ({ matches: false, addEventListener: vi.fn() }),
   }) as unknown as Window;
 }
@@ -36,12 +48,21 @@ afterEach(() => {
 });
 
 describe('InstallAppButton', () => {
-  it.each(['footer', 'pass'] as const)('renders nothing in the %s while the browser offers no install', (variant) => {
+  it.each(['nav', 'footer', 'pass'] as const)('renders nothing in the %s while there is nothing to offer', (variant) => {
     const { container } = render(<InstallAppButton variant={variant} />);
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('appears in the footer with its separator once the app is installable', () => {
+  it('nav: an icon button named « Installer l’app » once the app is installable', () => {
+    const win = fakeWindow();
+    startInstallPromptCapture(win);
+    render(<InstallAppButton variant="nav" />);
+    offerInstall(win, 'accepted');
+    const button = screen.getByRole('button', { name: 'Installer l’app' });
+    expect(button).toHaveAttribute('title', 'Installer l’app');
+  });
+
+  it('footer: appears with its separator once the app is installable', () => {
     const win = fakeWindow();
     startInstallPromptCapture(win);
     const { container } = render(<InstallAppButton variant="footer" />);
@@ -50,12 +71,12 @@ describe('InstallAppButton', () => {
     expect(container).toHaveTextContent('·');
   });
 
-  it('opens the browser dialog on click and confirms the installation', async () => {
+  it('opens the browser dialog on click, confirms, then disappears', async () => {
     const win = fakeWindow();
     startInstallPromptCapture(win);
-    render(<InstallAppButton variant="pass" />);
+    render(<InstallAppButton variant="nav" />);
     const event = offerInstall(win, 'accepted');
-    fireEvent.click(screen.getByRole('button', { name: 'Installer l’app sur ce téléphone' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Installer l’app' }));
     expect(event.prompt).toHaveBeenCalledOnce();
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('L’app Blanmont est installée sur cet appareil.'));
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
@@ -70,5 +91,24 @@ describe('InstallAppButton', () => {
     await waitFor(() => expect(event.prompt).toHaveBeenCalled());
     expect(toast.success).not.toHaveBeenCalled();
     expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('iPhone: the nav button opens the « Sur l’écran d’accueil » how-to, closed by « Compris »', () => {
+    startInstallPromptCapture(fakeWindow(IPHONE_UA));
+    render(<InstallAppButton variant="nav" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Installer l’app' }));
+    const sheet = screen.getByRole('dialog', { name: 'Installer l’app Blanmont' });
+    expect(sheet).toHaveAttribute('open');
+    expect(sheet).toHaveAttribute('closedby', 'any');
+    expect(sheet).toHaveTextContent('Partager');
+    expect(sheet).toHaveTextContent('« Sur l’écran d’accueil »');
+    expect(screen.getByRole('button', { name: 'Compris' })).toHaveAttribute('type', 'submit');
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('iPhone: the pass tip adds no button (its text already explains the share sheet)', () => {
+    startInstallPromptCapture(fakeWindow(IPHONE_UA));
+    const { container } = render(<InstallAppButton variant="pass" />);
+    expect(container).toBeEmptyDOMElement();
   });
 });
