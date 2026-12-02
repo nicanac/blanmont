@@ -19,7 +19,7 @@ import { Spinner } from '@/app/components/ui/Spinner';
 import AdminPageHeader from '../../../components/AdminPageHeader';
 import AdminFormActions from '../../../components/AdminFormActions';
 import { ADMIN_SECTION_HEADING } from '../../../components/AdminSection';
-import { adminInputClass, adminLabelClass } from '../../../components/AdminFields';
+import { adminInputClass, adminLabelClass, adminTextareaClass } from '../../../components/AdminFields';
 import { cn } from '@/app/utils/cn';
 
 const SIZE_OPTIONS = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'S/M', 'L/XL', 'Unique'];
@@ -486,7 +486,7 @@ export default function EditEquipmentPage() {
                                         rows={3}
                                         value={formData.description || ''}
                                         onChange={handleInputChange}
-                                        className={adminInputClass}
+                                        className={adminTextareaClass}
                                         placeholder="Description du produit"
                                     />
                                 </div>

@@ -8,7 +8,12 @@ import { ADMIN_SECTION_HEADING } from '@/app/admin/components/AdminSection';
 import { adminBandClass, adminBandTitleClass, adminEyebrowClass, adminInsetClass, adminPanelHeadClass } from '@/app/admin/components/admin-ui';
 import { cn } from '@/app/utils/cn';
 import AdminFormActions from '@/app/admin/components/AdminFormActions';
-import { AdminFileInput, adminInputClass, adminLabelClass } from '@/app/admin/components/AdminFields';
+import {
+  AdminFileInput,
+  adminInputClass,
+  adminLabelClass,
+  adminTextareaClass,
+} from '@/app/admin/components/AdminFields';
 
 type GpxGeoJson = ReturnType<typeof gpx>;
 
@@ -507,7 +512,7 @@ export default function AddTraceForm() {
                                     id="trace-note"
                                     name="note"
                                     rows={2}
-                                    className={adminInputClass}
+                                    className={adminTextareaClass}
                                     value={formData.note}
                                     onChange={handleChange}
                                 />

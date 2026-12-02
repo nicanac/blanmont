@@ -10,3 +10,11 @@ export const adminLabelClass =
 
 export const adminCheckboxClass =
   'h-4 w-4 shrink-0 rounded-xs border-line accent-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:border-night-line';
+
+/**
+ * Multi-line field: grows with its text (CSS field-sizing, Baseline 2026) from about four lines up
+ * to 60 % of the screen, then scrolls, so a saved description is readable on load. The `rows`
+ * attribute stays the size in browsers without field-sizing.
+ */
+export const adminTextareaClass =
+  adminInputClass.replace('min-h-11 ', '') + ' field-sizing-content min-h-28 max-h-[60vh]';
