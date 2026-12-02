@@ -148,6 +148,15 @@ export function rolesLabel(roles: string[] | string | undefined | null): string 
 }
 
 /**
+ * French name of a member's most important role (see roleRank), for a one-line identity badge
+ * ("Admin", "WebMaster", "Member" → "Administrateur"); "Membre" when none is stored.
+ */
+export function primaryRoleLabel(roles: string[] | string | undefined | null): string {
+  const [first] = [...uniqueRoles(roles)].sort((a, b) => roleRank(a) - roleRank(b));
+  return first ? roleLabel(first) : 'Membre';
+}
+
+/**
  * Checks if a member has a specific role by key or synonym (case and accent insensitive).
  */
 export function hasClubRole(roles: string[] | string | undefined | null, roleKey: string): boolean {

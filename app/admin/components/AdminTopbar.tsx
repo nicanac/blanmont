@@ -24,6 +24,21 @@ import { useAuth } from '../../context/AuthContext';
 import { getAdminBreadcrumbs } from './admin-nav';
 import ThemeToggle from '@/app/components/layout/ThemeToggle';
 import { canOpenAdminPath, type MyAdminAccess } from '@/app/constants/admin-sections';
+import { primaryRoleLabel, rolesLabel } from '@/app/constants/roles';
+
+/**
+ * One box for every control of the bar: a 44px target on phones, 36px from sm (a square unless the
+ * control adds padding for a label), so search, « Nouveau », the icon buttons and « Voir le site » line up.
+ */
+const CONTROL_BOX =
+  'inline-flex min-h-11 min-w-11 items-center justify-center rounded-md sm:h-9 sm:min-h-9 sm:min-w-9';
+
+/** Hairline frame shared by the neutral controls (search, guide, theme, public site). */
+const CONTROL_FRAME =
+  'border border-line bg-paper-2 text-ink-3 transition-colors hover:border-ink/30 hover:text-ink dark:border-night-line dark:bg-night-2 dark:text-snow-3 dark:hover:border-white/30 dark:hover:text-white';
+
+/** ThemeToggle's icon variant is 40px with a white ground: bring it to the bar's box and frame. */
+const THEME_TOGGLE_BOX = 'size-11 bg-paper-2 sm:size-9 sm:min-h-9 sm:min-w-9';
 
 interface AdminTopbarProps {
   isSidebarCollapsed: boolean;
@@ -121,7 +136,7 @@ export default function AdminTopbar({
         <button
           type="button"
           onClick={onToggleSidebar}
-          className="hidden md:flex items-center justify-center h-8 w-8 rounded-md text-ink-3 dark:text-snow-3 hover:bg-black/5 dark:hover:bg-white/5 hover:text-ink dark:hover:text-white transition-colors"
+          className="hidden md:flex items-center justify-center size-9 rounded-md text-ink-3 dark:text-snow-3 hover:bg-black/5 dark:hover:bg-white/5 hover:text-ink dark:hover:text-white transition-colors"
           title={
             isSidebarCollapsed
               ? 'Déplier la barre latérale (Ctrl+B)'
@@ -188,19 +203,19 @@ export default function AdminTopbar({
         </div>
       </div>
 
-      {/* Right: Actions, Command Palette, Theme, View Site & Profile */}
-      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+      {/* Right: one row of same-size controls (CONTROL_BOX), grouped by hairline separators */}
+      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         {/* Command Search Bar Shortcut */}
         <button
           type="button"
           onClick={onOpenCommandPalette}
-          className="flex min-h-11 min-w-11 items-center justify-center gap-2 px-2.5 sm:min-h-0 sm:min-w-0 sm:px-3 py-1.5 rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 text-xs font-medium text-ink-3 dark:text-snow-3 hover:border-ink/30 dark:hover:border-white/30 hover:text-ink dark:hover:text-white transition-all"
+          className={`${CONTROL_BOX} ${CONTROL_FRAME} gap-2 xl:px-3`}
           title="Rechercher (⌘K)"
           aria-label="Rechercher"
         >
-          <MagnifyingGlassIcon className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
-          <span className="hidden sm:inline">Rechercher...</span>
-          <kbd className="hidden md:inline-flex items-center px-1.5 py-0.5 rounded-sm bg-paper dark:bg-night-line border border-line dark:border-night-line-strong font-mono text-xs text-ink-3">
+          <MagnifyingGlassIcon className="h-4 w-4" aria-hidden="true" />
+          <span className="hidden text-xs font-medium xl:inline">Rechercher…</span>
+          <kbd className="hidden h-5 items-center rounded-sm border border-line bg-paper px-1.5 font-mono text-xs leading-none text-ink-3 xl:inline-flex dark:border-night-line-strong dark:bg-night-line">
             ⌘K
           </kbd>
         </button>
@@ -213,12 +228,12 @@ export default function AdminTopbar({
               onClick={() => setIsNewMenuOpen((prev) => !prev)}
               aria-label="Nouveau"
               aria-expanded={isNewMenuOpen}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-3 py-1.5 sm:min-h-0 sm:min-w-0 rounded-md bg-brand hover:bg-brand-strong text-white text-xs font-narrow font-bold uppercase tracking-[0.07em] transition-colors active:translate-y-px"
+              className={`${CONTROL_BOX} gap-1.5 bg-brand px-3 font-narrow text-xs font-bold uppercase tracking-[0.07em] text-white transition-colors hover:bg-brand-strong active:translate-y-px`}
             >
-              <PlusIcon className="h-3.5 w-3.5 stroke-[2.5]" aria-hidden="true" />
-              <span className="hidden sm:inline">Nouveau</span>
+              <PlusIcon className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
+              <span className="hidden lg:inline">Nouveau</span>
               <ChevronDownIcon
-                className={`h-3 w-3 transition-transform ${isNewMenuOpen ? 'rotate-180' : ''}`}
+                className={`hidden h-3 w-3 transition-transform sm:block ${isNewMenuOpen ? 'rotate-180' : ''}`}
                 aria-hidden="true"
               />
             </button>
@@ -251,14 +266,13 @@ export default function AdminTopbar({
           </div>
         )}
 
-        {/* Separator */}
-        <div className="h-4 w-px bg-line dark:bg-night-line" />
+        <div aria-hidden="true" className="mx-1 hidden h-5 w-px bg-line sm:block dark:bg-night-line" />
 
         {/* Guide & Raccourcis */}
         <button
           type="button"
           onClick={onOpenHelpModal}
-          className="inline-flex min-h-11 min-w-11 items-center justify-center sm:min-h-0 sm:min-w-0 p-1.5 rounded-md text-ink-3 dark:text-snow-3 hover:bg-black/5 dark:hover:bg-white/5 hover:text-ink dark:hover:text-white transition-colors"
+          className={`${CONTROL_BOX} ${CONTROL_FRAME}`}
           title="Guide & Raccourcis d'administration"
           aria-label="Guide et raccourcis d’administration"
         >
@@ -266,35 +280,46 @@ export default function AdminTopbar({
         </button>
 
         {/* Day / night sheet: the back-office follows the sheet chosen on the public site */}
-        <ThemeToggle variant="icon" />
+        <ThemeToggle variant="icon" className={THEME_TOGGLE_BOX} />
 
-        {/* Public Site Link */}
+        {/* Public Site Link: icon square below xl, labelled from xl (search too): the breadcrumb keeps its room */}
         <Link
           href="/"
           target="_blank"
-          className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-2.5 py-1.5 sm:min-h-0 sm:min-w-0 rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 text-xs font-narrow font-semibold uppercase tracking-wider text-ink dark:text-snow hover:bg-line dark:hover:bg-night-3 transition-colors"
+          className={`${CONTROL_BOX} ${CONTROL_FRAME} gap-1.5 xl:px-3`}
           title="Ouvrir le site public dans un nouvel onglet"
           aria-label="Voir le site (nouvel onglet)"
         >
-          <span className="hidden lg:inline">Voir le site</span>
-          <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
+          <span className="hidden font-narrow text-xs font-semibold uppercase tracking-wider text-ink xl:inline dark:text-snow">
+            Voir le site
+          </span>
+          <ArrowTopRightOnSquareIcon className="h-4 w-4" aria-hidden="true" />
         </Link>
 
-        {/* User Pill / Role */}
+        {/* User: avatar the height of the controls, name and main role on two lines */}
         {user && (
-          <div className="hidden xl:flex items-center gap-2 pl-1">
-            <div className="flex h-7 w-7 md:h-7 md:w-7 items-center justify-center rounded-full bg-ink text-white font-bold text-xs border border-white/20">
-              {user.name ? user.name.charAt(0).toUpperCase() : 'A'}
-            </div>
-            <div className="text-left leading-tight">
-              <div className="text-xs font-bold text-ink dark:text-white max-w-[90px] truncate">
-                {user.name || 'Admin'}
+          <>
+            <div aria-hidden="true" className="mx-1 hidden h-5 w-px bg-line xl:block dark:bg-night-line" />
+            <div className="hidden items-center gap-2 xl:flex">
+              <div
+                aria-hidden="true"
+                className="flex size-9 shrink-0 items-center justify-center rounded-md bg-ink text-xs font-bold text-white dark:border dark:border-night-line dark:bg-night-3 dark:text-snow"
+              >
+                {user.name ? user.name.charAt(0).toUpperCase() : 'A'}
               </div>
-              <div className="text-xs font-semibold uppercase tracking-wider text-brand">
-                {user.role || 'Admin'}
+              <div className="min-w-0 text-left leading-tight">
+                <div className="max-w-36 truncate text-xs font-bold text-ink dark:text-white" title={user.name || 'Admin'}>
+                  {user.name || 'Admin'}
+                </div>
+                <div
+                  className="max-w-36 truncate font-narrow text-xs font-semibold uppercase tracking-wider text-brand-strong dark:text-brand-soft"
+                  title={rolesLabel(user.role)}
+                >
+                  {primaryRoleLabel(user.role)}
+                </div>
               </div>
             </div>
-          </div>
+          </>
         )}
       </div>
     </header>
