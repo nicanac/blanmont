@@ -124,18 +124,21 @@ export default function AdminPageHeader({
       className={cn(adminBandClass, 'space-y-2.5 px-4 py-3 sm:px-5 sm:py-3.5', className)}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-          {Mark ? (
-            <Mark className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-          ) : (
-            <GeodeticMark className="h-4 w-4 shrink-0 text-brand" />
-          )}
-          <h1
-            lang="fr"
-            className="min-w-0 font-wide text-lg font-extrabold uppercase tracking-tight text-ink wrap-anywhere hyphens-auto dark:text-snow sm:text-xl"
-          >
-            {title}
-          </h1>
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
+          {/* Icon and title never part: on a phone the title wraps beside its mark. */}
+          <div className="flex min-w-0 items-center gap-2.5">
+            {Mark ? (
+              <Mark className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+            ) : (
+              <GeodeticMark className="h-4 w-4 shrink-0 text-brand" />
+            )}
+            <h1
+              lang="fr"
+              className="min-w-0 font-wide text-lg font-extrabold uppercase tracking-tight text-ink wrap-anywhere hyphens-auto dark:text-snow sm:text-xl"
+            >
+              {title}
+            </h1>
+          </div>
           {/* Beside the h1, never inside it: the heading reads as the title alone. */}
           {badge && (
             <Badge variant="paper" size="sm">
