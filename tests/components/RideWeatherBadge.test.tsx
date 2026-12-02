@@ -16,7 +16,7 @@ describe('RideWeatherBadge component', () => {
     vi.spyOn(weatherLib, 'getRideWeather').mockImplementation(() => new Promise(() => {}));
 
     render(<RideWeatherBadge isoDate="2026-05-16" departure="8h30" />);
-    expect(screen.getByText(/météo\.\.\./i)).toBeInTheDocument();
+    expect(screen.getByText('Météo…')).toBeInTheDocument();
   });
 
   it('renders fallback badge when weather is not yet available (> J-14)', async () => {
@@ -80,7 +80,50 @@ describe('RideWeatherBadge component', () => {
 
     await waitFor(() => {
       expect(screen.getByText('22°C')).toBeInTheDocument();
-      expect(screen.getByText(/18 km\/h/i)).toBeInTheDocument();
+      // Speed, then unit and direction: two spans, so the phone stack can wrap between them.
+      expect(screen.getByTitle(/ensoleillé/i)).toHaveTextContent(/18\s+km\/h E/);
     });
+  });
+
+  it('stacks the compact reading below sm when stackOnPhone is set, and passes className', async () => {
+    vi.spyOn(weatherLib, 'getRideWeather').mockResolvedValue({
+      isAvailable: true,
+      temperature: 6,
+      condition: 'Éclaircies',
+      icon: '⛅',
+      windSpeed: 2,
+      windDirection: 0,
+      windCardinal: 'N',
+      windDescription: 'Vent de Nord',
+      precipitationProb: 0,
+    });
+
+    render(
+      <RideWeatherBadge isoDate="2026-05-16" compact stackOnPhone className="[grid-area:wx]" />
+    );
+
+    const badge = await screen.findByTitle(/éclaircies/i);
+    expect(badge).toHaveClass('max-sm:flex-col', '[grid-area:wx]');
+    expect(badge).toHaveTextContent(/2\s+km\/h N/);
+    expect(screen.getByText(/km\/h N/)).toHaveClass('max-sm:basis-full');
+  });
+
+  it('keeps the inline compact layout on every width without stackOnPhone', async () => {
+    vi.spyOn(weatherLib, 'getRideWeather').mockResolvedValue({
+      isAvailable: true,
+      temperature: 6,
+      condition: 'Éclaircies',
+      icon: '⛅',
+      windSpeed: 2,
+      windDirection: 0,
+      windCardinal: 'N',
+      windDescription: 'Vent de Nord',
+      precipitationProb: 0,
+    });
+
+    render(<RideWeatherBadge isoDate="2026-05-16" compact />);
+
+    const badge = await screen.findByTitle(/éclaircies/i);
+    expect(badge.className).not.toMatch(/max-sm:/);
   });
 });
