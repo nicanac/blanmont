@@ -52,7 +52,7 @@ describe('small-text ink pairs (#275)', () => {
   });
 
   it('puts ink, not white, on the amber admin actions and green chips on the strong ink', () => {
-    expect(read('app/admin/page.tsx')).toContain('bg-ambre hover:bg-ambre/90 text-ink');
+    expect(read('app/admin/components/AdminDashboardV1.tsx')).toContain('bg-ambre hover:bg-ambre/90 text-ink');
     expect(read('app/admin/components/AdminHelpModal.tsx')).toContain('text-ink text-xs bg-ambre');
     expect(read('app/components/home/WeekendBoard.tsx')).toContain('bg-vert-tint text-vert-strong');
     expect(read('app/components/layout/Navbar.tsx')).toContain('bg-vert-tint px-2 py-0.5 text-legend font-bold uppercase tracking-wider text-vert-strong');

@@ -1,0 +1,283 @@
+import { getBlogPosts } from '@/app/lib/firebase/blog';
+import { getMembers } from '@/app/lib/firebase/members';
+import { getCalendarEvents } from '@/app/lib/firebase/calendar';
+import {
+  getActiveWeekendPoll,
+  getAllWeekendPolls,
+  getPollResponses,
+} from '@/app/lib/firebase/polls';
+import { getTrialRequests } from '@/app/lib/firebase/trial-requests';
+import { getContactRequests } from '@/app/lib/firebase/contact-requests';
+import { getCachedGroupSettings } from '@/app/lib/firebase/group-settings';
+import { getEquipmentOrders } from '@/app/lib/firebase/equipment-orders';
+import { getOpenCampaign } from '@/app/lib/firebase/equipment-campaigns';
+import { listBankTransactions } from '@/app/lib/firebase/bank-transactions';
+import { getTraceCatalogue } from '@/app/lib/firebase/traces';
+import { getPhotoAlbums } from '@/app/lib/firebase/galleries';
+import { getAllAttendance } from '@/app/lib/firebase/attendance';
+import { getActivityLogs } from '@/app/lib/logging/activityLogger';
+import { listReports } from '@/app/lib/feedback/reports';
+import { getPossibleCarresCount, parseDateInfo } from '@/app/lib/carreVert';
+import { groupFullName } from '@/app/lib/groupLabels';
+import { isAbsent, ridesSaturday, ridesSunday } from '@/app/lib/poll-slots';
+import {
+  addDaysIso,
+  brusselsTodayIso,
+  nextPollAdminHref,
+  pickNextAvailablePoll,
+} from '@/app/lib/poll-selection';
+import { rideTraceLinks, type RideTraceLink } from '@/app/lib/ride-traces';
+import { weekendSchedule, weekendTimes } from '@/app/lib/weekendSchedule';
+import type { GroupSettings } from '@/app/constants/groups';
+import type {
+  ActivityLog,
+  BlogPost,
+  CalendarEvent,
+  ContactRequest,
+  TrialRideRequest,
+  WeekendPoll,
+} from '@/app/types';
+import type { EquipmentCampaign } from '@/app/types/equipment';
+
+export function formatDashboardDate(dateString: string): string {
+  const info = parseDateInfo(dateString);
+  if (!info) return dateString;
+  try {
+    const utcDate = new Date(Date.UTC(info.year, info.month - 1, info.day));
+    return utcDate.toLocaleDateString('fr-BE', {
+      timeZone: 'UTC',
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+  } catch {
+    return info.displayDate;
+  }
+}
+
+export interface AdminDashboardV1Data {
+  todayIso: string;
+  saturdayDeparture: string;
+  sundayDeparture: string;
+  totalMembers: number;
+  totalBlogPosts: number;
+  activePoll: WeekendPoll | null;
+  nextAvailablePoll: WeekendPoll | null;
+  nextPollHref: string;
+  activeAttendees: number;
+  upcomingEvents: number;
+  hasUpcomingEvents: boolean;
+  upcomingEventsCount: number;
+  nextRide: CalendarEvent | null;
+  nextRideTraces: RideTraceLink[];
+  groupSettings: GroupSettings;
+  groupCounts: Record<string, number>;
+  otherGroupCount: number;
+  dayCounts: { samedi: number; dimanche: number };
+  pendingTrials: TrialRideRequest[];
+  pendingTrialsCount: number;
+  unreadContacts?: ContactRequest[];
+  unreadContactsCount?: number;
+  recentPosts: BlogPost[];
+  briefingGroups: { name: string; count: number }[];
+}
+
+export interface UpcomingRideSummary {
+  event: CalendarEvent;
+  traceCount: number;
+}
+
+export interface AdminDashboardV2Data extends AdminDashboardV1Data {
+  pendingOrdersCount: number;
+  paidOrdersCount: number;
+  unmatchedBankCount: number;
+  openCampaign: EquipmentCampaign | null;
+  traceCount: number;
+  upcomingRides: UpcomingRideSummary[];
+  openReportsCount: number;
+  albumCount: number;
+  photoTotal: number;
+  currentYear: number;
+  seasonEventsCount: number;
+  possibleCarres: number;
+  recentLogs: ActivityLog[];
+  actionableCount: number;
+}
+
+export async function loadAdminDashboardV1Data(): Promise<AdminDashboardV1Data> {
+  const todayIso = brusselsTodayIso();
+  const nextWeekIso = addDaysIso(todayIso, 7);
+  const { saturdayDeparture, sundayDeparture } = weekendTimes(weekendSchedule(new Date()));
+
+  const [blogPosts, members, events, activePoll, allPolls, trialRequests, contactRequests, groupSettings] =
+    await Promise.all([
+      getBlogPosts(),
+      getMembers(),
+      getCalendarEvents(),
+      getActiveWeekendPoll(),
+      getAllWeekendPolls(),
+      getTrialRequests(),
+      getContactRequests().catch(() => [] as ContactRequest[]),
+      getCachedGroupSettings(),
+    ]);
+
+  const nextAvailablePoll = activePoll ?? pickNextAvailablePoll(allPolls, todayIso);
+  const nextPollHref = nextPollAdminHref(nextAvailablePoll);
+
+  const pollResponses = activePoll ? await getPollResponses(activePoll.id) : [];
+  const attendingResponses = pollResponses.filter((r) => !isAbsent(r));
+  const activeAttendees = attendingResponses.length;
+
+  const pendingTrials = trialRequests.filter((t) => t.status === 'pending');
+  const pendingTrialsCount = pendingTrials.length;
+  const unreadContacts = contactRequests.filter((c) => c.status === 'new');
+  const unreadContactsCount = unreadContacts.length;
+
+  const totalMembers = members.length;
+  const totalBlogPosts = blogPosts.length;
+
+  const sortedUpcomingEvents = [...events]
+    .filter((e) => e.isoDate >= todayIso)
+    .sort((a, b) => a.isoDate.localeCompare(b.isoDate));
+
+  const upcomingEvents = sortedUpcomingEvents.filter((e) => e.isoDate <= nextWeekIso).length;
+  const nextRide = sortedUpcomingEvents[0] || null;
+  const nextRideTraces = rideTraceLinks(nextRide);
+
+  const groupCounts: Record<string, number> = {
+    'Groupe A': 0,
+    'Groupe B': 0,
+    'Groupe BC': 0,
+    'Groupe C': 0,
+    'Groupe VTT': 0,
+  };
+  let otherGroupCount = 0;
+
+  attendingResponses.forEach((r) => {
+    if (r.groupChoice && groupCounts[r.groupChoice] !== undefined) {
+      groupCounts[r.groupChoice] += 1;
+    } else {
+      otherGroupCount += 1;
+    }
+  });
+
+  const dayCounts = {
+    samedi: attendingResponses.filter(ridesSaturday).length,
+    dimanche: attendingResponses.filter(ridesSunday).length,
+  };
+
+  const recentPosts = blogPosts.slice(0, 5);
+  const briefingGroups = [
+    ...(['A', 'B', 'BC', 'C', 'VTT'] as const).map((code) => ({
+      name: groupFullName(code, groupSettings),
+      count: groupCounts[`Groupe ${code}`],
+    })),
+    ...(otherGroupCount > 0 ? [{ name: 'Autre', count: otherGroupCount }] : []),
+  ];
+
+  return {
+    todayIso,
+    saturdayDeparture,
+    sundayDeparture,
+    totalMembers,
+    totalBlogPosts,
+    activePoll,
+    nextAvailablePoll,
+    nextPollHref,
+    activeAttendees,
+    upcomingEvents,
+    hasUpcomingEvents: sortedUpcomingEvents.length > 0,
+    upcomingEventsCount: sortedUpcomingEvents.length,
+    nextRide,
+    nextRideTraces,
+    groupSettings,
+    groupCounts,
+    otherGroupCount,
+    dayCounts,
+    pendingTrials,
+    pendingTrialsCount,
+    unreadContacts,
+    unreadContactsCount,
+    recentPosts,
+    briefingGroups,
+  };
+}
+
+export async function loadAdminDashboardV2Data(): Promise<AdminDashboardV2Data> {
+  const [
+    v1,
+    events,
+    orders,
+    openCampaign,
+    unmatchedBank,
+    catalogue,
+    albums,
+    allAttendance,
+    recentLogs,
+    reports,
+  ] = await Promise.all([
+    loadAdminDashboardV1Data(),
+    getCalendarEvents().catch(() => [] as CalendarEvent[]),
+    getEquipmentOrders().catch(() => []),
+    getOpenCampaign().catch(() => null),
+    listBankTransactions('unmatched').catch(() => []),
+    getTraceCatalogue().catch(() => ({ traces: [] })),
+    getPhotoAlbums().catch(() => []),
+    getAllAttendance().catch(() => []),
+    getActivityLogs({ limit: 5 }).catch(() => []),
+    listReports().catch(() => []),
+  ]);
+
+  const pendingOrdersCount = orders.filter((o) => o.status === 'pending').length;
+  const paidOrdersCount = orders.filter(
+    (o) => o.status === 'paid' || o.status === 'confirmed'
+  ).length;
+  const unmatchedBankCount = unmatchedBank.length;
+
+  const sortedUpcoming = [...events]
+    .filter((e) => e.isoDate >= v1.todayIso)
+    .sort((a, b) => a.isoDate.localeCompare(b.isoDate));
+
+  const upcomingRides: UpcomingRideSummary[] = sortedUpcoming.slice(0, 4).map((event) => ({
+    event,
+    traceCount: rideTraceLinks(event).length,
+  }));
+
+  const openReportsCount = reports.filter((r) => r.status === 'open').length;
+  const albumCount = albums.length;
+  const photoTotal = albums.reduce((sum, album) => sum + (album.photoCount || 0), 0);
+
+  const currentYear = Number(v1.todayIso.slice(0, 4)) || new Date().getFullYear();
+  const seasonEventsCount = events.filter((e) =>
+    e.isoDate?.startsWith(String(currentYear))
+  ).length;
+  const possibleCarres = getPossibleCarresCount(events, currentYear, {
+    includeOnlyPastOrAttended: true,
+    allAttendance,
+  });
+
+  const actionableCount =
+    v1.pendingTrialsCount +
+    (v1.unreadContactsCount ?? 0) +
+    pendingOrdersCount +
+    unmatchedBankCount +
+    openReportsCount;
+
+  return {
+    ...v1,
+    pendingOrdersCount,
+    paidOrdersCount,
+    unmatchedBankCount,
+    openCampaign,
+    traceCount: catalogue.traces.length,
+    upcomingRides,
+    openReportsCount,
+    albumCount,
+    photoTotal,
+    currentYear,
+    seasonEventsCount,
+    possibleCarres,
+    recentLogs: recentLogs.slice(0, 5),
+    actionableCount,
+  };
+}

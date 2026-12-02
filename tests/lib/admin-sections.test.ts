@@ -52,9 +52,11 @@ describe('admin section registry', () => {
     expect(sectionForPath('/admin')).toBe(DASHBOARD);
     expect(sectionForPath('/admin/')).toBe(DASHBOARD);
     expect(sectionForPath('/admin/acces')).toBe(ADMIN_ONLY);
+    expect(sectionForPath('/admin/v2')).toBe(ADMIN_ONLY);
     expect(sectionForPath('/admin/settings')).toBe(OWNER_ONLY);
     expect(sectionForPath('/admin/parametres')).toBe(OWNER_ONLY);
     expect(sectionForPath('/api/admin/feedback-settings')).toBe(OWNER_ONLY);
+    expect(sectionForPath('/api/admin/dashboard-settings')).toBe(OWNER_ONLY);
     expect(sectionForPath('/admin/commandes/banque')).toBe('commandes');
     expect(sectionForPath('/admin/commandes/campagnes/x1')).toBe('commandes');
     expect(sectionForPath('/admin/members/photos')).toBe('members');
@@ -124,6 +126,7 @@ describe('canOpenAdminPath (sidebar, palette, dashboard)', () => {
     expect(canOpenAdminPath(tresorier, '/admin/commandes/banque')).toBe(true);
     expect(canOpenAdminPath(tresorier, '/admin/members')).toBe(false);
     expect(canOpenAdminPath(tresorier, '/admin/acces')).toBe(false);
+    expect(canOpenAdminPath(tresorier, '/admin/v2')).toBe(false);
     expect(canOpenAdminPath(tresorier, '/admin/settings')).toBe(false);
     expect(canOpenAdminPath(tresorier, '/admin/unknown')).toBe(false);
   });
@@ -135,6 +138,7 @@ describe('canOpenAdminPath (sidebar, palette, dashboard)', () => {
 
   it('shows admins everything but Paramètres, which is owner-only', () => {
     expect(canOpenAdminPath(admin, '/admin/acces')).toBe(true);
+    expect(canOpenAdminPath(admin, '/admin/v2')).toBe(true);
     expect(canOpenAdminPath(admin, '/admin/members')).toBe(true);
     expect(canOpenAdminPath(admin, '/admin/settings')).toBe(false);
     expect(canOpenAdminPath(owner, '/admin/settings')).toBe(true);

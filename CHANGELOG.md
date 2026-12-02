@@ -109,6 +109,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+
+## [0.79.0] - 2026-12-02
+
+### Added
+- feat(admin): add Prochain sondage redirect and V1/V2 dashboard switch (#427) (`3a649b6`)
+## [0.78.0] - 2026-12-02
+
+### Added
+- feat(admin): add Groupe column and search filter to members table (#426) (`02969f1`)
+- feat(pwa): installable app and offline page behind a preview-only flag (#424) (`a788580`)
 ## [0.77.2] - 2026-12-01
 
 ### Fixed
