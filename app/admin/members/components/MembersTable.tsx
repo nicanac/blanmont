@@ -23,6 +23,7 @@ import { Member } from '@/app/types';
 import GroupName from '@/app/components/shared/GroupName';
 import { memberRoleRank, roleLabel } from '@/app/constants/roles';
 import FilterChips from '../../components/FilterChips';
+import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import MembersCsvActions from './MembersCsvActions';
 import { memberNameParts } from '@/app/lib/member-name';
 import { useTableSort } from '../../components/useTableSort';
@@ -35,7 +36,7 @@ interface MembersTableProps {
 
 type MemberTabFilter = 'all' | 'capitaines' | 'bureau' | 'admin' | 'paid' | 'pending' | 'no-ice';
 
-type MemberSortKey = 'nom' | 'prenom' | 'email' | 'roles' | 'cotisation' | 'ice';
+type MemberSortKey = 'nom' | 'prenom' | 'email' | 'roles' | 'groupe' | 'cotisation' | 'ice';
 
 /** Cotisation order: settled first, then honorary, not affiliated, still to pay. */
 const COTISATION_RANK: Record<string, number> = { paid: 0, honorary: 1, exempt: 2 };
@@ -51,6 +52,7 @@ const MEMBER_SORT_COLUMNS: SortColumns<Member, MemberSortKey> = {
   email: { label: 'Email & Tél', value: (m) => m.email },
   // Role importance (Président first), then the directory order.
   roles: { label: 'Rôle(s)', value: (m) => [memberRoleRank(m.role), ...nameKey(m)] },
+  groupe: { label: 'Groupe', value: (m) => [m.preferredGroup ? 0 : 1, m.preferredGroup ?? '', ...nameKey(m)] },
   cotisation: {
     label: 'Cotisation',
     value: (m) => [COTISATION_RANK[m.cotisation2026Status ?? ''] ?? 3, ...nameKey(m)],
@@ -102,6 +104,7 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
   const [tabFilter, setTabFilter] = useState<MemberTabFilter>('all');
   const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
   const [selectedIceMember, setSelectedIceMember] = useState<Member | null>(null);
+  const { label: groupLabel } = useGroupLabels();
 
   const captainsCount = useMemo(() => {
     return initialMembers.filter((m) => {
@@ -138,6 +141,8 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
       const directoryName = `${parts.lastName} ${parts.firstName}`.toLowerCase();
 
       // Text search match
+      const groupCode = member.preferredGroup || '';
+      const resolvedGroupLabel = groupCode ? groupLabel(groupCode).toLowerCase() : '';
       const matchesSearch =
         !term ||
         member.name.toLowerCase().includes(term) ||
@@ -145,7 +150,8 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
         (member.email && member.email.toLowerCase().includes(term)) ||
         (member.phone && member.phone.toLowerCase().includes(term)) ||
         (member.iceContactName && member.iceContactName.toLowerCase().includes(term)) ||
-        rolesStr.toLowerCase().includes(term);
+        rolesStr.toLowerCase().includes(term) ||
+        (groupCode && (groupCode.toLowerCase().includes(term) || resolvedGroupLabel.includes(term)));
 
       if (!matchesSearch) return false;
 
@@ -171,7 +177,7 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
 
       return true;
     });
-  }, [initialMembers, searchTerm, tabFilter]);
+  }, [initialMembers, searchTerm, tabFilter, groupLabel]);
 
   const table = useTableSort({
     rows: filteredMembers,
@@ -197,6 +203,23 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
       return 'bg-vert-tint text-vert-strong border-vert/30 font-bold';
     }
     return 'bg-paper-2 text-ink-3 border-line';
+  };
+
+  const getGroupBadgeStyle = (group?: string): string => {
+    switch (group) {
+      case 'A':
+        return 'bg-brand-tint text-brand border-brand/30 font-bold';
+      case 'B':
+        return 'bg-amber-50 text-amber-800 border-amber-200 font-bold';
+      case 'BC':
+        return 'bg-bistre/10 text-bistre border-bistre/30 font-bold';
+      case 'C':
+        return 'bg-sky-50 text-hydro border-hydro/30 font-bold';
+      case 'VTT':
+        return 'bg-emerald-50 text-vert border-vert/30 font-bold';
+      default:
+        return 'bg-paper-2 text-ink-2 border-line font-semibold';
+    }
   };
 
   return (
@@ -251,7 +274,12 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
 
       {/* Table Container */}
       <div id="members-table-section" className="overflow-hidden rounded-lg border border-line bg-white shadow-xs dark:bg-night-2 dark:border-night-line">
-        <div className="overflow-x-auto table-stack">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Membres du club"
+          className="overflow-x-auto table-stack focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+        >
           <TableSortPicker table={table} />
           <table className="min-w-full divide-y divide-line dark:divide-night-line">
             <thead className="bg-paper-2 dark:bg-night-3">
@@ -340,6 +368,21 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
                           );
                         })}
                       </div>
+                    </td>
+                    <td data-label="Groupe" className="whitespace-nowrap px-3 py-4">
+                      {member.preferredGroup ? (
+                        <span
+                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs border ${getGroupBadgeStyle(
+                            member.preferredGroup
+                          )}`}
+                        >
+                          <GroupName code={member.preferredGroup} />
+                        </span>
+                      ) : (
+                        <span className="text-ink-3" title="Non renseigné">
+                          —
+                        </span>
+                      )}
                     </td>
                     <td data-label="Cotisation" className="whitespace-nowrap px-3 py-4">
                       {isCotisationPaid ? (

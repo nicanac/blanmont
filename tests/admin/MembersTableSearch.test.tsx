@@ -14,8 +14,8 @@ import MembersTable from '@/app/admin/members/components/MembersTable';
 import type { Member } from '@/app/types';
 
 const members = [
-  { id: 'm1', name: 'Adrien Delforge', firstName: 'Adrien', lastName: 'Delforge', email: 'adrien@example.be', role: ['Member'] },
-  { id: 'm2', name: 'Alain Chavée', email: 'alain@example.be', role: ['Member'] },
+  { id: 'm1', name: 'Adrien Delforge', firstName: 'Adrien', lastName: 'Delforge', email: 'adrien@example.be', role: ['Member'], preferredGroup: 'A' },
+  { id: 'm2', name: 'Alain Chavée', email: 'alain@example.be', role: ['Member'], preferredGroup: 'VTT' },
 ] as unknown as Member[];
 
 describe('MembersTable search bar (#233)', () => {
@@ -66,6 +66,14 @@ describe('MembersTable Nom / Prénom columns', () => {
     expect(screen.queryByText('Delforge')).toBeNull();
     expect(screen.getAllByText('Chavée').length).toBeGreaterThan(0);
     fireEvent.change(input, { target: { value: 'Alain Chavée' } });
+    expect(screen.getAllByText('Chavée').length).toBeGreaterThan(0);
+  });
+
+  it('finds a member by preferredGroup', () => {
+    render(<MembersTable initialMembers={members} />);
+    const input = screen.getByRole('textbox', { name: 'Rechercher par nom, rôle ou email' });
+    fireEvent.change(input, { target: { value: 'VTT' } });
+    expect(screen.queryByText('Delforge')).toBeNull();
     expect(screen.getAllByText('Chavée').length).toBeGreaterThan(0);
   });
 });
