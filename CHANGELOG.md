@@ -117,6 +117,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.84.0] - 2026-12-02
+
+### Added
+- feat(admin): whole back office in the Quartier Général grammar, dashboard V1 removed (#434) (`1becc71`)
 ## [0.83.1] - 2026-12-02
 
 ### Fixed
