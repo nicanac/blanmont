@@ -32,6 +32,8 @@ export interface AdminPageHeaderProps {
     icon: React.ComponentType<{ className?: string }>;
     label: string;
   };
+  /** Live figure beside the title (« 6 / 116 présents »): a short chip, never a sentence. */
+  titleStatus?: React.ReactNode;
   description?: string | React.ReactNode;
   /** Key figures, printed inline under the title like the dashboard command bar. */
   legend?: SheetLegendRow[];
@@ -68,6 +70,7 @@ export default function AdminPageHeader({
   title,
   icon,
   badge,
+  titleStatus,
   description,
   legend,
   onOpenTutorial,
@@ -145,6 +148,7 @@ export default function AdminPageHeader({
               {badge.label}
             </Badge>
           )}
+          {titleStatus}
         </div>
 
         {hasActions &&

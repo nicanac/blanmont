@@ -15,8 +15,14 @@ vi.mock('next/link', () => ({
 }));
 
 describe('PointageExpressHeader component', () => {
-  it('renders the command bar: title, sheet name and the key figures only', () => {
-    render(<PointageExpressHeader eventCount={24} memberCount={118} />);
+  const GROUPS = [
+    { key: 'A', label: 'GR1', value: 6 },
+    { key: 'B', label: 'GR2', value: 0 },
+    { key: 'VTT', label: 'VTT', value: 1 },
+  ];
+
+  it('renders the command bar: title, live presence beside it, one figure per group', () => {
+    render(<PointageExpressHeader present={7} total={118} groups={GROUPS} />);
 
     // Title, and the sheet name in the margin instead of a badge repeating it
     expect(screen.getByRole('heading', { level: 1, name: 'Pointage Express' })).toBeInTheDocument();
@@ -24,8 +30,9 @@ describe('PointageExpressHeader component', () => {
 
     // Figures in the legend; the workflow copy lives in the guide, not in the bar
     expect(screen.queryByText('Tablette & Smartphone')).not.toBeInTheDocument();
-    expect(screen.getByText('118 membres')).toBeInTheDocument();
-    expect(screen.getByText('24 sorties au calendrier')).toBeInTheDocument();
+    expect(document.getElementById('pointage-express-present')).toHaveTextContent(/7\s*\/ 118\s*présents$/);
+    expect(screen.getAllByRole('term').map((dt) => dt.textContent)).toEqual(['GR1', 'GR2', 'VTT']);
+    expect(screen.getAllByRole('definition').map((dd) => dd.textContent)).toEqual(['6', '0', '1']);
 
     // Action button linking to Carré Vert
     const link = screen.getByRole('link', { name: /pointage carré vert/i });
@@ -38,7 +45,7 @@ describe('PointageExpressHeader component', () => {
   });
 
   it('opens tutorial modal when clicking Guide & Secours ICE', () => {
-    render(<PointageExpressHeader eventCount={24} memberCount={118} />);
+    render(<PointageExpressHeader present={0} total={118} />);
 
     const guideBtn = screen.getByRole('button', { name: /guide/i });
     fireEvent.click(guideBtn);
