@@ -24,7 +24,6 @@ import {
   WindowIcon,
 } from '@heroicons/react/24/outline';
 import { JerseyIcon, TrophySquareIcon } from '@/app/components/ui/CyclingIcons';
-import { SheetHeader, SheetLegendRow } from '@/app/components/carte/SheetHeader';
 import { RoadSwatch } from '@/app/components/carte/RoadSwatch';
 import { GeodeticMark } from '@/app/components/carte/GeodeticMark';
 import Badge from '@/app/components/ui/Badge';
@@ -115,46 +114,6 @@ export default function AdminDashboardV2({
     openReportsCount > 0 ||
     missingNextRideGpx;
 
-  const legendRows: SheetLegendRow[] = [
-    {
-      term: 'Membres',
-      value: <span className="tabular-nums font-bold">{totalMembers}</span>,
-      hint: 'Annuaire officiel',
-    },
-    {
-      term: 'Sondage hebdo',
-      value: (
-        <span className="tabular-nums font-bold">
-          {activePoll ? `${activeAttendees} inscrits` : 'Aucun actif'}
-        </span>
-      ),
-      hint: nextAvailablePoll
-        ? `Week-end du ${formatDashboardDate(nextAvailablePoll.weekendIsoDate)}`
-        : 'À planifier',
-    },
-    {
-      term: 'À traiter',
-      value: (
-        <span
-          className={cn(
-            'tabular-nums font-bold',
-            actionableCount > 0
-              ? 'text-ambre-ink dark:text-ambre'
-              : 'text-vert-strong dark:text-vert-vif'
-          )}
-        >
-          {actionableCount > 0 ? `${actionableCount} en attente` : 'À jour'}
-        </span>
-      ),
-      hint: 'Essais · Commandes · Retours',
-    },
-    {
-      term: 'Parcours & agenda',
-      value: <span className="tabular-nums font-bold">{traceCount} traces</span>,
-      hint: `${upcomingEvents} sortie(s) sous 7 j`,
-    },
-  ];
-
   const pollStatusBadge = activePoll ? (
     <Badge variant="success" size="sm">
       Sondage ouvert
@@ -170,15 +129,15 @@ export default function AdminDashboardV2({
   );
 
   return (
-    <div className="space-y-8">
-      {/* Topographic Sheet Cartouche Header */}
-      <SheetHeader
-        sheet="Quartier Général · V2"
-        title="Quartier Général"
-        description="Pilotage des sorties du week-end, suivi des pelotons, commandes d’équipements, traces GPX et vie du club."
-        legend={legendRows}
-        legendFooter={
-          <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="space-y-5">
+      {/* Compact Carte IGN Command Bar */}
+      <header className="border-t-2 border-ink dark:border-snow-2 border-x border-b border-x-line border-b-line dark:border-x-night-line dark:border-b-night-line bg-white dark:bg-night-2 px-4 py-3 sm:px-5 sm:py-3.5 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+            <GeodeticMark className="h-4 w-4 text-brand shrink-0" />
+            <h1 className="font-wide text-lg sm:text-xl font-extrabold uppercase tracking-tight text-ink dark:text-snow">
+              Quartier Général
+            </h1>
             <Badge variant="paper" size="sm">
               V2 · Carte IGN
             </Badge>
@@ -189,9 +148,8 @@ export default function AdminDashboardV2({
               Changer de version
             </Link>
           </div>
-        }
-        actions={
-          <div className="flex flex-wrap items-center gap-2.5">
+
+          <div className="flex flex-wrap items-center gap-2">
             <DashboardTutorialButton />
             <Link
               href={nextPollHref}
@@ -222,8 +180,60 @@ export default function AdminDashboardV2({
               <span>Nouvel article</span>
             </Link>
           </div>
-        }
-      />
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 border-t border-line dark:border-night-line pt-2.5 text-xs">
+          <dl className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <div className="flex items-baseline gap-1.5">
+              <dt className="font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+                Membres
+              </dt>
+              <dd className="font-semiwide font-bold tabular-nums text-ink dark:text-snow">
+                {totalMembers}
+              </dd>
+            </div>
+            <div className="flex items-baseline gap-1.5">
+              <dt className="font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+                Sondage
+              </dt>
+              <dd className="font-semiwide font-bold tabular-nums text-ink dark:text-snow">
+                {activePoll ? `${activeAttendees} inscrits` : 'Aucun actif'}
+              </dd>
+            </div>
+            <div className="flex items-baseline gap-1.5">
+              <dt className="font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+                À traiter
+              </dt>
+              <dd
+                className={cn(
+                  'font-semiwide font-bold tabular-nums',
+                  actionableCount > 0
+                    ? 'text-ambre-ink dark:text-ambre'
+                    : 'text-vert-strong dark:text-vert-vif'
+                )}
+              >
+                {actionableCount > 0 ? `${actionableCount} en attente` : 'À jour'}
+              </dd>
+            </div>
+            <div className="flex items-baseline gap-1.5">
+              <dt className="font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+                Parcours
+              </dt>
+              <dd className="font-semiwide font-bold tabular-nums text-ink dark:text-snow">
+                {traceCount} traces
+                <span className="font-normal text-ink-3 dark:text-snow-3">
+                  {' '}
+                  · {upcomingEvents} sous 7 j
+                </span>
+              </dd>
+            </div>
+          </dl>
+
+          <span className="hidden xl:inline font-narrow text-xs uppercase tracking-wider text-ink-3 dark:text-snow-3 tabular-nums">
+            Feuille · Quartier Général · 50°37′23″ N · 4°38′32″ E
+          </span>
+        </div>
+      </header>
 
       {/* Admin Onboarding Checklist (Preserved & Collapsible) */}
       <AdminOnboardingChecklist
@@ -402,9 +412,9 @@ export default function AdminDashboardV2({
       )}
 
       {/* Asymmetric 12-column Topographic Sheet Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Main Operational Column (8 cols) */}
-        <div className="lg:col-span-8 space-y-8">
+        <div className="lg:col-span-8 space-y-6">
           {/* Band A — Peloton du week-end */}
           <section
             aria-labelledby="peloton-v2-heading"

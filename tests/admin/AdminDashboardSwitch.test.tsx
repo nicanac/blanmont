@@ -193,6 +193,10 @@ describe('Admin dashboard version routing & Prochain sondage button', () => {
 
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Quartier Général');
     expect(screen.getByText('V2 · Carte IGN')).toBeTruthy();
+    expect(screen.getByText('Membres').nextElementSibling?.textContent).toBe('42');
+    expect(screen.getByRole('link', { name: /Changer de version/i }).getAttribute('href')).toBe(
+      '/admin/settings#settings-dashboard-section'
+    );
     expect(screen.getByText(/Équipements & Banque/i)).toBeTruthy();
     expect(screen.getByText(/Journal d'activité récent/i)).toBeTruthy();
     const pollLinks = screen.getAllByRole('link', { name: /Prochain sondage/i });
