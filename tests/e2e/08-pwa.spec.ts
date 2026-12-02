@@ -180,7 +180,7 @@ test.describe('PWA flag on: « Mon tableau », the app home', () => {
     expect(manifest).toMatchObject({ id: '/', start_url: '/mon-tableau' });
   });
 
-  test('in the app: one h1, the guest blocks, a login button and the logo leading back to it', async ({ page, context }) => {
+  test('in the app: one h1, the guest blocks, the header tool icon and the logo leading back to it', async ({ page, context }) => {
     // The app window: display-mode standalone.
     await context.addInitScript(() => {
       const native = window.matchMedia.bind(window);
@@ -192,7 +192,8 @@ test.describe('PWA flag on: « Mon tableau », the app home', () => {
     await page.goto('/mon-tableau');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Mon tableau/i);
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-    await expect(page.getByRole('link', { name: /Se connecter/ }).last()).toHaveAttribute('href', /redirect=%2Fmon-tableau/);
+    // A guest's tool icon goes through the login and lands on the dashboard settings.
+    await expect(page.getByRole('link', { name: 'Personnaliser mon tableau' })).toHaveAttribute('href', /redirect=%2Fprofile%23mon-tableau/);
     // Members-only blocks are never sent to a guest.
     await expect(page.getByRole('heading', { name: 'Mon pass' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'CC Saint-Martin Blanmont — mon tableau' })).toHaveAttribute('href', '/mon-tableau');

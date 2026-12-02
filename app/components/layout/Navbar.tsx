@@ -45,6 +45,7 @@ import ThemeToggle from './ThemeToggle';
 import { Wordmark } from '../brand/Wordmark';
 import HeaderCart from '../shop/HeaderCart';
 import InstallAppButton from '../pwa/InstallAppButton';
+import CustomizeDashboardLink from '../app-dashboard/CustomizeDashboardLink';
 import { useIsStandalone } from '@/app/hooks/useIsStandalone';
 
 function isCurrentPath(pathname: string | null, href: string): boolean {
@@ -306,6 +307,7 @@ export default function Navbar(): React.ReactElement {
                       the footer link still offers it there. */}
                   <InstallAppButton variant="nav" className="hidden min-[90rem]:inline-flex" />
                   <HeaderCart />
+                  <CustomizeDashboardLink isAuthenticated={isAuthenticated} />
                   <ThemeToggle variant="icon" />
                   <div className="h-5 w-px bg-line dark:bg-night-line" aria-hidden="true" />
 
@@ -420,6 +422,7 @@ export default function Navbar(): React.ReactElement {
                 <div className="-mr-2 flex items-center gap-1 lg:hidden">
                   <InstallAppButton variant="nav" />
                   <HeaderCart />
+                  <CustomizeDashboardLink isAuthenticated={isAuthenticated} />
                   <ThemeToggle variant="icon" />
                   <PopoverButton className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-ink transition-colors hover:bg-paper-2 focus:outline-none focus-visible:outline-2 dark:text-snow dark:hover:bg-night-3">
                     <span className="sr-only">

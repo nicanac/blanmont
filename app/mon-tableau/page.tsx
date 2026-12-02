@@ -1,10 +1,6 @@
 import React from 'react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { AdjustmentsHorizontalIcon, ArrowRightEndOnRectangleIcon } from '@heroicons/react/24/outline';
-import { SheetHeader } from '../components/carte/SheetHeader';
-import { buttonVariants } from '../components/ui/Button';
 import HomeCover from '../components/home/HomeCover';
 import WeekendBoard from '../components/home/WeekendBoard';
 import SeasonTimetable from '../components/home/SeasonTimetable';
@@ -15,7 +11,6 @@ import AppOnlyGuard from '../components/app-dashboard/AppOnlyGuard';
 import PassCard from '../components/app-dashboard/PassCard';
 import TracesBand from '../components/app-dashboard/TracesBand';
 import { getSessionUser } from '../lib/auth/session';
-import { loginUrlFor } from '../lib/auth/safe-redirect';
 import { getMemberAppDashboard } from '../lib/firebase/members';
 import { guestAppDashboard, type AppWidgetId } from '../lib/app-dashboard';
 import { loadAppDashboardSections, type AppDashboardSections } from '../lib/home-sections';
@@ -23,8 +18,9 @@ import { isPwaEnabled } from '../lib/pwa/config';
 
 /**
  * « Mon tableau »: the page the installed phone app opens on (manifest start_url, docs/pwa.md).
- * Each member picks its blocks and their order in /profile; guests get the default blocks minus
- * the members-only ones. Opened in a browser tab, AppOnlyGuard sends the visitor to the home page.
+ * Each member picks its blocks and their order in /profile (header tool icon, CustomizeDashboardLink);
+ * guests get the default blocks minus the members-only ones. Opened in a browser tab, AppOnlyGuard
+ * sends the visitor to the home page.
  */
 
 export const metadata: Metadata = {
@@ -65,28 +61,8 @@ export default async function MonTableauPage(): Promise<React.ReactElement> {
   return (
     <div className="bg-paper text-ink transition-colors duration-200 dark:bg-night dark:text-snow">
       <AppOnlyGuard />
-      <SheetHeader
-        sheet="Mon tableau"
-        title="Mon tableau"
-        description={
-          session
-            ? 'Vos blocs, dans votre ordre. Choisissez-les et rangez-les dans votre profil.'
-            : 'Le prochain départ, le sondage et le calendrier du club. Connectez-vous pour composer votre propre tableau.'
-        }
-        actions={
-          session ? (
-            <Link href="/profile#mon-tableau" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-              <AdjustmentsHorizontalIcon className="size-4" aria-hidden="true" />
-              Personnaliser
-            </Link>
-          ) : (
-            <Link href={loginUrlFor('/mon-tableau')} className={buttonVariants({ size: 'sm' })}>
-              <ArrowRightEndOnRectangleIcon className="size-4" aria-hidden="true" />
-              Se connecter
-            </Link>
-          )
-        }
-      />
+      {/* No visible header: the blocks lead, and the header's tool icon opens the settings. The h1 stays for screen readers. */}
+      <h1 className="sr-only">Mon tableau</h1>
       {widgets.map((id) => (
         <Block key={id} id={id} sections={sections} />
       ))}
