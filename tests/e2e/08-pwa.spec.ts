@@ -63,7 +63,7 @@ test.describe('PWA flag on (Vercel deployments)', () => {
 
   test('installable manifest and head', async ({ page }) => {
     const manifest = await (await page.request.get('/manifest.webmanifest')).json();
-    expect(manifest).toMatchObject({ id: '/', scope: '/', start_url: '/', display: 'standalone' });
+    expect(manifest).toMatchObject({ id: '/', scope: '/', start_url: '/mon-tableau', display: 'standalone' });
     await page.goto('/');
     await expect(page.locator('meta[name="theme-color"]')).toHaveCount(2);
     await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content', 'Blanmont');
@@ -165,5 +165,47 @@ test.describe('PWA flag on: « Installer l’app » in the header', () => {
     await page.getByRole('button', { name: 'Compris' }).click();
     await expect(sheet).toBeHidden();
     await context.close();
+  });
+});
+
+test.describe('PWA flag on: « Mon tableau », the app home', () => {
+  test.use(pixel7);
+
+  test.beforeEach(async ({ page }) => {
+    test.skip(!(await pwaOn(page)), 'this build has the PWA flag off');
+  });
+
+  test('the installed app opens on « Mon tableau »', async ({ page }) => {
+    const manifest = await (await page.request.get('/manifest.webmanifest')).json();
+    expect(manifest).toMatchObject({ id: '/', start_url: '/mon-tableau' });
+  });
+
+  test('in the app: one h1, the guest blocks, a login button and the logo leading back to it', async ({ page, context }) => {
+    // The app window: display-mode standalone.
+    await context.addInitScript(() => {
+      const native = window.matchMedia.bind(window);
+      window.matchMedia = (q: string) =>
+        q.includes('display-mode: standalone')
+          ? ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} } as unknown as MediaQueryList)
+          : native(q);
+    });
+    await page.goto('/mon-tableau');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Mon tableau/i);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+    await expect(page.getByRole('link', { name: /Se connecter/ }).last()).toHaveAttribute('href', /redirect=%2Fmon-tableau/);
+    // Members-only blocks are never sent to a guest.
+    await expect(page.getByRole('heading', { name: 'Mon pass' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'CC Saint-Martin Blanmont — mon tableau' })).toHaveAttribute('href', '/mon-tableau');
+    await page.waitForTimeout(500);
+    await expect(page).toHaveURL(/\/mon-tableau$/);
+  });
+
+  test('in a browser tab the page is not shown: the visitor lands on the home page', async ({ page }) => {
+    await page.goto('/mon-tableau');
+    await expect(page).toHaveURL(/\/$/);
+    // Header and footer marks both lead home in a browser tab.
+    for (const logo of await page.getByRole('link', { name: 'CC Saint-Martin Blanmont — accueil' }).all()) {
+      await expect(logo).toHaveAttribute('href', '/');
+    }
   });
 });

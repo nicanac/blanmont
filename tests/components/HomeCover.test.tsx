@@ -408,4 +408,22 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
     expect(link.getAttribute('href')).toBe('/api/trace/evt-1');
     expect(link.getAttribute('target')).toBeNull();
   });
+
+  it('prints the departure as the page h1 on the home, and as an h2 under « Mon tableau » in the app', () => {
+    const props = {
+      nextRide: sampleRide,
+      weather: sampleWeather,
+      heroSettings: sampleSettings,
+      schedule: sampleSchedule,
+      groupNames: 'GR1, GR2 & VTT',
+      activePoll: samplePoll,
+      ridersAnnounced: 0,
+    };
+    const { unmount } = render(<HomeCover {...props} />);
+    expect(screen.getByRole('heading', { level: 1, name: /Prochain départ/ })).toBeInTheDocument();
+    unmount();
+    render(<HomeCover {...props} titleAs="h2" />);
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: /Prochain départ/ })).toBeInTheDocument();
+  });
 });
