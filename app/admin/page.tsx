@@ -13,6 +13,7 @@ import {
   MapPinIcon,
   ClockIcon,
   ArrowDownTrayIcon,
+  EnvelopeIcon,
 } from '@heroicons/react/24/outline';
 import { JerseyIcon, TrophySquareIcon } from '@/app/components/ui/CyclingIcons';
 import type { SheetLegendRow } from '@/app/components/carte/SheetHeader';
@@ -24,6 +25,8 @@ import { getMembers } from '../lib/firebase/members';
 import { getCalendarEvents } from '../lib/firebase/calendar';
 import { getActiveWeekendPoll, getPollResponses } from '../lib/firebase/polls';
 import { getTrialRequests } from '../lib/firebase/trial-requests';
+import { getContactRequests } from '../lib/firebase/contact-requests';
+import { contactTopicLabel } from '@/app/constants/contact';
 import AdminOnboardingChecklist from './components/AdminOnboardingChecklist';
 import PelotonBriefingAction from './components/PelotonBriefingAction';
 import DashboardTutorialButton from './components/DashboardTutorialButton';
@@ -71,18 +74,20 @@ export default async function AdminDashboardPage({
   }
 
   const { saturdayDeparture, sundayDeparture } = weekendTimes(weekendSchedule(new Date()));
-  const [blogPosts, members, events, activePoll, trialRequests] = await Promise.all([
+  const [blogPosts, members, events, activePoll, trialRequests, contactRequests] = await Promise.all([
     getBlogPosts(),
     getMembers(),
     getCalendarEvents(),
     getActiveWeekendPoll(),
     getTrialRequests(),
+    getContactRequests(),
   ]);
 
   const pollResponses = activePoll ? await getPollResponses(activePoll.id) : [];
   const activeAttendees = pollResponses.filter((r) => !isAbsent(r)).length;
   const pendingTrials = trialRequests.filter((t) => t.status === 'pending');
   const pendingTrialsCount = pendingTrials.length;
+  const unreadContacts = contactRequests.filter((c) => c.status === 'new');
 
   const totalMembers = members.length;
   const totalBlogPosts = blogPosts.length;
@@ -437,6 +442,69 @@ export default async function AdminDashboardPage({
                       {trial.phone && (
                         <span>· {trial.phone}</span>
                       )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {unreadContacts.length > 0 && (
+            <section
+              aria-labelledby="unread-contacts-heading"
+              className="rounded-md border border-brand/35 dark:border-brand/30 bg-paper dark:bg-night-2 p-5 corner-ticks space-y-4"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-sm bg-brand-tint dark:bg-brand/15 text-brand-strong dark:text-brand-soft border border-brand/30 shrink-0">
+                    <EnvelopeIcon className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <h2
+                      id="unread-contacts-heading"
+                      className="text-sm font-bold text-ink dark:text-white"
+                    >
+                      {unreadContacts.length}{' '}
+                      {unreadContacts.length > 1
+                        ? 'nouveaux messages de contact'
+                        : 'nouveau message de contact'}
+                    </h2>
+                    <p className="text-xs text-ink-3 dark:text-snow-3 mt-0.5">
+                      Des demandes envoyées via <code>/contact</code> attendent une lecture ou une réponse.
+                    </p>
+                  </div>
+                </div>
+
+                <Link
+                  href="/admin/contacts"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-brand hover:bg-brand-strong text-white px-3.5 py-2 text-xs font-narrow font-bold uppercase tracking-[0.07em] transition-colors shrink-0 active:translate-y-px"
+                >
+                  <span>Ouvrir les messages</span>
+                  <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-line/60 dark:border-night-line">
+                {unreadContacts.slice(0, 2).map((msg) => (
+                  <div
+                    key={msg.id}
+                    className="p-3 rounded-md bg-paper-2 dark:bg-night border border-line dark:border-night-line space-y-1 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-ink dark:text-white truncate">
+                        {msg.fullName}
+                      </span>
+                      <span className="font-narrow uppercase font-bold text-xs px-2 py-0.5 rounded-xs bg-paper dark:bg-night-2 border border-line dark:border-night-line shrink-0">
+                        {contactTopicLabel(msg.topic)}
+                      </span>
+                    </div>
+                    <p className="font-semibold text-ink-2 dark:text-snow-2 truncate">
+                      {msg.subject}
+                    </p>
+                    <div className="flex items-center gap-3 pt-1 text-xs font-narrow tabular-nums text-ink-3">
+                      <a href={`mailto:${msg.email}`} className="text-ink dark:text-snow underline underline-offset-2 hover:text-brand truncate">
+                        {msg.email}
+                      </a>
                     </div>
                   </div>
                 ))}

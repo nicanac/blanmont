@@ -38,6 +38,7 @@ The Blanmont web application operates on a **modern hybrid cloud architecture** 
 │   ├── /blog              (Club news, articles & announcements)                         │
 │   ├── /equipment         (Gobik club apparel catalogue)                                │
 │   ├── /feedback          (Trace reviews and ratings)                                   │
+│   ├── /contact-requests  (Public /contact inquiries & back-office inbox status)        │
 │   ├── /leaderboard       (Member participation statistics & dates)                     │
 │   └── /galleries         (Photo albums, Google Photos archives & image collections)    │
 └────────────────────────────────────────┬───────────────────────────────────────────────┘
@@ -295,6 +296,24 @@ Server-only (Admin SDK; rules deny all client access). AES-256-GCM `{iv, tag, da
 ### 3.8d. `/visual-feedback-votes` — "+1" on Feedback Reports
 `/visual-feedback-votes/<issueNumber>/<memberId>: "<ISO time>"`, one key per voter. Written only server-side (Admin SDK) by `POST /api/feedback/reports/<n>/vote`, which toggles the session member's vote after checking the board access rule and that the issue is a `visual-feedback` report; rules deny all client access. The list route returns only the count and the viewer's own vote.
 
+### 3.8e. `/contact-requests` — Public Contact Form Inquiries
+Messages submitted from `/contact` via `POST /api/contact` (Admin SDK only; RTDB rules deny all client reads/writes) and managed on `/admin/contacts` (`status`: `new` → `read` / `replied` / `archived`).
+```json
+{
+  "contact_1732900000000_ab12c": {
+    "id": "contact_1732900000000_ab12c",
+    "fullName": "Claire Vermeulen",
+    "email": "claire.vermeulen@example.be",
+    "phone": "+32 472 18 45 90",
+    "topic": "adhesion",
+    "subject": "Cotisation et licence FFBC en cours de saison",
+    "message": "Bonjour, je souhaite rejoindre le club...",
+    "status": "new",
+    "createdAt": "2026-11-29T09:15:00.000Z"
+  }
+}
+```
+
 ### 3.9. `/leaderboard` — Participation Ranking
 Aggregated attendance count and historical participation dates per member.
 ```json
@@ -366,6 +385,7 @@ The application isolates database access in `app/lib/firebase/`:
 | [`equipment-orders.ts`](app/lib/firebase/equipment-orders.ts) | Member equipment orders (create, list, status, delete) | `createEquipmentOrder`, `getEquipmentOrders`, `updateEquipmentOrderStatus` |
 | [`leaderboard.ts`](app/lib/firebase/leaderboard.ts) | Member ranking calculations, attendance date sync | `getLeaderboard`, `updateLeaderboardEntry` |
 | [`feedback.ts`](app/lib/firebase/feedback.ts) | Route reviews and star ratings | `getFeedbackForTrace`, `submitFeedback` |
+| [`contact-requests.ts`](app/lib/firebase/contact-requests.ts) | Public `/contact` inquiries (create, list, update status/notes, delete) | `createContactRequest`, `getContactRequests`, `updateContactRequest`, `deleteContactRequest` |
 | [`galleries.ts`](app/lib/firebase/galleries.ts) | Photo album chronicles, historical archives, Google Photos collections | `getPhotoAlbums`, `getPhotoAlbumById`, `createPhotoAlbum`, `updatePhotoAlbum`, `deletePhotoAlbum` |
 
 ---
