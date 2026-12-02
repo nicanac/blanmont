@@ -95,9 +95,65 @@ describe('PointageExpressClient QR Code Scan Integration', () => {
         })
       );
       expect(toast.success).toHaveBeenCalledWith(
-        expect.stringContaining('Pointage QR validé : Nicolas Bruyère')
+        expect.stringContaining('Pointage QR validé : Nicolas Bruyère'),
+        expect.anything()
       );
     });
+    // One toast per tick (the confirmation used to be shown twice)
+    expect(toast.success).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends the tag signature of a signed link, so the server can check it', async () => {
+    const sig = 'AbCdEfGhIjKlMnOpQrStUv';
+    window.location.search = `?memberId=mem-101&sig=${sig}`;
+
+    render(
+      <PointageExpressClient
+        initialEvents={mockEvents}
+        members={mockMembers}
+        initialAttendanceMap={{}}
+      />
+    );
+
+    await waitFor(() => {
+      expect(global.fetch).toHaveBeenCalledWith(
+        '/api/admin/attendance',
+        expect.objectContaining({
+          body: JSON.stringify({
+            eventId: 'event-2026-05-16',
+            isoDate: '2026-05-16',
+            memberId: 'mem-101',
+            name: 'Nicolas Bruyère',
+            group: 'A',
+            action: 'add',
+            source: 'tag',
+            tagSig: sig,
+          }),
+        })
+      );
+    });
+  });
+
+  it('tells the captain when the server refuses the tag signature, and ticks nobody', async () => {
+    window.location.search = '?memberId=mem-101&sig=AbCdEfGhIjKlMnOpQrStUv';
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 403,
+      json: async () => ({ code: 'tag-invalid' }),
+    });
+
+    render(
+      <PointageExpressClient
+        initialEvents={mockEvents}
+        members={mockMembers}
+        initialAttendanceMap={{}}
+      />
+    );
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('signature invalide'));
+    });
+    expect(toast.success).not.toHaveBeenCalled();
   });
 
   it('informs that member is already present if scanned twice', async () => {

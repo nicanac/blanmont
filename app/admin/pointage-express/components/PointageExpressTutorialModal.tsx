@@ -5,6 +5,7 @@ import React from 'react';
 import {
   BoltIcon,
   QrCodeIcon,
+  SignalIcon,
   ShieldCheckIcon,
   HandRaisedIcon,
   PhoneIcon,
@@ -99,7 +100,7 @@ export default function PointageExpressTutorialModal({
     },
     {
       id: 'qr_pass',
-      label: '2. Pass Numérique & QR',
+      label: '2. Pass, QR & NFC',
       badge: 'Confirmé',
       icon: QrCodeIcon,
       content: (
@@ -129,8 +130,31 @@ export default function PointageExpressTutorialModal({
                 </h4>
               </div>
               <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-                Le QR Code intègre l&apos;identifiant unique Firebase du membre, évitant toute confusion entre coureurs portant le même nom ou prénom.
+                Le QR Code intègre l&apos;identifiant unique Firebase du membre, évitant toute confusion entre coureurs portant le même nom ou prénom. Il porte aussi une signature : un lien fabriqué à la main ne pointe personne par tag.
               </p>
+            </div>
+
+            <div className="p-3.5 rounded-md border border-hydro/30 bg-hydro/5 space-y-2">
+              <div className="flex items-center gap-2">
+                <SignalIcon className="h-4 w-4 text-hydro" />
+                <h4 className="font-bold text-ink dark:text-white text-xs uppercase tracking-wider font-narrow">
+                  Tags NFC : approcher au lieu de scanner
+                </h4>
+              </div>
+              <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
+                Un membre peut programmer une étiquette NFC (NTAG213 ou plus) depuis son pass, bouton « Écrire mon étiquette NFC » (Chrome sur Android). L&apos;étiquette porte le même lien que le QR code.
+              </p>
+              <ul className="list-disc pl-4 text-ink-3 dark:text-snow-3 text-xs leading-relaxed space-y-1">
+                <li>
+                  <strong>Capitaine sur Android (Chrome)</strong> : touchez « Scanner les tags NFC » dans le cadre de la sortie, puis approchez chaque tag du dos du téléphone. Le membre est pointé sans recharger la page, avec une vibration. Un tag déjà pointé affiche « déjà pointé(e) présent(e) ». Le scan reste actif jusqu&apos;à « Arrêter le scan ».
+                </li>
+                <li>
+                  <strong>Capitaine sur iPhone XS ou plus récent</strong> : pas de scan continu. Approchez l&apos;iPhone d&apos;un tag, puis touchez la notification : le pointage s&apos;ouvre et valide le membre (connexion requise).
+                </li>
+                <li>
+                  <strong>Tag refusé</strong> : « signature invalide » (tag copié ou fabriqué), « non signé » (ancien format) ou « désactivé » (clé absente côté serveur). Dans les trois cas, pointez à la main ou demandez au membre de réécrire son tag.
+                </li>
+              </ul>
             </div>
           </div>
         </div>

@@ -366,8 +366,12 @@ describe('PointageExpressTutorialModal', () => {
     expect(screen.getByText(/1 Tap pour Pointer/i)).toBeInTheDocument();
 
     // Switch to QR scan tab
-    fireEvent.click(screen.getByRole('button', { name: /Pass Numérique & QR/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Pass, QR & NFC/i }));
     expect(screen.getByText(/Validation Automatique par Caméra/i)).toBeInTheDocument();
+    // The NFC tags: Android scan mode, iPhone fallback, refused tags
+    expect(screen.getByText(/Tags NFC : approcher au lieu de scanner/i)).toBeInTheDocument();
+    expect(screen.getByText(/Capitaine sur Android/i)).toBeInTheDocument();
+    expect(screen.getByText(/Capitaine sur iPhone XS/i)).toBeInTheDocument();
 
     // Switch to ICE tab
     fireEvent.click(screen.getByRole('button', { name: /Fiches ICE & Carré Vert/i }));

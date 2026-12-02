@@ -25,6 +25,7 @@
       <li>7.4 La fiche d'urgence ICE (page <span data-page-of="t-fiche-ice"></span>)</li>
       <li>7.5 Annuler un pointage (page <span data-page-of="t-annuler-pointage"></span>)</li>
       <li>7.6 Ce que le pointage change au Carré Vert (page <span data-page-of="t-effet-carre-vert"></span>)</li>
+      <li>7.7 Pointer avec une étiquette NFC (page <span data-page-of="t-etiquette-nfc"></span>)</li>
     </ul>
   </div>
 </section>
@@ -129,6 +130,36 @@
 <ul>
   <li><strong>La synchronisation quotidienne du Google Sheet peut effacer vos pointages.</strong> Chaque matin (entre 6&nbsp;h et 7&nbsp;h, heure belge), si le club a branché un fichier Google Sheet, le site <em>efface toutes les présences de l'année</em> puis les reconstruit à partir de ce fichier. Un pointage fait ici et absent du fichier disparaît. Voir le chapitre 8, section 8.4.</li>
   <li>Le site compte les carrés pour un membre qui figure dans la liste du Carré Vert. Contrôlez, après la première sortie pointée de la saison, que le membre apparaît bien dans le classement.</li>
-  <li>Il n'y a pas, dans le back-office, d'écran pour créer les codes QR. Un lien de la forme <span class="url">&hellip;/admin/pointage-express?memberId=&hellip;</span> pointe automatiquement la personne (messages «&nbsp;Pointage QR validé&nbsp;» ou «&nbsp;est déjà pointé(e) présent(e)&nbsp;»), à condition d'être connecté.</li>
+  <li>Il n'y a pas, dans le back-office, d'écran pour créer les codes QR ni les étiquettes NFC&nbsp;: chaque membre les obtient depuis son pass. Un lien de la forme <span class="url">&hellip;/admin/pointage-express?memberId=&hellip;</span> pointe automatiquement la personne (messages «&nbsp;Pointage QR validé&nbsp;» ou «&nbsp;est déjà pointé(e) présent(e)&nbsp;»), à condition d'être connecté. Les QR codes enregistrés avant l'arrivée des étiquettes NFC, sans signature, fonctionnent encore comme avant&nbsp;; seuls les nouveaux liens signés sont contrôlés par le site.</li>
 </ul></div>
+
+<h2 id="t-etiquette-nfc"><span class="num">7.7</span>Pointer avec une étiquette NFC</h2>
+<p>Un membre peut coller sur son casque ou son vélo une <strong>étiquette NFC</strong> (un petit autocollant, modèle NTAG213 ou plus grand). En l'approchant du dos de votre téléphone, vous pointez le membre sans lui demander son QR code. L'étiquette contient le même lien que le QR code du pass, avec en plus une <strong>signature</strong>&nbsp;: un lien inventé ou modifié à la main est refusé.</p>
+<h3>Pour le membre&nbsp;: programmer son étiquette</h3>
+<ol class="steps">
+  <li>Sur un téléphone Android, ouvrez le site dans Chrome, connectez-vous et ouvrez <span class="ui">Mon pass membre</span>.</li>
+  <li>Dans le cadre <span class="field">Pointage express au départ</span>, onglet <span class="ui">Pointage au départ</span>, touchez <span class="ui">Écrire mon étiquette NFC</span>.</li>
+  <li>Quand le site le demande, autorisez le NFC. Approchez ensuite l'étiquette vierge du dos du téléphone et ne bougez plus jusqu'au message «&nbsp;Étiquette écrite&nbsp;».<span class="sub">L'écriture remplace tout ce que l'étiquette contenait.</span></li>
+</ol>
+<div class="box warn"><div class="box-title">Attention</div><p>Seul un téléphone Android avec Chrome peut programmer une étiquette. Sur un iPhone ou un ordinateur, le bouton est remplacé par une explication&nbsp;: utilisez le QR code, ou demandez à un proche équipé d'un téléphone Android de programmer l'étiquette depuis <em>votre</em> pass (il faut être connecté sous votre nom).</p></div>
+<h3>Pour le capitaine&nbsp;: pointer en approchant les étiquettes</h3>
+<ol class="steps">
+  <li>Ouvrez le Pointage Express et vérifiez la sortie choisie (section 7.1).</li>
+  <li>Dans le cadre de la sortie, touchez <span class="ui">Scanner les tags NFC</span>, puis autorisez le NFC si le site le demande.<span class="sub">Le message «&nbsp;Scan NFC actif&nbsp;» s'affiche. Le scan reste actif tant que vous gardez la page ouverte et que vous ne touchez pas <span class="ui">Arrêter le scan</span>.</span></li>
+  <li>Approchez chaque étiquette du dos du téléphone, l'une après l'autre.<span class="sub">À chaque étiquette, le coureur est pointé sans recharger la page, le message «&nbsp;Claire Dubois pointé par NFC&nbsp;» s'affiche et le téléphone vibre un court instant.</span></li>
+  <li>Une étiquette déjà pointée donne le message «&nbsp;Claire Dubois est déjà pointé(e) présent(e)&nbsp;» et une double vibration. Rien n'est retiré&nbsp;: pour annuler un pointage, voir la section 7.5.</li>
+</ol>
+<table>
+  <thead><tr><th>Message</th><th>Ce que cela veut dire</th></tr></thead>
+  <tbody>
+    <tr><td>Scan NFC indisponible ici</td><td>Votre téléphone ou votre navigateur ne sait pas lire le NFC depuis le site (iPhone, ordinateur, ou autre navigateur que Chrome). Utilisez le QR code, ou approchez le téléphone de l'étiquette (voir plus bas).</td></tr>
+    <tr><td>Signature invalide</td><td>L'étiquette a été copiée ou fabriquée. Pointez le coureur à la main.</td></tr>
+    <tr><td>Tag non signé</td><td>L'étiquette date d'avant la signature. Le membre doit la reprogrammer depuis son pass.</td></tr>
+    <tr><td>Pointage par tag désactivé</td><td>Le site n'est pas encore configuré pour les étiquettes. Pointez à la main et prévenez l'administrateur.</td></tr>
+    <tr><td>Ce tag n'est pas un tag de pointage du club</td><td>L'étiquette contient autre chose. Passez à la suivante.</td></tr>
+  </tbody>
+</table>
+<h3>Capitaine avec un iPhone, ou sans le mode scan</h3>
+<p>L'iPhone XS et les modèles plus récents lisent une étiquette sans rien installer, mais ils n'ont pas de mode scan continu. Approchez l'iPhone de l'étiquette et touchez la notification qui apparaît&nbsp;: le Pointage Express s'ouvre et pointe le membre (messages «&nbsp;Pointage QR validé&nbsp;» ou «&nbsp;est déjà pointé(e) présent(e)&nbsp;»). Vous devez être connecté au site dans Safari. Sur Android, avec le mode scan arrêté, le téléphone ouvre le lien de la même façon.</p>
+<div class="box result"><div class="box-title">Résultat sur le site</div><p>Le pointage par étiquette est identique à un pointage à la main&nbsp;: même présence dans le Carré Vert, même ligne dans le journal d'activité, qui précise en plus que le pointage vient d'une étiquette.</p></div>
 </article>

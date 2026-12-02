@@ -11,7 +11,13 @@ import { clubSeasonYear, formatPassDate, passValidityLabel } from '@/app/lib/mem
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/app/context/AuthContext';
 import { loginUrlFor } from '@/app/lib/auth/safe-redirect';
-import { getMemberProfileAction, updateMemberEmergencyAction } from '@/app/actions';
+import {
+  getMemberProfileAction,
+  getMemberPointageTagAction,
+  updateMemberEmergencyAction,
+} from '@/app/actions';
+import { buildPointageTagUrl } from '@/app/lib/pointage-tag';
+import NfcTagWriter from './NfcTagWriter';
 import { generateQrCodeSvg, generateQrCodeDataUrl } from '@/app/lib/qrcode';
 import { Spinner } from '@/app/components/ui/Spinner';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
@@ -52,6 +58,8 @@ interface MemberPassData {
   iceContactPhone?: string;
   iceRelationship?: string;
   updatedAt?: string;
+  /** Signature of the member's pointage tag (kept for offline use); absent when the server has no key. */
+  pointageSig?: string;
 }
 
 const LOCAL_STORAGE_PASS_KEY = 'cc_blanmont_member_pass_cache';
@@ -96,10 +104,12 @@ export default function MemberPassClient(): React.ReactElement {
 
     async function loadData() {
       // First try to load from local storage cache for instant rendering
+      let cachedSig: string | undefined;
       try {
         const cached = localStorage.getItem(LOCAL_STORAGE_PASS_KEY);
         if (cached) {
           const parsed = JSON.parse(cached) as MemberPassData;
+          cachedSig = parsed.pointageSig;
           setMemberData(parsed);
           setEditForm({
             phone: parsed.phone || '',
@@ -118,7 +128,15 @@ export default function MemberPassClient(): React.ReactElement {
         try {
           const fresh = await getMemberProfileAction();
           if (fresh) {
+            // The signed pointage link: offline, the last signature seen stays valid (same member, same key).
+            let pointageSig: string | undefined;
+            try {
+              pointageSig = (await getMemberPointageTagAction())?.sig;
+            } catch {
+              pointageSig = cachedSig;
+            }
             const data: MemberPassData = {
+              pointageSig,
               id: user.id,
               name: user.name,
               role: user.role,
@@ -167,16 +185,27 @@ export default function MemberPassClient(): React.ReactElement {
     loadData();
   }, [user, isAuthenticated, isAuthLoading, router]);
 
+  // The signed pointage link: the QR code and the NFC tag carry the same URL.
+  const pointageUrl = useMemo(() => {
+    if (!memberData?.pointageSig) return null;
+    const origin = typeof window !== 'undefined' ? window.location.origin : SITE_URL;
+    return buildPointageTagUrl(origin, memberData.id, memberData.pointageSig);
+  }, [memberData]);
+
   // Compute QR Code payload depending on active mode
   const qrPayload = useMemo(() => {
     if (!memberData) return '';
     const origin = typeof window !== 'undefined' ? window.location.origin : SITE_URL;
 
     if (qrMode === 'pointage') {
-      // Express check-in URL scanned by captains at ride departures
-      return `${origin}/admin/pointage-express?memberId=${encodeURIComponent(
-        memberData.id
-      )}&name=${encodeURIComponent(memberData.name)}&group=${memberData.preferredGroup || 'B'}`;
+      // Express check-in URL scanned by captains at ride departures. Signed when the server has a
+      // key; otherwise the older unsigned link (still opens the pointage for a logged-in captain).
+      return (
+        pointageUrl ??
+        `${origin}/admin/pointage-express?memberId=${encodeURIComponent(
+          memberData.id
+        )}&name=${encodeURIComponent(memberData.name)}&group=${memberData.preferredGroup || 'B'}`
+      );
     } else {
       // Emergency ICE vCard scanned by first-responders or fellow riders
       return `BEGIN:VCARD
@@ -188,7 +217,7 @@ NOTE:Contact urgence cycliste CC Saint-Martin Blanmont. Licence FFBC: ${
       }. Groupe: ${groupFullName(memberData.preferredGroup || 'B')}.
 END:VCARD`;
     }
-  }, [memberData, qrMode]);
+  }, [memberData, qrMode, pointageUrl, groupFullName]);
 
   // Generate SVG QR Code
   useEffect(() => {
@@ -713,6 +742,9 @@ END:VCARD`;
                   <span>Télécharger</span>
                 </button>
               </div>
+
+              {/* NFC tag carrying the same pointage link (Chrome Android writes it, any phone reads it) */}
+              {qrMode === 'pointage' && <NfcTagWriter url={pointageUrl} />}
 
               {/* Offline usage hint */}
               <div className="rounded-md bg-paper dark:bg-night border border-line dark:border-night-line p-3 text-xs text-ink-3 dark:text-snow-3 leading-relaxed">

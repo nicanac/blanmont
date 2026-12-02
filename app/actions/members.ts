@@ -5,6 +5,7 @@ import type { CyclingGroup } from '../constants/cycling';
 import { updateMemberPhoto } from '../lib/firebase';
 import { uploadImageToCloudinary } from '../lib/cloudinary';
 import { getSessionUser } from '../lib/auth/session';
+import { signMemberTag } from '../lib/pointage-tag-server';
 import {
   UpdateMemberPhotoSchema,
   AppDashboardSchema,
@@ -96,6 +97,19 @@ export async function getMemberProfileAction() {
   const snapshot = await db.ref(`members/${session.id}`).once('value');
   if (!snapshot.exists()) return null;
   return { id: session.id, ...snapshot.val() };
+}
+
+/**
+ * Server Action: the signature of the logged-in member's own pointage tag (NFC tag and QR code of
+ * the pass). Only ever signs the session's own member id, so a member cannot get another one's tag.
+ * `null` when signed out or when `POINTAGE_TAG_SECRET` is not configured (the pass then keeps the
+ * unsigned QR and hides the NFC writer).
+ */
+export async function getMemberPointageTagAction(): Promise<{ memberId: string; sig: string } | null> {
+  const session = await getSessionUser();
+  if (!session) return null;
+  const sig = signMemberTag(session.id);
+  return sig ? { memberId: session.id, sig } : null;
 }
 
 /**
