@@ -48,7 +48,9 @@ button stays (it hides inside the installed app).
 ## « Mon tableau »: the app's own home (members choose its blocks)
 
 The installed app opens on `/mon-tableau` (manifest `start_url`; the manifest `id` stays `/`, so
-existing installs remain the same app). Inside the app the header logo leads there too.
+existing installs remain the same app). Inside the app the header logo leads there too. The page has
+no visible title block (an `sr-only` h1 stays); a tool icon next to the theme switch in the header
+(`CustomizeDashboardLink`, app only) opens the settings below, through the login for a guest.
 
 | Piece | File |
 |---|---|
@@ -63,7 +65,7 @@ existing installs remain the same app). Inside the app the header logo leads the
 Blocks: Prochain départ (`depart`), Sondage du week-end (`sondage`), Calendrier (`calendrier`),
 Traces du week-end (`traces`, members), Carré Vert (`carre-vert`), Mon pass (`pass`, members),
 Actualités (`actualites`), Photos (`photos`). Default: the first six. Guests get the default
-without the members-only blocks and a « Se connecter » button. A block whose data is empty (no
+without the members-only blocks. A block whose data is empty (no
 upcoming ride, no ranking yet) renders nothing, as on the home page. Adding a block = one entry in
 `APP_WIDGETS`, its data in `loadAppDashboardSections`, its section in the page's `Block` switch.
 
