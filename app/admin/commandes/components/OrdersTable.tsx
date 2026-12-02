@@ -1,16 +1,15 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { toast } from 'sonner';
-import {
-  ShoppingBagIcon,
-  TrashIcon,
-  ArrowDownTrayIcon,
-  BanknotesIcon,
-  BuildingLibraryIcon,
-  UserGroupIcon,
-} from '@heroicons/react/24/outline';
+import { TrashIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline';
 import MaillotsPageHeader from './MaillotsPageHeader';
+import AdminSection from '@/app/admin/components/AdminSection';
+import FilterChips from '@/app/admin/components/FilterChips';
+import { adminRowActionClass } from '@/app/admin/components/AdminRowActions';
+import { adminLedgerClass, adminTextLinkClass } from '@/app/admin/components/admin-ui';
+import { cn } from '@/app/utils/cn';
 import Badge, { type BadgeVariant } from '@/app/components/ui/Badge';
 import { Button } from '@/app/components/ui/Button';
 import { formatPaymentReference } from '@/app/lib/payments/ogm';
@@ -77,10 +76,20 @@ export default function OrdersTable({
   };
 
   const handlePaid = (o: EquipmentOrder): Promise<void> =>
-    run(o, markOrderPaidAction, { status: 'paid', paidAt: todayInBrussels() }, 'Commande marquée payée');
+    run(
+      o,
+      markOrderPaidAction,
+      { status: 'paid', paidAt: todayInBrussels() },
+      'Commande marquée payée'
+    );
 
   const handleDelivered = (o: EquipmentOrder): Promise<void> =>
-    run(o, markOrderDeliveredAction, { status: 'delivered', deliveredAt: new Date().toISOString() }, 'Commande remise');
+    run(
+      o,
+      markOrderDeliveredAction,
+      { status: 'delivered', deliveredAt: new Date().toISOString() },
+      'Commande remise'
+    );
 
   const handleCancel = async (o: EquipmentOrder): Promise<void> => {
     const refund =
@@ -88,7 +97,12 @@ export default function OrdersTable({
         ? ' Cette commande est déjà payée : remboursement à faire hors application.'
         : '';
     if (!window.confirm(`Annuler la commande de ${o.memberName} ?${refund}`)) return;
-    await run(o, cancelOrderAction, { status: 'cancelled', cancelledAt: new Date().toISOString() }, 'Commande annulée');
+    await run(
+      o,
+      cancelOrderAction,
+      { status: 'cancelled', cancelledAt: new Date().toISOString() },
+      'Commande annulée'
+    );
   };
 
   const handleDelete = async (order: EquipmentOrder): Promise<void> => {
@@ -107,8 +121,19 @@ export default function OrdersTable({
   const handleExport = (): void =>
     downloadCsv('commandes-equipement.csv', [
       [
-        'Date', 'Nom', 'Email', 'Téléphone', 'Article', 'Taille', 'Quantité', 'Total',
-        'Statut', 'Référence', 'Payé le', 'Remis le', 'Remarques',
+        'Date',
+        'Nom',
+        'Email',
+        'Téléphone',
+        'Article',
+        'Taille',
+        'Quantité',
+        'Total',
+        'Statut',
+        'Référence',
+        'Payé le',
+        'Remis le',
+        'Remarques',
       ],
       ...orders.flatMap((o) =>
         o.items.map((it) => [
@@ -129,123 +154,202 @@ export default function OrdersTable({
       ),
     ]);
 
+  const statusCount = (f: Filter): number =>
+    f === 'all' ? orders.length : orders.filter((o) => o.status === f).length;
+  const toHandOver = orders.filter((o) => o.status === 'paid' || o.status === 'confirmed').length;
+
   return (
     <div className="space-y-6">
       <MaillotsPageHeader
         initialTab="payments"
+        section="orders"
         sheet="Commandes"
         title="Commandes Équipement"
-        badge={{ icon: ShoppingBagIcon, label: `${pending.length} à payer` }}
-        description={`${orders.length} commande${orders.length > 1 ? 's' : ''} · ${formatEuro(pendingTotal)} en attente de paiement`}
-        actions={[
-          { label: 'Commandes groupées', href: '/admin/commandes/campagnes', icon: UserGroupIcon, variant: 'secondary' },
-          { label: 'Banque', href: '/admin/commandes/banque', icon: BuildingLibraryIcon, variant: 'secondary' },
-          { label: 'Paiements', href: '/admin/commandes/paiements', icon: BanknotesIcon, variant: 'secondary' },
-          { label: 'Exporter CSV', onClick: handleExport, icon: ArrowDownTrayIcon, variant: 'secondary' },
+        legend={[
+          { term: 'Commandes', value: orders.length },
+          {
+            term: 'À payer',
+            value: (
+              <span className={pending.length > 0 ? 'text-ambre-ink dark:text-ambre' : undefined}>
+                {formatEuro(pendingTotal)}
+              </span>
+            ),
+            hint: `${pending.length} commande${pending.length > 1 ? 's' : ''}`,
+          },
+          { term: 'À remettre', value: toHandOver },
         ]}
       />
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrer par statut">
-        {filters.map((f) => (
+      <AdminSection
+        tone="band"
+        title="Registre des commandes"
+        aside={
           <button
-            key={f}
             type="button"
-            onClick={() => setFilter(f)}
-            aria-pressed={filter === f}
-            className={`min-h-[44px] cursor-pointer rounded-md border px-4 font-narrow text-xs font-bold uppercase tracking-[0.08em] transition-colors ${
-              filter === f
-                ? 'border-ink bg-ink text-white dark:border-snow dark:bg-snow dark:text-night'
-                : 'border-line bg-white text-ink-2 hover:border-ink/40 dark:border-night-line dark:bg-night-2 dark:text-snow-2'
-            }`}
+            onClick={handleExport}
+            className={cn(adminTextLinkClass, 'min-h-11 cursor-pointer sm:min-h-0')}
           >
-            {f === 'all' ? 'Toutes' : STATUS_LABELS[f]}
+            <ArrowDownTrayIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Exporter CSV</span>
           </button>
-        ))}
-      </div>
+        }
+      >
+        <FilterChips
+          label="Filtrer par statut"
+          value={filter}
+          onChange={setFilter}
+          options={filters.map((f) => ({
+            value: f,
+            label: f === 'all' ? 'Toutes' : STATUS_LABELS[f],
+            count: statusCount(f),
+          }))}
+        />
 
-      {visible.length === 0 ? (
-        <p className="rounded-md border border-dashed border-line p-8 text-center text-sm text-ink-3 dark:border-night-line dark:text-snow-3">
-          Aucune commande{filter === 'all' ? ' pour le moment' : ' dans ce statut'}.
-        </p>
-      ) : (
-        <ul className="divide-y divide-line rounded-md border border-line bg-white dark:divide-night-line dark:border-night-line dark:bg-night-2">
-          {visible.map((order) => {
-            const next = transitions[order.status] ?? [];
-            const busy = busyId === order.id;
-            return (
-              <li key={order.id} className="grid gap-4 p-4 lg:grid-cols-[1fr_auto] lg:items-start">
-                <div className="min-w-0 space-y-1">
-                  <p className="flex flex-wrap items-center gap-2 font-bold text-ink dark:text-snow">
-                    {order.memberName}
-                    <Badge variant={STATUS_VARIANTS[order.status]} size="sm">
+        {visible.length === 0 ? (
+          <p className="mt-4 border-t border-line pt-4 text-xs text-ink-3 dark:border-night-line dark:text-snow-3">
+            Aucune commande{filter === 'all' ? ' pour le moment' : ' dans ce statut'}.{' '}
+            {filter !== 'all' ? (
+              <button
+                type="button"
+                onClick={() => setFilter('all')}
+                className="cursor-pointer font-semibold text-brand-strong hover:underline dark:text-brand-soft"
+              >
+                Voir toutes les commandes
+              </button>
+            ) : (
+              <Link
+                href="/admin/equipements"
+                className="font-semibold text-brand-strong hover:underline dark:text-brand-soft"
+              >
+                Voir le catalogue
+              </Link>
+            )}
+          </p>
+        ) : (
+          // Ledger: one row per order, like « Feuille de route » on the dashboard. Key column: the
+          // order date with the payment and hand-over dates under it; then member, total, status, actions.
+          <ul className={cn(adminLedgerClass, 'mt-4 border-t border-line dark:border-night-line')}>
+            {visible.map((order) => {
+              const next = transitions[order.status] ?? [];
+              const busy = busyId === order.id;
+              return (
+                <li
+                  key={order.id}
+                  className="grid grid-cols-1 gap-2 py-3 text-xs sm:grid-cols-[7rem_minmax(0,1fr)_17rem] sm:gap-x-4 xl:grid-cols-[7rem_minmax(0,1fr)_8.5rem_11.5rem_17rem] xl:items-start"
+                >
+                  <div className="tabular-nums text-ink-3 dark:text-snow-3">
+                    <p className="font-narrow font-bold uppercase tracking-wider text-ink-2 dark:text-snow-2">
+                      {formatDate(order.createdAt)}
+                    </p>
+                    {order.paidAt && <p>Payé {formatDate(order.paidAt)}</p>}
+                    {order.deliveredAt && <p>Remis {formatDate(order.deliveredAt)}</p>}
+                  </div>
+
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="font-bold text-ink dark:text-snow">{order.memberName}</p>
+                    <p className="text-ink-3 wrap-anywhere dark:text-snow-3">
+                      <a
+                        className="hover:text-ink hover:underline dark:hover:text-snow"
+                        href={`mailto:${order.memberEmail}`}
+                      >
+                        {order.memberEmail}
+                      </a>
+                      {order.memberPhone ? (
+                        <span className="tabular-nums">{` · ${order.memberPhone}`}</span>
+                      ) : (
+                        ''
+                      )}
+                    </p>
+                    <ul className="pt-1 text-ink-2 dark:text-snow-2">
+                      {order.items.map((it, i) => (
+                        <li key={i}>
+                          {it.quantity} × {it.equipmentName} · taille {it.size} ·{' '}
+                          <span className="tabular-nums">
+                            {formatEuro(it.unitPrice * it.quantity)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    {order.notes && (
+                      <p className="text-ink-3 dark:text-snow-3">Remarque : {order.notes}</p>
+                    )}
+                  </div>
+
+                  {/* Total and structured communication: what the treasurer checks against the bank. */}
+                  <div className="tabular-nums sm:col-start-2 xl:col-start-auto">
+                    <p className="font-semiwide text-sm font-bold text-ink dark:text-snow">
+                      {formatEuro(order.totalPrice)}
+                    </p>
+                    {order.paymentReference && (
+                      <p className="font-narrow font-semibold text-ink-3 dark:text-snow-3">
+                        {formatPaymentReference(order.paymentReference)}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:col-start-2 xl:col-start-auto xl:block xl:space-y-1">
+                    <Badge variant={STATUS_VARIANTS[order.status]} size="sm" className="whitespace-nowrap">
                       {STATUS_LABELS[order.status]}
                     </Badge>
                     {order.source && (
-                      <Badge variant="paper" size="sm">
+                      <p className="font-narrow font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
                         {order.source === 'campaign' ? 'Commande groupée' : 'Stock'}
-                      </Badge>
+                      </p>
                     )}
-                  </p>
-                  <p className="text-sm text-ink-2 dark:text-snow-2">
-                    <a className="underline underline-offset-2" href={`mailto:${order.memberEmail}`}>
-                      {order.memberEmail}
-                    </a>
-                    {order.memberPhone ? ` · ${order.memberPhone}` : ''}
-                  </p>
-                  {order.items.map((it, i) => (
-                    <p key={i} className="text-sm text-ink dark:text-snow">
-                      {it.quantity} × {it.equipmentName} · taille {it.size} ·{' '}
-                      <span className="tabular-nums">{formatEuro(it.unitPrice * it.quantity)}</span>
-                    </p>
-                  ))}
-                  {order.notes && (
-                    <p className="text-xs text-ink-3 dark:text-snow-3">Remarque : {order.notes}</p>
-                  )}
-                  <p className="text-sm font-bold tabular-nums text-ink dark:text-snow">
-                    Total {formatEuro(order.totalPrice)}
-                    {order.paymentReference && (
-                      <span className="ml-2 font-narrow text-xs font-semibold text-ink-3 dark:text-snow-3">
-                        {formatPaymentReference(order.paymentReference)}
-                      </span>
+                  </div>
+
+                  <div className="action-row flex flex-wrap items-center gap-1.5 sm:col-start-3 sm:row-span-3 sm:row-start-1 sm:justify-end xl:col-start-auto xl:row-span-1 xl:row-start-auto">
+                    {next.includes('paid') && (
+                      <Button
+                        size="sm"
+                        variant="admin-secondary"
+                        disabled={busy}
+                        onClick={() => handlePaid(order)}
+                      >
+                        Marquer payé
+                      </Button>
                     )}
-                  </p>
-                  <p className="text-xs tabular-nums text-ink-3 dark:text-snow-3">
-                    Commandé {formatDate(order.createdAt)}
-                    {order.paidAt && ` · Payé ${formatDate(order.paidAt)}`}
-                    {order.deliveredAt && ` · Remis ${formatDate(order.deliveredAt)}`}
-                  </p>
-                </div>
-                <div className="action-row flex flex-wrap items-center gap-2">
-                  {next.includes('paid') && (
-                    <Button size="sm" variant="admin-secondary" disabled={busy} onClick={() => handlePaid(order)}>
-                      Marquer payé
-                    </Button>
-                  )}
-                  {next.includes('delivered') && (
-                    <Button size="sm" variant="admin-secondary" disabled={busy} onClick={() => handleDelivered(order)}>
-                      Remis
-                    </Button>
-                  )}
-                  {next.includes('cancelled') && (
-                    <Button size="sm" variant="admin-danger" disabled={busy} onClick={() => handleCancel(order)}>
-                      Annuler
-                    </Button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(order)}
-                    disabled={busy}
-                    aria-label={`Supprimer la commande de ${order.memberName}`}
-                    className="inline-flex size-11 flex-none cursor-pointer items-center justify-center rounded-md border border-line text-ink-3 hover:border-brand hover:text-brand dark:border-night-line"
-                  >
-                    <TrashIcon className="size-5" aria-hidden="true" />
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                    {next.includes('delivered') && (
+                      <Button
+                        size="sm"
+                        variant="admin-secondary"
+                        disabled={busy}
+                        onClick={() => handleDelivered(order)}
+                      >
+                        Remis
+                      </Button>
+                    )}
+                    {next.includes('cancelled') && (
+                      <Button
+                        size="sm"
+                        variant="admin-secondary"
+                        disabled={busy}
+                        onClick={() => handleCancel(order)}
+                        className="hover:border-brand/30 hover:bg-brand-tint hover:text-brand-strong"
+                      >
+                        Annuler
+                      </Button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(order)}
+                      disabled={busy}
+                      title="Supprimer"
+                      aria-label={`Supprimer la commande de ${order.memberName}`}
+                      className={cn(
+                        adminRowActionClass,
+                        'hover:border-brand/30 hover:bg-brand-tint hover:text-brand-strong'
+                      )}
+                    >
+                      <TrashIcon className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </AdminSection>
     </div>
   );
 }

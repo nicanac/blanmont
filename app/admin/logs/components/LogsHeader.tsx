@@ -2,8 +2,8 @@
 
 import React, { useState } from 'react';
 import {
-  ShieldCheckIcon,
   ArrowDownTrayIcon,
+  ClipboardDocumentListIcon,
   TrashIcon,
 } from '@heroicons/react/24/outline';
 import AdminPageHeader from '@/app/admin/components/AdminPageHeader';
@@ -25,26 +25,20 @@ export default function LogsHeader({
 }: Props): React.ReactElement {
   const [tutorialOpen, setTutorialOpen] = useState(false);
 
+  const alerts = stats?.securityAlertsCount ?? 0;
   const legend = [
+    { term: 'Journal', value: `${stats?.total ?? 0} événements`, hint: 'mois en cours' },
+    { term: 'Visiteurs', value: `${stats?.uniqueVisitors ?? 0} distincts` },
+    { term: 'Membres actifs', value: `${stats?.activeMembers ?? 0} cyclos` },
     {
-      term: 'JOURNAL',
-      value: `${stats?.total ?? 0} événements`,
-      hint: 'Mois en cours',
-    },
-    {
-      term: 'VISITEURS',
-      value: `${stats?.uniqueVisitors ?? 0} distincts`,
-      hint: 'Sessions anonymes',
-    },
-    {
-      term: 'MEMBRES ACTIFS',
-      value: `${stats?.activeMembers ?? 0} cyclos`,
-      hint: 'Comptes authentifiés',
-    },
-    {
-      term: 'SÉCURITÉ',
-      value: `${stats?.securityAlertsCount ?? 0} alertes`,
-      hint: stats?.securityAlertsCount && stats.securityAlertsCount > 0 ? 'À surveiller' : 'Système nominal',
+      term: 'Sécurité',
+      // Amber while there is something to look at, like « À traiter » on the dashboard.
+      value: (
+        <span
+          className={alerts > 0 ? 'text-ambre-ink dark:text-ambre' : undefined}
+        >{`${alerts} alertes`}</span>
+      ),
+      hint: alerts > 0 ? 'à surveiller' : 'nominal',
     },
   ];
 
@@ -53,8 +47,8 @@ export default function LogsHeader({
       <AdminPageHeader
         id="logs-page-header"
         title="Journal d'Activité"
-        badge={{ icon: ShieldCheckIcon, label: 'Observabilité' }}
-        description="Surveillance en continu et traçabilité des parcours utilisateurs : visiteurs anonymes, membres connectés et interventions administratives."
+        sheet="Observabilité"
+        icon={ClipboardDocumentListIcon}
         legend={legend}
         onOpenTutorial={() => setTutorialOpen(true)}
         tutorialLabel="Guide du Journal"
@@ -78,10 +72,7 @@ export default function LogsHeader({
         ]}
       />
 
-      <LogsTutorialModal
-        isOpen={tutorialOpen}
-        onClose={() => setTutorialOpen(false)}
-      />
+      <LogsTutorialModal isOpen={tutorialOpen} onClose={() => setTutorialOpen(false)} />
     </>
   );
 }

@@ -1,7 +1,21 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import DeleteBlogButton from './DeleteBlogButton';
+import AdminSection from '../../components/AdminSection';
+import {
+  adminQuietLinkClass,
+  adminRowClass,
+  adminTableClass,
+  adminTableFrameClass,
+  adminTbodyClass,
+  adminTdClass,
+  adminTheadClass,
+  adminThClass,
+} from '../../components/admin-ui';
+import Badge from '@/app/components/ui/Badge';
+import { cn } from '@/app/utils/cn';
 import { AdminEditLink, AdminPublicLink, AdminRowActions } from '../../components/AdminRowActions';
 import { useTableSort } from '../../components/useTableSort';
 import { SortableTh, TableSortPicker, TableSortStatus } from '../../components/SortableTable';
@@ -36,74 +50,114 @@ const BLOG_SORT_COLUMNS: SortColumns<BlogPostRow, BlogSortKey> = {
 /** getBlogPosts returns the newest first. */
 const BLOG_DEFAULT_SORT: SortState<BlogSortKey> = { key: 'date', direction: 'desc' };
 
-const th = 'px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3';
-
 export default function BlogPostsTable({ posts }: { posts: BlogPostRow[] }): React.ReactElement {
-  const table = useTableSort({ rows: posts, columns: BLOG_SORT_COLUMNS, defaultSort: BLOG_DEFAULT_SORT });
+  const table = useTableSort({
+    rows: posts,
+    columns: BLOG_SORT_COLUMNS,
+    defaultSort: BLOG_DEFAULT_SORT,
+  });
 
   return (
-    <div id="blog-table-section" className="rounded-sm border border-line dark:border-night-line bg-paper dark:bg-night-2 overflow-hidden">
-      <div className="overflow-x-auto table-stack">
-        <TableSortPicker table={table} />
-        <table className="min-w-full divide-y divide-line dark:divide-night-line">
-          <thead className="bg-paper-2 dark:bg-night-3">
-            <tr>
-              <SortableTh table={table} column="article" className={th} />
-              <SortableTh table={table} column="auteur" className={th} />
-              <SortableTh table={table} column="categorie" className={th} />
-              <SortableTh table={table} column="date" className={th} />
-              <SortableTh table={table} column="statut" className={th} />
-              <th scope="col" className="px-6 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                Actions
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line dark:divide-night-line bg-paper dark:bg-night-2 text-xs">
-            {table.rows.map((post) => (
-              <tr key={post.id} className="hover:bg-paper-2/60 dark:hover:bg-night-3/60 transition-colors">
-                <td className="px-6 py-4">
-                  <div>
-                    <p className="font-bold text-ink dark:text-white truncate max-w-xs">
+    <AdminSection
+      id="blog-table-section"
+      tone="band"
+      flush
+      title="Carnet de route"
+      aside={
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <Link
+            href="/blog"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={adminQuietLinkClass}
+          >
+            Voir la rubrique News
+          </Link>
+          <Link href="/admin/galerie" className={adminQuietLinkClass}>
+            Galeries photos
+          </Link>
+        </div>
+      }
+    >
+      {posts.length === 0 ? (
+        <p className="px-5 py-6 text-xs text-ink-3 dark:text-snow-3">
+          Aucun article publié pour le moment.{' '}
+          <Link
+            href="/admin/blog/new"
+            className="font-semibold text-brand-strong hover:underline dark:text-brand-soft"
+          >
+            Rédiger le premier article
+          </Link>
+        </p>
+      ) : (
+        <div className={cn(adminTableFrameClass, 'table-stack')}>
+          <TableSortPicker table={table} />
+          <table className={adminTableClass}>
+            <caption className="sr-only">Articles du blog, publiés et brouillons</caption>
+            <thead className={adminTheadClass}>
+              <tr>
+                <SortableTh table={table} column="article" className={adminThClass} />
+                <SortableTh table={table} column="auteur" className={adminThClass} />
+                <SortableTh table={table} column="categorie" className={adminThClass} />
+                <SortableTh table={table} column="date" className={adminThClass} />
+                <SortableTh table={table} column="statut" className={adminThClass} />
+                <th scope="col" className={cn(adminThClass, 'text-right')}>
+                  Actions
+                </th>
+              </tr>
+            </thead>
+            <tbody className={adminTbodyClass}>
+              {table.rows.map((post) => (
+                <tr key={post.id} className={adminRowClass}>
+                  <td className={adminTdClass}>
+                    <p className="max-w-sm truncate font-bold text-ink dark:text-snow">
                       {post.title}
                     </p>
-                    <p className="text-xs text-ink-3 dark:text-snow-3 truncate max-w-xs">{post.excerpt}</p>
-                  </div>
-                </td>
-                <td data-label="Auteur" className="whitespace-nowrap px-6 py-4 text-ink-2 dark:text-snow-2 font-medium">
-                  {post.author}
-                </td>
-                <td data-label="Catégorie" className="whitespace-nowrap px-6 py-4">
-                  <span className="inline-flex rounded-full bg-paper-2 dark:bg-night-3 border border-line dark:border-night-line px-2.5 py-0.5 text-xs font-semibold text-ink-3 dark:text-snow-3">
-                    {post.category}
-                  </span>
-                </td>
-                <td data-label="Date" className="whitespace-nowrap px-6 py-4 text-ink-3 dark:text-snow-3 tabular-nums">
-                  {post.dateLabel}
-                </td>
-                <td data-label="Statut" className="whitespace-nowrap px-6 py-4">
-                  <span
-                    className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider border ${
-                      post.isPublished
-                        ? 'bg-vert/10 text-vert border-vert/30'
-                        : 'bg-ambre/10 text-ambre border-ambre/30'
-                    }`}
+                    <p className="max-w-sm truncate text-ink-3 dark:text-snow-3">{post.excerpt}</p>
+                  </td>
+                  <td
+                    data-label="Auteur"
+                    className={cn(adminTdClass, 'whitespace-nowrap text-ink-2 dark:text-snow-2')}
                   >
-                    {post.isPublished ? 'Publié' : 'Brouillon'}
-                  </span>
-                </td>
-                <td data-label="Actions" className="whitespace-nowrap px-6 py-4 text-right">
-                  <AdminRowActions>
-                    <AdminPublicLink href={`/blog/${post.slug}`} itemName={post.title} />
-                    <AdminEditLink href={`/admin/blog/${post.id}/edit`} itemName={post.title} />
-                    <DeleteBlogButton postId={post.id} postTitle={post.title} />
-                  </AdminRowActions>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <TableSortStatus table={table} />
-      </div>
-    </div>
+                    {post.author}
+                  </td>
+                  <td
+                    data-label="Catégorie"
+                    className={cn(adminTdClass, 'whitespace-nowrap text-ink-2 dark:text-snow-2')}
+                  >
+                    {post.category}
+                  </td>
+                  <td
+                    data-label="Date"
+                    className={cn(
+                      adminTdClass,
+                      'whitespace-nowrap tabular-nums text-ink-3 dark:text-snow-3'
+                    )}
+                  >
+                    {post.dateLabel}
+                  </td>
+                  <td data-label="Statut" className={cn(adminTdClass, 'whitespace-nowrap')}>
+                    <Badge variant={post.isPublished ? 'success' : 'warning'} size="sm">
+                      {post.isPublished ? 'Publié' : 'Brouillon'}
+                    </Badge>
+                  </td>
+                  <td
+                    data-label="Actions"
+                    className={cn(adminTdClass, 'whitespace-nowrap text-right')}
+                  >
+                    <AdminRowActions>
+                      <AdminPublicLink href={`/blog/${post.slug}`} itemName={post.title} />
+                      <AdminEditLink href={`/admin/blog/${post.id}/edit`} itemName={post.title} />
+                      <DeleteBlogButton postId={post.id} postTitle={post.title} />
+                    </AdminRowActions>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <TableSortStatus table={table} />
+        </div>
+      )}
+    </AdminSection>
   );
 }

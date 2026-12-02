@@ -9,6 +9,8 @@ import {
   DocumentTextIcon,
 } from '@heroicons/react/24/outline';
 import LogsHeader from './components/LogsHeader';
+import FilterChips from '../components/FilterChips';
+import { buttonVariants } from '@/app/components/ui/Button';
 import ReviewTriageTab from './components/ReviewTriageTab';
 import ReviewAnalyticsTab from './components/ReviewAnalyticsTab';
 import UserJourneyExplorerTab from './components/UserJourneyExplorerTab';
@@ -103,8 +105,8 @@ export default function AdminLogsPage(): React.ReactElement {
             status === 'flagged'
               ? 'Événement signalé pour enquête.'
               : status === 'reviewed'
-              ? 'Événement marqué comme examiné.'
-              : 'Événement remis en attente.'
+                ? 'Événement marqué comme examiné.'
+                : 'Événement remis en attente.'
           );
         } else {
           toast.error('Erreur lors de la mise à jour du statut.');
@@ -300,34 +302,18 @@ export default function AdminLogsPage(): React.ReactElement {
         isPurging={isPurging}
       />
 
-      {/* 4-Tab Navigation Bar adhering to Carte IGN design */}
-      <div className="flex items-center gap-2 p-1.5 rounded-lg bg-paper-2 dark:bg-night-2 border border-line dark:border-night-line overflow-x-auto">
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-narrow font-bold uppercase tracking-wider transition-all whitespace-nowrap ${
-                isActive
-                  ? 'bg-paper dark:bg-night text-ink dark:text-white border border-line-strong dark:border-night-line-strong shadow-xs font-extrabold'
-                  : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-white border border-transparent'
-              }`}
-            >
-              <Icon className={`w-4 h-4 ${isActive ? 'text-brand' : 'text-ink-3'}`} />
-              <span>{tab.label}</span>
-              {tab.badge !== undefined && (
-                <span className="px-1.5 py-0.2 rounded-full text-micro font-narrow tabular-nums bg-ambre/20 text-ambre font-extrabold">
-                  {tab.badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+      {/* The four views of the journal: the shared filter row, the triage count on its chip. */}
+      <FilterChips
+        label="Vues du journal"
+        value={activeTab}
+        onChange={setActiveTab}
+        options={tabs.map((tab) => ({
+          value: tab.id,
+          label: tab.label,
+          icon: tab.icon,
+          count: tab.badge,
+        }))}
+      />
 
       {/* Tab Panels */}
       {activeTab === 'triage' && (
@@ -343,47 +329,46 @@ export default function AdminLogsPage(): React.ReactElement {
         />
       )}
 
-      {activeTab === 'analytics' && (
-        <ReviewAnalyticsTab logs={logs} stats={stats} />
-      )}
+      {activeTab === 'analytics' && <ReviewAnalyticsTab logs={logs} stats={stats} />}
 
       {activeTab === 'journeys' && (
-        <UserJourneyExplorerTab
-          logs={logs}
-          onUpdateReview={handleUpdateReview}
-        />
+        <UserJourneyExplorerTab logs={logs} onUpdateReview={handleUpdateReview} />
       )}
 
-      {activeTab === 'reports' && (
-        <AuditReportsTab logs={logs} stats={stats} />
-      )}
+      {activeTab === 'reports' && <AuditReportsTab logs={logs} stats={stats} />}
 
       {/* Confirmation Modal for Purge */}
       {purgeConfirmOpen && (
         <div
           role="dialog"
           aria-modal="true"
+          aria-labelledby="logs-purge-title"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 animate-in fade-in"
         >
           <div className="w-full max-w-md bg-paper dark:bg-night border border-line dark:border-night-line rounded-lg p-6 shadow-2xl space-y-4">
-            <h3 className="text-base font-wide font-extrabold uppercase text-ink dark:text-white">
+            <h3
+              id="logs-purge-title"
+              className="text-base font-wide font-extrabold uppercase text-ink dark:text-white"
+            >
               Confirmer la purge des logs
             </h3>
             <p className="text-xs font-sans text-ink-2 dark:text-snow-2 leading-relaxed">
-              Êtes-vous sûr de vouloir supprimer définitivement tous les événements de journalisation plus anciens que <strong>90 jours</strong> ? Cette opération est irréversible.
+              Êtes-vous sûr de vouloir supprimer définitivement tous les événements de
+              journalisation plus anciens que <strong>90 jours</strong> ? Cette opération est
+              irréversible.
             </p>
             <div className="flex items-center justify-end gap-3 pt-3 border-t border-line dark:border-night-line">
               <button
                 type="button"
                 onClick={() => setPurgeConfirmOpen(false)}
-                className="px-4 py-2 rounded-md border border-line dark:border-night-line text-xs font-narrow font-bold uppercase tracking-wider text-ink-3 hover:text-ink dark:hover:text-white transition-colors"
+                className={buttonVariants({ variant: 'admin-secondary' })}
               >
                 Annuler
               </button>
               <button
                 type="button"
                 onClick={handleConfirmPurge}
-                className="px-4 py-2 rounded-md bg-brand hover:bg-brand-vif text-white text-xs font-narrow font-bold uppercase tracking-wider transition-colors"
+                className={buttonVariants({ variant: 'admin-primary' })}
               >
                 Confirmer la purge
               </button>

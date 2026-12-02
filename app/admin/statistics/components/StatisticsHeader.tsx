@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { SignalIcon } from '@heroicons/react/24/outline';
+import { ChartBarIcon } from '@heroicons/react/24/outline';
 import StatisticsTutorialModal from './StatisticsTutorialModal';
 import { useAdminTours } from '../../components/tours/adminTours';
 import AdminPageHeader from '@/app/admin/components/AdminPageHeader';
@@ -12,11 +12,12 @@ export default function StatisticsHeader(): React.ReactElement {
 
   return (
     <>
+      {/* The season, its exports and its figures live in the season band below. */}
       <AdminPageHeader
         id="stats-header-section"
         title="Statistiques"
-        badge={{ icon: SignalIcon, label: 'Télémétrie en Direct' }}
-        description="Analyse consolidée des présences, de la régularité et des dynamiques de pelotons du CC Saint-Martin Blanmont."
+        sheet="Statistiques"
+        icon={ChartBarIcon}
         onOpenTutorial={() => setModalOpen(true)}
       />
 
