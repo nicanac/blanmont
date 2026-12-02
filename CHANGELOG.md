@@ -114,6 +114,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.82.0] - 2026-12-02
+
+### Added
+- feat(pwa): turn the PWA on in production and add « Installer l'app » to the header (#431) (`5520718`)
 ## [0.81.1] - 2026-12-02
 
 ### Fixed
