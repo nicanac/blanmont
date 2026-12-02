@@ -12,4 +12,5 @@ export * from './attendance';
 export * from './polls';
 export * from './hero';
 export * from './trial-requests';
+export * from './contact-requests';
 export * from './galleries';

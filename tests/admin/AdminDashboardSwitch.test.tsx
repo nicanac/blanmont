@@ -123,6 +123,8 @@ const baseV1Data: AdminDashboardV1Data = {
   dayCounts: { samedi: 5, dimanche: 1 },
   pendingTrials: [],
   pendingTrialsCount: 0,
+  unreadContacts: [],
+  unreadContactsCount: 0,
   recentPosts: [],
   briefingGroups: [],
 };

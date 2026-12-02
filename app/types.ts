@@ -443,6 +443,31 @@ export interface TrialRideRequest {
   updatedAt?: string;
 }
 
+export type ContactRequestStatus = 'new' | 'read' | 'replied' | 'archived';
+
+export type ContactRequestTopic =
+  | 'general'
+  | 'adhesion'
+  | 'sortie'
+  | 'equipement'
+  | 'partenariat';
+
+export interface ContactRequest {
+  id: string;
+  fullName: string;
+  email: string;
+  phone?: string;
+  topic: ContactRequestTopic;
+  subject: string;
+  message: string;
+  status: ContactRequestStatus;
+  adminNotes?: string;
+  repliedAt?: string;
+  repliedBy?: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
 export interface PhotoAlbum {
   id: string;
   title: string;

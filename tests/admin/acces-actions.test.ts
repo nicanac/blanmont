@@ -65,7 +65,7 @@ describe('/admin/acces actions', () => {
     expect(reset.success && reset.matrix.roles).toEqual({
       'Capitaine de Route': ['sondages', 'events', 'pointage-express', 'carre-vert'],
       Trésorier: ['equipements', 'commandes'],
-      Secrétaire: ['blog', 'galerie', 'members', 'prospects'],
+      Secrétaire: ['blog', 'galerie', 'members', 'prospects', 'contacts'],
       Member: [],
     });
     expect(reset.success && reset.matrix.updatedBy).toEqual({ id: 'admin-1', name: 'admin-1' });

@@ -63,6 +63,7 @@ describe('admin section registry', () => {
     expect(sectionForPath('/admin/members/x1/reset-password')).toBe('members');
     expect(sectionForPath('/api/admin/members/x1/reset-password')).toBe('members');
     expect(sectionForPath('/admin/sorties-essai')).toBe('prospects');
+    expect(sectionForPath('/admin/contacts')).toBe('contacts');
     expect(sectionForPath('/admin/add-trace')).toBe('traces');
     expect(sectionForPath('/api/admin/attendance')).toBe('pointage-express');
     expect(sectionForPath('/admin/events/x1/edit')).toBe('events');
@@ -103,7 +104,7 @@ describe('admin section registry', () => {
     expect(DEFAULT_ADMIN_ACCESS).toEqual({
       'Capitaine de Route': ['sondages', 'events', 'pointage-express', 'carre-vert'],
       Trésorier: ['commandes', 'equipements'],
-      Secrétaire: ['members', 'prospects', 'blog', 'galerie'],
+      Secrétaire: ['members', 'prospects', 'contacts', 'blog', 'galerie'],
       Member: [],
     });
     const roleKeys = MATRIX_ROLES.map((r) => r.key);

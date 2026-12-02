@@ -34,6 +34,7 @@ export const ADMIN_SECTIONS = [
   { id: 'members', label: 'Membres du Club', group: 'Gestion du Club', pages: ['/admin/members'], apis: ['/api/admin/members'] },
   // /admin/sorties-essai only redirects to /admin/prospects.
   { id: 'prospects', label: 'Candidatures & Essais', group: 'Gestion du Club', pages: ['/admin/prospects', '/admin/sorties-essai'], apis: [] },
+  { id: 'contacts', label: 'Messages de Contact', group: 'Gestion du Club', pages: ['/admin/contacts'], apis: [] },
   { id: 'groupes', label: 'Groupes & Pelotons', group: 'Gestion du Club', pages: ['/admin/groupes'], apis: ['/api/admin/group-settings'] },
   { id: 'equipements', label: 'Équipements Club', group: 'Gestion du Club', pages: ['/admin/equipements'], apis: ['/api/admin/equipements'] },
   // Orders, group campaigns and the bank (CODA import + club payment account).
@@ -103,6 +104,6 @@ export const MATRIX_ROLES = CLUB_ROLES.filter((r) => !r.isAdmin).map(({ key, lab
 export const DEFAULT_ADMIN_ACCESS: Record<string, AdminSectionId[]> = {
   'Capitaine de Route': ['sondages', 'events', 'pointage-express', 'carre-vert'],
   Trésorier: ['commandes', 'equipements'],
-  Secrétaire: ['members', 'prospects', 'blog', 'galerie'],
+  Secrétaire: ['members', 'prospects', 'contacts', 'blog', 'galerie'],
   Member: [],
 };

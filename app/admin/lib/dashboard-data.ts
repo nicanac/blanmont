@@ -7,6 +7,7 @@ import {
   getPollResponses,
 } from '@/app/lib/firebase/polls';
 import { getTrialRequests } from '@/app/lib/firebase/trial-requests';
+import { getContactRequests } from '@/app/lib/firebase/contact-requests';
 import { getCachedGroupSettings } from '@/app/lib/firebase/group-settings';
 import { getEquipmentOrders } from '@/app/lib/firebase/equipment-orders';
 import { getOpenCampaign } from '@/app/lib/firebase/equipment-campaigns';
@@ -32,6 +33,7 @@ import type {
   ActivityLog,
   BlogPost,
   CalendarEvent,
+  ContactRequest,
   TrialRideRequest,
   WeekendPoll,
 } from '@/app/types';
@@ -74,6 +76,8 @@ export interface AdminDashboardV1Data {
   dayCounts: { samedi: number; dimanche: number };
   pendingTrials: TrialRideRequest[];
   pendingTrialsCount: number;
+  unreadContacts?: ContactRequest[];
+  unreadContactsCount?: number;
   recentPosts: BlogPost[];
   briefingGroups: { name: string; count: number }[];
 }
@@ -105,7 +109,7 @@ export async function loadAdminDashboardV1Data(): Promise<AdminDashboardV1Data> 
   const nextWeekIso = addDaysIso(todayIso, 7);
   const { saturdayDeparture, sundayDeparture } = weekendTimes(weekendSchedule(new Date()));
 
-  const [blogPosts, members, events, activePoll, allPolls, trialRequests, groupSettings] =
+  const [blogPosts, members, events, activePoll, allPolls, trialRequests, contactRequests, groupSettings] =
     await Promise.all([
       getBlogPosts(),
       getMembers(),
@@ -113,6 +117,7 @@ export async function loadAdminDashboardV1Data(): Promise<AdminDashboardV1Data> 
       getActiveWeekendPoll(),
       getAllWeekendPolls(),
       getTrialRequests(),
+      getContactRequests().catch(() => [] as ContactRequest[]),
       getCachedGroupSettings(),
     ]);
 
@@ -125,6 +130,8 @@ export async function loadAdminDashboardV1Data(): Promise<AdminDashboardV1Data> 
 
   const pendingTrials = trialRequests.filter((t) => t.status === 'pending');
   const pendingTrialsCount = pendingTrials.length;
+  const unreadContacts = contactRequests.filter((c) => c.status === 'new');
+  const unreadContactsCount = unreadContacts.length;
 
   const totalMembers = members.length;
   const totalBlogPosts = blogPosts.length;
@@ -189,6 +196,8 @@ export async function loadAdminDashboardV1Data(): Promise<AdminDashboardV1Data> 
     dayCounts,
     pendingTrials,
     pendingTrialsCount,
+    unreadContacts,
+    unreadContactsCount,
     recentPosts,
     briefingGroups,
   };
@@ -248,7 +257,11 @@ export async function loadAdminDashboardV2Data(): Promise<AdminDashboardV2Data> 
   });
 
   const actionableCount =
-    v1.pendingTrialsCount + pendingOrdersCount + unmatchedBankCount + openReportsCount;
+    v1.pendingTrialsCount +
+    (v1.unreadContactsCount ?? 0) +
+    pendingOrdersCount +
+    unmatchedBankCount +
+    openReportsCount;
 
   return {
     ...v1,

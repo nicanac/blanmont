@@ -79,6 +79,7 @@ export default function AdminDashboardV2({
     dayCounts,
     pendingTrials,
     pendingTrialsCount,
+    unreadContactsCount = 0,
     recentPosts,
     briefingGroups,
     pendingOrdersCount,
@@ -108,6 +109,7 @@ export default function AdminDashboardV2({
   const missingNextRideGpx = Boolean(nextRide && nextRideTraces.length === 0);
   const showPriorityCallout =
     pendingTrialsCount > 0 ||
+    unreadContactsCount > 0 ||
     pendingOrdersCount > 0 ||
     unmatchedBankCount > 0 ||
     openReportsCount > 0 ||
@@ -273,6 +275,24 @@ export default function AdminDashboardV2({
                   className="inline-flex items-center gap-1 font-narrow font-bold uppercase tracking-wider text-brand-strong hover:underline dark:text-brand-soft"
                 >
                   <span>Gérer les candidatures</span>
+                  <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </li>
+            )}
+
+            {unreadContactsCount > 0 && (
+              <li className="py-2.5 flex flex-wrap items-center justify-between gap-3">
+                <div className="text-ink dark:text-snow">
+                  <strong className="tabular-nums font-bold">{unreadContactsCount}</strong>{' '}
+                  {unreadContactsCount > 1
+                    ? 'nouveaux messages de contact à traiter'
+                    : 'nouveau message de contact à traiter'}
+                </div>
+                <Link
+                  href="/admin/contacts"
+                  className="inline-flex items-center gap-1 font-narrow font-bold uppercase tracking-wider text-brand-strong hover:underline dark:text-brand-soft"
+                >
+                  <span>Ouvrir les messages</span>
                   <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </li>

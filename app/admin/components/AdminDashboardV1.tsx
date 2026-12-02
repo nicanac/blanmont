@@ -13,7 +13,9 @@ import {
   MapPinIcon,
   ClockIcon,
   ArrowDownTrayIcon,
+  EnvelopeIcon,
 } from '@heroicons/react/24/outline';
+import { contactTopicLabel } from '@/app/constants/contact';
 import { JerseyIcon, TrophySquareIcon } from '@/app/components/ui/CyclingIcons';
 import type { SheetLegendRow } from '@/app/components/carte/SheetHeader';
 import AdminPageHeader from './AdminPageHeader';
@@ -52,6 +54,8 @@ export default function AdminDashboardV1({
     dayCounts,
     pendingTrials,
     pendingTrialsCount,
+    unreadContacts = [],
+    unreadContactsCount = 0,
     recentPosts,
     briefingGroups,
   } = data;
@@ -398,6 +402,73 @@ export default function AdminDashboardV1({
                         {trial.email}
                       </a>
                       {trial.phone && <span>· {trial.phone}</span>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Unread Contact Form Messages */}
+          {unreadContactsCount > 0 && (
+            <section
+              aria-labelledby="unread-contacts-heading"
+              className="rounded-md border border-brand/35 dark:border-brand/30 bg-paper dark:bg-night-2 p-5 corner-ticks space-y-4"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-sm bg-brand-tint dark:bg-brand/15 text-brand-strong dark:text-brand-soft border border-brand/30 shrink-0">
+                    <EnvelopeIcon className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <h2
+                      id="unread-contacts-heading"
+                      className="text-sm font-bold text-ink dark:text-white"
+                    >
+                      {unreadContactsCount}{' '}
+                      {unreadContactsCount > 1
+                        ? 'nouveaux messages de contact'
+                        : 'nouveau message de contact'}
+                    </h2>
+                    <p className="text-xs text-ink-3 dark:text-snow-3 mt-0.5">
+                      Des demandes envoyées via <code>/contact</code> attendent une lecture ou une réponse.
+                    </p>
+                  </div>
+                </div>
+
+                <Link
+                  href="/admin/contacts"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-brand hover:bg-brand-strong text-white px-3.5 py-2 text-xs font-narrow font-bold uppercase tracking-[0.07em] transition-colors shrink-0 active:translate-y-px"
+                >
+                  <span>Ouvrir les messages</span>
+                  <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-line/60 dark:border-night-line">
+                {unreadContacts.slice(0, 2).map((msg) => (
+                  <div
+                    key={msg.id}
+                    className="p-3 rounded-md bg-paper-2 dark:bg-night border border-line dark:border-night-line space-y-1 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-ink dark:text-white truncate">
+                        {msg.fullName}
+                      </span>
+                      <span className="font-narrow uppercase font-bold text-xs px-2 py-0.5 rounded-xs bg-paper dark:bg-night-2 border border-line dark:border-night-line shrink-0">
+                        {contactTopicLabel(msg.topic)}
+                      </span>
+                    </div>
+                    <p className="font-semibold text-ink-2 dark:text-snow-2 truncate">
+                      {msg.subject}
+                    </p>
+                    <div className="flex items-center gap-3 pt-1 text-xs font-narrow tabular-nums text-ink-3">
+                      <a
+                        href={`mailto:${msg.email}`}
+                        className="text-ink dark:text-snow underline underline-offset-2 hover:text-brand truncate"
+                      >
+                        {msg.email}
+                      </a>
                     </div>
                   </div>
                 ))}
