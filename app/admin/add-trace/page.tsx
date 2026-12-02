@@ -8,7 +8,7 @@ import AdminPageHeader from '../components/AdminPageHeader';
 export default function AddTracePage() {
     // Waits for the session check before redirecting a visitor, so a signed-in member who reloads
     // the page is not bounced to the login page (#273 pattern).
-    const { user, ready } = useRequireAuth('/admin/add-trace');
+    const { ready } = useRequireAuth('/admin/add-trace');
 
     if (!ready) {
         return (
@@ -25,12 +25,7 @@ export default function AddTracePage() {
                 backHref="/admin/traces"
                 backLabel="Retour aux traces et parcours"
                 title="Ajouter un parcours"
-                description={
-                    <>
-                        Ajoutez manuellement un parcours au catalogue du club. Connecté en tant que{' '}
-                        <span className="font-semibold">{user?.name}</span>.
-                    </>
-                }
+                description="Saisie manuelle d’un parcours au catalogue du club."
             />
             <AddTraceForm />
         </div>

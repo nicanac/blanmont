@@ -6,7 +6,10 @@ import { use } from 'react';
 import { toast } from 'sonner';
 import { Spinner } from '@/app/components/ui/Spinner';
 import AdminPageHeader from '../../../components/AdminPageHeader';
-import BlogPostForm, { EMPTY_BLOG_POST, type BlogPostFormData } from '../../components/BlogPostForm';
+import BlogPostForm, {
+  EMPTY_BLOG_POST,
+  type BlogPostFormData,
+} from '../../components/BlogPostForm';
 
 interface EditBlogPostPageProps {
   params: Promise<{ id: string }>;
@@ -60,11 +63,11 @@ export default function EditBlogPostPage({ params }: EditBlogPostPageProps): Rea
         router.push('/admin/blog');
         router.refresh();
       } else {
-        toast.error('Erreur lors de la mise à jour de l\'article');
+        toast.error("Erreur lors de la mise à jour de l'article");
       }
     } catch (error) {
       console.error('Error updating post:', error);
-      toast.error('Erreur lors de la mise à jour de l\'article');
+      toast.error("Erreur lors de la mise à jour de l'article");
     } finally {
       setIsSubmitting(false);
     }
@@ -85,7 +88,6 @@ export default function EditBlogPostPage({ params }: EditBlogPostPageProps): Rea
         backHref="/admin/blog"
         backLabel="Retour à la liste des articles"
         title="Modifier l’article"
-        description="Modifier les détails de l’article."
       />
 
       <BlogPostForm

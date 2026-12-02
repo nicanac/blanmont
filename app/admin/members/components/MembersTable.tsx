@@ -1,15 +1,12 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { cloudinaryRendition, PHOTO_WIDTH } from '@/app/lib/cloudinary-url';
 import {
-  PencilIcon,
   KeyIcon,
   MagnifyingGlassIcon,
-  UsersIcon,
-  ShieldCheckIcon,
   PhotoIcon,
   PhoneIcon,
   XMarkIcon,
@@ -21,6 +18,19 @@ import { BicycleIcon } from '@/app/components/ui/CyclingIcons';
 import DeleteMemberButton from './DeleteMemberButton';
 import { Member } from '@/app/types';
 import GroupName from '@/app/components/shared/GroupName';
+import Badge, { type BadgeVariant } from '@/app/components/ui/Badge';
+import { RoadSwatch } from '@/app/components/carte/RoadSwatch';
+import type { PaceGroupCode } from '@/app/constants/cycling';
+import { cn } from '@/app/utils/cn';
+import AdminSection from '../../components/AdminSection';
+import {
+  adminTableClass,
+  adminTheadClass,
+  adminThClass,
+  adminTbodyClass,
+  adminRowClass,
+  adminTextLinkClass,
+} from '../../components/admin-ui';
 import { memberRoleRank, roleLabel } from '@/app/constants/roles';
 import FilterChips from '../../components/FilterChips';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
@@ -88,18 +98,19 @@ function getInitials(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-function getAvatarGradient(name: string): string {
+/** Flat sheet ground behind the initials, picked from the name so a member keeps the same one. */
+function getAvatarGround(name: string): string {
   let hash = 0;
   for (let i = 0; i < name.length; i++) {
     hash = (hash << 5) - hash + name.charCodeAt(i);
     hash |= 0;
   }
-  // Flat sheet grounds, no gradient: initials read in white on each.
-  const gradients = ['bg-night-2', 'bg-brand-strong', 'bg-hydro', 'bg-vert-strong'];
-  return gradients[Math.abs(hash) % gradients.length];
+  // The ink ground lifts to night-3 by night, or it would vanish into the night-2 table rows.
+  const grounds = ['bg-ink dark:bg-night-3', 'bg-brand-strong', 'bg-hydro', 'bg-vert-strong'];
+  return grounds[Math.abs(hash) % grounds.length];
 }
 
-export default function MembersTable({ initialMembers }: MembersTableProps) {
+export default function MembersTable({ initialMembers }: MembersTableProps): React.ReactElement {
   const [searchTerm, setSearchTerm] = useState('');
   const [tabFilter, setTabFilter] = useState<MemberTabFilter>('all');
   const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
@@ -185,271 +196,216 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
     defaultSort: MEMBER_DEFAULT_SORT,
   });
 
-  const getRoleBadgeStyle = (role: string): string => {
-    const r = role.toLowerCase();
-    if (r.includes('président') || r.includes('president')) {
-      return 'bg-brand/10 text-brand border-brand/30 font-bold';
-    }
-    if (r.includes('trésorier') || r.includes('tresorier') || r.includes('treasurer')) {
-      return 'bg-ambre/10 text-ambre-ink border-ambre/40 font-semibold';
-    }
-    if (r.includes('secrétaire') || r.includes('secretaire') || r.includes('secretary')) {
-      return 'bg-hydro-tint text-hydro border-hydro/30 font-semibold';
-    }
-    if (r.includes('admin') || r.includes('webmaster')) {
-      return 'bg-ink text-white border-white/10 font-bold';
-    }
-    if (r.includes('capitaine')) {
-      return 'bg-vert-tint text-vert-strong border-vert/30 font-bold';
-    }
-    return 'bg-paper-2 text-ink-3 border-line';
-  };
-
-  const getGroupBadgeStyle = (group?: string): string => {
-    switch (group) {
-      case 'A':
-        return 'bg-brand-tint text-brand border-brand/30 font-bold';
-      case 'B':
-        return 'bg-ambre/15 text-ambre-ink border-ambre/30 font-bold';
-      case 'BC':
-        return 'bg-bistre/10 text-bistre border-bistre/30 font-bold';
-      case 'C':
-        return 'bg-hydro-tint text-hydro border-hydro/30 font-bold';
-      case 'VTT':
-        return 'bg-vert-tint text-vert border-vert/30 font-bold';
-      default:
-        return 'bg-paper-2 text-ink-2 border-line font-semibold';
-    }
-  };
-
   return (
-    <div className="space-y-4">
-      {/* Controls Bar: Search & Quick Role Filters */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 p-3.5 sm:p-4 rounded-lg border border-line bg-white shadow-xs dark:bg-night-2 dark:border-night-line">
-        {/* Search Input Bar */}
-        {/* Fixed width on desktop (the filter pills used to squeeze it to an icon), widened
-            while the field has focus or a query so the whole term stays readable (#233). */}
-        <div
-          id="members-search-bar"
-          data-expanded={searchTerm ? 'true' : undefined}
-          className="relative w-full lg:w-64 lg:shrink-0 lg:transition-[width] lg:duration-200 lg:ease-out lg:focus-within:w-96 lg:data-expanded:w-96 motion-reduce:transition-none"
-        >
-          <MagnifyingGlassIcon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-3 dark:text-snow-3" />
-          <input
-            id="admin-members-search-input"
-            type="text"
-            aria-label="Rechercher par nom, rôle ou email"
-            className="block w-full rounded-md border border-line bg-paper py-2 pl-10 pr-4 text-xs sm:text-sm text-ink placeholder:text-ink-3 focus:border-brand focus:bg-white focus:outline-none transition-colors dark:bg-night dark:text-snow dark:border-night-line dark:placeholder:text-snow-3"
-            placeholder="Rechercher par nom, rôle ou email..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+    <>
+      <AdminSection
+        id="members-table-section"
+        tone="band"
+        flush
+        title="Annuaire des membres"
+        aside={<MembersCsvActions members={table.rows} />}
+      >
+        {/* Toolbar of the list: search on the left, quick filters beside it. */}
+        <div className="flex flex-col gap-3 border-b border-line px-5 py-3 lg:flex-row lg:items-center dark:border-night-line">
+          {/* Fixed width on desktop (the filter pills used to squeeze it to an icon), widened
+              while the field has focus or a query so the whole term stays readable (#233). */}
+          <div
+            id="members-search-bar"
+            data-expanded={searchTerm ? 'true' : undefined}
+            className="relative w-full lg:w-64 lg:shrink-0 lg:transition-[width] lg:duration-200 lg:ease-out lg:focus-within:w-96 lg:data-expanded:w-96 motion-reduce:transition-none"
+          >
+            <MagnifyingGlassIcon
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3 dark:text-snow-3"
+              aria-hidden="true"
+            />
+            <input
+              id="admin-members-search-input"
+              type="text"
+              aria-label="Rechercher par nom, rôle ou email"
+              className="block w-full rounded-md border border-line bg-paper py-2 pl-9 pr-16 text-xs text-ink placeholder:text-ink-3 transition-colors focus:border-brand focus:bg-white focus:outline-none dark:border-night-line dark:bg-night dark:text-snow dark:placeholder:text-snow-3"
+              placeholder="Nom, rôle, email, groupe…"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+            {searchTerm && (
+              <button
+                type="button"
+                onClick={() => setSearchTerm('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 hover:text-ink dark:text-snow-3 dark:hover:text-snow"
+              >
+                Effacer
+              </button>
+            )}
+          </div>
+
+          <FilterChips<MemberTabFilter>
+            label="Filtrer les membres"
+            value={tabFilter}
+            onChange={setTabFilter}
+            options={[
+              { value: 'all', label: 'Tous', count: initialMembers.length },
+              { value: 'capitaines', label: 'Capitaines', count: captainsCount, icon: BicycleIcon },
+              { value: 'paid', label: 'Cotisation payée', count: paidCount, icon: CheckCircleIcon },
+              { value: 'pending', label: 'En attente', count: pendingCount, icon: ClockIcon },
+              { value: 'no-ice', label: 'Sans contact d’urgence', count: noIceCount, icon: ExclamationTriangleIcon },
+              { value: 'admin', label: 'Admins', count: adminCount, icon: KeyIcon },
+            ]}
           />
-          {searchTerm && (
-            <button
-              onClick={() => setSearchTerm('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-ink-3 hover:text-ink dark:text-snow-3 dark:hover:text-snow"
-            >
-              Effacer
-            </button>
-          )}
         </div>
 
-        {/* Quick filter */}
-        <FilterChips<MemberTabFilter>
-          label="Filtrer les membres"
-          value={tabFilter}
-          onChange={setTabFilter}
-          options={[
-            { value: 'all', label: 'Tous', count: initialMembers.length },
-            { value: 'capitaines', label: 'Capitaines', count: captainsCount, icon: BicycleIcon },
-            { value: 'paid', label: 'Cotisation payée', count: paidCount, icon: CheckCircleIcon },
-            { value: 'pending', label: 'En attente', count: pendingCount, icon: ClockIcon },
-            { value: 'no-ice', label: 'Sans contact d’urgence', count: noIceCount, icon: ExclamationTriangleIcon },
-            { value: 'admin', label: 'Admins', count: adminCount, icon: KeyIcon },
-          ]}
-        />
-
-        <MembersCsvActions members={table.rows} />
-      </div>
-
-      {/* Table Container */}
-      <div id="members-table-section" className="overflow-hidden rounded-lg border border-line bg-white shadow-xs dark:bg-night-2 dark:border-night-line">
         <div
           tabIndex={0}
           role="region"
           aria-label="Membres du club"
-          className="overflow-x-auto table-stack focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
+          className="overflow-x-auto table-stack focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/40"
         >
           <TableSortPicker table={table} />
-          <table className="min-w-full divide-y divide-line dark:divide-night-line">
-            <thead className="bg-paper-2 dark:bg-night-3">
+          <table className={adminTableClass}>
+            <thead className={adminTheadClass}>
               <tr>
                 {(Object.keys(MEMBER_SORT_COLUMNS) as MemberSortKey[]).map((key) => (
-                  <SortableTh
-                    key={key}
-                    table={table}
-                    column={key}
-                    className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3"
-                  />
+                  <SortableTh key={key} table={table} column={key} className={cn(adminThClass, CELL_X)} />
                 ))}
-                <th scope="col" className="bg-paper-2 px-3 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-ink-3 @min-[640px]:sticky @min-[640px]:right-0 dark:bg-night-3 dark:text-snow-3">
+                <th
+                  scope="col"
+                  className={cn(
+                    adminThClass,
+                    CELL_X,
+                    'bg-paper-2 text-right @min-[640px]:sticky @min-[640px]:right-0 dark:bg-night'
+                  )}
+                >
                   Actions
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-paper-2 bg-white text-xs dark:bg-night-2">
+            <tbody className={cn(adminTbodyClass, 'bg-white')}>
               {table.rows.map((member) => {
                 const hasPhoto = isValidPhotoUrl(member.photoUrl) && !imgErrors[member.id];
                 const { firstName, lastName } = memberNameParts(member);
-                const initials = getInitials(member.name);
-                const gradient = getAvatarGradient(member.name);
-                const isCotisationPaid = member.cotisation2026Status === 'paid';
-                const isCotisationExempt = member.cotisation2026Status === 'exempt';
-                const isCotisationHonorary = member.cotisation2026Status === 'honorary';
-                const hasIce = Boolean(member.iceContactPhone);
+                const roles = (Array.isArray(member.role) ? member.role : [member.role].filter(Boolean)).map(String);
+                const cotisation = cotisationBadge(member.cotisation2026Status);
 
                 return (
-                  <tr key={member.id} className="group hover:bg-paper transition-colors">
-                    <td className="px-3 py-4">
-                      <div className="flex items-center gap-3">
-                        {/* Avatar with fallback initials */}
-                        <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full bg-night-2 border border-line flex items-center justify-center font-bold text-xs text-white dark:border-night-line">
+                  <tr key={member.id} className={cn('group', adminRowClass)}>
+                    <td className={cn(CELL, 'min-w-36')}>
+                      <div className="flex items-center gap-2.5">
+                        {/* Small avatar: the portrait, or the initials on a flat sheet ground. */}
+                        <div className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full">
                           {hasPhoto ? (
                             <Image
                               src={cloudinaryRendition(member.photoUrl, PHOTO_WIDTH.avatar)}
-                              alt={member.name}
+                              alt=""
                               fill
                               unoptimized
-                              sizes="36px"
+                              sizes="28px"
                               style={{ objectPosition: member.photoPosition || 'center center' }}
                               onError={() => setImgErrors((prev) => ({ ...prev, [member.id]: true }))}
                               className="object-cover"
                             />
                           ) : (
-                            <div className={`h-full w-full ${gradient} flex items-center justify-center text-xs font-extrabold text-white`}>
-                              {initials}
-                            </div>
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                'flex h-full w-full items-center justify-center font-narrow text-legend font-bold text-white',
+                                getAvatarGround(member.name)
+                              )}
+                            >
+                              {getInitials(member.name)}
+                            </span>
                           )}
                         </div>
-                        <div className="min-w-0">
-                          <p className="font-bold text-ink dark:text-snow">{lastName || '-'}</p>
-                          {member.bio && (
-                            <p className="text-xs text-ink-3 line-clamp-2 max-w-xs dark:text-snow-3">{member.bio}</p>
-                          )}
-                        </div>
+                        <p className="min-w-0 font-bold text-ink dark:text-snow">{lastName || '-'}</p>
                       </div>
                     </td>
-                    <td data-label="Prénom" className="px-3 py-4 font-bold text-ink dark:text-snow">
+                    <td data-label="Prénom" className={cn(CELL, 'font-semibold text-ink dark:text-snow')}>
                       {firstName || '-'}
                     </td>
-                    <td data-label="Email &amp; Tél" className="px-3 py-4 text-ink-3 wrap-anywhere dark:text-snow-3">
-                      <div className="space-y-0.5">
-                        <p>{member.email || '-'}</p>
-                        {member.phone && (
-                          <p className="text-xs text-ink-3 font-narrow tabular-nums dark:text-snow-3">{member.phone}</p>
-                        )}
-                      </div>
+                    <td data-label="Email &amp; Tél" className={cn(CELL, 'min-w-48 wrap-anywhere')}>
+                      <p className="text-ink-2 dark:text-snow-2">{member.email || '-'}</p>
+                      {member.phone && <p className="tabular-nums text-ink-3 dark:text-snow-3">{member.phone}</p>}
                     </td>
-                    <td data-label="Rôle(s)" className="px-3 py-4">
-                      <div className="flex flex-wrap gap-1">
-                        {(Array.isArray(member.role) ? member.role : [member.role].filter(Boolean)).map((r) => {
-                          const roleStr = String(r);
-                          const isCaptain = /capitaine/i.test(roleStr);
-                          return (
-                            <span
-                              key={r}
-                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs whitespace-nowrap border ${getRoleBadgeStyle(
-                                roleStr
-                              )}`}
-                            >
-                              {isCaptain && <BicycleIcon className="h-3 w-3 shrink-0 text-brand" />}
-                              <span>{roleLabel(roleStr)}</span>
+                    <td data-label="Rôle(s)" className={CELL}>
+                      <div className="flex flex-wrap items-center gap-1">
+                        {roles.map((role) => {
+                          const variant = roleBadgeVariant(role);
+                          // The base role reads as plain text; responsibilities get a chip.
+                          return variant ? (
+                            <Badge key={role} variant={variant} size="sm" className={roleBadgeExtra(role)}>
+                              {roleLabel(role)}
+                            </Badge>
+                          ) : (
+                            <span key={role} className="text-ink-3 dark:text-snow-3">
+                              {roleLabel(role)}
                             </span>
                           );
                         })}
                       </div>
                     </td>
-                    <td data-label="Groupe" className="whitespace-nowrap px-3 py-4">
+                    <td data-label="Groupe" className={cn(CELL, 'whitespace-nowrap')}>
                       {member.preferredGroup ? (
-                        <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs border ${getGroupBadgeStyle(
-                            member.preferredGroup
-                          )}`}
-                        >
+                        <span className="inline-flex items-center gap-2 font-narrow font-bold uppercase tracking-wider text-ink dark:text-snow">
+                          {isPaceGroup(member.preferredGroup) && (
+                            <RoadSwatch group={member.preferredGroup} className="w-6" />
+                          )}
                           <GroupName code={member.preferredGroup} />
                         </span>
                       ) : (
-                        <span className="text-ink-3" title="Non renseigné">
+                        <span className="text-ink-3 dark:text-snow-3" title="Non renseigné">
                           —
                         </span>
                       )}
                     </td>
-                    <td data-label="Cotisation" className="whitespace-nowrap px-3 py-4">
-                      {isCotisationPaid ? (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-vert-tint text-vert-strong border border-vert/30 px-2.5 py-0.5 text-xs font-bold">
-                          <CheckCircleIcon className="h-3.5 w-3.5 text-vert" />
-                          <span>À jour</span>
-                        </span>
-                      ) : isCotisationHonorary ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 text-brand border border-brand/20 px-2.5 py-0.5 text-xs font-bold">
-                          <span>Membre d&apos;Honneur</span>
-                        </span>
-                      ) : isCotisationExempt ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-paper-2 dark:bg-night-3 text-ink-2 dark:text-snow-2 border border-line dark:border-night-line px-2.5 py-0.5 text-xs font-medium">
-                          <span>Non affilié</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-ambre/10 text-ambre-ink border border-ambre/40 px-2.5 py-0.5 text-xs font-bold">
-                          <ClockIcon className="h-3.5 w-3.5 text-ambre-ink" />
-                          <span>En attente</span>
-                        </span>
-                      )}
+                    <td data-label="Cotisation" className={cn(CELL, 'whitespace-nowrap')}>
+                      <Badge variant={cotisation.variant} size="sm">
+                        {cotisation.label}
+                      </Badge>
                     </td>
-                    <td data-label="Sécurité ICE" className="px-3 py-4">
-                      {hasIce ? (
+                    <td data-label="Sécurité ICE" className={CELL}>
+                      {member.iceContactPhone ? (
+                        // Plain two-line cell (contact, then number); a click opens the ICE sheet.
                         <button
                           type="button"
                           onClick={() => setSelectedIceMember(member)}
-                          className="inline-flex max-w-44 items-center gap-1.5 rounded-md border border-ambre/30 bg-ambre/10 px-2.5 py-1 text-left text-xs font-bold text-ambre-ink hover:bg-ambre/20 transition-colors duration-150 cursor-pointer"
+                          className="group/ice block max-w-44 cursor-pointer text-left"
                           title="Afficher la fiche d'urgence ICE"
                         >
-                          <PhoneIcon className="h-3.5 w-3.5 shrink-0 text-ambre-ink" />
-                          <span className="min-w-0 wrap-anywhere">{member.iceContactName || 'ICE renseigné'}</span>
+                          <span className="block font-semibold text-ink wrap-anywhere group-hover/ice:underline dark:text-snow">
+                            {member.iceContactName || 'ICE renseigné'}
+                          </span>
+                          <span className="block whitespace-nowrap tabular-nums text-ink-3 dark:text-snow-3">{member.iceContactPhone}</span>
                         </button>
                       ) : (
-                        <span className="inline-flex items-center gap-1 text-xs text-ink-3 dark:text-snow-3">
-                          <ExclamationTriangleIcon className="h-3.5 w-3.5 text-ambre-ink" />
-                          <span>Non renseigné</span>
-                        </span>
+                        <span className="font-semibold text-ambre-ink dark:text-ambre">Non renseigné</span>
                       )}
                     </td>
-                    <td data-label="Actions" className="whitespace-nowrap bg-white px-3 py-4 text-right group-hover:bg-paper @min-[640px]:sticky @min-[640px]:right-0 dark:bg-night-2">
-                      <div className="flex items-center justify-end gap-1">
-                        <Link
-                          href="/admin/members/photos"
-                          className="rounded-md p-1.5 text-ink-3 hover:bg-paper-2 hover:text-brand transition-colors dark:text-snow-3 dark:hover:bg-night-3"
-                          title="Cadrage et positionnement photo"
-                        >
-                          <PhotoIcon className="h-4 w-4" />
+                    <td
+                      data-label="Actions"
+                      className={cn(
+                        CELL,
+                        'whitespace-nowrap bg-white text-right group-hover:bg-paper-2 @min-[640px]:sticky @min-[640px]:right-0 dark:bg-night-2 dark:group-hover:bg-night-3'
+                      )}
+                    >
+                      <div className="flex items-center justify-end gap-0.5">
+                        <Link href={`/admin/members/${member.id}/edit`} className={cn(adminTextLinkClass, 'mr-2')}>
+                          Modifier
                         </Link>
                         <Link
-                          href={`/admin/members/${member.id}/edit`}
-                          className="rounded-md p-1.5 text-ink-3 hover:bg-paper-2 hover:text-ink transition-colors dark:text-snow-3 dark:hover:bg-night-3 dark:hover:text-snow"
-                          title="Modifier"
+                          href="/admin/members/photos"
+                          className={ICON_LINK}
+                          title="Cadrage et positionnement photo"
+                          aria-label={`Cadrer la photo de ${member.name}`}
                         >
-                          <PencilIcon className="h-4 w-4" />
+                          <PhotoIcon className="h-4 w-4" aria-hidden="true" />
                         </Link>
                         <Link
                           href={`/admin/members/${member.id}/reset-password`}
-                          className="rounded-md p-1.5 text-ink-3 hover:bg-hydro-tint hover:text-hydro transition-colors dark:text-snow-3"
+                          className={ICON_LINK}
                           title="Réinitialiser mot de passe"
+                          aria-label={`Réinitialiser le mot de passe de ${member.name}`}
                         >
-                          <KeyIcon className="h-4 w-4" />
+                          <KeyIcon className="h-4 w-4" aria-hidden="true" />
                         </Link>
-                        <DeleteMemberButton
-                          memberId={member.id}
-                          memberName={member.name}
-                        />
+                        <DeleteMemberButton memberId={member.id} memberName={member.name} />
                       </div>
                     </td>
                   </tr>
@@ -461,20 +417,14 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
         </div>
 
         {filteredMembers.length === 0 && (
-          <div className="py-12 px-4 text-center space-y-2">
-            <UsersIcon className="mx-auto h-8 w-8 md:h-8 md:w-8 text-ink-3 dark:text-snow-3" />
-            <p className="text-sm font-semibold text-ink dark:text-snow">
-              Aucun membre trouvé
-            </p>
-            <p className="text-xs text-ink-3 max-w-sm mx-auto dark:text-snow-3">
-              {tabFilter === 'capitaines'
-                ? 'Aucun membre n\'a actuellement le statut Capitaine de Route. Modifiez un membre pour lui assigner ce rôle.'
-                : tabFilter === 'no-ice'
-                ? 'Tous les membres ont renseigné leur contact d\'urgence !'
+          <p className="px-5 py-8 text-xs text-ink-3 dark:text-snow-3">
+            {tabFilter === 'capitaines'
+              ? 'Aucun membre n’a le rôle Capitaine de Route : modifiez un membre pour le lui donner.'
+              : tabFilter === 'no-ice'
+                ? 'Tous les membres ont renseigné leur contact d’urgence.'
                 : searchTerm
-                ? `Aucun résultat ne correspond à « ${searchTerm} ».`
-                : 'Aucun membre ne correspond aux critères sélectionnés.'}
-            </p>
+                  ? `Aucun membre ne correspond à « ${searchTerm} ».`
+                  : 'Aucun membre ne correspond à ce filtre.'}{' '}
             {(searchTerm || tabFilter !== 'all') && (
               <button
                 type="button"
@@ -482,83 +432,140 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
                   setSearchTerm('');
                   setTabFilter('all');
                 }}
-                className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-line bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-paper-2 transition-colors shadow-xs dark:bg-night-2 dark:text-snow dark:border-night-line dark:hover:bg-night-3"
+                className="font-semibold text-brand-strong hover:underline dark:text-brand-soft"
               >
                 Réinitialiser les filtres
               </button>
             )}
-          </div>
+          </p>
         )}
-      </div>
+      </AdminSection>
 
-      {/* ICE Emergency Modal */}
-      {selectedIceMember && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
-          <div className="relative w-full max-w-md rounded-lg border border-line bg-white p-6 shadow-2xl space-y-6 dark:bg-night-2 dark:border-night-line">
-            <div className="flex items-center justify-between border-b border-line pb-4 dark:border-night-line">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-md bg-ambre/10 text-ambre-ink">
-                  <ShieldCheckIcon className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-ink dark:text-snow">Fiche d&apos;Urgence Peloton (ICE)</h3>
-                  <p className="text-xs text-ink-3 dark:text-snow-3">{selectedIceMember.name}</p>
-                </div>
+      <IceSheetDialog member={selectedIceMember} onClose={() => setSelectedIceMember(null)} />
+    </>
+  );
+}
+
+/** Horizontal padding of every cell: tight, so the eight columns fit a laptop (#269). */
+const CELL_X = 'px-3 first:pl-5 last:pr-5';
+const CELL = cn('py-3 align-middle', CELL_X);
+
+const ICON_LINK =
+  'rounded-md p-1.5 text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink dark:text-snow-3 dark:hover:bg-night-3 dark:hover:text-snow';
+
+const PACE_GROUP_CODES: readonly string[] = ['A', 'B', 'BC', 'C', 'VTT'];
+
+function isPaceGroup(code: string): code is PaceGroupCode {
+  return PACE_GROUP_CODES.includes(code);
+}
+
+/** Chip of a club responsibility; undefined for the base « Membre » role, printed as plain text. */
+function roleBadgeVariant(role: string): BadgeVariant | undefined {
+  const r = role.toLowerCase();
+  if (/président|president/.test(r)) return 'brand';
+  if (/trésorier|tresorier|treasurer/.test(r)) return 'warning';
+  if (/secrétaire|secretaire|secretary/.test(r)) return 'paper';
+  if (/admin|webmaster/.test(r)) return 'neutral';
+  if (/capitaine/.test(r)) return 'success';
+  if (r === 'member' || r === 'membre') return undefined;
+  return 'paper';
+}
+
+/** Secrétaire keeps its hydro ink so the three bureau roles stay apart. */
+function roleBadgeExtra(role: string): string | undefined {
+  return /secrétaire|secretaire|secretary/i.test(role)
+    ? 'border-hydro/30 bg-hydro-tint text-hydro dark:bg-hydro/15 dark:text-hydro'
+    : undefined;
+}
+
+function cotisationBadge(status?: string): { variant: BadgeVariant; label: string } {
+  if (status === 'paid') return { variant: 'success', label: 'À jour' };
+  if (status === 'honorary') return { variant: 'brand', label: 'Membre d’honneur' };
+  if (status === 'exempt') return { variant: 'paper', label: 'Non affilié' };
+  return { variant: 'warning', label: 'En attente' };
+}
+
+/** Emergency sheet of a member (ICE), a native modal dialog: Esc, focus return and backdrop for free. */
+function IceSheetDialog({ member, onClose }: { member: Member | null; onClose: () => void }): React.ReactElement {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (member && !dialog.open) dialog.showModal?.();
+    if (!member && dialog.open) dialog.close?.();
+  }, [member]);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="members-ice-title"
+      onClose={onClose}
+      {...({ closedby: 'any' } as Record<string, string>)}
+      className="m-auto w-[min(28rem,calc(100vw-1rem))] overscroll-contain rounded-md border border-line bg-paper p-0 text-ink backdrop:bg-night/60 dark:border-night-line dark:bg-night-2 dark:text-snow"
+    >
+      {member && (
+        <div className="space-y-4 p-5">
+          <header className="flex items-start justify-between gap-4 border-b border-line pb-3 dark:border-night-line">
+            <div>
+              <h1 id="members-ice-title" className="font-semiwide text-sm font-bold uppercase tracking-wider">
+                Fiche d’urgence (ICE)
+              </h1>
+              <p className="mt-0.5 text-xs text-ink-3 dark:text-snow-3">{member.name}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => dialogRef.current?.close()}
+              aria-label="Fermer"
+              className="rounded-md p-1 text-ink-3 hover:bg-paper-2 hover:text-ink dark:text-snow-3 dark:hover:bg-night-3 dark:hover:text-snow"
+            >
+              <XMarkIcon className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </header>
+
+          <dl className="divide-y divide-line text-xs dark:divide-night-line">
+            {[
+              ['Contact d’urgence', member.iceContactName || 'Non précisé'],
+              ['Lien de parenté', member.iceRelationship || 'Proche'],
+              ['Téléphone du membre', member.phone || 'Non renseigné'],
+              ['N° licence FFBC', member.ffbcLicenseNumber || 'Non renseigné'],
+            ].map(([term, value]) => (
+              <div key={term} className="flex justify-between gap-4 py-2">
+                <dt className="text-ink-3 dark:text-snow-3">{term}</dt>
+                <dd className="text-right font-semibold">{value}</dd>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedIceMember(null)}
-                className="rounded p-1 text-ink-3 hover:text-ink hover:bg-paper-2 dark:text-snow-3 dark:hover:bg-night-3 dark:hover:text-snow"
+            ))}
+            <div className="flex justify-between gap-4 py-2">
+              <dt className="text-ink-3 dark:text-snow-3">Groupe habituel</dt>
+              <dd className="text-right font-semibold">
+                <GroupName code={member.preferredGroup || 'B'} variant="full" />
+              </dd>
+            </div>
+          </dl>
+
+          <footer className="flex items-center justify-between gap-3">
+            {member.iceContactPhone ? (
+              <a
+                href={`tel:${member.iceContactPhone}`}
+                className="inline-flex items-center gap-1.5 rounded-md bg-brand px-3 py-2 font-narrow text-xs font-bold uppercase tracking-wider text-white hover:bg-brand-strong"
               >
-                <XMarkIcon className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="space-y-3 text-xs">
-              <div className="rounded-md border border-line bg-paper p-3.5 space-y-2 dark:bg-night dark:border-night-line">
-                <div className="flex justify-between">
-                  <span className="text-ink-3 dark:text-snow-3">Contact d&apos;urgence :</span>
-                  <span className="font-bold text-ink dark:text-snow">{selectedIceMember.iceContactName || 'Non précisé'}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-ink-3 dark:text-snow-3">Lien de parenté :</span>
-                  <span className="font-semibold text-ink dark:text-snow">{selectedIceMember.iceRelationship || 'Proche'}</span>
-                </div>
-                <div className="flex justify-between items-center pt-2 border-t border-line dark:border-night-line">
-                  <span className="text-ink-3 dark:text-snow-3">Téléphone d&apos;urgence :</span>
-                  {selectedIceMember.iceContactPhone ? (
-                    <a
-                      href={`tel:${selectedIceMember.iceContactPhone}`}
-                      className="inline-flex items-center gap-1.5 rounded-md bg-brand px-3 py-1 text-xs font-bold text-white hover:bg-brand-strong transition-colors"
-                    >
-                      <PhoneIcon className="h-3.5 w-3.5" />
-                      <span>{selectedIceMember.iceContactPhone}</span>
-                    </a>
-                  ) : (
-                    <span className="text-ambre-ink font-semibold">Non renseigné</span>
-                  )}
-                </div>
-              </div>
-
-              <div className="space-y-1 pt-1 text-xs text-ink-3 dark:text-snow-3">
-                <p>• <strong>Téléphone du membre</strong> : {selectedIceMember.phone || 'Non renseigné'}</p>
-                <p>• <strong>N° Licence FFBC</strong> : {selectedIceMember.ffbcLicenseNumber || 'Non renseigné'}</p>
-                <p>• <strong>Groupe habituel</strong> : <GroupName code={selectedIceMember.preferredGroup || 'B'} variant="full" /></p>
-              </div>
-            </div>
-
-            <div className="flex justify-end pt-2 border-t border-line dark:border-night-line">
-              <button
-                type="button"
-                onClick={() => setSelectedIceMember(null)}
-                className="rounded-md border border-line bg-white px-4 py-2 text-xs font-semibold text-ink hover:bg-paper-2 dark:bg-night-2 dark:text-snow dark:border-night-line dark:hover:bg-night-3"
-              >
-                Fermer
-              </button>
-            </div>
-          </div>
+                <PhoneIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Appeler {member.iceContactPhone}</span>
+              </a>
+            ) : (
+              <span className="text-xs font-semibold text-ambre-ink">Téléphone d’urgence non renseigné</span>
+            )}
+            <button
+              type="button"
+              autoFocus
+              onClick={() => dialogRef.current?.close()}
+              className="rounded-md border border-line bg-white px-3 py-2 font-narrow text-xs font-bold uppercase tracking-wider text-ink hover:bg-paper-2 dark:border-night-line dark:bg-night-2 dark:text-snow dark:hover:bg-night-3"
+            >
+              Fermer
+            </button>
+          </footer>
         </div>
       )}
-    </div>
+    </dialog>
   );
 }

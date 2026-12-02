@@ -27,6 +27,8 @@ import { toast } from 'sonner';
 import { Button, buttonVariants } from '@/app/components/ui/Button';
 import { Field } from '@/app/components/ui/Field';
 import AdminPageHeader from '../../components/AdminPageHeader';
+import AdminSection from '../../components/AdminSection';
+import { adminEyebrowClass } from '../../components/admin-ui';
 
 /**
  * Back-office import of a trace (Traces & Parcours): a Strava, Komoot or Garmin Connect link
@@ -309,17 +311,17 @@ export default function AdminTraceImportPage(): React.ReactElement {
                 backHref="/admin/traces"
                 backLabel="Retour aux traces et parcours"
                 title="Importer un parcours"
-                description="Collez un lien Strava, Komoot ou Garmin Connect, ou importez un fichier GPX."
+                description="Lien Strava, Komoot ou Garmin Connect, ou fichier GPX."
             />
 
-            {/* Main Card */}
-            <div className="overflow-hidden rounded-md border border-line bg-white dark:border-night-line dark:bg-night-2">
-
-                {/* Mode Toggle - Section Header */}
-                {!preview && !successMessage && (
-                    <div className="bg-paper-2 dark:bg-night-3 px-6 py-4 border-b border-line dark:border-night-line">
-                        <div className="flex flex-wrap items-center gap-4">
-                            <span className="text-sm font-medium text-ink-2 dark:text-snow-2" id="import-method">Méthode d’import&nbsp;:</span>
+            <AdminSection
+                tone="band"
+                flush
+                title={preview ? 'Vérification du parcours' : successMessage ? 'Parcours importé' : 'Source du parcours'}
+                aside={
+                    !preview && !successMessage ? (
+                        <div className="flex flex-wrap items-center gap-3">
+                            <span className={adminEyebrowClass} id="import-method">Méthode d’import&nbsp;:</span>
                             <div className="flex gap-2" role="group" aria-labelledby="import-method">
                                 <Button
                                     type="button"
@@ -343,32 +345,32 @@ export default function AdminTraceImportPage(): React.ReactElement {
                                 </Button>
                             </div>
                         </div>
-                    </div>
-                )}
-
+                    ) : undefined
+                }
+            >
                 {!preview && !successMessage && mode === 'file' && (
-                    <div className="p-6">
-                        <div className="flex justify-center rounded-lg border border-dashed border-line dark:border-ink-2 px-6 py-10 hover:border-line-strong dark:hover:border-ink-3 transition-colors duration-150">
+                    <div className="p-5">
+                        <div className="flex justify-center rounded-md border border-dashed border-line-strong bg-paper-2 px-6 py-10 transition-colors duration-150 hover:border-brand dark:border-night-line dark:bg-night">
                             <div className="text-center">
-                                <CloudArrowUpIcon className="mx-auto h-12 w-12 text-ink-3 dark:text-snow-3" aria-hidden="true" />
-                                <div className="mt-4 flex text-sm leading-6 text-ink-2 dark:text-snow-2 justify-center">
+                                <CloudArrowUpIcon className="mx-auto h-6 w-6 text-brand" aria-hidden="true" />
+                                <div className="mt-2 flex justify-center text-sm leading-6 text-ink-2 dark:text-snow-2">
                                     <label
                                         htmlFor="file-upload"
-                                        className="relative cursor-pointer rounded-md font-semibold text-brand dark:text-brand-soft focus-within:outline-none focus-within:ring-2 focus-within:ring-brand focus-within:ring-offset-2 hover:opacity-80 transition-opacity duration-150"
+                                        className="relative cursor-pointer rounded-md font-narrow font-bold uppercase tracking-wider text-brand-strong focus-within:outline-none focus-within:ring-2 focus-within:ring-brand focus-within:ring-offset-2 hover:underline dark:text-brand-soft"
                                     >
                                         <span>Téléverser un fichier GPX</span>
                                         <input id="file-upload" name="file-upload" type="file" className="sr-only" accept=".gpx" onChange={handleFileChange} />
                                     </label>
                                     <p className="pl-1">ou glisser-déposer</p>
                                 </div>
-                                <p className="text-xs leading-5 text-ink-3 dark:text-snow-3 mt-1">Fichier GPX jusqu&apos;à 10&nbsp;Mo</p>
+                                <p className="mt-1 text-xs leading-5 text-ink-3 dark:text-snow-3">Fichier GPX jusqu&apos;à 10&nbsp;Mo</p>
                             </div>
                         </div>
                     </div>
                 )}
 
                 {!preview && !successMessage && mode === 'url' && (
-                    <div className="p-6">
+                    <div className="p-5">
                         <div className="flex flex-wrap items-end gap-4">
                             <div className="min-w-0 flex-1">
                                 <Field
@@ -379,7 +381,7 @@ export default function AdminTraceImportPage(): React.ReactElement {
                                     placeholder="https://www.strava.com/activities/… · komoot.com/tour/… · connect.garmin.com/…"
                                 />
                             </div>
-                            <Button type="button" onClick={handleUrlSubmit} disabled={loading || !url}>
+                            <Button type="button" variant="admin-primary" onClick={handleUrlSubmit} disabled={loading || !url}>
                                 {loading ? 'Chargement…' : 'Charger'}
                             </Button>
                         </div>
@@ -390,20 +392,20 @@ export default function AdminTraceImportPage(): React.ReactElement {
                 )}
 
                 {loading && (
-                    <div className="p-6 text-center">
-                        <div className="animate-spin h-8 w-8 md:h-8 md:w-8 border-2 border-brand border-t-transparent rounded-full mx-auto"></div>
-                        <p className="mt-2 text-ink-2 dark:text-snow-3">Traitement en cours...</p>
-                    </div>
+                    <p className="flex items-center justify-center gap-2 px-5 py-6 text-xs text-ink-2 dark:text-snow-3" role="status">
+                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-brand border-t-transparent" aria-hidden="true" />
+                        <span>Traitement en cours…</span>
+                    </p>
                 )}
 
                 {error && (
-                    <div className="m-6 p-4 bg-brand-tint dark:bg-brand-strong/30 text-brand-strong dark:text-brand-soft rounded-md border border-brand/30 dark:border-brand/50">
+                    <div
+                        role="alert"
+                        className="m-5 rounded-md border border-brand/30 bg-brand-tint px-4 py-3 text-xs font-semibold text-brand-strong dark:bg-brand/15 dark:text-brand-soft"
+                    >
                         {error}
                         {stravaAuthLink && (
-                            <a
-                                href={stravaAuthLink}
-                                className={`${buttonVariants()} mt-3 w-fit`}
-                            >
+                            <a href={stravaAuthLink} className={`${buttonVariants({ variant: 'admin-primary', size: 'sm' })} mt-3 w-fit`}>
                                 Se connecter avec Strava
                             </a>
                         )}
@@ -411,48 +413,38 @@ export default function AdminTraceImportPage(): React.ReactElement {
                 )}
 
                 {successMessage && (
-                    <div className="rounded-md bg-vert-tint dark:bg-vert-strong/30 p-4 border border-vert/30 dark:border-vert/50">
-                        <div className="flex">
-                            <div className="flex-shrink-0">
-                                <CheckCircleIcon className="h-5 w-5 text-vert-vif" aria-hidden="true" />
-                            </div>
-                            <div className="ml-3">
-                                <p className="text-sm font-medium text-vert-strong dark:text-vert-vif">{successMessage}</p>
-                            </div>
-                            <div className="ml-auto pl-3">
-                                <div className="-mx-1.5 -my-1.5">
-                                    <button
-                                        type="button"
-                                        onClick={() => setSuccessMessage(null)}
-                                        className="inline-flex items-center justify-center rounded-md bg-vert-tint dark:bg-vert-strong/30 p-2 min-h-[44px] min-w-[44px] text-vert dark:text-vert-vif hover:bg-vert-tint dark:hover:bg-vert-strong/40 focus:outline-none focus:ring-2 focus:ring-vert focus:ring-offset-2 cursor-pointer"
-                                    >
-                                        <span className="sr-only">Fermer</span>
-                                        <XMarkIcon className="h-5 w-5" aria-hidden="true" />
-                                    </button>
-                                </div>
-                            </div>
+                    <div className="p-5">
+                        <div className="flex items-start gap-3 rounded-md border border-vert/30 bg-vert-tint px-4 py-3 dark:bg-vert/15" role="status">
+                            <CheckCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-vert-strong dark:text-vert-vif" aria-hidden="true" />
+                            <p className="flex-1 text-xs font-semibold text-vert-strong dark:text-vert-vif">{successMessage}</p>
+                            <button
+                                type="button"
+                                onClick={() => setSuccessMessage(null)}
+                                className="-my-2 -mr-2 inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-md text-vert-strong hover:bg-vert/10 focus:outline-none focus:ring-2 focus:ring-vert dark:text-vert-vif sm:min-h-9 sm:min-w-9"
+                            >
+                                <span className="sr-only">Fermer</span>
+                                <XMarkIcon className="h-4 w-4" aria-hidden="true" />
+                            </button>
                         </div>
                         {createdTraceId && (
-                            <div className="action-row mt-4 flex gap-3 flex-wrap">
-                                <Link
-                                    href={`/traces/${createdTraceId}`}
-                                    className="inline-flex items-center justify-center px-4 py-2 min-h-[44px] text-sm font-medium text-white bg-vert rounded-md hover:bg-vert-strong transition-colors duration-150"
-                                >
+                            <div className="action-row mt-4 flex flex-wrap gap-3">
+                                <Link href={`/traces/${createdTraceId}`} className={buttonVariants({ variant: 'admin-primary', size: 'sm' })}>
                                     Voir le parcours →
                                 </Link>
                                 <Link
                                     href={`/admin/traces/${createdTraceId}/edit`}
-                                    className="inline-flex items-center justify-center px-4 py-2 min-h-[44px] text-sm font-medium text-vert-strong dark:text-vert-vif bg-white dark:bg-night-2 border border-vert/30 dark:border-vert/40 rounded-md hover:bg-vert-tint dark:hover:bg-vert-strong/50 transition-colors duration-150"
+                                    className={buttonVariants({ variant: 'admin-secondary', size: 'sm' })}
                                 >
-                                    <PencilIcon className="h-4 w-4 mr-1.5" />
+                                    <PencilIcon className="h-4 w-4 text-brand" aria-hidden="true" />
                                     Modifier
                                 </Link>
                                 <button
+                                    type="button"
                                     onClick={handleDelete}
                                     disabled={loading}
-                                    className="inline-flex items-center justify-center px-4 py-2 min-h-[44px] text-sm font-medium text-brand-strong dark:text-brand-soft bg-white dark:bg-night-2 border border-brand/30 dark:border-brand/40 rounded-md hover:bg-brand-tint dark:hover:bg-brand-strong/50 disabled:opacity-50 transition-colors duration-150 cursor-pointer"
+                                    className={`${buttonVariants({ variant: 'admin-danger', size: 'sm' })} disabled:opacity-50`}
                                 >
-                                    <TrashIcon className="h-4 w-4 mr-1.5" />
+                                    <TrashIcon className="h-4 w-4" aria-hidden="true" />
                                     Supprimer
                                 </button>
                             </div>
@@ -467,7 +459,7 @@ export default function AdminTraceImportPage(): React.ReactElement {
                         isLoading={loading}
                     />
                 )}
-            </div>
+            </AdminSection>
         </div>
     );
 }

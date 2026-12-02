@@ -2,11 +2,11 @@
 
 import React from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
-import { ArrowsUpDownIcon } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 import { useImageUpload } from '@/app/hooks/useImageUpload';
 import { AdminFileInput, adminInputClass } from '@/app/admin/components/AdminFields';
+import { adminEyebrowClass } from '@/app/admin/components/admin-ui';
+import { cn } from '@/app/utils/cn';
 import {
   parseVerticalPosition,
   formatVerticalPosition,
@@ -23,7 +23,7 @@ interface MemberPhotoFieldProps {
 }
 
 /**
- * Portrait block shared by the create and edit member forms: 4:5 preview, uploader,
+ * Portrait block shared by the create and edit member forms (side card): 4:5 preview, uploader,
  * manual URL and vertical framing. One component so both forms stay field-for-field identical (#287).
  */
 export default function MemberPhotoField({
@@ -47,117 +47,104 @@ export default function MemberPhotoField({
     }
   };
 
+  const percent = parseVerticalPosition(photoPosition);
+
   return (
-    <div className="md:col-span-2 space-y-4 pt-2 border-t border-line dark:border-night-line">
-      <div className="flex items-center justify-between">
-        <label htmlFor="photoUrl" className="block text-xs sm:text-sm font-semibold text-ink dark:text-snow">
-          Photo de profil &amp; Cadrage
-        </label>
-        <Link href="/admin/members/photos" className="text-xs font-semibold text-brand hover:underline">
-          Ouvrir l&apos;atelier de cadrage global →
-        </Link>
+    <div className="space-y-4">
+      {/* 4:5 preview as on /members, with the vertical framing printed on it. */}
+      <div className="relative mx-auto aspect-[4/5] w-full max-w-44 overflow-hidden rounded-md border border-line bg-night-2 dark:border-night-line">
+        {photoUrl ? (
+          <Image
+            src={photoUrl}
+            alt="Aperçu photo"
+            fill
+            unoptimized
+            sizes="176px"
+            style={{ objectPosition: photoPosition || 'center center' }}
+            className="object-cover"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-xs font-semibold text-snow-3">
+            Aucune photo
+          </div>
+        )}
+        <span className="absolute bottom-2 right-2 rounded-sm bg-night/80 px-1.5 py-0.5 font-narrow text-xs font-bold tabular-nums text-white">
+          {percent}% Y
+        </span>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 items-start">
-        {/* 4:5 Portrait Live Preview */}
-        <div className="sm:col-span-1">
-          <p className="text-xs font-bold uppercase tracking-wider text-ink-3 mb-1.5 dark:text-snow-3">Aperçu rendu /members (4:5)</p>
-          <div className="relative aspect-[4/5] w-full max-w-[200px] mx-auto sm:mx-0 overflow-hidden rounded-lg border border-line bg-night-2 shadow-xs dark:border-night-line">
-            {photoUrl ? (
-              <Image
-                src={photoUrl}
-                alt="Aperçu photo"
-                fill
-                unoptimized
-                sizes="200px"
-                style={{ objectPosition: photoPosition || 'center center' }}
-                className="object-cover"
-              />
-            ) : (
-              <div className="h-full w-full flex items-center justify-center text-xs font-semibold text-snow-3">
-                Aucune photo
-              </div>
-            )}
-            <span className="absolute bottom-2 right-2 rounded bg-black/80 px-1.5 py-0.5 text-xs font-narrow tabular-nums font-bold text-white">
-              {parseVerticalPosition(photoPosition)}% Y
-            </span>
-          </div>
+      <AdminFileInput
+        id="member-photo-file-upload"
+        accept="image/*"
+        aria-label="Téléverser une nouvelle photo de profil"
+        onChange={handleImageSelect}
+        disabled={isUploading}
+      />
+
+      {isUploading && (
+        <div
+          role="progressbar"
+          aria-label="Téléversement de la photo"
+          aria-valuenow={Math.round(progress)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          className="h-1.5 w-full overflow-hidden rounded-full bg-paper-2 dark:bg-night-3"
+        >
+          <div className="h-full bg-brand transition-all duration-300" style={{ width: `${progress}%` }} />
         </div>
+      )}
 
-        {/* Upload & Position Controls */}
-        <div className="sm:col-span-2 space-y-4">
-          <div className="flex flex-col gap-3">
-            <AdminFileInput
-              id="member-photo-file-upload"
-              accept="image/*"
-              aria-label="Téléverser une nouvelle photo de profil"
-              onChange={handleImageSelect}
-              disabled={isUploading}
-            />
+      <input
+        type="text"
+        id="photoUrl"
+        aria-label="URL manuelle de la photo du membre"
+        placeholder="Ou entrer une URL manuelle (https://...)"
+        value={photoUrl}
+        onChange={(e) => onChange({ photoUrl: e.target.value })}
+        className={adminInputClass}
+      />
 
-            {isUploading && (
-              <div className="h-1.5 w-full rounded-full bg-paper-2 overflow-hidden dark:bg-night-3">
-                <div
-                  className="h-full bg-brand transition-all duration-300"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
-            )}
-
-            <input
-              type="text"
-              id="photoUrl"
-              aria-label="URL manuelle de la photo du membre"
-              placeholder="Ou entrer une URL manuelle (https://...)"
-              value={photoUrl}
-              onChange={(e) => onChange({ photoUrl: e.target.value })}
-              className={adminInputClass}
-            />
+      {/* Vertical framing: presets and a fine slider. */}
+      {photoUrl && (
+        <div className="space-y-2.5 border-t border-line pt-3 dark:border-night-line">
+          <div className="flex items-center justify-between">
+            <span className={adminEyebrowClass}>Alignement vertical</span>
+            <span className="font-narrow text-xs font-bold tabular-nums text-ink dark:text-snow">{percent}%</span>
           </div>
-
-          {/* Positioning slider and presets */}
-          {photoUrl && (
-            <div className="rounded-md border border-line bg-paper p-3.5 space-y-3 dark:bg-night dark:border-night-line">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-ink flex items-center gap-1.5 dark:text-snow">
-                  <ArrowsUpDownIcon className="h-3.5 w-3.5 text-brand" />
-                  <span>Alignement vertical</span>
-                </span>
-                <span className="font-narrow tabular-nums font-bold text-brand">{parseVerticalPosition(photoPosition)}%</span>
-              </div>
-
-              <div className="flex flex-wrap gap-2">
-                {VERTICAL_PRESETS.map((preset) => (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    onClick={() => onChange({ photoPosition: preset.position })}
-                    className={`rounded px-2.5 py-1 text-xs font-semibold uppercase tracking-wider border transition-colors ${
-                      Math.abs(parseVerticalPosition(photoPosition) - preset.percent) <= 12
-                        ? 'bg-ink text-white border-ink'
-                        : 'bg-white text-ink border-line hover:bg-paper-2'
-                    } dark:text-snow dark:border-night-line`}
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </div>
-
-              <input
-                id="member-photo-vertical-position"
-                type="range"
-                min={0}
-                max={100}
-                step={1}
-                aria-label="Ajuster l'alignement vertical de la photo"
-                value={parseVerticalPosition(photoPosition)}
-                onChange={(e) => onChange({ photoPosition: formatVerticalPosition(Number(e.target.value)) })}
-                className="w-full accent-brand cursor-pointer"
-              />
-            </div>
-          )}
+          <div className="flex flex-wrap gap-1.5">
+            {VERTICAL_PRESETS.map((preset) => {
+              const active = Math.abs(percent - preset.percent) <= 12;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onChange({ photoPosition: preset.position })}
+                  className={cn(
+                    'rounded-full border px-2.5 py-1 font-narrow text-xs font-bold uppercase tracking-wider transition-colors',
+                    active
+                      ? 'border-ink bg-ink text-white dark:border-snow dark:bg-snow dark:text-night'
+                      : 'border-line bg-white text-ink-2 hover:border-ink dark:border-night-line dark:bg-night-2 dark:text-snow-2'
+                  )}
+                >
+                  {preset.label}
+                </button>
+              );
+            })}
+          </div>
+          <input
+            id="member-photo-vertical-position"
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            aria-label="Ajuster l'alignement vertical de la photo"
+            value={percent}
+            onChange={(e) => onChange({ photoPosition: formatVerticalPosition(Number(e.target.value)) })}
+            className="w-full cursor-pointer accent-brand"
+          />
         </div>
-      </div>
+      )}
     </div>
   );
 }

@@ -50,21 +50,18 @@ export default async function PointageExpressPage(): Promise<React.ReactElement>
 
   return (
     <div className="space-y-6 pb-24">
-      {/* Topographic Sheet Header */}
       <PointageExpressHeader
         eventCount={sortedEvents.length}
         memberCount={members.length}
       />
 
-      <div className="max-w-4xl mx-auto">
-        <PointageExpressClient
-          initialEvents={sortedEvents}
-          members={members}
-          initialAttendanceMap={attendanceMap}
-          pollRespondents={pollRespondents}
-          initialPollPrefilled={pollPrefilled}
-        />
-      </div>
+      <PointageExpressClient
+        initialEvents={sortedEvents}
+        members={members}
+        initialAttendanceMap={attendanceMap}
+        pollRespondents={pollRespondents}
+        initialPollPrefilled={pollPrefilled}
+      />
     </div>
   );
 }

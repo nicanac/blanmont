@@ -3,9 +3,21 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { ArrowPathIcon, CalendarDaysIcon, LinkIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
+import { ArrowPathIcon, LinkIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { Spinner } from '@/app/components/ui/Spinner';
-import { adminInputClass } from '@/app/admin/components/AdminFields';
+import Badge from '@/app/components/ui/Badge';
+import { buttonVariants } from '@/app/components/ui/Button';
+import { cn } from '@/app/utils/cn';
+import { adminInputClass, adminLabelClass } from '@/app/admin/components/admin-field-classes';
+import {
+  adminBandClass,
+  adminBandTitleClass,
+  adminEyebrowClass,
+  adminLedgerClass,
+  adminPanelHeadClass,
+  adminPanelSubtitleClass,
+  adminTextLinkClass,
+} from '@/app/admin/components/admin-ui';
 import { formatFrenchDate } from '@/app/utils/date';
 import type { CatalogTraceOption, EventTraceRow } from '@/app/lib/event-trace';
 import type { BackfillReport } from '@/app/lib/event-trace-catalog';
@@ -48,8 +60,11 @@ function currentTraceLines(rows: RideTraceRow[], traces: CatalogTraceOption[]): 
   });
 }
 
-const labelClass =
-  'mb-1 block font-narrow text-xs font-bold uppercase tracking-[0.06em] text-ink-3 dark:text-snow-3';
+const labelClass = adminLabelClass;
+
+/** Quiet route-red text button (« Retirer »), as on the ride form. */
+const removeClass =
+  'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-sm px-3 font-narrow text-xs font-bold uppercase tracking-wider text-brand-strong transition-colors duration-150 hover:bg-brand/10 dark:text-brand-soft';
 
 interface RowProps {
   row: EventTraceRow;
@@ -157,22 +172,25 @@ function EventTraceRowForm({ row, traces, onSaved }: RowProps): React.ReactEleme
       <form
         onSubmit={submit}
         aria-labelledby={headingId}
-        className="grid gap-x-8 gap-y-4 p-5 sm:px-6 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]"
+        className="grid gap-x-8 gap-y-4 px-5 py-4 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]"
       >
-        <div className="min-w-0 space-y-1">
+        {/* The ride, read like a « Feuille de route » row: date, place, distances, what it follows now. */}
+        <div className="min-w-0 space-y-0.5 text-xs">
           <p id={headingId} className="flex flex-wrap items-center gap-2">
-            <span className="font-bold text-sm text-ink dark:text-snow font-semiwide tabular-nums">{date}</span>
+            <span className="font-narrow font-bold uppercase tracking-wider tabular-nums text-ink-2 dark:text-snow-2">
+              {date}
+            </span>
             {row.group && (
-              <span className="rounded-full bg-paper-2 dark:bg-night border border-line dark:border-night-line px-2.5 py-0.5 text-xs font-semibold text-ink-3 dark:text-snow-3">
+              <Badge variant="paper" size="sm">
                 {row.group}
-              </span>
+              </Badge>
             )}
           </p>
-          <p className="truncate text-sm text-ink-2 dark:text-snow-2">{row.location || 'Lieu à préciser'}</p>
+          <p className="truncate font-bold text-ink dark:text-snow">{row.location || 'Lieu à préciser'}</p>
           {row.distances && (
-            <p className="text-xs text-ink-3 dark:text-snow-3 tabular-nums">Distances : {row.distances}</p>
+            <p className="tabular-nums text-ink-3 dark:text-snow-3">Distances : {row.distances}</p>
           )}
-          <p className="text-xs text-ink-3 dark:text-snow-3">
+          <p className="pt-1 text-ink-3 dark:text-snow-3">
             Actuellement :{' '}
             {lines.length === 0 ? (
               <span className="font-semibold">Aucune trace</span>
@@ -200,7 +218,7 @@ function EventTraceRowForm({ row, traces, onSaved }: RowProps): React.ReactEleme
                 aria-label={several ? `Trace ${index + 1}${index === 0 ? ' · principale' : ''}` : 'Trace'}
                 className={
                   several
-                    ? 'grid gap-3 rounded-sm border border-line dark:border-night-line p-3 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto] sm:items-end'
+                    ? 'grid gap-3 rounded-md border border-line bg-paper-2 p-3 dark:border-night-line dark:bg-night sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto] sm:items-end'
                     : 'grid gap-3 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)] sm:items-end'
                 }
               >
@@ -251,7 +269,7 @@ function EventTraceRowForm({ row, traces, onSaved }: RowProps): React.ReactEleme
                     type="button"
                     onClick={() => remove(index)}
                     aria-label={`Retirer la trace ${index + 1}`}
-                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-sm px-3 text-xs font-semibold text-brand hover:bg-brand/10 transition-colors duration-150"
+                    className={removeClass}
                   >
                     <TrashIcon className="h-4 w-4" aria-hidden="true" />
                     Retirer
@@ -267,7 +285,7 @@ function EventTraceRowForm({ row, traces, onSaved }: RowProps): React.ReactEleme
               type="button"
               onClick={add}
               disabled={rows.length >= MAX_RIDE_TRACES}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-dashed border-line-strong dark:border-night-line px-4 py-2 text-xs font-semibold text-ink dark:text-snow hover:border-brand hover:text-brand disabled:opacity-50 disabled:hover:border-line-strong disabled:hover:text-ink transition-colors duration-150"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-dashed border-line-strong px-4 py-2 font-narrow text-xs font-bold uppercase tracking-wider text-ink transition-colors duration-150 hover:border-brand hover:text-brand-strong disabled:opacity-50 disabled:hover:border-line-strong disabled:hover:text-ink dark:border-night-line dark:text-snow"
             >
               <PlusIcon className="h-4 w-4" aria-hidden="true" />
               {rows.length >= MAX_RIDE_TRACES
@@ -277,7 +295,7 @@ function EventTraceRowForm({ row, traces, onSaved }: RowProps): React.ReactEleme
             <button
               type="submit"
               disabled={unchanged || saving}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-sm bg-brand px-5 py-2 text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-50"
+              className={cn(buttonVariants({ variant: 'admin-primary', size: 'sm' }), 'disabled:cursor-not-allowed disabled:opacity-50')}
             >
               <LinkIcon className="h-4 w-4" aria-hidden="true" />
               {saving
@@ -346,17 +364,16 @@ function RideTraceBackfill({ onDone }: { onDone: () => void }): React.ReactEleme
   };
 
   return (
-    <div className="flex flex-col gap-3 border-b border-line dark:border-night-line px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
-      <p className="text-xs text-ink-3 dark:text-snow-3 leading-relaxed sm:max-w-[60ch]">
-        Un lien saisi sur une sortie rejoint le catalogue public des traces à l&apos;enregistrement.
-        Ajoutez aussi les liens des sorties déjà enregistrées, passées et à venir.
+    <div className="flex flex-col gap-3 border-b border-line bg-paper-2 px-5 py-3 dark:border-night-line dark:bg-night sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-xs text-ink-3 dark:text-snow-3 sm:max-w-[60ch]">
+        Les liens saisis sur les sorties déjà enregistrées, passées et à venir, rejoignent le catalogue public.
       </p>
       <button
         type="button"
         onClick={run}
         disabled={running}
         aria-busy={running}
-        className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-sm border border-line dark:border-night-line bg-paper dark:bg-night-2 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-ink dark:text-white hover:bg-paper-2 dark:hover:bg-night-3 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+        className={cn(buttonVariants({ variant: 'admin-secondary', size: 'sm' }), 'shrink-0 disabled:cursor-not-allowed disabled:opacity-50')}
       >
         <ArrowPathIcon className={`h-4 w-4 text-brand ${running ? 'animate-spin' : ''}`} aria-hidden="true" />
         {running ? 'Ajout en cours…' : 'Ajouter les traces des sorties au catalogue'}
@@ -386,27 +403,21 @@ export default function EventTraceLinker(): React.ReactElement | null {
     <section
       id="traces-event-links-section"
       aria-labelledby="traces-event-links-title"
-      className="rounded-sm border border-line dark:border-night-line bg-paper dark:bg-night-2 overflow-hidden"
+      className={cn(adminBandClass, 'overflow-hidden')}
     >
-      <div className="border-b border-line dark:border-night-line px-6 py-4 bg-paper-2 dark:bg-night space-y-1">
-        <div className="flex items-center justify-between gap-3">
-          <h2
-            id="traces-event-links-title"
-            className="text-xs font-bold uppercase tracking-wider text-ink dark:text-snow font-narrow tabular-nums"
-          >
+      <div className={cn(adminPanelHeadClass, 'px-5 py-4')}>
+        <div className="min-w-0">
+          <h2 id="traces-event-links-title" className={adminBandTitleClass}>
             Lier une trace à une sortie
           </h2>
-          {status === 'ready' && (
-            <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 font-narrow tabular-nums">
-              {rows.length} sorties à venir
-            </span>
-          )}
+          <p className={cn(adminPanelSubtitleClass, 'max-w-[72ch]')}>
+            Une trace par groupe ou distance : son lien GPX devient celui de la sortie (calendrier, sondage,
+            prochain rendez-vous). La première est la trace principale.
+          </p>
         </div>
-        <p className="text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
-          Choisissez une trace du catalogue pour une sortie du calendrier, une par groupe ou par
-          distance : son lien GPX devient la trace de la sortie (calendrier, sondage, prochain
-          rendez-vous), visible des membres connectés. La première est la trace principale.
-        </p>
+        {status === 'ready' && (
+          <span className={cn(adminEyebrowClass, 'tabular-nums')}>{rows.length} sorties à venir</span>
+        )}
       </div>
 
       {status === 'ready' && (
@@ -426,44 +437,40 @@ export default function EventTraceLinker(): React.ReactElement | null {
       )}
 
       {status === 'error' && (
-        <p className="px-6 py-6 text-sm text-ink-3 dark:text-snow-3" role="alert">
+        <p className="px-5 py-4 text-xs text-ink-3 dark:text-snow-3" role="alert">
           Impossible de charger le catalogue et le calendrier. Réessayez plus tard.
         </p>
       )}
 
       {status === 'ready' && rows.length === 0 && (
-        <div className="flex flex-col items-start gap-3 px-6 py-6 text-sm text-ink-3 dark:text-snow-3">
-          <p>Aucune sortie à venir dans le calendrier.</p>
-          <Link
-            href="/admin/events/new"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-sm border border-line dark:border-night-line bg-paper dark:bg-night-2 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-ink dark:text-white hover:bg-paper-2 dark:hover:bg-night-3 transition-colors"
-          >
-            <CalendarDaysIcon className="h-4 w-4 text-brand" aria-hidden="true" />
+        <p className="px-5 py-4 text-xs text-ink-3 dark:text-snow-3">
+          Aucune sortie à venir dans le calendrier.{' '}
+          <Link href="/admin/events/new" className="font-semibold text-brand-strong hover:underline dark:text-brand-soft">
             Ajouter une sortie
           </Link>
-        </div>
+        </p>
       )}
 
       {status === 'ready' && rows.length > 0 && traces.length === 0 && (
-        <p className="border-b border-line dark:border-night-line px-6 py-4 text-sm text-ink-3 dark:text-snow-3">
+        <p className="border-b border-line px-5 py-3 text-xs text-ink-3 dark:border-night-line dark:text-snow-3">
           Aucune trace du catalogue n&apos;a de fichier GPX ni de lien de carte.
         </p>
       )}
 
       {status === 'ready' && rows.length > 0 && (
         <>
-          <ul className="divide-y divide-line/40 dark:divide-night-line">
+          <ul className={adminLedgerClass}>
             {visible.map((row) => (
               <EventTraceRowForm key={row.id} row={row} traces={traces} onSaved={saveRow} />
             ))}
           </ul>
           {rows.length > FIRST_ROWS && (
-            <div className="border-t border-line dark:border-night-line px-6 py-3">
+            <div className="border-t border-line px-5 py-3 dark:border-night-line">
               <button
                 type="button"
                 onClick={() => setShowAll((v) => !v)}
                 aria-expanded={showAll}
-                className="min-h-[44px] text-xs font-semibold uppercase tracking-wider text-brand hover:text-brand-strong"
+                className={cn(adminTextLinkClass, 'min-h-11')}
               >
                 {showAll ? 'Afficher moins de sorties' : `Afficher les ${rows.length} sorties`}
               </button>

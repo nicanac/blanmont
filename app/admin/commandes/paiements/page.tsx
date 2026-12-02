@@ -33,13 +33,22 @@ export default async function AdminPaymentsPage(): Promise<React.ReactElement> {
     <div className="space-y-6">
       <MaillotsPageHeader
         initialTab="setup"
+        section="payments"
         sheet="Paiements"
         title="Paiements"
-        badge={{ icon: 'payments', label: info.account ? 'Virement ouvert' : 'Compte à renseigner' }}
-        description="Ce que les membres voient pour payer leur commande : compte du club et QR code, espèces, délai, lieu de remise et contact."
-        actions={[
-          { label: 'Commandes', href: '/admin/commandes', icon: 'orders', variant: 'secondary' },
-          { label: 'Banque', href: '/admin/commandes/banque', icon: 'bank', variant: 'secondary' },
+        description="Ce que les membres voient pour payer leur commande."
+        legend={[
+          {
+            term: 'Virement',
+            value: info.account ? (
+              'Ouvert'
+            ) : (
+              <span className="text-ambre-ink dark:text-ambre">Compte à renseigner</span>
+            ),
+          },
+          { term: 'Espèces', value: info.cash ? 'Acceptées' : 'Refusées' },
+          { term: 'Délai', value: info.deadlineDays > 0 ? `${info.deadlineDays} jours` : 'Aucun' },
+          { term: 'Remise', value: info.pickupPlace },
         ]}
       />
       <PaymentSettingsForm initial={initial} updatedAt={saved?.updatedAt ?? null} />

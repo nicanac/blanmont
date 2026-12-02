@@ -2,7 +2,9 @@
 
 import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { ChatBubbleBottomCenterTextIcon } from '@heroicons/react/24/outline';
+import Link from 'next/link';
+import AdminSection from '../../components/AdminSection';
+import { adminEyebrowClass, adminTextLinkClass } from '../../components/admin-ui';
 import type { FeedbackAudience, VisualFeedbackSettings } from '@/app/lib/feedback/settings';
 
 interface TokenStatus {
@@ -48,7 +50,9 @@ export default function VisualFeedbackCard(): React.ReactElement {
     };
   }, []);
 
-  const save = async (patch: Partial<Pick<VisualFeedbackSettings, 'enabled' | 'audience'>>) => {
+  const save = async (
+    patch: Partial<Pick<VisualFeedbackSettings, 'enabled' | 'audience'>>
+  ): Promise<void> => {
     if (!data) return;
     const next = { enabled: data.settings.enabled, audience: data.settings.audience, ...patch };
     setSaving(true);
@@ -100,31 +104,26 @@ export default function VisualFeedbackCard(): React.ReactElement {
   const enabled = data?.settings.enabled ?? false;
 
   return (
-    <section id="settings-feedback-section" className="space-y-6 pt-4">
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-brand/10 text-brand border border-brand/20">
-          <ChatBubbleBottomCenterTextIcon className="h-5 w-5" aria-hidden="true" />
-        </div>
-        <div>
-          <h2 className="text-lg font-bold text-ink dark:text-white uppercase tracking-tight">
-            Retours &amp; captures d’écran
-          </h2>
-          <p className="text-xs text-ink-3 dark:text-snow-3">
-            Un bouton « Donner un avis » permet de capturer la page, l’annoter et créer une issue GitHub.
-          </p>
-        </div>
-      </div>
-
-      <div className="rounded-xl border border-line dark:border-night-line bg-white dark:bg-night-2 p-6 shadow-xs space-y-6">
+    <AdminSection
+      id="settings-feedback-section"
+      title="Retours visuels"
+      description="Un bouton « Donner un avis » capture la page, l’annote et crée une issue GitHub."
+      aside={
+        <Link href="/admin/retours" className={adminTextLinkClass}>
+          Ouvrir les retours
+        </Link>
+      }
+    >
+      <div className="space-y-5">
         {loadError && (
-          <p role="alert" className="text-sm font-semibold text-brand">
+          <p role="alert" className="text-xs font-semibold text-brand-strong dark:text-brand-soft">
             Impossible de charger le réglage.
           </p>
         )}
 
         <label className="flex items-center justify-between gap-4">
           <span>
-            <span className="block text-sm font-bold text-ink dark:text-white">Activer les retours visuels</span>
+            <span className="block text-xs font-bold text-ink dark:text-snow">Activer les retours visuels</span>
             <span className="block text-xs text-ink-3 dark:text-snow-3">
               Désactivé : aucun code de retour n’est chargé chez les utilisateurs.
             </span>
@@ -141,9 +140,9 @@ export default function VisualFeedbackCard(): React.ReactElement {
         </label>
 
         <fieldset disabled={!data || saving} className="space-y-2">
-          <legend className="text-xs font-bold uppercase tracking-wider text-ink-3">Qui voit le bouton ?</legend>
+          <legend className={adminEyebrowClass}>Qui voit le bouton ?</legend>
           {AUDIENCES.map((a) => (
-            <label key={a.value} className="flex items-start gap-2 text-sm text-ink dark:text-snow">
+            <label key={a.value} className="flex items-start gap-2 text-xs text-ink dark:text-snow">
               <input
                 type="radio"
                 name="feedback-audience"
@@ -161,17 +160,13 @@ export default function VisualFeedbackCard(): React.ReactElement {
         </fieldset>
 
         <p className="text-xs text-ink-3 dark:text-snow-3">
-          Les retours reçus sont lisibles par les administrateurs et les responsables du club (pas par les simples membres) :{' '}
-          <a href="/admin/retours" className="font-semibold text-brand underline-offset-4 hover:underline">
-            ouvrir les retours
-          </a>
-          .
+          Les retours reçus sont lisibles par les administrateurs et les responsables du club, pas par les simples membres.
         </p>
 
         {data && (
           <div className="space-y-4 border-t border-line pt-4 dark:border-night-line">
             <div className="space-y-1">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-ink dark:text-white">Connexion GitHub</h3>
+              <h3 className={adminEyebrowClass}>Connexion GitHub</h3>
               <p className="text-xs text-ink-3 dark:text-snow-3">
                 Dépôt cible : <span className="font-narrow tabular-nums font-bold text-ink dark:text-white">{data.repo}</span>
               </p>
@@ -202,7 +197,7 @@ export default function VisualFeedbackCard(): React.ReactElement {
               className="space-y-2"
             >
               <label className="block space-y-1">
-                <span className="text-xs font-bold uppercase tracking-wider text-ink-3">
+                <span className={adminEyebrowClass}>
                   {data.token.source === 'admin' ? 'Remplacer le jeton' : 'Jeton GitHub'}
                 </span>
                 <input
@@ -213,7 +208,7 @@ export default function VisualFeedbackCard(): React.ReactElement {
                   value={tokenInput}
                   onChange={(e) => setTokenInput(e.target.value)}
                   placeholder="github_pat_…"
-                  className="w-full rounded-sm border border-line bg-white px-3 py-2 font-narrow tabular-nums text-sm focus-visible:outline-2 focus-visible:outline-brand dark:border-night-line dark:bg-night"
+                  className="w-full rounded-md border border-line bg-paper px-3 py-2 font-narrow text-xs tabular-nums text-ink focus:border-brand focus:bg-white focus:outline-none dark:border-night-line dark:bg-night dark:text-snow"
                 />
               </label>
               {tokenError && (
@@ -225,7 +220,7 @@ export default function VisualFeedbackCard(): React.ReactElement {
                 <button
                   type="submit"
                   disabled={tokenBusy || tokenInput.trim().length < 20}
-                  className="rounded-sm bg-brand px-4 py-2 text-xs font-bold uppercase tracking-wider text-white disabled:opacity-50"
+                  className="cursor-pointer rounded-md bg-brand px-4 py-2 font-narrow text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {tokenBusy ? 'Test en cours…' : 'Tester et enregistrer'}
                 </button>
@@ -234,7 +229,7 @@ export default function VisualFeedbackCard(): React.ReactElement {
                     type="button"
                     disabled={tokenBusy}
                     onClick={() => saveToken('DELETE')}
-                    className="rounded-sm border border-line px-4 py-2 text-xs font-bold uppercase tracking-wider disabled:opacity-50 dark:border-night-line"
+                    className="cursor-pointer rounded-md border border-line bg-white px-4 py-2 font-narrow text-xs font-bold uppercase tracking-wider text-ink transition-colors hover:bg-paper-2 disabled:cursor-not-allowed disabled:opacity-50 dark:border-night-line dark:bg-night-2 dark:text-snow"
                   >
                     Supprimer le jeton
                   </button>
@@ -246,7 +241,7 @@ export default function VisualFeedbackCard(): React.ReactElement {
                   href="https://github.com/settings/personal-access-tokens/new"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-semibold text-brand underline-offset-4 hover:underline"
+                  className="font-semibold text-brand-strong underline-offset-4 hover:underline dark:text-brand-soft"
                 >
                   github.com/settings/personal-access-tokens
                 </a>
@@ -264,6 +259,6 @@ export default function VisualFeedbackCard(): React.ReactElement {
           </div>
         )}
       </div>
-    </section>
+    </AdminSection>
   );
 }

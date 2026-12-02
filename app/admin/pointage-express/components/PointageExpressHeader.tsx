@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { BoltIcon } from '@heroicons/react/24/solid';
+import { ClipboardDocumentCheckIcon } from '@heroicons/react/24/outline';
 import { TrophySquareIcon } from '@/app/components/ui/CyclingIcons';
 import AdminPageHeader from '@/app/admin/components/AdminPageHeader';
 import PointageExpressTutorialModal from './PointageExpressTutorialModal';
@@ -19,21 +19,12 @@ export default function PointageExpressHeader({
   const [modalOpen, setModalOpen] = useState(false);
   const { startPointageExpressTour } = useAdminTours();
 
+  // Key figures only: the guide explains the tablet workflow.
   const legend = [
-    {
-      term: 'DISPOSITIF',
-      value: 'Tablette & Smartphone',
-      hint: 'Optimisé tactile',
-    },
-    {
-      term: 'VALIDATION',
-      value: 'Un geste ou scan du QR',
-      hint: 'Enregistrement direct',
-    },
     ...(memberCount !== undefined && eventCount !== undefined
       ? [
           {
-            term: 'EFFECTIFS',
+            term: 'Effectifs',
             value: `${memberCount} membres`,
             hint: `${eventCount} sorties au calendrier`,
           },
@@ -46,8 +37,8 @@ export default function PointageExpressHeader({
       <AdminPageHeader
         id="pointage-express-header"
         title="Pointage Express"
-        badge={{ icon: BoltIcon, label: 'Départ Peloton' }}
-        description="Émargement tactile rapide et pointage des présences au départ du samedi et du dimanche."
+        icon={ClipboardDocumentCheckIcon}
+        sheet="Départ peloton"
         legend={legend}
         onOpenTutorial={() => setModalOpen(true)}
         tutorialLabel="Guide & Secours ICE"

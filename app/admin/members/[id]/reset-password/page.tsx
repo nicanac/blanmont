@@ -8,6 +8,7 @@ import { Spinner } from '@/app/components/ui/Spinner';
 import { buttonVariants } from '@/app/components/ui/Button';
 import AdminPageHeader from '../../../components/AdminPageHeader';
 import AdminFormActions from '../../../components/AdminFormActions';
+import AdminSection from '../../../components/AdminSection';
 import { adminInputClass, adminLabelClass } from '../../../components/AdminFields';
 
 interface ResetPasswordPageProps {
@@ -88,12 +89,12 @@ export default function ResetPasswordPage({ params }: ResetPasswordPageProps): R
           backLabel="Retour à l’annuaire des membres"
           title="Mot de passe réinitialisé"
         />
-        <div className="rounded-lg border border-vert/30 dark:border-vert/40 bg-vert-tint dark:bg-vert-strong/30 p-6">
-          <p className="text-vert-strong dark:text-vert-vif">
+        <AdminSection title="Accès transmis" className="max-w-xl">
+          <p className="text-xs text-ink dark:text-snow">
             Le mot de passe de <strong>{memberName}</strong> a été réinitialisé avec succès.
           </p>
           {loginEmail && (
-            <p className="mt-2 text-vert-strong dark:text-vert-vif">
+            <p className="mt-2 text-xs text-ink-3 dark:text-snow-3">
               Transmettez-lui son identifiant : <strong className="break-all">{loginEmail}</strong> et ce mot de passe, à
               saisir dans l&apos;onglet « Connexion » de la page de connexion.
             </p>
@@ -104,7 +105,7 @@ export default function ResetPasswordPage({ params }: ResetPasswordPageProps): R
           >
             Retour aux membres
           </Link>
-        </div>
+        </AdminSection>
       </div>
     );
   }
@@ -120,8 +121,8 @@ export default function ResetPasswordPage({ params }: ResetPasswordPageProps): R
       />
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="max-w-md space-y-6">
-        <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-6 shadow-xs">
+      <form onSubmit={handleSubmit} className="max-w-xl space-y-6">
+        <AdminSection tone="band" title="Identifiant et mot de passe">
           <div>
             <label htmlFor="password" className={adminLabelClass}>
               Nouveau mot de passe *
@@ -136,7 +137,7 @@ export default function ResetPasswordPage({ params }: ResetPasswordPageProps): R
               className={adminInputClass}
               placeholder="Minimum 6 caractères"
             />
-            <p className="mt-2 text-sm text-ink-3 dark:text-snow-3">
+            <p className="mt-2 text-xs text-ink-3 dark:text-snow-3">
               {loginEmail ? (
                 <>
                   Identifiant de connexion : <strong className="break-all text-ink dark:text-white">{loginEmail}</strong>.
@@ -147,7 +148,7 @@ export default function ResetPasswordPage({ params }: ResetPasswordPageProps): R
               )}
             </p>
           </div>
-        </div>
+        </AdminSection>
 
         <AdminFormActions
           cancelHref="/admin/members"

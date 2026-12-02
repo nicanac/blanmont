@@ -109,17 +109,28 @@ describe('Standardized AdminPageHeader across Admin Surfaces', () => {
       screen.getByRole('heading', { level: 1, name: /^Paramètres$/i })
     ).toBeInTheDocument();
     expect(screen.getByText(/Feuille · Configuration/i)).toBeInTheDocument();
-    expect(screen.getByText(/Administration · Configuration/i)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Voir le site public/i })).toBeInTheDocument();
+    // The section icon leads the title; no chip repeating the sheet name.
+    expect(screen.queryByText(/Administration · Configuration/i)).toBeNull();
+    // The topbar already opens the public site: no second link in the settings bar.
+    expect(screen.queryByRole('link', { name: /Voir le site public/i })).toBeNull();
   });
 
-  it('prints the theme preview as a flat site excerpt with real buttons and no eyebrow (#293)', () => {
+  it('keeps the theme selector and the feedback settings, cuts the reference blocks to one card', () => {
     const { container } = render(<AdminSettingsPage />);
 
-    expect(screen.getByRole('button', { name: 'Bouton primaire' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Bouton secondaire' })).toBeInTheDocument();
-    expect(screen.queryByText('Peloton 2026')).toBeNull();
-    expect(screen.queryByText('Les News')).toBeNull();
+    // The real controls stay: the theme selector band (its cards render once the theme is mounted,
+    // which the mocked context leaves out) and the « Retours visuels » settings.
+    expect(screen.getByRole('heading', { level: 2, name: 'Apparence' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Retours visuels' })).toBeInTheDocument();
+    // The live preview and the brand chart (reference text, not settings) are gone.
+    expect(screen.queryByText(/Aperçu en direct/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Bouton primaire' })).toBeNull();
+    expect(screen.queryByText(/Charte Graphique/i)).toBeNull();
+    // One « Repères du club » card keeps the tour targets.
+    expect(screen.getByRole('heading', { level: 2, name: 'Repères du club' })).toBeInTheDocument();
+    expect(container.querySelector('#settings-theme-section')).not.toBeNull();
+    expect(container.querySelector('#settings-club-identity-section')).not.toBeNull();
+    expect(container.querySelector('#settings-federation-section')).not.toBeNull();
     expect(container.querySelector('[class*="bg-gradient"]')).toBeNull();
   });
 
@@ -130,7 +141,8 @@ describe('Standardized AdminPageHeader across Admin Surfaces', () => {
       screen.getByRole('heading', { level: 1, name: /^Équipements Club$/i })
     ).toBeInTheDocument();
     expect(screen.getByText(/Feuille · Boutique Gobik/i)).toBeInTheDocument();
-    expect(screen.getByText(/Catalogue Officiel/i)).toBeInTheDocument();
+    // The badge that repeated the title is gone: the catalogue is the band under the command bar.
+    expect(screen.getByRole('heading', { level: 2, name: /Catalogue officiel/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Ajouter un équipement/i })).toBeInTheDocument();
   });
 
@@ -141,7 +153,9 @@ describe('Standardized AdminPageHeader across Admin Surfaces', () => {
       screen.getByRole('heading', { level: 1, name: /^Portraits & Cadrage$/i })
     ).toBeInTheDocument();
     expect(screen.getByText(/Feuille · Portraits & Cadrage/i)).toBeInTheDocument();
-    expect(screen.getByText(/Cadrage & Portraits/i)).toBeInTheDocument();
+    // Key figure in the command bar legend instead of a chip repeating the title.
+    expect(screen.getByText('Portraits')).toBeInTheDocument();
+    expect(screen.queryByText(/Cadrage & Portraits/i)).toBeNull();
     expect(screen.getByRole('link', { name: /Annuaire Membres/i })).toBeInTheDocument();
   });
 
@@ -164,7 +178,8 @@ describe('Standardized AdminPageHeader across Admin Surfaces', () => {
     });
 
     expect(screen.getByText(/Feuille · Bannière Accueil/i)).toBeInTheDocument();
-    expect(screen.getByText(/Page d'Accueil/i)).toBeInTheDocument();
+    // Save state in the command bar legend (the « Page d'Accueil » badge repeated the title).
+    expect(screen.getByText(/Publié sur l’accueil/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Rétablir défaut/i })).toBeInTheDocument();
   });
 
@@ -175,7 +190,8 @@ describe('Standardized AdminPageHeader across Admin Surfaces', () => {
       screen.getByRole('heading', { level: 1, name: /^Galeries Photos$/i })
     ).toBeInTheDocument();
     expect(screen.getByText(/Feuille · Galeries Photos/i)).toBeInTheDocument();
-    expect(screen.getByText(/1 albums/i)).toBeInTheDocument();
+    // The album count moved from the badge to the command bar legend.
+    expect(screen.getByText('Albums', { selector: 'dt' }).nextElementSibling?.textContent).toBe('1');
     expect(screen.getByRole('button', { name: /Nouvel Album/i })).toBeInTheDocument();
   });
 });

@@ -56,7 +56,6 @@ describe('admin section registry', () => {
     expect(sectionForPath('/admin/settings')).toBe(OWNER_ONLY);
     expect(sectionForPath('/admin/parametres')).toBe(OWNER_ONLY);
     expect(sectionForPath('/api/admin/feedback-settings')).toBe(OWNER_ONLY);
-    expect(sectionForPath('/api/admin/dashboard-settings')).toBe(OWNER_ONLY);
     expect(sectionForPath('/admin/commandes/banque')).toBe('commandes');
     expect(sectionForPath('/admin/commandes/campagnes/x1')).toBe('commandes');
     expect(sectionForPath('/admin/members/photos')).toBe('members');

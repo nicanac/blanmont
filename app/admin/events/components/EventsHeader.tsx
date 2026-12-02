@@ -1,22 +1,19 @@
 'use client';
 
 import React, { useState } from 'react';
-import {
-  CalendarDaysIcon,
-  PlusIcon,
-  ArrowUpTrayIcon,
-} from '@heroicons/react/24/outline';
+import { CalendarDaysIcon, PlusIcon, ArrowUpTrayIcon } from '@heroicons/react/24/outline';
+import type { SheetLegendRow } from '@/app/components/carte/SheetHeader';
 import EventsTutorialModal from './EventsTutorialModal';
 import { useAdminTours } from '../../components/tours/adminTours';
 import AdminPageHeader from '@/app/admin/components/AdminPageHeader';
 
 interface EventsHeaderProps {
-  upcomingCount: number;
+  /** Key figures of the calendar (upcoming rides, trace coverage, past rides). */
+  legend: SheetLegendRow[];
 }
 
-export default function EventsHeader({
-  upcomingCount,
-}: EventsHeaderProps): React.ReactElement {
+/** Command bar of /admin/events: PDF import and new ride, the page guide and its tour. */
+export default function EventsHeader({ legend }: EventsHeaderProps): React.ReactElement {
   const [modalOpen, setModalOpen] = useState(false);
   const { startEventsTour } = useAdminTours();
 
@@ -25,8 +22,9 @@ export default function EventsHeader({
       <AdminPageHeader
         id="events-header-section"
         title="Événements & Sorties"
-        badge={{ icon: CalendarDaysIcon, label: 'Planning Officiel' }}
-        description={`${upcomingCount} sortie${upcomingCount !== 1 ? 's' : ''} à venir au calendrier.`}
+        icon={CalendarDaysIcon}
+        sheet="Planning officiel"
+        legend={legend}
         onOpenTutorial={() => setModalOpen(true)}
         actions={[
           {

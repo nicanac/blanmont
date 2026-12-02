@@ -1,21 +1,29 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
 import {
   ArrowDownTrayIcon,
   ArrowTopRightOnSquareIcon,
-  CheckCircleIcon,
-  ClockIcon,
   EnvelopeIcon,
-  EnvelopeOpenIcon,
-  InboxIcon,
   MagnifyingGlassIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 import AdminPageHeader from '@/app/admin/components/AdminPageHeader';
 import Badge from '@/app/components/ui/Badge';
-import { Button } from '@/app/components/ui/Button';
+import { cn } from '@/app/utils/cn';
+import AdminSection from '@/app/admin/components/AdminSection';
+import FilterChips from '@/app/admin/components/FilterChips';
+import {
+  adminRowClass,
+  adminTableClass,
+  adminTbodyClass,
+  adminTdClass,
+  adminTextLinkClass,
+  adminThClass,
+  adminTheadClass,
+} from '@/app/admin/components/admin-ui';
 import {
   CONTACT_TOPICS,
   contactStatusMeta,
@@ -230,27 +238,24 @@ export default function ContactsManager({
     URL.revokeObjectURL(url);
   };
 
-  const statusTabs: Array<{ id: StatusFilter; label: string; count: number }> = [
-    { id: 'all', label: 'Tous', count: counts.all },
-    { id: 'new', label: 'Nouveaux', count: counts.new },
-    { id: 'read', label: 'Lus', count: counts.read },
-    { id: 'replied', label: 'Répondus', count: counts.replied },
-    { id: 'archived', label: 'Archivés', count: counts.archived },
-  ];
+  const resetFilters = (): void => {
+    setStatusFilter('all');
+    setTopicFilter('all');
+    setQuery('');
+  };
 
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        sheet="Feuille · Messagerie Club"
+        sheet="Messagerie Club"
         title="Messages de Contact"
-        badge={{ icon: EnvelopeIcon, label: 'Boîte de réception' }}
-        description={
-          <span>
-            Demandes reçues via le formulaire public{' '}
-            <code className="font-mono text-xs text-brand">/contact</code>. Ouvrez un message pour
-            le marquer lu, ajouter des notes internes ou répondre par e-mail.
-          </span>
-        }
+        icon={EnvelopeIcon}
+        legend={[
+          { term: 'Nouveaux', value: counts.new, hint: counts.new > 0 ? 'à traiter' : undefined },
+          { term: 'Lus', value: counts.read },
+          { term: 'Répondus', value: counts.replied },
+          { term: 'Total', value: counts.all },
+        ]}
         actions={[
           {
             label: 'Formulaire public',
@@ -269,146 +274,59 @@ export default function ContactsManager({
         ]}
       />
 
-      {/* KPI Strip */}
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-md border border-line bg-white p-4 shadow-xs dark:border-night-line dark:bg-night-2">
-          <div className="flex items-center justify-between">
-            <span className="font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-              Nouveaux
-            </span>
-            <span className="flex size-7 items-center justify-center rounded-sm border border-ambre/30 bg-ambre/15 text-ambre-ink dark:text-ambre">
-              <ClockIcon className="size-4" aria-hidden="true" />
-            </span>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold tabular-nums text-ink sm:text-3xl dark:text-snow">
-              {counts.new}
-            </span>
-            {counts.new > 0 && (
-              <Badge variant="warning" size="sm">
-                À traiter
-              </Badge>
-            )}
-          </div>
-          <p className="mt-1 text-xs text-ink-3 dark:text-snow-3">Messages non encore ouverts</p>
-        </div>
+      <AdminSection tone="band" flush title="Boîte de réception">
+        {/* Toolbar of the list: status chips, then search and topic. */}
+        <div role="search" className="space-y-3 border-b border-line px-5 py-3 dark:border-night-line">
+          <FilterChips<StatusFilter>
+            label="Filtrer par statut"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={[
+              { value: 'all', label: 'Tous', count: counts.all },
+              { value: 'new', label: 'Nouveaux', count: counts.new },
+              { value: 'read', label: 'Lus', count: counts.read },
+              { value: 'replied', label: 'Répondus', count: counts.replied },
+              { value: 'archived', label: 'Archivés', count: counts.archived },
+            ]}
+          />
 
-        <div className="rounded-md border border-line bg-white p-4 shadow-xs dark:border-night-line dark:bg-night-2">
-          <div className="flex items-center justify-between">
-            <span className="font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-              Lus
-            </span>
-            <span className="flex size-7 items-center justify-center rounded-sm border border-hydro/30 bg-hydro-tint text-hydro dark:bg-hydro/15 dark:text-hydro-soft">
-              <EnvelopeOpenIcon className="size-4" aria-hidden="true" />
-            </span>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold tabular-nums text-ink sm:text-3xl dark:text-snow">
-              {counts.read}
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-ink-3 dark:text-snow-3">Consultés par le comité</p>
-        </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative w-full sm:w-80">
+              <label htmlFor="contacts-search" className="sr-only">
+                Rechercher un message
+              </label>
+              <MagnifyingGlassIcon
+                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3 dark:text-snow-3"
+                aria-hidden="true"
+              />
+              <input
+                id="contacts-search"
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Nom, e-mail, objet ou message…"
+                className={cn(FIELD, 'w-full pl-9 pr-9 [&::-webkit-search-cancel-button]:appearance-none')}
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  aria-label="Effacer la recherche"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer rounded-sm p-0.5 text-ink-3 hover:text-ink dark:text-snow-3 dark:hover:text-snow"
+                >
+                  <XMarkIcon className="size-4" aria-hidden="true" />
+                </button>
+              )}
+            </div>
 
-        <div className="rounded-md border border-line bg-white p-4 shadow-xs dark:border-night-line dark:bg-night-2">
-          <div className="flex items-center justify-between">
-            <span className="font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-              Répondus
-            </span>
-            <span className="flex size-7 items-center justify-center rounded-sm border border-vert/30 bg-vert-tint text-vert-strong dark:bg-vert/15 dark:text-vert-vif">
-              <CheckCircleIcon className="size-4" aria-hidden="true" />
-            </span>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold tabular-nums text-ink sm:text-3xl dark:text-snow">
-              {counts.replied}
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-ink-3 dark:text-snow-3">Suivi clôturé avec réponse</p>
-        </div>
-
-        <div className="rounded-md border border-line bg-white p-4 shadow-xs dark:border-night-line dark:bg-night-2">
-          <div className="flex items-center justify-between">
-            <span className="font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-              Total
-            </span>
-            <span className="flex size-7 items-center justify-center rounded-sm border border-line bg-paper-2 text-ink dark:border-night-line dark:bg-night-3 dark:text-snow">
-              <InboxIcon className="size-4" aria-hidden="true" />
-            </span>
-          </div>
-          <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-extrabold tabular-nums text-ink sm:text-3xl dark:text-snow">
-              {counts.all}
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-ink-3 dark:text-snow-3">Historique des demandes</p>
-        </div>
-      </div>
-
-      {/* Filters Toolbar */}
-      <div role="search" className="rounded-md border border-line bg-white p-4 shadow-xs space-y-4 dark:border-night-line dark:bg-night-2">
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrer par statut">
-          {statusTabs.map((tab) => {
-            const active = statusFilter === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setStatusFilter(tab.id)}
-                className={`inline-flex min-h-[38px] items-center gap-2 rounded-full border px-3.5 py-1.5 font-narrow text-xs font-bold uppercase tracking-[0.08em] transition-colors cursor-pointer ${
-                  active
-                    ? 'border-ink bg-ink text-white dark:border-snow dark:bg-snow dark:text-night'
-                    : 'border-line bg-paper text-ink-2 hover:border-ink dark:border-night-line dark:bg-night dark:text-snow-2 dark:hover:border-snow-2'
-                }`}
-              >
-                <span>{tab.label}</span>
-                <span className="tabular-nums opacity-80">{tab.count}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-[1fr_14rem]">
-          <div className="relative">
-            <label htmlFor="contacts-search" className="sr-only">
-              Rechercher un message
-            </label>
-            <MagnifyingGlassIcon
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3 dark:text-snow-3"
-              aria-hidden="true"
-            />
-            <input
-              id="contacts-search"
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Rechercher par nom, e-mail, objet ou message…"
-              className="w-full min-h-[42px] rounded-sm border border-line bg-paper-2 pl-9 pr-9 py-2 text-sm text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand caret-brand dark:border-night-line dark:bg-night dark:text-snow dark:placeholder:text-snow-3"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery('')}
-                aria-label="Effacer la recherche"
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-sm p-1 text-ink-3 hover:text-ink dark:text-snow-3 dark:hover:text-snow cursor-pointer"
-              >
-                <XMarkIcon className="size-4" aria-hidden="true" />
-              </button>
-            )}
-          </div>
-
-          <div>
             <label htmlFor="contacts-topic-filter" className="sr-only">
               Filtrer par sujet
             </label>
             <select
               id="contacts-topic-filter"
               value={topicFilter}
-              onChange={(e) =>
-                setTopicFilter(e.target.value as 'all' | ContactRequestTopic)
-              }
-              className="ign-select w-full min-h-[42px] rounded-sm border border-line bg-paper-2 px-3 py-2 text-sm font-medium text-ink focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand dark:border-night-line dark:bg-night dark:text-snow"
+              onChange={(e) => setTopicFilter(e.target.value as 'all' | ContactRequestTopic)}
+              className={cn(FIELD, 'sm:w-56')}
             >
               <option value="all">Tous les sujets</option>
               {CONTACT_TOPICS.map((t) => (
@@ -419,139 +337,116 @@ export default function ContactsManager({
             </select>
           </div>
         </div>
-      </div>
 
-      {/* Messages Table or Empty State */}
-      {filtered.length === 0 ? (
-        <div className="corner-ticks rounded-md border border-line bg-white p-10 text-center dark:border-night-line dark:bg-night-2">
-          <EnvelopeIcon
-            className="mx-auto size-9 text-ink-3 dark:text-snow-3"
-            aria-hidden="true"
-          />
-          <h2 className="mt-3 font-semiwide text-lg font-extrabold uppercase text-ink dark:text-snow">
-            {contacts.length === 0
-              ? 'Aucun message de contact pour le moment'
-              : 'Aucun message ne correspond à ces filtres'}
-          </h2>
-          <p className="mx-auto mt-1.5 max-w-md text-sm text-ink-2 dark:text-snow-2">
-            {contacts.length === 0
-              ? 'Les demandes envoyées depuis le formulaire public /contact apparaîtront ici.'
-              : 'Modifiez votre recherche ou réinitialisez les filtres pour afficher tous les messages.'}
+        {filtered.length === 0 ? (
+          <p className="px-5 py-8 text-xs text-ink-3 dark:text-snow-3">
+            {contacts.length === 0 ? (
+              <>
+                Aucun message de contact pour le moment : les demandes du formulaire{' '}
+                <Link href="/contact" className={EMPTY_LINK}>
+                  /contact
+                </Link>{' '}
+                arrivent ici.
+              </>
+            ) : (
+              <>
+                Aucun message ne correspond à ces filtres.{' '}
+                <button type="button" onClick={resetFilters} className={EMPTY_LINK}>
+                  Réinitialiser les filtres
+                </button>
+              </>
+            )}
           </p>
-          {contacts.length > 0 && (
-            <div className="mt-5">
-              <Button
-                type="button"
-                variant="admin-secondary"
-                size="sm"
-                onClick={() => {
-                  setStatusFilter('all');
-                  setTopicFilter('all');
-                  setQuery('');
-                }}
-              >
-                Réinitialiser les filtres
-              </Button>
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="table-stack overflow-hidden rounded-md border border-line bg-white shadow-xs dark:border-night-line dark:bg-night-2">
-          <table className="w-full border-collapse text-left text-sm">
-            <thead>
-              <tr className="border-b border-line bg-paper-2 font-narrow text-xs font-bold uppercase tracking-[0.09em] text-ink-3 dark:border-night-line dark:bg-night-3 dark:text-snow-3">
-                <th className="px-4 py-3">Expéditeur</th>
-                <th className="px-4 py-3">Sujet &amp; Aperçu</th>
-                <th className="px-4 py-3">Reçu le</th>
-                <th className="px-4 py-3">Statut</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line dark:divide-night-line">
-              {filtered.map((item) => {
-                const statusMeta = contactStatusMeta(item.status);
-                const isNew = item.status === 'new';
-                return (
-                  <tr
-                    key={item.id}
-                    className={`transition-colors hover:bg-paper/70 dark:hover:bg-night-3/60 ${
-                      isNew ? 'bg-brand-tint/20 dark:bg-brand/5' : ''
-                    }`}
-                  >
-                    <td className="px-4 py-3.5 align-top">
-                      <div className="flex items-start gap-2.5">
-                        {isNew && (
-                          <span
-                            className="mt-1.5 size-2 shrink-0 rounded-full bg-brand"
-                            title="Message non lu"
-                            aria-label="Non lu"
-                          />
-                        )}
-                        <div className="min-w-0">
-                          <div className="font-bold text-ink dark:text-snow">
-                            {item.fullName}
-                          </div>
-                          <div className="text-xs text-ink-3 truncate dark:text-snow-3">
-                            {item.email}
+        ) : (
+          <div className="overflow-x-auto table-stack">
+            <table className={adminTableClass}>
+              <caption className="sr-only">Messages reçus via le formulaire de contact</caption>
+              <thead className={adminTheadClass}>
+                <tr>
+                  <th scope="col" className={adminThClass}>
+                    Expéditeur
+                  </th>
+                  <th scope="col" className={adminThClass}>
+                    Sujet &amp; Aperçu
+                  </th>
+                  <th scope="col" className={adminThClass}>
+                    Reçu le
+                  </th>
+                  <th scope="col" className={adminThClass}>
+                    Statut
+                  </th>
+                  <th scope="col" className={cn(adminThClass, 'text-right')}>
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className={cn(adminTbodyClass, 'bg-white')}>
+                {filtered.map((item) => {
+                  const statusMeta = contactStatusMeta(item.status);
+                  const isNew = item.status === 'new';
+                  return (
+                    <tr key={item.id} className={adminRowClass}>
+                      <td className={cn(adminTdClass, 'align-top')}>
+                        <div className="flex items-start gap-2">
+                          {/* Unread mark: a route-red dot, spelled out for screen readers. */}
+                          {isNew && (
+                            <span className="mt-1.5 size-2 shrink-0 rounded-full bg-brand" title="Message non lu">
+                              <span className="sr-only">Non lu</span>
+                            </span>
+                          )}
+                          <div className="min-w-0">
+                            <div className="font-bold text-ink dark:text-snow">{item.fullName}</div>
+                            <div className="truncate text-ink-3 dark:text-snow-3">{item.email}</div>
                           </div>
                         </div>
-                      </div>
-                    </td>
+                      </td>
 
-                    <td data-label="Sujet" className="px-4 py-3.5 align-top max-w-md">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant="paper" size="sm">
-                          {contactTopicLabel(item.topic)}
+                      <td data-label="Sujet" className={cn(adminTdClass, 'max-w-md align-top')}>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge variant="paper" size="sm">
+                            {contactTopicLabel(item.topic)}
+                          </Badge>
+                          <span className="font-bold text-ink dark:text-snow">{item.subject}</span>
+                        </div>
+                        <p className="mt-0.5 line-clamp-1 text-ink-3 dark:text-snow-3">{item.message}</p>
+                      </td>
+
+                      <td
+                        data-label="Reçu le"
+                        className={cn(adminTdClass, 'whitespace-nowrap align-top font-narrow font-bold uppercase tracking-wider tabular-nums text-ink-2 dark:text-snow-2')}
+                      >
+                        {formatDate(item.createdAt)}
+                      </td>
+
+                      <td data-label="Statut" className={cn(adminTdClass, 'whitespace-nowrap align-top')}>
+                        <Badge variant={statusMeta.badgeVariant} size="sm">
+                          {statusMeta.label}
                         </Badge>
-                        <span className="font-bold text-ink dark:text-snow">
-                          {item.subject}
-                        </span>
-                      </div>
-                      <p className="mt-1 line-clamp-1 text-xs text-ink-2 dark:text-snow-2">
-                        {item.message}
-                      </p>
-                    </td>
+                      </td>
 
-                    <td
-                      data-label="Reçu le"
-                      className="px-4 py-3.5 align-top whitespace-nowrap font-narrow text-xs tabular-nums text-ink-3 dark:text-snow-3"
-                    >
-                      {formatDate(item.createdAt)}
-                    </td>
-
-                    <td data-label="Statut" className="px-4 py-3.5 align-top whitespace-nowrap">
-                      <Badge variant={statusMeta.badgeVariant} size="sm">
-                        {statusMeta.label}
-                      </Badge>
-                    </td>
-
-                    <td data-label="Actions" className="px-4 py-3.5 align-top whitespace-nowrap text-right">
-                      <div className="inline-flex items-center justify-end gap-2">
-                        <Button
-                          type="button"
-                          variant="admin-secondary"
-                          size="sm"
-                          onClick={() => handleOpenContact(item)}
-                        >
-                          Ouvrir
-                        </Button>
-                        <a
-                          href={`mailto:${item.email}?subject=${encodeURIComponent(`Re: ${item.subject}`)}`}
-                          aria-label={`Répondre par e-mail à ${item.fullName}`}
-                          title={`Répondre à ${item.email}`}
-                          className="inline-flex size-9 items-center justify-center rounded-md border border-line bg-white text-ink-2 transition-colors hover:border-brand hover:text-brand dark:border-night-line dark:bg-night-2 dark:text-snow-2 dark:hover:border-brand-soft dark:hover:text-brand-soft"
-                        >
-                          <EnvelopeIcon className="size-4" aria-hidden="true" />
-                        </a>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+                      <td data-label="Actions" className={cn(adminTdClass, 'whitespace-nowrap text-right align-top')}>
+                        <div className="inline-flex items-center justify-end gap-2">
+                          <button type="button" onClick={() => handleOpenContact(item)} className={cn(adminTextLinkClass, 'cursor-pointer')}>
+                            Ouvrir
+                          </button>
+                          <a
+                            href={`mailto:${item.email}?subject=${encodeURIComponent(`Re: ${item.subject}`)}`}
+                            aria-label={`Répondre par e-mail à ${item.fullName}`}
+                            title={`Répondre à ${item.email}`}
+                            className="inline-flex size-7 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink dark:text-snow-3 dark:hover:bg-night-3 dark:hover:text-snow"
+                          >
+                            <EnvelopeIcon className="size-4" aria-hidden="true" />
+                          </a>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </AdminSection>
 
       <ContactDetailDialog
         contact={selectedContact}
@@ -563,3 +458,8 @@ export default function ContactsManager({
     </div>
   );
 }
+
+const FIELD =
+  'rounded-md border border-line bg-paper px-3 py-2 text-xs text-ink placeholder:text-ink-3 transition-colors focus:border-brand focus:bg-white focus:outline-none dark:border-night-line dark:bg-night dark:text-snow dark:placeholder:text-snow-3';
+
+const EMPTY_LINK = 'font-semibold text-brand-strong hover:underline dark:text-brand-soft';

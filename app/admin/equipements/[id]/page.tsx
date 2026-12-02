@@ -92,7 +92,6 @@ export default function ViewEquipmentPage() {
                 backHref="/admin/equipements"
                 backLabel="Retour à la liste des équipements"
                 title={equipment.name}
-                description="Détails de l’équipement"
                 actions={[{ label: 'Modifier', href: `/admin/equipements/${equipment.id}/edit`, icon: PencilIcon }]}
             />
 

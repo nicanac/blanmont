@@ -48,13 +48,13 @@ export type AdminSectionId = AdminSection['id'];
 
 export const ADMIN_SECTION_IDS: AdminSectionId[] = ADMIN_SECTIONS.map((s) => s.id);
 
-/** Admin-only, never in the matrix: the access matrix itself and gated dashboard v2. */
+/** Admin-only, never in the matrix: the access matrix itself (and the old /admin/v2 link, a redirect). */
 export const ADMIN_ONLY_PATHS = { pages: ['/admin/acces', '/admin/v2'], apis: [] as string[] };
 
 /** Owner-only (OWNER_EMAILS), not open to other admins: Paramètres and its API. */
 export const OWNER_ONLY_PATHS = {
   pages: ['/admin/settings', '/admin/parametres'],
-  apis: ['/api/admin/feedback-settings', '/api/admin/feedback-token', '/api/admin/dashboard-settings'],
+  apis: ['/api/admin/feedback-settings', '/api/admin/feedback-token'],
 };
 
 export const ADMIN_ONLY = 'admin-only';

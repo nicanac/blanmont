@@ -29,7 +29,10 @@ export default async function AdminCampaignPage({
   ]);
   if (!orders) {
     return (
-      <p role="alert" className="rounded-md border border-line bg-white p-6 text-sm font-semibold text-brand-strong dark:border-night-line dark:bg-night-2">
+      <p
+        role="alert"
+        className="rounded-md border border-line bg-paper p-5 text-xs font-semibold text-brand-strong dark:border-night-line dark:bg-night-2 dark:text-brand-soft"
+      >
         Impossible de charger les commandes pour le moment. Réessayez plus tard.
       </p>
     );

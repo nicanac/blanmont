@@ -9,6 +9,9 @@ import PaymentSetupNotice from './components/PaymentSetupNotice';
 
 export const dynamic = 'force-dynamic';
 
+/** « BE68 5390 0754 7034 »: the IBAN in groups of four, as banks print it. */
+const formatIban = (iban: string): string => iban.replace(/(.{4})(?=.)/g, '$1 ');
+
 export const metadata = {
   title: 'Banque | Administration CC Blanmont',
   description: 'Import CODA et rapprochement des paiements.',
@@ -28,20 +31,33 @@ export default async function AdminBankPage(): Promise<React.ReactElement> {
     <div className="space-y-6">
       <MaillotsPageHeader
         initialTab="payments"
+        section="bank"
         sheet="Banque"
         title="Banque du club"
-        badge={{ icon: 'bank', label: `${unmatched.length} à traiter` }}
-        description="Importez l'extrait CODA de la banque : les paiements reconnus marquent les commandes payées."
-        actions={[
-          { label: 'Commandes', href: '/admin/commandes', icon: 'orders', variant: 'secondary' },
-          { label: 'Commandes groupées', href: '/admin/commandes/campagnes', icon: 'campaigns', variant: 'secondary' },
-          { label: 'Paiements', href: '/admin/commandes/paiements', icon: 'payments', variant: 'secondary' },
+        description="Importez l’extrait CODA : les paiements reconnus marquent les commandes payées."
+        legend={[
+          {
+            term: 'À traiter',
+            value: (
+              <span className={unmatched.length > 0 ? 'text-ambre-ink dark:text-ambre' : undefined}>
+                {unmatched.length}
+              </span>
+            ),
+          },
+          { term: 'Rapprochés', value: matched.length },
+          {
+            term: 'Compte',
+            value: account?.iban ? formatIban(account.iban) : 'À renseigner',
+          },
         ]}
       />
-      <PaymentSetupNotice iban={account?.iban ?? null} />
+      {/* Without an account, members have no IBAN nor QR code: the warning stays above the sheet. */}
+      {!account?.iban && <PaymentSetupNotice iban={null} />}
       <BankClient
         unmatched={unmatched}
-        matched={matched.slice(0, 10).map((t) => ({ ...t, memberName: t.orderId ? names.get(t.orderId) : undefined }))}
+        matched={matched
+          .slice(0, 10)
+          .map((t) => ({ ...t, memberName: t.orderId ? names.get(t.orderId) : undefined }))}
         pendingOrders={orders
           .filter((o) => o.status === 'pending')
           .map((o) => ({

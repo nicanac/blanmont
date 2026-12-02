@@ -26,6 +26,7 @@ import {
 import { JerseyIcon, TrophySquareIcon } from '@/app/components/ui/CyclingIcons';
 import { RoadSwatch } from '@/app/components/carte/RoadSwatch';
 import { GeodeticMark } from '@/app/components/carte/GeodeticMark';
+import AdminPageHeader from './AdminPageHeader';
 import Badge from '@/app/components/ui/Badge';
 import { buttonVariants } from '@/app/components/ui/Button';
 import GroupName from '@/app/components/shared/GroupName';
@@ -34,10 +35,7 @@ import { cn } from '@/app/utils/cn';
 import AdminOnboardingChecklist from './AdminOnboardingChecklist';
 import PelotonBriefingAction from './PelotonBriefingAction';
 import DashboardTutorialButton from './DashboardTutorialButton';
-import {
-  formatDashboardDate,
-  type AdminDashboardV2Data,
-} from '../lib/dashboard-data';
+import { formatDashboardDate, type AdminDashboardData } from '../lib/dashboard-data';
 
 const GROUP_CODES: readonly PaceGroupCode[] = ['A', 'B', 'BC', 'C', 'VTT'];
 
@@ -55,10 +53,10 @@ function formatShortTime(iso: string): string {
   }
 }
 
-export default function AdminDashboardV2({
+export default function AdminDashboard({
   data,
 }: {
-  data: AdminDashboardV2Data;
+  data: AdminDashboardData;
 }): React.ReactElement {
   const {
     saturdayDeparture,
@@ -130,26 +128,30 @@ export default function AdminDashboardV2({
 
   return (
     <div className="space-y-5">
-      {/* Compact Carte IGN Command Bar */}
-      <header className="border-t-2 border-ink dark:border-snow-2 border-x border-b border-x-line border-b-line dark:border-x-night-line dark:border-b-night-line bg-white dark:bg-night-2 px-4 py-3 sm:px-5 sm:py-3.5 space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div className="flex flex-wrap items-center gap-2.5 min-w-0">
-            <GeodeticMark className="h-4 w-4 text-brand shrink-0" />
-            <h1 className="font-wide text-lg sm:text-xl font-extrabold uppercase tracking-tight text-ink dark:text-snow">
-              Quartier Général
-            </h1>
-            <Badge variant="paper" size="sm">
-              V2 · Carte IGN
-            </Badge>
-            <Link
-              href="/admin/settings#settings-dashboard-section"
-              className="font-narrow text-xs font-bold uppercase tracking-wider text-brand-strong hover:underline dark:text-brand-soft"
-            >
-              Changer de version
-            </Link>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
+      <AdminPageHeader
+        sheet="Quartier Général"
+        title="Quartier Général"
+        legend={[
+          { term: 'Membres', value: totalMembers },
+          { term: 'Sondage', value: activePoll ? `${activeAttendees} inscrits` : 'Aucun actif' },
+          {
+            term: 'À traiter',
+            value: (
+              <span
+                className={
+                  actionableCount > 0
+                    ? 'text-ambre-ink dark:text-ambre'
+                    : 'text-vert-strong dark:text-vert-vif'
+                }
+              >
+                {actionableCount > 0 ? `${actionableCount} en attente` : 'À jour'}
+              </span>
+            ),
+          },
+          { term: 'Parcours', value: `${traceCount} traces`, hint: `${upcomingEvents} sous 7 j` },
+        ]}
+        actionsSlot={
+          <div className="action-row flex flex-wrap items-center gap-2">
             <DashboardTutorialButton />
             <Link
               href={nextPollHref}
@@ -180,60 +182,8 @@ export default function AdminDashboardV2({
               <span>Nouvel article</span>
             </Link>
           </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 border-t border-line dark:border-night-line pt-2.5 text-xs">
-          <dl className="flex flex-wrap items-center gap-x-5 gap-y-1">
-            <div className="flex items-baseline gap-1.5">
-              <dt className="font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                Membres
-              </dt>
-              <dd className="font-semiwide font-bold tabular-nums text-ink dark:text-snow">
-                {totalMembers}
-              </dd>
-            </div>
-            <div className="flex items-baseline gap-1.5">
-              <dt className="font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                Sondage
-              </dt>
-              <dd className="font-semiwide font-bold tabular-nums text-ink dark:text-snow">
-                {activePoll ? `${activeAttendees} inscrits` : 'Aucun actif'}
-              </dd>
-            </div>
-            <div className="flex items-baseline gap-1.5">
-              <dt className="font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                À traiter
-              </dt>
-              <dd
-                className={cn(
-                  'font-semiwide font-bold tabular-nums',
-                  actionableCount > 0
-                    ? 'text-ambre-ink dark:text-ambre'
-                    : 'text-vert-strong dark:text-vert-vif'
-                )}
-              >
-                {actionableCount > 0 ? `${actionableCount} en attente` : 'À jour'}
-              </dd>
-            </div>
-            <div className="flex items-baseline gap-1.5">
-              <dt className="font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                Parcours
-              </dt>
-              <dd className="font-semiwide font-bold tabular-nums text-ink dark:text-snow">
-                {traceCount} traces
-                <span className="font-normal text-ink-3 dark:text-snow-3">
-                  {' '}
-                  · {upcomingEvents} sous 7 j
-                </span>
-              </dd>
-            </div>
-          </dl>
-
-          <span className="hidden xl:inline font-narrow text-xs uppercase tracking-wider text-ink-3 dark:text-snow-3 tabular-nums">
-            Feuille · Quartier Général · 50°37′23″ N · 4°38′32″ E
-          </span>
-        </div>
-      </header>
+        }
+      />
 
       {/* Admin Onboarding Checklist (Preserved & Collapsible) */}
       <AdminOnboardingChecklist
@@ -417,13 +367,13 @@ export default function AdminDashboardV2({
         <div className="lg:col-span-8 space-y-6">
           {/* Band A — Peloton du week-end */}
           <section
-            aria-labelledby="peloton-v2-heading"
+            aria-labelledby="peloton-heading"
             className="border-t-2 border-ink dark:border-snow-2 border-x border-b border-x-line border-b-line dark:border-x-night-line dark:border-b-night-line bg-white dark:bg-night-2 p-5 sm:p-6 space-y-5"
           >
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-line dark:border-night-line pb-4">
               <div className="flex flex-wrap items-center gap-3">
                 <h2
-                  id="peloton-v2-heading"
+                  id="peloton-heading"
                   className="font-wide text-lg sm:text-xl font-extrabold uppercase tracking-tight text-ink dark:text-snow"
                 >
                   {activePoll
@@ -609,13 +559,13 @@ export default function AdminDashboardV2({
 
           {/* Band B — Feuille de route : Prochaines sorties & couverture GPX */}
           <section
-            aria-labelledby="upcoming-rides-v2-heading"
+            aria-labelledby="upcoming-rides-heading"
             className="border-t-2 border-ink dark:border-snow-2 border-x border-b border-x-line border-b-line dark:border-x-night-line dark:border-b-night-line bg-white dark:bg-night-2 p-5 sm:p-6 space-y-4"
           >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line dark:border-night-line pb-3">
               <div>
                 <h2
-                  id="upcoming-rides-v2-heading"
+                  id="upcoming-rides-heading"
                   className="font-wide text-base font-extrabold uppercase tracking-tight text-ink dark:text-snow"
                 >
                   Feuille de route : Prochaines sorties
@@ -706,13 +656,13 @@ export default function AdminDashboardV2({
           <div className="space-y-6">
             {/* Derniers articles & médias */}
             <section
-              aria-labelledby="recent-posts-v2-heading"
+              aria-labelledby="recent-posts-heading"
               className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 overflow-hidden"
             >
               <div className="border-b border-line dark:border-night-line px-5 py-4 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2
-                    id="recent-posts-v2-heading"
+                    id="recent-posts-heading"
                     className="font-semiwide text-sm font-bold uppercase tracking-wider text-ink dark:text-snow"
                   >
                     Derniers articles &amp; médias
@@ -858,14 +808,14 @@ export default function AdminDashboardV2({
 
             {/* Journal d'activité récent */}
             <section
-              aria-labelledby="recent-logs-v2-heading"
+              aria-labelledby="recent-logs-heading"
               className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 space-y-3"
             >
               <div className="flex items-center justify-between gap-3 border-b border-line dark:border-night-line pb-3">
                 <div className="flex items-center gap-2">
                   <ClipboardDocumentListIcon className="h-4 w-4 text-brand" aria-hidden="true" />
                   <h2
-                    id="recent-logs-v2-heading"
+                    id="recent-logs-heading"
                     className="font-semiwide text-sm font-bold uppercase tracking-wider text-ink dark:text-snow"
                   >
                     Journal d&apos;activité récent
@@ -922,14 +872,14 @@ export default function AdminDashboardV2({
         <div className="lg:col-span-4 space-y-6">
           {/* Bloc 1 — Équipements, Campagnes & Banque CODA */}
           <section
-            aria-labelledby="equipment-v2-heading"
+            aria-labelledby="equipment-heading"
             className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 space-y-4"
           >
             <div className="flex items-center justify-between gap-2 border-b border-line dark:border-night-line pb-3">
               <div className="flex items-center gap-2">
                 <JerseyIcon className="h-4 w-4 text-brand" aria-hidden="true" />
                 <h2
-                  id="equipment-v2-heading"
+                  id="equipment-heading"
                   className="font-semiwide text-sm font-bold uppercase tracking-wider text-ink dark:text-snow"
                 >
                   Équipements &amp; Banque
@@ -1011,14 +961,14 @@ export default function AdminDashboardV2({
 
           {/* Bloc 2 — Saison, Carré Vert & Statistiques */}
           <section
-            aria-labelledby="season-v2-heading"
+            aria-labelledby="season-heading"
             className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 space-y-4"
           >
             <div className="flex items-center justify-between gap-2 border-b border-line dark:border-night-line pb-3">
               <div className="flex items-center gap-2">
                 <TrophySquareIcon className="h-4 w-4 text-vert" aria-hidden="true" />
                 <h2
-                  id="season-v2-heading"
+                  id="season-heading"
                   className="font-semiwide text-sm font-bold uppercase tracking-wider text-ink dark:text-snow"
                 >
                   Saison {currentYear} &amp; Carré Vert

@@ -23,6 +23,7 @@ import {
 } from '@/app/types/logging';
 import LogDetailModal from './LogDetailModal';
 import FilterChips from '../../components/FilterChips';
+import AdminSection from '@/app/admin/components/AdminSection';
 import { logCategoryLabel, logSeverityLabel } from '../labels';
 import { useTableSort } from '../../components/useTableSort';
 import { SortableTh, TableSortPicker, TableSortStatus } from '../../components/SortableTable';
@@ -167,7 +168,15 @@ export default function ReviewTriageTab({
     }
 
     return result;
-  }, [logs, reviewFilter, timeFilter, selectedCategory, selectedSeverity, selectedUserSegment, searchQuery]);
+  }, [
+    logs,
+    reviewFilter,
+    timeFilter,
+    selectedCategory,
+    selectedSeverity,
+    selectedUserSegment,
+    searchQuery,
+  ]);
 
   const table = useTableSort({
     rows: filteredLogs,
@@ -253,383 +262,403 @@ export default function ReviewTriageTab({
     }
     return (
       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-narrow font-bold uppercase tracking-wider bg-paper-2 dark:bg-night-2 border border-line dark:border-night-line text-ink-3 dark:text-snow-3">
-        <ClockIcon className="w-3 h-3" />
-        À examiner
+        <ClockIcon className="w-3 h-3" />À examiner
       </span>
     );
   };
 
   return (
-    <div className="space-y-4">
-      {/* Triage Status Pills Navigation */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg bg-paper-2 dark:bg-night-2 border border-line dark:border-night-line">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="w-full whitespace-nowrap font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 sm:w-auto">
-            File de tri
-          </span>
+    <>
+      {/* One band: status chips under the heading, the live controls in its corner, filters and the table below. */}
+      <AdminSection
+        tone="band"
+        flush
+        title="File de tri"
+        aside={
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onToggleLive}
+              aria-pressed={isLive}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-narrow font-bold uppercase tracking-wider border transition-colors ${
+                isLive
+                  ? 'bg-vert/10 border-vert/30 text-vert'
+                  : 'bg-paper dark:bg-night border-line dark:border-night-line text-ink-3'
+              }`}
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  isLive
+                    ? 'bg-vert animate-pulse motion-reduce:animate-none'
+                    : 'bg-ink-3 dark:bg-snow-3'
+                }`}
+              />
+              {isLive ? 'Flux Direct (8s)' : 'Direct Désactivé'}
+            </button>
+
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={isLoading}
+              className="p-1.5 rounded-md border border-line dark:border-night-line text-ink-3 hover:text-ink dark:hover:text-white bg-paper dark:bg-night hover:bg-paper-2 dark:hover:bg-night-2 transition-colors disabled:opacity-50"
+              title="Rafraîchir"
+              aria-label="Rafraîchir la liste"
+            >
+              <ArrowPathIcon
+                className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`}
+                aria-hidden="true"
+              />
+            </button>
+          </div>
+        }
+      >
+        <div className="border-b border-line px-5 py-3 dark:border-night-line">
           <FilterChips<ReviewStatus | 'all'>
             label="Filtrer par état d’examen"
             value={reviewFilter}
             onChange={setReviewFilter}
             options={[
               { value: 'all', label: 'Tous', count: reviewCounts.all },
-              { value: 'unreviewed', label: 'À examiner', count: reviewCounts.unreviewed, icon: ClockIcon },
-              { value: 'reviewed', label: 'Examinés', count: reviewCounts.reviewed, icon: CheckCircleIcon },
+              {
+                value: 'unreviewed',
+                label: 'À examiner',
+                count: reviewCounts.unreviewed,
+                icon: ClockIcon,
+              },
+              {
+                value: 'reviewed',
+                label: 'Examinés',
+                count: reviewCounts.reviewed,
+                icon: CheckCircleIcon,
+              },
               { value: 'flagged', label: 'Signalés', count: reviewCounts.flagged, icon: FlagIcon },
             ]}
           />
         </div>
 
-        {/* Live sync & manual refresh controls */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onToggleLive}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-narrow font-bold uppercase tracking-wider border transition-colors ${
-              isLive
-                ? 'bg-vert/10 border-vert/30 text-vert'
-                : 'bg-paper dark:bg-night border-line dark:border-night-line text-ink-3'
-            }`}
-          >
-            <span
-              className={`h-2 w-2 rounded-full ${
-                isLive ? 'bg-vert animate-pulse' : 'bg-ink-3 dark:bg-snow-3'
-              }`}
+        {/* Bulk Action Bar (when rows selected) */}
+        {selectedIds.size > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand/30 bg-brand-tint px-5 py-2.5 dark:bg-brand/15">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-narrow font-bold uppercase tracking-wider text-brand dark:text-brand-vif">
+                {selectedIds.size} événement(s) sélectionné(s)
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleBatchStatus('reviewed')}
+                disabled={isBatchProcessing}
+                className="px-3 py-1 rounded-md bg-vert hover:bg-vert/90 text-white text-xs font-narrow font-bold uppercase tracking-wider transition-colors disabled:opacity-50 flex items-center gap-1"
+              >
+                <CheckCircleIcon className="w-3.5 h-3.5" />
+                Marquer examinés
+              </button>
+              <button
+                type="button"
+                onClick={() => handleBatchStatus('flagged')}
+                disabled={isBatchProcessing}
+                className="px-3 py-1 rounded-md bg-brand hover:bg-brand-vif text-white text-xs font-narrow font-bold uppercase tracking-wider transition-colors disabled:opacity-50 flex items-center gap-1"
+              >
+                <FlagIcon className="w-3.5 h-3.5" />
+                Signaler
+              </button>
+              <button
+                type="button"
+                onClick={() => handleBatchStatus('unreviewed')}
+                disabled={isBatchProcessing}
+                className="px-3 py-1 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night text-ink-3 hover:text-ink text-xs font-narrow font-bold uppercase tracking-wider transition-colors"
+              >
+                Remettre en attente
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedIds(new Set())}
+                className="text-xs font-sans text-ink-3 hover:underline ml-2"
+              >
+                Annuler
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Filter toolbar */}
+        <div className="space-y-3 border-b border-line px-5 py-3 dark:border-night-line">
+          <div className="flex flex-col md:flex-row gap-3">
+            {/* Search Bar */}
+            <div className="relative flex-1">
+              <MagnifyingGlassIcon
+                className="absolute left-3 top-2.5 h-4 w-4 text-ink-3 dark:text-snow-3"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                aria-label="Rechercher dans la file de modération"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Rechercher par titre, action, utilisateur, IP ou note..."
+                className="w-full pl-9 pr-4 py-2 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night text-xs font-sans text-ink dark:text-snow placeholder:text-ink-3 focus:outline-hidden focus:border-brand"
+              />
+            </div>
+
+            {/* Quick time window */}
+            <FilterChips
+              label="Période"
+              value={timeFilter}
+              onChange={setTimeFilter}
+              options={[
+                { value: 'all', label: 'Tout' },
+                { value: 'today', label: '24h' },
+                { value: '7d', label: '7j' },
+                { value: '30d', label: '30j' },
+              ]}
             />
-            {isLive ? 'Flux Direct (8s)' : 'Direct Désactivé'}
-          </button>
+          </div>
 
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={isLoading}
-            className="p-1.5 rounded-md border border-line dark:border-night-line text-ink-3 hover:text-ink dark:hover:text-white bg-paper dark:bg-night hover:bg-paper-2 dark:hover:bg-night-2 transition-colors disabled:opacity-50"
-            title="Rafraîchir"
-            aria-label="Rafraîchir la liste"
-          >
-            <ArrowPathIcon className={`h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} aria-hidden="true" />
-          </button>
-        </div>
-      </div>
+          {/* Detailed Dropdowns */}
+          <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-line/60 dark:border-night-line/60 text-xs">
+            <FunnelIcon
+              className="h-3.5 w-3.5 text-ink-3 dark:text-snow-3 mr-1"
+              aria-hidden="true"
+            />
 
-      {/* Bulk Action Bar (when rows selected) */}
-      {selectedIds.size > 0 && (
-        <div className="flex items-center justify-between p-3 rounded-lg bg-brand/10 border border-brand/30 animate-in fade-in">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-narrow font-bold uppercase tracking-wider text-brand dark:text-brand-vif">
-              {selectedIds.size} événement(s) sélectionné(s)
+            {/* Category Dropdown */}
+            <select
+              aria-label="Filtrer par catégorie"
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value as LogCategory | 'all')}
+              className="px-2.5 py-1 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night text-ink dark:text-snow text-xs font-narrow font-semibold focus:outline-hidden"
+            >
+              <option value="all">Toutes catégories</option>
+              <option value="auth">Authentification</option>
+              <option value="navigation">Navigation &amp; GPX</option>
+              <option value="participation">Sorties &amp; Votes</option>
+              <option value="admin">Administration</option>
+              <option value="security">Sécurité</option>
+            </select>
+
+            {/* Severity Dropdown */}
+            <select
+              aria-label="Filtrer par gravité"
+              value={selectedSeverity}
+              onChange={(e) => setSelectedSeverity(e.target.value as LogSeverity | 'all')}
+              className="px-2.5 py-1 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night text-ink dark:text-snow text-xs font-narrow font-semibold focus:outline-hidden"
+            >
+              <option value="all">Toutes gravités</option>
+              <option value="info">Info</option>
+              <option value="warn">Avertissement</option>
+              <option value="error">Erreur</option>
+              <option value="security">Alerte Sécurité</option>
+            </select>
+
+            {/* User Segment Dropdown */}
+            <select
+              aria-label="Filtrer par profil utilisateur"
+              value={selectedUserSegment}
+              onChange={(e) => setSelectedUserSegment(e.target.value as UserSegment | 'all')}
+              className="px-2.5 py-1 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night text-ink dark:text-snow text-xs font-narrow font-semibold focus:outline-hidden"
+            >
+              <option value="all">Tous profils</option>
+              <option value="anonymous">Visiteurs anonymes</option>
+              <option value="member">Membres du club</option>
+              <option value="admin">Administrateurs</option>
+            </select>
+
+            <span className="text-legend font-sans text-ink-3 dark:text-snow-3 ml-auto tabular-nums">
+              {filteredLogs.length} sur {logs.length} affichés
             </span>
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => handleBatchStatus('reviewed')}
-              disabled={isBatchProcessing}
-              className="px-3 py-1 rounded-md bg-vert hover:bg-vert/90 text-white text-xs font-narrow font-bold uppercase tracking-wider transition-colors disabled:opacity-50 flex items-center gap-1"
-            >
-              <CheckCircleIcon className="w-3.5 h-3.5" />
-              Marquer examinés
-            </button>
-            <button
-              type="button"
-              onClick={() => handleBatchStatus('flagged')}
-              disabled={isBatchProcessing}
-              className="px-3 py-1 rounded-md bg-brand hover:bg-brand-vif text-white text-xs font-narrow font-bold uppercase tracking-wider transition-colors disabled:opacity-50 flex items-center gap-1"
-            >
-              <FlagIcon className="w-3.5 h-3.5" />
-              Signaler
-            </button>
-            <button
-              type="button"
-              onClick={() => handleBatchStatus('unreviewed')}
-              disabled={isBatchProcessing}
-              className="px-3 py-1 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night text-ink-3 hover:text-ink text-xs font-narrow font-bold uppercase tracking-wider transition-colors"
-            >
-              Remettre en attente
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedIds(new Set())}
-              className="text-xs font-sans text-ink-3 hover:underline ml-2"
-            >
-              Annuler
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Filter toolbar */}
-      <div className="p-3 rounded-lg bg-paper-2 dark:bg-night-2 border border-line dark:border-night-line space-y-3">
-        <div className="flex flex-col md:flex-row gap-3">
-          {/* Search Bar */}
-          <div className="relative flex-1">
-            <MagnifyingGlassIcon className="absolute left-3 top-2.5 h-4 w-4 text-ink-3 dark:text-snow-3" aria-hidden="true" />
-            <input
-              type="text"
-              aria-label="Rechercher dans la file de modération"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Rechercher par titre, action, utilisateur, IP ou note..."
-              className="w-full pl-9 pr-4 py-2 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night text-xs font-sans text-ink dark:text-snow placeholder:text-ink-3 focus:outline-hidden focus:border-brand"
-            />
-          </div>
-
-          {/* Quick Time Window */}
-          <div className="flex items-center gap-1 bg-paper dark:bg-night p-1 rounded-md border border-line dark:border-night-line">
-            {(
-              [
-                { id: 'all', label: 'Tout' },
-                { id: 'today', label: '24h' },
-                { id: '7d', label: '7j' },
-                { id: '30d', label: '30j' },
-              ] as const
-            ).map((tw) => (
-              <button
-                key={tw.id}
-                type="button"
-                onClick={() => setTimeFilter(tw.id)}
-                className={`px-2.5 py-1 rounded-xs text-legend font-narrow font-bold uppercase tracking-wider transition-colors ${
-                  timeFilter === tw.id
-                    ? 'bg-paper-2 dark:bg-night-2 text-ink dark:text-white font-extrabold shadow-xs'
-                    : 'text-ink-3 dark:text-snow-3 hover:text-ink'
-                }`}
-              >
-                {tw.label}
-              </button>
-            ))}
-          </div>
         </div>
 
-        {/* Detailed Dropdowns */}
-        <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-line/60 dark:border-night-line/60 text-xs">
-          <FunnelIcon className="h-3.5 w-3.5 text-ink-3 dark:text-snow-3 mr-1" aria-hidden="true" />
-
-          {/* Category Dropdown */}
-          <select
-            aria-label="Filtrer par catégorie"
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value as LogCategory | 'all')}
-            className="px-2.5 py-1 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night text-ink dark:text-snow text-xs font-narrow font-semibold focus:outline-hidden"
-          >
-            <option value="all">Toutes catégories</option>
-            <option value="auth">Authentification</option>
-            <option value="navigation">Navigation &amp; GPX</option>
-            <option value="participation">Sorties &amp; Votes</option>
-            <option value="admin">Administration</option>
-            <option value="security">Sécurité</option>
-          </select>
-
-          {/* Severity Dropdown */}
-          <select
-            aria-label="Filtrer par gravité"
-            value={selectedSeverity}
-            onChange={(e) => setSelectedSeverity(e.target.value as LogSeverity | 'all')}
-            className="px-2.5 py-1 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night text-ink dark:text-snow text-xs font-narrow font-semibold focus:outline-hidden"
-          >
-            <option value="all">Toutes gravités</option>
-            <option value="info">Info</option>
-            <option value="warn">Avertissement</option>
-            <option value="error">Erreur</option>
-            <option value="security">Alerte Sécurité</option>
-          </select>
-
-          {/* User Segment Dropdown */}
-          <select
-            aria-label="Filtrer par profil utilisateur"
-            value={selectedUserSegment}
-            onChange={(e) => setSelectedUserSegment(e.target.value as UserSegment | 'all')}
-            className="px-2.5 py-1 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night text-ink dark:text-snow text-xs font-narrow font-semibold focus:outline-hidden"
-          >
-            <option value="all">Tous profils</option>
-            <option value="anonymous">Visiteurs anonymes</option>
-            <option value="member">Membres du club</option>
-            <option value="admin">Administrateurs</option>
-          </select>
-
-          <span className="text-legend font-sans text-ink-3 dark:text-snow-3 ml-auto tabular-nums">
-            {filteredLogs.length} sur {logs.length} affichés
-          </span>
-        </div>
-      </div>
-
-      {/* Main Triage Table */}
-      <div className="overflow-x-auto table-stack rounded-lg border border-line dark:border-night-line bg-paper dark:bg-night">
-        <TableSortPicker table={table} />
-        <table className="w-full text-left border-collapse text-xs">
-          <thead>
-            <tr className="border-b border-line dark:border-night-line bg-paper-2/60 dark:bg-night-2/60 font-narrow font-bold uppercase tracking-wider text-legend text-ink-3 dark:text-snow-3">
-              <th className="py-2.5 px-3 w-8 text-center">
-                <input
-                  type="checkbox"
-                  checked={filteredLogs.length > 0 && selectedIds.size === filteredLogs.length}
-                  onChange={handleSelectAll}
-                  className="rounded-xs border-line dark:border-night-line accent-brand"
-                  aria-label="Sélectionner tout"
-                />
-              </th>
-              <SortableTh table={table} column="date" className="py-2.5 px-3 w-28" />
-              <SortableTh table={table} column="moderation" className="py-2.5 px-3 w-28" />
-              <SortableTh table={table} column="categorie" className="py-2.5 px-3 w-24" />
-              <SortableTh table={table} column="evenement" className="py-2.5 px-3" />
-              <SortableTh table={table} column="utilisateur" className="py-2.5 px-3 w-40" />
-              <th scope="col" className="py-2.5 px-3 w-24 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line/60 dark:divide-night-line/60">
-            {filteredLogs.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="py-12 text-center text-ink-3 dark:text-snow-3">
-                  <InformationCircleIcon className="h-6 w-6 mx-auto mb-2 opacity-50" />
-                  <p className="font-narrow font-bold uppercase tracking-wider">
-                    Aucun événement correspondant aux critères de tri
-                  </p>
-                  <p className="text-legend mt-1 text-ink-3">
-                    Modifiez les filtres de file d&apos;attente ou la recherche.
-                  </p>
-                </td>
+        {/* Main Triage Table */}
+        <div className="overflow-x-auto table-stack">
+          <TableSortPicker table={table} />
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="border-b border-line dark:border-night-line bg-paper-2 dark:bg-night font-narrow font-bold uppercase tracking-wider text-legend text-ink-3 dark:text-snow-3">
+                <th className="py-2.5 px-3 w-8 text-center">
+                  <input
+                    type="checkbox"
+                    checked={filteredLogs.length > 0 && selectedIds.size === filteredLogs.length}
+                    onChange={handleSelectAll}
+                    className="rounded-xs border-line dark:border-night-line accent-brand"
+                    aria-label="Sélectionner tout"
+                  />
+                </th>
+                <SortableTh table={table} column="date" className="py-2.5 px-3 w-28" />
+                <SortableTh table={table} column="moderation" className="py-2.5 px-3 w-28" />
+                <SortableTh table={table} column="categorie" className="py-2.5 px-3 w-24" />
+                <SortableTh table={table} column="evenement" className="py-2.5 px-3" />
+                <SortableTh table={table} column="utilisateur" className="py-2.5 px-3 w-40" />
+                <th scope="col" className="py-2.5 px-3 w-24 text-right">
+                  Actions
+                </th>
               </tr>
-            ) : (
-              table.rows.map((log) => {
-                const isSelected = selectedIds.has(log.id);
-                const isReviewed = log.review?.status === 'reviewed';
-                const isFlagged = log.review?.status === 'flagged';
+            </thead>
+            <tbody className="divide-y divide-line/60 dark:divide-night-line/60">
+              {filteredLogs.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-12 text-center text-ink-3 dark:text-snow-3">
+                    <InformationCircleIcon className="h-6 w-6 mx-auto mb-2 opacity-50" />
+                    <p className="font-narrow font-bold uppercase tracking-wider">
+                      Aucun événement correspondant aux critères de tri
+                    </p>
+                    <p className="text-legend mt-1 text-ink-3">
+                      Modifiez les filtres de file d&apos;attente ou la recherche.
+                    </p>
+                  </td>
+                </tr>
+              ) : (
+                table.rows.map((log) => {
+                  const isSelected = selectedIds.has(log.id);
+                  const isReviewed = log.review?.status === 'reviewed';
+                  const isFlagged = log.review?.status === 'flagged';
 
-                return (
-                  <tr
-                    key={log.id}
-                    onClick={() => setSelectedLog(log)}
-                    className={`hover:bg-paper-2/80 dark:hover:bg-night-2/80 cursor-pointer transition-colors ${
-                      isSelected
-                        ? 'bg-brand/5 dark:bg-brand/10'
-                        : isFlagged
-                        ? 'bg-brand/5'
-                        : isReviewed
-                        ? 'opacity-80'
-                        : ''
-                    }`}
-                  >
-                    {/* Checkbox */}
-                    <td data-label="Sélection" className="py-2 px-3 text-center" onClick={(e) => e.stopPropagation()}>
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        aria-label={`Sélectionner ${log.title}`}
-                        onChange={(e) => handleToggleRow(log.id, e)}
-                        className="rounded-xs border-line dark:border-night-line accent-brand"
-                      />
-                    </td>
-
-                    {/* Timestamp */}
-                    <td data-label="Horodatage" className="py-2 px-3 font-narrow text-legend text-ink-3 dark:text-snow-3 tabular-nums whitespace-nowrap">
-                      {new Date(log.timestamp).toLocaleDateString('fr-BE', {
-                        day: '2-digit',
-                        month: '2-digit',
-                      })}{' '}
-                      <span className="font-semibold text-ink dark:text-snow">
-                        {new Date(log.timestamp).toLocaleTimeString('fr-BE', {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                          second: '2-digit',
-                        })}
-                      </span>
-                    </td>
-
-                    {/* Review Status Badge */}
-                    <td data-label="Statut Modération" className="py-2 px-3 whitespace-nowrap">
-                      {getReviewStatusBadge(log.review?.status)}
-                    </td>
-
-                    {/* Category */}
-                    <td data-label="Catégorie" className="py-2 px-3 whitespace-nowrap">
-                      <span
-                        className={`inline-block px-1.5 py-0.5 rounded-xs text-micro font-narrow font-bold uppercase tracking-wider border ${getCategoryInkClass(
-                          log.category
-                        )}`}
+                  return (
+                    <tr
+                      key={log.id}
+                      onClick={() => setSelectedLog(log)}
+                      className={`hover:bg-paper-2/80 dark:hover:bg-night-2/80 cursor-pointer transition-colors ${
+                        isSelected
+                          ? 'bg-brand/5 dark:bg-brand/10'
+                          : isFlagged
+                            ? 'bg-brand/5'
+                            : isReviewed
+                              ? 'opacity-80'
+                              : ''
+                      }`}
+                    >
+                      {/* Checkbox */}
+                      <td
+                        data-label="Sélection"
+                        className="py-2 px-3 text-center"
+                        onClick={(e) => e.stopPropagation()}
                       >
-                        {logCategoryLabel(log.category)}
-                      </span>
-                    </td>
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          aria-label={`Sélectionner ${log.title}`}
+                          onChange={(e) => handleToggleRow(log.id, e)}
+                          className="rounded-xs border-line dark:border-night-line accent-brand"
+                        />
+                      </td>
 
-                    {/* Event Details */}
-                    <td data-label="Événement &amp; Contexte" className="py-2 px-3">
-                      <div className="flex items-center gap-2">
+                      {/* Timestamp */}
+                      <td
+                        data-label="Horodatage"
+                        className="py-2 px-3 font-narrow text-legend text-ink-3 dark:text-snow-3 tabular-nums whitespace-nowrap"
+                      >
+                        {new Date(log.timestamp).toLocaleDateString('fr-BE', {
+                          day: '2-digit',
+                          month: '2-digit',
+                        })}{' '}
+                        <span className="font-semibold text-ink dark:text-snow">
+                          {new Date(log.timestamp).toLocaleTimeString('fr-BE', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            second: '2-digit',
+                          })}
+                        </span>
+                      </td>
+
+                      {/* Review Status Badge */}
+                      <td data-label="Statut Modération" className="py-2 px-3 whitespace-nowrap">
+                        {getReviewStatusBadge(log.review?.status)}
+                      </td>
+
+                      {/* Category */}
+                      <td data-label="Catégorie" className="py-2 px-3 whitespace-nowrap">
                         <span
-                          className={`inline-block px-1 py-0.2 rounded-xs text-micro font-narrow font-bold uppercase border ${getSeverityBadgeClass(
-                            log.severity
+                          className={`inline-block px-1.5 py-0.5 rounded-xs text-micro font-narrow font-bold uppercase tracking-wider border ${getCategoryInkClass(
+                            log.category
                           )}`}
                         >
-                          {logSeverityLabel(log.severity)}
+                          {logCategoryLabel(log.category)}
                         </span>
-                        <span className="font-semibold text-ink dark:text-white line-clamp-1">
-                          {log.title}
-                        </span>
-                      </div>
-                      <div className="text-micro text-ink-3 dark:text-snow-3 font-narrow tabular-nums mt-0.5 line-clamp-1 flex items-center gap-2">
-                        <span>{log.action}</span>
-                        {log.context.path && (
-                          <span className="text-ink-3 dark:text-snow-3">
-                            · {log.context.path}
-                          </span>
-                        )}
-                        {log.review?.notes && (
-                          <span className="text-bistre dark:text-ambre font-sans font-semibold">
-                            « {log.review.notes} »
-                          </span>
-                        )}
-                      </div>
-                    </td>
+                      </td>
 
-                    {/* User */}
-                    <td data-label="Utilisateur" className="py-2 px-3 whitespace-nowrap">
-                      <div className="flex items-center gap-1.5">
-                        {log.user.isAuthenticated ? (
-                          <UserCircleIcon className="h-4 w-4 text-vert shrink-0" />
-                        ) : (
-                          <GlobeAltIcon className="h-4 w-4 text-ink-3 dark:text-snow-3 shrink-0" />
-                        )}
-                        <span className="truncate max-w-[120px] font-medium text-ink dark:text-snow">
-                          {log.user.userName || 'Anonyme'}
-                        </span>
-                      </div>
-                      <div className="text-micro font-narrow tabular-nums text-ink-3 dark:text-snow-3 mt-0.5">
-                        {log.context.ip || '—'}
-                      </div>
-                    </td>
+                      {/* Event Details */}
+                      <td data-label="Événement &amp; Contexte" className="py-2 px-3">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`inline-block px-1 py-0.2 rounded-xs text-micro font-narrow font-bold uppercase border ${getSeverityBadgeClass(
+                              log.severity
+                            )}`}
+                          >
+                            {logSeverityLabel(log.severity)}
+                          </span>
+                          <span className="font-semibold text-ink dark:text-white line-clamp-1">
+                            {log.title}
+                          </span>
+                        </div>
+                        <div className="text-micro text-ink-3 dark:text-snow-3 font-narrow tabular-nums mt-0.5 line-clamp-1 flex items-center gap-2">
+                          <span>{log.action}</span>
+                          {log.context.path && (
+                            <span className="text-ink-3 dark:text-snow-3">
+                              · {log.context.path}
+                            </span>
+                          )}
+                          {log.review?.notes && (
+                            <span className="text-bistre dark:text-ambre font-sans font-semibold">
+                              « {log.review.notes} »
+                            </span>
+                          )}
+                        </div>
+                      </td>
 
-                    {/* Quick Row Actions */}
-                    <td data-label="Actions"
-                      className="py-2 px-3 text-right whitespace-nowrap"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <div className="inline-flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => onUpdateReview(log.id, 'reviewed')}
-                          title="Marquer comme examiné"
-                          aria-label={`Marquer « ${log.title} » comme examiné`}
-                          className="p-1 rounded-md text-ink-3 hover:text-vert hover:bg-vert/10 transition-colors"
-                        >
-                          <CheckIcon className="w-4 h-4" aria-hidden="true" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onUpdateReview(log.id, 'flagged')}
-                          title="Signaler pour enquête"
-                          aria-label={`Signaler « ${log.title} » pour enquête`}
-                          className="p-1 rounded-md text-ink-3 hover:text-brand hover:bg-brand/10 transition-colors"
-                        >
-                          <FlagIcon className="w-4 h-4" aria-hidden="true" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-        <TableSortStatus table={table} />
-      </div>
+                      {/* User */}
+                      <td data-label="Utilisateur" className="py-2 px-3 whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
+                          {log.user.isAuthenticated ? (
+                            <UserCircleIcon className="h-4 w-4 text-vert shrink-0" />
+                          ) : (
+                            <GlobeAltIcon className="h-4 w-4 text-ink-3 dark:text-snow-3 shrink-0" />
+                          )}
+                          <span className="truncate max-w-[120px] font-medium text-ink dark:text-snow">
+                            {log.user.userName || 'Anonyme'}
+                          </span>
+                        </div>
+                        <div className="text-micro font-narrow tabular-nums text-ink-3 dark:text-snow-3 mt-0.5">
+                          {log.context.ip || '—'}
+                        </div>
+                      </td>
+
+                      {/* Quick Row Actions */}
+                      <td
+                        data-label="Actions"
+                        className="py-2 px-3 text-right whitespace-nowrap"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => onUpdateReview(log.id, 'reviewed')}
+                            title="Marquer comme examiné"
+                            aria-label={`Marquer « ${log.title} » comme examiné`}
+                            className="p-1 rounded-md text-ink-3 hover:text-vert hover:bg-vert/10 transition-colors"
+                          >
+                            <CheckIcon className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onUpdateReview(log.id, 'flagged')}
+                            title="Signaler pour enquête"
+                            aria-label={`Signaler « ${log.title} » pour enquête`}
+                            className="p-1 rounded-md text-ink-3 hover:text-brand hover:bg-brand/10 transition-colors"
+                          >
+                            <FlagIcon className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+          <TableSortStatus table={table} />
+        </div>
+      </AdminSection>
 
       {/* Log Detail Modal with Moderation */}
       <LogDetailModal
@@ -652,6 +681,6 @@ export default function ReviewTriageTab({
           );
         }}
       />
-    </div>
+    </>
   );
 }

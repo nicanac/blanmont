@@ -15,16 +15,15 @@ vi.mock('next/link', () => ({
 }));
 
 describe('PointageExpressHeader component', () => {
-  it('renders IGN sheet cartouche title, badge, description and legend facts', () => {
+  it('renders the command bar: title, sheet name and the key figures only', () => {
     render(<PointageExpressHeader eventCount={24} memberCount={118} />);
 
-    // Title and badge
-    expect(screen.getByText('Pointage Express')).toBeInTheDocument();
-    expect(screen.getByText('Départ Peloton')).toBeInTheDocument();
+    // Title, and the sheet name in the margin instead of a badge repeating it
+    expect(screen.getByRole('heading', { level: 1, name: 'Pointage Express' })).toBeInTheDocument();
+    expect(screen.getByText(/Feuille · Départ peloton/)).toBeInTheDocument();
 
-    // Topographic cartouche legend facts
-    expect(screen.getByText('Tablette & Smartphone')).toBeInTheDocument();
-    expect(screen.getByText('Un geste ou scan du QR')).toBeInTheDocument();
+    // Figures in the legend; the workflow copy lives in the guide, not in the bar
+    expect(screen.queryByText('Tablette & Smartphone')).not.toBeInTheDocument();
     expect(screen.getByText('118 membres')).toBeInTheDocument();
     expect(screen.getByText('24 sorties au calendrier')).toBeInTheDocument();
 

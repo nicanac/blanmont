@@ -405,6 +405,7 @@ export default function AdminLayout({ children }: AdminLayoutProps): React.React
             onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
             onOpenCommandPalette={() => setCommandPaletteOpen(true)}
             onOpenHelpModal={() => setHelpOpen(true)}
+            access={access}
           />
 
           {/* Main workspace */}

@@ -23,6 +23,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { getAdminBreadcrumbs } from './admin-nav';
 import ThemeToggle from '@/app/components/layout/ThemeToggle';
+import { canOpenAdminPath, type MyAdminAccess } from '@/app/constants/admin-sections';
 
 interface AdminTopbarProps {
   isSidebarCollapsed: boolean;
@@ -30,6 +31,8 @@ interface AdminTopbarProps {
   onOpenMobileSidebar: () => void;
   onOpenCommandPalette: () => void;
   onOpenHelpModal: () => void;
+  /** The viewer's sections: « Nouveau » only offers what the role may open. */
+  access?: MyAdminAccess | null;
 }
 
 export default function AdminTopbar({
@@ -38,6 +41,7 @@ export default function AdminTopbar({
   onOpenMobileSidebar,
   onOpenCommandPalette,
   onOpenHelpModal,
+  access,
 }: AdminTopbarProps): React.ReactElement {
   const pathname = usePathname();
   const { user } = useAuth();
@@ -61,7 +65,7 @@ export default function AdminTopbar({
   // On phones the trail collapses to the current page and a link back to its parent.
   const parent = breadcrumbs.length > 2 ? breadcrumbs[breadcrumbs.length - 2] : undefined;
 
-  const quickActions = [
+  const allQuickActions = [
     {
       name: 'Nouvelle Sortie',
       desc: 'Planifier une sortie au calendrier',
@@ -93,6 +97,10 @@ export default function AdminTopbar({
       icon: UsersIcon,
     },
   ];
+  // Cosmetic like the sidebar (proxy.ts guards every path): a treasurer is not offered « Nouvelle sortie ».
+  const quickActions = allQuickActions.filter(
+    (action) => access && canOpenAdminPath(access, action.href)
+  );
 
   return (
     <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-line dark:border-night-line bg-paper dark:bg-night px-4 sm:px-6 lg:px-8 transition-colors duration-200">
@@ -114,8 +122,14 @@ export default function AdminTopbar({
           type="button"
           onClick={onToggleSidebar}
           className="hidden md:flex items-center justify-center h-8 w-8 rounded-md text-ink-3 dark:text-snow-3 hover:bg-black/5 dark:hover:bg-white/5 hover:text-ink dark:hover:text-white transition-colors"
-          title={isSidebarCollapsed ? 'Déplier la barre latérale (Ctrl+B)' : 'Replier la barre latérale (Ctrl+B)'}
-          aria-label={isSidebarCollapsed ? 'Déplier la barre latérale' : 'Replier la barre latérale'}
+          title={
+            isSidebarCollapsed
+              ? 'Déplier la barre latérale (Ctrl+B)'
+              : 'Replier la barre latérale (Ctrl+B)'
+          }
+          aria-label={
+            isSidebarCollapsed ? 'Déplier la barre latérale' : 'Replier la barre latérale'
+          }
           aria-keyshortcuts="Control+B"
         >
           {isSidebarCollapsed ? (
@@ -129,7 +143,10 @@ export default function AdminTopbar({
         <div className="hidden md:block h-4 w-px bg-line dark:bg-night-line" />
 
         {/* Breadcrumbs: full trail from sm up */}
-        <nav className="hidden min-w-0 items-center gap-1.5 overflow-hidden text-xs font-semibold sm:flex" aria-label="Fil d’Ariane">
+        <nav
+          className="hidden min-w-0 items-center gap-1.5 overflow-hidden text-xs font-semibold sm:flex"
+          aria-label="Fil d’Ariane"
+        >
           {breadcrumbs.map((crumb, idx) => {
             const isLast = idx === breadcrumbs.length - 1;
             return (
@@ -188,53 +205,51 @@ export default function AdminTopbar({
           </kbd>
         </button>
 
-        {/* Quick Action "+ Nouveau" Dropdown */}
-        <div className="relative" ref={newMenuRef}>
-          <button
-            type="button"
-            onClick={() => setIsNewMenuOpen((prev) => !prev)}
-            aria-label="Nouveau"
-            aria-expanded={isNewMenuOpen}
-            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-3 py-1.5 sm:min-h-0 sm:min-w-0 rounded-md bg-brand hover:bg-brand-strong text-white text-xs font-narrow font-bold uppercase tracking-[0.07em] transition-colors active:translate-y-px"
-          >
-            <PlusIcon className="h-3.5 w-3.5 stroke-[2.5]" aria-hidden="true" />
-            <span className="hidden sm:inline">Nouveau</span>
-            <ChevronDownIcon
-              className={`h-3 w-3 transition-transform ${isNewMenuOpen ? 'rotate-180' : ''}`}
-              aria-hidden="true"
-            />
-          </button>
+        {/* Quick Action "+ Nouveau" Dropdown (hidden when the role may create nothing) */}
+        {quickActions.length > 0 && (
+          <div className="relative" ref={newMenuRef}>
+            <button
+              type="button"
+              onClick={() => setIsNewMenuOpen((prev) => !prev)}
+              aria-label="Nouveau"
+              aria-expanded={isNewMenuOpen}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 px-3 py-1.5 sm:min-h-0 sm:min-w-0 rounded-md bg-brand hover:bg-brand-strong text-white text-xs font-narrow font-bold uppercase tracking-[0.07em] transition-colors active:translate-y-px"
+            >
+              <PlusIcon className="h-3.5 w-3.5 stroke-[2.5]" aria-hidden="true" />
+              <span className="hidden sm:inline">Nouveau</span>
+              <ChevronDownIcon
+                className={`h-3 w-3 transition-transform ${isNewMenuOpen ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              />
+            </button>
 
-          {isNewMenuOpen && (
-            <div className="absolute right-0 mt-2 w-64 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-1.5 z-50 text-left animate-in fade-in-50 zoom-in-95 duration-100 shadow-[0_10px_25px_-5px_rgba(22,24,27,0.14)]">
-              <div className="px-3 py-1.5 text-xs font-narrow font-bold uppercase tracking-wider text-ink-3">
-                Création Rapide
-              </div>
-              <div className="space-y-0.5">
-                {quickActions.map((action) => (
-                  <Link
-                    key={action.name}
-                    href={action.href}
-                    onClick={() => setIsNewMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-md text-xs hover:bg-paper-2 dark:hover:bg-night-3 transition-colors group"
-                  >
-                    <div className="flex h-7 w-7 md:h-7 md:w-7 shrink-0 items-center justify-center rounded-sm bg-paper-2 dark:bg-night-3 border border-line dark:border-night-line text-ink-3 dark:text-snow-3 group-hover:text-brand group-hover:border-brand/30 transition-colors">
-                      <action.icon className="h-3.5 w-3.5" aria-hidden="true" />
-                    </div>
-                    <div>
-                      <div className="font-bold text-ink dark:text-white">
-                        {action.name}
+            {isNewMenuOpen && (
+              <div className="absolute right-0 mt-2 w-64 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-1.5 z-50 text-left animate-in fade-in-50 zoom-in-95 duration-100 shadow-[0_10px_25px_-5px_rgba(22,24,27,0.14)]">
+                <div className="px-3 py-1.5 text-xs font-narrow font-bold uppercase tracking-wider text-ink-3">
+                  Création Rapide
+                </div>
+                <div className="space-y-0.5">
+                  {quickActions.map((action) => (
+                    <Link
+                      key={action.name}
+                      href={action.href}
+                      onClick={() => setIsNewMenuOpen(false)}
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-md text-xs hover:bg-paper-2 dark:hover:bg-night-3 transition-colors group"
+                    >
+                      <div className="flex h-7 w-7 md:h-7 md:w-7 shrink-0 items-center justify-center rounded-sm bg-paper-2 dark:bg-night-3 border border-line dark:border-night-line text-ink-3 dark:text-snow-3 group-hover:text-brand group-hover:border-brand/30 transition-colors">
+                        <action.icon className="h-3.5 w-3.5" aria-hidden="true" />
                       </div>
-                      <div className="text-xs text-ink-3">
-                        {action.desc}
+                      <div>
+                        <div className="font-bold text-ink dark:text-white">{action.name}</div>
+                        <div className="text-xs text-ink-3">{action.desc}</div>
                       </div>
-                    </div>
-                  </Link>
-                ))}
+                    </Link>
+                  ))}
+                </div>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
 
         {/* Separator */}
         <div className="h-4 w-px bg-line dark:bg-night-line" />

@@ -5,7 +5,6 @@ import { parsePdfForPreviewAction, saveImportedEventsAction } from './actions';
 import { CalendarEvent } from '@/app/types';
 import {
   DocumentArrowUpIcon,
-  CheckCircleIcon,
   ExclamationCircleIcon,
   TrashIcon,
   PlusIcon,
@@ -13,8 +12,28 @@ import {
 } from '@heroicons/react/24/outline';
 import Link from 'next/link';
 import Badge from '@/app/components/ui/Badge';
+import { Button, buttonVariants } from '@/app/components/ui/Button';
+import { cn } from '@/app/utils/cn';
 import AdminPageHeader from '../../components/AdminPageHeader';
+import AdminSection from '../../components/AdminSection';
+import { adminRowActionClass } from '../../components/AdminRowActions';
+import { adminCheckboxClass } from '../../components/admin-field-classes';
+import {
+  adminBandClass,
+  adminRowClass,
+  adminTableClass,
+  adminTbodyClass,
+  adminTextLinkClass,
+  adminThClass,
+  adminTheadClass,
+} from '../../components/admin-ui';
 import { toast } from 'sonner';
+
+/** Compact cells: the preview edits eight fields a row. */
+const previewThClass = cn(adminThClass, 'px-3');
+const previewTdClass = 'px-3 py-2';
+const cellInputClass =
+  'w-full rounded-sm border border-line bg-white px-2.5 py-1.5 text-xs text-ink transition-colors duration-150 focus:border-brand focus:outline-hidden focus:ring-1 focus:ring-brand dark:border-night-line dark:bg-night dark:text-snow';
 
 interface PreviewEventItem extends CalendarEvent {
   selected: boolean;
@@ -152,300 +171,254 @@ export default function ImportEventsPage() {
   };
 
   const selectedCount = events.filter((e) => e.selected).length;
+  const plural = (n: number): string => (n > 1 ? 's' : '');
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-16">
+    <div className="space-y-6 pb-16">
       <AdminPageHeader
         variant="compact"
         backHref="/admin/events"
         backLabel="Retour à la liste des événements"
         title="Importation du calendrier (PDF)"
-        description="Extraction en 2 étapes : prévisualisation, correction et enregistrement officiel."
+        description="Lecture du PDF, puis vérification des sorties avant l’enregistrement."
         rightExtra={
-          <div className="flex items-center gap-2">
-            <Badge variant={step === 'upload' ? 'neutral' : 'success'}>1. Sélection PDF</Badge>
-            <span aria-hidden="true" className="text-ink-3 dark:text-snow-3">→</span>
-            <Badge variant={step === 'preview' ? 'neutral' : step === 'success' ? 'success' : 'paper'}>
-              2. Prévisualisation &amp; validation
-            </Badge>
-          </div>
+          // Where the import stands: the two steps, the current one in ink.
+          <ol aria-label="Étapes de l’import" className="flex flex-wrap items-center gap-2">
+            <li aria-current={step === 'upload' ? 'step' : undefined}>
+              <Badge size="sm" variant={step === 'upload' ? 'neutral' : 'success'}>
+                1. Sélection PDF
+              </Badge>
+            </li>
+            <li aria-hidden="true" className="text-ink-3 dark:text-snow-3">
+              →
+            </li>
+            <li aria-current={step === 'preview' ? 'step' : undefined}>
+              <Badge size="sm" variant={step === 'preview' ? 'neutral' : step === 'success' ? 'success' : 'paper'}>
+                2. Prévisualisation &amp; validation
+              </Badge>
+            </li>
+          </ol>
         }
       />
 
       {errorMessage && (
-        <div className="rounded-sm bg-brand/10 p-4 border border-brand/30 flex items-start gap-3">
-          <ExclamationCircleIcon className="h-5 w-5 text-brand shrink-0 mt-0.5" />
-          <div className="text-sm text-brand font-medium">{errorMessage}</div>
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-md border border-brand/30 bg-brand-tint px-4 py-3 text-xs font-semibold text-brand-strong dark:bg-brand/15 dark:text-brand-soft"
+        >
+          <ExclamationCircleIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <p>{errorMessage}</p>
         </div>
       )}
 
       {/* STEP 1: UPLOAD */}
       {step === 'upload' && (
-        <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-8 sm:p-12 text-center">
-          <div className="max-w-md mx-auto space-y-6">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-sm bg-brand/10 text-brand border border-brand/20">
-              <DocumentArrowUpIcon className="h-8 w-8 md:h-8 md:w-8" />
-            </div>
+        <AdminSection
+          tone="band"
+          title="Calendrier PDF officiel"
+          description="Dates, lieux, départs et distances sont extraits automatiquement avant validation."
+        >
+          <label
+            htmlFor="events-pdf-upload"
+            className="group flex cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-line-strong bg-paper-2 px-6 py-10 text-center transition-colors duration-150 hover:border-brand hover:bg-brand/5 dark:border-night-line dark:bg-night"
+          >
+            <DocumentArrowUpIcon className="h-6 w-6 text-brand" aria-hidden="true" />
+            <span className="font-narrow text-sm font-bold uppercase tracking-wider text-ink transition-colors duration-150 group-hover:text-brand-strong dark:text-snow">
+              {isProcessing ? 'Extraction des événements en cours…' : 'Choisir le calendrier PDF'}
+            </span>
+            <span className="text-xs text-ink-3 dark:text-snow-3">Format .pdf accepté</span>
+            <input
+              id="events-pdf-upload"
+              type="file"
+              aria-label="Choisir le calendrier PDF"
+              className="hidden"
+              accept=".pdf"
+              onChange={handleFileUpload}
+              disabled={isProcessing}
+            />
+          </label>
 
-            <div className="space-y-1">
-              <h2 className="text-lg font-bold text-ink dark:text-snow font-semiwide">
-                Sélectionnez le fichier PDF officiel
-              </h2>
-              <p className="text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
-                Le fichier sera analysé automatiquement pour en extraire les dates, destinations, départs et distances avant validation.
-              </p>
-            </div>
-
-            <label htmlFor="events-pdf-upload" className="relative flex cursor-pointer flex-col items-center justify-center rounded-sm border border-dashed border-line dark:border-night-line bg-paper-2 dark:bg-night p-8 hover:border-brand hover:bg-brand/5 transition-colors duration-150 group">
-              <span className="text-sm font-semibold text-ink-2 dark:text-snow-2 group-hover:text-brand transition-colors duration-150 font-narrow tabular-nums">
-                {isProcessing
-                  ? 'Extraction des événements en cours...'
-                  : 'Choisir le calendrier PDF'}
-              </span>
-              <span className="mt-1 text-xs text-ink-3 dark:text-snow-3 font-narrow tabular-nums">Format .pdf accepté</span>
-              <input
-                id="events-pdf-upload"
-                type="file"
-                aria-label="Choisir le calendrier PDF"
-                className="hidden"
-                accept=".pdf"
-                onChange={handleFileUpload}
-                disabled={isProcessing}
-              />
-            </label>
-
-            {isProcessing && (
-              <div className="flex items-center justify-center gap-2 text-xs font-semibold text-ink-2 dark:text-snow-2 font-narrow tabular-nums">
-                <ArrowPathIcon className="h-4 w-4 animate-spin text-brand" />
-                <span>Analyse du document et extraction des sorties...</span>
-              </div>
-            )}
-          </div>
-        </div>
+          {isProcessing && (
+            <p className="mt-4 flex items-center justify-center gap-2 font-narrow text-xs font-semibold text-ink-2 dark:text-snow-2">
+              <ArrowPathIcon className="h-4 w-4 animate-spin text-brand" aria-hidden="true" />
+              <span>Analyse du document et extraction des sorties…</span>
+            </p>
+          )}
+        </AdminSection>
       )}
 
       {/* STEP 2: PREVIEW & EDIT TABLE */}
       {step === 'preview' && (
-        <div className="space-y-6">
-          {/* Action Bar */}
-          <div className="rounded-md bg-paper dark:bg-night-2 border border-line dark:border-night-line p-4 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <span className="text-sm font-bold text-ink dark:text-white">
-                {events.length} sorties extraites
-              </span>
-              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-brand-tint dark:bg-brand-strong/30 text-brand">
-                {selectedCount} sélectionnées pour l&apos;import
-              </span>
-              {fileName && (
-                <span className="text-xs text-ink-3 dark:text-snow-3 truncate max-w-xs">
-                  Fichier : {fileName}
-                </span>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => toggleSelectAll(true)}
-                className="text-xs font-semibold text-ink-2 dark:text-snow-2 hover:text-ink dark:hover:text-white px-3 py-1.5 rounded-md border border-line dark:border-night-line hover:bg-paper-2 dark:hover:bg-white/5 transition-colors duration-150"
-              >
-                Tout cocher
-              </button>
-              <button
-                type="button"
-                onClick={() => toggleSelectAll(false)}
-                className="text-xs font-semibold text-ink-2 dark:text-snow-2 hover:text-ink dark:hover:text-white px-3 py-1.5 rounded-md border border-line dark:border-night-line hover:bg-paper-2 dark:hover:bg-white/5 transition-colors duration-150"
-              >
-                Tout décocher
-              </button>
-              <button
-                type="button"
-                onClick={handleAddManualRow}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-ink-2 dark:text-snow hover:text-ink dark:hover:text-white px-3 py-1.5 rounded-md border border-line dark:border-night-line bg-paper dark:bg-ink hover:bg-paper-2 dark:hover:bg-white/10 transition-colors duration-150"
-              >
-                <PlusIcon className="h-3.5 w-3.5" />
-                <span>Ajouter une ligne</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setStep('upload');
-                  setEvents([]);
-                }}
-                className="text-xs font-semibold text-brand hover:text-brand-strong px-3 py-1.5 rounded-md hover:bg-brand-tint dark:hover:bg-brand-strong/20 transition-colors duration-150"
-              >
-                Recharger un PDF
-              </button>
-            </div>
-          </div>
-
-          {/* Table Container */}
-          <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 overflow-hidden">
-            <div className="overflow-x-auto table-stack max-h-[600px] overflow-y-auto">
-              <table className="min-w-full divide-y divide-line dark:divide-night-line text-left text-xs">
-                <thead className="bg-paper-2 dark:bg-night sticky top-0 z-10 font-narrow tabular-nums text-ink-3 dark:text-snow-3">
+        <>
+          <AdminSection
+            tone="band"
+            flush
+            title="Sorties extraites"
+            description={
+              <>
+                <strong className="tabular-nums text-ink dark:text-snow">{events.length}</strong> sortie{plural(events.length)} ·{' '}
+                <strong className="tabular-nums text-ink dark:text-snow">{selectedCount}</strong> sélectionnée{plural(selectedCount)} pour l&apos;import
+                {fileName && <> · {fileName}</>}
+              </>
+            }
+            aside={
+              <div className="action-row flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => toggleSelectAll(true)} className={buttonVariants({ variant: 'admin-secondary', size: 'sm' })}>
+                  Tout cocher
+                </button>
+                <button type="button" onClick={() => toggleSelectAll(false)} className={buttonVariants({ variant: 'admin-secondary', size: 'sm' })}>
+                  Tout décocher
+                </button>
+                <button type="button" onClick={handleAddManualRow} className={buttonVariants({ variant: 'admin-secondary', size: 'sm' })}>
+                  <PlusIcon className="h-4 w-4 text-brand" aria-hidden="true" />
+                  <span>Ajouter une ligne</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStep('upload');
+                    setEvents([]);
+                  }}
+                  className={adminTextLinkClass}
+                >
+                  Recharger un PDF
+                </button>
+              </div>
+            }
+          >
+            <div className="table-stack max-h-[600px] overflow-auto">
+              <table className={cn(adminTableClass, 'text-left text-xs')}>
+                <thead className={cn(adminTheadClass, 'sticky top-0 z-10')}>
                   <tr>
-                    <th className="px-3 py-3 w-10 text-center">
+                    <th scope="col" className={cn(previewThClass, 'w-10 text-center')}>
                       <span className="sr-only">Sélectionner</span>
                     </th>
-                    <th className="px-3 py-3 font-bold text-ink dark:text-snow min-w-[130px]">
-                      Date (YYYY-MM-DD)
-                    </th>
-                    <th className="px-3 py-3 font-bold text-ink dark:text-snow min-w-[180px]">
-                      Destination / Lieu
-                    </th>
-                    <th className="px-3 py-3 font-bold text-ink dark:text-snow min-w-[100px]">
-                      Distances
-                    </th>
-                    <th className="px-3 py-3 font-bold text-ink dark:text-snow min-w-[90px]">
-                      Départ
-                    </th>
-                    <th className="px-3 py-3 font-bold text-ink dark:text-snow min-w-[150px]">
-                      Lieu RDV / Adresse
-                    </th>
-                    <th className="px-3 py-3 font-bold text-ink dark:text-snow min-w-[160px]">
-                      Remarques
-                    </th>
-                    <th className="px-3 py-3 font-bold text-ink dark:text-snow min-w-[160px]">
-                      Trace GPX (Lien)
-                    </th>
-                    <th className="px-3 py-3 w-12 text-center">
+                    <th scope="col" className={cn(previewThClass, 'min-w-[130px]')}>Date (YYYY-MM-DD)</th>
+                    <th scope="col" className={cn(previewThClass, 'min-w-[180px]')}>Destination / Lieu</th>
+                    <th scope="col" className={cn(previewThClass, 'min-w-[100px]')}>Distances</th>
+                    <th scope="col" className={cn(previewThClass, 'min-w-[90px]')}>Départ</th>
+                    <th scope="col" className={cn(previewThClass, 'min-w-[150px]')}>Lieu RDV / Adresse</th>
+                    <th scope="col" className={cn(previewThClass, 'min-w-[160px]')}>Remarques</th>
+                    <th scope="col" className={cn(previewThClass, 'min-w-[160px]')}>Trace GPX (Lien)</th>
+                    <th scope="col" className={cn(previewThClass, 'w-12 text-center')}>
                       <span className="sr-only">Actions</span>
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-line/40 dark:divide-night-line">
+                <tbody className={adminTbodyClass}>
                   {events.map((event) => (
-                    <tr
-                      key={event.id}
-                      className={`hover:bg-paper-2/60 dark:hover:bg-night-3/60 transition-colors duration-150 ${
-                        !event.selected ? 'opacity-40 bg-paper-2/30 dark:bg-night-3/30' : ''
-                      }`}
-                    >
+                    <tr key={event.id} className={cn(adminRowClass, !event.selected && 'bg-paper-2/40 opacity-50 dark:bg-night-3/40')}>
                       {/* Checkbox */}
-                      <td data-label="Sélectionner" className="px-3 py-2.5 text-center">
+                      <td data-label="Sélectionner" className={cn(previewTdClass, 'text-center')}>
                         <input
                           id={`event-select-${event.id}`}
                           type="checkbox"
                           aria-label={`Sélectionner l'événement du ${event.isoDate || event.location || 'nouveau'}`}
                           checked={event.selected}
                           onChange={() => toggleSelectEvent(event.id)}
-                          className="h-4 w-4 rounded-xs border-line dark:border-night-line accent-brand"
+                          className={adminCheckboxClass}
                         />
                       </td>
 
                       {/* Date */}
-                      <td data-label="Date (YYYY-MM-DD)" className="px-3 py-2.5">
+                      <td data-label="Date (YYYY-MM-DD)" className={previewTdClass}>
                         <input
                           id={`event-date-${event.id}`}
                           type="date"
                           aria-label={`Date pour ${event.location || 'l\'événement'}`}
                           value={event.isoDate}
-                          onChange={(e) =>
-                            handleFieldChange(event.id, 'isoDate', e.target.value)
-                          }
-                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs font-narrow tabular-nums text-ink dark:text-snow focus:border-brand focus:outline-hidden transition-colors duration-150"
+                          onChange={(e) => handleFieldChange(event.id, 'isoDate', e.target.value)}
+                          className={cn(cellInputClass, 'tabular-nums')}
                         />
                       </td>
 
                       {/* Location */}
-                      <td data-label="Destination / Lieu" className="px-3 py-2.5">
+                      <td data-label="Destination / Lieu" className={previewTdClass}>
                         <input
                           id={`event-location-${event.id}`}
                           type="text"
                           aria-label={`Lieu pour l'événement du ${event.isoDate || 'sélectionné'}`}
                           value={event.location}
-                          onChange={(e) =>
-                            handleFieldChange(event.id, 'location', e.target.value)
-                          }
-                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs font-medium text-ink dark:text-snow focus:border-brand focus:outline-hidden transition-colors duration-150"
+                          onChange={(e) => handleFieldChange(event.id, 'location', e.target.value)}
+                          className={cn(cellInputClass, 'font-semibold')}
                         />
                       </td>
 
                       {/* Distances */}
-                      <td data-label="Distances" className="px-3 py-2.5">
+                      <td data-label="Distances" className={previewTdClass}>
                         <input
                           id={`event-distances-${event.id}`}
                           type="text"
                           aria-label={`Distances pour ${event.location || 'l\'événement'}`}
                           value={event.distances || ''}
                           placeholder="70-90"
-                          onChange={(e) =>
-                            handleFieldChange(event.id, 'distances', e.target.value)
-                          }
-                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs font-narrow tabular-nums text-ink dark:text-snow focus:border-brand focus:outline-hidden transition-colors duration-150"
+                          onChange={(e) => handleFieldChange(event.id, 'distances', e.target.value)}
+                          className={cn(cellInputClass, 'tabular-nums')}
                         />
                       </td>
 
                       {/* Departure */}
-                      <td data-label="Départ" className="px-3 py-2.5">
+                      <td data-label="Départ" className={previewTdClass}>
                         <input
                           id={`event-departure-${event.id}`}
                           type="text"
                           aria-label={`Heure de départ pour ${event.location || 'l\'événement'}`}
                           value={event.departure || ''}
                           placeholder="8h30"
-                          onChange={(e) =>
-                            handleFieldChange(event.id, 'departure', e.target.value)
-                          }
-                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs font-narrow tabular-nums text-ink dark:text-snow focus:border-brand focus:outline-hidden transition-colors duration-150"
+                          onChange={(e) => handleFieldChange(event.id, 'departure', e.target.value)}
+                          className={cn(cellInputClass, 'tabular-nums')}
                         />
                       </td>
 
                       {/* Address / RDV */}
-                      <td data-label="Lieu RDV / Adresse" className="px-3 py-2.5">
+                      <td data-label="Lieu RDV / Adresse" className={previewTdClass}>
                         <input
                           id={`event-address-${event.id}`}
                           type="text"
                           aria-label={`Adresse de départ pour ${event.location || 'l\'événement'}`}
                           value={event.address || ''}
                           placeholder="Place de Blanmont"
-                          onChange={(e) =>
-                            handleFieldChange(event.id, 'address', e.target.value)
-                          }
-                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs text-ink dark:text-snow focus:border-brand focus:outline-hidden transition-colors duration-150"
+                          onChange={(e) => handleFieldChange(event.id, 'address', e.target.value)}
+                          className={cellInputClass}
                         />
                       </td>
 
                       {/* Remarks */}
-                      <td data-label="Remarques" className="px-3 py-2.5">
+                      <td data-label="Remarques" className={previewTdClass}>
                         <input
                           id={`event-remarks-${event.id}`}
                           type="text"
                           aria-label={`Remarques pour ${event.location || 'l\'événement'}`}
                           value={event.remarks || ''}
                           placeholder="Optionnel"
-                          onChange={(e) =>
-                            handleFieldChange(event.id, 'remarks', e.target.value)
-                          }
-                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs text-ink-3 dark:text-snow-3 focus:border-brand focus:outline-hidden transition-colors duration-150"
+                          onChange={(e) => handleFieldChange(event.id, 'remarks', e.target.value)}
+                          className={cellInputClass}
                         />
                       </td>
 
                       {/* GPX Url */}
-                      <td data-label="Trace GPX (Lien)" className="px-3 py-2.5">
+                      <td data-label="Trace GPX (Lien)" className={previewTdClass}>
                         <input
                           id={`event-gpx-${event.id}`}
                           type="text"
                           aria-label={`Lien GPX pour ${event.location || 'l\'événement'}`}
                           value={event.gpxUrl || ''}
                           placeholder="Lien Strava / Garmin / GPX"
-                          onChange={(e) =>
-                            handleFieldChange(event.id, 'gpxUrl', e.target.value)
-                          }
-                          className="w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-2.5 py-1 text-xs font-narrow tabular-nums text-ink-3 dark:text-snow-3 focus:border-brand focus:outline-hidden transition-colors duration-150"
+                          onChange={(e) => handleFieldChange(event.id, 'gpxUrl', e.target.value)}
+                          className={cellInputClass}
                         />
                       </td>
 
                       {/* Delete */}
-                      <td data-label="Actions" className="px-3 py-2.5 text-center">
+                      <td data-label="Actions" className={cn(previewTdClass, 'text-center')}>
                         <button
                           type="button"
                           onClick={() => handleDeleteRow(event.id)}
-                          className="rounded-sm p-1.5 text-ink-3 hover:text-brand hover:bg-paper-2 dark:hover:bg-night transition-colors duration-150 cursor-pointer"
+                          className={cn(adminRowActionClass, 'hover:text-brand-strong dark:hover:text-brand-soft')}
                           title="Supprimer cette ligne"
+                          aria-label={`Retirer la ligne du ${event.isoDate || event.location || 'nouvel événement'}`}
                         >
-                          <TrashIcon className="h-4 w-4" />
+                          <TrashIcon className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </td>
                     </tr>
@@ -453,78 +426,49 @@ export default function ImportEventsPage() {
                 </tbody>
               </table>
             </div>
-          </div>
+          </AdminSection>
 
-          {/* Sticky Confirmation Bar */}
-          <div className="sticky bottom-4 z-20 rounded-md bg-ink border border-night-line p-4 text-snow shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-4 font-narrow tabular-nums">
-            <div className="text-xs sm:text-sm">
-              <span className="font-bold text-white tabular-nums">{selectedCount}</span> sortie{selectedCount > 1 ? 's' : ''} prête{selectedCount > 1 ? 's' : ''} à être ajoutée{selectedCount > 1 ? 's' : ''} au calendrier.
-            </div>
+          {/* Confirmation bar: stays in view while the table scrolls. */}
+          <div className={cn(adminBandClass, 'sticky bottom-4 z-20 flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between')}>
+            <p className="text-xs text-ink-2 dark:text-snow-2">
+              <strong className="font-semiwide tabular-nums text-ink dark:text-snow">{selectedCount}</strong> sortie{plural(selectedCount)} prête{plural(selectedCount)} à être ajoutée{plural(selectedCount)} au calendrier.
+            </p>
 
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setStep('upload')}
-                className="px-4 py-2 rounded-sm text-xs font-semibold text-snow-3 hover:text-white hover:bg-white/10 transition-colors duration-150 cursor-pointer"
-              >
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
+              <button type="button" onClick={() => setStep('upload')} className={buttonVariants({ variant: 'admin-secondary' })}>
                 Annuler
               </button>
-              <button
+              <Button
                 type="button"
+                variant="admin-primary"
                 onClick={handleConfirmImport}
+                isLoading={isSaving}
                 disabled={isSaving || selectedCount === 0}
-                className="inline-flex items-center gap-2 rounded-sm bg-brand hover:bg-brand-strong text-white px-6 py-2.5 text-xs sm:text-sm font-semibold transition-colors duration-150 disabled:opacity-50 cursor-pointer uppercase tracking-wider"
               >
-                {isSaving ? (
-                  <>
-                    <ArrowPathIcon className="h-4 w-4 animate-spin" />
-                    <span>Enregistrement dans le calendrier...</span>
-                  </>
-                ) : (
-                  <>
-                    <CheckCircleIcon className="h-4 w-4" />
-                    <span>Valider et importer {selectedCount} événements</span>
-                  </>
-                )}
-              </button>
+                {isSaving ? 'Enregistrement dans le calendrier…' : `Valider et importer ${selectedCount} événements`}
+              </Button>
             </div>
           </div>
-        </div>
+        </>
       )}
 
       {/* STEP 3: SUCCESS */}
       {step === 'success' && (
-        <div className="rounded-md border border-vert/30 bg-paper dark:bg-night-2 p-8 sm:p-12 text-center space-y-6">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-sm bg-vert/10 text-vert border border-vert/30">
-            <CheckCircleIcon className="h-10 w-10" />
-          </div>
-
-          <div className="space-y-2">
-            <h2 className="text-2xl font-bold text-ink dark:text-snow font-semiwide">
-              Importation réussie !
-            </h2>
-            <p className="text-sm text-ink-2 dark:text-snow-3 max-w-md mx-auto">
-              <strong className="text-vert font-narrow tabular-nums">{successCount} événements</strong> ont été enregistrés dans la base de données et sont désormais visibles sur le calendrier public.
-            </p>
-          </div>
-
-          <div className="pt-4 flex flex-wrap justify-center gap-3">
-            <Link
-              href="/admin/events"
-              className="inline-flex items-center rounded-sm bg-ink dark:bg-paper-2 dark:text-ink px-6 py-3 text-xs sm:text-sm font-semibold text-white hover:bg-ink-2 dark:hover:bg-line transition-colors duration-150 font-narrow tabular-nums"
-            >
+        <AdminSection tone="band" title="Importation réussie" aside={<Badge variant="success" size="sm">Enregistré</Badge>}>
+          <p role="status" className="text-sm text-ink-2 dark:text-snow-2">
+            <strong className="font-semiwide tabular-nums text-ink dark:text-snow">{successCount} événements</strong> ont été
+            enregistrés et sont désormais visibles sur le calendrier public.
+          </p>
+          <div className="action-row mt-5 flex flex-wrap gap-3">
+            <Link href="/admin/events" className={buttonVariants({ variant: 'admin-primary' })}>
               Voir les événements dans l&apos;admin
             </Link>
-            <Link
-              href="/calendrier"
-              className="inline-flex items-center rounded-sm bg-brand px-6 py-3 text-xs sm:text-sm font-semibold text-white hover:bg-brand-strong transition-colors duration-150 font-narrow tabular-nums uppercase tracking-wider"
-            >
+            <Link href="/calendrier" className={buttonVariants({ variant: 'admin-secondary' })}>
               Consulter le calendrier public
             </Link>
           </div>
-        </div>
+        </AdminSection>
       )}
     </div>
   );
 }
-

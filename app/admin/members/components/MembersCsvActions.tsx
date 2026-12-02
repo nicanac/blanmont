@@ -15,6 +15,8 @@ import {
   type MemberImportPlan,
 } from '@/app/lib/members-csv';
 import { importMembersCsvAction, previewMembersCsvAction } from '../actions';
+import { cn } from '@/app/utils/cn';
+import { adminQuietLinkClass, adminTextLinkClass } from '../../components/admin-ui';
 
 const BTN =
   'inline-flex items-center gap-1.5 rounded-md border border-line bg-paper-2 px-3.5 py-1.5 text-xs font-narrow font-semibold uppercase tracking-wider text-ink transition-colors cursor-pointer hover:bg-line disabled:cursor-not-allowed disabled:opacity-50 dark:border-night-line dark:bg-night-2 dark:text-snow dark:hover:bg-night-3';
@@ -90,13 +92,18 @@ export default function MembersCsvActions({ members }: { members: Member[] }): R
   const changes = plan ? plan.creates.length + plan.updates.length : 0;
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <button type="button" onClick={exportCsv} className={BTN}>
-        <ArrowDownTrayIcon className="h-4 w-4 text-brand" aria-hidden="true" />
+    <div className="flex flex-wrap items-center gap-4">
+      {/* Block links of the list band, as on the dashboard: the export in route red, the import quiet. */}
+      <button type="button" onClick={exportCsv} className={cn(adminTextLinkClass, 'cursor-pointer')}>
+        <ArrowDownTrayIcon className="h-3.5 w-3.5" aria-hidden="true" />
         <span>Exporter CSV</span>
       </button>
-      <button type="button" onClick={() => dialogRef.current?.showModal()} className={BTN}>
-        <ArrowUpTrayIcon className="h-4 w-4 text-brand" aria-hidden="true" />
+      <button
+        type="button"
+        onClick={() => dialogRef.current?.showModal()}
+        className={cn(adminQuietLinkClass, 'cursor-pointer')}
+      >
+        <ArrowUpTrayIcon className="h-3.5 w-3.5" aria-hidden="true" />
         <span>Importer CSV</span>
       </button>
 

@@ -55,7 +55,8 @@ export function formatDashboardDate(dateString: string): string {
   }
 }
 
-export interface AdminDashboardV1Data {
+/** Figures shared by every block of the dashboard: members, poll, rides, candidates. */
+interface DashboardCoreData {
   todayIso: string;
   saturdayDeparture: string;
   sundayDeparture: string;
@@ -87,7 +88,7 @@ export interface UpcomingRideSummary {
   traceCount: number;
 }
 
-export interface AdminDashboardV2Data extends AdminDashboardV1Data {
+export interface AdminDashboardData extends DashboardCoreData {
   pendingOrdersCount: number;
   paidOrdersCount: number;
   unmatchedBankCount: number;
@@ -104,7 +105,7 @@ export interface AdminDashboardV2Data extends AdminDashboardV1Data {
   actionableCount: number;
 }
 
-export async function loadAdminDashboardV1Data(): Promise<AdminDashboardV1Data> {
+async function loadDashboardCoreData(): Promise<DashboardCoreData> {
   const todayIso = brusselsTodayIso();
   const nextWeekIso = addDaysIso(todayIso, 7);
   const { saturdayDeparture, sundayDeparture } = weekendTimes(weekendSchedule(new Date()));
@@ -203,9 +204,9 @@ export async function loadAdminDashboardV1Data(): Promise<AdminDashboardV1Data> 
   };
 }
 
-export async function loadAdminDashboardV2Data(): Promise<AdminDashboardV2Data> {
+export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
   const [
-    v1,
+    core,
     events,
     orders,
     openCampaign,
@@ -216,7 +217,7 @@ export async function loadAdminDashboardV2Data(): Promise<AdminDashboardV2Data> 
     recentLogs,
     reports,
   ] = await Promise.all([
-    loadAdminDashboardV1Data(),
+    loadDashboardCoreData(),
     getCalendarEvents().catch(() => [] as CalendarEvent[]),
     getEquipmentOrders().catch(() => []),
     getOpenCampaign().catch(() => null),
@@ -235,7 +236,7 @@ export async function loadAdminDashboardV2Data(): Promise<AdminDashboardV2Data> 
   const unmatchedBankCount = unmatchedBank.length;
 
   const sortedUpcoming = [...events]
-    .filter((e) => e.isoDate >= v1.todayIso)
+    .filter((e) => e.isoDate >= core.todayIso)
     .sort((a, b) => a.isoDate.localeCompare(b.isoDate));
 
   const upcomingRides: UpcomingRideSummary[] = sortedUpcoming.slice(0, 4).map((event) => ({
@@ -247,7 +248,7 @@ export async function loadAdminDashboardV2Data(): Promise<AdminDashboardV2Data> 
   const albumCount = albums.length;
   const photoTotal = albums.reduce((sum, album) => sum + (album.photoCount || 0), 0);
 
-  const currentYear = Number(v1.todayIso.slice(0, 4)) || new Date().getFullYear();
+  const currentYear = Number(core.todayIso.slice(0, 4)) || new Date().getFullYear();
   const seasonEventsCount = events.filter((e) =>
     e.isoDate?.startsWith(String(currentYear))
   ).length;
@@ -257,14 +258,14 @@ export async function loadAdminDashboardV2Data(): Promise<AdminDashboardV2Data> 
   });
 
   const actionableCount =
-    v1.pendingTrialsCount +
-    (v1.unreadContactsCount ?? 0) +
+    core.pendingTrialsCount +
+    (core.unreadContactsCount ?? 0) +
     pendingOrdersCount +
     unmatchedBankCount +
     openReportsCount;
 
   return {
-    ...v1,
+    ...core,
     pendingOrdersCount,
     paidOrdersCount,
     unmatchedBankCount,

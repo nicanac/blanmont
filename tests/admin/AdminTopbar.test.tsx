@@ -2,9 +2,12 @@
  * @vitest-environment jsdom
  */
 import React from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import AdminTopbar from '@/app/admin/components/AdminTopbar';
+import type { MyAdminAccess } from '@/app/constants/admin-sections';
+
+const ADMIN: MyAdminAccess = { isAdmin: true, isOwner: false, sections: [] };
 
 const nav = vi.hoisted(() => ({ pathname: '/admin/blog/post_1/edit' }));
 
@@ -21,7 +24,7 @@ vi.mock('@/app/context/ThemeContext', () => ({
 }));
 vi.mock('@/app/context/AuthContext', () => ({ useAuth: () => ({ user: { name: 'Julie', role: 'Admin' } }) }));
 
-function renderTopbar(): ReturnType<typeof render> {
+function renderTopbar(access: MyAdminAccess | null = ADMIN): ReturnType<typeof render> {
   return render(
     <AdminTopbar
       isSidebarCollapsed={false}
@@ -29,6 +32,7 @@ function renderTopbar(): ReturnType<typeof render> {
       onOpenMobileSidebar={vi.fn()}
       onOpenCommandPalette={vi.fn()}
       onOpenHelpModal={vi.fn()}
+      access={access}
     />
   );
 }
@@ -63,5 +67,23 @@ describe('AdminTopbar breadcrumb', () => {
       expect(screen.getByRole('button', { name }).className).toContain('min-h-11');
     }
     expect(screen.getByRole('link', { name: /Voir le site/ }).className).toContain('min-h-11');
+  });
+});
+
+describe('AdminTopbar « Nouveau » menu', () => {
+  it('offers only the creations a delegated role may open', () => {
+    nav.pathname = '/admin';
+    renderTopbar({ isAdmin: false, isOwner: false, sections: ['events', 'traces'] });
+    fireEvent.click(screen.getByRole('button', { name: 'Nouveau' }));
+    expect(screen.getByRole('link', { name: /Nouvelle Sortie/ })).toHaveAttribute('href', '/admin/events/new');
+    expect(screen.getByRole('link', { name: /Ajouter une Trace/ })).toHaveAttribute('href', '/admin/add-trace');
+    expect(screen.queryByRole('link', { name: /Inscrire un Membre/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Rédiger un Article/ })).toBeNull();
+  });
+
+  it('hides the button for a role that may create nothing (treasurer)', () => {
+    nav.pathname = '/admin';
+    renderTopbar({ isAdmin: false, isOwner: false, sections: ['commandes', 'equipements'] });
+    expect(screen.queryByRole('button', { name: 'Nouveau' })).toBeNull();
   });
 });

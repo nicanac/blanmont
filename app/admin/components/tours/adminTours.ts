@@ -428,9 +428,9 @@ export function useAdminTours(): {
       {
         element: '#traces-info-section',
         popover: {
-          title: 'Compatibilité GPS & Sondages',
+          title: 'Lier une trace à une sortie',
           description:
-            'Toutes les traces publiées sont téléchargeables en 1 clic au format GPX par les membres et peuvent être reliées au sondage du weekend.',
+            'Choisissez la trace de chaque sortie à venir (une par groupe ou par distance) : son GPX apparaît au calendrier, au sondage et sur le prochain rendez-vous.',
           side: 'top',
           align: 'center',
         },
@@ -687,9 +687,9 @@ export function useAdminTours(): {
       {
         element: '#settings-header-section',
         popover: {
-          title: 'Configuration & Charte du Club',
+          title: 'Paramètres du site',
           description:
-            'Personnalisez le thème d’affichage et consultez les paramètres officiels d’identité et de sécurité du CC Saint-Martin Blanmont.',
+            'Le thème d’affichage, les retours visuels et les repères du club : réservé au propriétaire du site.',
           side: 'bottom',
           align: 'start',
         },
@@ -697,9 +697,9 @@ export function useAdminTours(): {
       {
         element: '#settings-theme-section',
         popover: {
-          title: 'Thèmes & Confort Visuel',
+          title: 'Apparence',
           description:
-            'Basculez entre le Mode Clair (Day Map Paper) pour les sorties ensoleillées et le Mode Sombre (Feuille Nocturne) pour la gestion du soir.',
+            'Mode clair pour le plein soleil, mode sombre pour le soir, ou automatique selon l’appareil. Le choix est retenu sur ce navigateur.',
           side: 'bottom',
           align: 'center',
         },
@@ -707,9 +707,9 @@ export function useAdminTours(): {
       {
         element: '#settings-club-identity-section',
         popover: {
-          title: 'Identité & Spécifications Cartographiques',
+          title: 'Repères du club',
           description:
-            'Coordonnées géodésiques IGN du club (50°37′23″ N · 4°38′32″ E), typographie Google Archivo et palette des 5 encres cartographiques.',
+            'Nom officiel du club et lieu de rendez-vous, à reprendre tels quels dans les messages aux membres.',
           side: 'top',
           align: 'center',
         },
@@ -717,9 +717,9 @@ export function useAdminTours(): {
       {
         element: '#settings-federation-section',
         popover: {
-          title: 'Règles Fédérales & Sécurité Pelotons',
+          title: 'Règles du peloton',
           description:
-            'Rappel de la réglementation FFBC et code de la route belge (peloton limité à 15 coureurs, casque obligatoire, fiches secours ICE).',
+            'Fédération FFBC, 15 cyclistes maximum par groupe sur la voie publique, casque obligatoire et fiche ICE accessible aux capitaines.',
           side: 'top',
           align: 'center',
         },

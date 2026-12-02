@@ -1,163 +1,209 @@
 import React from 'react';
-import {
-  PlusIcon,
-  CalendarDaysIcon,
-  MapPinIcon,
-  ArrowUpTrayIcon,
-  ClockIcon,
-} from '@heroicons/react/24/outline';
+import Link from 'next/link';
+import { ArrowRightIcon, ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
 import { getCalendarEvents } from '@/app/lib/firebase/calendar';
 import { rideTraceLinks } from '@/app/lib/ride-traces';
-import DeleteEventButton from './components/DeleteEventButton';
+import Badge from '@/app/components/ui/Badge';
 import { getTodayIso } from '@/app/utils/date';
-import { formatDistances, formatRideDay } from '@/app/utils/format';
-import AdminEmptyState from '../components/AdminEmptyState';
+import { formatDateWeekday, formatDistances, formatRideDay } from '@/app/utils/format';
+import AdminSection from '../components/AdminSection';
+import { AdminRowActions } from '../components/AdminRowActions';
+import {
+  adminEyebrowClass,
+  adminLedgerClass,
+  adminQuietLinkClass,
+  adminTextLinkClass,
+} from '../components/admin-ui';
+import DeleteEventButton from './components/DeleteEventButton';
 import EventsHeader from './components/EventsHeader';
-import { AdminEditLink, AdminRowActions } from '../components/AdminRowActions';
 
 export const dynamic = 'force-dynamic';
 
+/** Past rides kept on the sheet: the last ten, newest first. */
+const PAST_ROWS = 10;
+
+/** Date column of the ledgers: « SAM. 5 DÉC. 2026 », as the dashboard « Feuille de route ». */
+const dateCellClass =
+  'font-narrow font-bold uppercase tracking-wider tabular-nums text-ink-2 dark:text-snow-2';
+
+/**
+ * /admin/events: the « Feuille de route » of the dashboard at full size. Upcoming rides as a ledger
+ * (date, place and departure, trace coverage, edit and delete), past rides as a compact ledger beside it.
+ */
 export default async function AdminEventsPage(): Promise<React.ReactElement> {
   const events = await getCalendarEvents();
 
   const today = getTodayIso();
-  const upcomingEvents = events.filter((e) => e.isoDate >= today);
-  const pastEvents = events
-    .filter((e) => e.isoDate < today)
-    .slice(-10)
-    .reverse();
+  const upcoming = events
+    .filter((e) => e.isoDate >= today)
+    .map((event) => ({ event, traces: rideTraceLinks(event) }));
+  const past = events.filter((e) => e.isoDate < today);
+  const recentPast = past.slice(-PAST_ROWS).reverse();
+  const linkedCount = upcoming.filter((r) => r.traces.length > 0).length;
+  const toLink = upcoming.length - linkedCount;
 
   return (
-    <div className="space-y-8">
-      {/* Header with Tutorial & PDF Import Actions */}
-      <EventsHeader upcomingCount={upcomingEvents.length} />
+    <div className="space-y-6">
+      <EventsHeader
+        legend={[
+          {
+            term: 'À venir',
+            value: `${upcoming.length} sortie${upcoming.length > 1 ? 's' : ''}`,
+            hint: upcoming[0]
+              ? `prochaine ${formatDateWeekday(upcoming[0].event.isoDate)}`
+              : undefined,
+          },
+          {
+            term: 'Traces',
+            value: `${linkedCount} / ${upcoming.length} liées`,
+            hint: toLink > 0 ? `${toLink} à lier` : undefined,
+          },
+          { term: 'Passées', value: `${past.length} sortie${past.length > 1 ? 's' : ''}` },
+        ]}
+      />
 
-      {/* Upcoming Events Container */}
-      <div id="events-table-section" className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 overflow-hidden">
-        <div className="border-b border-line dark:border-night-line px-6 py-4 bg-paper-2 dark:bg-night flex items-center justify-between">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-ink dark:text-snow font-narrow tabular-nums">
-            Prochaines Sorties Programmées
-          </h2>
-          <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 font-narrow tabular-nums">
-            {upcomingEvents.length} sorties
-          </span>
-        </div>
-
-        <div className="divide-y divide-line/40 dark:divide-night-line">
-          {upcomingEvents.length === 0 ? (
-            <div className="p-6">
-              <AdminEmptyState
-                icon={CalendarDaysIcon}
-                title="Aucune sortie officielle programmée"
-                description="Le calendrier officiel permet aux membres de synchroniser les sorties sur leur smartphone, de consulter les horaires de départ et les parcours prévus."
-                primaryAction={{
-                  label: 'Ajouter une sortie',
-                  href: '/admin/events/new',
-                  icon: PlusIcon,
-                }}
-                secondaryAction={{
-                  label: 'Importer le calendrier PDF',
-                  href: '/admin/events/import',
-                  icon: ArrowUpTrayIcon,
-                }}
-                tip="Vous pouvez importer en une seule fois l'intégralité du calendrier annuel officiel via notre extracteur de fichiers PDF."
-              />
-            </div>
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        <AdminSection
+          id="events-table-section"
+          tone="band"
+          title="Feuille de route : prochaines sorties"
+          description="Rendez-vous programmés et couverture des traces GPX."
+          aside={
+            <Link href="/admin/traces" className={adminQuietLinkClass}>
+              <span>Lier les traces</span>
+              <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          }
+          className="lg:col-span-8"
+        >
+          {upcoming.length === 0 ? (
+            <p className="py-2 text-xs text-ink-3 dark:text-snow-3">
+              Aucune sortie programmée à venir.{' '}
+              <Link
+                href="/admin/events/new"
+                className="font-semibold text-brand-strong hover:underline dark:text-brand-soft"
+              >
+                Planifier une sortie
+              </Link>{' '}
+              ou{' '}
+              <Link
+                href="/admin/events/import"
+                className="font-semibold text-brand-strong hover:underline dark:text-brand-soft"
+              >
+                importer le calendrier PDF
+              </Link>
+              .
+            </p>
           ) : (
-            upcomingEvents.map((event) => (
-              <div
-                key={event.id}
-                className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-5 sm:px-6 gap-4 hover:bg-paper-2 dark:hover:bg-night-3 transition-colors"
-              >
-                <div className="flex min-w-0 items-start gap-4">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-sm bg-brand/10 text-brand border border-brand/20 mt-0.5">
-                    <CalendarDaysIcon className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-bold text-sm text-ink dark:text-snow font-semiwide">
-                        {formatRideDay(event.isoDate)}
-                      </span>
-                    </div>
+            <ol className={adminLedgerClass}>
+              {upcoming.map(({ event, traces }) => {
+                const day = formatRideDay(event.isoDate);
+                const distances = formatDistances(event.distances);
+                return (
+                  <li
+                    key={event.id}
+                    className="grid grid-cols-1 items-center gap-x-4 gap-y-2 py-3 text-xs sm:grid-cols-[8.5rem_minmax(0,1fr)_auto]"
+                  >
+                    <span className={dateCellClass}>{formatDateWeekday(event.isoDate)}</span>
 
-                    <div className="flex items-center gap-3 text-xs text-ink-3 dark:text-snow-3 flex-wrap">
-                      <span className="inline-flex items-center gap-1 font-medium text-ink dark:text-snow">
-                        <MapPinIcon className="h-3.5 w-3.5 text-brand" />
-                        {event.location}
-                      </span>
-                      {event.departure && (
-                        <span className="inline-flex items-center gap-1 font-narrow tabular-nums">
-                          <ClockIcon className="h-3.5 w-3.5 text-ink-3 dark:text-snow-3" />
-                          Départ {event.departure}
+                    <div className="min-w-0 space-y-0.5">
+                      <p className="truncate font-bold text-ink dark:text-snow">{event.location}</p>
+                      <p className="flex flex-wrap items-center gap-x-1.5 text-ink-3 dark:text-snow-3">
+                        <span className="tabular-nums">
+                          {event.departure ? `Départ ${event.departure}` : 'Départ à confirmer'}
+                          {distances ? ` · ${distances}` : ''}
                         </span>
-                      )}
-                      {event.distances && (
-                        <span className="font-narrow tabular-nums">• {formatDistances(event.distances)}</span>
+                        {/* The GPX links stay one click away, without printing the URLs. */}
+                        {traces.map((trace) => (
+                          <a
+                            key={trace.index}
+                            href={trace.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`${trace.title || 'Trace GPS'} de la sortie du ${day} (nouvel onglet)`}
+                            className="inline-flex items-center gap-0.5 font-semibold text-brand-strong hover:underline dark:text-brand-soft"
+                          >
+                            <span aria-hidden="true">·</span>
+                            <span>{trace.title || 'GPX'}</span>
+                            <ArrowTopRightOnSquareIcon className="h-3 w-3" aria-hidden="true" />
+                          </a>
+                        ))}
+                      </p>
+                      {event.remarks && (
+                        <p className="break-words text-ambre-ink dark:text-ambre">
+                          {event.remarks}
+                        </p>
                       )}
                     </div>
 
-                    {event.remarks && (
-                      <p className="text-xs text-ambre-ink dark:text-ambre bg-ambre/10 border border-ambre/30 px-2 py-0.5 rounded-xs inline-block max-w-full break-words font-narrow tabular-nums">
-                        {event.remarks}
-                      </p>
-                    )}
-
-                    {rideTraceLinks(event).map((trace) => (
-                      <p key={trace.index} className="flex min-w-0 max-w-md gap-1 text-xs text-ink-2 dark:text-snow-2">
-                        <span className="shrink-0 font-semibold">
-                          Trace GPS{trace.title ? ` · ${trace.title}` : ''} :
-                        </span>{' '}
-                        <a
-                          href={trace.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="min-w-0 truncate underline underline-offset-2 hover:text-brand"
+                    <div className="flex items-center gap-3 sm:justify-end">
+                      {traces.length > 0 ? (
+                        <Badge variant="success" size="sm">
+                          {traces.length} trace{traces.length > 1 ? 's' : ''}
+                        </Badge>
+                      ) : (
+                        <Link
+                          href="/admin/traces"
+                          aria-label={`Lier une trace à la sortie du ${day}`}
                         >
-                          {trace.href}
-                        </a>
-                      </p>
-                    ))}
-                  </div>
-                </div>
-
-                <AdminRowActions className="self-end sm:self-center shrink-0">
-                  <AdminEditLink href={`/admin/events/${event.id}/edit`} itemName={formatRideDay(event.isoDate)} />
-                  <DeleteEventButton eventId={event.id} eventDate={event.isoDate} />
-                </AdminRowActions>
-              </div>
-            ))
+                          <Badge variant="warning" size="sm" interactive>
+                            À lier
+                          </Badge>
+                        </Link>
+                      )}
+                      <Link
+                        href={`/admin/events/${event.id}/edit`}
+                        aria-label={`Modifier la sortie du ${day}`}
+                        className={adminTextLinkClass}
+                      >
+                        Modifier
+                      </Link>
+                      <AdminRowActions className="ml-auto sm:ml-0">
+                        <DeleteEventButton eventId={event.id} eventDate={event.isoDate} />
+                      </AdminRowActions>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
           )}
-        </div>
-      </div>
+        </AdminSection>
 
-      {/* Past Events */}
-      {pastEvents.length > 0 && (
-        <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 overflow-hidden opacity-85">
-          <div className="border-b border-line dark:border-night-line px-6 py-3.5 bg-paper-2 dark:bg-night">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow tabular-nums">
-              Dernières Sorties Passées
-            </h2>
-          </div>
-          <div className="divide-y divide-line/40 dark:divide-night-line">
-            {pastEvents.map((event) => (
-              <div
-                key={event.id}
-                className="flex items-center justify-between gap-3 px-6 py-3.5 hover:bg-paper-2 dark:hover:bg-night-3 transition-colors"
-              >
-                <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
-                  <span className="text-xs font-semibold text-ink dark:text-snow">
-                    {formatRideDay(event.isoDate)}
-                  </span>
-                  <span className="text-xs text-ink-3 dark:text-snow-3 font-narrow tabular-nums">• {event.location}</span>
-                </div>
-                <AdminRowActions className="shrink-0">
-                  <DeleteEventButton eventId={event.id} eventDate={event.isoDate} />
-                </AdminRowActions>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+        <AdminSection
+          tone="card"
+          flush
+          title="Sorties passées"
+          aside={
+            <span className={adminEyebrowClass}>
+              {recentPast.length > 0 ? `${recentPast.length} dernières` : ''}
+            </span>
+          }
+          className="lg:col-span-4"
+        >
+          {recentPast.length === 0 ? (
+            <p className="px-5 py-4 text-xs text-ink-3 dark:text-snow-3">
+              Aucune sortie passée au calendrier.
+            </p>
+          ) : (
+            <ol className={adminLedgerClass}>
+              {recentPast.map((event) => (
+                <li
+                  key={event.id}
+                  className="flex items-center justify-between gap-3 px-5 py-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <p className={dateCellClass}>{formatDateWeekday(event.isoDate)}</p>
+                    <p className="truncate text-ink-3 dark:text-snow-3">{event.location}</p>
+                  </div>
+                  <AdminRowActions className="shrink-0">
+                    <DeleteEventButton eventId={event.id} eventDate={event.isoDate} />
+                  </AdminRowActions>
+                </li>
+              ))}
+            </ol>
+          )}
+        </AdminSection>
+      </div>
     </div>
   );
 }

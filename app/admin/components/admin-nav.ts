@@ -134,7 +134,7 @@ function matches(pathname: string, path: string): boolean {
 /** True when `pathname` belongs to `item`: the active entry of the sidebar. */
 export function isNavItemActive(item: NavigationItem, pathname: string): boolean {
   const path = normalise(pathname);
-  if (item.href === '/admin') return path === '/admin' || path === '/admin/v2';
+  if (item.href === '/admin') return path === '/admin';
   // Portraits & Cadrage lives under /admin/members/photos but has its own entry.
   if (item.href === '/admin/members') {
     return path === '/admin/members' || (path.startsWith('/admin/members/') && !path.startsWith('/admin/members/photos'));
@@ -168,7 +168,6 @@ export function getAdminBreadcrumbs(pathname: string): AdminCrumb[] {
   const path = normalise(pathname);
   const root: AdminCrumb = { label: 'Admin', href: '/admin' };
   if (path === '/admin') return [root, { label: 'Tableau de bord' }];
-  if (path === '/admin/v2') return [root, { label: 'Tableau de bord · V2' }];
 
   const item = navItemForPath(path);
   if (!item) return [root, { label: 'Administration' }];
