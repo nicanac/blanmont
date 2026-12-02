@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { CheckBadgeIcon, DevicePhoneMobileIcon } from '@heroicons/react/24/outline';
+import { DevicePhoneMobileIcon } from '@heroicons/react/24/outline';
+import { TrophySquareIcon } from '@/app/components/ui/CyclingIcons';
 import SyncCarreVertButton from './SyncCarreVertButton';
 import CarreVertTutorialModal from './CarreVertTutorialModal';
 import { useAdminTours } from '../../components/tours/adminTours';
@@ -21,19 +22,19 @@ export default function CarreVertHeader({
 
   const legend = [
     {
-      term: 'DISPOSITIF',
+      term: 'Challenge',
       value: 'Challenge Club 2026',
       hint: '1 pt / sortie (max 1 / WE)',
     },
     {
-      term: 'SYNCHRONISATION',
+      term: 'Synchro',
       value: 'Google Sheets & Cron',
       hint: 'Mise à jour automatique',
     },
     ...(memberCount !== undefined && eventCount !== undefined
       ? [
           {
-            term: 'EFFECTIFS',
+            term: 'Effectifs',
             value: `${memberCount} membres`,
             hint: `${eventCount} sorties au calendrier`,
           },
@@ -46,8 +47,8 @@ export default function CarreVertHeader({
       <AdminPageHeader
         id="carre-vert-header"
         title="Pointage Carré Vert"
-        badge={{ icon: CheckBadgeIcon, label: "Challenge d'Assiduité" }}
-        description="Gestion des présences aux sorties officielles et synchronisation continue du classement."
+        icon={TrophySquareIcon}
+        sheet="Challenge d’assiduité"
         legend={legend}
         onOpenTutorial={() => setModalOpen(true)}
         tutorialLabel="Guide & Règles"

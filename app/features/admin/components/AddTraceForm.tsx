@@ -5,6 +5,8 @@ import dynamic from 'next/dynamic';
 import { gpx } from '@tmcw/togeojson';
 import { computeDirectionFromCoords, DIRECTION_EN_BY_CODE } from '@/app/utils/direction';
 import { ADMIN_SECTION_HEADING } from '@/app/admin/components/AdminSection';
+import { adminBandClass, adminBandTitleClass, adminEyebrowClass, adminInsetClass, adminPanelHeadClass } from '@/app/admin/components/admin-ui';
+import { cn } from '@/app/utils/cn';
 import AdminFormActions from '@/app/admin/components/AdminFormActions';
 import { AdminFileInput, adminInputClass, adminLabelClass } from '@/app/admin/components/AdminFields';
 
@@ -224,22 +226,22 @@ export default function AddTraceForm() {
     const mapEmbedUrl = getKomootEmbedUrl(formData.komootLink);
 
     return (
-        <div className="bg-white dark:bg-night-2 rounded-lg shadow-xs border border-line dark:border-night-line overflow-hidden max-w-5xl mx-auto">
+        <div className={cn(adminBandClass, 'overflow-hidden')}>
 
             {/* COLLAPSIBLE HEADER */}
             <div
-                className="bg-paper dark:bg-ink px-6 py-4 flex items-center justify-between cursor-pointer hover:bg-paper-2 dark:hover:bg-night-3 transition-colors duration-150 border-b border-line dark:border-night-line"
+                className="flex cursor-pointer items-center justify-between border-b border-line bg-paper-2 px-5 py-3 transition-colors duration-150 hover:bg-paper dark:border-night-line dark:bg-night dark:hover:bg-night-3"
                 onClick={() => setIsMapOpen(!isMapOpen)}
             >
                 <div className="flex items-center gap-3">
-                    <svg className="w-5 h-5 text-ink-3 dark:text-snow-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg className="h-4 w-4 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 7m0 13V7m0 0L9 7" />
                     </svg>
-                    <h3 className="text-sm font-semibold text-ink dark:text-white">
+                    <h3 className={cn(adminEyebrowClass, 'text-ink dark:text-snow')}>
                         {isMapOpen ? 'Masquer la carte' : 'Afficher la carte'}
                     </h3>
                 </div>
-                <button type="button" className="text-ink-3 dark:text-snow-3"
+                <button type="button" className="inline-flex min-h-11 min-w-11 items-center justify-center text-ink-3 dark:text-snow-3 sm:min-h-9 sm:min-w-9"
                     onClick={() => setIsMapOpen(!isMapOpen)}
                     aria-label={isMapOpen ? "Masquer la carte" : "Afficher la carte"}
                     aria-expanded={isMapOpen}
@@ -294,14 +296,14 @@ export default function AddTraceForm() {
 
                     {/* Floating Stats Summary (Optional overlay) */}
                     {(formData.distance || formData.elevation) && (
-                        <div className="absolute bottom-4 right-4 bg-white dark:bg-night-2 p-3 rounded-lg shadow-xs border border-line dark:border-night-line text-xs sm:text-sm flex gap-4 z-[400]">
+                        <div className="absolute bottom-4 right-4 z-[400] flex gap-4 rounded-md border border-line bg-white p-3 text-xs dark:border-night-line dark:bg-night-2">
                             <div>
-                                <span className="block text-ink-3 dark:text-snow-3 font-medium">Distance</span>
-                                <span className="block font-bold text-ink dark:text-white">{formData.distance ? `${formData.distance} km` : '-'}</span>
+                                <span className={cn(adminEyebrowClass, 'block')}>Distance</span>
+                                <span className="block font-semiwide font-bold tabular-nums text-ink dark:text-snow">{formData.distance ? `${formData.distance} km` : '-'}</span>
                             </div>
                             <div>
-                                <span className="block text-ink-3 dark:text-snow-3 font-medium">Dénivelé</span>
-                                <span className="block font-bold text-ink dark:text-white">{formData.elevation ? `${formData.elevation} m` : '-'}</span>
+                                <span className={cn(adminEyebrowClass, 'block')}>Dénivelé</span>
+                                <span className="block font-semiwide font-bold tabular-nums text-ink dark:text-snow">{formData.elevation ? `${formData.elevation} m` : '-'}</span>
                             </div>
                         </div>
                     )}
@@ -309,10 +311,12 @@ export default function AddTraceForm() {
             )}
 
             {/* FORM SECTION */}
-            <div className="py-8 px-4 sm:px-6 lg:px-8">
-                <h2 className="text-2xl font-bold text-ink dark:text-white mb-8">Détails du Parcours</h2>
+            <div className="p-5 sm:p-6">
+                <div className={cn(adminPanelHeadClass, 'mb-6')}>
+                    <h2 className={adminBandTitleClass}>Détails du parcours</h2>
+                </div>
 
-                <form onSubmit={handleSubmit} className="space-y-8 max-w-4xl mx-auto">
+                <form onSubmit={handleSubmit} className="space-y-8">
 
                     {/* SECTION: GENERAL */}
                     <div>
@@ -366,8 +370,8 @@ export default function AddTraceForm() {
                         <h3 className={`${ADMIN_SECTION_HEADING} mb-4`}>Localisation & Stats</h3>
                         <div className="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-6">
 
-                            <div className="col-span-full bg-brand/40 dark:bg-brand-strong/20 p-4 rounded-md border border-line dark:border-brand/40">
-                                <label htmlFor="trace-gpx-upload" className="block text-sm font-semibold text-ink dark:text-white mb-2 cursor-pointer">
+                            <div className={cn(adminInsetClass, 'col-span-full p-4')}>
+                                <label htmlFor="trace-gpx-upload" className={cn(adminLabelClass, 'cursor-pointer')}>
                                     Importer un fichier GPX (Recommandé)
                                 </label>
                                 <div className="flex flex-col sm:flex-row gap-4 items-center">
@@ -378,7 +382,7 @@ export default function AddTraceForm() {
                                         onChange={handleFileUpload}
                                     />
                                     <p className="text-xs text-ink-3 dark:text-snow-3 sm:max-w-xs">
-                                        Calcule auto de la distance, dénivelé et affiche la carte ci-dessus.
+                                        Calcule la distance et le dénivelé, et affiche la carte ci-dessus.
                                     </p>
                                 </div>
                             </div>
@@ -534,7 +538,7 @@ export default function AddTraceForm() {
                                   !/share_token=/i.test(formData.komootLink) &&
                                   !gpxContent && (
                                     <p className="mt-2 rounded-sm border border-ambre/40 bg-ambre/10 px-3 py-2 text-xs text-ink dark:text-snow">
-                                      Astuce : ce lien Komoot ne contient pas de <code className="font-mono">share_token</code>. Si la sortie est privée sur Komoot, utilisez le lien « Partager » ou importez un fichier <code className="font-mono">.gpx</code> pour générer la carte interactive et le profil d&apos;altitude.
+                                      Astuce : ce lien Komoot ne contient pas de <code className="font-narrow">share_token</code>. Si la sortie est privée sur Komoot, utilisez le lien « Partager » ou importez un fichier <code className="font-narrow">.gpx</code> pour générer la carte interactive et le profil d&apos;altitude.
                                     </p>
                                   )}
                             </div>
@@ -566,7 +570,7 @@ export default function AddTraceForm() {
                         </div>
                     </div>
 
-                    <div className="space-y-3 pb-8">
+                    <div className="space-y-3">
                         <AdminFormActions
                             cancelHref="/admin/traces"
                             submitLabel="Ajouter le parcours"

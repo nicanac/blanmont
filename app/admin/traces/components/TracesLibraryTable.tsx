@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useId, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
+import Badge, { type BadgeVariant } from '@/app/components/ui/Badge';
 import { cn } from '@/app/utils/cn';
 import AdminSection from '../../components/AdminSection';
 import { AdminInput } from '../../components/AdminFields';
@@ -12,6 +14,15 @@ import TablePagination from '../../components/TablePagination';
 import { paginate } from '../../components/table-pagination';
 import { SortableTh, TableSortPicker, TableSortStatus } from '../../components/SortableTable';
 import type { SortColumns, SortState } from '../../components/table-sort';
+import {
+  adminEyebrowClass,
+  adminRowClass,
+  adminTableClass,
+  adminTbodyClass,
+  adminTdClass,
+  adminThClass,
+  adminTheadClass,
+} from '../../components/admin-ui';
 import { filterTraceRows, TRACE_STATUS_LABELS, type TraceLibraryRow, type TraceLibraryStatus } from './trace-library';
 
 type LibrarySortKey = 'parcours' | 'distance' | 'denivele' | 'terrain' | 'statut';
@@ -29,17 +40,18 @@ const LIBRARY_SORT_COLUMNS: SortColumns<TraceLibraryRow, LibrarySortKey> = {
 /** The server page hands the rows sorted by name. */
 const LIBRARY_DEFAULT_SORT: SortState<LibrarySortKey> = { key: 'parcours', direction: 'asc' };
 
-const STATUS_TONE: Record<TraceLibraryStatus, string> = {
-  done: 'bg-vert/10 text-vert border-vert/30',
-  progress: 'bg-hydro/10 text-hydro border-hydro/30',
-  rate: 'bg-ambre/10 text-ambre-ink border-ambre/30 dark:text-ambre',
-  todo: 'bg-paper-2 text-ink-2 border-line dark:bg-night-3 dark:text-snow-2 dark:border-night-line',
-  archive: 'bg-paper-2 text-ink-3 border-line dark:bg-night-3 dark:text-snow-3 dark:border-night-line',
-  unknown: 'bg-paper-2 text-ink-3 border-line dark:bg-night-3 dark:text-snow-3 dark:border-night-line',
+/** Status chips as on the dashboard: validated in green, to rate in amber, the rest on paper. */
+const STATUS_BADGE: Record<TraceLibraryStatus, BadgeVariant> = {
+  done: 'success',
+  progress: 'outline',
+  rate: 'warning',
+  todo: 'paper',
+  archive: 'paper',
+  unknown: 'paper',
 };
 
-const th = 'px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3';
-const td = 'whitespace-nowrap px-5 py-3.5';
+const th = adminThClass;
+const td = cn(adminTdClass, 'whitespace-nowrap');
 
 const km = new Intl.NumberFormat('fr-BE', { maximumFractionDigits: 1 });
 const metres = new Intl.NumberFormat('fr-BE', { maximumFractionDigits: 0 });
@@ -68,8 +80,10 @@ export default function TracesLibraryTable({ rows }: { rows: TraceLibraryRow[] }
   return (
     <AdminSection
       id="traces-library"
+      tone="band"
+      flush
       title="Bibliothèque des traces"
-      description="Modifiez une fiche : nom, profil, terrain, liens ou tracé GPX."
+      description="Nom, profil, terrain, liens ou tracé GPX de chaque fiche."
       aside={
         <div className="w-full sm:w-72">
           <label htmlFor={searchId} className="sr-only">
@@ -95,25 +109,32 @@ export default function TracesLibraryTable({ rows }: { rows: TraceLibraryRow[] }
         </div>
       }
     >
-      <p
-        className="mb-3 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 tabular-nums dark:text-snow-3"
-        aria-live="polite"
-      >
+      <p className={cn(adminEyebrowClass, 'border-b border-line px-5 py-2.5 tabular-nums dark:border-night-line')} aria-live="polite">
         {summary}
       </p>
 
       {visible.length === 0 ? (
-        <p className="rounded-sm border border-dashed border-line px-4 py-8 text-center text-sm text-ink-3 dark:border-night-line dark:text-snow-3">
-          {count === 0
-            ? 'Aucun parcours au catalogue. Importez-en un ou ajoutez-le à la main.'
-            : `Aucun parcours ne correspond à « ${query.trim()} ».`}
-        </p>
+        count === 0 ? (
+          <p className="px-5 py-4 text-xs text-ink-3 dark:text-snow-3">
+            Aucun parcours au catalogue.{' '}
+            <Link href="/admin/traces/import" className="font-semibold text-brand-strong hover:underline dark:text-brand-soft">
+              Importez-en un
+            </Link>{' '}
+            ou{' '}
+            <Link href="/admin/add-trace" className="font-semibold text-brand-strong hover:underline dark:text-brand-soft">
+              ajoutez-le à la main
+            </Link>
+            .
+          </p>
+        ) : (
+          <p className="px-5 py-4 text-xs text-ink-3 dark:text-snow-3">{`Aucun parcours ne correspond à « ${query.trim()} ».`}</p>
+        )
       ) : (
-        <div ref={tableBox} className="overflow-hidden rounded-sm border border-line dark:border-night-line">
+        <div ref={tableBox}>
           <div className="table-stack overflow-x-auto">
             <TableSortPicker table={table} />
-            <table className="min-w-full divide-y divide-line dark:divide-night-line">
-              <thead className="bg-paper-2 dark:bg-night-3">
+            <table className={adminTableClass}>
+              <thead className={adminTheadClass}>
                 <tr>
                   <SortableTh table={table} column="parcours" className={th} />
                   <SortableTh table={table} column="distance" className={cn(th, 'text-right')} />
@@ -125,11 +146,11 @@ export default function TracesLibraryTable({ rows }: { rows: TraceLibraryRow[] }
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line bg-white text-sm dark:divide-night-line dark:bg-night-2">
+              <tbody className={adminTbodyClass}>
                 {page.rows.map((trace) => (
-                  <tr key={trace.id} className="transition-colors hover:bg-paper-2/60 dark:hover:bg-night-3/60">
-                    <td className="px-5 py-3.5">
-                      <p className="max-w-sm truncate font-semibold text-ink dark:text-snow">{trace.name}</p>
+                  <tr key={trace.id} className={adminRowClass}>
+                    <td className={adminTdClass}>
+                      <p className="max-w-sm truncate font-bold text-ink dark:text-snow">{trace.name}</p>
                       {trace.route && <p className="max-w-sm truncate text-xs text-ink-3 dark:text-snow-3">{trace.route}</p>}
                     </td>
                     <td data-label="Distance" className={cn(td, 'text-right tabular-nums text-ink-2 dark:text-snow-2')}>
@@ -142,14 +163,9 @@ export default function TracesLibraryTable({ rows }: { rows: TraceLibraryRow[] }
                       {trace.terrain || '—'}
                     </td>
                     <td data-label="Statut" className={td}>
-                      <span
-                        className={cn(
-                          'inline-flex rounded-full border px-2.5 py-0.5 font-narrow text-xs font-bold uppercase tracking-wider',
-                          STATUS_TONE[trace.status]
-                        )}
-                      >
+                      <Badge variant={STATUS_BADGE[trace.status]} size="sm">
                         {TRACE_STATUS_LABELS[trace.status]}
-                      </span>
+                      </Badge>
                     </td>
                     <td data-label="Actions" className={cn(td, 'text-right')}>
                       <AdminRowActions>

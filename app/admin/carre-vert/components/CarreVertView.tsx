@@ -5,6 +5,10 @@ import { CalendarEvent } from '@/app/types';
 import { LeaderboardEntry } from '@/app/lib/firebase/leaderboard';
 import { parseDateInfo } from '@/app/lib/carreVert';
 import EventAttendancePanel from './EventAttendancePanel';
+import Badge from '@/app/components/ui/Badge';
+import { cn } from '@/app/utils/cn';
+import { adminInputClass } from '@/app/admin/components/admin-field-classes';
+import { adminBandClass, adminCardClass, adminCardTitleClass, adminLedgerClass } from '@/app/admin/components/admin-ui';
 
 type AttendanceInfo = { name: string; group: string; markedAt: string };
 
@@ -63,140 +67,118 @@ export default function CarreVertView({ events, members, attendanceMap }: CarreV
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left panel: Event list */}
-        <div id="carre-vert-events-list" className="lg:col-span-1">
-          <div className="bg-paper dark:bg-night-2 rounded-md overflow-hidden border border-line dark:border-night-line">
-            {/* Filters */}
-            <div className="p-4 border-b border-line dark:border-night-line space-y-3">
-              <div className="flex gap-2">
-                {(['past', 'upcoming', 'all'] as const).map((f) => (
-                  <button
-                    key={f}
-                    onClick={() => setFilter(f)}
-                    className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors duration-150 min-h-[32px] cursor-pointer ${
-                      filter === f
-                        ? 'bg-vert text-white'
-                        : 'bg-paper-2 dark:bg-night-3 text-ink-2 dark:text-snow-3 hover:bg-line dark:hover:bg-night-line'
-                    }`}
-                  >
-                    {f === 'past' ? 'Passés' : f === 'upcoming' ? 'À venir' : 'Tous'}
-                  </button>
-                ))}
-              </div>
-              <input
-                id="carre-vert-event-search"
-                type="text"
-                aria-label="Rechercher un lieu ou une date"
-                placeholder="Rechercher un lieu ou une date..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-3 text-ink dark:text-snow px-3 py-2 text-sm placeholder-ink-3 focus:border-brand focus:ring-1 focus:ring-brand focus:outline-hidden transition-colors duration-150"
-              />
-            </div>
-
-            {/* Event List */}
-            <div className="max-h-[calc(100vh-300px)] overflow-y-auto divide-y divide-line dark:divide-night-line">
-              {filteredEvents.length === 0 ? (
-                <div className="p-8 text-center text-sm text-ink-3 dark:text-snow-3 italic">
-                  Aucun événement trouvé.
-                </div>
-              ) : (
-                filteredEvents.map((event) => {
-                  const attendeeCount = attendanceMap[event.id]
-                    ? Object.keys(attendanceMap[event.id]).length
-                    : 0;
-                  const isPast = event.isoDate <= today;
-                  const isSelected = selectedEventId === event.id;
-                  const dayType = getDayOfWeek(event.isoDate);
-
-                  return (
-                    <button
-                      key={event.id}
-                      onClick={() => setSelectedEventId(event.id)}
-                      className={`w-full text-left p-4 rounded-md transition-all duration-150 cursor-pointer ${
-                        isSelected
-                          ? 'bg-bois/30 dark:bg-vert/10 ring-1 ring-vert/40 font-semibold'
-                          : 'hover:bg-paper-2 dark:hover:bg-night-3'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={`inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-semibold ${
-                                dayType === 'weekend'
-                                  ? 'bg-bois/40 dark:bg-vert/20 text-vert dark:text-bois ring-1 ring-vert/30'
-                                  : 'bg-ambre/10 dark:bg-ambre/20 text-ambre ring-1 ring-ambre/30'
-                              }`}
-                            >
-                              {dayType === 'weekend' ? 'WE' : 'Sem'}
-                            </span>
-                            <span className="text-sm font-medium text-ink dark:text-snow truncate">
-                              {formatDate(event.isoDate)}
-                            </span>
-                            {!isPast && (
-                              <span className="inline-flex items-center rounded-full bg-hydro/10 dark:bg-hydro/20 px-2 py-0.5 text-xs font-semibold text-hydro ring-1 ring-hydro/30">
-                                À venir
-                              </span>
-                            )}
-                          </div>
-                          <p className="mt-1 text-sm text-ink-3 dark:text-snow-3 truncate">
-                            {event.location}
-                          </p>
-                        </div>
-                        <div className="ml-4 flex-shrink-0">
-                          <span
-                            className={`inline-flex items-center justify-center rounded-full h-8 w-8 md:h-8 md:w-8 text-xs font-bold tabular-nums ${
-                              attendeeCount > 0
-                                ? 'bg-bois/50 dark:bg-vert/30 text-vert dark:text-bois ring-1 ring-vert/30'
-                                : 'bg-paper-2 dark:bg-night-3 text-ink-3 dark:text-snow-3'
-                            }`}
-                          >
-                            {attendeeCount}
-                          </span>
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })
-              )}
-            </div>
+    // Dashboard split: the ride picker as a side card, the attendance sheet as the main band.
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+      {/* Left panel: Event list */}
+      <section
+        id="carre-vert-events-list"
+        aria-labelledby="carre-vert-events-title"
+        className={cn(adminCardClass, 'overflow-hidden lg:col-span-4')}
+      >
+        <div className="space-y-3 border-b border-line px-5 py-4 dark:border-night-line">
+          <h2 id="carre-vert-events-title" className={adminCardTitleClass}>
+            Sorties
+          </h2>
+          <div className="flex gap-2" role="group" aria-label="Période">
+            {(['past', 'upcoming', 'all'] as const).map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => setFilter(f)}
+                aria-pressed={filter === f}
+                className={cn(
+                  'inline-flex min-h-9 cursor-pointer items-center rounded-full border px-3 font-narrow text-xs font-bold uppercase tracking-wider transition-colors duration-150',
+                  filter === f
+                    ? 'border-ink bg-ink text-white dark:border-snow dark:bg-snow dark:text-night'
+                    : 'border-line bg-white text-ink-2 hover:border-ink dark:border-night-line dark:bg-night-2 dark:text-snow-2 dark:hover:border-snow-3'
+                )}
+              >
+                {f === 'past' ? 'Passés' : f === 'upcoming' ? 'À venir' : 'Tous'}
+              </button>
+            ))}
           </div>
+          <input
+            id="carre-vert-event-search"
+            type="text"
+            aria-label="Rechercher un lieu ou une date"
+            placeholder="Rechercher un lieu ou une date…"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className={adminInputClass}
+          />
         </div>
 
-        {/* Right panel: Attendance management */}
-        <div id="carre-vert-attendance-panel" className="lg:col-span-2">
-          {selectedEvent ? (
-            <EventAttendancePanel
-              key={selectedEvent.id}
-              event={selectedEvent}
-              members={members}
-              initialAttendees={attendanceMap[selectedEvent.id] || {}}
-            />
+        {/* Event List: one ledger row per ride, date then place, riders counted on the right */}
+        <div className={cn(adminLedgerClass, 'max-h-[calc(100vh-300px)] overflow-y-auto')}>
+          {filteredEvents.length === 0 ? (
+            <p className="px-5 py-4 text-xs text-ink-3 dark:text-snow-3">Aucun événement trouvé.</p>
           ) : (
-            <div className="bg-paper dark:bg-night-2 rounded-md flex items-center justify-center h-96 text-ink-3 dark:text-snow-3 border border-line dark:border-night-line">
-              <div className="text-center">
-                <svg
-                  className="mx-auto h-12 w-12 text-line dark:text-ink-2"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
+            filteredEvents.map((event) => {
+              const attendeeCount = attendanceMap[event.id] ? Object.keys(attendanceMap[event.id]).length : 0;
+              const isPast = event.isoDate <= today;
+              const isSelected = selectedEventId === event.id;
+              const dayType = getDayOfWeek(event.isoDate);
+
+              return (
+                <button
+                  key={event.id}
+                  type="button"
+                  onClick={() => setSelectedEventId(event.id)}
+                  aria-pressed={isSelected}
+                  className={cn(
+                    'flex w-full cursor-pointer items-center justify-between gap-3 border-l-2 px-5 py-2.5 text-left text-xs transition-colors duration-150',
+                    isSelected
+                      ? 'border-l-vert bg-vert/10 dark:bg-vert/15'
+                      : 'border-l-transparent hover:bg-paper-2 dark:hover:bg-night-3'
+                  )}
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={1.5}
-                    d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"
-                  />
-                </svg>
-                <p className="mt-2 text-sm">
-                  Sélectionnez un événement pour gérer les présences
-                </p>
-              </div>
-            </div>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="font-narrow font-bold uppercase tracking-wider tabular-nums text-ink-2 dark:text-snow-2">
+                        {formatDate(event.isoDate)}
+                      </span>
+                      <Badge variant={dayType === 'weekend' ? 'paper' : 'warning'} size="sm">
+                        {dayType === 'weekend' ? 'WE' : 'Sem'}
+                      </Badge>
+                      {!isPast && (
+                        <Badge variant="outline" size="sm">
+                          À venir
+                        </Badge>
+                      )}
+                    </span>
+                    <span className="mt-0.5 block truncate font-bold text-ink dark:text-snow">{event.location}</span>
+                  </span>
+                  <span
+                    className={cn(
+                      'shrink-0 font-semiwide text-base font-bold tabular-nums',
+                      attendeeCount > 0 ? 'text-vert-strong dark:text-vert-vif' : 'text-ink-3 dark:text-snow-3'
+                    )}
+                    aria-label={`${attendeeCount} présent${attendeeCount > 1 ? 's' : ''}`}
+                  >
+                    {attendeeCount}
+                  </span>
+                </button>
+              );
+            })
           )}
         </div>
+      </section>
+
+      {/* Right panel: Attendance management */}
+      <div id="carre-vert-attendance-panel" className="lg:col-span-8">
+        {selectedEvent ? (
+          <EventAttendancePanel
+            key={selectedEvent.id}
+            event={selectedEvent}
+            members={members}
+            initialAttendees={attendanceMap[selectedEvent.id] || {}}
+          />
+        ) : (
+          <section className={cn(adminBandClass, 'p-5 sm:p-6')}>
+            <p className="text-xs text-ink-3 dark:text-snow-3">Sélectionnez un événement pour gérer les présences.</p>
+          </section>
+        )}
       </div>
+    </div>
   );
 }

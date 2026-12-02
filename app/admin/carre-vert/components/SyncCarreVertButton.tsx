@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 
 import Tooltip from '@/app/components/ui/Tooltip';
+import { buttonVariants } from '@/app/components/ui/Button';
+import { cn } from '@/app/utils/cn';
 
 export default function SyncCarreVertButton(): React.ReactElement {
   const [isSyncing, setIsSyncing] = useState(false);
@@ -52,13 +54,14 @@ export default function SyncCarreVertButton(): React.ReactElement {
         type="button"
         onClick={handleSync}
         disabled={isSyncing}
-        className="inline-flex items-center gap-1.5 rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 px-3 py-1.5 text-xs font-narrow font-semibold uppercase tracking-wider text-ink dark:text-snow hover:bg-line dark:hover:bg-night-3 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer shrink-0 active:translate-y-px"
+        className={cn(buttonVariants({ variant: 'admin-secondary', size: 'sm' }), 'shrink-0 disabled:cursor-not-allowed disabled:opacity-50')}
         title="Synchroniser les présences et le classement Carré Vert depuis le Google Sheet 2026"
       >
         <ArrowPathIcon
-          className={`h-4 w-4 text-vert dark:text-bois ${isSyncing ? 'animate-spin' : ''}`}
+          className={`h-4 w-4 text-brand ${isSyncing ? 'animate-spin' : ''}`}
+          aria-hidden="true"
         />
-        <span>{isSyncing ? 'Synchronisation...' : 'Synchroniser Google Sheet'}</span>
+        <span>{isSyncing ? 'Synchronisation…' : 'Synchroniser Google Sheet'}</span>
       </button>
     </Tooltip>
   );

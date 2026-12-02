@@ -11,7 +11,6 @@ import {
   MagnifyingGlassIcon,
   XMarkIcon,
   ClipboardDocumentListIcon,
-  CalendarDaysIcon,
   ChevronUpDownIcon,
 } from '@heroicons/react/24/outline';
 import { CheckIcon } from '@heroicons/react/24/solid';
@@ -20,6 +19,18 @@ import { getTodayIso } from '@/app/utils/date';
 import { formatDateWeekday, formatDistances } from '@/app/utils/format';
 import { pollPrefillCandidates, type PollRespondent } from '@/app/lib/poll-attendance';
 import FilterChips from '../components/FilterChips';
+import Badge from '@/app/components/ui/Badge';
+import { buttonVariants } from '@/app/components/ui/Button';
+import { cn } from '@/app/utils/cn';
+import { adminInputClass } from '../components/admin-field-classes';
+import {
+  adminBandClass,
+  adminBandTitleClass,
+  adminEyebrowClass,
+  adminInsetClass,
+  adminLedgerClass,
+  adminPanelHeadClass,
+} from '../components/admin-ui';
 
 interface PointageExpressClientProps {
   initialEvents: CalendarEvent[];
@@ -419,41 +430,49 @@ export default function PointageExpressClient({
     }
   }, [currentEvent, members, presentMemberIds]);
 
-  return (
-    <div className="space-y-5">
-      {/* Event Selector & Stats Strip */}
-      <div className="bg-paper dark:bg-night-2 rounded-md border border-line dark:border-night-line p-4 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2 flex-wrap">
-            <label htmlFor="express-event-select" className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink-2 dark:text-snow-2 cursor-pointer font-narrow tabular-nums">
-              <CalendarDaysIcon className="h-4 w-4 text-brand" />
-              <span>Sortie sélectionnée</span>
-            </label>
-            {currentEvent?.isoDate === todayIso && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-micro font-bold tracking-wide uppercase bg-vert/10 text-vert border border-vert/30 font-narrow tabular-nums">
-                Aujourd&apos;hui
-              </span>
-            )}
-            {currentEvent?.isoDate && currentEvent.isoDate > todayIso && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-micro font-bold tracking-wide uppercase bg-brand/10 text-brand border border-brand/30 font-narrow tabular-nums">
-                À venir
-              </span>
-            )}
-            {currentEvent?.isoDate && currentEvent.isoDate < todayIso && (
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-micro font-bold tracking-wide uppercase bg-paper-2 dark:bg-night text-ink-3 dark:text-snow-3 border border-line dark:border-night-line font-narrow tabular-nums">
-                Passée
-              </span>
-            )}
-          </div>
+  // Status chip of the selected ride: today, upcoming or past.
+  const rideBadge =
+    currentEvent?.isoDate === todayIso ? (
+      <Badge variant="success" size="sm">
+        Aujourd&apos;hui
+      </Badge>
+    ) : currentEvent?.isoDate && currentEvent.isoDate > todayIso ? (
+      <Badge variant="brand" size="sm">
+        À venir
+      </Badge>
+    ) : currentEvent?.isoDate && currentEvent.isoDate < todayIso ? (
+      <Badge variant="paper" size="sm">
+        Passée
+      </Badge>
+    ) : null;
 
-          <div className="relative flex-1 max-w-md">
+  const groupCounters = [
+    { key: 'A', label: groupFullName('A'), value: stats.groupA },
+    { key: 'B', label: groupFullName('B'), value: stats.groupB },
+    { key: 'BC', label: groupFullName('BC'), value: stats.groupBC },
+    { key: 'C', label: groupFullName('C'), value: stats.groupC },
+    { key: 'VTT', label: 'VTT / Gravel', value: stats.groupVTT },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {/* Selected ride and live counters: the main band, as the dashboard peloton block. */}
+      <section aria-labelledby="express-ride-title" className={cn(adminBandClass, 'space-y-4 p-5 sm:p-6')}>
+        <div className={adminPanelHeadClass}>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 id="express-ride-title" className={adminBandTitleClass}>
+              Feuille de départ
+            </h2>
+            {rideBadge}
+          </div>
+          <div className="relative w-full sm:max-w-md">
             <select
               id="express-event-select"
               aria-label="Sortie sélectionnée pour le pointage"
               value={selectedEventId}
               onChange={(e) => setSelectedEventId(e.target.value)}
               disabled={initialEvents.length === 0}
-              className="w-full appearance-none rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night py-2 pl-3 pr-8 text-xs font-medium text-ink dark:text-snow focus:border-brand focus:outline-hidden font-narrow tabular-nums disabled:opacity-50"
+              className={cn(adminInputClass, 'appearance-none pr-9 font-semibold tabular-nums')}
             >
               {upcomingEvents.length > 0 && (
                 <optgroup label="Sorties du jour & à venir">
@@ -485,259 +504,241 @@ export default function PointageExpressClient({
                   ))}
                 </optgroup>
               )}
-              {initialEvents.length === 0 && (
-                <option value="">Aucune sortie disponible</option>
-              )}
+              {initialEvents.length === 0 && <option value="">Aucune sortie disponible</option>}
             </select>
-            <ChevronUpDownIcon className="pointer-events-none absolute right-2.5 top-2.5 h-4 w-4 text-ink-3 dark:text-snow-3" />
+            <ChevronUpDownIcon
+              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3 dark:text-snow-3"
+              aria-hidden="true"
+            />
           </div>
         </div>
 
-        {/* Live Counters */}
-        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-2 border-t border-line/40 dark:border-night-line">
-          <div className="p-2.5 rounded-sm bg-vert/10 border border-vert/30 text-center col-span-2 sm:col-span-1">
-            <div className="text-lg font-bold text-vert dark:text-vert-vif tabular-nums font-narrow">
+        {/* Live counters: one figures strip, riders present first. */}
+        <dl className={cn(adminInsetClass, 'grid grid-cols-3 gap-x-4 gap-y-3 p-3.5 text-xs sm:grid-cols-6')}>
+          <div className="col-span-3 min-w-0 sm:col-span-1">
+            <dt className={cn(adminEyebrowClass, 'text-vert-strong dark:text-vert-vif')}>Présents</dt>
+            <dd className="font-semiwide text-xl font-bold tabular-nums text-vert-strong dark:text-vert-vif">
               {stats.present} / {stats.total}
+            </dd>
+          </div>
+          {groupCounters.map((g) => (
+            <div key={g.key} className="min-w-0">
+              <dt className={cn(adminEyebrowClass, 'truncate')}>{g.label}</dt>
+              <dd className="font-semiwide text-xl font-bold tabular-nums text-ink dark:text-snow">{g.value}</dd>
             </div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-vert dark:text-vert-vif font-narrow tabular-nums">
-              Présents
-            </div>
-          </div>
-          <div className="p-2.5 rounded-sm bg-paper-2 dark:bg-night border border-line dark:border-night-line text-center">
-            <div className="text-base font-bold text-ink dark:text-snow tabular-nums font-narrow">{stats.groupA}</div>
-            <div className="text-xs font-medium text-ink-3 dark:text-snow-3 font-narrow tabular-nums">{groupFullName('A')}</div>
-          </div>
-          <div className="p-2.5 rounded-sm bg-paper-2 dark:bg-night border border-line dark:border-night-line text-center">
-            <div className="text-base font-bold text-ink dark:text-snow tabular-nums font-narrow">{stats.groupB}</div>
-            <div className="text-xs font-medium text-ink-3 dark:text-snow-3 font-narrow tabular-nums">{groupFullName('B')}</div>
-          </div>
-          <div className="p-2.5 rounded-sm bg-paper-2 dark:bg-night border border-line dark:border-night-line text-center">
-            <div className="text-base font-bold text-ink dark:text-snow tabular-nums font-narrow">{stats.groupBC}</div>
-            <div className="text-xs font-medium text-ink-3 dark:text-snow-3 font-narrow tabular-nums">{groupFullName('BC')}</div>
-          </div>
-          <div className="p-2.5 rounded-sm bg-paper-2 dark:bg-night border border-line dark:border-night-line text-center">
-            <div className="text-base font-bold text-ink dark:text-snow tabular-nums font-narrow">{stats.groupC}</div>
-            <div className="text-xs font-medium text-ink-3 dark:text-snow-3 font-narrow tabular-nums">{groupFullName('C')}</div>
-          </div>
-          <div className="p-2.5 rounded-sm bg-paper-2 dark:bg-night border border-line dark:border-night-line text-center">
-            <div className="text-base font-bold text-ink dark:text-snow tabular-nums font-narrow">{stats.groupVTT}</div>
-            <div className="text-xs font-medium text-ink-3 dark:text-snow-3 font-narrow tabular-nums">VTT / Gravel</div>
-          </div>
-        </div>
-      </div>
+          ))}
+        </dl>
 
-      {/* Weekend poll: its respondents start ticked on today's and upcoming rides */}
-      {respondentById.size > 0 && currentEvent && (
-        <section
-          aria-labelledby="poll-prefill-title"
-          className="flex flex-col gap-3 rounded-md border border-hydro/30 bg-hydro/5 p-3.5 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div className="flex items-start gap-2.5">
-            <ClipboardDocumentListIcon className="mt-0.5 h-5 w-5 shrink-0 text-hydro dark:text-hydro-soft" aria-hidden="true" />
-            <div className="space-y-0.5">
-              <h2
-                id="poll-prefill-title"
-                className="font-narrow tabular-nums text-xs font-bold uppercase tracking-wider text-ink dark:text-snow"
-              >
-                Sondage du week-end
-              </h2>
-              <p className="text-xs text-ink-2 dark:text-snow-2" aria-live="polite">
-                <span className="tabular-nums">
-                  {plural(respondentById.size, 'répondant roule', 'répondants roulent')} ce jour-là
-                  {' · '}
-                  {plural(
-                    [...respondentById.keys()].filter((id) => presentMemberIds.has(id)).length,
-                    'pointé',
-                    'pointés'
-                  )}
-                </span>
-                {prefillCandidates.length > 0
-                  ? `. ${plural(prefillCandidates.length, 'pas encore coché', 'pas encore cochés')}.`
-                  : '. Décochez les absents, cochez les autres coureurs présents.'}
-              </p>
-            </div>
-          </div>
-          {prefillCandidates.length > 0 && (
-            <button
-              type="button"
-              onClick={() => void prefillFromPoll(false)}
-              disabled={isPrefilling}
-              className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-sm bg-hydro px-4 py-2 font-narrow tabular-nums text-xs font-semibold uppercase tracking-wider text-white transition-colors hover:bg-hydro/90 disabled:opacity-60 cursor-pointer"
-            >
-              <CheckIcon className="h-4 w-4" aria-hidden="true" />
-              {isPrefilling
-                ? 'Pré-cochage…'
-                : prefillCandidates.length > 1
-                  ? `Cocher les ${prefillCandidates.length} répondants`
-                  : 'Cocher le répondant'}
-            </button>
-          )}
-        </section>
-      )}
-
-      {/* Search & Filter Bar */}
-      <div className="space-y-3">
-        {/* Search Input */}
-        <div className="relative">
-          <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-ink-3 dark:text-snow-3" />
-          <input
-            id="express-member-search"
-            type="text"
-            aria-label="Rechercher un coureur pour le pointage"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Rechercher un coureur (nom, prénom, GSM)..."
-            className="w-full rounded-sm border border-line dark:border-night-line bg-paper dark:bg-night-2 py-2.5 pl-9 pr-8 text-xs text-ink dark:text-snow placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:border-brand focus:outline-hidden min-h-[44px]"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              className="absolute right-2.5 top-2.5 p-1 text-ink-3 hover:text-ink dark:hover:text-white"
-            >
-              <XMarkIcon className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-
-        {/* Filter chips */}
-        <FilterChips<PointageTab>
-          label="Filtrer les coureurs"
-          value={selectedTab}
-          onChange={setSelectedTab}
-          className="flex-nowrap overflow-x-auto pb-1"
-          options={[
-            { value: 'all', label: 'Tous', count: members.length },
-            { value: 'present', label: 'Pointés', count: stats.present },
-            { value: 'absent', label: 'Non pointés', count: members.length - stats.present },
-            ...(respondentById.size > 0
-              ? [{ value: 'poll' as const, label: 'Sondage', count: respondentById.size }]
-              : []),
-            { value: 'A', label: groupFullName('A') },
-            { value: 'B', label: groupFullName('B') },
-            { value: 'BC', label: groupFullName('BC') },
-            { value: 'C', label: groupFullName('C') },
-          ]}
-        />
-      </div>
-
-      {/* Key to the green dot after a name (a hover title is no use on a tablet) */}
-      <p className="flex items-center gap-2 text-xs text-ink-3 dark:text-snow-3">
-        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-vert" aria-hidden="true" />
-        Point vert après le nom : cotisation en règle
-      </p>
-
-      {/* Member Cards Grid */}
-      <div id="pointage-express-roster" className="space-y-2">
-        {filteredMembers.length === 0 ? (
-          <div className="bg-paper dark:bg-night-2 rounded-sm border border-line dark:border-night-line p-8 text-center text-xs text-ink-3 dark:text-snow-3 font-narrow tabular-nums">
-            Aucun coureur ne correspond à votre filtre.
-          </div>
-        ) : (
-          filteredMembers.map((member) => {
-            const isPresent = presentMemberIds.has(member.id);
-            const isPending = isUpdating[member.id];
-            const hasIce = Boolean(member.iceContactName && member.iceContactPhone);
-            const respondent = respondentById.get(member.id);
-
-            return (
-              <div
-                key={member.id}
-                className={`flex items-center justify-between gap-3 p-3.5 rounded-sm border transition-all select-none ${
-                  isPresent
-                    ? 'bg-vert/10 border-vert/40 text-ink dark:text-snow'
-                    : 'bg-paper dark:bg-night-2 border-line dark:border-night-line hover:border-line-strong'
-                }`}
-              >
-                {/* Clickable Area for Pointage */}
-                <button
-                  type="button"
-                  onClick={() => handleToggleAttendance(member)}
-                  disabled={isPending}
-                  className="flex-1 flex items-center gap-3 text-left focus:outline-hidden min-h-[48px] cursor-pointer"
-                >
-                  {/* Presence Checkbox Box */}
-                  <div
-                    className={`flex h-8 w-8 md:h-8 md:w-8 shrink-0 items-center justify-center rounded-xs border transition-all ${
-                      isPresent
-                        ? 'bg-vert border-vert text-white'
-                        : 'border-line-strong bg-paper-2 dark:bg-night text-transparent hover:border-snow-3'
-                    }`}
-                  >
-                    <CheckIcon className="h-5 w-5 stroke-[3]" />
-                  </div>
-
-                  {/* Member Identity */}
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`text-sm font-bold tracking-tight truncate ${
-                          isPresent ? 'text-vert dark:text-vert-vif' : 'text-ink dark:text-snow'
-                        }`}
-                      >
-                        {member.name}
-                      </span>
-                      {member.cotisation2026Status === 'paid' && (
-                        <span
-                          className="h-1.5 w-1.5 rounded-full bg-vert shrink-0"
-                          role="img"
-                          aria-label="Cotisation en règle"
-                        />
-                      )}
-                      {respondent && (
-                        <span
-                          className="shrink-0 rounded-full border border-hydro/30 bg-hydro/10 px-1.5 py-px font-narrow tabular-nums text-micro font-bold uppercase tracking-wide text-hydro dark:text-hydro-soft"
-                          title={`A répondu au sondage : ${respondent.slotsLabel}`}
-                        >
-                          Sondage
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 mt-0.5 text-xs font-narrow tabular-nums">
-                      <span className="font-semibold text-ink-3 dark:text-snow-3">
-                        {groupFullName(member.preferredGroup || 'B')}
-                      </span>
-                      {member.phone && (
-                        <span className="text-ink-3 dark:text-snow-3 font-narrow tabular-nums text-xs">
-                          {member.phone}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </button>
-
-                {/* Quick ICE Button */}
-                <button
-                  type="button"
-                  onClick={() => setActiveIceMember(member)}
-                  className={`shrink-0 p-2.5 rounded-sm border transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer ${
-                    hasIce
-                      ? 'border-line dark:border-night-line bg-paper-2 dark:bg-night text-ink-2 dark:text-snow-2 hover:bg-line'
-                      : 'border-ambre/30 bg-ambre/10 text-ambre-ink dark:text-ambre hover:bg-ambre/20 font-narrow tabular-nums'
-                  }`}
-                  title={hasIce ? 'Fiche urgence ICE' : 'Aucun contact ICE renseigné'}
-                >
-                  <ShieldCheckIcon className="h-4 w-4" />
-                </button>
+        {/* Weekend poll: its respondents start ticked on today's and upcoming rides */}
+        {respondentById.size > 0 && currentEvent && (
+          <section
+            aria-labelledby="poll-prefill-title"
+            className="flex flex-col gap-3 border-t border-line pt-4 dark:border-night-line sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="flex items-start gap-2.5">
+              <ClipboardDocumentListIcon className="mt-0.5 h-4 w-4 shrink-0 text-hydro dark:text-hydro-soft" aria-hidden="true" />
+              <div className="space-y-0.5">
+                <h3 id="poll-prefill-title" className={cn(adminEyebrowClass, 'text-ink dark:text-snow')}>
+                  Sondage du week-end
+                </h3>
+                <p className="text-xs text-ink-2 dark:text-snow-2" aria-live="polite">
+                  <span className="tabular-nums">
+                    {plural(respondentById.size, 'répondant roule', 'répondants roulent')} ce jour-là
+                    {' · '}
+                    {plural(
+                      [...respondentById.keys()].filter((id) => presentMemberIds.has(id)).length,
+                      'pointé',
+                      'pointés'
+                    )}
+                  </span>
+                  {prefillCandidates.length > 0
+                    ? `. ${plural(prefillCandidates.length, 'pas encore coché', 'pas encore cochés')}.`
+                    : '. Décochez les absents, cochez les autres coureurs présents.'}
+                </p>
               </div>
-            );
-          })
+            </div>
+            {prefillCandidates.length > 0 && (
+              <button
+                type="button"
+                onClick={() => void prefillFromPoll(false)}
+                disabled={isPrefilling}
+                className={cn(buttonVariants({ variant: 'admin-secondary', size: 'sm' }), 'shrink-0 disabled:opacity-60')}
+              >
+                <CheckIcon className="h-4 w-4 text-hydro dark:text-hydro-soft" aria-hidden="true" />
+                {isPrefilling
+                  ? 'Pré-cochage…'
+                  : prefillCandidates.length > 1
+                    ? `Cocher les ${prefillCandidates.length} répondants`
+                    : 'Cocher le répondant'}
+              </button>
+            )}
+          </section>
         )}
-      </div>
+      </section>
+
+      {/* Roster: search and filters sit in the list's own band, riders as ledger rows. */}
+      <section aria-labelledby="express-roster-title" className={cn(adminBandClass, 'overflow-hidden')}>
+        <div className="space-y-3 border-b border-line px-5 py-4 dark:border-night-line">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="express-roster-title" className={adminBandTitleClass}>
+              Coureurs
+            </h2>
+            {/* Key to the green dot after a name (a hover title is no use on a tablet) */}
+            <p className="flex items-center gap-2 text-xs text-ink-3 dark:text-snow-3">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-vert" aria-hidden="true" />
+              Point vert après le nom : cotisation en règle
+            </p>
+          </div>
+
+          {/* Search Input */}
+          <div className="relative">
+            <MagnifyingGlassIcon
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3 dark:text-snow-3"
+              aria-hidden="true"
+            />
+            <input
+              id="express-member-search"
+              type="text"
+              aria-label="Rechercher un coureur pour le pointage"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Rechercher un coureur (nom, prénom, GSM)…"
+              className={cn(adminInputClass, 'pl-9 pr-11')}
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Effacer la recherche"
+                className="absolute right-1 top-1/2 inline-flex min-h-9 min-w-9 -translate-y-1/2 items-center justify-center text-ink-3 hover:text-ink dark:hover:text-snow"
+              >
+                <XMarkIcon className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          {/* Filter chips */}
+          <FilterChips<PointageTab>
+            label="Filtrer les coureurs"
+            value={selectedTab}
+            onChange={setSelectedTab}
+            className="flex-nowrap overflow-x-auto pb-1"
+            options={[
+              { value: 'all', label: 'Tous', count: members.length },
+              { value: 'present', label: 'Pointés', count: stats.present },
+              { value: 'absent', label: 'Non pointés', count: members.length - stats.present },
+              ...(respondentById.size > 0
+                ? [{ value: 'poll' as const, label: 'Sondage', count: respondentById.size }]
+                : []),
+              { value: 'A', label: groupFullName('A') },
+              { value: 'B', label: groupFullName('B') },
+              { value: 'BC', label: groupFullName('BC') },
+              { value: 'C', label: groupFullName('C') },
+            ]}
+          />
+        </div>
+
+        <div id="pointage-express-roster" className={adminLedgerClass}>
+          {filteredMembers.length === 0 ? (
+            <p className="px-5 py-4 text-xs text-ink-3 dark:text-snow-3">Aucun coureur ne correspond à votre filtre.</p>
+          ) : (
+            filteredMembers.map((member) => {
+              const isPresent = presentMemberIds.has(member.id);
+              const isPending = isUpdating[member.id];
+              const hasIce = Boolean(member.iceContactName && member.iceContactPhone);
+              const respondent = respondentById.get(member.id);
+
+              return (
+                <div
+                  key={member.id}
+                  className={cn(
+                    'flex select-none items-center justify-between gap-3 px-5 py-2 transition-colors',
+                    isPresent ? 'bg-vert/10 dark:bg-vert/15' : 'hover:bg-paper-2 dark:hover:bg-night-3'
+                  )}
+                >
+                  {/* Clickable Area for Pointage */}
+                  <button
+                    type="button"
+                    onClick={() => handleToggleAttendance(member)}
+                    disabled={isPending}
+                    className="flex min-h-[48px] flex-1 cursor-pointer items-center gap-3 text-left focus:outline-hidden"
+                  >
+                    {/* Presence Checkbox Box */}
+                    <div
+                      className={cn(
+                        'flex h-8 w-8 shrink-0 items-center justify-center rounded-xs border transition-colors',
+                        isPresent
+                          ? 'border-vert bg-vert text-white'
+                          : 'border-line-strong bg-white text-transparent dark:border-night-line dark:bg-night'
+                      )}
+                    >
+                      <CheckIcon className="h-5 w-5 stroke-[3]" />
+                    </div>
+
+                    {/* Member Identity */}
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={cn(
+                            'truncate text-sm font-bold tracking-tight',
+                            isPresent ? 'text-vert-strong dark:text-vert-vif' : 'text-ink dark:text-snow'
+                          )}
+                        >
+                          {member.name}
+                        </span>
+                        {member.cotisation2026Status === 'paid' && (
+                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-vert" role="img" aria-label="Cotisation en règle" />
+                        )}
+                        {respondent && (
+                          <span
+                            className="shrink-0 rounded-full border border-hydro/30 bg-hydro/10 px-1.5 py-px font-narrow text-micro font-bold uppercase tracking-wide tabular-nums text-hydro dark:text-hydro-soft"
+                            title={`A répondu au sondage : ${respondent.slotsLabel}`}
+                          >
+                            Sondage
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-0.5 flex items-center gap-2 text-xs tabular-nums text-ink-3 dark:text-snow-3">
+                        <span className="font-narrow font-bold uppercase tracking-wider">
+                          {groupFullName(member.preferredGroup || 'B')}
+                        </span>
+                        {member.phone && <span>{member.phone}</span>}
+                      </div>
+                    </div>
+                  </button>
+
+                  {/* Quick ICE Button */}
+                  <button
+                    type="button"
+                    onClick={() => setActiveIceMember(member)}
+                    className={cn(
+                      'flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-sm border p-2.5 transition-colors',
+                      hasIce
+                        ? 'border-line bg-white text-ink-2 hover:bg-paper-2 dark:border-night-line dark:bg-night-2 dark:text-snow-2 dark:hover:bg-night-3'
+                        : 'border-ambre/30 bg-ambre/10 text-ambre-ink hover:bg-ambre/20 dark:text-ambre'
+                    )}
+                    title={hasIce ? 'Fiche urgence ICE' : 'Aucun contact ICE renseigné'}
+                    aria-label={`${hasIce ? 'Fiche urgence ICE' : 'Aucun contact ICE renseigné'} : ${member.name}`}
+                  >
+                    <ShieldCheckIcon className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </section>
 
       {/* Sticky summary bar: sticks inside the content column (never over the sidebar), hairline only */}
-      <div className="sticky bottom-0 z-30 rounded-sm bg-paper dark:bg-night border border-line dark:border-night-line p-3">
-        <div className="flex items-center justify-between gap-4 font-narrow tabular-nums">
-          <div className="flex items-center gap-2">
-            <span className="flex h-2.5 w-2.5 rounded-full bg-vert animate-pulse" />
-            <span className="text-xs font-bold text-ink dark:text-snow tabular-nums">
+      <div className={cn(adminBandClass, 'sticky bottom-0 z-30 px-4 py-3')}>
+        <div className="flex items-center justify-between gap-4">
+          <p className="flex items-center gap-2 text-xs">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-vert" aria-hidden="true" />
+            <span className="font-narrow font-bold uppercase tracking-wider tabular-nums text-ink dark:text-snow">
               {stats.present} au départ ({Math.round((stats.present / (stats.total || 1)) * 100)}%)
             </span>
-          </div>
-          <Link
-            href="/admin/carre-vert"
-            className="px-4 py-2 bg-brand hover:bg-brand-strong text-white text-xs font-semibold uppercase tracking-wider rounded-sm transition-colors min-h-[40px] flex items-center"
-          >
+          </p>
+          <Link href="/admin/carre-vert" className={buttonVariants({ variant: 'admin-primary', size: 'sm' })}>
             Valider au Carré Vert
           </Link>
         </div>
@@ -750,7 +751,7 @@ export default function PointageExpressClient({
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink/70 dark:bg-black/80 p-4"
         >
-          <div className="bg-paper dark:bg-night-2 rounded-md border border-line dark:border-night-line w-full max-w-md overflow-hidden shadow-2xl animate-in slide-in-from-bottom-6 sm:zoom-in-95">
+          <div className={cn(adminBandClass, 'w-full max-w-md overflow-hidden animate-in slide-in-from-bottom-6 sm:zoom-in-95')}>
             <div className="p-4 border-b border-line dark:border-night-line bg-paper-2 dark:bg-night flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ShieldCheckIcon className="h-5 w-5 text-brand" />
@@ -761,9 +762,10 @@ export default function PointageExpressClient({
               <button
                 type="button"
                 onClick={() => setActiveIceMember(null)}
-                className="p-1 rounded-sm text-ink-3 hover:text-ink dark:hover:text-snow"
+                aria-label="Fermer la fiche ICE"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm text-ink-3 hover:text-ink dark:hover:text-snow sm:min-h-9 sm:min-w-9"
               >
-                <XMarkIcon className="h-5 w-5" />
+                <XMarkIcon className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 

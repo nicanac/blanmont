@@ -54,13 +54,17 @@ describe('Route sheet editor in the back office', () => {
     vi.unstubAllGlobals();
   });
 
-  it('uses the admin compact header, sections and the track panel', async () => {
+  it('uses the admin compact header, the sheet band with its field groups and the track panel', async () => {
     render(<AdminTraceEditPage params={resolvedParams('trace_01')} />);
     await screen.findByRole('heading', { level: 1, name: 'Modifier le parcours' });
 
     expect(screen.getByRole('link', { name: /Retour à la fiche du parcours/ })).toHaveAttribute('href', '/traces/trace_01');
-    for (const title of ['Identité', 'Profil', 'Terrain et évaluation', 'Description', 'Liens', 'Tracé']) {
+    // Dashboard split: the sheet band and the track card, each with its h2; the field groups one level down.
+    for (const title of ['Fiche du parcours', 'Tracé']) {
       expect(screen.getByRole('heading', { level: 2, name: title })).toBeInTheDocument();
+    }
+    for (const title of ['Identité', 'Profil', 'Terrain et évaluation', 'Description', 'Liens']) {
+      expect(screen.getByRole('heading', { level: 3, name: title })).toBeInTheDocument();
     }
     // The track panel shows the saved polyline and its figures.
     expect(screen.getByTestId('map-preview')).toBeInTheDocument();

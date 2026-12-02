@@ -18,7 +18,7 @@ export default async function EditPollPage({ params }: EditPollPageProps) {
   }
 
   return (
-    <div className="max-w-4xl mx-auto pb-16">
+    <div className="pb-16">
       <EditPollForm poll={poll} />
     </div>
   );
