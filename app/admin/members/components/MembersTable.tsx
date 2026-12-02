@@ -210,13 +210,13 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
       case 'A':
         return 'bg-brand-tint text-brand border-brand/30 font-bold';
       case 'B':
-        return 'bg-amber-50 text-amber-800 border-amber-200 font-bold';
+        return 'bg-ambre/10 text-ambre-ink border-ambre/30 font-bold';
       case 'BC':
         return 'bg-bistre/10 text-bistre border-bistre/30 font-bold';
       case 'C':
-        return 'bg-sky-50 text-hydro border-hydro/30 font-bold';
+        return 'bg-hydro-tint text-hydro border-hydro/30 font-bold';
       case 'VTT':
-        return 'bg-emerald-50 text-vert border-vert/30 font-bold';
+        return 'bg-vert-tint text-vert border-vert/30 font-bold';
       default:
         return 'bg-paper-2 text-ink-2 border-line font-semibold';
     }
