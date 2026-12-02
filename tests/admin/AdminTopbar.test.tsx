@@ -22,7 +22,8 @@ vi.mock('next/link', () => ({
 vi.mock('@/app/context/ThemeContext', () => ({
   useTheme: () => ({ theme: 'light', resolvedTheme: 'light', setTheme: vi.fn(), toggleTheme: vi.fn(), isMounted: true }),
 }));
-vi.mock('@/app/context/AuthContext', () => ({ useAuth: () => ({ user: { name: 'Julie', role: 'Admin' } }) }));
+const auth = vi.hoisted(() => ({ user: { name: 'Julie', role: 'Admin' as string | string[] } }));
+vi.mock('@/app/context/AuthContext', () => ({ useAuth: () => auth }));
 
 function renderTopbar(access: MyAdminAccess | null = ADMIN): ReturnType<typeof render> {
   return render(
@@ -67,6 +68,34 @@ describe('AdminTopbar breadcrumb', () => {
       expect(screen.getByRole('button', { name }).className).toContain('min-h-11');
     }
     expect(screen.getByRole('link', { name: /Voir le site/ }).className).toContain('min-h-11');
+  });
+});
+
+describe('AdminTopbar controls row', () => {
+  it('gives every control the same 36px box from 640px', () => {
+    nav.pathname = '/admin';
+    renderTopbar();
+    const controls = [
+      screen.getByRole('button', { name: 'Rechercher' }),
+      screen.getByRole('button', { name: 'Nouveau' }),
+      screen.getByRole('button', { name: 'Guide et raccourcis d’administration' }),
+      screen.getByRole('button', { name: /Passer en mode/ }),
+      screen.getByRole('link', { name: /Voir le site/ }),
+    ];
+    for (const control of controls) {
+      expect(control.className).toMatch(/(^|\s)sm:(h|size)-9(\s|$)/);
+      expect(control.className).toContain('sm:min-h-9');
+    }
+  });
+
+  it('prints the main role, not the stored roles glued together', () => {
+    nav.pathname = '/admin';
+    auth.user = { name: 'Nicolas Bruyère', role: ['Admin', 'WebMaster', 'Member'] };
+    renderTopbar();
+    const role = screen.getByText('Administrateur');
+    expect(role).toHaveAttribute('title', 'Administrateur, WebMaster, Membre');
+    expect(screen.queryByText(/AdminWebMaster/i)).toBeNull();
+    auth.user = { name: 'Julie', role: 'Admin' };
   });
 });
 
