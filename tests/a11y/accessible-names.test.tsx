@@ -88,6 +88,7 @@ describe('Back-office top bar', () => {
         onOpenMobileSidebar={vi.fn()}
         onOpenCommandPalette={vi.fn()}
         onOpenHelpModal={vi.fn()}
+        access={{ isAdmin: true, isOwner: false, sections: [] }}
       />
     );
   }
