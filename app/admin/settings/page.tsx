@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { EyeIcon, Cog6ToothIcon } from '@heroicons/react/24/outline';
+import { Cog6ToothIcon } from '@heroicons/react/24/outline';
 import ThemeToggle from '../../components/layout/ThemeToggle';
 import AdminPageHeader from '../components/AdminPageHeader';
 import AdminSection from '../components/AdminSection';
@@ -36,15 +36,6 @@ export default function AdminSettingsPage(): React.ReactElement {
         sheet="Configuration"
         onOpenTutorial={() => setTutorialOpen(true)}
         tutorialButtonId="settings-tutorial-btn"
-        actions={[
-          {
-            label: 'Voir le site public',
-            href: '/',
-            icon: EyeIcon,
-            variant: 'secondary',
-            tooltip: 'Ouvrir le site public dans un nouvel onglet ou naviguer vers l’accueil',
-          },
-        ]}
       />
 
       <SettingsTutorialModal

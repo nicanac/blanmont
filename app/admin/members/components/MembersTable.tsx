@@ -105,7 +105,8 @@ function getAvatarGround(name: string): string {
     hash = (hash << 5) - hash + name.charCodeAt(i);
     hash |= 0;
   }
-  const grounds = ['bg-night-2', 'bg-brand-strong', 'bg-hydro', 'bg-vert-strong'];
+  // The ink ground lifts to night-3 by night, or it would vanish into the night-2 table rows.
+  const grounds = ['bg-ink dark:bg-night-3', 'bg-brand-strong', 'bg-hydro', 'bg-vert-strong'];
   return grounds[Math.abs(hash) % grounds.length];
 }
 

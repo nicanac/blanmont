@@ -111,7 +111,8 @@ describe('Standardized AdminPageHeader across Admin Surfaces', () => {
     expect(screen.getByText(/Feuille · Configuration/i)).toBeInTheDocument();
     // The section icon leads the title; no chip repeating the sheet name.
     expect(screen.queryByText(/Administration · Configuration/i)).toBeNull();
-    expect(screen.getByRole('link', { name: /Voir le site public/i })).toBeInTheDocument();
+    // The topbar already opens the public site: no second link in the settings bar.
+    expect(screen.queryByRole('link', { name: /Voir le site public/i })).toBeNull();
   });
 
   it('keeps the theme selector and the feedback settings, cuts the reference blocks to one card', () => {
