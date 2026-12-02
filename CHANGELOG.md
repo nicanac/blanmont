@@ -113,6 +113,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.81.1] - 2026-12-02
+
+### Fixed
+- fix(seo): point every site link at blanmont.vercel.app from one constant (#429) (`77a951b`)
 ## [0.81.0] - 2026-12-02
 
 ### Added
