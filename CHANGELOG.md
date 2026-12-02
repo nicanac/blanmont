@@ -111,6 +111,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.80.0] - 2026-12-02
+
+### Added
+- feat(contact): add public contact form, back-office inbox, and /le-club CTAs (#428) (`a6b9d6e`)
 ## [0.79.0] - 2026-12-02
 
 ### Added
