@@ -1,6 +1,7 @@
 import { CalendarEvent } from '../types';
 import { memberTraceHref } from './member-trace';
 import { rideTraceLinks } from './ride-traces';
+import { SITE_URL } from '../constants/site';
 
 /**
  * Formats a date and time string into iCalendar DTSTART / DTEND format.
@@ -73,7 +74,7 @@ function escapeIcsText(text: string): string {
 /**
  * Generates an RFC 5545 compliant iCalendar string (.ics) from a list of CalendarEvents.
  */
-export function generateICalendarFeed(events: CalendarEvent[], siteUrl = 'https://blanmont.be'): string {
+export function generateICalendarFeed(events: CalendarEvent[], siteUrl = SITE_URL): string {
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');
   const dtStamp = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}Z`;
