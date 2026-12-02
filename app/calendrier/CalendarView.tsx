@@ -122,6 +122,11 @@ const quietAction =
  * top right, facts, shortcut, then a footer with the GPX downloads and the attendees). The title
  * button stretches over the whole card (::after) and opens the drawer; every other control sits
  * above it (relative z-10), so no control is nested in another.
+ *
+ * On a phone the date column is otherwise empty below the stamp, so it takes the weather (stacked
+ * under the stamp) and the admin edit button (bottom left, on the footer row). The wrappers of the
+ * desktop layout turn into `display: contents` there, so their children become grid items; the DOM
+ * order (title, edit, GPX, attendees) still matches the visual and tab order on both layouts.
  */
 function AgendaItem({
   event,
@@ -134,7 +139,7 @@ function AgendaItem({
   isAdmin,
   mounted,
 }: AgendaItemProps): ReactElement {
-  const { label: groupLabel } = useGroupLabels();
+  const { label: groupLabel, key: groupKey, compare: compareGroups } = useGroupLabels();
   const dateInfo = parseDateInfo(event.isoDate);
   const isWeekend = dateInfo?.isWeekend ?? false;
   let weekdayStr = '';
@@ -161,8 +166,22 @@ function AgendaItem({
     ? formatRating(reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length)
     : null;
   const hasStats = attendeeCount > 0 || avgRating !== null;
+  const hasFooter = traces.length > 0 || hasStats;
+  // On a phone the sign-ups move into the group badges, so the footer keeps the GPX and debriefings.
+  const hasPhoneFooter = traces.length > 0 || avgRating !== null;
   const groupName = event.group ? groupLabel(event.group) : '';
   const openDetails = (): void => onSelectEvent(event);
+
+  // Sign-ups per group for the phone badges (« GR1 : 6 »), in the admin order, like the drawer:
+  // merged codes (A, A-) count together, members without a group come last. The ride's own group
+  // keeps its badge with no count while nobody from it has signed up.
+  const signUps = new Map<string, number>();
+  if (event.group) signUps.set(groupKey(event.group), 0);
+  for (const attendee of attendees) {
+    const bucket = groupKey(attendee.group);
+    signUps.set(bucket, (signUps.get(bucket) ?? 0) + 1);
+  }
+  const groupTallies = [...signUps].sort(([a], [b]) => (a && b ? compareGroups(a, b) : a ? -1 : b ? 1 : 0));
 
   // Status chips: only what sets a ride apart. Every weekend ride is a club ride, so no chip says so.
   const chips: ReactNode[] = [];
@@ -194,8 +213,22 @@ function AgendaItem({
   }
   if (groupName) {
     chips.push(
-      <Badge key="group" variant="paper" size="sm">
+      // From sm the sign-ups stay in the footer (« 6 inscrits »), so this badge only names the group.
+      <Badge key="group" variant="paper" size="sm" className="max-sm:hidden">
         {groupName}
+      </Badge>
+    );
+  }
+  for (const [bucket, count] of groupTallies) {
+    chips.push(
+      <Badge key={`signups-${bucket}`} variant="paper" size="sm" className="sm:hidden">
+        {bucket ? groupLabel(bucket) : 'Sans groupe'}
+        {count > 0 && (
+          <>
+            &nbsp;: <span className="tabular-nums">{count}</span>
+            <span className="sr-only"> {count === 1 ? 'inscrit' : 'inscrits'}</span>
+          </>
+        )}
       </Badge>
     );
   }
@@ -204,7 +237,13 @@ function AgendaItem({
     <li>
       <article
         className={cn(
-          'group/ride relative grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-4 rounded-md border p-4 transition-colors duration-150 sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:gap-x-5 sm:p-5',
+          'group/ride relative grid gap-x-4 rounded-md border p-4 transition-colors duration-150 sm:gap-x-5 sm:p-5',
+          // Phone: the date column stacks stamp, then weather; the 1fr row takes the height the ride
+          // text adds. The edit button sits on the footer row (row 4), or at the bottom of that free
+          // row when the ride has no footer, so it never adds height of its own.
+          "grid-cols-[3.5rem_minmax(0,1fr)] grid-rows-[auto_auto_1fr_auto] [grid-template-areas:'date_main'_'wx_main'_'._main'_'edit_foot']",
+          // From sm: stamp, then the ride row (text + weather + edit), then the footer under the ride.
+          "sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:grid-rows-none sm:[grid-template-areas:'date_main'_'._foot']",
           isNextRide
             ? 'border-brand/50 bg-white hover:border-brand dark:border-brand/50 dark:bg-night-2 dark:hover:border-brand'
             : isPast
@@ -216,7 +255,7 @@ function AgendaItem({
         <div
           aria-hidden="true"
           className={cn(
-            'flex flex-col items-center justify-center self-start rounded-sm border px-1 py-2 text-center',
+            'flex flex-col items-center justify-center self-start rounded-sm border px-1 py-2 text-center [grid-area:date]',
             isNextRide
               ? 'border-brand/30 bg-brand-tint text-ink dark:bg-brand/15 dark:text-snow'
               : isToday
@@ -251,117 +290,133 @@ function AgendaItem({
           </span>
         </div>
 
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-            <div className="min-w-0 flex-1 basis-56">
-              {chips.length > 0 && <div className="mb-1.5 flex flex-wrap items-center gap-1.5">{chips}</div>}
-              <h3 className="text-base font-bold leading-snug text-ink sm:text-lg dark:text-snow">
-                <button
-                  type="button"
-                  onClick={openDetails}
-                  aria-haspopup="dialog"
-                  className="cursor-pointer text-left transition-colors duration-150 group-hover/ride:text-brand-strong focus-visible:outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-brand dark:group-hover/ride:text-brand-soft"
-                >
-                  {event.location}
-                  <span className="sr-only">, {fullDateStr}</span>
-                </button>
-              </h3>
+        {/* Ride row: a wrapping flex row from sm; on a phone its parts are placed by the card grid. */}
+        <div className="contents sm:flex sm:flex-wrap sm:items-start sm:justify-between sm:gap-x-4 sm:gap-y-3 sm:[grid-area:main]">
+          <div className="min-w-0 [grid-area:main] sm:flex-1 sm:basis-56">
+            {chips.length > 0 && <div className="mb-1.5 flex flex-wrap items-center gap-1.5">{chips}</div>}
+            <h3 className="text-base font-bold leading-snug text-ink sm:text-lg dark:text-snow">
+              <button
+                type="button"
+                onClick={openDetails}
+                aria-haspopup="dialog"
+                className="cursor-pointer text-left transition-colors duration-150 group-hover/ride:text-brand-strong focus-visible:outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-brand dark:group-hover/ride:text-brand-soft"
+              >
+                {event.location}
+                <span className="sr-only">, {fullDateStr}</span>
+              </button>
+            </h3>
 
-              <ul className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-ink-2 dark:text-snow-2">
-                {event.departure && (
-                  <li className="inline-flex items-center gap-1.5">
-                    <ClockIcon className="size-4 shrink-0 text-ink-3 dark:text-snow-3" aria-hidden="true" />
-                    <span>
-                      Départ à{' '}
-                      <strong className="font-semibold tabular-nums text-ink dark:text-snow">{event.departure}</strong>
-                    </span>
-                  </li>
-                )}
-                {event.distances && (
-                  <li className="inline-flex items-center gap-1.5">
-                    <BicycleIcon className="size-4 shrink-0 text-ink-3 dark:text-snow-3" aria-hidden="true" />
-                    <strong className="font-semibold tabular-nums text-ink dark:text-snow">{formatDistances(event.distances)}</strong>
-                  </li>
-                )}
-                {event.address && (
-                  <li className="inline-flex min-w-0 items-start gap-1.5">
-                    <MapPinIcon className="mt-0.5 size-4 shrink-0 text-ink-3 dark:text-snow-3" aria-hidden="true" />
-                    <span className="min-w-0 break-words">{event.address}</span>
-                  </li>
-                )}
-              </ul>
-
-              {event.alternative && (
-                <p className="mt-1.5 flex items-start gap-1.5 text-sm text-ink-2 dark:text-snow-2">
-                  <ArrowTurnDownRightIcon className="mt-0.5 size-4 shrink-0 text-ambre-ink dark:text-ambre" aria-hidden="true" />
-                  {/* Wraps: the rain plan is a key fact, never cut by an ellipsis (#346). */}
-                  <span className="min-w-0 text-pretty">
-                    <span className="font-semibold text-ink dark:text-snow">Raccourci&nbsp;:</span> {event.alternative}
+            <ul className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-ink-2 dark:text-snow-2">
+              {event.departure && (
+                <li className="inline-flex items-center gap-1.5">
+                  <ClockIcon className="size-4 shrink-0 text-ink-3 dark:text-snow-3" aria-hidden="true" />
+                  <span>
+                    Départ à{' '}
+                    <strong className="font-semibold tabular-nums text-ink dark:text-snow">{event.departure}</strong>
                   </span>
-                </p>
+                </li>
               )}
-            </div>
+              {event.distances && (
+                <li className="inline-flex items-center gap-1.5">
+                  <BicycleIcon className="size-4 shrink-0 text-ink-3 dark:text-snow-3" aria-hidden="true" />
+                  <strong className="font-semibold tabular-nums text-ink dark:text-snow">{formatDistances(event.distances)}</strong>
+                </li>
+              )}
+              {event.address && (
+                <li className="inline-flex min-w-0 items-start gap-1.5">
+                  <MapPinIcon className="mt-0.5 size-4 shrink-0 text-ink-3 dark:text-snow-3" aria-hidden="true" />
+                  <span className="min-w-0 break-words">{event.address}</span>
+                </li>
+              )}
+            </ul>
 
-            <div className="flex shrink-0 items-center gap-2">
-              <RideWeatherBadge isoDate={event.isoDate} departure={event.departure} compact />
-              {mounted && isAdmin && (
-                <Link
-                  href={`/admin/events/${event.id}/edit`}
-                  className={cn(buttonVariants({ variant: 'admin-secondary', size: 'icon' }), 'relative z-10')}
-                  title="Modifier la sortie"
-                  aria-label={`Modifier la sortie ${event.location}`}
-                >
-                  <PencilSquareIcon className="size-4" aria-hidden="true" />
-                </Link>
-              )}
-            </div>
+            {/* Hidden on a phone to keep the card short; the drawer still shows the shortcut. */}
+            {event.alternative && (
+              <p className="mt-1.5 flex items-start gap-1.5 text-sm text-ink-2 max-sm:hidden dark:text-snow-2">
+                <ArrowTurnDownRightIcon className="mt-0.5 size-4 shrink-0 text-ambre-ink dark:text-ambre" aria-hidden="true" />
+                {/* Wraps: the rain plan is a key fact, never cut by an ellipsis (#346). */}
+                <span className="min-w-0 text-pretty">
+                  <span className="font-semibold text-ink dark:text-snow">Raccourci&nbsp;:</span> {event.alternative}
+                </span>
+              </p>
+            )}
           </div>
 
-          {(traces.length > 0 || hasStats) && (
-            <footer className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line pt-3 dark:border-night-line">
-              {traces.length > 0 && (
-                <div className="action-row flex grow flex-wrap gap-2 sm:grow-0">
-                  {traces.map((trace) => (
-                    // One link per trace when the ride has one per group or distance: « GPX · GR1 » then.
-                    <GpxLink
-                      key={trace.index}
-                      href={trace.href}
-                      title={trace.title}
-                      compact={traces.length > 1}
-                      size="sm"
-                      className="relative z-10"
-                    />
-                  ))}
-                </div>
-              )}
-
-              {hasStats && (
-                <div className="ml-auto flex flex-wrap items-center justify-end gap-1">
-                  {attendeeCount > 0 && (
-                    <button type="button" onClick={openDetails} aria-haspopup="dialog" className={quietAction}>
-                      <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-vert" />
-                      <span>
-                        <strong className="font-semibold tabular-nums text-ink dark:text-snow">{attendeeCount}</strong>{' '}
-                        {attendeeCount === 1 ? 'inscrit' : 'inscrits'}
-                      </span>
-                    </button>
-                  )}
-
-                  {avgRating && (
-                    <button type="button" onClick={openDetails} aria-haspopup="dialog" className={quietAction}>
-                      <ChatBubbleLeftRightIcon className="size-4 shrink-0 text-ink-3 dark:text-snow-3" aria-hidden="true" />
-                      <span>
-                        <strong className="font-semibold tabular-nums text-ink dark:text-snow">{avgRating}/5</strong>
-                        {' · '}
-                        {reviews.length} {reviews.length > 1 ? 'débriefings' : 'débriefing'}
-                      </span>
-                    </button>
-                  )}
-                </div>
-              )}
-            </footer>
-          )}
+          <div className="contents sm:flex sm:shrink-0 sm:items-center sm:gap-2">
+            <RideWeatherBadge
+              isoDate={event.isoDate}
+              departure={event.departure}
+              compact
+              stackOnPhone
+              className="mt-2 [grid-area:wx] sm:mt-0"
+            />
+            {mounted && isAdmin && (
+              <Link
+                href={`/admin/events/${event.id}/edit`}
+                className={cn(
+                  buttonVariants({ variant: 'admin-secondary', size: 'icon' }),
+                  'relative z-10 mt-3 self-end justify-self-center sm:mt-0 sm:self-auto',
+                  hasPhoneFooter ? '[grid-area:edit]' : '[grid-area:3/1]'
+                )}
+                title="Modifier la sortie"
+                aria-label={`Modifier la sortie ${event.location}`}
+              >
+                <PencilSquareIcon className="size-4" aria-hidden="true" />
+              </Link>
+            )}
+          </div>
         </div>
+
+        {hasFooter && (
+          <footer
+            className={cn(
+              'mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line pt-3 [grid-area:foot] dark:border-night-line',
+              !hasPhoneFooter && 'max-sm:hidden'
+            )}
+          >
+            {traces.length > 0 && (
+              <div className="action-row flex grow flex-wrap gap-2 sm:grow-0">
+                {traces.map((trace) => (
+                  // One link per trace when the ride has one per group or distance: « GPX · GR1 » then.
+                  <GpxLink
+                    key={trace.index}
+                    href={trace.href}
+                    title={trace.title}
+                    compact={traces.length > 1}
+                    size="sm"
+                    className="relative z-10"
+                  />
+                ))}
+              </div>
+            )}
+
+            {hasStats && (
+              <div className={cn('ml-auto flex flex-wrap items-center justify-end gap-1', !avgRating && 'max-sm:hidden')}>
+                {attendeeCount > 0 && (
+                  // On a phone the group badges carry the sign-ups.
+                  <button type="button" onClick={openDetails} aria-haspopup="dialog" className={cn(quietAction, 'max-sm:hidden')}>
+                    <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-vert" />
+                    <span>
+                      <strong className="font-semibold tabular-nums text-ink dark:text-snow">{attendeeCount}</strong>{' '}
+                      {attendeeCount === 1 ? 'inscrit' : 'inscrits'}
+                    </span>
+                  </button>
+                )}
+
+                {avgRating && (
+                  <button type="button" onClick={openDetails} aria-haspopup="dialog" className={quietAction}>
+                    <ChatBubbleLeftRightIcon className="size-4 shrink-0 text-ink-3 dark:text-snow-3" aria-hidden="true" />
+                    <span>
+                      <strong className="font-semibold tabular-nums text-ink dark:text-snow">{avgRating}/5</strong>
+                      {' · '}
+                      {reviews.length} {reviews.length > 1 ? 'débriefings' : 'débriefing'}
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
+          </footer>
+        )}
       </article>
     </li>
   );
