@@ -190,8 +190,8 @@ describe('Pointage Express - Event Selection Logic', () => {
       fireEvent.change(select, { target: { value: 'event-this-saturday' } });
       expect(select.value).toBe('event-this-saturday');
 
-      // Check that 1 present is displayed in stats
-      expect(screen.getByText('1 / 2')).toBeInTheDocument();
+      // 1 present is displayed beside the page title
+      expect(document.getElementById('pointage-express-present')).toHaveTextContent(/1\s*\/ 2\s*présent$/);
     });
 
     it('respects eventId URL search parameter if present', () => {

@@ -10,7 +10,6 @@ import {
   ShieldCheckIcon,
   MagnifyingGlassIcon,
   XMarkIcon,
-  ClipboardDocumentListIcon,
   ChevronUpDownIcon,
 } from '@heroicons/react/24/outline';
 import { CheckIcon } from '@heroicons/react/24/solid';
@@ -19,6 +18,7 @@ import { getTodayIso } from '@/app/utils/date';
 import { formatDateWeekday, formatDistances } from '@/app/utils/format';
 import { pollPrefillCandidates, type PollRespondent } from '@/app/lib/poll-attendance';
 import FilterChips from '../components/FilterChips';
+import PointageExpressHeader from './components/PointageExpressHeader';
 import Badge from '@/app/components/ui/Badge';
 import { buttonVariants } from '@/app/components/ui/Button';
 import { cn } from '@/app/utils/cn';
@@ -27,9 +27,7 @@ import {
   adminBandClass,
   adminBandTitleClass,
   adminEyebrowClass,
-  adminInsetClass,
   adminLedgerClass,
-  adminPanelHeadClass,
 } from '../components/admin-ui';
 
 interface PointageExpressClientProps {
@@ -93,7 +91,11 @@ export function getDefaultPointageEventId(
   return events[0].id;
 }
 
-type PointageTab = 'all' | 'present' | 'absent' | 'poll' | 'A' | 'B' | 'BC' | 'C' | 'VTT';
+/** Check-in state filter and group filter: two independent rows, combined with AND. */
+type StatusFilter = 'all' | 'present' | 'absent' | 'poll';
+type GroupFilter = 'all' | 'A' | 'B' | 'BC' | 'C' | 'VTT';
+
+const GROUP_KEYS = ['A', 'B', 'BC', 'C', 'VTT'] as const;
 
 export default function PointageExpressClient({
   initialEvents,
@@ -148,7 +150,8 @@ export default function PointageExpressClient({
   }, [initialEvents, todayIso]);
   const [attendanceMap, setAttendanceMap] = useState(initialAttendanceMap);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedTab, setSelectedTab] = useState<PointageTab>('all');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [groupFilter, setGroupFilter] = useState<GroupFilter>('all');
   const [pollPrefilled, setPollPrefilled] = useState(initialPollPrefilled);
   const [isPrefilling, setIsPrefilling] = useState(false);
   const [activeIceMember, setActiveIceMember] = useState<Member | null>(null);
@@ -217,6 +220,9 @@ export default function PointageExpressClient({
     };
   }, [presentMemberIds, members, eventAttendance]);
 
+  // A ride without poll answers has no "Sondage" filter: fall back to every rider.
+  const activeStatus: StatusFilter = statusFilter === 'poll' && respondentById.size === 0 ? 'all' : statusFilter;
+
   // Filtered members list
   const filteredMembers = useMemo(() => {
     return members.filter((member) => {
@@ -230,19 +236,24 @@ export default function PointageExpressClient({
         if (!matchesName && !matchesPhone) return false;
       }
 
-      // Tab filter
-      if (selectedTab === 'present') return isPresent;
-      if (selectedTab === 'absent') return !isPresent;
-      if (selectedTab === 'poll') return respondentById.has(member.id);
-      if (selectedTab === 'A') return (member.preferredGroup || 'B') === 'A';
-      if (selectedTab === 'B') return (member.preferredGroup || 'B') === 'B';
-      if (selectedTab === 'BC') return member.preferredGroup === 'BC';
-      if (selectedTab === 'C') return (member.preferredGroup || 'B') === 'C';
-      if (selectedTab === 'VTT') return member.preferredGroup === 'VTT';
+      if (groupFilter !== 'all' && (member.preferredGroup || 'B') !== groupFilter) return false;
 
+      if (activeStatus === 'present') return isPresent;
+      if (activeStatus === 'absent') return !isPresent;
+      if (activeStatus === 'poll') return respondentById.has(member.id);
       return true;
     });
-  }, [members, presentMemberIds, searchQuery, selectedTab, respondentById]);
+  }, [members, presentMemberIds, searchQuery, activeStatus, groupFilter, respondentById]);
+
+  // Members per usual group, for the group filter counts.
+  const membersByGroup = useMemo(() => {
+    const counts: Record<string, number> = {};
+    members.forEach((m) => {
+      const grp = m.preferredGroup || 'B';
+      counts[grp] = (counts[grp] ?? 0) + 1;
+    });
+    return counts;
+  }, [members]);
 
   // Toggle pointage handler
   const handleToggleAttendance = async (member: Member) => {
@@ -446,19 +457,22 @@ export default function PointageExpressClient({
       </Badge>
     ) : null;
 
+  // Riders ticked per group, for the header's figures line.
   const groupCounters = [
     { key: 'A', label: groupFullName('A'), value: stats.groupA },
     { key: 'B', label: groupFullName('B'), value: stats.groupB },
     { key: 'BC', label: groupFullName('BC'), value: stats.groupBC },
     { key: 'C', label: groupFullName('C'), value: stats.groupC },
-    { key: 'VTT', label: 'VTT / Gravel', value: stats.groupVTT },
+    { key: 'VTT', label: 'VTT', value: stats.groupVTT },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Selected ride and live counters: the main band, as the dashboard peloton block. */}
-      <section aria-labelledby="express-ride-title" className={cn(adminBandClass, 'space-y-4 p-5 sm:p-6')}>
-        <div className={adminPanelHeadClass}>
+      <PointageExpressHeader present={stats.present} total={stats.total} groups={groupCounters} />
+
+      {/* Selected ride: title, status and the ride picker on one row; the counters live in the header. */}
+      <section aria-labelledby="express-ride-title" className={cn(adminBandClass, 'space-y-3 px-4 py-3.5 sm:px-5')}>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <h2 id="express-ride-title" className={adminBandTitleClass}>
               Feuille de départ
@@ -513,66 +527,29 @@ export default function PointageExpressClient({
           </div>
         </div>
 
-        {/* Live counters: one figures strip, riders present first. */}
-        <dl className={cn(adminInsetClass, 'grid grid-cols-3 gap-x-4 gap-y-3 p-3.5 text-xs sm:grid-cols-6')}>
-          <div className="col-span-3 min-w-0 sm:col-span-1">
-            <dt className={cn(adminEyebrowClass, 'text-vert-strong dark:text-vert-vif')}>Présents</dt>
-            <dd className="font-semiwide text-xl font-bold tabular-nums text-vert-strong dark:text-vert-vif">
-              {stats.present} / {stats.total}
-            </dd>
+        {/* Weekend poll: only when respondents are still to tick (the rest shows in the "Sondage" filter). */}
+        {currentEvent && prefillCandidates.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line pt-3 dark:border-night-line">
+            <p className="text-xs text-ink-2 dark:text-snow-2" aria-live="polite">
+              <span className="font-bold tabular-nums">
+                {plural(prefillCandidates.length, 'répondant du sondage', 'répondants du sondage')}
+              </span>{' '}
+              {prefillCandidates.length > 1 ? 'pas encore cochés' : 'pas encore coché'}
+            </p>
+            <button
+              type="button"
+              onClick={() => void prefillFromPoll(false)}
+              disabled={isPrefilling}
+              className={cn(buttonVariants({ variant: 'admin-secondary', size: 'sm' }), 'shrink-0 disabled:opacity-60')}
+            >
+              <CheckIcon className="h-4 w-4 text-hydro dark:text-hydro-soft" aria-hidden="true" />
+              {isPrefilling
+                ? 'Pré-cochage…'
+                : prefillCandidates.length > 1
+                  ? `Cocher les ${prefillCandidates.length} répondants`
+                  : 'Cocher le répondant'}
+            </button>
           </div>
-          {groupCounters.map((g) => (
-            <div key={g.key} className="min-w-0">
-              <dt className={cn(adminEyebrowClass, 'truncate')}>{g.label}</dt>
-              <dd className="font-semiwide text-xl font-bold tabular-nums text-ink dark:text-snow">{g.value}</dd>
-            </div>
-          ))}
-        </dl>
-
-        {/* Weekend poll: its respondents start ticked on today's and upcoming rides */}
-        {respondentById.size > 0 && currentEvent && (
-          <section
-            aria-labelledby="poll-prefill-title"
-            className="flex flex-col gap-3 border-t border-line pt-4 dark:border-night-line sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div className="flex items-start gap-2.5">
-              <ClipboardDocumentListIcon className="mt-0.5 h-4 w-4 shrink-0 text-hydro dark:text-hydro-soft" aria-hidden="true" />
-              <div className="space-y-0.5">
-                <h3 id="poll-prefill-title" className={cn(adminEyebrowClass, 'text-ink dark:text-snow')}>
-                  Sondage du week-end
-                </h3>
-                <p className="text-xs text-ink-2 dark:text-snow-2" aria-live="polite">
-                  <span className="tabular-nums">
-                    {plural(respondentById.size, 'répondant roule', 'répondants roulent')} ce jour-là
-                    {' · '}
-                    {plural(
-                      [...respondentById.keys()].filter((id) => presentMemberIds.has(id)).length,
-                      'pointé',
-                      'pointés'
-                    )}
-                  </span>
-                  {prefillCandidates.length > 0
-                    ? `. ${plural(prefillCandidates.length, 'pas encore coché', 'pas encore cochés')}.`
-                    : '. Décochez les absents, cochez les autres coureurs présents.'}
-                </p>
-              </div>
-            </div>
-            {prefillCandidates.length > 0 && (
-              <button
-                type="button"
-                onClick={() => void prefillFromPoll(false)}
-                disabled={isPrefilling}
-                className={cn(buttonVariants({ variant: 'admin-secondary', size: 'sm' }), 'shrink-0 disabled:opacity-60')}
-              >
-                <CheckIcon className="h-4 w-4 text-hydro dark:text-hydro-soft" aria-hidden="true" />
-                {isPrefilling
-                  ? 'Pré-cochage…'
-                  : prefillCandidates.length > 1
-                    ? `Cocher les ${prefillCandidates.length} répondants`
-                    : 'Cocher le répondant'}
-              </button>
-            )}
-          </section>
         )}
       </section>
 
@@ -617,25 +594,43 @@ export default function PointageExpressClient({
             )}
           </div>
 
-          {/* Filter chips */}
-          <FilterChips<PointageTab>
-            label="Filtrer les coureurs"
-            value={selectedTab}
-            onChange={setSelectedTab}
-            className="flex-nowrap overflow-x-auto pb-1"
-            options={[
-              { value: 'all', label: 'Tous', count: members.length },
-              { value: 'present', label: 'Pointés', count: stats.present },
-              { value: 'absent', label: 'Non pointés', count: members.length - stats.present },
-              ...(respondentById.size > 0
-                ? [{ value: 'poll' as const, label: 'Sondage', count: respondentById.size }]
-                : []),
-              { value: 'A', label: groupFullName('A') },
-              { value: 'B', label: groupFullName('B') },
-              { value: 'BC', label: groupFullName('BC') },
-              { value: 'C', label: groupFullName('C') },
-            ]}
-          />
+          {/* Filters: check-in state, then usual group. Both rows wrap, nothing hides off-screen. */}
+          <div className="grid grid-cols-1 items-center gap-y-2 sm:grid-cols-[3.75rem_1fr] sm:gap-x-2">
+            <span className={cn(adminEyebrowClass, 'hidden sm:block')} aria-hidden="true">
+              Statut
+            </span>
+            <FilterChips<StatusFilter>
+              label="Filtrer par statut de pointage"
+              size="sm"
+              value={activeStatus}
+              onChange={setStatusFilter}
+              options={[
+                { value: 'all', label: 'Tous', count: members.length },
+                { value: 'present', label: 'Pointés', count: stats.present },
+                { value: 'absent', label: 'À pointer', count: members.length - stats.present },
+                ...(respondentById.size > 0
+                  ? [{ value: 'poll' as const, label: 'Sondage', count: respondentById.size }]
+                  : []),
+              ]}
+            />
+            <span className={cn(adminEyebrowClass, 'hidden sm:block')} aria-hidden="true">
+              Groupe
+            </span>
+            <FilterChips<GroupFilter>
+              label="Filtrer par groupe"
+              size="sm"
+              value={groupFilter}
+              onChange={setGroupFilter}
+              options={[
+                { value: 'all', label: 'Tous' },
+                ...GROUP_KEYS.filter((g) => (membersByGroup[g] ?? 0) > 0).map((g) => ({
+                  value: g,
+                  label: g === 'VTT' ? 'VTT' : groupFullName(g),
+                  count: membersByGroup[g],
+                })),
+              ]}
+            />
+          </div>
         </div>
 
         <div id="pointage-express-roster" className={adminLedgerClass}>

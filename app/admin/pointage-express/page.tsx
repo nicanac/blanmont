@@ -6,7 +6,6 @@ import { pollRespondentsByEvent } from '@/app/lib/poll-attendance-loader';
 import { prefilledMemberIds } from '@/app/lib/poll-attendance';
 import { getTodayIso } from '@/app/utils/date';
 import PointageExpressClient from './PointageExpressClient';
-import PointageExpressHeader from './components/PointageExpressHeader';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,11 +49,6 @@ export default async function PointageExpressPage(): Promise<React.ReactElement>
 
   return (
     <div className="space-y-6 pb-24">
-      <PointageExpressHeader
-        eventCount={sortedEvents.length}
-        memberCount={members.length}
-      />
-
       <PointageExpressClient
         initialEvents={sortedEvents}
         members={members}

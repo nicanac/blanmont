@@ -137,9 +137,10 @@ describe('Pointage Express: weekend poll respondents start ticked', () => {
       />
     );
 
-    // ana was unticked by the captain: no button, no automatic tick.
-    expect(await screen.findByText(/Décochez les absents/)).toBeInTheDocument();
+    // ana was unticked by the captain: no button, no reminder line, no automatic tick.
+    expect(await screen.findByRole('button', { name: /^Sondage\s*2$/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Cocher/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/pas encore coché/)).not.toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

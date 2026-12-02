@@ -17,6 +17,8 @@ export interface FilterChipsProps<T extends string = string> {
   onChange: (value: T) => void;
   /** Accessible name of the group (« Filtrer par statut »). */
   label: string;
+  /** `md` (default): 44px below 640px. `sm`: 36px on every screen, for a dense working row. */
+  size?: 'md' | 'sm';
   className?: string;
 }
 
@@ -30,6 +32,7 @@ export default function FilterChips<T extends string = string>({
   value,
   onChange,
   label,
+  size = 'md',
   className,
 }: FilterChipsProps<T>): React.ReactElement {
   return (
@@ -44,7 +47,8 @@ export default function FilterChips<T extends string = string>({
             aria-pressed={selected}
             onClick={() => onChange(option.value)}
             className={cn(
-              'inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1 font-narrow text-xs font-bold uppercase tracking-[0.08em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:min-h-8',
+              'inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border font-narrow text-xs font-bold uppercase tracking-[0.08em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+              size === 'sm' ? 'min-h-9 px-2.5 py-0.5 sm:px-3' : 'min-h-11 px-3.5 py-1 sm:min-h-8',
               selected
                 ? 'border-ink bg-ink text-white dark:border-snow dark:bg-snow dark:text-night'
                 : 'border-line bg-white text-ink-2 hover:border-ink hover:text-ink dark:border-night-line dark:bg-night-2 dark:text-snow-2 dark:hover:border-snow-3 dark:hover:text-snow'
