@@ -3,14 +3,19 @@
 import React, { useId, useRef, useState } from 'react';
 import { buttonVariants } from '@/app/components/ui/Button';
 import { cn } from '@/app/utils/cn';
-import { adminCheckboxClass, adminInputClass, adminLabelClass } from './admin-field-classes';
+import {
+  adminCheckboxClass,
+  adminInputClass,
+  adminLabelClass,
+  adminTextareaClass,
+} from './admin-field-classes';
 
 /**
  * Shared form pieces of the back-office (design-system/components/Input): a white field with a
  * 1px hairline, narrow uppercase label, route-red focus ring, red-accent checkbox and one styled
  * file picker. Every admin form uses these classes, so labels, fills, radii and sizes match.
  */
-export { adminInputClass, adminLabelClass, adminCheckboxClass };
+export { adminInputClass, adminLabelClass, adminCheckboxClass, adminTextareaClass };
 
 export interface AdminFieldProps {
   /** id of the wrapper (guided tours target it). */
@@ -63,7 +68,7 @@ export const AdminTextarea = React.forwardRef<
   HTMLTextAreaElement,
   React.TextareaHTMLAttributes<HTMLTextAreaElement>
 >(({ className, ...props }, ref) => (
-  <textarea ref={ref} className={cn(adminInputClass, 'min-h-24', className)} {...props} />
+  <textarea ref={ref} className={cn(adminTextareaClass, className)} {...props} />
 ));
 AdminTextarea.displayName = 'AdminTextarea';
 

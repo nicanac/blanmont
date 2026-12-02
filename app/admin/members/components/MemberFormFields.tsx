@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import AdminSection from '../../components/AdminSection';
-import { adminInputClass, adminLabelClass } from '../../components/AdminFields';
+import { adminInputClass, adminLabelClass, adminTextareaClass } from '../../components/AdminFields';
 import { adminEyebrowClass, adminInsetClass, adminQuietLinkClass } from '../../components/admin-ui';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { PACE_GROUPS, type CyclingGroup } from '@/app/constants/cycling';
@@ -154,7 +154,7 @@ export default function MemberFormFields({
                 }
                 value={value.bio}
                 onChange={(e) => onChange({ bio: e.target.value })}
-                className={adminInputClass}
+                className={adminTextareaClass}
               />
             </div>
           </div>
