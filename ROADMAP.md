@@ -214,6 +214,7 @@ To guide engineering and product investments, future development is structured i
 ### Feature 2: PWA & Field Offline Mode ("Mode Peloton Hors-Ligne")
 - **Problem**: Cellular networks in rural Walloon areas (Lasne valleys, Villers-la-Ville woods, Condroz) frequently experience blackouts. When riders lose signal, they cannot consult the itinerary or GPX file.
 - **Solution**: Transform Sidereal Satellite into a Progressive Web App (PWA) with intelligent service worker caching.
+- **Status**: step 1 built behind a flag (on in Vercel previews, off in production): installable app and offline page, no content caching. See [docs/pwa.md](docs/pwa.md).
 - **Capabilities**:
   - **1-Tap Standalone Install**: Add to iOS / Android home screen with custom club icons and splash screens.
   - **Offline Route Caching**: Automatically pre-caches the upcoming Saturday trace, GPX geometry, elevation profile, and map tiles (zoom levels 11–15 along the route corridor) onto the rider's phone upon opening the app.
