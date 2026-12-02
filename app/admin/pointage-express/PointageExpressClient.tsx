@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 import { getTodayIso } from '@/app/utils/date';
 import { formatDateWeekday, formatDistances } from '@/app/utils/format';
 import { pollPrefillCandidates, type PollRespondent } from '@/app/lib/poll-attendance';
+import { normalizeMemberLookupName, resolveMemberGroupCode } from '@/app/lib/pointage-groups';
 import FilterChips from '../components/FilterChips';
 import PointageExpressHeader from './components/PointageExpressHeader';
 import Badge from '@/app/components/ui/Badge';
@@ -41,7 +42,11 @@ interface PointageExpressClientProps {
   pollRespondents?: Record<string, PollRespondent[]>;
   /** Members the poll already pre-checked, by event id (a ride listed here is never auto pre-checked again). */
   initialPollPrefilled?: Record<string, string[]>;
+  /** Fallback cycling group codes from `/leaderboard` (Carré Vert sheet), keyed by member id. */
+  leaderboardGroups?: Record<string, string>;
 }
+
+const EMPTY_LEADERBOARD_GROUPS: Record<string, string> = {};
 
 type AttendanceEntry = { name: string; group: string; markedAt: string };
 
@@ -93,7 +98,7 @@ export function getDefaultPointageEventId(
 
 /** Check-in state filter and group filter: two independent rows, combined with AND. */
 type StatusFilter = 'all' | 'present' | 'absent' | 'poll';
-type GroupFilter = 'all' | 'A' | 'B' | 'BC' | 'C' | 'VTT';
+type GroupFilter = 'all' | 'A' | 'B' | 'BC' | 'C' | 'VTT' | 'unassigned';
 
 const GROUP_KEYS = ['A', 'B', 'BC', 'C', 'VTT'] as const;
 
@@ -103,6 +108,7 @@ export default function PointageExpressClient({
   initialAttendanceMap,
   pollRespondents = {},
   initialPollPrefilled = {},
+  leaderboardGroups = EMPTY_LEADERBOARD_GROUPS,
 }: PointageExpressClientProps): React.ReactElement {
   const todayIso = useMemo(() => getTodayIso(), []);
 
@@ -112,7 +118,7 @@ export default function PointageExpressClient({
   }, [initialEvents, todayIso]);
 
   const [selectedEventId, setSelectedEventId] = useState<string>(defaultEventId);
-  const { fullName: groupFullName } = useGroupLabels();
+  const { fullName: groupFullName, key: groupBucket } = useGroupLabels();
 
   // Sync selectedEventId if query param ?eventId=... is passed or if initial selection needs refresh
   useEffect(() => {
@@ -189,71 +195,87 @@ export default function PointageExpressClient({
     [respondentById, presentMemberIds, pollPrefilled, selectedEventId]
   );
 
-  // Group counts
-  const stats = useMemo(() => {
-    const presentCount = presentMemberIds.size;
-    let groupACount = 0;
-    let groupBCount = 0;
-    let groupBCCount = 0;
-    let groupCCount = 0;
-    let groupVTTCount = 0;
+  // Effective group code per member for the selected ride:
+  // current attendance -> weekend poll answer -> member preferredGroup -> /leaderboard fallback -> unset.
+  const resolvedGroupByMemberId = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const member of members) {
+      map.set(
+        member.id,
+        resolveMemberGroupCode({
+          attendanceGroup: eventAttendance[member.id]?.group,
+          pollGroup: respondentById.get(member.id)?.group,
+          preferredGroup: member.preferredGroup,
+          leaderboardGroup: leaderboardGroups[member.id],
+        })
+      );
+    }
+    return map;
+  }, [members, eventAttendance, respondentById, leaderboardGroups]);
+
+  // Group counts: present riders for the header strip, all roster riders for the filter chips.
+  // Aliases (`A-`, `Club`, `V`) land in their canonical bucket through `groupBucket`.
+  const { stats, groupCounts } = useMemo(() => {
+    const present = { A: 0, B: 0, BC: 0, C: 0, VTT: 0 };
+    const total = { A: 0, B: 0, BC: 0, C: 0, VTT: 0, unassigned: 0 };
 
     members.forEach((m) => {
-      if (presentMemberIds.has(m.id)) {
-        const grp = eventAttendance[m.id]?.group || m.preferredGroup || 'B';
-        if (grp === 'A') groupACount++;
-        else if (grp === 'B') groupBCount++;
-        else if (grp === 'BC') groupBCCount++;
-        else if (grp === 'C') groupCCount++;
-        else if (grp === 'VTT') groupVTTCount++;
-      }
+      const resolved = resolvedGroupByMemberId.get(m.id) || '';
+      const bucket = resolved ? groupBucket(resolved) : '';
+      const key = (GROUP_KEYS as readonly string[]).includes(bucket) ? (bucket as (typeof GROUP_KEYS)[number]) : null;
+
+      if (key) total[key]++;
+      else total.unassigned++;
+      if (key && presentMemberIds.has(m.id)) present[key]++;
     });
 
     return {
-      present: presentCount,
-      total: members.length,
-      groupA: groupACount,
-      groupB: groupBCount,
-      groupBC: groupBCCount,
-      groupC: groupCCount,
-      groupVTT: groupVTTCount,
+      stats: {
+        present: presentMemberIds.size,
+        total: members.length,
+        groupA: present.A,
+        groupB: present.B,
+        groupBC: present.BC,
+        groupC: present.C,
+        groupVTT: present.VTT,
+      },
+      groupCounts: total,
     };
-  }, [presentMemberIds, members, eventAttendance]);
+  }, [presentMemberIds, members, resolvedGroupByMemberId, groupBucket]);
 
   // A ride without poll answers has no "Sondage" filter: fall back to every rider.
   const activeStatus: StatusFilter = statusFilter === 'poll' && respondentById.size === 0 ? 'all' : statusFilter;
 
   // Filtered members list
   const filteredMembers = useMemo(() => {
+    const normalizedQuery = normalizeMemberLookupName(searchQuery);
+    const rawQuery = searchQuery.toLowerCase().trim();
+
     return members.filter((member) => {
       const isPresent = presentMemberIds.has(member.id);
 
-      // Search match
-      if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase().trim();
-        const matchesName = member.name.toLowerCase().includes(query);
-        const matchesPhone = member.phone?.toLowerCase().includes(query);
+      // Search match (accent-insensitive on name, substring on phone)
+      if (rawQuery) {
+        const matchesName = normalizeMemberLookupName(member.name).includes(normalizedQuery);
+        const matchesPhone = member.phone?.toLowerCase().includes(rawQuery);
         if (!matchesName && !matchesPhone) return false;
       }
 
-      if (groupFilter !== 'all' && (member.preferredGroup || 'B') !== groupFilter) return false;
+      if (groupFilter !== 'all') {
+        const resolved = resolvedGroupByMemberId.get(member.id) || '';
+        if (groupFilter === 'unassigned') {
+          if (resolved) return false;
+        } else if (!resolved || groupBucket(resolved) !== groupFilter) {
+          return false;
+        }
+      }
 
       if (activeStatus === 'present') return isPresent;
       if (activeStatus === 'absent') return !isPresent;
       if (activeStatus === 'poll') return respondentById.has(member.id);
       return true;
     });
-  }, [members, presentMemberIds, searchQuery, activeStatus, groupFilter, respondentById]);
-
-  // Members per usual group, for the group filter counts.
-  const membersByGroup = useMemo(() => {
-    const counts: Record<string, number> = {};
-    members.forEach((m) => {
-      const grp = m.preferredGroup || 'B';
-      counts[grp] = (counts[grp] ?? 0) + 1;
-    });
-    return counts;
-  }, [members]);
+  }, [members, presentMemberIds, searchQuery, activeStatus, groupFilter, respondentById, resolvedGroupByMemberId, groupBucket]);
 
   // Toggle pointage handler
   const handleToggleAttendance = async (member: Member) => {
@@ -264,8 +286,9 @@ export default function PointageExpressClient({
 
     const isCurrentlyPresent = presentMemberIds.has(member.id);
     const action = isCurrentlyPresent ? 'remove' : 'add';
-    // The group answered in this weekend's poll, else the member's usual group.
-    const memberGroup = respondentById.get(member.id)?.group || member.preferredGroup || 'B';
+    // Canonical group code: current attendance, poll answer, usual group, then /leaderboard. May be '' (unset).
+    const resolvedGroup = resolvedGroupByMemberId.get(member.id) || '';
+    const memberGroup = resolvedGroup ? groupBucket(resolvedGroup) : '';
     const previousEntry: AttendanceEntry | undefined = eventAttendance[member.id];
 
     // Optional haptic feedback on mobile
@@ -567,70 +590,78 @@ export default function PointageExpressClient({
             </p>
           </div>
 
-          {/* Search Input */}
-          <div className="relative">
-            <MagnifyingGlassIcon
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3 dark:text-snow-3"
-              aria-hidden="true"
-            />
-            <input
-              id="express-member-search"
-              type="text"
-              aria-label="Rechercher un coureur pour le pointage"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Rechercher un coureur (nom, prénom, GSM)…"
-              className={cn(adminInputClass, 'pl-9 pr-11')}
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                aria-label="Effacer la recherche"
-                className="absolute right-1 top-1/2 inline-flex min-h-9 min-w-9 -translate-y-1/2 items-center justify-center text-ink-3 hover:text-ink dark:hover:text-snow"
-              >
-                <XMarkIcon className="h-4 w-4" aria-hidden="true" />
-              </button>
-            )}
-          </div>
+          <search className="space-y-3">
+            {/* Search Input */}
+            <div className="relative">
+              <MagnifyingGlassIcon
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3 dark:text-snow-3"
+                aria-hidden="true"
+              />
+              <input
+                id="express-member-search"
+                type="text"
+                aria-label="Rechercher un coureur pour le pointage"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Rechercher un coureur (nom, prénom, GSM)…"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                className={cn(adminInputClass, 'pl-9 pr-11')}
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Effacer la recherche"
+                  className="absolute right-1 top-1/2 inline-flex min-h-9 min-w-9 -translate-y-1/2 items-center justify-center text-ink-3 hover:text-ink dark:hover:text-snow"
+                >
+                  <XMarkIcon className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+            </div>
 
-          {/* Filters: check-in state, then usual group. Both rows wrap, nothing hides off-screen. */}
-          <div className="grid grid-cols-1 items-center gap-y-2 sm:grid-cols-[3.75rem_1fr] sm:gap-x-2">
-            <span className={cn(adminEyebrowClass, 'hidden sm:block')} aria-hidden="true">
-              Statut
-            </span>
-            <FilterChips<StatusFilter>
-              label="Filtrer par statut de pointage"
-              size="sm"
-              value={activeStatus}
-              onChange={setStatusFilter}
-              options={[
-                { value: 'all', label: 'Tous', count: members.length },
-                { value: 'present', label: 'Pointés', count: stats.present },
-                { value: 'absent', label: 'À pointer', count: members.length - stats.present },
-                ...(respondentById.size > 0
-                  ? [{ value: 'poll' as const, label: 'Sondage', count: respondentById.size }]
-                  : []),
-              ]}
-            />
-            <span className={cn(adminEyebrowClass, 'hidden sm:block')} aria-hidden="true">
-              Groupe
-            </span>
-            <FilterChips<GroupFilter>
-              label="Filtrer par groupe"
-              size="sm"
-              value={groupFilter}
-              onChange={setGroupFilter}
-              options={[
-                { value: 'all', label: 'Tous' },
-                ...GROUP_KEYS.filter((g) => (membersByGroup[g] ?? 0) > 0).map((g) => ({
-                  value: g,
-                  label: g === 'VTT' ? 'VTT' : groupFullName(g),
-                  count: membersByGroup[g],
-                })),
-              ]}
-            />
-          </div>
+            {/* Filters: check-in state, then usual group. Both rows wrap, nothing hides off-screen. */}
+            <div className="grid grid-cols-1 items-center gap-y-2 sm:grid-cols-[3.75rem_1fr] sm:gap-x-2">
+              <span className={cn(adminEyebrowClass, 'hidden sm:block')} aria-hidden="true">
+                Statut
+              </span>
+              <FilterChips<StatusFilter>
+                label="Filtrer par statut de pointage"
+                size="sm"
+                value={activeStatus}
+                onChange={setStatusFilter}
+                options={[
+                  { value: 'all', label: 'Tous', count: members.length },
+                  { value: 'present', label: 'Pointés', count: stats.present },
+                  { value: 'absent', label: 'À pointer', count: members.length - stats.present },
+                  ...(respondentById.size > 0
+                    ? [{ value: 'poll' as const, label: 'Sondage', count: respondentById.size }]
+                    : []),
+                ]}
+              />
+              <span className={cn(adminEyebrowClass, 'hidden sm:block')} aria-hidden="true">
+                Groupe
+              </span>
+              <FilterChips<GroupFilter>
+                label="Filtrer par groupe"
+                size="sm"
+                value={groupFilter}
+                onChange={setGroupFilter}
+                options={[
+                  { value: 'all', label: 'Tous', count: members.length },
+                  ...GROUP_KEYS.filter((g) => groupCounts[g] > 0).map((g) => ({
+                    value: g,
+                    label: g === 'VTT' ? 'VTT' : groupFullName(g),
+                    count: groupCounts[g],
+                  })),
+                  ...(groupCounts.unassigned > 0
+                    ? [{ value: 'unassigned' as const, label: 'Sans groupe', count: groupCounts.unassigned }]
+                    : []),
+                ]}
+              />
+            </div>
+          </search>
         </div>
 
         <div id="pointage-express-roster" className={adminLedgerClass}>
@@ -642,6 +673,7 @@ export default function PointageExpressClient({
               const isPending = isUpdating[member.id];
               const hasIce = Boolean(member.iceContactName && member.iceContactPhone);
               const respondent = respondentById.get(member.id);
+              const memberGroup = resolvedGroupByMemberId.get(member.id) || '';
 
               return (
                 <div
@@ -695,7 +727,7 @@ export default function PointageExpressClient({
                       </div>
                       <div className="mt-0.5 flex items-center gap-2 text-xs tabular-nums text-ink-3 dark:text-snow-3">
                         <span className="font-narrow font-bold uppercase tracking-wider">
-                          {groupFullName(member.preferredGroup || 'B')}
+                          {memberGroup ? groupFullName(memberGroup) : 'Groupe non défini'}
                         </span>
                         {member.phone && <span>{member.phone}</span>}
                       </div>

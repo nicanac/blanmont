@@ -47,7 +47,7 @@ export default function EditMemberPage({ params }: EditMemberPageProps): React.R
             iceContactName: data.iceContactName || '',
             iceContactPhone: data.iceContactPhone || '',
             iceRelationship: data.iceRelationship || '',
-            preferredGroup: data.preferredGroup || 'B',
+            preferredGroup: data.preferredGroup || '',
           });
         }
       } catch (error) {
@@ -71,6 +71,8 @@ export default function EditMemberPage({ params }: EditMemberPageProps): React.R
         // `name` stays the display name "Prénom Nom" read by the public pages.
         body: JSON.stringify({
           ...formData,
+          // An unset group stays unset: never overwrite it with a default.
+          preferredGroup: formData.preferredGroup || null,
           name: composeMemberName(formData.firstName, formData.lastName),
         }),
       });

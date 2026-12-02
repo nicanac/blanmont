@@ -28,7 +28,8 @@ export interface MemberFormData {
   iceContactName: string;
   iceContactPhone: string;
   iceRelationship: string;
-  preferredGroup: CyclingGroup;
+  /** `''` = « Non défini »: only offered when editing, a new member starts in group B. */
+  preferredGroup: CyclingGroup | '';
 }
 
 /** Blank member: base role « Member », cotisation still to pay, group B. */
@@ -298,10 +299,12 @@ export default function MemberFormFields({
             </label>
             <select
               id={id('group')}
+              name="preferredGroup"
               value={value.preferredGroup}
-              onChange={(e) => onChange({ preferredGroup: e.target.value as CyclingGroup })}
+              onChange={(e) => onChange({ preferredGroup: e.target.value as CyclingGroup | '' })}
               className={adminInputClass}
             >
+              {mode === 'edit' && <option value="">Non défini</option>}
               {PACE_GROUPS.map((g) => (
                 <option key={g.id} value={g.id}>
                   {groupFullName(g.id)} ({g.speed})
