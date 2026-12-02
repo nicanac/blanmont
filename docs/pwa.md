@@ -45,6 +45,28 @@ on iOS), Chromium's `getInstalledRelatedApps()` lists it (browser tab on Android
 installed. Safari cannot tell a page whether the app is on the home screen, so in a Safari tab the
 button stays (it hides inside the installed app).
 
+## « Mon tableau »: the app's own home (members choose its blocks)
+
+The installed app opens on `/mon-tableau` (manifest `start_url`; the manifest `id` stays `/`, so
+existing installs remain the same app). Inside the app the header logo leads there too.
+
+| Piece | File |
+|---|---|
+| Block catalogue (ids, labels, defaults, members-only), shared by page, settings and validation | `app/lib/app-dashboard.ts` |
+| Page: the member's blocks in their order, built from the home sections | `app/mon-tableau/page.tsx` |
+| Loader: fetches only what the chosen blocks need; traces and pass never loaded for a guest | `app/lib/home-sections.ts` (`loadAppDashboardSections`, shared helpers also used by `app/page.tsx`) |
+| Browser tab → sent to `/` (the page is app-only); PWA flag off → server redirect to `/` | `app/components/app-dashboard/AppOnlyGuard.tsx`, `app/mon-tableau/page.tsx` |
+| Settings « Mon tableau de bord » on `/profile#mon-tableau`, shown only inside the app: a switch per block, up/down to reorder, Enregistrer | `app/components/app-dashboard/AppDashboardSettings.tsx` |
+| Save: `updateAppDashboardAction` (session member only, zod `AppDashboardSchema`, at least one block) | `app/actions/members.ts`, `app/lib/validation.ts` |
+| Stored as `members/{id}/appDashboard` (ordered ids) | `docs/database.md` §3.2 |
+
+Blocks: Prochain départ (`depart`), Sondage du week-end (`sondage`), Calendrier (`calendrier`),
+Traces du week-end (`traces`, members), Carré Vert (`carre-vert`), Mon pass (`pass`, members),
+Actualités (`actualites`), Photos (`photos`). Default: the first six. Guests get the default
+without the members-only blocks and a « Se connecter » button. A block whose data is empty (no
+upcoming ride, no ranking yet) renders nothing, as on the home page. Adding a block = one entry in
+`APP_WIDGETS`, its data in `loadAppDashboardSections`, its section in the page's `Block` switch.
+
 ## What the service worker does (`public/sw.js`)
 
 - **Only** handles GET page navigations on this origin. Subresources, RSC payloads, Server Actions

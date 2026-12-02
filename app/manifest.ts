@@ -27,6 +27,8 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     ...manifest,
     id: '/',
+    // The app opens on the member's own dashboard; the stable id keeps it the same app on the phone.
+    start_url: '/mon-tableau',
     scope: '/',
     display: 'standalone',
     related_applications: [{ platform: 'webapp', url: `${SITE_URL}/manifest.webmanifest` }],

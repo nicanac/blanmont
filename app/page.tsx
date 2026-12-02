@@ -11,7 +11,6 @@ import {
 } from './lib/firebase';
 import { getNextScheduledRide } from './lib/firebase/calendar';
 import { getRideWeather } from './lib/weather';
-import { calculateLeaderboardFromAttendance, getPossibleCarresCount } from './lib/carreVert';
 import HomeCover from './components/home/HomeCover';
 import HomeSlider from './components/home/HomeSlider';
 import WeekendBoard from './components/home/WeekendBoard';
@@ -26,7 +25,8 @@ import { getSessionUser } from './lib/auth/session';
 import { withMemberTraceLinks } from './lib/member-trace';
 import { getCachedGroupSettings } from './lib/firebase/group-settings';
 import { groupSummaryText } from './lib/groupSummary';
-import { weekendSchedule, weekendTimes } from './lib/weekendSchedule';
+import { weekendTimes } from './lib/weekendSchedule';
+import { carreVertSummary, nextRideSchedule } from './lib/home-sections';
 
 /**
  * Home — La Feuille de Blanmont: the next departure printed as the title of the
@@ -57,11 +57,7 @@ export default async function Home(): Promise<React.ReactElement> {
   ]);
 
   // Saturday calendar time only when the next ride is a Saturday event (summer 8h00 / 8h30).
-  const nextIsSaturday = new Date(`${nextRide.isoDate}T12:00:00`).getDay() === 6;
-  const schedule = weekendSchedule(
-    new Date(),
-    nextRide.isCustomEvent && nextIsSaturday ? nextRide.departure : undefined
-  );
+  const schedule = nextRideSchedule(nextRide);
   const groupNames = groupSummaryText(await getCachedGroupSettings());
   const tally = tallyPoll(responses);
   // An "absent" answer counts: the member did vote.
@@ -71,14 +67,7 @@ export default async function Home(): Promise<React.ReactElement> {
   const upcoming = upcomingEvents(events, today, 6);
   const seasonTotal = events.filter((e) => e.isoDate?.startsWith(String(year))).length;
 
-  const possible = getPossibleCarresCount(events, year, {
-    includeOnlyPastOrAttended: true,
-    allAttendance,
-  });
-  const riders = calculateLeaderboardFromAttendance(rawEntries, events, allAttendance, year)
-    .filter((entry) => entry.rides > 0)
-    .slice(0, 8)
-    .map((entry) => ({ id: entry.id, name: entry.name, group: entry.group, rides: entry.rides }));
+  const { possible, riders } = carreVertSummary(rawEntries, events, allAttendance, year);
 
   const photoTotal = albums.reduce((sum, album) => sum + (album.photoCount || 0), 0);
 

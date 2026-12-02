@@ -29,6 +29,8 @@ import {
 import { toast } from 'sonner';
 import { Spinner } from '../components/ui/Spinner';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
+import { useIsStandalone } from '@/app/hooks/useIsStandalone';
+import AppDashboardSettings from '@/app/components/app-dashboard/AppDashboardSettings';
 import { PACE_GROUPS, type CyclingGroup } from '@/app/constants/cycling';
 
 // Helper function to read file as Data URL
@@ -45,6 +47,7 @@ export default function ProfilePage(): React.ReactElement | null {
   // Waits for the session check before redirecting a visitor to /login?redirect=/profile (#273).
   const { user, ready } = useRequireAuth('/profile');
   const { fullName: groupFullName } = useGroupLabels();
+  const isApp = useIsStandalone();
   const [isEditingPhoto, setIsEditingPhoto] = useState(false);
   const [isSavingPhoto, setIsSavingPhoto] = useState(false);
 
@@ -136,6 +139,8 @@ export default function ProfilePage(): React.ReactElement | null {
     iceRelationship?: string;
     preferredGroup?: CyclingGroup;
     phone?: string;
+    /** Phone-app dashboard blocks (app/lib/app-dashboard.ts), as stored. */
+    appDashboard?: unknown;
   } | null>(null);
   const [isEditingEmergency, setIsEditingEmergency] = useState(false);
   const [isSavingEmergency, setIsSavingEmergency] = useState(false);
@@ -592,6 +597,9 @@ export default function ProfilePage(): React.ReactElement | null {
               </div>
             )}
           </div>
+
+          {/* Only inside the installed app, once the stored choice is known (docs/pwa.md « Mon tableau »). */}
+          {isApp && profileData && <AppDashboardSettings stored={profileData.appDashboard} />}
 
           <div className="rounded-md bg-paper-2 dark:bg-night-3 p-4 text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
             Pour modifier votre adresse e-mail ou vos informations d&apos;adhésion au comité, veuillez contacter le secrétariat du CC Saint-Martin Blanmont.

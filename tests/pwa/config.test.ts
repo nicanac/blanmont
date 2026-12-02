@@ -53,6 +53,8 @@ describe('PWA flag on', () => {
     expect(manifest()).toStrictEqual({
       ...MANIFEST_BEFORE_PWA,
       id: '/',
+      // The app opens on the member's own dashboard (« Mon tableau »).
+      start_url: '/mon-tableau',
       scope: '/',
       display: 'standalone',
       // Lets Chromium's getInstalledRelatedApps() report the installed app (install button hidden).

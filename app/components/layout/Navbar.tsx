@@ -45,6 +45,7 @@ import ThemeToggle from './ThemeToggle';
 import { Wordmark } from '../brand/Wordmark';
 import HeaderCart from '../shop/HeaderCart';
 import InstallAppButton from '../pwa/InstallAppButton';
+import { useIsStandalone } from '@/app/hooks/useIsStandalone';
 
 function isCurrentPath(pathname: string | null, href: string): boolean {
   return pathname === href || (href !== '/' && Boolean(pathname?.startsWith(`${href}/`)));
@@ -118,6 +119,7 @@ function MenuItem({
 
 export default function Navbar(): React.ReactElement {
   const pathname = usePathname();
+  const isApp = useIsStandalone();
   const { user, logout, isAuthenticated, isAdmin } = useAuth();
   // Officers get the Admin entry once their role opens a back-office section (same rule as proxy.ts).
   const access = useMyAdminAccess(isAdmin ? null : user?.id);
@@ -177,7 +179,8 @@ export default function Navbar(): React.ReactElement {
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
               <div className="flex h-16 items-center justify-between">
                 <div className="flex h-full items-center">
-                  <Wordmark className="shrink-0 whitespace-nowrap" />
+                  {/* Inside the installed app the mark leads to « Mon tableau », the app's home (docs/pwa.md). */}
+                  <Wordmark className="shrink-0 whitespace-nowrap" href={isApp ? '/mon-tableau' : '/'} />
 
                   <div
                     className="mx-3 hidden h-6 w-px self-center bg-line lg:block xl:mx-6 dark:bg-night-line"
