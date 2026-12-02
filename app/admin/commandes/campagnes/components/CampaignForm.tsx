@@ -64,14 +64,15 @@ export default function CampaignForm({
   };
 
   return (
-    // Secondary block of the campaigns sheet: a card beside the ledger, so its fields stack in one column.
+    // Secondary block of the campaigns sheet, under the ledger at full width: title and closing date
+    // side by side, the articles as a grid of checkboxes.
     <AdminSection
       id="nouvelle-commande-groupee"
       title="Nouvelle commande groupée"
       className={className}
     >
       <form onSubmit={submit} className="space-y-5">
-        <div className="grid gap-4">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="campaign-title" className={LABEL_CLASS}>
               Titre
@@ -102,7 +103,7 @@ export default function CampaignForm({
 
         <fieldset>
           <legend className={LABEL_CLASS}>Articles de la commande</legend>
-          <div className="grid gap-2">
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {equipment.map((item) => (
               <label
                 key={item.id}
@@ -166,9 +167,16 @@ export default function CampaignForm({
         <p role="alert" className="min-h-5 text-sm font-semibold text-brand-strong empty:min-h-0">
           {error}
         </p>
-        <Button type="submit" variant="admin-primary" isLoading={busy} className="w-full">
-          Créer la commande groupée
-        </Button>
+        <div className="flex justify-end border-t border-line pt-4 dark:border-night-line">
+          <Button
+            type="submit"
+            variant="admin-primary"
+            isLoading={busy}
+            className="w-full sm:w-auto"
+          >
+            Créer la commande groupée
+          </Button>
+        </div>
       </form>
     </AdminSection>
   );
