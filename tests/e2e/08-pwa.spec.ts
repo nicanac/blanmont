@@ -1,10 +1,10 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, devices, type Page } from '@playwright/test';
 
 /**
- * PWA proof of concept (docs/pwa.md) on a production build (`next build && next start`).
+ * PWA (docs/pwa.md) on a production build (`next build && next start`).
  * The served manifest tells which build is running: `display: standalone` = PWA flag on
- * (Vercel previews), `display: browser` = flag off (production today). Each mode asserts its
- * own contract, so the spec runs green against either build.
+ * (Vercel deployments, or NEXT_PUBLIC_PWA_ENABLED=1), `display: browser` = flag off (local builds,
+ * or the rollback). Each mode asserts its own contract, so the spec runs green against either build.
  */
 
 async function pwaOn(page: Page): Promise<boolean> {
@@ -21,7 +21,7 @@ async function activeWorker(page: Page): Promise<string> {
   });
 }
 
-test.describe('PWA flag off (production)', () => {
+test.describe('PWA flag off (local build or rollback)', () => {
   test.beforeEach(async ({ page }) => {
     test.skip(await pwaOn(page), 'this build has the PWA flag on');
   });
@@ -56,14 +56,14 @@ test.describe('PWA flag off (production)', () => {
   });
 });
 
-test.describe('PWA flag on (previews)', () => {
+test.describe('PWA flag on (Vercel deployments)', () => {
   test.beforeEach(async ({ page }) => {
     test.skip(!(await pwaOn(page)), 'this build has the PWA flag off');
   });
 
   test('installable manifest and head', async ({ page }) => {
     const manifest = await (await page.request.get('/manifest.webmanifest')).json();
-    expect(manifest).toMatchObject({ id: '/', scope: '/', start_url: '/', display: 'standalone' });
+    expect(manifest).toMatchObject({ id: '/', scope: '/', start_url: '/mon-tableau', display: 'standalone' });
     await page.goto('/');
     await expect(page.locator('meta[name="theme-color"]')).toHaveCount(2);
     await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content', 'Blanmont');
@@ -124,5 +124,88 @@ test.describe('PWA flag on (previews)', () => {
     await context.setOffline(true);
     await expect(page.goto('/api/calendar/ics')).rejects.toThrow();
     await context.setOffline(false);
+  });
+});
+
+// A phone's viewport, touch and user agent; defaultBrowserType cannot change inside a describe.
+const { defaultBrowserType: _browser, ...pixel7 } = devices['Pixel 7'];
+
+test.describe('PWA flag on: « Installer l’app » in the header', () => {
+  test.use(pixel7);
+
+  test.beforeEach(async ({ page }) => {
+    test.skip(!(await pwaOn(page)), 'this build has the PWA flag off');
+  });
+
+  test('phone: the header shows the install button; the installed app does not', async ({ page, context }) => {
+    // Chromium 158+ has navigator.install(); stubbed so the test never opens a real install dialog.
+    await context.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'install', { configurable: true, value: async () => {} });
+    });
+    await page.goto('/');
+    const button = page.locator('nav').getByRole('button', { name: 'Installer l’app' });
+    await expect(button).toBeVisible();
+    await button.click();
+    await expect(page.getByText('L’app Blanmont est installée sur cet appareil.')).toBeVisible();
+    await expect(button).toHaveCount(0);
+  });
+
+  test('iPhone: the header button opens the « Sur l’écran d’accueil » how-to', async ({ browser }) => {
+    const context = await browser.newContext({ ...devices['iPhone 15'] });
+    // Safari has no install API: remove Chromium's so this browser behaves like one.
+    await context.addInitScript(() => {
+      delete (Navigator.prototype as { install?: unknown }).install;
+    });
+    const page = await context.newPage();
+    await page.goto('/');
+    await page.locator('nav').getByRole('button', { name: 'Installer l’app' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Installer l’app Blanmont' });
+    await expect(sheet).toBeVisible();
+    await expect(sheet).toContainText('Sur l’écran d’accueil');
+    await page.getByRole('button', { name: 'Compris' }).click();
+    await expect(sheet).toBeHidden();
+    await context.close();
+  });
+});
+
+test.describe('PWA flag on: « Mon tableau », the app home', () => {
+  test.use(pixel7);
+
+  test.beforeEach(async ({ page }) => {
+    test.skip(!(await pwaOn(page)), 'this build has the PWA flag off');
+  });
+
+  test('the installed app opens on « Mon tableau »', async ({ page }) => {
+    const manifest = await (await page.request.get('/manifest.webmanifest')).json();
+    expect(manifest).toMatchObject({ id: '/', start_url: '/mon-tableau' });
+  });
+
+  test('in the app: one h1, the guest blocks, a login button and the logo leading back to it', async ({ page, context }) => {
+    // The app window: display-mode standalone.
+    await context.addInitScript(() => {
+      const native = window.matchMedia.bind(window);
+      window.matchMedia = (q: string) =>
+        q.includes('display-mode: standalone')
+          ? ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} } as unknown as MediaQueryList)
+          : native(q);
+    });
+    await page.goto('/mon-tableau');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Mon tableau/i);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+    await expect(page.getByRole('link', { name: /Se connecter/ }).last()).toHaveAttribute('href', /redirect=%2Fmon-tableau/);
+    // Members-only blocks are never sent to a guest.
+    await expect(page.getByRole('heading', { name: 'Mon pass' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'CC Saint-Martin Blanmont — mon tableau' })).toHaveAttribute('href', '/mon-tableau');
+    await page.waitForTimeout(500);
+    await expect(page).toHaveURL(/\/mon-tableau$/);
+  });
+
+  test('in a browser tab the page is not shown: the visitor lands on the home page', async ({ page }) => {
+    await page.goto('/mon-tableau');
+    await expect(page).toHaveURL(/\/$/);
+    // Header and footer marks both lead home in a browser tab.
+    for (const logo of await page.getByRole('link', { name: 'CC Saint-Martin Blanmont — accueil' }).all()) {
+      await expect(logo).toHaveAttribute('href', '/');
+    }
   });
 });

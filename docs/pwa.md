@@ -1,21 +1,21 @@
-# PWA: installable app and offline page (proof of concept)
+# PWA: installable app and offline page
 
 First step of ROADMAP Feature 2 ("Mode Peloton Hors-Ligne"): the site can be installed as an app, and
 a page opened without network shows a club offline page instead of the browser's error. It caches
 **no content**: routes, GPX and the member pass offline are the next step (see "Not in this step").
 
-## Switch: off in production, on in Vercel previews
+## Switch: on for Vercel deployments, off locally
 
 | Build | `NEXT_PUBLIC_PWA_ENABLED` | Result |
 |---|---|---|
-| Vercel **Production** (blanmont.vercel.app) | not set → `0` | Unchanged site: manifest `display: browser`, no worker, no install button, no extra `<head>` tags |
+| Vercel **Production** (blanmont.vercel.app) | not set → `1` | PWA on (since 2026-12-02) |
 | Vercel **Preview** (every PR) | not set → `1` | PWA on |
-| Local `next build` / `next dev` | not set → `0` | Unchanged site |
+| Local `next build` / `next dev` | not set → `0` | No worker, `display: browser`, no install button, no extra `<head>` tags |
 | Any | `1` / `0` set explicitly | Wins over the defaults above |
 
 - Computed in `next.config.ts` (`VERCEL_ENV`), read through `isPwaEnabled()` in `app/lib/pwa/config.ts`.
 - Inlined at build time: changing it needs a redeploy.
-- **Turn it on in production:** Vercel → Project → Settings → Environment Variables → `NEXT_PUBLIC_PWA_ENABLED=1` for Production, then redeploy.
+- **Roll back in production:** Vercel → Project → Settings → Environment Variables → `NEXT_PUBLIC_PWA_ENABLED=0` for Production, then redeploy. The kill switch below removes the worker from phones on their next visit.
 - **Turn it off in previews:** the same variable set to `0` for Preview.
 
 ## What changes when it is on
@@ -25,12 +25,47 @@ a page opened without network shows a club offline page instead of the browser's
 | Manifest: `display: standalone`, `id: '/'`, `scope: '/'` | `app/manifest.ts` |
 | `theme-color` (paper `#fbfbf8` / night `#0d1013`, by system colour scheme), iOS title « Blanmont » | `app/lib/pwa/config.ts`, `app/layout.tsx` |
 | Service worker registered after page load | `app/components/pwa/PwaRegistrar.tsx`, `app/lib/pwa/service-worker.ts` |
-| « Installer l'app » in the footer row and on the member pass tip, shown only when the browser can install | `app/components/pwa/InstallAppButton.tsx`, `app/lib/pwa/install-prompt.ts` |
+| « Installer l'app »: icon in the header bar (phones and tablets; desktop bar from 1440 px, where it fits), link in the footer row, button on the member pass tip | `app/components/pwa/InstallAppButton.tsx`, `app/lib/pwa/install-prompt.ts`, `app/components/layout/Navbar.tsx` |
+| iPhone / iPad how-to sheet (« Partager → Sur l'écran d'accueil ») | `app/components/pwa/IosInstallSheet.tsx` |
+| Manifest `related_applications` (the app itself), so Chromium can report it installed | `app/manifest.ts` |
 | Offline page (self-contained HTML, no `_next` assets) | `public/offline.html` |
 
-Install button: uses `navigator.install()` when the browser has it (Chromium 158 does), otherwise the
-captured `beforeinstallprompt` (older Chromium). Safari and Firefox get no button; their own menus
-still work, and the pass page already says « Ajoutez cette page à l'écran d'accueil ».
+Install button (`installMode()` in `install-prompt.ts`):
+
+| Browser | Button | Tap |
+|---|---|---|
+| Chromium 158+ (Chrome, Edge) | shown | `navigator.install()`, the browser's install dialog |
+| Older Chromium, Samsung Internet | shown once `beforeinstallprompt` fires | the captured prompt |
+| iPhone / iPad (any browser: all are WebKit, no install API) | shown in the header and footer, not on the pass tip (its text already explains it) | the how-to sheet |
+| Firefox desktop | hidden | — |
+| App already installed | hidden | — |
+
+"Already installed" = running in the app window (`display-mode: standalone`, `navigator.standalone`
+on iOS), Chromium's `getInstalledRelatedApps()` lists it (browser tab on Android), or it was just
+installed. Safari cannot tell a page whether the app is on the home screen, so in a Safari tab the
+button stays (it hides inside the installed app).
+
+## « Mon tableau »: the app's own home (members choose its blocks)
+
+The installed app opens on `/mon-tableau` (manifest `start_url`; the manifest `id` stays `/`, so
+existing installs remain the same app). Inside the app the header logo leads there too.
+
+| Piece | File |
+|---|---|
+| Block catalogue (ids, labels, defaults, members-only), shared by page, settings and validation | `app/lib/app-dashboard.ts` |
+| Page: the member's blocks in their order, built from the home sections | `app/mon-tableau/page.tsx` |
+| Loader: fetches only what the chosen blocks need; traces and pass never loaded for a guest | `app/lib/home-sections.ts` (`loadAppDashboardSections`, shared helpers also used by `app/page.tsx`) |
+| Browser tab → sent to `/` (the page is app-only); PWA flag off → server redirect to `/` | `app/components/app-dashboard/AppOnlyGuard.tsx`, `app/mon-tableau/page.tsx` |
+| Settings « Mon tableau de bord » on `/profile#mon-tableau`, shown only inside the app: a switch per block, up/down to reorder, Enregistrer | `app/components/app-dashboard/AppDashboardSettings.tsx` |
+| Save: `updateAppDashboardAction` (session member only, zod `AppDashboardSchema`, at least one block) | `app/actions/members.ts`, `app/lib/validation.ts` |
+| Stored as `members/{id}/appDashboard` (ordered ids) | `docs/database.md` §3.2 |
+
+Blocks: Prochain départ (`depart`), Sondage du week-end (`sondage`), Calendrier (`calendrier`),
+Traces du week-end (`traces`, members), Carré Vert (`carre-vert`), Mon pass (`pass`, members),
+Actualités (`actualites`), Photos (`photos`). Default: the first six. Guests get the default
+without the members-only blocks and a « Se connecter » button. A block whose data is empty (no
+upcoming ride, no ranking yet) renders nothing, as on the home page. Adding a block = one entry in
+`APP_WIDGETS`, its data in `loadAppDashboardSections`, its section in the page's `Block` switch.
 
 ## What the service worker does (`public/sw.js`)
 

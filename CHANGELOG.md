@@ -114,6 +114,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+
+
+## [0.83.1] - 2026-12-02
+
+### Fixed
+- fix(calendrier): phone layout of the agenda ride card (#433) (`e0af66f`)
+## [0.83.0] - 2026-12-02
+
+### Added
+- feat(pwa): « Mon tableau », a phone-app home each member composes in its profile (#432) (`a1e2638`)
+## [0.82.0] - 2026-12-02
+
+### Added
+- feat(pwa): turn the PWA on in production and add « Installer l'app » to the header (#431) (`5520718`)
 ## [0.81.1] - 2026-12-02
 
 ### Fixed

@@ -6,11 +6,13 @@ import { withSentryConfig } from '@sentry/nextjs/config';
 const IMPECCABLE_LIVE_DEV =
   process.env.NODE_ENV === 'development' ? ' http://localhost:8400' : '';
 
-// PWA proof of concept (docs/pwa.md, app/lib/pwa/config.ts): on for Vercel preview deployments,
-// off in production and locally, unless NEXT_PUBLIC_PWA_ENABLED is set ('1' on, anything else off).
+// PWA (docs/pwa.md, app/lib/pwa/config.ts): on for Vercel deployments (production and previews),
+// off for local builds, unless NEXT_PUBLIC_PWA_ENABLED is set ('1' on, anything else off).
+// Rollback: NEXT_PUBLIC_PWA_ENABLED=0 on Vercel + redeploy; the kill switch then removes the worker.
 // Inlined at build time, so changing it needs a redeploy.
 const PWA_ENABLED =
-  process.env.NEXT_PUBLIC_PWA_ENABLED ?? (process.env.VERCEL_ENV === 'preview' ? '1' : '0');
+  process.env.NEXT_PUBLIC_PWA_ENABLED ??
+  (process.env.VERCEL_ENV === 'production' || process.env.VERCEL_ENV === 'preview' ? '1' : '0');
 
 const nextConfig: NextConfig = {
   env: {

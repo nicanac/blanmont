@@ -9,6 +9,8 @@ interface WordmarkProps {
   withSubline?: boolean;
   onDark?: boolean;
   variant?: HeartLineMarkProps['variant'];
+  /** Where the mark leads: the home page, or « Mon tableau » inside the installed app. */
+  href?: '/' | '/mon-tableau';
 }
 
 /**
@@ -21,15 +23,16 @@ export function Wordmark({
   withSubline = true,
   onDark = false,
   variant = 'pulse-heart',
+  href = '/',
 }: WordmarkProps): React.ReactElement {
   return (
     <Link
-      href="/"
+      href={href}
       className={cn(
         'group inline-flex items-center gap-2.5 rounded-sm focus-visible:outline-offset-4',
         className
       )}
-      aria-label="CC Saint-Martin Blanmont — accueil"
+      aria-label={`CC Saint-Martin Blanmont — ${href === '/' ? 'accueil' : 'mon tableau'}`}
     >
       <HeartLineMark
         variant={variant}

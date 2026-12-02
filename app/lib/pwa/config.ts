@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 
 /**
- * PWA proof of concept switch (docs/pwa.md).
+ * PWA switch (docs/pwa.md).
  *
  * `NEXT_PUBLIC_PWA_ENABLED` is inlined at build time. next.config.ts sets it to '1' on Vercel
- * preview builds and '0' everywhere else, unless the variable is set explicitly. So production
- * keeps today's behaviour (no service worker, `display: browser`, no install button) until
- * someone sets NEXT_PUBLIC_PWA_ENABLED=1 for the Production environment on Vercel.
+ * builds (production and previews) and '0' for local builds, unless the variable is set
+ * explicitly. Rollback: NEXT_PUBLIC_PWA_ENABLED=0 on Vercel and redeploy; with the flag off the
+ * site has no worker, `display: browser` and no install button, and PwaRegistrar removes a worker
+ * left on a phone.
  *
  * Read through this function (not a module constant) so tests can flip it with vi.stubEnv.
  */

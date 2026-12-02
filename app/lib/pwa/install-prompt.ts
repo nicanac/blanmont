@@ -1,14 +1,17 @@
 /**
- * Install-button state for the PWA proof of concept (docs/pwa.md). Browser only.
+ * Install-button state for the PWA (docs/pwa.md). Browser only.
  *
- * Two ways a page can offer installation, preferred in this order:
- * 1. `navigator.install()` (Web Install API): installs the current app from a click.
- * 2. `beforeinstallprompt` (Chromium): the browser says the app is installable; the captured
- *    event is single-use and opens the browser's install dialog.
- * Safari and Firefox have neither: the button stays hidden and their own menus still work
- * (the member pass page already explains « Sur l'écran d'accueil »).
- * Nothing here runs unless startInstallPromptCapture() is called, which PwaRegistrar does only
- * when the PWA flag is on.
+ * `installMode()` answers what « Installer l'app » can do on this browser:
+ * - 'prompt': one tap opens the browser's install dialog, through `navigator.install()` (Web Install
+ *   API, Chromium 158+) or the captured `beforeinstallprompt` (older Chromium, Samsung Internet).
+ * - 'ios': iPhone / iPad. No install API exists there; the button opens a how-to sheet
+ *   (Partager → Sur l'écran d'accueil).
+ * - null: nothing to offer. The app runs installed (standalone window), the browser reports it as
+ *   installed (`getInstalledRelatedApps()`, Chromium), it was just installed, or the browser has no
+ *   way to install it (Firefox desktop…). The button is then not rendered at all.
+ *
+ * Nothing here runs unless startInstallPromptCapture() is called, which PwaRegistrar does only when
+ * the PWA flag is on.
  */
 
 /** Chromium's install prompt event (not in lib.dom). */
@@ -17,18 +20,30 @@ interface BeforeInstallPromptEvent extends Event {
   readonly userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
 }
 
-type WebInstallNavigator = Navigator & { install?: () => Promise<unknown> };
+type PwaNavigator = Navigator & {
+  install?: () => Promise<unknown>;
+  getInstalledRelatedApps?: () => Promise<Array<{ platform: string; url?: string; id?: string }>>;
+};
 
+export type InstallMode = 'prompt' | 'ios' | null;
 export type InstallOutcome = 'accepted' | 'dismissed' | 'unavailable';
 
 let deferredPrompt: BeforeInstallPromptEvent | null = null;
 let capturing = false;
 let webInstall = false;
+let ios = false;
 let standalone = false;
+let installed = false;
 const listeners = new Set<() => void>();
 
 function emit(): void {
   for (const listener of listeners) listener();
+}
+
+/** iPhone, iPod, or iPad (iPadOS reports a Mac user agent, but a Mac has no touch screen). */
+export function isIosDevice(nav: Pick<Navigator, 'userAgent' | 'maxTouchPoints'>): boolean {
+  const ua = nav.userAgent || '';
+  return /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && (nav.maxTouchPoints ?? 0) > 1);
 }
 
 /**
@@ -38,10 +53,13 @@ function emit(): void {
 export function startInstallPromptCapture(win: Window = window): void {
   if (capturing) return;
   capturing = true;
-  webInstall = typeof (win.navigator as WebInstallNavigator).install === 'function';
+  const nav = win.navigator as PwaNavigator;
+  webInstall = typeof nav.install === 'function';
+  ios = isIosDevice(nav);
   try {
     const query = win.matchMedia('(display-mode: standalone)');
-    standalone = query.matches;
+    // iOS home-screen apps report `navigator.standalone` instead of the media query on older versions.
+    standalone = query.matches || (nav as Navigator & { standalone?: boolean }).standalone === true;
     query.addEventListener?.('change', (event) => {
       standalone = event.matches;
       emit();
@@ -57,14 +75,34 @@ export function startInstallPromptCapture(win: Window = window): void {
   });
   win.addEventListener('appinstalled', () => {
     deferredPrompt = null;
+    installed = true;
     emit();
   });
+  // Chromium answers whether this web app is installed on the device (manifest related_applications).
+  if (typeof nav.getInstalledRelatedApps === 'function') {
+    nav
+      .getInstalledRelatedApps()
+      .then((apps) => {
+        if (apps.some((app) => app.platform === 'webapp')) {
+          installed = true;
+          emit();
+        }
+      })
+      .catch(() => {});
+  }
 }
 
-/** True when a click on « Installer l'app » can open the browser's install dialog. */
+/** What « Installer l'app » can do here; null hides the button. */
+export function installMode(): InstallMode {
+  if (!capturing || standalone || installed) return null;
+  if (webInstall || deferredPrompt !== null) return 'prompt';
+  if (ios) return 'ios';
+  return null;
+}
+
+/** True when a tap can open the browser's own install dialog. */
 export function canInstallApp(): boolean {
-  if (!capturing || standalone) return false;
-  return webInstall || deferredPrompt !== null;
+  return installMode() === 'prompt';
 }
 
 export function subscribeInstallPrompt(listener: () => void): () => void {
@@ -81,7 +119,9 @@ export function subscribeInstallPrompt(listener: () => void): () => void {
 export async function promptInstall(win: Window = window): Promise<InstallOutcome> {
   if (webInstall) {
     try {
-      await (win.navigator as WebInstallNavigator).install!();
+      await (win.navigator as PwaNavigator).install!();
+      installed = true;
+      emit();
       return 'accepted';
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return 'dismissed';
@@ -96,6 +136,10 @@ export async function promptInstall(win: Window = window): Promise<InstallOutcom
   try {
     await event.prompt();
     const { outcome } = await event.userChoice;
+    if (outcome === 'accepted') {
+      installed = true;
+      emit();
+    }
     return outcome;
   } catch {
     return 'unavailable';
@@ -107,6 +151,8 @@ export function resetInstallPromptForTests(): void {
   deferredPrompt = null;
   capturing = false;
   webInstall = false;
+  ios = false;
   standalone = false;
+  installed = false;
   listeners.clear();
 }

@@ -42,6 +42,7 @@ export {
   updateProfilePhotoAction,
   getMemberProfileAction,
   updateMemberEmergencyAction,
+  updateAppDashboardAction,
 } from './actions/members';
 
 export {

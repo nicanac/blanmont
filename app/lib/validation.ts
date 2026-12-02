@@ -6,6 +6,7 @@ import {
   GROUP_MAX_COUNT,
 } from '@/app/constants/groups';
 import { CONTACT_STATUS_IDS, CONTACT_TOPIC_IDS } from '@/app/constants/contact';
+import { APP_WIDGET_IDS, type AppWidgetId } from '@/app/lib/app-dashboard';
 
 // === Common validators ===
 
@@ -119,6 +120,17 @@ export const UpdateMemberPhotoSchema = z.object({
 });
 
 export type UpdateMemberPhotoInput = z.infer<typeof UpdateMemberPhotoSchema>;
+
+/** Phone-app dashboard (app/lib/app-dashboard.ts): the member's blocks in order, at least one, no repeats. */
+export const AppDashboardSchema = z.object({
+  widgets: z
+    .array(z.enum(APP_WIDGET_IDS as [AppWidgetId, ...AppWidgetId[]]))
+    .min(1, 'Gardez au moins un bloc sur votre tableau.')
+    .max(APP_WIDGET_IDS.length)
+    .refine((ids) => new Set(ids).size === ids.length, 'Un bloc ne peut apparaître qu’une fois.'),
+});
+
+export type AppDashboardInput = z.infer<typeof AppDashboardSchema>;
 
 // === Map Preview validation ===
 

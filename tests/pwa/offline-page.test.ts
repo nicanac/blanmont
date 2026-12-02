@@ -45,11 +45,12 @@ describe('next.config.ts PWA settings', () => {
   }
 
   it.each([
-    [{ VERCEL_ENV: 'production', NEXT_PUBLIC_PWA_ENABLED: undefined }, '0'],
-    [{ VERCEL_ENV: undefined, NEXT_PUBLIC_PWA_ENABLED: undefined }, '0'],
+    [{ VERCEL_ENV: 'production', NEXT_PUBLIC_PWA_ENABLED: undefined }, '1'],
     [{ VERCEL_ENV: 'preview', NEXT_PUBLIC_PWA_ENABLED: undefined }, '1'],
+    [{ VERCEL_ENV: undefined, NEXT_PUBLIC_PWA_ENABLED: undefined }, '0'],
+    [{ VERCEL_ENV: 'production', NEXT_PUBLIC_PWA_ENABLED: '0' }, '0'],
     [{ VERCEL_ENV: 'preview', NEXT_PUBLIC_PWA_ENABLED: '0' }, '0'],
-    [{ VERCEL_ENV: 'production', NEXT_PUBLIC_PWA_ENABLED: '1' }, '1'],
+    [{ VERCEL_ENV: undefined, NEXT_PUBLIC_PWA_ENABLED: '1' }, '1'],
   ])('with %o the build flag is %s', async (env, expected) => {
     expect((await config(env)).env?.NEXT_PUBLIC_PWA_ENABLED).toBe(expected);
   });

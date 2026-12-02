@@ -127,10 +127,12 @@ Contains all registered cyclos, their contact information, club roles, and linke
     "authUid": "ZktaF5nP9hUDE5J23SRb42DMcqv1",
     "stravaId": "192380",
     "notionId": "2cd9555c-6779-80aa-a529-f4985fd6ebf7",
+    "appDashboard": ["sondage", "depart", "calendrier", "carre-vert"],
     "createdAt": "2025-12-18T09:19:00.000Z"
   }
 }
 ```
+`appDashboard`: the blocks of the member's phone-app home `/mon-tableau`, in order (ids from `app/lib/app-dashboard.ts`). Written only by `updateAppDashboardAction` for the session member (Admin SDK); absent means the default blocks. See [pwa.md](pwa.md) « Mon tableau ».
 
 ### 3.3. `/calendar-events` — Annual Event Calendar
 Stores weekly scheduled rides and special events throughout the year.
