@@ -115,6 +115,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.83.0] - 2026-12-02
+
+### Added
+- feat(pwa): « Mon tableau », a phone-app home each member composes in its profile (#432) (`a1e2638`)
 ## [0.82.0] - 2026-12-02
 
 ### Added
