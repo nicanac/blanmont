@@ -74,6 +74,7 @@ All database and cloud connections are configured via `.env.local`:
 | `NOTION_TOKEN` / `NOTION_*_DB_ID` | Notion API access token and database UUIDs (used for migration & legacy fallback) | **Server Only** |
 | `STRAVA_CLIENT_ID` / `STRAVA_CLIENT_SECRET` | Strava OAuth credentials for syncing club rides | **Server Only** |
 | `SESSION_SECRET` | HMAC key for the `ccb_session` cookie, at least 32 random characters. **Required in production**: without it logins are refused and no session verifies. Rotating it logs everyone out. | **Server Only** |
+| `POINTAGE_TAG_SECRET` | HMAC-SHA256 key (at least 32 random characters, e.g. `openssl rand -base64 48`) that signs each member's pointage link (NFC tag and QR code of the pass, `app/lib/pointage-tag-server.ts`). Without it nothing is signed and `/api/admin/attendance` refuses every tick sent with `source: 'tag'` (503); manual ticks and older unsigned QR links still work. Rotating it invalidates every tag already written. | **Server Only** |
 | `CRON_SECRET` | Bearer token Vercel Cron sends to `/api/cron/*`, at least 16 characters. **Required in production**: crons return 503 without it. | **Server Only** |
 | `ADMIN_EMAILS` | Comma-separated e-mails granted admin regardless of their DB role (case-insensitive). Empty means roles only. | **Server Only** |
 | `LEADERBOARD_SHEET_CSV_URL` | Google Sheets CSV export of the Carré Vert attendance sheet (`https://docs.google.com/…/export?format=csv&gid=…`). Used by the leaderboard cron and `/api/admin/import-csv`. | **Server Only** |

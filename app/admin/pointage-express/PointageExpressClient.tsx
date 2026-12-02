@@ -20,6 +20,8 @@ import { pollPrefillCandidates, type PollRespondent } from '@/app/lib/poll-atten
 import { normalizeMemberLookupName, resolveMemberGroupCode } from '@/app/lib/pointage-groups';
 import FilterChips from '../components/FilterChips';
 import PointageExpressHeader from './components/PointageExpressHeader';
+import NfcScanPanel from './components/NfcScanPanel';
+import type { PointageTagRef } from '@/app/lib/pointage-tag';
 import Badge from '@/app/components/ui/Badge';
 import { buttonVariants } from '@/app/components/ui/Button';
 import { cn } from '@/app/utils/cn';
@@ -49,6 +51,12 @@ interface PointageExpressClientProps {
 const EMPTY_LEADERBOARD_GROUPS: Record<string, string> = {};
 
 type AttendanceEntry = { name: string; group: string; markedAt: string };
+
+/** A tick that comes from a scanned tag: how it was read, and the tag's signature (none on an old QR code). */
+interface ScanTick {
+  via: 'nfc' | 'qr';
+  sig?: string | null;
+}
 
 /** Answer of the `prefill-poll` action of /api/admin/attendance. */
 interface PrefillAnswer {
@@ -277,14 +285,18 @@ export default function PointageExpressClient({
     });
   }, [members, presentMemberIds, searchQuery, activeStatus, groupFilter, respondentById, resolvedGroupByMemberId, groupBucket]);
 
-  // Toggle pointage handler
-  const handleToggleAttendance = async (member: Member) => {
+  // Toggle pointage handler. A scanned tag or QR code (`scan`) only ever ticks someone present.
+  const handleToggleAttendance = async (member: Member, scan?: ScanTick) => {
     if (!currentEvent) {
       toast.error('Veuillez sélectionner une sortie cycliste.');
       return;
     }
 
     const isCurrentlyPresent = presentMemberIds.has(member.id);
+    if (scan && isCurrentlyPresent) {
+      toast.info(`${member.name} est déjà pointé(e) présent(e).`);
+      return;
+    }
     const action = isCurrentlyPresent ? 'remove' : 'add';
     // Canonical group code: current attendance, poll answer, usual group, then /leaderboard. May be '' (unset).
     const resolvedGroup = resolvedGroupByMemberId.get(member.id) || '';
@@ -332,21 +344,35 @@ export default function PointageExpressClient({
           name: member.name,
           group: memberGroup,
           action,
+          // A signed tag: the server checks the signature before ticking (403 / 503 otherwise).
+          ...(scan?.sig ? { source: 'tag', tagSig: scan.sig } : {}),
         }),
       });
 
       if (!res.ok) {
-        throw new Error('Erreur lors de la mise à jour');
+        const body = (await res.json().catch(() => null)) as { code?: string } | null;
+        throw new Error(body?.code ?? 'update-failed');
       }
 
       toast.success(
-        action === 'add'
-          ? `${member.name} pointé présent`
-          : `${member.name} retiré du pointage`,
+        action === 'remove'
+          ? `${member.name} retiré du pointage`
+          : scan?.via === 'nfc'
+            ? `${member.name} pointé par NFC`
+            : scan?.via === 'qr'
+              ? `Pointage QR validé : ${member.name} !`
+              : `${member.name} pointé présent`,
         { duration: 1500 }
       );
-    } catch {
-      toast.error('Erreur de connexion. Veuillez réessayer.');
+    } catch (error) {
+      const code = error instanceof Error ? error.message : '';
+      toast.error(
+        code === 'tag-invalid'
+          ? `Tag non reconnu pour ${member.name} : signature invalide. Il faut le réécrire depuis « Mon pass membre ».`
+          : code === 'tag-not-configured'
+            ? 'Pointage par tag désactivé : la clé de signature manque sur le serveur. Pointez à la main.'
+            : 'Erreur de connexion. Veuillez réessayer.'
+      );
       // Rollback this member only: other ticks (and the poll pre-check) stay as they are.
       setAttendanceMap((prev) => {
         const currentEvMap = { ...(prev[currentEvent.id] || {}) };
@@ -451,18 +477,56 @@ export default function PointageExpressClient({
     const targetMember = members.find((m) => m.id === memberIdFromUrl);
     if (targetMember) {
       hasHandledQrRef.current = true;
-      if (!presentMemberIds.has(targetMember.id)) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot attendance toggle from a scanned QR code in the URL
-        handleToggleAttendance(targetMember);
-        toast.success(`Pointage QR validé : ${targetMember.name} !`);
-      } else {
-        toast.info(`${targetMember.name} est déjà pointé(e) présent(e).`);
-      }
+      // A signed link (NFC tag opened by the phone, QR code) is checked by the server; an older
+      // unsigned link ticks like a manual tap, for the logged-in captain.
+      // A link that carries any `sig` is sent as a tag: a mangled one is refused, not downgraded.
+      const sig = params.get('sig') || undefined;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot attendance tick from a scanned tag or QR code in the URL
+      handleToggleAttendance(targetMember, { via: 'qr', sig });
       // Clean query parameter from URL
       const cleanUrl = window.location.pathname;
       window.history.replaceState({}, '', cleanUrl);
     }
   }, [currentEvent, members, presentMemberIds]);
+
+  // Taps of the continuous NFC scan (NfcScanPanel). The reading callback can fire twice for one
+  // tap, so the same member is ignored for a few seconds.
+  const lastNfcTapRef = React.useRef<{ memberId: string; at: number } | null>(null);
+  const handleNfcTag = (tag: PointageTagRef | null): void => {
+    const buzz = (pattern: number | number[]): void => {
+      try {
+        navigator.vibrate?.(pattern);
+      } catch {
+        // no haptics: ignore
+      }
+    };
+    if (!tag) {
+      buzz([60, 40, 60]);
+      toast.error('Ce tag n’est pas un tag de pointage du club.');
+      return;
+    }
+    const now = Date.now();
+    if (lastNfcTapRef.current?.memberId === tag.memberId && now - lastNfcTapRef.current.at < 3000) return;
+    lastNfcTapRef.current = { memberId: tag.memberId, at: now };
+
+    if (!tag.sig) {
+      buzz([60, 40, 60]);
+      toast.error('Tag non signé : ancien format refusé par le scan NFC. Le membre doit le réécrire depuis son pass.');
+      return;
+    }
+    const member = members.find((m) => m.id === tag.memberId);
+    if (!member) {
+      buzz([60, 40, 60]);
+      toast.error('Membre introuvable : ce tag ne correspond à aucun coureur de la liste.');
+      return;
+    }
+    if (presentMemberIds.has(member.id)) {
+      buzz([40, 60, 40]);
+      toast.info(`${member.name} est déjà pointé(e) présent(e).`);
+      return;
+    }
+    void handleToggleAttendance(member, { via: 'nfc', sig: tag.sig });
+  };
 
   // Status chip of the selected ride: today, upcoming or past.
   const rideBadge =
@@ -574,6 +638,9 @@ export default function PointageExpressClient({
             </button>
           </div>
         )}
+
+        {/* NFC tags: continuous scan on Chrome Android, a fallback note everywhere else. */}
+        <NfcScanPanel onTag={handleNfcTag} disabled={!currentEvent} />
       </section>
 
       {/* Roster: search and filters sit in the list's own band, riders as ledger rows. */}

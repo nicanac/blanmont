@@ -13,6 +13,7 @@ import {
 } from '@/app/lib/poll-attendance';
 import { RecordIdSchema } from '@/app/lib/validation';
 import { buildLeaderboardGroupMap, resolveMemberGroupCode } from '@/app/lib/pointage-groups';
+import { verifyMemberTag } from '@/app/lib/pointage-tag-server';
 import type { AttendanceMember } from '@/app/lib/firebase/attendance';
 import type { SessionUser } from '@/app/lib/auth/session';
 
@@ -273,7 +274,8 @@ async function undoPollPrefill(
 
 /**
  * POST /api/admin/attendance
- * Body: { eventId, isoDate, memberId, name, group, action: 'add' | 'remove' }
+ * Body: { eventId, isoDate, memberId, name, group, action: 'add' | 'remove', source?: 'tag', tagSig? }
+ *       (`source: 'tag'` = scanned NFC tag or QR code: `tagSig` is checked, 403 / 503 otherwise)
  *     | { eventId, action: 'prefill-poll', onlyIfFirst?: boolean }
  *     | { eventId, action: 'undo-prefill', memberIds: string[] }
  */
@@ -319,6 +321,25 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         );
       }
 
+      // A tick that comes from a scanned NFC tag or QR code (`source: 'tag'`) must carry the tag's
+      // signature. A manual tick keeps today's rule: the captain's session is enough.
+      const viaTag = data.source === 'tag';
+      if (viaTag) {
+        const check = verifyMemberTag(String(memberId), data.tagSig);
+        if (!check.ok) {
+          const notConfigured = check.reason === 'not-configured';
+          return NextResponse.json(
+            {
+              error: notConfigured
+                ? 'Pointage par tag désactivé : clé de signature absente côté serveur'
+                : 'Tag non reconnu : signature absente ou invalide',
+              code: notConfigured ? 'tag-not-configured' : 'tag-invalid',
+            },
+            { status: notConfigured ? 503 : 403 }
+          );
+        }
+      }
+
       // Set the isoDate on the attendance record
       await db.ref(`attendance/${eventId}/isoDate`).set(isoDate);
 
@@ -338,10 +359,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       await recordActivity({
         category: 'admin',
         action: 'admin:attendance_marked',
-        title: `Pointage présence : ${name} (${group ? `Groupe ${group}` : 'Présent'})`,
+        title: `Pointage présence : ${name} (${group ? `Groupe ${group}` : 'Présent'})${viaTag ? ' par tag NFC/QR' : ''}`,
         severity: 'info',
         user: activityUser(authCheck.user),
-        metadata: { eventId, memberId, name, group, isoDate },
+        metadata: { eventId, memberId, name, group, isoDate, ...(viaTag ? { via: 'tag' } : {}) },
       }).catch(() => {});
 
       return NextResponse.json({ success: true });

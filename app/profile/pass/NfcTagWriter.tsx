@@ -1,0 +1,106 @@
+'use client';
+
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { SignalIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { toast } from 'sonner';
+import { NTAG213_CAPACITY, ndefUrlRecordSize } from '@/app/lib/pointage-tag';
+import { isWebNfcSupported, nfcErrorMessage, writeNfcUrl } from '@/app/lib/web-nfc';
+
+interface NfcTagWriterProps {
+  /** The member's signed pointage link (same as the QR code), or `null` when it cannot be signed. */
+  url: string | null;
+}
+
+const noopSubscribe = (): (() => void) => () => {};
+
+const buttonClass =
+  'w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md border border-line dark:border-night-line text-xs font-semibold text-ink dark:text-snow hover:bg-paper dark:hover:bg-night-3 transition-colors min-h-[44px] disabled:opacity-60';
+
+/**
+ * Writes the member's pointage link on a blank NFC tag (Web NFC `NDEFReader.write`). A captain then
+ * ticks the member by tapping the tag. Chrome on Android, over HTTPS, after a tap on the button;
+ * elsewhere the block explains why it is not offered.
+ */
+export default function NfcTagWriter({ url }: NfcTagWriterProps): React.ReactElement {
+  // Server and first client render agree (false); the browser's answer comes right after hydration.
+  const supported = useSyncExternalStore(noopSubscribe, isWebNfcSupported, () => false);
+  const [writing, setWriting] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  const cancel = (): void => {
+    abortRef.current?.abort();
+  };
+
+  const write = async (): Promise<void> => {
+    if (!url) return;
+    if (ndefUrlRecordSize(url) > NTAG213_CAPACITY) {
+      toast.error('Le lien est trop long pour une étiquette NTAG213. Utilisez une NTAG215 ou NTAG216.');
+      return;
+    }
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setWriting(true);
+    try {
+      await writeNfcUrl(url, controller.signal);
+      toast.success('Étiquette écrite. Approchez-la d’un téléphone capitaine pour la tester.');
+      try {
+        navigator.vibrate?.(60);
+      } catch {
+        // no haptics: ignore
+      }
+    } catch (error) {
+      // A cancel by the member is not an error.
+      if (!controller.signal.aborted) toast.error(nfcErrorMessage(error));
+    } finally {
+      abortRef.current = null;
+      setWriting(false);
+    }
+  };
+
+  return (
+    <div className="rounded-md bg-paper dark:bg-night border border-line dark:border-night-line p-3 space-y-2.5">
+      <div className="flex items-center gap-2">
+        <SignalIcon className="h-4 w-4 text-brand shrink-0" aria-hidden="true" />
+        <h4 className="text-xs font-bold uppercase tracking-wider text-ink dark:text-snow">Étiquette NFC</h4>
+      </div>
+
+      {!supported ? (
+        <p className="text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
+          L’écriture d’une étiquette demande Chrome sur un téléphone Android. Depuis un iPhone ou un ordinateur, utilisez le
+          QR code : une étiquette déjà programmée se lit sans rien installer, sur Android comme sur iPhone XS et plus
+          récent.
+        </p>
+      ) : !url ? (
+        <p className="text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
+          Étiquette indisponible pour le moment : la signature de votre pass n’a pas pu être récupérée. Rechargez la page
+          avec du réseau, ou utilisez le QR code.
+        </p>
+      ) : (
+        <>
+          <p className="text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
+            Programmez une étiquette NFC vierge (NTAG213 ou plus) : le capitaine vous pointe en l’approchant de son
+            téléphone. L’écriture remplace le contenu de l’étiquette.
+          </p>
+          {writing ? (
+            <>
+              <p className="text-xs font-semibold text-ink dark:text-snow" role="status">
+                Approchez l’étiquette du dos du téléphone et ne bougez plus.
+              </p>
+              <button type="button" onClick={cancel} className={buttonClass}>
+                <XMarkIcon className="h-4 w-4 text-brand" aria-hidden="true" />
+                <span>Annuler</span>
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => void write()} className={buttonClass}>
+              <SignalIcon className="h-4 w-4 text-brand" aria-hidden="true" />
+              <span>Écrire mon étiquette NFC</span>
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
