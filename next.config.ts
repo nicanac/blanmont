@@ -6,7 +6,18 @@ import { withSentryConfig } from '@sentry/nextjs/config';
 const IMPECCABLE_LIVE_DEV =
   process.env.NODE_ENV === 'development' ? ' http://localhost:8400' : '';
 
+// PWA (docs/pwa.md, app/lib/pwa/config.ts): on for Vercel deployments (production and previews),
+// off for local builds, unless NEXT_PUBLIC_PWA_ENABLED is set ('1' on, anything else off).
+// Rollback: NEXT_PUBLIC_PWA_ENABLED=0 on Vercel + redeploy; the kill switch then removes the worker.
+// Inlined at build time, so changing it needs a redeploy.
+const PWA_ENABLED =
+  process.env.NEXT_PUBLIC_PWA_ENABLED ??
+  (process.env.VERCEL_ENV === 'production' || process.env.VERCEL_ENV === 'preview' ? '1' : '0');
+
 const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_PWA_ENABLED: PWA_ENABLED,
+  },
   turbopack: {
     root: path.resolve(__dirname, __dirname.includes('.claude') ? '../../..' : '.'),
     rules: {
@@ -87,6 +98,16 @@ const nextConfig: NextConfig = {
             value:
               `default-src 'self'; script-src 'self' 'unsafe-eval' 'unsafe-inline'${IMPECCABLE_LIVE_DEV}; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https:; font-src 'self' data:; connect-src 'self' https:${IMPECCABLE_LIVE_DEV}; frame-src 'self' https://www.komoot.com https://www.komoot.fr https://account.komoot.com;`,
           },
+        ],
+      },
+      {
+        // PWA service worker (docs/pwa.md). Last, so its CSP replaces the site-wide one above.
+        // no-cache: every phone revalidates sw.js, so a fix or the kill switch spreads on next visit.
+        source: '/sw.js',
+        headers: [
+          { key: 'Content-Type', value: 'application/javascript; charset=utf-8' },
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+          { key: 'Content-Security-Policy', value: "default-src 'self'; script-src 'self'" },
         ],
       },
     ];

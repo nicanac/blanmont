@@ -1,4 +1,5 @@
 import React from 'react';
+import { SITE_URL } from '@/app/constants/site';
 
 /**
  * LocalClubJsonLd Component
@@ -12,16 +13,16 @@ export default function LocalClubJsonLd({ groups }: { groups: string }): React.R
     '@graph': [
       {
         '@type': ['SportsClub', 'SportsActivityLocation'],
-        '@id': 'https://cc-blanmont.be/#sportsclub',
+        '@id': `${SITE_URL}/#sportsclub`,
         name: 'Cyclo Club Saint-Martin Blanmont',
         alternateName: ['CC Saint-Martin Blanmont', 'Cyclo Blanmont'],
         description:
           `Club de cyclisme sur route et VTT basé à Blanmont (Chastre, Brabant Wallon). Sorties hebdomadaires encadrées le samedi et le dimanche en groupes de niveau (${groups}). Affilié FFBC.`,
-        url: 'https://cc-blanmont.be',
+        url: SITE_URL,
         telephone: '+32 470 00 00 00',
         sport: ['Road Cycling', 'Cyclisme sur route', 'VTT', 'Gravel'],
-        logo: 'https://cc-blanmont.be/logo.png',
-        image: 'https://cc-blanmont.be/images/peloton-hero.jpg',
+        logo: `${SITE_URL}/icons/icon-512.png`,
+        image: `${SITE_URL}/images/home-hero.jpg`,
         address: {
           '@type': 'PostalAddress',
           streetAddress: 'Place de Blanmont',
@@ -60,21 +61,21 @@ export default function LocalClubJsonLd({ groups }: { groups: string }): React.R
               name: 'Sortie Découverte Gratuite (3 sorties sans engagement)',
               price: '0.00',
               priceCurrency: 'EUR',
-              url: 'https://cc-blanmont.be/rejoindre',
+              url: `${SITE_URL}/rejoindre`,
             },
             {
               '@type': 'Offer',
               name: 'Cotisation Annuelle Club 2026',
               price: '30.00',
               priceCurrency: 'EUR',
-              url: 'https://cc-blanmont.be/rejoindre',
+              url: `${SITE_URL}/rejoindre`,
             },
           ],
         },
         potentialAction: {
           '@type': 'JoinAction',
           name: "Faire une sortie d'essai gratuite avec le club",
-          target: 'https://cc-blanmont.be/rejoindre',
+          target: `${SITE_URL}/rejoindre`,
         },
       },
     ],

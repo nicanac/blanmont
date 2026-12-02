@@ -70,6 +70,8 @@ interface HomeCoverProps {
   groupCounts?: Partial<Record<PaceGroupCode, number>>;
   /** The signed-in member already answered the open poll: the action becomes "J'ai voté". */
   hasVoted?: boolean;
+  /** Level of the departure title: the page's h1 on the home, an h2 under « Mon tableau » in the app. */
+  titleAs?: 'h1' | 'h2';
 }
 
 /** "BLANMONT / Place de la Féchère" lettered beside the departure mark, with the map's halo. */
@@ -112,6 +114,7 @@ export default function HomeCover({
   ridersAnnounced,
   groupCounts,
   hasVoted = false,
+  titleAs: Title = 'h1',
 }: HomeCoverProps): React.ReactElement {
   const date = departureDateParts(nextRide.isoDate);
   const forecast = weather?.isAvailable ? weather : null;
@@ -171,7 +174,7 @@ export default function HomeCover({
                 : 'flex flex-col'
             )}
           >
-            <h1
+            <Title
               id="depart-title"
               className={cn(
                 'text-ink dark:text-snow',
@@ -194,7 +197,7 @@ export default function HomeCover({
               >
                 {nextRide.departure}
               </span>
-            </h1>
+            </Title>
 
             {/* Riders announced and meeting place: beside the hour on phones, under the action on large screens. */}
             <div

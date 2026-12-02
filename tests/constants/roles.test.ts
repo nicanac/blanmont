@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import {
+  primaryRoleLabel,
   hasClubRole,
   toggleClubRole,
   isStandardClubRole,
@@ -236,5 +237,17 @@ describe('roles constants & utils', () => {
       ]);
       expect(members).toEqual(copy);
     });
+  });
+});
+
+describe('primaryRoleLabel (admin topbar badge)', () => {
+  it('prints the most important role only, in French', () => {
+    expect(primaryRoleLabel(['Admin', 'WebMaster', 'Member'])).toBe('Administrateur');
+    expect(primaryRoleLabel(['Member', 'Trésorier'])).toBe('Trésorier');
+  });
+
+  it('falls back to Membre when no role is stored', () => {
+    expect(primaryRoleLabel(undefined)).toBe('Membre');
+    expect(primaryRoleLabel([])).toBe('Membre');
   });
 });

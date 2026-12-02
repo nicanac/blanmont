@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { SITE_HOST, SITE_URL } from '@/app/constants/site';
 import {
   CalendarDaysIcon,
   XMarkIcon,
@@ -34,8 +35,8 @@ export default function CalendarSubscribeButton() {
   const getFeedUrls = () => {
     if (typeof window === 'undefined') {
       return {
-        httpsUrl: 'https://blanmont.be/api/calendar/subscribe.ics',
-        webcalUrl: 'webcal://blanmont.be/api/calendar/subscribe.ics',
+        httpsUrl: `${SITE_URL}/api/calendar/subscribe.ics`,
+        webcalUrl: `webcal://${SITE_HOST}/api/calendar/subscribe.ics`,
       };
     }
     const host = window.location.host;

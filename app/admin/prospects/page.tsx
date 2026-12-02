@@ -19,10 +19,8 @@ export default async function AdminProspectsPage(): Promise<React.ReactElement> 
 
   return (
     <div className="space-y-6">
-      {/* Header & KPI Summary */}
       <ProspectsHeader prospects={prospects} />
 
-      {/* Main CRM Workspace Table */}
       <ProspectsTable initialProspects={prospects} captains={members} />
     </div>
   );

@@ -10,6 +10,22 @@ import {
 } from '@heroicons/react/24/outline';
 import MaillotsPageHeader from '../../components/MaillotsPageHeader';
 import { Button } from '@/app/components/ui/Button';
+import Badge from '@/app/components/ui/Badge';
+import AdminSection from '@/app/admin/components/AdminSection';
+import {
+  adminCardTitleClass,
+  adminEyebrowClass,
+  adminLedgerClass,
+  adminRowClass,
+  adminTableClass,
+  adminTableFrameClass,
+  adminTbodyClass,
+  adminTdClass,
+  adminTextLinkClass,
+  adminTheadClass,
+  adminThClass,
+} from '@/app/admin/components/admin-ui';
+import { cn } from '@/app/utils/cn';
 import type { SizeMatrix } from '@/app/lib/firebase/equipment-campaigns';
 import { formatPaymentReference } from '@/app/lib/payments/ogm';
 import type { CampaignStatus, EquipmentCampaign, EquipmentOrder } from '@/app/types/equipment';
@@ -48,11 +64,19 @@ export default function CampaignDetail({
     received: campaign.receivedAt,
   };
   const totals = matrix.lines.reduce(
-    (t, l) => ({ members: t.members + l.members, extra: t.extra + l.extra, total: t.total + l.total }),
+    (t, l) => ({
+      members: t.members + l.members,
+      extra: t.extra + l.extra,
+      total: t.total + l.total,
+    }),
     { members: 0, extra: 0, total: 0 }
   );
 
-  const act = async (key: string, call: () => Promise<{ success: boolean; error?: string }>, done: string): Promise<void> => {
+  const act = async (
+    key: string,
+    call: () => Promise<{ success: boolean; error?: string }>,
+    done: string
+  ): Promise<void> => {
     setBusy(key);
     const res = await call();
     setBusy(null);
@@ -68,186 +92,276 @@ export default function CampaignDetail({
     if (!next) return;
     if (
       next === 'received' &&
-      !window.confirm('Marquer la commande comme reçue ? Les unités supplémentaires seront ajoutées au stock du club.')
+      !window.confirm(
+        'Marquer la commande comme reçue ? Les unités supplémentaires seront ajoutées au stock du club.'
+      )
     )
       return;
-    await act('step', () => transitionCampaignAction(campaign.id, next), `Statut : ${CAMPAIGN_STATUS_LABELS[next]}`);
+    await act(
+      'step',
+      () => transitionCampaignAction(campaign.id, next),
+      `Statut : ${CAMPAIGN_STATUS_LABELS[next]}`
+    );
   };
 
   const exportCsv = (): void =>
-    downloadCsv(
-      `commande-gobik-${campaign.id}.csv`,
-      [
-        ['Article', 'Référence Gobik', 'Taille', 'Quantité'],
-        ...matrix.lines
-          .filter((l) => l.total > 0)
-          .map((l) => [l.equipmentName, gobikReferences[l.equipmentId] ?? '', l.size, l.total]),
-      ]
-    );
+    downloadCsv(`commande-gobik-${campaign.id}.csv`, [
+      ['Article', 'Référence Gobik', 'Taille', 'Quantité'],
+      ...matrix.lines
+        .filter((l) => l.total > 0)
+        .map((l) => [l.equipmentName, gobikReferences[l.equipmentId] ?? '', l.size, l.total]),
+    ]);
+
+  const unpaidCount = matrix.unpaidOrders.length;
 
   return (
     <div className="space-y-6">
       <MaillotsPageHeader
+        variant="compact"
+        backHref="/admin/commandes/campagnes"
+        backLabel="Commandes groupées"
         initialTab="order"
         sheet="Commande groupée"
         title={campaign.title}
         badge={{ icon: UserGroupIcon, label: CAMPAIGN_STATUS_LABELS[campaign.status] }}
         description={`Clôture le ${formatDate(campaign.closesAt)}`}
-        actions={[{ label: 'Toutes les commandes groupées', href: '/admin/commandes/campagnes', variant: 'secondary' }]}
       />
 
-      <section aria-labelledby="stepper-title" className="space-y-4 rounded-md border border-line bg-white p-5 dark:border-night-line dark:bg-night-2">
-        <h2 id="stepper-title" className="sr-only">Avancement</h2>
-        <ol className="grid gap-4 sm:grid-cols-4">
-          {STEPS.map((step, i) => (
-            <li
-              key={step}
-              aria-current={i === current ? 'step' : undefined}
-              className={`border-t-2 pt-2 ${i <= current ? 'border-brand' : 'border-line dark:border-night-line'}`}
-            >
-              <span className={`block font-narrow text-xs font-bold uppercase tracking-[0.08em] ${i <= current ? 'text-ink dark:text-snow' : 'text-ink-3 dark:text-snow-3'}`}>
-                {CAMPAIGN_STATUS_LABELS[step]}
-              </span>
-              <span className="block min-h-4 text-xs tabular-nums text-ink-3 dark:text-snow-3">
-                {i <= current ? formatDate(stepDates[step]) : ''}
-              </span>
-            </li>
-          ))}
-        </ol>
-        {next && (
-          <Button variant="admin-primary" isLoading={busy === 'step'} onClick={advance}>
-            {NEXT_LABELS[next]}
-          </Button>
-        )}
-      </section>
-
-      {matrix.unpaidOrders.length > 0 && (
-        <section role="status" className="space-y-2 rounded-md border border-ambre bg-ambre/15 p-4 text-sm text-ink dark:text-snow">
-          <h2 className="flex items-center gap-2 font-bold">
-            <ExclamationTriangleIcon className="size-5" aria-hidden="true" />
-            {matrix.unpaidOrders.length} commande{matrix.unpaidOrders.length > 1 ? 's' : ''} non payée{matrix.unpaidOrders.length > 1 ? 's' : ''} (non incluse{matrix.unpaidOrders.length > 1 ? 's' : ''} ci-dessous)
-          </h2>
-          <ul className="space-y-1">
-            {matrix.unpaidOrders.map((o) => (
-              <li key={o.id} className="tabular-nums">
-                {o.memberName} · {formatEuro(o.totalPrice)}
-                {o.paymentReference && ` · ${formatPaymentReference(o.paymentReference)}`}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section aria-labelledby="matrix-title" className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="matrix-title" className="font-semiwide text-lg font-bold uppercase text-ink dark:text-snow">
-            À commander chez Gobik
-          </h2>
-          <Button variant="admin-secondary" size="sm" leftIcon={ArrowDownTrayIcon} onClick={exportCsv} disabled={matrix.lines.length === 0}>
-            Exporter CSV
-          </Button>
-        </div>
-        {matrix.lines.length === 0 ? (
-          <p className="rounded-md border border-dashed border-line p-6 text-center text-sm text-ink-3 dark:border-night-line dark:text-snow-3">
-            Aucune commande payée pour le moment.
-          </p>
-        ) : (
-          <>
-          {/* Phones: one card per line so the number to order (Total) is never scrolled off-screen. */}
-          <ul className="divide-y divide-line rounded-md border border-line bg-white dark:divide-night-line dark:border-night-line dark:bg-night-2 sm:hidden">
-            {matrix.lines.map((l) => (
-              <li key={`${l.equipmentId}-${l.size}`} className="flex items-start justify-between gap-4 p-4 tabular-nums text-ink dark:text-snow">
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold">{l.equipmentName}</p>
-                  <p className="text-xs text-ink-3 dark:text-snow-3">
-                    Taille {l.size} · {l.members} membre{l.members > 1 ? 's' : ''} · stock club {l.extra}
-                  </p>
-                </div>
-                <p className="shrink-0 text-right">
-                  <span className="block font-narrow text-xs uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">Total</span>
-                  <span className="text-xl font-bold">{l.total}</span>
-                </p>
-              </li>
-            ))}
-            <li className="flex items-center justify-between gap-4 p-4 font-bold tabular-nums text-ink dark:text-snow">
-              <span>Total</span>
-              <span className="text-right text-sm">
-                {totals.members} membres · {totals.extra} stock · <span className="text-xl">{totals.total}</span>
-              </span>
-            </li>
-          </ul>
-          <div className="hidden overflow-x-auto rounded-md border border-line bg-white dark:border-night-line dark:bg-night-2 sm:block">
-            <table className="w-full text-sm">
-              <thead className="font-narrow text-xs uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
-                <tr className="border-b border-line dark:border-night-line">
-                  <th scope="col" className="p-3 text-left">Article</th>
-                  <th scope="col" className="p-3 text-left">Taille</th>
-                  <th scope="col" className="p-3 text-right">Membres</th>
-                  <th scope="col" className="p-3 text-right">Stock club</th>
-                  <th scope="col" className="p-3 text-right">Total</th>
-                </tr>
-              </thead>
-              <tbody className="tabular-nums text-ink dark:text-snow">
-                {matrix.lines.map((l) => (
-                  <tr key={`${l.equipmentId}-${l.size}`} className="border-b border-line last:border-0 dark:border-night-line">
-                    <th scope="row" className="p-3 text-left font-semibold">{l.equipmentName}</th>
-                    <td className="p-3">{l.size}</td>
-                    <td className="p-3 text-right">{l.members}</td>
-                    <td className="p-3 text-right">{l.extra}</td>
-                    <td className="p-3 text-right font-bold">{l.total}</td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot className="border-t border-ink font-bold tabular-nums text-ink dark:border-snow dark:text-snow">
-                <tr>
-                  <th scope="row" colSpan={2} className="p-3 text-left">Total</th>
-                  <td className="p-3 text-right">{totals.members}</td>
-                  <td className="p-3 text-right">{totals.extra}</td>
-                  <td className="p-3 text-right">{totals.total}</td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-          </>
-        )}
-      </section>
-
-      {campaign.status === 'received' && (
-        <section aria-labelledby="handover-title" className="space-y-3">
-          <h2 id="handover-title" className="font-semiwide text-lg font-bold uppercase text-ink dark:text-snow">
-            Remise aux membres
-          </h2>
-          {toHandOver.length === 0 ? (
-            <p className="text-sm text-ink-3 dark:text-snow-3">Aucune commande payée à remettre.</p>
-          ) : (
-            <ul className="divide-y divide-line rounded-md border border-line bg-white dark:divide-night-line dark:border-night-line dark:bg-night-2">
-              {toHandOver.map((o) => (
-                <li key={o.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
-                  <span className="min-w-0 text-sm text-ink dark:text-snow">
-                    <span className="block font-bold">{o.memberName}</span>
-                    {o.items.map((it) => `${it.quantity} × ${it.equipmentName} (${it.size})`).join(', ')}
-                  </span>
-                  {o.status === 'delivered' ? (
-                    <span className="text-xs font-semibold tabular-nums text-vert-strong dark:text-vert-vif">
-                      Remis le {formatDate(o.deliveredAt)}
-                    </span>
-                  ) : (
-                    <Button
-                      size="sm"
-                      variant="admin-secondary"
-                      isLoading={busy === o.id}
-                      aria-label={`Marquer la commande de ${o.memberName} comme remise`}
-                      onClick={() => act(o.id, () => markCampaignOrderDeliveredAction(o.id), 'Commande remise')}
+      {/* Dashboard split: what to order (and, once received, what to hand over) is the sheet; the
+          progress with its next step and the unpaid warning sit beside it. */}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        <div className="space-y-6 lg:col-span-8">
+          <AdminSection
+            id="matrix"
+            tone="band"
+            flush
+            title="À commander chez Gobik"
+            description="Commandes payées et unités pour le stock du club, par article et par taille."
+            aside={
+              <button
+                type="button"
+                onClick={exportCsv}
+                disabled={matrix.lines.length === 0}
+                className={cn(
+                  adminTextLinkClass,
+                  'min-h-11 cursor-pointer disabled:cursor-default disabled:opacity-50 sm:min-h-0'
+                )}
+              >
+                <ArrowDownTrayIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Exporter CSV</span>
+              </button>
+            }
+          >
+            {matrix.lines.length === 0 ? (
+              <p className="px-5 py-6 text-xs text-ink-3 dark:text-snow-3">
+                Aucune commande payée pour le moment.
+              </p>
+            ) : (
+              <>
+                {/* Phones: one row per line so the number to order (Total) is never scrolled off-screen. */}
+                <ul className={cn(adminLedgerClass, 'sm:hidden')}>
+                  {matrix.lines.map((l) => (
+                    <li
+                      key={`${l.equipmentId}-${l.size}`}
+                      className="flex items-start justify-between gap-4 px-5 py-3 text-xs tabular-nums text-ink dark:text-snow"
                     >
-                      Remis
-                    </Button>
+                      <div className="min-w-0">
+                        <p className="font-bold">{l.equipmentName}</p>
+                        <p className="text-ink-3 dark:text-snow-3">
+                          Taille {l.size} · {l.members} membre{l.members > 1 ? 's' : ''} · stock
+                          club {l.extra}
+                        </p>
+                      </div>
+                      <p className="shrink-0 text-right">
+                        <span className={cn(adminEyebrowClass, 'block')}>Total</span>
+                        <span className="font-semiwide text-lg font-bold">{l.total}</span>
+                      </p>
+                    </li>
+                  ))}
+                  <li className="flex items-center justify-between gap-4 border-t border-ink px-5 py-3 text-xs font-bold tabular-nums text-ink dark:border-snow dark:text-snow">
+                    <span>Total</span>
+                    <span className="text-right">
+                      {totals.members} membres · {totals.extra} stock ·{' '}
+                      <span className="font-semiwide text-lg">{totals.total}</span>
+                    </span>
+                  </li>
+                </ul>
+                <div className={cn(adminTableFrameClass, 'hidden sm:block')}>
+                  <table className={adminTableClass}>
+                    <thead className={adminTheadClass}>
+                      <tr>
+                        <th scope="col" className={adminThClass}>
+                          Article
+                        </th>
+                        <th scope="col" className={adminThClass}>
+                          Taille
+                        </th>
+                        <th scope="col" className={cn(adminThClass, 'text-right')}>
+                          Membres
+                        </th>
+                        <th scope="col" className={cn(adminThClass, 'text-right')}>
+                          Stock club
+                        </th>
+                        <th scope="col" className={cn(adminThClass, 'text-right')}>
+                          Total
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className={cn(adminTbodyClass, 'tabular-nums text-ink dark:text-snow')}>
+                      {matrix.lines.map((l) => (
+                        <tr key={`${l.equipmentId}-${l.size}`} className={adminRowClass}>
+                          <th scope="row" className={cn(adminTdClass, 'text-left font-bold')}>
+                            {l.equipmentName}
+                          </th>
+                          <td className={adminTdClass}>{l.size}</td>
+                          <td className={cn(adminTdClass, 'text-right')}>{l.members}</td>
+                          <td className={cn(adminTdClass, 'text-right')}>{l.extra}</td>
+                          <td className={cn(adminTdClass, 'text-right font-bold')}>{l.total}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot className="border-t border-ink text-xs font-bold tabular-nums text-ink dark:border-snow dark:text-snow">
+                      <tr>
+                        <th scope="row" colSpan={2} className={cn(adminTdClass, 'text-left')}>
+                          Total
+                        </th>
+                        <td className={cn(adminTdClass, 'text-right')}>{totals.members}</td>
+                        <td className={cn(adminTdClass, 'text-right')}>{totals.extra}</td>
+                        <td className={cn(adminTdClass, 'text-right font-semiwide text-sm')}>
+                          {totals.total}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </>
+            )}
+          </AdminSection>
+
+          {campaign.status === 'received' && (
+            <AdminSection id="handover" tone="band" title="Remise aux membres">
+              {toHandOver.length === 0 ? (
+                <p className="text-xs text-ink-3 dark:text-snow-3">
+                  Aucune commande payée à remettre.
+                </p>
+              ) : (
+                <ul className={adminLedgerClass}>
+                  {toHandOver.map((o) => (
+                    <li
+                      key={o.id}
+                      className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs"
+                    >
+                      <span className="min-w-0 text-ink-3 dark:text-snow-3">
+                        <span className="block font-bold text-ink dark:text-snow">
+                          {o.memberName}
+                        </span>
+                        {o.items
+                          .map((it) => `${it.quantity} × ${it.equipmentName} (${it.size})`)
+                          .join(', ')}
+                      </span>
+                      {o.status === 'delivered' ? (
+                        <Badge variant="success" size="sm" className="tabular-nums">
+                          Remis le {formatDate(o.deliveredAt)}
+                        </Badge>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="admin-secondary"
+                          isLoading={busy === o.id}
+                          aria-label={`Marquer la commande de ${o.memberName} comme remise`}
+                          onClick={() =>
+                            act(
+                              o.id,
+                              () => markCampaignOrderDeliveredAction(o.id),
+                              'Commande remise'
+                            )
+                          }
+                        >
+                          Remis
+                        </Button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </AdminSection>
+          )}
+        </div>
+
+        <div className="space-y-6 lg:col-span-4">
+          <AdminSection id="stepper" title="Avancement">
+            {/* Four steps down the card, the current one marked; the next step is the one red action. */}
+            <ol className="space-y-3">
+              {STEPS.map((step, i) => (
+                <li
+                  key={step}
+                  aria-current={i === current ? 'step' : undefined}
+                  className={cn(
+                    'border-l-2 pl-3',
+                    i <= current ? 'border-brand' : 'border-line dark:border-night-line'
                   )}
+                >
+                  <span
+                    className={cn(
+                      'block font-narrow text-xs font-bold uppercase tracking-wider',
+                      i <= current ? 'text-ink dark:text-snow' : 'text-ink-3 dark:text-snow-3'
+                    )}
+                  >
+                    {CAMPAIGN_STATUS_LABELS[step]}
+                  </span>
+                  <span className="block min-h-4 text-xs tabular-nums text-ink-3 dark:text-snow-3">
+                    {i <= current ? formatDate(stepDates[step]) : ''}
+                  </span>
                 </li>
               ))}
-            </ul>
+            </ol>
+            {next && (
+              <Button
+                variant="admin-primary"
+                isLoading={busy === 'step'}
+                onClick={advance}
+                className="mt-5 w-full"
+              >
+                {NEXT_LABELS[next]}
+              </Button>
+            )}
+          </AdminSection>
+
+          {unpaidCount > 0 && (
+            <section
+              role="status"
+              aria-labelledby="unpaid-title"
+              className="rounded-md border border-ambre/40 bg-paper p-5 text-xs dark:border-ambre/30 dark:bg-night-2"
+            >
+              <h2
+                id="unpaid-title"
+                className={cn(
+                  adminCardTitleClass,
+                  'flex items-start gap-2 border-b border-line pb-3 dark:border-night-line'
+                )}
+              >
+                <ExclamationTriangleIcon
+                  className="h-4 w-4 shrink-0 text-ambre-ink dark:text-ambre"
+                  aria-hidden="true"
+                />
+                <span>
+                  {unpaidCount} commande{unpaidCount > 1 ? 's' : ''} non payée
+                  {unpaidCount > 1 ? 's' : ''} (non incluse{unpaidCount > 1 ? 's' : ''} dans le
+                  tableau)
+                </span>
+              </h2>
+              <ul className={adminLedgerClass}>
+                {matrix.unpaidOrders.map((o) => (
+                  <li key={o.id} className="py-2.5 tabular-nums text-ink dark:text-snow">
+                    {o.memberName} · {formatEuro(o.totalPrice)}
+                    {o.paymentReference && ` · ${formatPaymentReference(o.paymentReference)}`}
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
-        </section>
-      )}
+        </div>
+      </div>
     </div>
   );
 }

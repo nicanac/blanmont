@@ -3,17 +3,13 @@
 import React, { useState, useMemo } from 'react';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import {
-  UserGroupIcon,
   MagnifyingGlassIcon,
   SparklesIcon,
-  MapIcon,
   TrophyIcon,
-  DocumentChartBarIcon,
   ArrowDownTrayIcon,
   FireIcon,
   StarIcon,
 } from '@heroicons/react/24/outline';
-import { BicycleIcon } from '@/app/components/ui/CyclingIcons';
 
 import type { LeaderboardEntry } from '@/app/lib/firebase/leaderboard';
 import type { CalendarEvent, Member, Trace, Feedback, SaturdayRide, Vote } from '@/app/types';
@@ -28,6 +24,15 @@ import { formatLooseDate, formatNumber } from '@/app/utils/format';
 import AnimatedCounter from './AnimatedCounter';
 import { monthIntensityClass } from './chartInks';
 import StatsAgSummary from './StatsAgSummary';
+import {
+  adminBandClass,
+  adminBandTitleClass,
+  adminPanelHeadClass,
+  adminPanelSubtitleClass,
+  adminQuietLinkClass,
+  adminStatTermClass,
+} from '@/app/admin/components/admin-ui';
+import { cn } from '@/app/utils/cn';
 import {
   TelemetryTimelineChart,
   RidesHistogramChart,
@@ -50,6 +55,16 @@ interface StatsChartsProps {
 }
 
 type TabType = 'telemetrie' | 'carre_vert' | 'traces' | 'groupes_democratie' | 'ag_bilan';
+type StatsTabKey = TabType;
+
+/** The five chapters of the season analysis (the tab row of the season band). */
+const STATS_TABS: { key: StatsTabKey; eyebrow: string; label: string }[] = [
+  { key: 'telemetrie', eyebrow: 'Direct', label: 'Télémétrie & Affluence' },
+  { key: 'carre_vert', eyebrow: 'Trophée', label: 'Carré Vert & Assiduité' },
+  { key: 'traces', eyebrow: 'Répertoire', label: 'Traces & Parcours GPS' },
+  { key: 'groupes_democratie', eyebrow: 'Allures', label: 'Groupes & Démocratie' },
+  { key: 'ag_bilan', eyebrow: 'Statuts', label: 'Bilan AG & Synthèse' },
+];
 
 export default function StatsCharts({
   entries = [],
@@ -180,9 +195,9 @@ export default function StatsCharts({
   const getTierLabel = (tier: string): string => {
     switch (tier) {
       case 'or':
-        return 'Carré d\'Or (≥80%)';
+        return "Carré d'Or (≥80%)";
       case 'argent':
-        return 'Carré d\'Argent (60-79%)';
+        return "Carré d'Argent (60-79%)";
       case 'bronze':
         return 'Carré de Bronze (40-59%)';
       case 'peloton':
@@ -192,228 +207,131 @@ export default function StatsCharts({
     }
   };
 
+  // Key figure printed under each chapter of the tab row.
+  const tabHints: Record<StatsTabKey, string> = {
+    telemetrie: `${stats.telemetry.officialRidesCount} sorties · ${stats.telemetry.avgPelotonSize} moy.`,
+    carre_vert: `${stats.carreVert.activeMembers} actifs · ${stats.carreVert.totalPossibleCarres} max`,
+    traces: `${stats.traces.totalTraces} tracés · ${stats.traces.avgTraceDistance} km moy.`,
+    groupes_democratie: `${stats.democracy.totalVotes} votes · ${
+      new Set(stats.groupDynamics.groupStats.map((g) => groupBucket(g.group))).size
+    } groupes`,
+    ag_bilan: 'Rapport officiel · Imprimer',
+  };
+
   return (
-    <div className="space-y-8">
-      {/* Top Filter & Season Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-paper dark:bg-night-2 p-4 sm:p-5 rounded-md border border-line dark:border-night-line">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-ink dark:bg-night-3 text-white border border-line dark:border-night-line">
-            <BicycleIcon className="h-5 w-5 text-brand" />
-          </div>
+    <div className="space-y-6">
+      {/* Season sheet: the season picker and the exports in the heading row, then the five chapters
+          of the analysis as a tab row (each with its key figure). */}
+      <section aria-labelledby="stats-season-title" className={cn(adminBandClass, 'p-5 sm:p-6')}>
+        <div className={adminPanelHeadClass}>
           <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
-              Période Analysée
-            </p>
-            <p className="text-sm sm:text-base font-extrabold text-ink dark:text-snow font-semiwide truncate">
-              Saison Cycliste {selectedYear} &bull; CC Saint-Martin Blanmont
+            <h2 id="stats-season-title" className={adminBandTitleClass}>
+              Saison {selectedYear}
+            </h2>
+            <p className={adminPanelSubtitleClass}>
+              Présences, régularité et pelotons du CC Saint-Martin Blanmont
             </p>
           </div>
-        </div>
 
-        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 shrink-0">
-          {/* Year selector */}
-          <div className="flex items-center gap-2 rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-3 px-3 py-1.5">
-            <label
-              htmlFor="year-select"
-              className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow whitespace-nowrap"
-            >
-              Année :
-            </label>
-            <select
-              id="year-select"
-              value={selectedYear}
-              onChange={(e) => setSelectedYear(e.target.value)}
-              className="bg-transparent text-xs font-bold text-ink dark:text-snow focus:outline-none cursor-pointer"
-            >
-              {stats.availableYears.map((year) => (
-                <option key={year} value={year} className="bg-paper dark:bg-night-2 text-ink dark:text-snow">
-                  Saison {year}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Unified CSV Export Group */}
-          <div className="inline-flex items-center rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-3 overflow-hidden divide-x divide-line dark:divide-night-line">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div className="flex items-center gap-2">
+              <label htmlFor="year-select" className={adminStatTermClass + ' text-xs'}>
+                Saison
+              </label>
+              <select
+                id="year-select"
+                value={selectedYear}
+                onChange={(e) => setSelectedYear(e.target.value)}
+                className="min-h-11 cursor-pointer rounded-md border border-line bg-white px-2.5 text-xs font-bold tabular-nums text-ink focus:border-brand focus:outline-none sm:min-h-9 dark:border-night-line dark:bg-night-2 dark:text-snow"
+              >
+                {stats.availableYears.map((year) => (
+                  <option
+                    key={year}
+                    value={year}
+                    className="bg-paper text-ink dark:bg-night-2 dark:text-snow"
+                  >
+                    {year}
+                  </option>
+                ))}
+              </select>
+            </div>
             <button
               type="button"
               onClick={handleDownloadCarreVertCsv}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold uppercase tracking-[0.06em] text-ink dark:text-snow font-narrow hover:bg-paper dark:hover:bg-night-2 active:translate-y-px transition-colors cursor-pointer whitespace-nowrap"
+              className={cn(adminQuietLinkClass, 'min-h-11 cursor-pointer sm:min-h-0')}
               title="Exporter le classement Carré Vert en CSV"
             >
-              <ArrowDownTrayIcon className="h-3.5 w-3.5 text-ambre" />
+              <ArrowDownTrayIcon className="h-3.5 w-3.5" aria-hidden="true" />
               <span>CSV Carré Vert</span>
             </button>
-
             <button
               type="button"
               onClick={handleDownloadAgCsv}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold uppercase tracking-[0.06em] text-ink dark:text-snow font-narrow hover:bg-paper dark:hover:bg-night-2 active:translate-y-px transition-colors cursor-pointer whitespace-nowrap"
+              className={cn(adminQuietLinkClass, 'min-h-11 cursor-pointer sm:min-h-0')}
               title="Exporter la synthèse de l'Assemblée Générale en CSV"
             >
-              <ArrowDownTrayIcon className="h-3.5 w-3.5 text-brand" />
+              <ArrowDownTrayIcon className="h-3.5 w-3.5" aria-hidden="true" />
               <span>CSV Bilan AG</span>
             </button>
           </div>
         </div>
-      </div>
 
-      {/* 5 Thematic Navigation Tabs — Carte IGN Sheet Navigator */}
-      <nav aria-label="Sous-navigation analytique" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 p-1.5 bg-paper-2/60 dark:bg-night-3/60 rounded-md border border-line dark:border-night-line">
-        {/* Tab 1 */}
-        <button
-          type="button"
-          onClick={() => setActiveTab('telemetrie')}
-          aria-label="1. Télémétrie & Affluence"
-          className={`group relative flex flex-col justify-between p-3 rounded-md text-left transition-all cursor-pointer ${
-            activeTab === 'telemetrie'
-              ? 'bg-paper dark:bg-night shadow-xs border border-line dark:border-night-line text-ink dark:text-snow'
-              : 'bg-transparent hover:bg-paper/70 dark:hover:bg-night-2/70 text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow border border-transparent'
-          }`}
+        <nav
+          aria-label="Sous-navigation analytique"
+          className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-3 lg:grid-cols-5"
         >
-          {activeTab === 'telemetrie' && (
-            <span className="absolute top-0 left-2 right-2 h-0.5 bg-brand rounded-full" />
-          )}
-          <div className="flex items-center justify-between gap-1 mb-1.5">
-            <span className="font-narrow tabular-nums text-micro font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-              01 &bull; Direct
-            </span>
-            <BicycleIcon className="h-4 w-4 text-brand shrink-0" />
-          </div>
-          <span className="text-xs font-extrabold uppercase tracking-tight font-semiwide leading-snug">
-            1. Télémétrie &amp; Affluence
-          </span>
-          <span className="mt-1 text-legend text-ink-3 dark:text-snow-3 font-normal font-sans">
-            {stats.telemetry.officialRidesCount} sorties &bull; {stats.telemetry.avgPelotonSize} moy.
-          </span>
-        </button>
-
-        {/* Tab 2 */}
-        <button
-          type="button"
-          onClick={() => setActiveTab('carre_vert')}
-          aria-label="2. Carré Vert & Assiduité"
-          className={`group relative flex flex-col justify-between p-3 rounded-md text-left transition-all cursor-pointer ${
-            activeTab === 'carre_vert'
-              ? 'bg-paper dark:bg-night shadow-xs border border-line dark:border-night-line text-ink dark:text-snow'
-              : 'bg-transparent hover:bg-paper/70 dark:hover:bg-night-2/70 text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow border border-transparent'
-          }`}
-        >
-          {activeTab === 'carre_vert' && (
-            <span className="absolute top-0 left-2 right-2 h-0.5 bg-ambre rounded-full" />
-          )}
-          <div className="flex items-center justify-between gap-1 mb-1.5">
-            <span className="font-narrow tabular-nums text-micro font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-              02 &bull; Trophée
-            </span>
-            <TrophyIcon className="h-4 w-4 text-ambre shrink-0" />
-          </div>
-          <span className="text-xs font-extrabold uppercase tracking-tight font-semiwide leading-snug">
-            2. Carré Vert &amp; Assiduité
-          </span>
-          <span className="mt-1 text-legend text-ink-3 dark:text-snow-3 font-normal font-sans">
-            {stats.carreVert.activeMembers} actifs &bull; {stats.carreVert.totalPossibleCarres} max
-          </span>
-        </button>
-
-        {/* Tab 3 */}
-        <button
-          type="button"
-          onClick={() => setActiveTab('traces')}
-          aria-label="3. Traces & Parcours GPS"
-          className={`group relative flex flex-col justify-between p-3 rounded-md text-left transition-all cursor-pointer ${
-            activeTab === 'traces'
-              ? 'bg-paper dark:bg-night shadow-xs border border-line dark:border-night-line text-ink dark:text-snow'
-              : 'bg-transparent hover:bg-paper/70 dark:hover:bg-night-2/70 text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow border border-transparent'
-          }`}
-        >
-          {activeTab === 'traces' && (
-            <span className="absolute top-0 left-2 right-2 h-0.5 bg-hydro rounded-full" />
-          )}
-          <div className="flex items-center justify-between gap-1 mb-1.5">
-            <span className="font-narrow tabular-nums text-micro font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-              03 &bull; Répertoire
-            </span>
-            <MapIcon className="h-4 w-4 text-hydro shrink-0" />
-          </div>
-          <span className="text-xs font-extrabold uppercase tracking-tight font-semiwide leading-snug">
-            3. Traces &amp; Parcours GPS
-          </span>
-          <span className="mt-1 text-legend text-ink-3 dark:text-snow-3 font-normal font-sans">
-            {stats.traces.totalTraces} tracés &bull; {stats.traces.avgTraceDistance} km moy.
-          </span>
-        </button>
-
-        {/* Tab 4 */}
-        <button
-          type="button"
-          onClick={() => setActiveTab('groupes_democratie')}
-          aria-label="4. Groupes & Démocratie"
-          className={`group relative flex flex-col justify-between p-3 rounded-md text-left transition-all cursor-pointer ${
-            activeTab === 'groupes_democratie'
-              ? 'bg-paper dark:bg-night shadow-xs border border-line dark:border-night-line text-ink dark:text-snow'
-              : 'bg-transparent hover:bg-paper/70 dark:hover:bg-night-2/70 text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow border border-transparent'
-          }`}
-        >
-          {activeTab === 'groupes_democratie' && (
-            <span className="absolute top-0 left-2 right-2 h-0.5 bg-vert rounded-full" />
-          )}
-          <div className="flex items-center justify-between gap-1 mb-1.5">
-            <span className="font-narrow tabular-nums text-micro font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-              04 &bull; Allures
-            </span>
-            <UserGroupIcon className="h-4 w-4 text-vert shrink-0" />
-          </div>
-          <span className="text-xs font-extrabold uppercase tracking-tight font-semiwide leading-snug">
-            4. Groupes &amp; Démocratie
-          </span>
-          <span className="mt-1 text-legend text-ink-3 dark:text-snow-3 font-normal font-sans">
-            {stats.democracy.totalVotes} votes &bull; {new Set(stats.groupDynamics.groupStats.map((g) => groupBucket(g.group))).size} groupes
-          </span>
-        </button>
-
-        {/* Tab 5 */}
-        <button
-          type="button"
-          onClick={() => setActiveTab('ag_bilan')}
-          aria-label="5. Bilan AG & Synthèse"
-          className={`group relative flex flex-col justify-between p-3 rounded-md text-left transition-all cursor-pointer col-span-2 sm:col-span-1 lg:col-span-1 ${
-            activeTab === 'ag_bilan'
-              ? 'bg-paper dark:bg-night shadow-xs border border-line dark:border-night-line text-ink dark:text-snow'
-              : 'bg-transparent hover:bg-paper/70 dark:hover:bg-night-2/70 text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow border border-transparent'
-          }`}
-        >
-          {activeTab === 'ag_bilan' && (
-            <span className="absolute top-0 left-2 right-2 h-0.5 bg-brand rounded-full" />
-          )}
-          <div className="flex items-center justify-between gap-1 mb-1.5">
-            <span className="font-narrow tabular-nums text-micro font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-              05 &bull; Statuts
-            </span>
-            <DocumentChartBarIcon className="h-4 w-4 text-brand shrink-0" />
-          </div>
-          <span className="text-xs font-extrabold uppercase tracking-tight font-semiwide leading-snug">
-            5. Bilan AG &amp; Synthèse
-          </span>
-          <span className="mt-1 text-legend text-ink-3 dark:text-snow-3 font-normal font-sans">
-            Rapport officiel &bull; Imprimer
-          </span>
-        </button>
-      </nav>
+          {STATS_TABS.map((tab, i) => {
+            const active = activeTab === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setActiveTab(tab.key)}
+                aria-label={`${i + 1}. ${tab.label}`}
+                aria-pressed={active}
+                className={cn(
+                  'flex min-h-11 cursor-pointer flex-col items-start border-t-2 pt-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+                  i === STATS_TABS.length - 1 && 'col-span-2 sm:col-span-1',
+                  active
+                    ? 'border-ink text-ink dark:border-snow dark:text-snow'
+                    : 'border-line text-ink-3 hover:border-ink-3 hover:text-ink dark:border-night-line dark:text-snow-3 dark:hover:text-snow'
+                )}
+              >
+                <span className="font-narrow text-xs font-bold uppercase tracking-wider tabular-nums">
+                  {String(i + 1).padStart(2, '0')} · {tab.eyebrow}
+                </span>
+                <span className="font-semiwide text-sm font-bold uppercase leading-snug tracking-tight">
+                  {tab.label}
+                </span>
+                <span className="mt-0.5 text-xs font-normal tabular-nums text-ink-3 dark:text-snow-3">
+                  {tabHints[tab.key]}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+      </section>
 
       {/* ========================================================================= */}
       {/* TAB 1: TÉLÉMÉTRIE & AFFLUENCE */}
       {/* ========================================================================= */}
       {activeTab === 'telemetrie' && (
-        <div className="space-y-8">
+        <div className="space-y-6">
           {/* Headline figures of the season: one ruled readout (term · figure · note), not a row of KPI tiles. */}
-          <dl id="stats-cards-section" className="divide-y divide-line dark:divide-night-line rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2">
+          <dl
+            id="stats-cards-section"
+            className="divide-y divide-line dark:divide-night-line rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2"
+          >
             {[
               {
                 term: 'Kilomètres-peloton',
                 figure: (
                   <>
-                    <AnimatedCounter value={stats.telemetry.totalPelotonKm} className="tabular-nums" /> km
+                    <AnimatedCounter
+                      value={stats.telemetry.totalPelotonKm}
+                      className="tabular-nums"
+                    />{' '}
+                    km
                   </>
                 ),
                 note: <>Soit {stats.telemetry.earthLapsEquivalent} × le tour de la Terre</>,
@@ -422,18 +340,31 @@ export default function StatsCharts({
                 term: 'Dénivelé positif cumulé',
                 figure: (
                   <>
-                    <AnimatedCounter value={stats.telemetry.totalPelotonElevation} className="tabular-nums" /> m D+
+                    <AnimatedCounter
+                      value={stats.telemetry.totalPelotonElevation}
+                      className="tabular-nums"
+                    />{' '}
+                    m D+
                   </>
                 ),
-                note: <>Équivaut à {formatNumber(stats.telemetry.everestEquivalent, 1)} × l&apos;Everest</>,
+                note: (
+                  <>
+                    Équivaut à {formatNumber(stats.telemetry.everestEquivalent, 1)} × l&apos;Everest
+                  </>
+                ),
               },
               {
                 term: 'Sorties tenues',
-                figure: <AnimatedCounter value={stats.telemetry.officialRidesCount} className="tabular-nums" />,
+                figure: (
+                  <AnimatedCounter
+                    value={stats.telemetry.officialRidesCount}
+                    className="tabular-nums"
+                  />
+                ),
                 note: (
                   <>
-                    {stats.telemetry.totalAttendances.toLocaleString('fr-BE')} présences cumulées, en moyenne{' '}
-                    {stats.telemetry.avgPelotonSize} cyclos par sortie
+                    {stats.telemetry.totalAttendances.toLocaleString('fr-BE')} présences cumulées,
+                    en moyenne {stats.telemetry.avgPelotonSize} cyclos par sortie
                   </>
                 ),
               },
@@ -441,19 +372,31 @@ export default function StatsCharts({
                 term: 'Membres actifs',
                 figure: (
                   <>
-                    <AnimatedCounter value={stats.carreVert.activeMembers} className="tabular-nums" /> / {stats.carreVert.totalMembers}
+                    <AnimatedCounter
+                      value={stats.carreVert.activeMembers}
+                      className="tabular-nums"
+                    />{' '}
+                    / {stats.carreVert.totalMembers}
                   </>
                 ),
                 note: (
                   <>
-                    {stats.carreVert.activityRate} % du club, en moyenne {formatNumber(stats.carreVert.averageRidesPerActive, 1)} sorties par actif
+                    {stats.carreVert.activityRate} % du club, en moyenne{' '}
+                    {formatNumber(stats.carreVert.averageRidesPerActive, 1)} sorties par actif
                   </>
                 ),
               },
             ].map((row) => (
-              <div key={row.term} className="grid gap-x-6 gap-y-0.5 px-5 py-3 sm:grid-cols-[14rem_10rem_1fr] sm:items-baseline">
-                <dt className="font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">{row.term}</dt>
-                <dd className="font-semiwide text-xl font-extrabold tabular-nums text-ink dark:text-snow">{row.figure}</dd>
+              <div
+                key={row.term}
+                className="grid gap-x-6 gap-y-0.5 px-5 py-3 sm:grid-cols-[14rem_10rem_1fr] sm:items-baseline"
+              >
+                <dt className="font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+                  {row.term}
+                </dt>
+                <dd className="font-semiwide text-xl font-extrabold tabular-nums text-ink dark:text-snow">
+                  {row.figure}
+                </dd>
                 <dd className="text-xs text-ink-3 dark:text-snow-3">{row.note}</dd>
               </div>
             ))}
@@ -474,7 +417,7 @@ export default function StatsCharts({
             <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 sm:p-6 lg:col-span-2">
               <div className="border-b border-line dark:border-night-line pb-3 mb-4 flex items-center justify-between">
                 <div>
-                  <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow font-semiwide">
+                  <h3 className="font-semiwide text-sm font-bold uppercase tracking-wider text-ink dark:text-snow">
                     Intensité Mensuelle du Peloton
                   </h3>
                   <p className="text-xs text-ink-3 dark:text-snow-3">
@@ -488,7 +431,9 @@ export default function StatsCharts({
 
               {/* Key: one ink (attendance), the darker the busier */}
               <p className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-3 dark:text-snow-3">
-                <span>Présences par mois, plus l&apos;encre est foncée plus le peloton est fourni :</span>
+                <span>
+                  Présences par mois, plus l&apos;encre est foncée plus le peloton est fourni :
+                </span>
                 <span className="inline-flex items-center gap-1" aria-hidden="true">
                   <span className="h-2.5 w-3 rounded-xs bg-vert opacity-30" />
                   <span className="h-2.5 w-3 rounded-xs bg-vert opacity-50" />
@@ -496,7 +441,10 @@ export default function StatsCharts({
                   <span className="h-2.5 w-3 rounded-xs bg-vert" />
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <span className="h-2.5 w-3 rounded-xs bg-line dark:bg-night-line" aria-hidden="true" />
+                  <span
+                    className="h-2.5 w-3 rounded-xs bg-line dark:bg-night-line"
+                    aria-hidden="true"
+                  />
                   aucune sortie
                 </span>
               </p>
@@ -520,7 +468,9 @@ export default function StatsCharts({
                       <div className="my-2 h-14 w-full flex items-end justify-center">
                         <div
                           className={`w-4 rounded-xs transition-all duration-300 ${
-                            m.totalAttendance > 0 ? `bg-vert ${monthIntensityClass(intensityRatio)}` : 'bg-line dark:bg-night-line'
+                            m.totalAttendance > 0
+                              ? `bg-vert ${monthIntensityClass(intensityRatio)}`
+                              : 'bg-line dark:bg-night-line'
                           }`}
                           style={{ height: `${Math.max(intensityRatio * 100, 8)}%` }}
                           title={`${m.totalAttendance} présences (${m.pelotonKm} km)`}
@@ -540,7 +490,7 @@ export default function StatsCharts({
           <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 sm:p-6">
             <div className="border-b border-line dark:border-night-line pb-3 mb-4 flex items-center gap-2">
               <FireIcon className="h-5 w-5 text-brand" />
-              <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow font-semiwide">
+              <h3 className="font-semiwide text-sm font-bold uppercase tracking-wider text-ink dark:text-snow">
                 Faits Marquants &amp; Records de la Saison {selectedYear}
               </h3>
             </div>
@@ -620,17 +570,18 @@ export default function StatsCharts({
       {/* TAB 2: CARRÉ VERT & ASSIDUITÉ */}
       {/* ========================================================================= */}
       {activeTab === 'carre_vert' && (
-        <div className="space-y-8">
+        <div className="space-y-6">
           {/* Rules & Merit Tiers Cards */}
           <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 sm:p-6">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-line dark:border-night-line pb-3 mb-4">
               <div>
-                <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow font-semiwide flex items-center gap-2">
+                <h3 className="flex items-center gap-2 font-semiwide text-sm font-bold uppercase tracking-wider text-ink dark:text-snow">
                   <TrophyIcon className="h-5 w-5 text-ambre" />
                   <span>Paliers d&apos;Honneur du Carré Vert</span>
                 </h3>
                 <p className="text-xs text-ink-3 dark:text-snow-3">
-                  Règle officielle : 1 carré maximum par week-end (samedi ou dimanche) + sorties semaine retenues
+                  Règle officielle : 1 carré maximum par week-end (samedi ou dimanche) + sorties
+                  semaine retenues
                 </p>
               </div>
               <span className="text-xs font-bold text-ink dark:text-snow bg-paper-2 dark:bg-night-3 px-2.5 py-1 rounded-md border border-line dark:border-night-line font-narrow tabular-nums">
@@ -782,7 +733,10 @@ export default function StatsCharts({
                         className="hover:bg-paper-2/50 dark:hover:bg-night-3/50 transition-colors duration-150"
                       >
                         {/* Rank / Podium Badge */}
-                        <td data-label="Rang" className="whitespace-nowrap px-5 py-3 font-extrabold text-ink dark:text-snow">
+                        <td
+                          data-label="Rang"
+                          className="whitespace-nowrap px-5 py-3 font-extrabold text-ink dark:text-snow"
+                        >
                           {index === 0 ? (
                             <span className="inline-flex items-center gap-1 rounded-sm bg-ambre/20 px-2 py-0.5 text-xs font-bold text-ambre-ink dark:text-ambre border border-ambre/40 font-narrow tabular-nums">
                               1er
@@ -803,7 +757,10 @@ export default function StatsCharts({
                         </td>
 
                         {/* Member Name */}
-                        <td data-label="Membre" className="whitespace-nowrap px-5 py-3 font-bold text-ink dark:text-snow">
+                        <td
+                          data-label="Membre"
+                          className="whitespace-nowrap px-5 py-3 font-bold text-ink dark:text-snow"
+                        >
                           {entry.name}
                           {index === 0 && entry.rides > 0 && (
                             <span className="ml-2 inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-ambre font-narrow">
@@ -832,12 +789,18 @@ export default function StatsCharts({
                         </td>
 
                         {/* Rides Count */}
-                        <td data-label="Carrés Validés" className="whitespace-nowrap px-5 py-3 text-right font-extrabold text-ink dark:text-snow tabular-nums font-narrow">
+                        <td
+                          data-label="Carrés Validés"
+                          className="whitespace-nowrap px-5 py-3 text-right font-extrabold text-ink dark:text-snow tabular-nums font-narrow"
+                        >
                           {entry.rides}
                         </td>
 
                         {/* Attendance Percentage & Progress Bar */}
-                        <td data-label="Taux d&apos;Assiduité" className="whitespace-nowrap px-5 py-3 text-right">
+                        <td
+                          data-label="Taux d'Assiduité"
+                          className="whitespace-nowrap px-5 py-3 text-right"
+                        >
                           <div
                             className="flex items-center justify-end gap-2.5"
                             title={`${entry.rides} sur ${stats.carreVert.totalPossibleCarres} carrés possibles`}
@@ -876,7 +839,7 @@ export default function StatsCharts({
       {/* TAB 3: TRACES & PARCOURS GPS */}
       {/* ========================================================================= */}
       {activeTab === 'traces' && (
-        <div className="space-y-8">
+        <div className="space-y-6">
           {/* Top 4 KPIs of Traces Catalog */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5">
@@ -888,7 +851,9 @@ export default function StatsCharts({
                   value={stats.traces.totalTraces}
                   className="text-3xl font-extrabold text-ink dark:text-snow tabular-nums"
                 />
-                <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 font-sans">parcours</span>
+                <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 font-sans">
+                  parcours
+                </span>
               </div>
               <p className="mt-2 text-xs text-ink-3 dark:text-snow-3">
                 Tracés GPS balisés et archivés
@@ -904,7 +869,9 @@ export default function StatsCharts({
                   value={stats.traces.totalCatalogKm}
                   className="text-3xl font-extrabold text-ink dark:text-snow tabular-nums"
                 />
-                <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 font-sans">km</span>
+                <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 font-sans">
+                  km
+                </span>
               </div>
               <p className="mt-2 text-xs text-ink-3 dark:text-snow-3">
                 Moyenne de {stats.traces.avgTraceDistance} km par parcours
@@ -920,7 +887,9 @@ export default function StatsCharts({
                   value={stats.traces.avgTraceElevation}
                   className="text-3xl font-extrabold text-ink dark:text-snow tabular-nums"
                 />
-                <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 font-sans">m D+</span>
+                <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 font-sans">
+                  m D+
+                </span>
               </div>
               <p className="mt-2 text-xs text-ink-3 dark:text-snow-3">
                 Ratio de {stats.traces.avgSlopeRatio} m D+ / km
@@ -938,7 +907,9 @@ export default function StatsCharts({
                     {stats.traces.feedbackStats.averageRating}
                   </span>
                 </div>
-                <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 font-sans">/ 5</span>
+                <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 font-sans">
+                  / 5
+                </span>
               </div>
               <p className="mt-2 text-xs text-ink-3 dark:text-snow-3">
                 Basé sur {stats.traces.feedbackStats.totalReviews} avis déposés
@@ -956,7 +927,7 @@ export default function StatsCharts({
           <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 sm:p-6">
             <div className="border-b border-line dark:border-night-line pb-3 mb-4 flex items-center justify-between">
               <div>
-                <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow font-semiwide">
+                <h3 className="font-semiwide text-sm font-bold uppercase tracking-wider text-ink dark:text-snow">
                   Top 5 des Tracés les Mieux Notés
                 </h3>
                 <p className="text-xs text-ink-3 dark:text-snow-3">
@@ -998,7 +969,9 @@ export default function StatsCharts({
                         <span className="font-extrabold text-ink dark:text-snow tabular-nums">
                           {t.rating}
                         </span>
-                        <span className="text-legend text-ink-3 dark:text-snow-3 font-sans">/ 5</span>
+                        <span className="text-legend text-ink-3 dark:text-snow-3 font-sans">
+                          / 5
+                        </span>
                       </div>
                       <p className="text-legend text-ink-3 dark:text-snow-3 font-sans">
                         {t.reviewCount} {t.reviewCount > 1 ? 'avis' : 'avis'}
@@ -1020,7 +993,7 @@ export default function StatsCharts({
       {/* TAB 4: GROUPES & DÉMOCRATIE */}
       {/* ========================================================================= */}
       {activeTab === 'groupes_democratie' && (
-        <div className="space-y-8">
+        <div className="space-y-6">
           {/* Charts Row */}
           <div className="grid gap-6 lg:grid-cols-2">
             <GroupCompositionChart groupDynamics={stats.groupDynamics} />
@@ -1031,7 +1004,7 @@ export default function StatsCharts({
           <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 sm:p-6">
             <div className="border-b border-line dark:border-night-line pb-3 mb-4 flex items-center justify-between">
               <div>
-                <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow font-semiwide">
+                <h3 className="font-semiwide text-sm font-bold uppercase tracking-wider text-ink dark:text-snow">
                   Démocratie des Sorties du Samedi
                 </h3>
                 <p className="text-xs text-ink-3 dark:text-snow-3">
@@ -1052,9 +1025,7 @@ export default function StatsCharts({
                 <p className="mt-1 text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-narrow">
                   {stats.democracy.totalSaturdayRides}
                 </p>
-                <p className="mt-1 text-legend text-ink-3 dark:text-snow-3">
-                  calendrier officiel
-                </p>
+                <p className="mt-1 text-legend text-ink-3 dark:text-snow-3">calendrier officiel</p>
               </div>
 
               <div className="rounded-md border border-line dark:border-night-line bg-paper-2/60 dark:bg-night-3/60 p-4 text-center relative overflow-hidden">
@@ -1065,9 +1036,7 @@ export default function StatsCharts({
                 <p className="mt-1 text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-narrow">
                   {stats.democracy.votedRidesCount}
                 </p>
-                <p className="mt-1 text-legend text-ink-3 dark:text-snow-3">
-                  soumises aux membres
-                </p>
+                <p className="mt-1 text-legend text-ink-3 dark:text-snow-3">soumises aux membres</p>
               </div>
 
               <div className="rounded-md border border-line dark:border-night-line bg-paper-2/60 dark:bg-night-3/60 p-4 text-center relative overflow-hidden">
@@ -1078,9 +1047,7 @@ export default function StatsCharts({
                 <p className="mt-1 text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-narrow">
                   {stats.democracy.totalVotes}
                 </p>
-                <p className="mt-1 text-legend text-ink-3 dark:text-snow-3">
-                  voix exprimées
-                </p>
+                <p className="mt-1 text-legend text-ink-3 dark:text-snow-3">voix exprimées</p>
               </div>
 
               <div className="rounded-md border border-line dark:border-night-line bg-paper-2/60 dark:bg-night-3/60 p-4 text-center relative overflow-hidden">
@@ -1091,9 +1058,7 @@ export default function StatsCharts({
                 <p className="mt-1 text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-narrow">
                   {stats.democracy.avgVotesPerRide}
                 </p>
-                <p className="mt-1 text-legend text-ink-3 dark:text-snow-3">
-                  votes / sortie
-                </p>
+                <p className="mt-1 text-legend text-ink-3 dark:text-snow-3">votes / sortie</p>
               </div>
             </div>
           </div>
@@ -1102,7 +1067,7 @@ export default function StatsCharts({
           <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 sm:p-6">
             <div className="border-b border-line dark:border-night-line pb-3 mb-4 flex items-center justify-between">
               <div>
-                <h3 className="font-extrabold uppercase tracking-tight text-ink dark:text-snow font-semiwide">
+                <h3 className="font-semiwide text-sm font-bold uppercase tracking-wider text-ink dark:text-snow">
                   Santé Administrative &amp; Adhésions
                 </h3>
                 <p className="text-xs text-ink-3 dark:text-snow-3">
@@ -1126,7 +1091,9 @@ export default function StatsCharts({
                 </div>
                 <div className="mt-2 flex items-baseline gap-1.5 font-narrow tabular-nums">
                   <span className="text-2xl font-extrabold text-ink dark:text-snow tabular-nums">
-                    {stats.administration.cotisationPaid + stats.administration.cotisationExempt + stats.administration.cotisationHonorary}
+                    {stats.administration.cotisationPaid +
+                      stats.administration.cotisationExempt +
+                      stats.administration.cotisationHonorary}
                   </span>
                   <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 font-sans">
                     / {stats.administration.totalMembers} membres

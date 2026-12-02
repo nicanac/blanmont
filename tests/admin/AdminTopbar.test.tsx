@@ -2,9 +2,12 @@
  * @vitest-environment jsdom
  */
 import React from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import AdminTopbar from '@/app/admin/components/AdminTopbar';
+import type { MyAdminAccess } from '@/app/constants/admin-sections';
+
+const ADMIN: MyAdminAccess = { isAdmin: true, isOwner: false, sections: [] };
 
 const nav = vi.hoisted(() => ({ pathname: '/admin/blog/post_1/edit' }));
 
@@ -19,9 +22,10 @@ vi.mock('next/link', () => ({
 vi.mock('@/app/context/ThemeContext', () => ({
   useTheme: () => ({ theme: 'light', resolvedTheme: 'light', setTheme: vi.fn(), toggleTheme: vi.fn(), isMounted: true }),
 }));
-vi.mock('@/app/context/AuthContext', () => ({ useAuth: () => ({ user: { name: 'Julie', role: 'Admin' } }) }));
+const auth = vi.hoisted(() => ({ user: { name: 'Julie', role: 'Admin' as string | string[] } }));
+vi.mock('@/app/context/AuthContext', () => ({ useAuth: () => auth }));
 
-function renderTopbar(): ReturnType<typeof render> {
+function renderTopbar(access: MyAdminAccess | null = ADMIN): ReturnType<typeof render> {
   return render(
     <AdminTopbar
       isSidebarCollapsed={false}
@@ -29,6 +33,7 @@ function renderTopbar(): ReturnType<typeof render> {
       onOpenMobileSidebar={vi.fn()}
       onOpenCommandPalette={vi.fn()}
       onOpenHelpModal={vi.fn()}
+      access={access}
     />
   );
 }
@@ -63,5 +68,51 @@ describe('AdminTopbar breadcrumb', () => {
       expect(screen.getByRole('button', { name }).className).toContain('min-h-11');
     }
     expect(screen.getByRole('link', { name: /Voir le site/ }).className).toContain('min-h-11');
+  });
+});
+
+describe('AdminTopbar controls row', () => {
+  it('gives every control the same 36px box from 640px', () => {
+    nav.pathname = '/admin';
+    renderTopbar();
+    const controls = [
+      screen.getByRole('button', { name: 'Rechercher' }),
+      screen.getByRole('button', { name: 'Nouveau' }),
+      screen.getByRole('button', { name: 'Guide et raccourcis d’administration' }),
+      screen.getByRole('button', { name: /Passer en mode/ }),
+      screen.getByRole('link', { name: /Voir le site/ }),
+    ];
+    for (const control of controls) {
+      expect(control.className).toMatch(/(^|\s)sm:(h|size)-9(\s|$)/);
+      expect(control.className).toContain('sm:min-h-9');
+    }
+  });
+
+  it('prints the main role, not the stored roles glued together', () => {
+    nav.pathname = '/admin';
+    auth.user = { name: 'Nicolas Bruyère', role: ['Admin', 'WebMaster', 'Member'] };
+    renderTopbar();
+    const role = screen.getByText('Administrateur');
+    expect(role).toHaveAttribute('title', 'Administrateur, WebMaster, Membre');
+    expect(screen.queryByText(/AdminWebMaster/i)).toBeNull();
+    auth.user = { name: 'Julie', role: 'Admin' };
+  });
+});
+
+describe('AdminTopbar « Nouveau » menu', () => {
+  it('offers only the creations a delegated role may open', () => {
+    nav.pathname = '/admin';
+    renderTopbar({ isAdmin: false, isOwner: false, sections: ['events', 'traces'] });
+    fireEvent.click(screen.getByRole('button', { name: 'Nouveau' }));
+    expect(screen.getByRole('link', { name: /Nouvelle Sortie/ })).toHaveAttribute('href', '/admin/events/new');
+    expect(screen.getByRole('link', { name: /Ajouter une Trace/ })).toHaveAttribute('href', '/admin/add-trace');
+    expect(screen.queryByRole('link', { name: /Inscrire un Membre/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Rédiger un Article/ })).toBeNull();
+  });
+
+  it('hides the button for a role that may create nothing (treasurer)', () => {
+    nav.pathname = '/admin';
+    renderTopbar({ isAdmin: false, isOwner: false, sections: ['commandes', 'equipements'] });
+    expect(screen.queryByRole('button', { name: 'Nouveau' })).toBeNull();
   });
 });

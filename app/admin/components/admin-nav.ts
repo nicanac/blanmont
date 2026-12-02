@@ -18,6 +18,7 @@ import {
   ChatBubbleBottomCenterTextIcon,
   ShieldCheckIcon,
   MapIcon,
+  EnvelopeIcon,
 } from '@heroicons/react/24/outline';
 import { JerseyIcon, TrophySquareIcon } from '@/app/components/ui/CyclingIcons';
 
@@ -105,6 +106,7 @@ export const navigationGroups: NavigationGroup[] = [
         icon: UserPlusIcon,
         matchExtra: ['/admin/sorties-essai'],
       },
+      { name: 'Messages de Contact', href: '/admin/contacts', icon: EnvelopeIcon },
       { name: 'Groupes & Pelotons', href: '/admin/groupes', icon: TagIcon },
       { name: 'Portraits & Cadrage', href: '/admin/members/photos', icon: UserCircleIcon },
       { name: 'Équipements Club', href: '/admin/equipements', icon: JerseyIcon },

@@ -52,6 +52,7 @@ describe('admin section registry', () => {
     expect(sectionForPath('/admin')).toBe(DASHBOARD);
     expect(sectionForPath('/admin/')).toBe(DASHBOARD);
     expect(sectionForPath('/admin/acces')).toBe(ADMIN_ONLY);
+    expect(sectionForPath('/admin/v2')).toBe(ADMIN_ONLY);
     expect(sectionForPath('/admin/settings')).toBe(OWNER_ONLY);
     expect(sectionForPath('/admin/parametres')).toBe(OWNER_ONLY);
     expect(sectionForPath('/api/admin/feedback-settings')).toBe(OWNER_ONLY);
@@ -61,6 +62,7 @@ describe('admin section registry', () => {
     expect(sectionForPath('/admin/members/x1/reset-password')).toBe('members');
     expect(sectionForPath('/api/admin/members/x1/reset-password')).toBe('members');
     expect(sectionForPath('/admin/sorties-essai')).toBe('prospects');
+    expect(sectionForPath('/admin/contacts')).toBe('contacts');
     expect(sectionForPath('/admin/add-trace')).toBe('traces');
     expect(sectionForPath('/api/admin/attendance')).toBe('pointage-express');
     expect(sectionForPath('/admin/events/x1/edit')).toBe('events');
@@ -101,7 +103,7 @@ describe('admin section registry', () => {
     expect(DEFAULT_ADMIN_ACCESS).toEqual({
       'Capitaine de Route': ['sondages', 'events', 'pointage-express', 'carre-vert'],
       Trésorier: ['commandes', 'equipements'],
-      Secrétaire: ['members', 'prospects', 'blog', 'galerie'],
+      Secrétaire: ['members', 'prospects', 'contacts', 'blog', 'galerie'],
       Member: [],
     });
     const roleKeys = MATRIX_ROLES.map((r) => r.key);
@@ -123,6 +125,7 @@ describe('canOpenAdminPath (sidebar, palette, dashboard)', () => {
     expect(canOpenAdminPath(tresorier, '/admin/commandes/banque')).toBe(true);
     expect(canOpenAdminPath(tresorier, '/admin/members')).toBe(false);
     expect(canOpenAdminPath(tresorier, '/admin/acces')).toBe(false);
+    expect(canOpenAdminPath(tresorier, '/admin/v2')).toBe(false);
     expect(canOpenAdminPath(tresorier, '/admin/settings')).toBe(false);
     expect(canOpenAdminPath(tresorier, '/admin/unknown')).toBe(false);
   });
@@ -134,6 +137,7 @@ describe('canOpenAdminPath (sidebar, palette, dashboard)', () => {
 
   it('shows admins everything but Paramètres, which is owner-only', () => {
     expect(canOpenAdminPath(admin, '/admin/acces')).toBe(true);
+    expect(canOpenAdminPath(admin, '/admin/v2')).toBe(true);
     expect(canOpenAdminPath(admin, '/admin/members')).toBe(true);
     expect(canOpenAdminPath(admin, '/admin/settings')).toBe(false);
     expect(canOpenAdminPath(owner, '/admin/settings')).toBe(true);

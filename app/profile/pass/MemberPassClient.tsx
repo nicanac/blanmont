@@ -34,6 +34,8 @@ import {
 import { BoltIcon } from '@heroicons/react/24/solid';
 import { ClubCrestIcon } from '@/app/components/ui/CyclingIcons';
 import { toast } from 'sonner';
+import InstallAppButton from '@/app/components/pwa/InstallAppButton';
+import { SITE_URL } from '@/app/constants/site';
 
 interface MemberPassData {
   id: string;
@@ -168,7 +170,7 @@ export default function MemberPassClient(): React.ReactElement {
   // Compute QR Code payload depending on active mode
   const qrPayload = useMemo(() => {
     if (!memberData) return '';
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://blanmont.be';
+    const origin = typeof window !== 'undefined' ? window.location.origin : SITE_URL;
 
     if (qrMode === 'pointage') {
       // Express check-in URL scanned by captains at ride departures
@@ -717,6 +719,8 @@ END:VCARD`;
                 <strong>Conseil :</strong> Ajoutez cette page à l&apos;écran d&apos;accueil de
                 votre téléphone (PWA). Le pass et le QR code restent disponibles même sans réseau
                 4G/5G en pleine campagne brabançonne.
+                {/* Only where the browser can install the app (PWA flag on, Chromium). */}
+                <InstallAppButton variant="pass" />
               </div>
             </div>
           </div>

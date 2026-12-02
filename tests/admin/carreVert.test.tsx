@@ -91,9 +91,9 @@ describe('Carré Vert Admin Components', () => {
     it('renders title, cartouche legend facts, and consolidated header actions', () => {
       render(<CarreVertHeader eventCount={2} memberCount={3} />);
 
-      // Title & badge
-      expect(screen.getByText('Pointage Carré Vert')).toBeInTheDocument();
-      expect(screen.getByText("Challenge d'Assiduité")).toBeInTheDocument();
+      // Title, and the sheet name in the margin instead of a badge repeating it
+      expect(screen.getByRole('heading', { level: 1, name: 'Pointage Carré Vert' })).toBeInTheDocument();
+      expect(screen.getByText(/Feuille · Challenge d’assiduité/)).toBeInTheDocument();
 
       // Topographic cartouche legend facts
       expect(screen.getByText('Challenge Club 2026')).toBeInTheDocument();

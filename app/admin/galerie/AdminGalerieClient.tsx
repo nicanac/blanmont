@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import type { PhotoAlbum } from '@/app/types';
 import {
   CameraIcon,
@@ -10,12 +11,27 @@ import {
   PencilSquareIcon,
   ArrowTopRightOnSquareIcon,
   XMarkIcon,
-  SparklesIcon,
   MagnifyingGlassIcon,
   LockClosedIcon,
 } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 import AdminPageHeader from '../components/AdminPageHeader';
+import AdminSection from '../components/AdminSection';
+import { AdminRowActions, adminRowActionClass } from '../components/AdminRowActions';
+import {
+  adminQuietLinkClass,
+  adminRowClass,
+  adminTableClass,
+  adminTableFrameClass,
+  adminTbodyClass,
+  adminTdClass,
+  adminTextLinkClass,
+  adminTheadClass,
+  adminThClass,
+} from '../components/admin-ui';
+import Badge from '@/app/components/ui/Badge';
+import { buttonVariants } from '@/app/components/ui/Button';
+import { cn } from '@/app/utils/cn';
 import GalerieTutorialModal from './components/GalerieTutorialModal';
 import { useAdminTours } from '../components/tours/adminTours';
 import FilterChips from '../components/FilterChips';
@@ -115,9 +131,7 @@ export default function AdminGalerieClient({
       const res = await fetch('/api/admin/galerie', {
         method: isEdit ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(
-          isEdit ? { id: editingAlbum!.id, ...form } : form
-        ),
+        body: JSON.stringify(isEdit ? { id: editingAlbum!.id, ...form } : form),
       });
 
       const data = await res.json();
@@ -136,7 +150,9 @@ export default function AdminGalerieClient({
       handleCloseModal();
     } catch (err: unknown) {
       const error = err as Error;
-      toast.error(error.message || `Erreur lors de la ${isEdit ? 'modification' : 'création'}`, { id: toastId });
+      toast.error(error.message || `Erreur lors de la ${isEdit ? 'modification' : 'création'}`, {
+        id: toastId,
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -168,35 +184,48 @@ export default function AdminGalerieClient({
     }
   };
 
-  const filteredAlbums = useMemo(() => albums.filter((album) => {
-    if (selectedSeason !== 'all' && album.year !== selectedSeason) return false;
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      return (
-        album.title.toLowerCase().includes(q) ||
-        album.description?.toLowerCase().includes(q) ||
-        album.category.toLowerCase().includes(q)
-      );
-    }
-    return true;
-  }), [albums, selectedSeason, searchQuery]);
+  const filteredAlbums = useMemo(
+    () =>
+      albums.filter((album) => {
+        if (selectedSeason !== 'all' && album.year !== selectedSeason) return false;
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase();
+          return (
+            album.title.toLowerCase().includes(q) ||
+            album.description?.toLowerCase().includes(q) ||
+            album.category.toLowerCase().includes(q)
+          );
+        }
+        return true;
+      }),
+    [albums, selectedSeason, searchQuery]
+  );
 
   const table = useTableSort({ rows: filteredAlbums, columns: ALBUM_SORT_COLUMNS });
 
+  // Key figures of the command bar.
+  const photoTotal = albums.reduce((sum, a) => sum + (a.photoCount || 0), 0);
+  const publicCount = albums.filter((a) => a.isPublic).length;
+  const featuredCount = albums.filter((a) => a.featured).length;
+
   return (
     <div className="space-y-6">
-      {/* Header */}
       <AdminPageHeader
         id="galerie-header-section"
         title="Galeries Photos"
         sheet="Galeries Photos"
-        badge={{ icon: CameraIcon, label: `${albums.length} albums` }}
-        description="Gestion des albums photos du peloton, liens Google Photos et mise en avant des saisons."
+        icon={CameraIcon}
+        legend={[
+          { term: 'Albums', value: albums.length },
+          { term: 'Photos', value: photoTotal },
+          { term: 'Publics', value: publicCount, hint: `${albums.length - publicCount} membres` },
+          { term: 'À la une', value: featuredCount },
+        ]}
         onOpenTutorial={() => setTutorialOpen(true)}
         tutorialButtonId="galerie-tutorial-btn"
         actions={[
           {
-            label: 'Nouvel Album',
+            label: 'Nouvel album',
             onClick: handleOpenCreateModal,
             icon: PlusIcon,
             variant: 'primary',
@@ -214,143 +243,203 @@ export default function AdminGalerieClient({
         }}
       />
 
-      {/* Search & Season Filter Bar */}
-      <div id="galerie-search-filter" className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3 bg-paper-2 dark:bg-night-2 rounded-md border border-line dark:border-night-line">
-        <div className="relative flex-1">
-          <MagnifyingGlassIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-3 dark:text-snow-3" aria-hidden="true" />
-          <input
-            type="text"
-            aria-label="Rechercher un album"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Rechercher par titre, description, lieu..."
-            className="w-full pl-9 pr-3 py-2 text-xs bg-paper dark:bg-night-3 border border-line dark:border-night-line rounded-md text-ink dark:text-white placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:outline-none focus:border-brand"
+      <AdminSection
+        id="galerie-table-section"
+        tone="band"
+        flush
+        title="Albums"
+        aside={
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Link
+              href="/galerie"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={adminQuietLinkClass}
+            >
+              Voir la galerie publique
+            </Link>
+            <Link href="/admin/hero" className={adminQuietLinkClass}>
+              Bannière accueil
+            </Link>
+          </div>
+        }
+      >
+        {/* Toolbar of the list: search on the left, season filters beside it. */}
+        <div
+          id="galerie-search-filter"
+          className="flex flex-col gap-3 border-b border-line px-5 py-3 lg:flex-row lg:items-center dark:border-night-line"
+        >
+          <div className="relative w-full lg:w-72 lg:shrink-0">
+            <MagnifyingGlassIcon
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3 dark:text-snow-3"
+              aria-hidden="true"
+            />
+            <input
+              type="text"
+              aria-label="Rechercher un album"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Titre, description, catégorie…"
+              className="block w-full rounded-md border border-line bg-paper py-2 pl-9 pr-3 text-xs text-ink placeholder:text-ink-3 transition-colors focus:border-brand focus:bg-white focus:outline-none dark:border-night-line dark:bg-night dark:text-snow dark:placeholder:text-snow-3"
+            />
+          </div>
+          <FilterChips
+            label="Filtrer par saison"
+            value={String(selectedSeason)}
+            onChange={(value) => setSelectedSeason(value === 'all' ? 'all' : Number(value))}
+            options={[
+              { value: 'all', label: 'Toutes les saisons' },
+              ...Array.from(new Set(albums.map((a) => a.year)))
+                .sort((a, b) => b - a)
+                .map((yr) => ({ value: String(yr), label: `Saison ${yr}` })),
+            ]}
           />
         </div>
-        <FilterChips
-          label="Filtrer par saison"
-          value={String(selectedSeason)}
-          onChange={(value) => setSelectedSeason(value === 'all' ? 'all' : Number(value))}
-          options={[
-            { value: 'all', label: 'Toutes les saisons' },
-            ...Array.from(new Set(albums.map((a) => a.year)))
-              .sort((a, b) => b - a)
-              .map((yr) => ({ value: String(yr), label: `Saison ${yr}` })),
-          ]}
-        />
-      </div>
 
-      {/* Albums Table */}
-      <div id="galerie-table-section" className="rounded-sm border border-line dark:border-night-line bg-paper dark:bg-night-2 overflow-hidden">
-        <div className="overflow-x-auto table-stack">
-          <TableSortPicker table={table} />
-          <table className="w-full text-left text-xs">
-            <thead className="bg-paper-2 dark:bg-night-3 text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 border-b border-line dark:border-night-line">
-              <tr>
-                <th scope="col" className="py-3 px-4">Couverture</th>
-                <SortableTh table={table} column="titre" className="py-3 px-4" />
-                <SortableTh table={table} column="saison" className="py-3 px-4" />
-                <SortableTh table={table} column="categorie" className="py-3 px-4" />
-                <SortableTh table={table} column="visibilite" className="py-3 px-4" />
-                <SortableTh table={table} column="photos" className="py-3 px-4" />
-                <th scope="col" className="py-3 px-4">Lien Externe</th>
-                <th scope="col" className="py-3 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line dark:divide-night-line">
-              {table.rows.map((album) => (
-                <tr key={album.id} className="hover:bg-paper-2/60 dark:hover:bg-night-3/60 transition-colors">
-                  <td data-label="Couverture" className="py-3 px-4">
-                    <div className="h-12 w-20 rounded-md overflow-hidden bg-night-2 border border-line dark:border-night-line relative shrink-0">
-                      <Image
-                        src={album.coverUrl}
-                        alt={album.title}
-                        fill
-                        unoptimized
-                        sizes="80px"
-                        className="object-cover"
-                      />
-                      {album.featured && (
-                        <div className="absolute top-1 left-1">
-                          <SparklesIcon className="h-3 w-3 text-ambre" />
-                        </div>
-                      )}
-                    </div>
-                  </td>
-                  <td data-label="Titre &amp; Description" className="py-3 px-4 max-w-xs">
-                    <p className="font-bold text-ink dark:text-white">{album.title}</p>
-                    <p className="text-xs text-ink-3 dark:text-snow-3 line-clamp-1 mt-0.5">
-                      {album.description}
-                    </p>
-                  </td>
-                  <td data-label="Saison" className="py-3 px-4 font-bold text-ink dark:text-white tabular-nums">
-                    {album.year}
-                  </td>
-                  <td data-label="Catégorie" className="py-3 px-4">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-paper-2 dark:bg-night-3 border border-line dark:border-night-line text-ink-2 dark:text-snow-2">
-                      {album.category}
-                    </span>
-                  </td>
-                  <td data-label="Visibilité" className="py-3 px-4">
-                    {album.isPublic ? (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-legend font-semibold bg-vert/10 text-vert-strong dark:text-vert-vif border border-vert/30">
-                        Public
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-legend font-semibold bg-paper-2 dark:bg-night-3 border border-line dark:border-night-line text-ink-2 dark:text-snow-2">
-                        <LockClosedIcon className="size-3" />
-                        <span>Membres</span>
-                      </span>
-                    )}
-                  </td>
-                  <td data-label="Photos" className="py-3 px-4 tabular-nums font-semibold text-ink dark:text-white">
-                    {album.photoCount}
-                  </td>
-                  <td data-label="Lien Externe" className="py-3 px-4">
-                    {album.externalAlbumUrl ? (
-                      <a
-                        href={album.externalAlbumUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-brand font-semibold hover:underline"
-                      >
-                        <span>Ouvrir</span>
-                        <ArrowTopRightOnSquareIcon className="h-3 w-3" />
-                      </a>
-                    ) : (
-                      <span className="text-snow-3">—</span>
-                    )}
-                  </td>
-                  <td data-label="Actions" className="py-3 px-4 text-right">
-                    <div className="flex items-center justify-end gap-1">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenEditModal(album)}
-                        className="p-1.5 rounded-md text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-white hover:bg-paper-2 dark:hover:bg-night-3 transition-colors"
-                        title="Modifier l'album"
-                        aria-label={`Modifier l'album ${album.title}`}
-                      >
-                        <PencilSquareIcon className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(album.id, album.title)}
-                        disabled={deletingId === album.id}
-                        className="p-1.5 rounded-md text-ink-3 dark:text-snow-3 hover:text-brand hover:bg-brand/10 transition-colors"
-                        title="Supprimer l'album"
-                        aria-label={`Supprimer l'album ${album.title}`}
-                      >
-                        <TrashIcon className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </td>
+        {filteredAlbums.length === 0 ? (
+          <p className="px-5 py-6 text-xs text-ink-3 dark:text-snow-3">
+            Aucun album trouvé.{' '}
+            <button
+              type="button"
+              onClick={handleOpenCreateModal}
+              className="cursor-pointer font-semibold text-brand-strong hover:underline dark:text-brand-soft"
+            >
+              Créer un album
+            </button>
+          </p>
+        ) : (
+          <div className={cn(adminTableFrameClass, 'table-stack')}>
+            <TableSortPicker table={table} />
+            <table className={adminTableClass}>
+              <caption className="sr-only">Albums photos du club</caption>
+              <thead className={adminTheadClass}>
+                <tr>
+                  <th scope="col" className={adminThClass}>
+                    Couverture
+                  </th>
+                  <SortableTh table={table} column="titre" className={adminThClass} />
+                  <SortableTh table={table} column="saison" className={adminThClass} />
+                  <SortableTh table={table} column="categorie" className={adminThClass} />
+                  <SortableTh table={table} column="visibilite" className={adminThClass} />
+                  <SortableTh table={table} column="photos" className={adminThClass} />
+                  <th scope="col" className={adminThClass}>
+                    Lien externe
+                  </th>
+                  <th scope="col" className={cn(adminThClass, 'text-right')}>
+                    Actions
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <TableSortStatus table={table} />
-        </div>
-      </div>
+              </thead>
+              <tbody className={adminTbodyClass}>
+                {table.rows.map((album) => (
+                  <tr key={album.id} className={adminRowClass}>
+                    <td data-label="Couverture" className={adminTdClass}>
+                      <div className="relative h-12 w-20 shrink-0 overflow-hidden rounded-md border border-line bg-night-2 dark:border-night-line">
+                        <Image
+                          src={album.coverUrl}
+                          alt={album.title}
+                          fill
+                          unoptimized
+                          sizes="80px"
+                          className="object-cover"
+                        />
+                      </div>
+                    </td>
+                    <td className={cn(adminTdClass, 'max-w-xs')}>
+                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-bold text-ink dark:text-snow">
+                        <span>{album.title}</span>
+                        {album.featured && (
+                          <Badge variant="warning" size="sm">
+                            À la une
+                          </Badge>
+                        )}
+                      </p>
+                      <p className="mt-0.5 line-clamp-1 text-ink-3 dark:text-snow-3">
+                        {album.description}
+                      </p>
+                    </td>
+                    <td
+                      data-label="Saison"
+                      className={cn(adminTdClass, 'font-bold tabular-nums text-ink dark:text-snow')}
+                    >
+                      {album.year}
+                    </td>
+                    <td
+                      data-label="Catégorie"
+                      className={cn(adminTdClass, 'text-ink-2 dark:text-snow-2')}
+                    >
+                      {album.category}
+                    </td>
+                    <td data-label="Visibilité" className={cn(adminTdClass, 'whitespace-nowrap')}>
+                      {album.isPublic ? (
+                        <Badge variant="success" size="sm">
+                          Public
+                        </Badge>
+                      ) : (
+                        <Badge variant="paper" size="sm" icon={LockClosedIcon}>
+                          Membres
+                        </Badge>
+                      )}
+                    </td>
+                    <td
+                      data-label="Photos"
+                      className={cn(
+                        adminTdClass,
+                        'font-semibold tabular-nums text-ink dark:text-snow'
+                      )}
+                    >
+                      {album.photoCount}
+                    </td>
+                    <td data-label="Lien externe" className={adminTdClass}>
+                      {album.externalAlbumUrl ? (
+                        <a
+                          href={album.externalAlbumUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={adminTextLinkClass}
+                          aria-label={`Ouvrir l’album externe « ${album.title} » (nouvel onglet)`}
+                        >
+                          <span>Ouvrir</span>
+                          <ArrowTopRightOnSquareIcon className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                      ) : (
+                        <span className="text-ink-3 dark:text-snow-3">—</span>
+                      )}
+                    </td>
+                    <td data-label="Actions" className={cn(adminTdClass, 'text-right')}>
+                      <AdminRowActions>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditModal(album)}
+                          className={adminRowActionClass}
+                          title="Modifier l'album"
+                          aria-label={`Modifier l'album ${album.title}`}
+                        >
+                          <PencilSquareIcon className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(album.id, album.title)}
+                          disabled={deletingId === album.id}
+                          className={cn(
+                            adminRowActionClass,
+                            'hover:border-brand/30 hover:bg-brand-tint hover:text-brand-strong'
+                          )}
+                          title="Supprimer l'album"
+                          aria-label={`Supprimer l'album ${album.title}`}
+                        >
+                          <TrashIcon className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </AdminRowActions>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <TableSortStatus table={table} />
+          </div>
+        )}
+      </AdminSection>
 
       {/* Modal: New / Edit Album */}
       {isModalOpen && (
@@ -384,7 +473,10 @@ export default function AdminGalerieClient({
 
             <form onSubmit={handleSubmit} className="p-5 space-y-4 text-xs">
               <div>
-                <label htmlFor="galerie-album-title" className="block font-semibold text-ink-2 dark:text-snow-2 mb-1">
+                <label
+                  htmlFor="galerie-album-title"
+                  className="block font-semibold text-ink-2 dark:text-snow-2 mb-1"
+                >
                   Titre de l&apos;album *
                 </label>
                 <input
@@ -400,7 +492,10 @@ export default function AdminGalerieClient({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="galerie-album-year" className="block font-semibold text-ink-2 dark:text-snow-2 mb-1">
+                  <label
+                    htmlFor="galerie-album-year"
+                    className="block font-semibold text-ink-2 dark:text-snow-2 mb-1"
+                  >
                     Saison (Année) *
                   </label>
                   <input
@@ -414,7 +509,10 @@ export default function AdminGalerieClient({
                 </div>
 
                 <div>
-                  <label htmlFor="galerie-album-category" className="block font-semibold text-ink-2 dark:text-snow-2 mb-1">
+                  <label
+                    htmlFor="galerie-album-category"
+                    className="block font-semibold text-ink-2 dark:text-snow-2 mb-1"
+                  >
                     Thème / Catégorie *
                   </label>
                   <select
@@ -441,7 +539,10 @@ export default function AdminGalerieClient({
               </div>
 
               <div>
-                <label htmlFor="galerie-album-cover" className="block font-semibold text-ink-2 dark:text-snow-2 mb-1">
+                <label
+                  htmlFor="galerie-album-cover"
+                  className="block font-semibold text-ink-2 dark:text-snow-2 mb-1"
+                >
                   URL de l&apos;image de couverture *
                 </label>
                 <input
@@ -456,7 +557,10 @@ export default function AdminGalerieClient({
               </div>
 
               <div>
-                <label htmlFor="galerie-album-external-url" className="block font-semibold text-ink-2 dark:text-snow-2 mb-1">
+                <label
+                  htmlFor="galerie-album-external-url"
+                  className="block font-semibold text-ink-2 dark:text-snow-2 mb-1"
+                >
                   Lien de l&apos;album externe (Google Photos, OneDrive...)
                 </label>
                 <input
@@ -471,7 +575,10 @@ export default function AdminGalerieClient({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="galerie-album-photo-count" className="block font-semibold text-ink-2 dark:text-snow-2 mb-1">
+                  <label
+                    htmlFor="galerie-album-photo-count"
+                    className="block font-semibold text-ink-2 dark:text-snow-2 mb-1"
+                  >
                     Nombre estimé de photos
                   </label>
                   <input
@@ -484,7 +591,10 @@ export default function AdminGalerieClient({
                 </div>
 
                 <div className="flex flex-col gap-2 pt-3">
-                  <label htmlFor="galerie-album-featured" className="flex items-center gap-2 cursor-pointer">
+                  <label
+                    htmlFor="galerie-album-featured"
+                    className="flex items-center gap-2 cursor-pointer"
+                  >
                     <input
                       id="galerie-album-featured"
                       type="checkbox"
@@ -495,7 +605,10 @@ export default function AdminGalerieClient({
                     <span className="font-semibold text-ink dark:text-white">Mettre à la Une</span>
                   </label>
 
-                  <label htmlFor="galerie-album-is-public" className="flex items-center gap-2 cursor-pointer">
+                  <label
+                    htmlFor="galerie-album-is-public"
+                    className="flex items-center gap-2 cursor-pointer"
+                  >
                     <input
                       id="galerie-album-is-public"
                       type="checkbox"
@@ -508,13 +621,17 @@ export default function AdminGalerieClient({
                     </span>
                   </label>
                   <p className="text-legend text-ink-3 dark:text-snow-3">
-                    Par défaut, les albums restent réservés aux membres connectés pour respecter la vie privée des coureurs.
+                    Par défaut, les albums restent réservés aux membres connectés pour respecter la
+                    vie privée des coureurs.
                   </p>
                 </div>
               </div>
 
               <div>
-                <label htmlFor="galerie-album-description" className="block font-semibold text-ink-2 dark:text-snow-2 mb-1">
+                <label
+                  htmlFor="galerie-album-description"
+                  className="block font-semibold text-ink-2 dark:text-snow-2 mb-1"
+                >
                   Description / Récit de la sortie
                 </label>
                 <textarea
@@ -532,20 +649,20 @@ export default function AdminGalerieClient({
                   type="button"
                   onClick={handleCloseModal}
                   disabled={isSubmitting}
-                  className="px-4 py-2 text-xs font-semibold uppercase tracking-wider text-ink-2 dark:text-snow-3 hover:bg-paper-2 dark:hover:bg-night-3 rounded-md transition-colors"
+                  className={buttonVariants({ variant: 'admin-secondary' })}
                 >
                   Annuler
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2 bg-brand hover:bg-brand-strong text-white text-xs font-semibold uppercase tracking-wider rounded-md shadow-xs transition-colors disabled:opacity-50 min-h-[40px]"
+                  className={buttonVariants({ variant: 'admin-primary' })}
                 >
                   {isSubmitting
                     ? 'Enregistrement...'
                     : editingAlbum
-                    ? 'Enregistrer les modifications'
-                    : 'Créer l’album'}
+                      ? 'Enregistrer les modifications'
+                      : 'Créer l’album'}
                 </button>
               </div>
             </form>

@@ -1,22 +1,23 @@
 'use client';
 
 import React, { useState } from 'react';
-import {
-  UsersIcon,
-  PlusIcon,
-  UserCircleIcon,
-} from '@heroicons/react/24/outline';
+import { UsersIcon, PlusIcon, UserCircleIcon } from '@heroicons/react/24/outline';
 import MembersTutorialModal from './MembersTutorialModal';
 import { useAdminTours } from '../../components/tours/adminTours';
 import AdminPageHeader from '@/app/admin/components/AdminPageHeader';
 
-interface MembersHeaderProps {
-  memberCount: number;
+export interface MembersFigures {
+  total: number;
+  paid: number;
+  pending: number;
+  withIce: number;
 }
 
-export default function MembersHeader({
-  memberCount,
-}: MembersHeaderProps): React.ReactElement {
+interface MembersHeaderProps {
+  figures: MembersFigures;
+}
+
+export default function MembersHeader({ figures }: MembersHeaderProps): React.ReactElement {
   const [modalOpen, setModalOpen] = useState(false);
   const { startMembersTour } = useAdminTours();
 
@@ -25,8 +26,17 @@ export default function MembersHeader({
       <AdminPageHeader
         id="members-header-section"
         title="Membres du Club"
-        badge={{ icon: UsersIcon, label: 'Gestion Membres' }}
-        description={`${memberCount} cyclistes actifs enregistrés dans le système.`}
+        icon={UsersIcon}
+        sheet="Annuaire"
+        legend={[
+          { term: 'Membres', value: figures.total },
+          {
+            term: 'Cotisations',
+            value: `${figures.paid} à jour`,
+            hint: `${figures.pending} en attente`,
+          },
+          { term: 'Contacts ICE', value: `${figures.withIce} / ${figures.total}` },
+        ]}
         onOpenTutorial={() => setModalOpen(true)}
         actions={[
           {

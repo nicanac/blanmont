@@ -22,6 +22,7 @@ import {
   MagnifyingGlassPlusIcon,
   MagnifyingGlassMinusIcon,
   ArrowsUpDownIcon,
+  WindowIcon,
 } from '@heroicons/react/24/outline';
 import Cropper from 'react-easy-crop';
 import getCroppedImg from '@/app/lib/canvasUtils';
@@ -35,10 +36,19 @@ import HeroInfoStrip from '@/app/components/home/HeroInfoStrip';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { groupSummaryText } from '@/app/lib/groupSummary';
 import { weekendSchedule } from '@/app/lib/weekendSchedule';
-import { isAutomaticHeroCard, resolveHeroCards, AUTOMATIC_HERO_CARD_REASONS } from '@/app/lib/heroCards';
+import {
+  isAutomaticHeroCard,
+  resolveHeroCards,
+  AUTOMATIC_HERO_CARD_REASONS,
+} from '@/app/lib/heroCards';
 import { parseVerticalPosition } from '@/app/lib/imagePosition';
 import AdminPageHeader from '../components/AdminPageHeader';
-import { ADMIN_SECTION_HEADING } from '../components/AdminSection';
+import AdminSection from '../components/AdminSection';
+import { adminRowActionClass } from '../components/AdminRowActions';
+import FilterChips from '../components/FilterChips';
+import { adminInputClass, adminLabelClass } from '../components/admin-field-classes';
+import { adminEyebrowClass, adminInsetClass, adminLedgerClass } from '../components/admin-ui';
+import { buttonVariants } from '@/app/components/ui/Button';
 import HeroTutorialModal from './components/HeroTutorialModal';
 import { useAdminTours } from '../components/tours/adminTours';
 import { cn } from '@/app/utils/cn';
@@ -51,6 +61,14 @@ const AVAILABLE_ICONS: { type: HeroIconType; label: string; icon: React.ElementT
   { type: 'trophy', label: 'Trophée', icon: TrophyIcon },
   { type: 'sparkles', label: 'Étoile', icon: SparklesIcon },
 ];
+
+/** Quick vertical framings of a slide (object-position), shown as filter chips. */
+const SLIDE_PRESETS = {
+  top: { label: 'Haut · visages', position: 'center 15%' },
+  center: { label: 'Centre', position: 'center center' },
+  bottom: { label: 'Bas · vélos', position: 'center 85%' },
+} as const;
+type SlidePreset = keyof typeof SLIDE_PRESETS;
 
 const readFile = (file: File): Promise<string> => {
   return new Promise((resolve, reject) => {
@@ -73,7 +91,11 @@ export default function AdminHeroPage(): React.ReactElement {
   // Cards 2 to 4 are computed on the home page: show the officer exactly what visitors read.
   const automaticSchedule = useMemo(() => weekendSchedule(new Date()), []);
   const automaticGroupNames = groupSummaryText(groupSettings);
-  const previewCards = resolveHeroCards(formData.cards || [], automaticSchedule, automaticGroupNames);
+  const previewCards = resolveHeroCards(
+    formData.cards || [],
+    automaticSchedule,
+    automaticGroupNames
+  );
 
   // Upload Hook & file input
   const { uploadImage, isUploading, progress } = useImageUpload();
@@ -132,11 +154,7 @@ export default function AdminHeroPage(): React.ReactElement {
   };
 
   // Card update handler
-  const handleCardChange = (
-    index: number,
-    field: keyof HeroTelemetryCard,
-    value: string
-  ) => {
+  const handleCardChange = (index: number, field: keyof HeroTelemetryCard, value: string) => {
     updateSettings((prev) => {
       const newCards = [...prev.cards];
       newCards[index] = {
@@ -294,7 +312,10 @@ export default function AdminHeroPage(): React.ReactElement {
       setCropImageSrc(null);
     } catch (err: unknown) {
       console.error('Crop / upload error:', err);
-      toast.error(`Erreur: ${(err instanceof Error && err.message) || 'Impossible de téléverser'}`, { id: toastId });
+      toast.error(
+        `Erreur: ${(err instanceof Error && err.message) || 'Impossible de téléverser'}`,
+        { id: toastId }
+      );
     } finally {
       setIsProcessingCrop(false);
     }
@@ -314,10 +335,10 @@ export default function AdminHeroPage(): React.ReactElement {
 
   // Reset to default settings
   const handleResetDefaults = () => {
-    if (confirm('Voulez-vous rétablir les valeurs et photos initiales d\'origine ?')) {
+    if (confirm("Voulez-vous rétablir les valeurs et photos initiales d'origine ?")) {
       setFormData(DEFAULT_HERO_SETTINGS);
       setHasChanges(true);
-      toast.info('Paramètres d\'origine restaurés (pensez à enregistrer).');
+      toast.info("Paramètres d'origine restaurés (pensez à enregistrer).");
     }
   };
 
@@ -339,10 +360,10 @@ export default function AdminHeroPage(): React.ReactElement {
       const result = await res.json();
       setFormData(result.settings);
       setHasChanges(false);
-      toast.success('Bannière d\'accueil mise à jour avec succès !');
+      toast.success("Bannière d'accueil mise à jour avec succès !");
     } catch (err: unknown) {
       console.error('Save error:', err);
-      toast.error(`Erreur: ${(err instanceof Error && err.message) || 'Impossible d\'enregistrer'}`);
+      toast.error(`Erreur: ${(err instanceof Error && err.message) || "Impossible d'enregistrer"}`);
     } finally {
       setIsSaving(false);
     }
@@ -360,14 +381,24 @@ export default function AdminHeroPage(): React.ReactElement {
   }
 
   return (
-    <div className="space-y-10 pb-16">
-      {/* ── Page Header ── */}
+    <div className="space-y-6 pb-24">
       <AdminPageHeader
         id="hero-header-section"
         title="Bannière Accueil"
         sheet="Bannière Accueil"
-        badge={{ icon: PhotoIcon, label: "Page d'Accueil" }}
-        description="Gérez les photos du slider, ajustez précisément leur cadrage et configurez les 4 cartes d'informations sous l'image."
+        icon={WindowIcon}
+        legend={[
+          { term: 'Photos', value: formData.slides.length },
+          { term: 'Blocs', value: (formData.cards || []).length },
+          {
+            term: 'État',
+            value: hasChanges ? (
+              <span className="text-ambre-ink dark:text-ambre">Modifications non enregistrées</span>
+            ) : (
+              <span className="text-vert-strong dark:text-vert-vif">Publié sur l’accueil</span>
+            ),
+          },
+        ]}
         onOpenTutorial={() => setTutorialOpen(true)}
         tutorialButtonId="hero-tutorial-btn"
         actions={[
@@ -380,31 +411,36 @@ export default function AdminHeroPage(): React.ReactElement {
           },
         ]}
         rightExtra={
+          // Primary only while there is something to publish; otherwise a quiet « Enregistré ».
           <button
             id="hero-save-btn"
             type="button"
             onClick={handleSave}
             disabled={isSaving}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-narrow font-semibold uppercase tracking-wider transition-all cursor-pointer shrink-0 active:translate-y-px',
-              hasChanges
-                ? 'bg-brand hover:bg-brand-strong text-white font-bold tracking-[0.07em] shadow-xs'
-                : 'border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 text-ink dark:text-snow hover:bg-line dark:hover:bg-night-3'
+              buttonVariants({
+                variant: hasChanges ? 'admin-primary' : 'admin-secondary',
+                size: 'sm',
+              }),
+              'shrink-0'
             )}
           >
             {isSaving ? (
               <>
-                <ArrowPathIcon className="h-4 w-4 animate-spin" />
-                <span>Enregistrement...</span>
+                <ArrowPathIcon
+                  className="h-4 w-4 animate-spin motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
+                <span>Enregistrement…</span>
               </>
             ) : hasChanges ? (
               <>
-                <CheckIcon className="h-4 w-4" />
-                <span>Enregistrer les modifications *</span>
+                <CheckIcon className="h-4 w-4" aria-hidden="true" />
+                <span>Enregistrer les modifications</span>
               </>
             ) : (
               <>
-                <CheckIcon className="h-4 w-4 text-vert" />
+                <CheckIcon className="h-4 w-4 text-vert" aria-hidden="true" />
                 <span>Enregistré</span>
               </>
             )}
@@ -423,357 +459,316 @@ export default function AdminHeroPage(): React.ReactElement {
         }}
       />
 
-      {/* ── Section 1 : Aperçu en direct ── */}
-      <section id="hero-preview-section" className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-vert animate-pulse" />
-            <h2 className={ADMIN_SECTION_HEADING}>Aperçu en direct (rendu public)</h2>
-          </div>
-          <span className="text-xs text-ink-3 dark:text-snow-3">
-            Le cadrage et les positions s&apos;ajustent en temps réel ci-dessous
-          </span>
+      {/* Live preview: the same two pieces as the home, the photo slider then the information strip. */}
+      <AdminSection
+        id="hero-preview-section"
+        flush
+        title="Aperçu en direct"
+        description="Rendu public : le cadrage et les positions suivent vos réglages ci-dessous."
+      >
+        <div className="bg-night p-4 sm:p-6">
+          <HeroTelemetryFrame settings={formData} isPreview showCards={false} />
         </div>
-
-        {/* Same two pieces as the home: the photo slider, then the information strip of the cover. */}
-        <div className="overflow-hidden rounded-md border border-line dark:border-night-line">
-          <div className="bg-night p-4 sm:p-6">
-            <HeroTelemetryFrame settings={formData} isPreview showCards={false} />
-          </div>
-          <div className="border-t border-ink bg-paper px-4 py-4 sm:px-6 dark:border-night-line-strong dark:bg-night">
-            <HeroInfoStrip cards={previewCards} />
-          </div>
+        <div className="border-t border-ink bg-paper px-4 py-4 sm:px-6 dark:border-night-line-strong dark:bg-night">
+          <HeroInfoStrip cards={previewCards} />
         </div>
-      </section>
+      </AdminSection>
 
-      {/* ── Section 2 : Gestion du Slider Photo & Cadrage ── */}
-      <section id="hero-slides-section" className="space-y-6 rounded-lg border border-line bg-white p-6 shadow-xs dark:bg-night-2 dark:border-night-line">
-        <div className="border-b border-line pb-4 dark:border-night-line">
-          <h2 className={ADMIN_SECTION_HEADING}>Photos du slider et cadrage panoramique</h2>
-          <p className="mt-1 text-xs text-ink-3 dark:text-snow-3">
-            Vous pouvez ajuster l&apos;alignement vertical de chaque photo (pour bien voir les visages ou les vélos) ou utiliser l&apos;outil de recadrage panoramique 21:9.
-          </p>
-        </div>
-
-        {/* Badge sur la photo */}
-        <div className="space-y-1.5 max-w-lg">
-          <label htmlFor="hero-badge" className="block text-xs font-bold uppercase tracking-wider text-ink dark:text-snow">
-            Texte du badge sur l&apos;image
-          </label>
-          <input
-            id="hero-badge"
-            type="text"
-            value={formData.badge}
-            onChange={(e) => updateSettings((prev) => ({ ...prev, badge: e.target.value }))}
-            placeholder="Peloton CC Saint-Martin · Blanmont"
-            className="w-full rounded-md border border-line bg-paper px-3.5 py-2 text-xs sm:text-sm text-ink focus:border-brand focus:outline-none transition-colors dark:bg-night dark:text-snow dark:border-night-line"
-          />
-        </div>
-
-        {/* Liste des photos actuelles */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <label className="block text-xs font-bold uppercase tracking-wider text-ink dark:text-snow">
-              Photos enregistrées ({formData.slides.length})
+      {/* Main working surface: the slider photos as a ledger, then the two ways to add one. */}
+      <AdminSection
+        id="hero-slides-section"
+        tone="band"
+        title="Photos du slider"
+        description="Alignez chaque photo (visages ou vélos) ou recadrez-la au format panoramique 21:9."
+      >
+        <div className="space-y-6">
+          <div className="max-w-lg">
+            <label htmlFor="hero-badge" className={adminLabelClass}>
+              Texte du badge sur l&apos;image
             </label>
+            <input
+              id="hero-badge"
+              type="text"
+              value={formData.badge}
+              onChange={(e) => updateSettings((prev) => ({ ...prev, badge: e.target.value }))}
+              placeholder="Peloton CC Saint-Martin · Blanmont"
+              className={adminInputClass}
+            />
           </div>
 
-          <div className="space-y-3">
-            {formData.slides.map((slide, index) => {
-              const currentY = parseVerticalPosition(slide.position);
-              const isPanelOpen = expandedPositionIndex === index;
+          <div>
+            <p className={adminEyebrowClass}>Photos enregistrées ({formData.slides.length})</p>
+            <ol
+              className={cn(adminLedgerClass, 'mt-2 border-t border-line dark:border-night-line')}
+            >
+              {formData.slides.map((slide, index) => {
+                const currentY = parseVerticalPosition(slide.position);
+                const isPanelOpen = expandedPositionIndex === index;
+                const panelId = `hero-slide-panel-${index}`;
+                const preset: SlidePreset =
+                  currentY <= 25 ? 'top' : currentY >= 75 ? 'bottom' : 'center';
 
-              return (
-                <div
-                  key={slide.id || index}
-                  className="rounded-lg border border-line bg-paper overflow-hidden transition-all shadow-xs dark:bg-night dark:border-night-line"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-3.5">
-                    {/* Visual thumbnail with current position */}
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-md border border-night-line bg-ink">
-                        <Image
-                          src={failedThumbnails[slide.id || index] ? '/images/home-hero.jpg' : slide.url}
-                          alt={slide.alt || 'Slide miniature'}
-                          fill
-                          unoptimized
-                          referrerPolicy="no-referrer"
-                          sizes="112px"
-                          style={{ objectPosition: slide.position || 'center center' }}
-                          onError={() => {
-                            setFailedThumbnails((prev) => ({ ...prev, [slide.id || index]: true }));
-                          }}
-                          className="object-cover"
-                        />
-                        <span className="absolute bottom-1 left-1 rounded bg-black/80 px-1.5 py-0.5 text-xs font-bold text-white">
-                          #{index + 1}
-                        </span>
-                        <span className="absolute top-1 right-1 rounded bg-brand/90 px-1 py-0.2 text-xs font-narrow tabular-nums font-bold text-white">
-                          {currentY}%
-                        </span>
+                return (
+                  <li key={slide.id || index} className="py-3 text-xs">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex min-w-0 items-center gap-3.5">
+                        <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-md border border-night-line bg-ink">
+                          <Image
+                            src={
+                              failedThumbnails[slide.id || index]
+                                ? '/images/home-hero.jpg'
+                                : slide.url
+                            }
+                            alt={slide.alt || 'Slide miniature'}
+                            fill
+                            unoptimized
+                            referrerPolicy="no-referrer"
+                            sizes="112px"
+                            style={{ objectPosition: slide.position || 'center center' }}
+                            onError={() => {
+                              setFailedThumbnails((prev) => ({
+                                ...prev,
+                                [slide.id || index]: true,
+                              }));
+                            }}
+                            className="object-cover"
+                          />
+                        </div>
+
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <p className="font-narrow font-bold uppercase tracking-wider tabular-nums text-ink-2 dark:text-snow-2">
+                            #{index + 1} · cadrage {currentY} %
+                          </p>
+                          <p className="max-w-sm truncate font-narrow tabular-nums text-ink-3 sm:max-w-md dark:text-snow-3">
+                            {slide.url}
+                          </p>
+                          <input
+                            id={`hero-slide-alt-${index}`}
+                            type="text"
+                            aria-label={`Texte descriptif alternatif de la photo #${index + 1}`}
+                            value={slide.alt || ''}
+                            onChange={(e) => {
+                              const newAlt = e.target.value;
+                              updateSettings((prev) => {
+                                const newSlides = [...prev.slides];
+                                newSlides[index] = { ...newSlides[index], alt: newAlt };
+                                return { ...prev, slides: newSlides };
+                              });
+                            }}
+                            placeholder="Texte descriptif (alt)…"
+                            className="w-full max-w-sm rounded-md border border-line bg-paper px-2.5 py-1.5 text-xs text-ink focus:border-brand focus:outline-none dark:border-night-line dark:bg-night dark:text-snow"
+                          />
+                        </div>
                       </div>
 
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <p className="text-xs font-narrow tabular-nums text-ink-3 truncate max-w-sm sm:max-w-md dark:text-snow-3">
-                          {slide.url}
-                        </p>
-                        <input
-                          id={`hero-slide-alt-${index}`}
-                          type="text"
-                          aria-label={`Texte descriptif alternatif de la photo #${index + 1}`}
-                          value={slide.alt || ''}
-                          onChange={(e) => {
-                            const newAlt = e.target.value;
-                            updateSettings((prev) => {
-                              const newSlides = [...prev.slides];
-                              newSlides[index] = { ...newSlides[index], alt: newAlt };
-                              return { ...prev, slides: newSlides };
-                            });
-                          }}
-                          placeholder="Texte descriptif (alt)..."
-                          className="w-full text-xs bg-white border border-line rounded px-2 py-1 text-ink focus:border-brand focus:outline-none dark:bg-night-2 dark:text-snow dark:border-night-line"
-                        />
+                      {/* Framing, order and removal of the photo. */}
+                      <div className="flex shrink-0 flex-wrap items-center gap-1.5 self-end sm:self-center">
+                        <button
+                          type="button"
+                          onClick={() => setExpandedPositionIndex(isPanelOpen ? null : index)}
+                          aria-expanded={isPanelOpen}
+                          aria-controls={panelId}
+                          className={cn(
+                            buttonVariants({ variant: 'admin-secondary', size: 'sm' }),
+                            isPanelOpen && 'border-ink dark:border-snow-3'
+                          )}
+                          title="Ajuster l'alignement et le cadrage"
+                        >
+                          <AdjustmentsHorizontalIcon
+                            className="h-4 w-4 text-brand"
+                            aria-hidden="true"
+                          />
+                          <span>Ajuster cadrage</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveSlide(index, 'up')}
+                          disabled={index === 0}
+                          className={adminRowActionClass}
+                          title="Monter"
+                          aria-label={`Monter la photo #${index + 1}`}
+                        >
+                          <ArrowUpIcon className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveSlide(index, 'down')}
+                          disabled={index === formData.slides.length - 1}
+                          className={adminRowActionClass}
+                          title="Descendre"
+                          aria-label={`Descendre la photo #${index + 1}`}
+                        >
+                          <ArrowDownIcon className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeSlide(index)}
+                          className={cn(
+                            adminRowActionClass,
+                            'hover:border-brand/30 hover:bg-brand-tint hover:text-brand-strong'
+                          )}
+                          title="Supprimer cette photo"
+                          aria-label={`Supprimer la photo #${index + 1}`}
+                        >
+                          <TrashIcon className="h-4 w-4" aria-hidden="true" />
+                        </button>
                       </div>
                     </div>
 
-                    {/* Actions: Cadrage / Move Up / Down / Remove */}
-                    <div className="flex flex-wrap items-center gap-2 shrink-0 self-end sm:self-center">
-                      <button
-                        type="button"
-                        onClick={() => setExpandedPositionIndex(isPanelOpen ? null : index)}
-                        className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold uppercase tracking-wider transition-colors border ${
-                          isPanelOpen
-                            ? 'bg-ink text-white border-ink'
-                            : 'bg-white text-ink border-line hover:bg-paper-2'
-                        } dark:text-snow dark:border-night-line`}
-                        title="Ajuster l'alignement et le cadrage"
-                      >
-                        <AdjustmentsHorizontalIcon className="h-4 w-4 text-brand" />
-                        <span>Ajuster cadrage</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => moveSlide(index, 'up')}
-                        disabled={index === 0}
-                        className="rounded p-1.5 text-ink-3 hover:bg-white hover:text-ink disabled:opacity-30 disabled:pointer-events-none transition-colors border border-transparent hover:border-line dark:text-snow-3 dark:hover:text-snow"
-                        title="Monter"
-                      >
-                        <ArrowUpIcon className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => moveSlide(index, 'down')}
-                        disabled={index === formData.slides.length - 1}
-                        className="rounded p-1.5 text-ink-3 hover:bg-white hover:text-ink disabled:opacity-30 disabled:pointer-events-none transition-colors border border-transparent hover:border-line dark:text-snow-3 dark:hover:text-snow"
-                        title="Descendre"
-                      >
-                        <ArrowDownIcon className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => removeSlide(index)}
-                        className="rounded p-1.5 text-ink-3 hover:bg-brand-tint hover:text-brand transition-colors border border-transparent hover:border-brand/30 dark:text-snow-3"
-                        title="Supprimer cette photo"
-                      >
-                        <TrashIcon className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* ── Slide Framing & Alignment Adjustment Panel ── */}
-                  {isPanelOpen && (
-                    <div className="border-t border-line bg-white p-4 space-y-4 animate-in slide-in-from-top-2 dark:bg-night-2 dark:border-night-line">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="space-y-0.5">
-                          <p className="text-xs font-bold uppercase tracking-wider text-ink flex items-center gap-1.5 dark:text-snow">
-                            <ArrowsUpDownIcon className="h-3.5 w-3.5 text-brand" />
+                    {/* Framing panel of the photo: presets, fine height, or the visual 21:9 cropper. */}
+                    {isPanelOpen && (
+                      <div id={panelId} className={cn(adminInsetClass, 'mt-3 space-y-4 p-4')}>
+                        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+                          <p className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-ink dark:text-snow">
+                            <ArrowsUpDownIcon
+                              className="h-3.5 w-3.5 text-brand"
+                              aria-hidden="true"
+                            />
                             <span>Alignement vertical dans le slider</span>
                           </p>
-                          <p className="text-xs text-ink-3 dark:text-snow-3">
-                            Choisissez une zone de focalisation rapide ou déplacez le curseur pour centrer au millimètre.
-                          </p>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenRecrop(index)}
+                            className={buttonVariants({ variant: 'admin-secondary', size: 'sm' })}
+                          >
+                            <PhotoIcon className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                            <span>Recadrer en 21:9</span>
+                          </button>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => handleOpenRecrop(index)}
-                          className="inline-flex items-center gap-1.5 rounded-md bg-paper hover:bg-paper-2 border border-line px-3 py-1.5 text-xs font-semibold uppercase tracking-wider text-ink transition-colors dark:bg-night dark:text-snow dark:border-night-line dark:hover:bg-night-3"
-                        >
-                          <PhotoIcon className="h-3.5 w-3.5 text-brand" />
-                          <span>Ouvrir l&apos;outil de recadrage visuel 21:9</span>
-                        </button>
-                      </div>
-
-                      {/* Presets Row */}
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-semibold text-ink-3 dark:text-snow-3">Préréglages :</span>
-                        <button
-                          type="button"
-                          onClick={() => handleSetSlidePosition(index, 'center 15%')}
-                          className={`rounded px-3 py-1 text-xs font-semibold uppercase tracking-wider border transition-colors ${
-                            currentY <= 25
-                              ? 'bg-brand text-white border-brand'
-                              : 'bg-white text-ink border-line hover:bg-paper-2'
-                          } dark:text-snow dark:border-night-line`}
-                        >
-                          Haut (Têtes / Visages)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleSetSlidePosition(index, 'center center')}
-                          className={`rounded px-3 py-1 text-xs font-semibold uppercase tracking-wider border transition-colors ${
-                            currentY > 25 && currentY < 75
-                              ? 'bg-ink text-white border-ink'
-                              : 'bg-white text-ink border-line hover:bg-paper-2'
-                          } dark:text-snow dark:border-night-line`}
-                        >
-                          Centre (Standard)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleSetSlidePosition(index, 'center 85%')}
-                          className={`rounded px-3 py-1 text-xs font-semibold uppercase tracking-wider border transition-colors ${
-                            currentY >= 75
-                              ? 'bg-brand text-white border-brand'
-                              : 'bg-white text-ink border-line hover:bg-paper-2'
-                          } dark:text-snow dark:border-night-line`}
-                        >
-                          Bas (Vélos / Route)
-                        </button>
-                      </div>
-
-                      {/* Slider Control */}
-                      <div className="space-y-1.5 pt-1">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-semibold text-ink dark:text-snow">
-                            Ajustement fin de la hauteur : <strong className="text-brand">{currentY}%</strong>
-                          </span>
-                          <span className="text-xs text-ink-3 dark:text-snow-3">
-                            0% = Haut extrême · 100% = Bas extrême
-                          </span>
-                        </div>
-                        <input
-                          id={`hero-slide-pos-${index}`}
-                          type="range"
-                          min={0}
-                          max={100}
-                          step={1}
-                          aria-label={`Ajustement de la hauteur de la photo #${index + 1}`}
-                          value={currentY}
-                          onChange={(e) => handleSetSlidePosition(index, `center ${e.target.value}%`)}
-                          className="w-full accent-brand cursor-pointer"
+                        <FilterChips
+                          label={`Préréglage de cadrage de la photo #${index + 1}`}
+                          value={preset}
+                          onChange={(next) =>
+                            handleSetSlidePosition(index, SLIDE_PRESETS[next].position)
+                          }
+                          options={(Object.keys(SLIDE_PRESETS) as SlidePreset[]).map((key) => ({
+                            value: key,
+                            label: SLIDE_PRESETS[key].label,
+                          }))}
                         />
+
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <label
+                              htmlFor={`hero-slide-pos-${index}`}
+                              className="font-semibold text-ink dark:text-snow"
+                            >
+                              Hauteur fine :{' '}
+                              <strong className="tabular-nums text-brand-strong dark:text-brand-soft">
+                                {currentY} %
+                              </strong>
+                            </label>
+                            <span className="text-ink-3 dark:text-snow-3">
+                              0 % = haut · 100 % = bas
+                            </span>
+                          </div>
+                          <input
+                            id={`hero-slide-pos-${index}`}
+                            type="range"
+                            min={0}
+                            max={100}
+                            step={1}
+                            aria-label={`Ajustement de la hauteur de la photo #${index + 1}`}
+                            value={currentY}
+                            onChange={(e) =>
+                              handleSetSlidePosition(index, `center ${e.target.value}%`)
+                            }
+                            className="w-full cursor-pointer accent-brand"
+                          />
+                        </div>
                       </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
           </div>
-        </div>
 
-        {/* Ajouter une nouvelle photo */}
-        <div className="pt-4 border-t border-line grid grid-cols-1 md:grid-cols-2 gap-6 dark:border-night-line">
-          {/* Option A: Téléversement avec Cadrage Assisté */}
-          <div className="p-4 rounded-lg border border-dashed border-brand/40 bg-brand/[0.02] flex flex-col justify-between space-y-3">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-ink flex items-center gap-1.5 dark:text-snow">
-                <span className="h-2 w-2 rounded-full bg-brand" />
-                Option 1 : Téléverser avec cadrage interactif
-              </p>
-              <p className="text-xs text-ink-3 mt-1 dark:text-snow-3">
-                Choisissez une photo : une fenêtre de recadrage au ratio panoramique 21:9 s&apos;ouvrira pour vous permettre de zoomer et positionner idéalement l&apos;image avant l&apos;envoi.
-              </p>
-            </div>
-
-            <div>
+          {/* Add a photo: upload with the 21:9 cropper, or paste an address. */}
+          <div className="grid grid-cols-1 gap-4 border-t border-line pt-5 md:grid-cols-2 dark:border-night-line">
+            <div className="space-y-2">
+              <p className={adminEyebrowClass}>Téléverser une photo</p>
               <input
                 ref={fileInputRef}
                 type="file"
                 accept="image/*"
                 onChange={handleFileSelect}
                 disabled={isUploading}
-                className="hidden"
+                className="sr-only"
                 id="hero-file-upload"
                 aria-label="Choisir une image pour le hero"
               />
               <label
                 htmlFor="hero-file-upload"
-                className={`inline-flex items-center justify-center gap-2 rounded-md bg-brand hover:bg-brand-strong text-white px-4 py-2.5 text-xs font-semibold uppercase tracking-wider cursor-pointer transition-colors w-full shadow-xs ${
-                  isUploading ? 'opacity-60 pointer-events-none' : ''
-                }`}
+                className={cn(
+                  buttonVariants({ variant: 'admin-primary' }),
+                  'w-full',
+                  isUploading && 'pointer-events-none opacity-60'
+                )}
               >
                 {isUploading ? (
                   <>
-                    <ArrowPathIcon className="h-4 w-4 animate-spin text-white" />
-                    <span>Téléversement en cours ({progress}%)...</span>
+                    <ArrowPathIcon
+                      className="h-4 w-4 animate-spin motion-reduce:animate-none"
+                      aria-hidden="true"
+                    />
+                    <span>Téléversement ({progress} %)…</span>
                   </>
                 ) : (
                   <>
-                    <ArrowUpTrayIcon className="h-4 w-4 text-white" />
-                    <span>Choisir une image &amp; Ajuster le cadrage</span>
+                    <ArrowUpTrayIcon className="h-4 w-4" aria-hidden="true" />
+                    <span>Choisir et recadrer</span>
                   </>
                 )}
               </label>
-            </div>
-          </div>
-
-          {/* Option B: Lien URL direct */}
-          <div className="p-4 rounded-lg border border-line bg-paper flex flex-col justify-between space-y-3 dark:bg-night dark:border-night-line">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-ink dark:text-snow">
-                Option 2 : Ajouter via une URL d&apos;image
-              </p>
-              <p className="text-xs text-ink-3 mt-1 dark:text-snow-3">
-                Collez l&apos;adresse web directe d&apos;une image (ex. https://... ou /images/...).
+              <p className="text-xs text-ink-3 dark:text-snow-3">
+                Le recadrage 21:9 s’ouvre avant l’envoi.
               </p>
             </div>
 
             <div className="space-y-2">
-              <input
-                id="hero-new-slide-url"
-                type="text"
-                aria-label="URL directe d'une nouvelle photo pour le hero"
-                placeholder="https://mon-image.jpg ou /images/photo.jpg"
-                value={newSlideUrl}
-                onChange={(e) => setNewSlideUrl(e.target.value)}
-                className="w-full rounded border border-line bg-white px-3 py-1.5 text-xs text-ink focus:border-brand focus:outline-none dark:bg-night-2 dark:text-snow dark:border-night-line"
-              />
-              <button
-                type="button"
-                onClick={handleAddSlideByUrl}
-                className="inline-flex items-center justify-center gap-2 rounded-md bg-white border border-line hover:bg-paper-2 text-ink px-4 py-2 text-xs font-semibold uppercase tracking-wider transition-colors w-full dark:bg-night-2 dark:text-snow dark:border-night-line dark:hover:bg-night-3"
-              >
-                <PlusIcon className="h-4 w-4 text-brand" />
-                <span>Ajouter cette URL</span>
-              </button>
+              <label htmlFor="hero-new-slide-url" className={adminEyebrowClass}>
+                Ajouter par adresse
+              </label>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <input
+                  id="hero-new-slide-url"
+                  type="text"
+                  placeholder="https://… ou /images/photo.jpg"
+                  value={newSlideUrl}
+                  onChange={(e) => setNewSlideUrl(e.target.value)}
+                  className={cn(adminInputClass, 'sm:flex-1')}
+                />
+                <button
+                  type="button"
+                  onClick={handleAddSlideByUrl}
+                  className={cn(buttonVariants({ variant: 'admin-secondary' }), 'shrink-0')}
+                >
+                  <PlusIcon className="h-4 w-4 text-brand" aria-hidden="true" />
+                  <span>Ajouter cette URL</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
-      </section>
+      </AdminSection>
 
       {/* ── Section 3 : Les 4 Cartes d'Information Télémétriques ── */}
-      <section id="hero-telemetry-section" className="space-y-6 rounded-lg border border-line bg-white p-6 shadow-xs dark:bg-night-2 dark:border-night-line">
-        <div className="border-b border-line pb-4 dark:border-night-line">
-          <h2 className={ADMIN_SECTION_HEADING}>Informations sous l&apos;image (4 blocs télémétriques)</h2>
-          <p className="mt-1 text-xs text-ink-3 dark:text-snow-3">
-            Modifiez le lieu de rassemblement et les libellés. Les horaires du samedi et du dimanche et les allures sont calculés automatiquement : ils s’affichent ici tels que les visiteurs les lisent.
-          </p>
-        </div>
-
+      <AdminSection
+        id="hero-telemetry-section"
+        title="Informations sous l’image"
+        description="Lieu et libellés modifiables ; horaires et allures sont calculés automatiquement."
+      >
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           {(formData.cards || []).map((card, index) => (
             <div
               key={card.id || index}
-              className="rounded-lg border border-line bg-paper p-4 flex flex-col justify-between space-y-4 shadow-xs dark:bg-night dark:border-night-line"
+              className={cn(adminInsetClass, 'flex flex-col space-y-4 bg-white p-4 dark:bg-night')}
             >
               {/* Header card indicator */}
               <div className="flex items-center justify-between border-b border-line pb-2.5 dark:border-night-line">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                  <span className="h-2 w-2 rounded-full bg-brand" />
-                  Bloc #{index + 1}
-                </span>
+                <span className={adminEyebrowClass}>Bloc {index + 1}</span>
 
                 {/* Selected icon badge */}
                 <div className="flex items-center gap-1 text-xs text-ink dark:text-snow">
@@ -783,7 +778,10 @@ export default function AdminHeroPage(): React.ReactElement {
 
               {/* Icon Selector */}
               <div className="space-y-1">
-                <label htmlFor={`stat-card-icon-${index}`} className="block text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+                <label
+                  htmlFor={`stat-card-icon-${index}`}
+                  className="block text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3"
+                >
                   Icône
                 </label>
                 <select
@@ -802,7 +800,10 @@ export default function AdminHeroPage(): React.ReactElement {
 
               {/* Label Field */}
               <div className="space-y-1">
-                <label htmlFor={`stat-card-label-${index}`} className="block text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+                <label
+                  htmlFor={`stat-card-label-${index}`}
+                  className="block text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3"
+                >
                   Titre / Libellé
                 </label>
                 <input
@@ -818,11 +819,16 @@ export default function AdminHeroPage(): React.ReactElement {
               {isAutomaticHeroCard(card.id) ? (
                 /* Computed on the home page: shown as read-only so no edit pretends to change the site. */
                 <div className="space-y-1">
-                  <p className="block text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">Valeur affichée</p>
+                  <p className="block text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+                    Valeur affichée
+                  </p>
                   <p className="rounded border border-line bg-paper-2 px-2.5 py-1.5 text-xs font-bold text-ink dark:border-night-line dark:bg-night dark:text-snow">
                     {previewCards[index]?.value}
                     {previewCards[index]?.detail ? (
-                      <span className="font-normal text-ink-3 dark:text-snow-3"> {previewCards[index]?.detail}</span>
+                      <span className="font-normal text-ink-3 dark:text-snow-3">
+                        {' '}
+                        {previewCards[index]?.detail}
+                      </span>
                     ) : null}
                   </p>
                   <p className="text-xs text-ink-3 dark:text-snow-3">
@@ -833,7 +839,10 @@ export default function AdminHeroPage(): React.ReactElement {
                 <>
                   {/* Main Value Field */}
                   <div className="space-y-1">
-                    <label htmlFor={`stat-card-value-${index}`} className="block text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+                    <label
+                      htmlFor={`stat-card-value-${index}`}
+                      className="block text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3"
+                    >
                       Valeur Principale (Heure ou Lieu)
                     </label>
                     <input
@@ -848,7 +857,10 @@ export default function AdminHeroPage(): React.ReactElement {
 
                   {/* Detail / Suffix Field */}
                   <div className="space-y-1">
-                    <label htmlFor={`stat-card-detail-${index}`} className="block text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+                    <label
+                      htmlFor={`stat-card-detail-${index}`}
+                      className="block text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3"
+                    >
                       Détail additionnel (optionnel)
                     </label>
                     <input
@@ -865,7 +877,7 @@ export default function AdminHeroPage(): React.ReactElement {
             </div>
           ))}
         </div>
-      </section>
+      </AdminSection>
 
       {/* ── Visual 21:9 Pan & Crop Modal ── */}
       {isCropperOpen && cropImageSrc && (
@@ -878,9 +890,6 @@ export default function AdminHeroPage(): React.ReactElement {
             {/* Modal Header */}
             <div className="p-4 sm:p-5 border-b border-night-line flex items-center justify-between bg-night">
               <div className="flex items-center gap-3">
-                <div className="h-8 w-8 md:h-8 md:w-8 rounded-md bg-brand/20 border border-brand/40 flex items-center justify-center text-brand">
-                  <AdjustmentsHorizontalIcon className="h-5 w-5" />
-                </div>
                 <div>
                   <h3 className="text-sm sm:text-base font-bold text-white uppercase tracking-wider">
                     Ajuster le cadrage de la photo
@@ -960,7 +969,8 @@ export default function AdminHeroPage(): React.ReactElement {
               {/* Action Buttons */}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-night-line">
                 <p className="text-xs text-ink-3 dark:text-snow-3">
-                  Astuce : Vous pouvez également glisser directement l&apos;image à la souris ou au doigt.
+                  Astuce : Vous pouvez également glisser directement l&apos;image à la souris ou au
+                  doigt.
                 </p>
 
                 <div className="flex items-center gap-3">
@@ -980,7 +990,7 @@ export default function AdminHeroPage(): React.ReactElement {
                     type="button"
                     onClick={handleConfirmCrop}
                     disabled={isProcessingCrop}
-                    className="inline-flex items-center gap-2 px-6 py-2 bg-brand hover:bg-brand-strong text-white text-xs font-bold uppercase tracking-wider rounded-md shadow-lg shadow-brand/25 transition-colors disabled:opacity-50 min-h-[40px]"
+                    className="inline-flex items-center gap-2 px-6 py-2 bg-brand hover:bg-brand-strong text-white text-xs font-bold uppercase tracking-wider rounded-md transition-colors disabled:opacity-50 min-h-[40px]"
                   >
                     {isProcessingCrop && <ArrowPathIcon className="h-4 w-4 animate-spin" />}
                     <span>{isProcessingCrop ? 'Envoi...' : 'Valider ce cadrage & Importer'}</span>
@@ -999,9 +1009,7 @@ export default function AdminHeroPage(): React.ReactElement {
             <p className="text-xs font-bold uppercase tracking-wider text-white font-narrow">
               Modifications non enregistrées
             </p>
-            <p className="text-xs text-snow-3">
-              Cliquez pour publier instantanément sur le site.
-            </p>
+            <p className="text-xs text-snow-3">Cliquez pour publier instantanément sur le site.</p>
           </div>
           <button
             type="button"

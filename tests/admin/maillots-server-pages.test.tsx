@@ -54,6 +54,13 @@ describe('maillots server pages', () => {
     expect(functionPaths(props)).toEqual([]);
   });
 
+  it('links the three other sheets of the shop desk as quiet links', () => {
+    render(<MaillotsPageHeader initialTab="payments" section="bank" title="Banque du club" />);
+    const nav = screen.getByRole('navigation', { name: 'Boutique du club' });
+    const links = Array.from(nav.querySelectorAll('a')).map((a) => a.getAttribute('href'));
+    expect(links).toEqual(['/admin/commandes', '/admin/commandes/campagnes', '/admin/commandes/paiements']);
+  });
+
   it('resolves icon names to icons in the header', () => {
     const { container } = render(
       <MaillotsPageHeader

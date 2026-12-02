@@ -1,6 +1,6 @@
 'use client';
 
-import { use, useEffect, useRef, useState } from 'react';
+import React, { use, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { gpx as parseGpxToGeoJson } from '@tmcw/togeojson';
@@ -12,10 +12,28 @@ import type { Trace } from '@/app/types';
 import AdminPageHeader from '../../../components/AdminPageHeader';
 import AdminSection from '../../../components/AdminSection';
 import AdminFormActions from '../../../components/AdminFormActions';
+import {
+  adminBandClass,
+  adminBandTitleClass,
+  adminCardClass,
+  adminCardTitleClass,
+  adminEyebrowClass,
+  adminInsetClass,
+  adminPanelHeadClass,
+  adminPanelSubtitleClass,
+  adminStatValueClass,
+} from '../../../components/admin-ui';
+import { cn } from '@/app/utils/cn';
 import { AdminField, AdminFileInput, AdminInput, AdminSelect, AdminTextarea } from '../../../components/AdminFields';
 
 // Leaflet needs the browser.
 const MapPreview = dynamic(() => import('@/app/components/ui/MapPreview'), { ssr: false });
+
+/** Save and error lines above the form, as on the other admin forms. */
+const alertErrorClass =
+  'flex items-center gap-2 rounded-md border border-brand/30 bg-brand-tint px-4 py-3 text-xs font-semibold text-brand-strong dark:bg-brand/15 dark:text-brand-soft';
+const alertSuccessClass =
+  'flex items-center gap-2 rounded-md border border-vert/30 bg-vert-tint px-4 py-3 text-xs font-semibold text-vert-strong dark:bg-vert/15 dark:text-vert-vif';
 
 type SurfaceType = 'route' | 'gravel' | 'vtt' | 'mixte';
 type TraceStatus = 'Done' | 'To Do' | 'To rate' | 'In Progress' | 'Archive';
@@ -87,7 +105,11 @@ function isKomootLinkWithoutToken(url: string): boolean {
  * Left: what the sheet says (identity, profile, terrain, description, links). Right: the track
  * itself, with the GPX that replaces it.
  */
-export default function AdminTraceEditPage({ params }: { params: Promise<{ id: string }> }): React.ReactElement {
+export default function AdminTraceEditPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): React.ReactElement {
   const { id } = use(params);
   const router = useRouter();
 
@@ -121,7 +143,6 @@ export default function AdminTraceEditPage({ params }: { params: Promise<{ id: s
   const [gpxContent, setGpxContent] = useState('');
 
   useEffect(() => {
-
     let live = true;
     async function loadTrace(): Promise<void> {
       try {
@@ -277,10 +298,10 @@ export default function AdminTraceEditPage({ params }: { params: Promise<{ id: s
   if (loading) {
     return (
       <div className="animate-pulse space-y-6" aria-busy="true">
-        <div className="h-16 w-72 rounded-sm bg-paper-2 dark:bg-night-3" />
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-          <div className="h-96 rounded-md border border-line bg-white dark:border-night-line dark:bg-night-2 xl:col-span-8" />
-          <div className="h-72 rounded-md border border-line bg-white dark:border-night-line dark:bg-night-2 xl:col-span-4" />
+        <div className={cn(adminBandClass, 'h-24')} />
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          <div className={cn(adminBandClass, 'h-96 lg:col-span-8')} />
+          <div className={cn(adminCardClass, 'h-72 lg:col-span-4')} />
         </div>
       </div>
     );
@@ -295,11 +316,8 @@ export default function AdminTraceEditPage({ params }: { params: Promise<{ id: s
           backLabel="Retour aux traces et parcours"
           title="Modifier le parcours"
         />
-        <div
-          role="alert"
-          className="flex items-center gap-2 rounded-md border border-brand/40 bg-brand-tint px-4 py-3 text-sm font-medium text-brand-strong dark:bg-brand/15 dark:text-brand-soft"
-        >
-          <ExclamationTriangleIcon className="size-5 shrink-0" aria-hidden="true" />
+        <div role="alert" className={alertErrorClass}>
+          <ExclamationTriangleIcon className="size-4 shrink-0" aria-hidden="true" />
           {error}
         </div>
       </div>
@@ -319,244 +337,312 @@ export default function AdminTraceEditPage({ params }: { params: Promise<{ id: s
         title="Modifier le parcours"
         description={trace?.name}
         actions={[
-          { label: 'Voir la fiche', href: sheetHref, external: true, icon: ArrowTopRightOnSquareIcon, variant: 'secondary' },
+          {
+            label: 'Voir la fiche',
+            href: sheetHref,
+            external: true,
+            icon: ArrowTopRightOnSquareIcon,
+            variant: 'secondary',
+          },
         ]}
       />
 
       {success && (
-        <div
-          role="status"
-          className="flex items-center gap-2 rounded-md border border-vert/40 bg-bois px-4 py-3 text-sm font-medium text-vert dark:bg-vert/15 dark:text-snow"
-        >
-          <CheckCircleIcon className="size-5 shrink-0" aria-hidden="true" />
+        <div role="status" className={alertSuccessClass}>
+          <CheckCircleIcon className="size-4 shrink-0" aria-hidden="true" />
           Parcours mis à jour. Redirection vers la fiche…
         </div>
       )}
 
       {error && (
-        <div
-          role="alert"
-          className="flex items-center gap-2 rounded-md border border-brand/40 bg-brand-tint px-4 py-3 text-sm font-medium text-brand-strong dark:bg-brand/15 dark:text-brand-soft"
-        >
-          <ExclamationTriangleIcon className="size-5 shrink-0" aria-hidden="true" />
+        <div role="alert" className={alertErrorClass}>
+          <ExclamationTriangleIcon className="size-4 shrink-0" aria-hidden="true" />
           {error}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        {/* Dashboard split: the sheet in the main band, the track in a sticky side card. */}
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
           {/* What the sheet says */}
-          <div className="space-y-6 xl:col-span-8">
-            <AdminSection id="trace-identity" title="Identité">
-              <div className="space-y-4">
-                <AdminField label="Nom du parcours" htmlFor="edit-name" required>
-                  <AdminInput id="edit-name" type="text" required value={name} onChange={(e) => setName(e.target.value)} />
-                </AdminField>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <AdminField label="Départ" htmlFor="edit-start">
-                    <AdminInput id="edit-start" type="text" value={start} onChange={(e) => setStart(e.target.value)} placeholder="Ex. Blanmont" />
+          <AdminSection
+            id="trace-sheet"
+            tone="band"
+            title="Fiche du parcours"
+            className="lg:col-span-8"
+          >
+            <div className="space-y-8">
+              <FieldGroup id="trace-identity" title="Identité">
+                <div className="space-y-4">
+                  <AdminField label="Nom du parcours" htmlFor="edit-name" required>
+                    <AdminInput
+                      id="edit-name"
+                      type="text"
+                      required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
                   </AdminField>
-                  <AdminField label="Arrivée" htmlFor="edit-end">
-                    <AdminInput id="edit-end" type="text" value={end} onChange={(e) => setEnd(e.target.value)} placeholder="Ex. Blanmont" />
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <AdminField label="Départ" htmlFor="edit-start">
+                      <AdminInput
+                        id="edit-start"
+                        type="text"
+                        value={start}
+                        onChange={(e) => setStart(e.target.value)}
+                        placeholder="Ex. Blanmont"
+                      />
+                    </AdminField>
+                    <AdminField label="Arrivée" htmlFor="edit-end">
+                      <AdminInput
+                        id="edit-end"
+                        type="text"
+                        value={end}
+                        onChange={(e) => setEnd(e.target.value)}
+                        placeholder="Ex. Blanmont"
+                      />
+                    </AdminField>
+                  </div>
+                </div>
+              </FieldGroup>
+
+              <FieldGroup
+                id="trace-profile"
+                title="Profil"
+                description="Recalculés à l’import d’un fichier GPX ; corrigez-les à la main si besoin."
+              >
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <AdminField label="Distance (km)" htmlFor="edit-distance">
+                    <AdminInput
+                      id="edit-distance"
+                      type="number"
+                      step="0.1"
+                      min="0"
+                      max="1500"
+                      value={distance}
+                      onChange={(e) => setDistance(e.target.value)}
+                      className="tabular-nums"
+                    />
+                  </AdminField>
+                  <AdminField label="Dénivelé positif (m D+)" htmlFor="edit-elevation">
+                    <AdminInput
+                      id="edit-elevation"
+                      type="number"
+                      step="1"
+                      min="0"
+                      max="20000"
+                      value={elevation}
+                      onChange={(e) => setElevation(e.target.value)}
+                      className="tabular-nums"
+                    />
+                  </AdminField>
+                  <AdminField label="Cap / Direction" htmlFor="edit-direction">
+                    <AdminSelect
+                      id="edit-direction"
+                      value={direction}
+                      onChange={(e) => setDirection(e.target.value)}
+                    >
+                      <option value="">Non précisé</option>
+                      {direction && !directionOptions.includes(direction) && (
+                        <option value={direction}>{direction}</option>
+                      )}
+                      {directionOptions.map((dir) => (
+                        <option key={dir} value={dir}>
+                          {dir}
+                        </option>
+                      ))}
+                    </AdminSelect>
                   </AdminField>
                 </div>
-              </div>
-            </AdminSection>
+              </FieldGroup>
 
-            <AdminSection
-              id="trace-profile"
-              title="Profil"
-              description="Recalculés à l’import d’un fichier GPX ; corrigez-les à la main si besoin."
-            >
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <AdminField label="Distance (km)" htmlFor="edit-distance">
-                  <AdminInput
-                    id="edit-distance"
-                    type="number"
-                    step="0.1"
-                    min="0"
-                    max="1500"
-                    value={distance}
-                    onChange={(e) => setDistance(e.target.value)}
-                    className="tabular-nums"
-                  />
-                </AdminField>
-                <AdminField label="Dénivelé positif (m D+)" htmlFor="edit-elevation">
-                  <AdminInput
-                    id="edit-elevation"
-                    type="number"
-                    step="1"
-                    min="0"
-                    max="20000"
-                    value={elevation}
-                    onChange={(e) => setElevation(e.target.value)}
-                    className="tabular-nums"
-                  />
-                </AdminField>
-                <AdminField label="Cap / Direction" htmlFor="edit-direction">
-                  <AdminSelect id="edit-direction" value={direction} onChange={(e) => setDirection(e.target.value)}>
-                    <option value="">Non précisé</option>
-                    {direction && !directionOptions.includes(direction) && <option value={direction}>{direction}</option>}
-                    {directionOptions.map((dir) => (
-                      <option key={dir} value={dir}>
-                        {dir}
-                      </option>
-                    ))}
-                  </AdminSelect>
-                </AdminField>
-              </div>
-            </AdminSection>
-
-            <AdminSection id="trace-terrain" title="Terrain et évaluation">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <AdminField label="Type de terrain" htmlFor="edit-surface-type">
-                  <AdminSelect
-                    id="edit-surface-type"
-                    value={surfaceType}
-                    onChange={(e) => setSurfaceType(e.target.value as SurfaceType | '')}
+              <FieldGroup id="trace-terrain" title="Terrain et évaluation">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <AdminField label="Type de terrain" htmlFor="edit-surface-type">
+                    <AdminSelect
+                      id="edit-surface-type"
+                      value={surfaceType}
+                      onChange={(e) => setSurfaceType(e.target.value as SurfaceType | '')}
+                    >
+                      <option value="">Auto / hérité</option>
+                      <option value="route">Route</option>
+                      <option value="gravel">Gravier</option>
+                      <option value="vtt">VTT</option>
+                      <option value="mixte">Mixte</option>
+                    </AdminSelect>
+                  </AdminField>
+                  <AdminField
+                    label="État revêtement (1–7)"
+                    htmlFor="edit-road-condition"
+                    hint="7 : billard · 1 : impraticable"
                   >
-                    <option value="">Auto / hérité</option>
-                    <option value="route">Route</option>
-                    <option value="gravel">Gravier</option>
-                    <option value="vtt">VTT</option>
-                    <option value="mixte">Mixte</option>
-                  </AdminSelect>
-                </AdminField>
-                <AdminField label="État revêtement (1–7)" htmlFor="edit-road-condition" hint="7 : billard · 1 : impraticable">
-                  <AdminSelect
-                    id="edit-road-condition"
-                    value={roadCondition}
-                    onChange={(e) => setRoadCondition(e.target.value)}
-                    className="tabular-nums"
-                  >
-                    <option value="">Non évalué</option>
-                    {[7, 6, 5, 4, 3, 2, 1].map((score) => (
-                      <option key={score} value={String(score)}>
-                        {score} / 7
-                      </option>
-                    ))}
-                  </AdminSelect>
-                </AdminField>
-                <AdminField label="Qualité (1 à 5)" htmlFor="edit-rating">
-                  <AdminSelect id="edit-rating" value={rating} onChange={(e) => setRating(e.target.value)}>
-                    <option value="">Non noté</option>
-                    {/* The stored value stays the emoji string; only the label is plain French. */}
-                    {[1, 2, 3, 4, 5].map((score) => (
-                      <option key={score} value={'⭐'.repeat(score)}>
-                        {score} sur 5
-                      </option>
-                    ))}
-                  </AdminSelect>
-                </AdminField>
-                <AdminField label="Statut" htmlFor="edit-status">
-                  <AdminSelect id="edit-status" value={status} onChange={(e) => setStatus(e.target.value as TraceStatus)}>
-                    <option value="Done">Validé</option>
-                    <option value="To Do">À faire</option>
-                    <option value="To rate">À évaluer</option>
-                    <option value="In Progress">En cours</option>
-                    <option value="Archive">Archivé</option>
-                  </AdminSelect>
-                </AdminField>
-                <AdminField label="Dernière sortie" htmlFor="edit-last-done">
-                  <AdminInput
-                    id="edit-last-done"
-                    type="date"
-                    value={lastDone}
-                    onChange={(e) => setLastDone(e.target.value)}
-                    className="tabular-nums"
+                    <AdminSelect
+                      id="edit-road-condition"
+                      value={roadCondition}
+                      onChange={(e) => setRoadCondition(e.target.value)}
+                      className="tabular-nums"
+                    >
+                      <option value="">Non évalué</option>
+                      {[7, 6, 5, 4, 3, 2, 1].map((score) => (
+                        <option key={score} value={String(score)}>
+                          {score} / 7
+                        </option>
+                      ))}
+                    </AdminSelect>
+                  </AdminField>
+                  <AdminField label="Qualité (1 à 5)" htmlFor="edit-rating">
+                    <AdminSelect
+                      id="edit-rating"
+                      value={rating}
+                      onChange={(e) => setRating(e.target.value)}
+                    >
+                      <option value="">Non noté</option>
+                      {/* The stored value stays the emoji string; only the label is plain French. */}
+                      {[1, 2, 3, 4, 5].map((score) => (
+                        <option key={score} value={'⭐'.repeat(score)}>
+                          {score} sur 5
+                        </option>
+                      ))}
+                    </AdminSelect>
+                  </AdminField>
+                  <AdminField label="Statut" htmlFor="edit-status">
+                    <AdminSelect
+                      id="edit-status"
+                      value={status}
+                      onChange={(e) => setStatus(e.target.value as TraceStatus)}
+                    >
+                      <option value="Done">Validé</option>
+                      <option value="To Do">À faire</option>
+                      <option value="To rate">À évaluer</option>
+                      <option value="In Progress">En cours</option>
+                      <option value="Archive">Archivé</option>
+                    </AdminSelect>
+                  </AdminField>
+                  <AdminField label="Dernière sortie" htmlFor="edit-last-done">
+                    <AdminInput
+                      id="edit-last-done"
+                      type="date"
+                      value={lastDone}
+                      onChange={(e) => setLastDone(e.target.value)}
+                      className="tabular-nums"
+                    />
+                  </AdminField>
+                </div>
+              </FieldGroup>
+
+              <FieldGroup id="trace-description" title="Description">
+                <AdminField
+                  label="Description & remarques"
+                  htmlFor="edit-description"
+                  hint="Secteurs pavés, ravito conseillé, points de vigilance. 2 000 caractères au plus."
+                >
+                  <AdminTextarea
+                    id="edit-description"
+                    rows={5}
+                    maxLength={2000}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
                   />
                 </AdminField>
-              </div>
-            </AdminSection>
+              </FieldGroup>
 
-            <AdminSection id="trace-description" title="Description">
-              <AdminField label="Description & remarques" htmlFor="edit-description" hint="Secteurs pavés, ravito conseillé, points de vigilance. 2 000 caractères au plus.">
-                <AdminTextarea
-                  id="edit-description"
-                  rows={5}
-                  maxLength={2000}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+              <FieldGroup id="trace-links" title="Liens">
+                <div className="space-y-4">
+                  <AdminField
+                    label="Lien carte externe (Komoot, Strava, Garmin…)"
+                    htmlFor="edit-map-url"
+                    hint={
+                      isKomootLinkWithoutToken(mapUrl) && !polyline
+                        ? 'Ce lien Komoot n’a pas de share_token : si la sortie est privée, collez son lien de partage complet ou importez le fichier GPX.'
+                        : undefined
+                    }
+                  >
+                    <AdminInput
+                      id="edit-map-url"
+                      type="url"
+                      value={mapUrl}
+                      onChange={(e) => setMapUrl(e.target.value)}
+                      placeholder="https://www.komoot.com/tour/…"
+                    />
+                  </AdminField>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <AdminField label="Lien GPX externe" htmlFor="edit-gpx-url">
+                      <AdminInput
+                        id="edit-gpx-url"
+                        type="url"
+                        value={gpxUrl}
+                        onChange={(e) => setGpxUrl(e.target.value)}
+                        placeholder="https://…"
+                      />
+                    </AdminField>
+                    <AdminField label="Image de couverture (URL)" htmlFor="edit-photo-url">
+                      <AdminInput
+                        id="edit-photo-url"
+                        type="url"
+                        value={photoUrl}
+                        onChange={(e) => setPhotoUrl(e.target.value)}
+                        placeholder="https://…"
+                      />
+                    </AdminField>
+                  </div>
+                </div>
+              </FieldGroup>
+            </div>
+          </AdminSection>
+
+          {/* The track itself: stays in view while the sheet scrolls. */}
+          <div className="lg:sticky lg:top-20 lg:col-span-4">
+            <AdminSection id="trace-track" title="Tracé">
+              <div className={cn(adminInsetClass, 'overflow-hidden')}>
+                <div className="h-56 bg-paper-2 dark:bg-night-3">
+                  {polyline ? (
+                    <MapPreview
+                      summaryPolyline={polyline}
+                      interactive={false}
+                      className="h-full w-full"
+                    />
+                  ) : (
+                    <p className="flex h-full items-center justify-center px-4 text-center text-xs text-ink-3 dark:text-snow-3">
+                      Aucun tracé enregistré. Importez un fichier GPX.
+                    </p>
+                  )}
+                </div>
+                {/* Track figures, read like the command bar legend. */}
+                <dl className="grid grid-cols-3 divide-x divide-line border-t border-line bg-white text-center dark:divide-night-line dark:border-night-line dark:bg-night-2">
+                  <div className="px-2 py-2.5">
+                    <dt className={adminEyebrowClass}>Distance</dt>
+                    <dd className={cn(adminStatValueClass, 'mt-0.5 text-sm')}>{distanceLabel}</dd>
+                  </div>
+                  <div className="px-2 py-2.5">
+                    <dt className={adminEyebrowClass}>D+</dt>
+                    <dd className={cn(adminStatValueClass, 'mt-0.5 text-sm')}>{elevationLabel}</dd>
+                  </div>
+                  <div className="px-2 py-2.5">
+                    <dt className={adminEyebrowClass}>Cap</dt>
+                    <dd className={cn(adminStatValueClass, 'mt-0.5 text-sm')}>
+                      {direction || '—'}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+
+              <AdminField
+                className="mt-4"
+                label="Remplacer le tracé"
+                htmlFor="edit-gpx-file"
+                hint={
+                  gpxSummary ??
+                  'Le fichier GPX met à jour la carte, la distance, le dénivelé et le cap.'
+                }
+              >
+                <AdminFileInput
+                  id="edit-gpx-file"
+                  accept=".gpx,application/gpx+xml"
+                  buttonLabel="Choisir un .gpx"
+                  onChange={handleGpxFile}
                 />
               </AdminField>
             </AdminSection>
-
-            <AdminSection id="trace-links" title="Liens">
-              <div className="space-y-4">
-                <AdminField
-                  label="Lien carte externe (Komoot, Strava, Garmin…)"
-                  htmlFor="edit-map-url"
-                  hint={
-                    isKomootLinkWithoutToken(mapUrl) && !polyline
-                      ? 'Ce lien Komoot n’a pas de share_token : si la sortie est privée, collez son lien de partage complet ou importez le fichier GPX.'
-                      : undefined
-                  }
-                >
-                  <AdminInput
-                    id="edit-map-url"
-                    type="url"
-                    value={mapUrl}
-                    onChange={(e) => setMapUrl(e.target.value)}
-                    placeholder="https://www.komoot.com/tour/…"
-                  />
-                </AdminField>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <AdminField label="Lien GPX externe" htmlFor="edit-gpx-url">
-                    <AdminInput id="edit-gpx-url" type="url" value={gpxUrl} onChange={(e) => setGpxUrl(e.target.value)} placeholder="https://…" />
-                  </AdminField>
-                  <AdminField label="Image de couverture (URL)" htmlFor="edit-photo-url">
-                    <AdminInput id="edit-photo-url" type="url" value={photoUrl} onChange={(e) => setPhotoUrl(e.target.value)} placeholder="https://…" />
-                  </AdminField>
-                </div>
-              </div>
-            </AdminSection>
-          </div>
-
-          {/* The track itself */}
-          <div className="xl:col-span-4">
-            <div className="space-y-6 xl:sticky xl:top-20">
-              <AdminSection id="trace-track" title="Tracé">
-                <div className="overflow-hidden rounded-sm border border-line dark:border-night-line">
-                  <div className="h-56 bg-paper-2 dark:bg-night-3">
-                    {polyline ? (
-                      <MapPreview summaryPolyline={polyline} interactive={false} className="h-full w-full" />
-                    ) : (
-                      <p className="flex h-full items-center justify-center px-4 text-center text-sm text-ink-3 dark:text-snow-3">
-                        Aucun tracé enregistré. Importez un fichier GPX.
-                      </p>
-                    )}
-                  </div>
-                  <dl className="grid grid-cols-3 divide-x divide-line border-t border-line text-center dark:divide-night-line dark:border-night-line">
-                    <div className="px-2 py-2.5">
-                      <dt className="font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">Distance</dt>
-                      <dd className="mt-0.5 text-sm font-semibold tabular-nums text-ink dark:text-snow">{distanceLabel}</dd>
-                    </div>
-                    <div className="px-2 py-2.5">
-                      <dt className="font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">D+</dt>
-                      <dd className="mt-0.5 text-sm font-semibold tabular-nums text-ink dark:text-snow">{elevationLabel}</dd>
-                    </div>
-                    <div className="px-2 py-2.5">
-                      <dt className="font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">Cap</dt>
-                      <dd className="mt-0.5 text-sm font-semibold text-ink dark:text-snow">{direction || '—'}</dd>
-                    </div>
-                  </dl>
-                </div>
-
-                <AdminField
-                  className="mt-4"
-                  label="Remplacer le tracé"
-                  htmlFor="edit-gpx-file"
-                  hint={gpxSummary ?? 'Le fichier GPX met à jour la carte, la distance, le dénivelé et le cap.'}
-                >
-                  <AdminFileInput
-                    id="edit-gpx-file"
-                    accept=".gpx,application/gpx+xml"
-                    buttonLabel="Choisir un .gpx"
-                    onChange={handleGpxFile}
-                  />
-                </AdminField>
-              </AdminSection>
-            </div>
           </div>
         </div>
 
@@ -577,29 +663,36 @@ export default function AdminTraceEditPage({ params }: { params: Promise<{ id: s
         </AdminFormActions>
       </form>
 
+      {/* Delete confirmation: a native modal dialog, cut like a band (ink rule, white sheet). */}
       <dialog
         ref={deleteDialogRef}
         aria-labelledby="delete-trace-title"
         onClick={(e) => {
           if (e.target === deleteDialogRef.current) deleteDialogRef.current?.close();
         }}
-        className="m-auto w-full max-w-md rounded-md border border-line bg-paper p-6 text-ink backdrop:bg-ink/50 dark:border-night-line dark:bg-night-2 dark:text-snow"
+        className={cn(
+          adminBandClass,
+          'm-auto w-full max-w-md p-5 text-ink backdrop:bg-ink/50 dark:text-snow sm:p-6'
+        )}
       >
-        <div className="flex items-start gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-brand-tint text-brand dark:bg-brand/20">
-            <ExclamationTriangleIcon className="size-5" aria-hidden="true" />
-          </div>
-          <div className="space-y-2">
-            <h2 id="delete-trace-title" className="font-semiwide text-lg font-bold">
-              Supprimer ce parcours ?
-            </h2>
-            <p className="text-sm text-ink-3 dark:text-snow-3">
-              Cette action est définitive. Le tracé « {name} » et ses avis sont retirés du catalogue.
-            </p>
-          </div>
+        <div className={adminPanelHeadClass}>
+          <h2
+            id="delete-trace-title"
+            className={cn(adminBandTitleClass, 'flex items-center gap-2')}
+          >
+            <ExclamationTriangleIcon className="size-5 shrink-0 text-brand" aria-hidden="true" />
+            Supprimer ce parcours ?
+          </h2>
         </div>
+        <p className="mt-4 text-sm text-ink-2 dark:text-snow-2">
+          Cette action est définitive. Le tracé « {name} » et ses avis sont retirés du catalogue.
+        </p>
         <div className="mt-6 flex flex-wrap justify-end gap-3">
-          <Button type="button" variant="admin-secondary" onClick={() => deleteDialogRef.current?.close()}>
+          <Button
+            type="button"
+            variant="admin-secondary"
+            onClick={() => deleteDialogRef.current?.close()}
+          >
             Annuler
           </Button>
           <Button type="button" variant="admin-danger" onClick={handleDelete} disabled={deleting}>
@@ -608,5 +701,35 @@ export default function AdminTraceEditPage({ params }: { params: Promise<{ id: s
         </div>
       </dialog>
     </div>
+  );
+}
+
+/**
+ * A group of fields inside the sheet band: a small-caps heading (h3, under the band's h2) over a
+ * hairline, the fields below. Like AdminSection tone="plain", one heading level down.
+ */
+function FieldGroup({
+  id,
+  title,
+  description,
+  children,
+}: {
+  id: string;
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+}): React.ReactElement {
+  return (
+    <section id={id} aria-labelledby={`${id}-title`}>
+      <div className={cn(adminPanelHeadClass, 'mb-4')}>
+        <div className="min-w-0">
+          <h3 id={`${id}-title`} className={adminCardTitleClass}>
+            {title}
+          </h3>
+          {description && <p className={adminPanelSubtitleClass}>{description}</p>}
+        </div>
+      </div>
+      {children}
+    </section>
   );
 }

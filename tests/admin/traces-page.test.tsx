@@ -26,28 +26,36 @@ vi.mock('@/app/lib/firebase/traces', () => ({
 }));
 
 describe('Admin traces page', () => {
-  it('offers exactly three blocks: import (GPX or link), the platform catalogue and a manual add', async () => {
+  it('keeps the three tools in the command bar: the platform catalogue, import (GPX or link) and a manual add', async () => {
     const { container } = render(await AdminTracesPage());
 
-    const grid = container.querySelector('#traces-action-grid') as HTMLElement;
-    const cards = grid.querySelectorAll('a');
-    expect(cards).toHaveLength(3);
+    // The tools are header actions now (no tool cards), still grouped for the guided tour.
+    const tools = container.querySelector('#traces-action-grid') as HTMLElement;
+    expect(container.querySelector('header')?.contains(tools)).toBe(true);
+    expect(tools.querySelectorAll('a')).toHaveLength(3);
 
-    // The add-trace entry lives in the grid, no longer as a header button.
     const add = screen.getByRole('link', { name: /Ajouter une trace/i });
     expect(add.getAttribute('href')).toBe('/admin/add-trace');
-    expect(grid.contains(add)).toBe(true);
+    expect(tools.contains(add)).toBe(true);
     expect(screen.getAllByRole('link', { name: /Ajouter une trace/i })).toHaveLength(1);
 
     const imports = screen.getByRole('link', { name: /Importer un parcours/i });
     expect(imports.getAttribute('href')).toBe('/admin/traces/import');
-    expect(imports.textContent).toMatch(/GPX/);
-    expect(imports.textContent).toMatch(/Strava/);
-    expect(imports.textContent).toMatch(/Komoot/);
-    expect(imports.textContent).toMatch(/Garmin/);
+    expect(tools.contains(imports)).toBe(true);
 
-    const platform = screen.getByRole('link', { name: /Prendre depuis la plateforme/i });
-    expect(platform.getAttribute('href')).toBe('/traces');
+    const catalogue = screen.getByRole('link', { name: /^Catalogue$/i });
+    expect(catalogue.getAttribute('href')).toBe('/traces');
+
+    // The « Comment fonctionnent les traces » explainer is gone; the tour's last step points at the ride linker.
+    expect(screen.queryByText(/Comment fonctionnent les traces/i)).not.toBeInTheDocument();
+    expect(container.querySelector('#traces-info-section')).toBeInTheDocument();
+  });
+
+  it('prints the catalogue figures in the command bar', async () => {
+    render(await AdminTracesPage());
+    expect(screen.getByText('2 parcours')).toBeInTheDocument();
+    expect(screen.getByText('1 validé')).toBeInTheDocument();
+    expect(screen.getByText('1 fiche')).toBeInTheDocument();
   });
 
   it('lists every trace with an edit link to the back-office editor, sorted by name', async () => {

@@ -7,7 +7,6 @@ import { prefilledMemberIds } from '@/app/lib/poll-attendance';
 import { buildLeaderboardGroupMap } from '@/app/lib/pointage-groups';
 import { getTodayIso } from '@/app/utils/date';
 import PointageExpressClient from './PointageExpressClient';
-import PointageExpressHeader from './components/PointageExpressHeader';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,22 +55,14 @@ export default async function PointageExpressPage(): Promise<React.ReactElement>
 
   return (
     <div className="space-y-6 pb-24">
-      {/* Topographic Sheet Header */}
-      <PointageExpressHeader
-        eventCount={sortedEvents.length}
-        memberCount={members.length}
+      <PointageExpressClient
+        initialEvents={sortedEvents}
+        members={members}
+        initialAttendanceMap={attendanceMap}
+        pollRespondents={pollRespondents}
+        initialPollPrefilled={pollPrefilled}
+        leaderboardGroups={leaderboardGroups}
       />
-
-      <div className="max-w-4xl mx-auto">
-        <PointageExpressClient
-          initialEvents={sortedEvents}
-          members={members}
-          initialAttendanceMap={attendanceMap}
-          pollRespondents={pollRespondents}
-          initialPollPrefilled={pollPrefilled}
-          leaderboardGroups={leaderboardGroups}
-        />
-      </div>
     </div>
   );
 }

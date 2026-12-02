@@ -50,6 +50,7 @@ describe('admin breadcrumbs', () => {
   });
 
   it('uses the sidebar label for the section', () => {
+    expect(labels('/admin')).toEqual(['Admin', 'Tableau de bord']);
     expect(labels('/admin/blog')).toEqual(['Admin', 'Articles & Blog']);
     expect(labels('/admin/members')).toEqual(['Admin', 'Membres du Club']);
     expect(labels('/admin/statistics')).toEqual(['Admin', 'Statistiques']);

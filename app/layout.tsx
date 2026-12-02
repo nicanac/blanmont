@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Suspense } from 'react';
 import './globals.css';
 import { Archivo } from 'next/font/google';
@@ -14,6 +14,9 @@ import ActivityTracker from './components/analytics/ActivityTracker';
 import CookieConsentCartouche from './components/consent/CookieConsentCartouche';
 import { Toaster } from 'sonner';
 import FeedbackGate from './components/feedback/FeedbackGate';
+import PwaRegistrar from './components/pwa/PwaRegistrar';
+import { pwaMetadata, pwaViewport } from './lib/pwa/config';
+import { SITE_URL } from './constants/site';
 
 import LocalClubJsonLd from './components/seo/LocalClubJsonLd';
 
@@ -39,7 +42,7 @@ const archivo = Archivo({
 export async function generateMetadata(): Promise<Metadata> {
   const groups = groupSummaryText(await getCachedGroupSettings());
   return {
-    metadataBase: new URL('https://cc-blanmont.be'),
+    metadataBase: new URL(SITE_URL),
     title: {
       default: 'Cyclo Club Saint-Martin Blanmont | Cyclisme sur route & VTT en Brabant Wallon',
       template: '%s | CC Saint-Martin Blanmont',
@@ -61,7 +64,7 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       type: 'website',
       locale: 'fr_BE',
-      url: 'https://cc-blanmont.be',
+      url: SITE_URL,
       siteName: 'CC Saint-Martin Blanmont',
       title: 'Cyclo Club Saint-Martin Blanmont | Cyclisme en Brabant Wallon',
       description:
@@ -73,8 +76,13 @@ export async function generateMetadata(): Promise<Metadata> {
       'geo.position': '50.6087;4.6738',
       ICBM: '50.6087, 4.6738',
     },
+    // PWA proof of concept (docs/pwa.md): iOS home-screen title; nothing when the flag is off.
+    ...pwaMetadata(),
   };
 }
+
+// PWA proof of concept (docs/pwa.md): status-bar colour of the installed app; {} when the flag is off.
+export const viewport: Viewport = pwaViewport();
 
 const themeInitScript = `
   (function() {
@@ -141,6 +149,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 toastOptions={{ className: 'font-sans' }}
               />
               <FeedbackGate />
+              <PwaRegistrar />
             </GroupLabelsProvider>
           </AuthProvider>
         </ThemeProvider>

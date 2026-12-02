@@ -1,8 +1,6 @@
 import React from 'react';
-import { ArrowTopRightOnSquareIcon, DocumentTextIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { getBlogPosts } from '../../lib/firebase/blog';
 import BlogPostsTable, { type BlogPostRow } from './components/BlogPostsTable';
-import AdminEmptyState from '../components/AdminEmptyState';
 import BlogIndexHeader from './components/BlogIndexHeader';
 import { parseDateInfo } from '@/app/lib/carreVert';
 
@@ -48,30 +46,12 @@ export default async function BlogAdminPage(): Promise<React.ReactElement> {
 
   return (
     <div className="space-y-6">
-      {/* Header with Tutorial & New Post Actions */}
-      <BlogIndexHeader postCount={posts.length} />
-
-      {/* Posts Content */}
-      {posts.length === 0 ? (
-        <AdminEmptyState
-          icon={DocumentTextIcon}
-          title="Aucun article publié sur le blog"
-          description="Rédigez les comptes-rendus de sorties, partagez les photos du peloton et diffusez les annonces officielles pour tous les membres du club."
-          primaryAction={{
-            label: 'Rédiger le premier article',
-            href: '/admin/blog/new',
-            icon: PlusIcon,
-          }}
-          secondaryAction={{
-            label: 'Voir la rubrique News',
-            href: '/blog',
-            icon: ArrowTopRightOnSquareIcon,
-          }}
-          tip="Vous pouvez utiliser le format Markdown et insérer des photos pour enrichir la mise en page de vos chroniques."
-        />
-      ) : (
-        <BlogPostsTable posts={rows} />
-      )}
+      <BlogIndexHeader
+        postCount={posts.length}
+        publishedCount={posts.filter((p) => p.isPublished).length}
+      />
+      {/* The empty state is one line inside the list band (BlogPostsTable). */}
+      <BlogPostsTable posts={rows} />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { uploadImageToCloudinary } from '../lib/cloudinary';
 import { getSessionUser } from '../lib/auth/session';
 import {
   UpdateMemberPhotoSchema,
+  AppDashboardSchema,
   validateImageFile,
   safeValidate,
 } from '../lib/validation';
@@ -127,5 +128,29 @@ export async function updateMemberEmergencyAction(payload: {
 
   revalidatePath('/profile');
   revalidatePath('/profile/pass');
+  return { success: true };
+}
+
+/**
+ * Saves the signed-in member's phone-app dashboard (docs/pwa.md « Mon tableau »): the blocks shown
+ * on /mon-tableau, in order. Only the member themself, only this field.
+ */
+export async function updateAppDashboardAction(
+  input: unknown
+): Promise<{ success: true } | { success: false; error: string }> {
+  const session = await getSessionUser();
+  if (!session) return { success: false, error: 'Vous devez être connecté.' };
+
+  const validation = safeValidate(AppDashboardSchema, input);
+  if (!validation.success) {
+    return { success: false, error: validation.errors[0]?.message ?? 'Choix de blocs invalide.' };
+  }
+
+  const { getAdminDatabase } = await import('../lib/firebase/admin');
+  await getAdminDatabase().ref(`members/${session.id}`).update({
+    appDashboard: validation.data.widgets,
+    updatedAt: new Date().toISOString(),
+  });
+  revalidatePath('/mon-tableau');
   return { success: true };
 }

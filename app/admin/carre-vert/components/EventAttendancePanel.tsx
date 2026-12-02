@@ -7,6 +7,17 @@ import { LeaderboardEntry } from '@/app/lib/firebase/leaderboard';
 import { toast } from 'sonner';
 import { parseDateInfo } from '@/app/lib/carreVert';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
+import Badge from '@/app/components/ui/Badge';
+import { cn } from '@/app/utils/cn';
+import { adminInputClass } from '@/app/admin/components/admin-field-classes';
+import {
+  adminBandClass,
+  adminBandTitleClass,
+  adminEyebrowClass,
+  adminLedgerClass,
+  adminPanelHeadClass,
+  adminPanelSubtitleClass,
+} from '@/app/admin/components/admin-ui';
 
 type AttendanceInfo = { name: string; group: string; markedAt: string };
 
@@ -134,65 +145,69 @@ export default function EventAttendancePanel({
     [attendees, event, router]
   );
 
+  const chipClass = (active: boolean): string =>
+    cn(
+      'inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border px-3 font-narrow text-xs font-bold uppercase tracking-wider transition-colors duration-150',
+      active
+        ? 'border-ink bg-ink text-white dark:border-snow dark:bg-snow dark:text-night'
+        : 'border-line bg-white text-ink-2 hover:border-ink dark:border-night-line dark:bg-night-2 dark:text-snow-2 dark:hover:border-snow-3'
+    );
+
   return (
-    <div className="bg-paper dark:bg-night-2 rounded-md overflow-hidden border border-line dark:border-night-line">
-      {/* Event Header */}
-      <div className={`p-6 ${isPast ? 'bg-vert text-white' : 'bg-ink dark:bg-night-3 border-b border-line dark:border-night-line text-snow'}`}>
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-xl font-bold font-semiwide">{event.location}</h2>
-            <p className="mt-1 text-sm opacity-90 capitalize">{dateStr}</p>
-            {event.distances && (
-              <p className="mt-1 text-sm opacity-75">{event.distances} km · Départ {event.departure}</p>
-            )}
+    <section aria-labelledby="attendance-event-title" className={cn(adminBandClass, 'overflow-hidden')}>
+      {/* Ride heading: place, date and distances, the count of riders present on the right. */}
+      <div className={cn(adminPanelHeadClass, 'items-start px-5 py-4')}>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 id="attendance-event-title" className={adminBandTitleClass}>
+              {event.location}
+            </h2>
+            <Badge variant={isPast ? 'success' : 'paper'} size="sm">
+              {isPast ? 'Passée' : 'À venir'}
+            </Badge>
           </div>
-          <div className="text-right">
-            <div className="text-3xl font-bold tabular-nums font-narrow">{presentCount}</div>
-            <div className="text-xs uppercase tracking-wider opacity-90">présent{presentCount !== 1 ? 's' : ''}</div>
-          </div>
+          <p className={cn(adminPanelSubtitleClass, 'first-letter:uppercase')}>{dateStr}</p>
+          {event.distances && (
+            <p className="text-xs tabular-nums text-ink-3 dark:text-snow-3">
+              {event.distances} km · Départ {event.departure}
+            </p>
+          )}
+        </div>
+        <div className="text-right">
+          <p className="font-semiwide text-2xl font-bold tabular-nums text-vert-strong dark:text-vert-vif">{presentCount}</p>
+          <p className={adminEyebrowClass}>présent{presentCount !== 1 ? 's' : ''}</p>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="p-4 border-b border-line dark:border-night-line space-y-3">
+      <div className="space-y-3 border-b border-line bg-paper-2 px-5 py-3 dark:border-night-line dark:bg-night">
         <input
           id="attendance-member-search"
           type="text"
           aria-label="Rechercher un membre"
-          placeholder="Rechercher un membre..."
+          placeholder="Rechercher un membre…"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-3 text-ink dark:text-snow px-3 py-2 text-sm placeholder-ink-3 focus:border-brand focus:ring-1 focus:ring-brand focus:outline-hidden transition-colors duration-150"
+          className={adminInputClass}
         />
-        <div className="flex gap-2 flex-wrap">
-          <button
-            onClick={() => setGroupFilter('all')}
-            className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors duration-150 min-h-[32px] cursor-pointer ${
-              groupFilter === 'all'
-                ? 'bg-ink dark:bg-snow text-paper dark:text-ink'
-                : 'bg-paper-2 dark:bg-night-3 text-ink-2 dark:text-snow-3 hover:bg-line dark:hover:bg-night-line'
-            }`}
-          >
-            Tous ({members.length})
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrer par groupe">
+          <button type="button" onClick={() => setGroupFilter('all')} aria-pressed={groupFilter === 'all'} className={chipClass(groupFilter === 'all')}>
+            Tous <span className="tabular-nums opacity-70">{members.length}</span>
           </button>
           {groups.map((g) => (
-            <button
-              key={g}
-              onClick={() => setGroupFilter(g)}
-              className={`px-3 py-1 text-xs font-semibold rounded-md transition-colors duration-150 min-h-[32px] cursor-pointer ${
-                groupFilter === g
-                  ? 'bg-ink dark:bg-snow text-paper dark:text-ink'
-                  : 'bg-paper-2 dark:bg-night-3 text-ink-2 dark:text-snow-3 hover:bg-line dark:hover:bg-night-line'
-              }`}
-            >
-              {groupLabel(g)} ({members.filter((m) => groupBucket(m.group) === g).length})
+            <button key={g} type="button" onClick={() => setGroupFilter(g)} aria-pressed={groupFilter === g} className={chipClass(groupFilter === g)}>
+              {groupLabel(g)}{' '}
+              <span className="tabular-nums opacity-70">{members.filter((m) => groupBucket(m.group) === g).length}</span>
             </button>
           ))}
         </div>
       </div>
 
-      {/* Members List */}
-      <div className="max-h-[calc(100vh-480px)] overflow-y-auto divide-y divide-line dark:divide-night-line">
+      {/* Members List: present first, ledger rows */}
+      <div className={cn(adminLedgerClass, 'max-h-[calc(100vh-480px)] overflow-y-auto')}>
+        {filteredMembers.length === 0 && (
+          <p className="px-5 py-4 text-xs text-ink-3 dark:text-snow-3">Aucun membre ne correspond à la recherche.</p>
+        )}
         {filteredMembers.map((member) => {
           const isPresent = !!attendees[member.id];
           const isLoading = !!loading[member.id];
@@ -200,66 +215,66 @@ export default function EventAttendancePanel({
           return (
             <div
               key={member.id}
-              className={`flex items-center justify-between p-4 transition-colors duration-150 ${
-                isPresent ? 'bg-bois/20 dark:bg-vert/10' : 'hover:bg-paper-2 dark:hover:bg-night-3'
-              }`}
+              className={cn(
+                'flex items-center justify-between gap-3 px-5 py-2 transition-colors duration-150',
+                isPresent ? 'bg-vert/10 dark:bg-vert/15' : 'hover:bg-paper-2 dark:hover:bg-night-3'
+              )}
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex min-w-0 items-center gap-3">
                 {/* Checkbox */}
                 <button
+                  type="button"
                   onClick={() => toggleAttendance(member)}
                   disabled={isLoading}
-                  className={`flex-shrink-0 h-6 w-6 md:h-6 md:w-6 rounded-md border flex items-center justify-center transition-colors duration-150 ${
-                    isLoading
-                      ? 'border-line dark:border-night-line bg-paper-2 dark:bg-night-3 cursor-wait'
-                      : isPresent
-                      ? 'border-vert bg-vert hover:bg-vert/90 cursor-pointer'
-                      : 'border-line dark:border-night-line hover:border-vert cursor-pointer'
-                  }`}
+                  aria-pressed={isPresent}
+                  aria-label={`${isPresent ? 'Retirer' : 'Pointer'} ${member.name}`}
+                  className="inline-flex min-h-11 min-w-11 flex-shrink-0 cursor-pointer items-center justify-center disabled:cursor-wait sm:min-h-9 sm:min-w-9"
                 >
-                  {isLoading ? (
-                    <svg className="animate-spin h-3 w-3 text-snow-3" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                    </svg>
-                  ) : isPresent ? (
-                    <svg className="h-4 w-4 text-white" viewBox="0 0 20 20" fill="currentColor">
-                      <path
-                        fillRule="evenodd"
-                        d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                        clipRule="evenodd"
-                      />
-                    </svg>
-                  ) : null}
+                  <span
+                    className={cn(
+                      'flex h-6 w-6 items-center justify-center rounded-xs border transition-colors duration-150',
+                      isLoading
+                        ? 'border-line bg-paper-2 dark:border-night-line dark:bg-night-3'
+                        : isPresent
+                          ? 'border-vert bg-vert'
+                          : 'border-line-strong bg-white hover:border-vert dark:border-night-line dark:bg-night'
+                    )}
+                  >
+                    {isLoading ? (
+                      <svg className="h-3 w-3 animate-spin text-snow-3" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                      </svg>
+                    ) : isPresent ? (
+                      <svg className="h-4 w-4 text-white" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                        <path
+                          fillRule="evenodd"
+                          d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                    ) : null}
+                  </span>
                 </button>
 
-                {/* Name and group */}
-                <div className="min-w-0">
-                  <p className={`text-sm truncate ${isPresent ? 'font-bold text-ink dark:text-snow' : 'font-medium text-ink-2 dark:text-snow-2'}`}>
-                    {member.name}
-                  </p>
-                </div>
+                {/* Name */}
+                <p
+                  className={cn(
+                    'truncate text-xs',
+                    isPresent ? 'font-bold text-ink dark:text-snow' : 'font-semibold text-ink-2 dark:text-snow-2'
+                  )}
+                >
+                  {member.name}
+                </p>
               </div>
 
-              <div className="flex items-center gap-3">
-                <span
-                  className={`inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-semibold ring-1 ring-inset ${
-                    member.group.startsWith('A')
-                      ? 'bg-brand/10 dark:bg-brand/20 text-brand dark:text-brand-soft ring-brand/20'
-                      : member.group.startsWith('B')
-                      ? 'bg-hydro/10 dark:bg-hydro/20 text-hydro dark:text-hydro-soft ring-hydro/20'
-                      : member.group.startsWith('C')
-                      ? 'bg-bois/40 dark:bg-vert/20 text-vert dark:text-bois ring-vert/20'
-                      : 'bg-paper-2 dark:bg-night-3 text-ink-3 dark:text-snow-3 ring-line dark:ring-night-line'
-                  }`}
-                >
-                  {groupLabel(member.group)}
-                </span>
-              </div>
+              <span className="shrink-0 font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+                {groupLabel(member.group)}
+              </span>
             </div>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }

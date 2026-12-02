@@ -5,6 +5,8 @@ import {
   GROUP_LABEL_MAX_LENGTH,
   GROUP_MAX_COUNT,
 } from '@/app/constants/groups';
+import { CONTACT_STATUS_IDS, CONTACT_TOPIC_IDS } from '@/app/constants/contact';
+import { APP_WIDGET_IDS, type AppWidgetId } from '@/app/lib/app-dashboard';
 
 // === Common validators ===
 
@@ -118,6 +120,17 @@ export const UpdateMemberPhotoSchema = z.object({
 });
 
 export type UpdateMemberPhotoInput = z.infer<typeof UpdateMemberPhotoSchema>;
+
+/** Phone-app dashboard (app/lib/app-dashboard.ts): the member's blocks in order, at least one, no repeats. */
+export const AppDashboardSchema = z.object({
+  widgets: z
+    .array(z.enum(APP_WIDGET_IDS as [AppWidgetId, ...AppWidgetId[]]))
+    .min(1, 'Gardez au moins un bloc sur votre tableau.')
+    .max(APP_WIDGET_IDS.length)
+    .refine((ids) => new Set(ids).size === ids.length, 'Un bloc ne peut apparaître qu’une fois.'),
+});
+
+export type AppDashboardInput = z.infer<typeof AppDashboardSchema>;
 
 // === Map Preview validation ===
 
@@ -397,6 +410,53 @@ export const GroupSettingsSchema = z
   });
 
 export type GroupSettingsInput = z.infer<typeof GroupSettingsSchema>;
+
+// === Contact Request validation ===
+
+export const CreateContactRequestSchema = z.object({
+  fullName: z
+    .string()
+    .trim()
+    .min(2, 'Veuillez indiquer votre nom complet (2 caractères minimum).')
+    .max(120, 'Le nom ne peut pas dépasser 120 caractères.'),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email('Veuillez saisir une adresse e-mail valide (ex. prenom@domaine.be).')
+    .max(160, 'L’adresse e-mail est trop longue.'),
+  phone: z
+    .string()
+    .trim()
+    .max(40, 'Numéro de téléphone trop long.')
+    .optional()
+    .or(z.literal('')),
+  topic: z.enum(CONTACT_TOPIC_IDS, { message: 'Veuillez choisir un sujet.' }),
+  subject: z
+    .string()
+    .trim()
+    .min(3, 'Veuillez préciser un objet (3 caractères minimum).')
+    .max(140, 'L’objet ne peut pas dépasser 140 caractères.'),
+  message: z
+    .string()
+    .trim()
+    .min(10, 'Veuillez écrire un message d’au moins 10 caractères.')
+    .max(2000, 'Le message ne peut pas dépasser 2 000 caractères.'),
+  website: z.string().max(200).optional(),
+});
+
+export type CreateContactRequestInput = z.infer<typeof CreateContactRequestSchema>;
+
+export const UpdateContactRequestSchema = z.object({
+  status: z.enum(CONTACT_STATUS_IDS).optional(),
+  adminNotes: z
+    .string()
+    .trim()
+    .max(2000, 'Les notes ne peuvent pas dépasser 2 000 caractères.')
+    .optional(),
+});
+
+export type UpdateContactRequestInput = z.infer<typeof UpdateContactRequestSchema>;
 
 // === Utility function for safe parsing with error formatting ===
 

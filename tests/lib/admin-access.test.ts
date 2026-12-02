@@ -53,7 +53,7 @@ describe('allowedAdminSections / canAccessSection', () => {
   it('grants the union of the member roles', async () => {
     fakeDb({});
     const both = asSession({ ...USERS.member, role: ['Trésorier', 'Secrétaire'] });
-    expect(await allowedAdminSections(both)).toEqual(['blog', 'galerie', 'members', 'prospects', 'equipements', 'commandes']);
+    expect(await allowedAdminSections(both)).toEqual(['blog', 'galerie', 'members', 'prospects', 'contacts', 'equipements', 'commandes']);
   });
 
   it('grants nothing to unknown or look-alike roles (exact match only)', async () => {

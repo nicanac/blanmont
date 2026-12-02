@@ -11,7 +11,17 @@ import { weekendPollTitle } from '@/app/lib/pollTitle';
 import AdminPageHeader from '../../components/AdminPageHeader';
 import AdminFormActions from '../../components/AdminFormActions';
 import { buttonVariants } from '@/app/components/ui/Button';
-import { ADMIN_SECTION_HEADING } from '../../components/AdminSection';
+import AdminSection from '../../components/AdminSection';
+import Badge from '@/app/components/ui/Badge';
+import { cn } from '@/app/utils/cn';
+import { adminRowActionClass } from '../../components/AdminRowActions';
+import { adminCheckboxClass } from '../../components/admin-field-classes';
+import {
+  adminEyebrowClass,
+  adminInsetClass,
+  adminLedgerClass,
+  adminTextLinkClass,
+} from '../../components/admin-ui';
 import { formatRideDay } from '@/app/utils/format';
 import {
   PlusIcon,
@@ -21,10 +31,9 @@ import {
   MapPinIcon,
   ClockIcon,
   CheckCircleIcon,
-  InformationCircleIcon,
 } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
-import { adminInputClass, adminLabelClass } from '../../components/AdminFields';
+import { adminInputClass, adminLabelClass, adminTextareaClass } from '../../components/AdminFields';
 
 function getNextSaturdayIso(): string {
   const now = new Date();
@@ -189,126 +198,103 @@ function NewWeekendPollForm() {
     });
   };
 
+  const distancesLabel = sortieInfo?.distancesRaw
+    ? sortieInfo.distancesRaw.toLowerCase().includes('km')
+      ? sortieInfo.distancesRaw
+      : `${sortieInfo.distancesRaw} km`
+    : 'Standard club';
+
   return (
-    <div className="space-y-6 max-w-4xl mx-auto pb-16">
+    <div className="space-y-6 pb-16">
       <AdminPageHeader
         variant="compact"
         backHref="/admin/sondages"
         backLabel="Retour à la liste des sondages"
         title="Nouveau sondage du week-end"
-        description="Configurez la session de sondage et synchronisez avec la sortie du samedi."
       />
 
-      {/* Saturday Sortie Detection & Autofill Card */}
-      <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 sm:p-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-line dark:border-night-line">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 md:h-8 md:w-8 items-center justify-center rounded-sm bg-brand/10 text-brand border border-brand/20">
-              <SparklesIcon className="h-4 w-4" />
-            </span>
-            <div>
-              <h3 className="text-sm font-bold text-ink dark:text-snow font-semiwide">
-                Sortie du Samedi &amp; Distances au Calendrier
-              </h3>
+      {/* Dashboard split: the poll form on the left, the Saturday ride from the calendar beside it
+          (first on phones, so its autofill comes before the fields). */}
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        <AdminSection
+          tone="card"
+          title="Sortie du samedi"
+          description="Parcours programmés au calendrier pour ce week-end."
+          aside={
+            hasAppliedInfo ? (
+              <Badge variant="success" size="sm" icon={CheckCircleIcon}>
+                Infos appliquées
+              </Badge>
+            ) : undefined
+          }
+          className="lg:order-last lg:col-span-4"
+        >
+          {isLoadingSortie ? (
+            <p className="flex items-center gap-2.5 text-xs text-ink-3 dark:text-snow-3" role="status">
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-brand border-t-transparent" aria-hidden="true" />
+              <span>Recherche de la sortie du samedi au calendrier…</span>
+            </p>
+          ) : sortieInfo && sortieInfo.found ? (
+            <div className="space-y-4">
+              <dl className={adminLedgerClass}>
+                <div className="flex items-start gap-2.5 py-2.5 text-xs first:pt-0">
+                  <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <dt className={adminEyebrowClass}>Lieu &amp; RDV</dt>
+                    <dd className="truncate font-bold text-ink dark:text-snow">{sortieInfo.location}</dd>
+                    {sortieInfo.address && <dd className="truncate text-ink-3 dark:text-snow-3">{sortieInfo.address}</dd>}
+                  </div>
+                </div>
+                <div className="flex items-start gap-2.5 py-2.5 text-xs">
+                  <ClockIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <dt className={adminEyebrowClass}>Départ</dt>
+                    <dd className="font-bold tabular-nums text-ink dark:text-snow">{sortieInfo.departure}</dd>
+                    <dd className="text-ink-3 dark:text-snow-3">{sortieInfo.formattedDate}</dd>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2.5 py-2.5 text-xs">
+                  <CalendarDaysIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+                  <div className="min-w-0">
+                    <dt className={adminEyebrowClass}>Distances prévues</dt>
+                    <dd className="font-bold tabular-nums text-brand-strong dark:text-brand-soft">{distancesLabel}</dd>
+                    <dd className="text-ink-3 dark:text-snow-3">
+                      {sortieInfo.distanceOptions.length} option{sortieInfo.distanceOptions.length > 1 ? 's' : ''} de distance
+                    </dd>
+                  </div>
+                </div>
+              </dl>
+
+              {sortieInfo.remarks && (
+                <p className="rounded-md border border-ambre/30 bg-ambre/10 px-3 py-2 text-xs text-ambre-ink dark:text-ambre">
+                  <strong className="font-semibold">Note au calendrier :</strong> {sortieInfo.remarks}
+                </p>
+              )}
+
               <p className="text-xs text-ink-3 dark:text-snow-3">
-                Détection automatique des parcours programmés pour le weekend ciblé.
-              </p>
-            </div>
-          </div>
-
-          {hasAppliedInfo && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-vert/10 border border-vert/30 px-3 py-1 text-xs font-semibold text-vert dark:text-vert-vif self-start sm:self-auto font-narrow tabular-nums">
-              <CheckCircleIcon className="h-4 w-4 text-vert dark:text-vert-vif" />
-              <span>Infos du samedi appliquées</span>
-            </span>
-          )}
-        </div>
-
-        {isLoadingSortie ? (
-          <div className="flex items-center gap-3 py-4 text-xs text-ink-3 dark:text-snow-3 animate-pulse">
-            <div className="h-4 w-4 rounded-full border-2 border-brand border-t-transparent animate-spin" />
-            <span>Recherche de la sortie du samedi au calendrier...</span>
-          </div>
-        ) : sortieInfo && sortieInfo.found ? (
-          <div className="space-y-4">
-            {/* Metas pill row */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night p-3 flex items-start gap-2.5">
-                <MapPinIcon className="h-4 w-4 text-brand shrink-0 mt-0.5" />
-                <div className="min-w-0">
-                  <div className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow tabular-nums">Lieu &amp; RDV</div>
-                  <div className="text-xs font-bold text-ink dark:text-snow truncate">{sortieInfo.location}</div>
-                  {sortieInfo.address && (
-                    <div className="text-xs text-ink-3 dark:text-snow-3 truncate">{sortieInfo.address}</div>
-                  )}
-                </div>
-              </div>
-
-              <div className="rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night p-3 flex items-start gap-2.5">
-                <ClockIcon className="h-4 w-4 text-brand shrink-0 mt-0.5" />
-                <div className="min-w-0">
-                  <div className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow tabular-nums">Départ</div>
-                  <div className="text-xs font-bold text-ink dark:text-snow font-narrow tabular-nums">{sortieInfo.departure}</div>
-                  <div className="text-xs text-ink-3 dark:text-snow-3">{sortieInfo.formattedDate}</div>
-                </div>
-              </div>
-
-              <div className="rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night p-3 flex items-start gap-2.5">
-                <CalendarDaysIcon className="h-4 w-4 text-brand shrink-0 mt-0.5" />
-                <div className="min-w-0">
-                  <div className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow tabular-nums">Distances prévues</div>
-                  <div className="text-xs font-bold text-brand tabular-nums font-narrow">
-                    {sortieInfo.distancesRaw ? (
-                      sortieInfo.distancesRaw.toLowerCase().includes('km')
-                        ? sortieInfo.distancesRaw
-                        : `${sortieInfo.distancesRaw} km`
-                    ) : (
-                      'Standard club'
-                    )}
-                  </div>
-                  <div className="text-xs text-ink-3 dark:text-snow-3">
-                    {sortieInfo.distanceOptions.length} option{sortieInfo.distanceOptions.length > 1 ? 's' : ''} de distance
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {sortieInfo.remarks && (
-              <div className="text-xs text-ambre-ink dark:text-ambre rounded-sm bg-ambre/10 border border-ambre/30 px-3 py-2 font-narrow tabular-nums">
-                <strong className="font-semibold text-ambre-ink dark:text-ambre">Note au calendrier :</strong> {sortieInfo.remarks}
-              </div>
-            )}
-
-            {/* Action button */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-              <div className="text-xs text-ink-3 dark:text-snow-3">
-                Options qui seront ajoutées au sondage :{' '}
-                <span className="font-semibold text-ink-2 dark:text-snow-2 font-narrow tabular-nums">
+                Options ajoutées au sondage :{' '}
+                <span className="font-semibold tabular-nums text-ink-2 dark:text-snow-2">
                   {sortieInfo.distanceOptions.join(' • ')}
                 </span>
-              </div>
+              </p>
 
               <button
                 type="button"
                 onClick={() => applySortieInfo(sortieInfo)}
-                className={`${buttonVariants({ variant: 'admin-secondary', size: 'sm' })} shrink-0`}
+                className={cn(buttonVariants({ variant: 'admin-secondary', size: 'sm' }), 'h-auto w-full whitespace-normal py-2')}
               >
-                <SparklesIcon className="h-4 w-4" />
+                <SparklesIcon className="h-4 w-4 text-brand" aria-hidden="true" />
                 <span>Utiliser les infos de la sortie du samedi</span>
               </button>
             </div>
-          </div>
-        ) : (
-          <div className="rounded-sm border border-dashed border-line dark:border-night-line p-4 space-y-2.5">
-            <div className="flex items-center gap-2 text-xs text-ink-2 dark:text-snow-2">
-              <InformationCircleIcon className="h-4 w-4 text-ink-3 shrink-0" />
-              <span>
-                Aucune sortie spécifique enregistrée au calendrier pour le <strong className="font-narrow tabular-nums">{formatRideDay(weekendIsoDate)}</strong>.
-              </span>
-            </div>
+          ) : (
+            <div className="space-y-3 text-xs text-ink-2 dark:text-snow-2">
+              <p>
+                Aucune sortie spécifique enregistrée au calendrier pour le{' '}
+                <strong className="tabular-nums">{formatRideDay(weekendIsoDate)}</strong>.
+              </p>
 
-            {sortieInfo?.nextAvailableSaturdayIso && (
-              <div className="pt-1">
+              {sortieInfo?.nextAvailableSaturdayIso && (
                 <button
                   type="button"
                   onClick={() => {
@@ -317,221 +303,206 @@ function NewWeekendPollForm() {
                     setTitle(weekendPollTitle(nextDate));
                     setHasAppliedInfo(false);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-3 py-1.5 text-xs font-semibold text-ink dark:text-snow hover:bg-line dark:hover:bg-night-line transition-colors duration-150 cursor-pointer"
+                  className={cn(buttonVariants({ variant: 'admin-secondary', size: 'sm' }), 'h-auto w-full whitespace-normal py-2')}
                 >
                   <span>Sélectionner la prochaine sortie programmée ({sortieInfo.nextAvailableSaturdayIso})</span>
                 </button>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Basic Information Card */}
-        <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-6 sm:p-8 space-y-5">
-          <h2 className={ADMIN_SECTION_HEADING}>
-            Informations générales
-          </h2>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label htmlFor="poll-weekend-date" className={adminLabelClass}>
-                Date cible du week-end (samedi) *
-              </label>
-              <input
-                id="poll-weekend-date"
-                type="date"
-                required
-                value={weekendIsoDate}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  setWeekendIsoDate(val);
-                  setTitle(weekendPollTitle(val));
-                  setHasAppliedInfo(false);
-                }}
-                className={adminInputClass}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="poll-status" className={adminLabelClass}>
-                Statut initial du sondage *
-              </label>
-              <select
-                id="poll-status"
-                value={status}
-                onChange={(e) => setStatus(e.target.value as 'active' | 'draft' | 'closed')}
-                className={adminInputClass}
-              >
-                <option value="active">Actif (Ouvert aux réponses immédiatement)</option>
-                <option value="draft">Brouillon (Non visible)</option>
-                <option value="closed">Clôturé</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="poll-title" className={adminLabelClass}>
-              Titre du sondage *
-            </label>
-            <input
-              id="poll-title"
-              type="text"
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className={adminInputClass}
-            />
-          </div>
-
-          <div>
-            <label htmlFor="poll-description" className={adminLabelClass}>
-              Description / Consignes pour le peloton
-            </label>
-            <textarea
-              id="poll-description"
-              rows={4}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className={adminInputClass}
-            />
-          </div>
-        </div>
-
-        {/* Custom QCM Questions Card */}
-        <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-6 sm:p-8 space-y-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className={ADMIN_SECTION_HEADING}>
-                Questions QCM personnalisées (facultatif)
-              </h2>
-              <p className="text-xs text-ink-3 dark:text-snow-3 mt-0.5">
-                Proposez les options de distance du samedi ou d&apos;autres questions spécifiques.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleAddQuestion}
-              className={buttonVariants({ variant: 'admin-secondary', size: 'sm' })}
-            >
-              <PlusIcon className="h-4 w-4 text-brand" />
-              <span>Ajouter une question</span>
-            </button>
-          </div>
-
-          {customQuestions.length === 0 ? (
-            <div className="rounded-sm border border-dashed border-line dark:border-night-line p-6 text-center text-xs text-ink-3 dark:text-snow-3 font-narrow tabular-nums">
-              Aucune question supplémentaire. Le sondage demandera uniquement le jour (Samedi/Dimanche) et le groupe (<GroupList />).
-              {sortieInfo?.found && (
-                <div className="mt-2">
-                  <button
-                    type="button"
-                    onClick={() => applySortieInfo(sortieInfo)}
-                    className="text-xs font-semibold text-brand hover:underline transition-colors duration-150 cursor-pointer"
-                  >
-                    Cliquez ici pour insérer automatiquement la question de distance du samedi
-                  </button>
-                </div>
               )}
             </div>
-          ) : (
-            <div className="space-y-6">
-              {customQuestions.map((q, qIndex) => (
-                <div
-                  key={q.id}
-                  className="rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night p-5 space-y-4"
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-xs font-bold text-ink dark:text-snow font-narrow tabular-nums">
-                      Question #{qIndex + 1}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteQuestion(q.id)}
-                      className="text-ink-3 hover:text-brand transition-colors duration-150 cursor-pointer"
-                      title="Supprimer cette question"
-                      aria-label="Supprimer cette question"
-                    >
-                      <TrashIcon className="h-4 w-4" />
-                    </button>
-                  </div>
+          )}
+        </AdminSection>
 
+        <form onSubmit={handleSubmit} className="space-y-6 lg:col-span-8">
+          <AdminSection tone="band" title="Informations générales">
+            <div className="space-y-5">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="poll-weekend-date" className={adminLabelClass}>
+                    Date cible du week-end (samedi) *
+                  </label>
                   <input
-                    id={`poll-question-title-${q.id}`}
-                    type="text"
-                    aria-label={`Intitulé de la question #${qIndex + 1}`}
-                    value={q.title}
-                    onChange={(e) => handleUpdateQuestionTitle(q.id, e.target.value)}
-                    placeholder="Intitulé de la question..."
+                    id="poll-weekend-date"
+                    type="date"
+                    required
+                    value={weekendIsoDate}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setWeekendIsoDate(val);
+                      setTitle(weekendPollTitle(val));
+                      setHasAppliedInfo(false);
+                    }}
                     className={adminInputClass}
                   />
+                </div>
 
-                  {/* Options */}
-                  <div className="space-y-2 pl-2">
-                    <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 uppercase tracking-wider block font-narrow tabular-nums">
-                      Options de réponse :
-                    </span>
-                    {q.options.map((opt, optIdx) => (
-                      <div key={optIdx} className="flex items-center gap-2">
-                        <span className="text-xs text-ink-3">•</span>
-                        <input
-                          id={`poll-question-${q.id}-opt-${optIdx}`}
-                          type="text"
-                          aria-label={`Option de réponse #${optIdx + 1} pour ${q.title || 'la question'}`}
-                          value={opt}
-                          onChange={(e) => handleUpdateOption(q.id, optIdx, e.target.value)}
-                          className="flex-1 rounded-sm border border-line dark:border-night-line bg-paper dark:bg-night-2 text-ink dark:text-snow px-3 py-1.5 text-xs focus:border-brand focus:outline-hidden transition-colors duration-150"
-                        />
-                        {q.options.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteOption(q.id, optIdx)}
-                            className="p-1 text-ink-3 hover:text-brand transition-colors duration-150 cursor-pointer"
-                            title="Supprimer cette option"
-                            aria-label="Supprimer cette option"
-                          >
-                            <TrashIcon className="h-3.5 w-3.5" />
-                          </button>
-                        )}
-                      </div>
-                    ))}
+                <div>
+                  <label htmlFor="poll-status" className={adminLabelClass}>
+                    Statut initial du sondage *
+                  </label>
+                  <select
+                    id="poll-status"
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value as 'active' | 'draft' | 'closed')}
+                    className={adminInputClass}
+                  >
+                    <option value="active">Actif (Ouvert aux réponses immédiatement)</option>
+                    <option value="draft">Brouillon (Non visible)</option>
+                    <option value="closed">Clôturé</option>
+                  </select>
+                </div>
+              </div>
 
-                    <div className="pt-1 flex items-center justify-between">
+              <div>
+                <label htmlFor="poll-title" className={adminLabelClass}>
+                  Titre du sondage *
+                </label>
+                <input
+                  id="poll-title"
+                  type="text"
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  className={adminInputClass}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="poll-description" className={adminLabelClass}>
+                  Description / Consignes pour le peloton
+                </label>
+                <textarea
+                  id="poll-description"
+                  rows={4}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  className={adminTextareaClass}
+                />
+              </div>
+            </div>
+          </AdminSection>
+
+          <AdminSection
+            tone="card"
+            title="Questions QCM (facultatif)"
+            description="Options de distance du samedi ou autres questions."
+            aside={
+              <button
+                type="button"
+                onClick={handleAddQuestion}
+                className={buttonVariants({ variant: 'admin-secondary', size: 'sm' })}
+              >
+                <PlusIcon className="h-4 w-4 text-brand" aria-hidden="true" />
+                <span>Ajouter une question</span>
+              </button>
+            }
+          >
+            {customQuestions.length === 0 ? (
+              <p className="text-xs text-ink-3 dark:text-snow-3">
+                Aucune question supplémentaire : le sondage demandera le jour (samedi / dimanche) et le groupe (
+                <GroupList />
+                ).
+                {sortieInfo?.found && (
+                  <>
+                    {' '}
+                    <button
+                      type="button"
+                      onClick={() => applySortieInfo(sortieInfo)}
+                      className="cursor-pointer font-semibold text-brand-strong hover:underline dark:text-brand-soft"
+                    >
+                      Insérer la question de distance du samedi
+                    </button>
+                  </>
+                )}
+              </p>
+            ) : (
+              <div className="space-y-4">
+                {customQuestions.map((q, qIndex) => (
+                  <div key={q.id} className={cn(adminInsetClass, 'space-y-3 p-4')}>
+                    <div className="flex items-center justify-between gap-3">
+                      <span className={adminEyebrowClass}>Question #{qIndex + 1}</span>
                       <button
                         type="button"
-                        onClick={() => handleAddOption(q.id)}
-                        className="text-xs font-semibold text-brand hover:underline transition-colors duration-150 cursor-pointer"
+                        onClick={() => handleDeleteQuestion(q.id)}
+                        className={cn(adminRowActionClass, 'hover:text-brand-strong dark:hover:text-brand-soft')}
+                        title="Supprimer cette question"
+                        aria-label="Supprimer cette question"
                       >
-                        + Ajouter une option
+                        <TrashIcon className="h-4 w-4" aria-hidden="true" />
                       </button>
+                    </div>
 
-                      <label htmlFor={`poll-question-${q.id}-multiple`} className="flex items-center gap-2 text-xs text-ink-3 dark:text-snow-3 cursor-pointer">
-                        <input
-                          id={`poll-question-${q.id}-multiple`}
-                          type="checkbox"
-                          checked={q.allowMultiple || false}
-                          onChange={() => handleToggleMultiple(q.id)}
-                          className="rounded-xs border-line dark:border-night-line accent-brand"
-                        />
-                        <span>Autoriser plusieurs choix</span>
-                      </label>
+                    <input
+                      id={`poll-question-title-${q.id}`}
+                      type="text"
+                      aria-label={`Intitulé de la question #${qIndex + 1}`}
+                      value={q.title}
+                      onChange={(e) => handleUpdateQuestionTitle(q.id, e.target.value)}
+                      placeholder="Intitulé de la question…"
+                      className={adminInputClass}
+                    />
+
+                    {/* Options */}
+                    <div className="space-y-2">
+                      <span className={cn(adminEyebrowClass, 'block')}>Options de réponse</span>
+                      {q.options.map((opt, optIdx) => (
+                        <div key={optIdx} className="flex items-center gap-2">
+                          <input
+                            id={`poll-question-${q.id}-opt-${optIdx}`}
+                            type="text"
+                            aria-label={`Option de réponse #${optIdx + 1} pour ${q.title || 'la question'}`}
+                            value={opt}
+                            onChange={(e) => handleUpdateOption(q.id, optIdx, e.target.value)}
+                            className={cn(adminInputClass, 'min-h-9 py-1.5 text-xs')}
+                          />
+                          {q.options.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteOption(q.id, optIdx)}
+                              className={cn(adminRowActionClass, 'hover:text-brand-strong dark:hover:text-brand-soft')}
+                              title="Supprimer cette option"
+                              aria-label="Supprimer cette option"
+                            >
+                              <TrashIcon className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+
+                      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                        <button type="button" onClick={() => handleAddOption(q.id)} className={adminTextLinkClass}>
+                          <PlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Ajouter une option</span>
+                        </button>
+
+                        <label
+                          htmlFor={`poll-question-${q.id}-multiple`}
+                          className="flex cursor-pointer items-center gap-2 text-xs text-ink-2 dark:text-snow-2"
+                        >
+                          <input
+                            id={`poll-question-${q.id}-multiple`}
+                            type="checkbox"
+                            checked={q.allowMultiple || false}
+                            onChange={() => handleToggleMultiple(q.id)}
+                            className={adminCheckboxClass}
+                          />
+                          <span>Autoriser plusieurs choix</span>
+                        </label>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+                ))}
+              </div>
+            )}
+          </AdminSection>
 
-        <AdminFormActions
-          cancelHref="/admin/sondages"
-          submitLabel="Créer et publier le sondage"
-          submittingLabel="Création en cours…"
-          isSubmitting={isPending}
-        />
-      </form>
+          <AdminFormActions
+            cancelHref="/admin/sondages"
+            submitLabel="Créer et publier le sondage"
+            submittingLabel="Création en cours…"
+            isSubmitting={isPending}
+          />
+        </form>
+      </div>
     </div>
   );
 }
@@ -540,8 +511,8 @@ export default function NewWeekendPollPage() {
   return (
     <Suspense
       fallback={
-        <div className="max-w-4xl mx-auto p-12 text-center text-xs text-ink-3">
-          Chargement du formulaire de sondage...
+        <div className="p-12 text-center text-xs text-ink-3 dark:text-snow-3">
+          Chargement du formulaire de sondage…
         </div>
       }
     >

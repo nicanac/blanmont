@@ -23,6 +23,7 @@ import {
   TagIcon,
   ShieldCheckIcon,
   MapIcon,
+  EnvelopeIcon,
 } from '@heroicons/react/24/outline';
 import { JerseyIcon, TrophySquareIcon } from '@/app/components/ui/CyclingIcons';
 import { canOpenAdminPath, type MyAdminAccess } from '@/app/constants/admin-sections';
@@ -155,6 +156,15 @@ const COMMAND_ITEMS: CommandItem[] = [
     href: '/admin/prospects',
     icon: UserPlusIcon,
     keywords: ['prospects', 'candidatures', 'sorties', 'essai', 'rejoindre', 'recrutement', 'nouveaux'],
+  },
+  {
+    id: 'page-contacts',
+    name: 'Messages de Contact',
+    category: 'Pages',
+    description: 'Demandes envoyées via le formulaire public /contact',
+    href: '/admin/contacts',
+    icon: EnvelopeIcon,
+    keywords: ['contact', 'messages', 'demandes', 'emails', 'courrier', 'boite'],
   },
   {
     id: 'page-members-photos',

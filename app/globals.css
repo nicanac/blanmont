@@ -1030,3 +1030,17 @@ html.dark .prose code {
   margin-bottom: 0.9rem;
   font-size: 0.9375rem;
 }
+
+/* Native modal dialog scroll containment (modern-web-guidance: dialog) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Post-interaction invalid field styling (modern-web-guidance: validate-input-after-interaction) */
+.ign-field:is(:user-invalid, [aria-invalid='true']) {
+  border-color: var(--color-brand);
+}

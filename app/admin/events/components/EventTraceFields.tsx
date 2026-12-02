@@ -10,6 +10,7 @@ import {
   traceLabelSuggestions,
   type RideTraceRow,
 } from '@/app/lib/ride-traces';
+import { adminInputClass, adminLabelClass } from '@/app/admin/components/admin-field-classes';
 import { traceOptionLabel, useTraceLinks, type TraceLinksStatus } from './useTraceLinks';
 
 /** One trace of a ride in the event forms: what a group or a distance rides. */
@@ -23,8 +24,8 @@ interface EventTraceFieldsProps {
   distances?: string;
 }
 
-const fieldClass =
-  'w-full rounded-sm border border-line dark:border-night-line bg-paper-2 dark:bg-night px-4 py-2 text-sm text-ink dark:text-snow focus:border-brand focus:outline-hidden transition-colors duration-150';
+/** The shared admin field: same height, fill and focus ring as every other admin input. */
+const fieldClass = adminInputClass;
 
 interface TraceLabelOptionsProps {
   label: string;
@@ -124,7 +125,7 @@ function TraceRow({
     <>
       {showLabel && (
         <div className="md:col-span-2">
-          <label htmlFor={`traceLabel${suffix}`} className="mb-2 block text-sm font-medium text-ink dark:text-snow">
+          <label htmlFor={`traceLabel${suffix}`} className={adminLabelClass}>
             Groupe ou distance
           </label>
           <select
@@ -145,7 +146,7 @@ function TraceRow({
 
       {/* Catalog trace */}
       <div className="md:col-span-2">
-        <label htmlFor={`traceId${suffix}`} className="mb-2 block text-sm font-medium text-ink dark:text-snow">
+        <label htmlFor={`traceId${suffix}`} className={adminLabelClass}>
           Trace du catalogue
         </label>
         <select
@@ -175,7 +176,7 @@ function TraceRow({
 
       {/* GPX / Garmin / Strava trace link */}
       <div className="md:col-span-2">
-        <label htmlFor={`gpxUrl${suffix}`} className="mb-2 block text-sm font-medium text-ink dark:text-snow">
+        <label htmlFor={`gpxUrl${suffix}`} className={adminLabelClass}>
           Lien de la trace / GPX (Garmin, Strava, Komoot ou URL de fichier .gpx)
         </label>
         <input
@@ -205,8 +206,8 @@ function TraceRow({
   if (!several) return fields;
 
   return (
-    <fieldset className="md:col-span-2 grid gap-4 md:grid-cols-2 rounded-sm border border-line dark:border-night-line p-4">
-      <legend className="px-1 font-narrow text-xs font-bold uppercase tracking-[0.1em] text-ink-2 dark:text-snow-2">
+    <fieldset className="md:col-span-2 grid gap-4 md:grid-cols-2 rounded-md border border-line bg-paper-2 p-4 dark:border-night-line dark:bg-night">
+      <legend className="px-1 font-narrow text-xs font-bold uppercase tracking-wider text-ink-2 dark:text-snow-2">
         Trace {index + 1}
         {index === 0 ? ' · principale' : ''}
       </legend>
@@ -215,7 +216,7 @@ function TraceRow({
         <button
           type="button"
           onClick={onRemove}
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm px-3 text-xs font-semibold text-brand hover:bg-brand/10 transition-colors duration-150"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-sm px-3 font-narrow text-xs font-bold uppercase tracking-wider text-brand-strong hover:bg-brand/10 transition-colors duration-150 dark:text-brand-soft"
         >
           <TrashIcon className="h-4 w-4" aria-hidden="true" />
           Retirer la trace {index + 1}
@@ -282,7 +283,7 @@ export default function EventTraceFields({ value, onChange, distances }: EventTr
           type="button"
           onClick={add}
           disabled={rows.length >= MAX_RIDE_TRACES}
-          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-sm border border-dashed border-line-strong dark:border-night-line px-4 py-2 text-xs font-semibold text-ink dark:text-snow hover:border-brand hover:text-brand disabled:opacity-50 disabled:hover:border-line-strong disabled:hover:text-ink transition-colors duration-150"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-dashed border-line-strong dark:border-night-line px-4 py-2 font-narrow text-xs font-bold uppercase tracking-wider text-ink dark:text-snow hover:border-brand hover:text-brand-strong disabled:opacity-50 disabled:hover:border-line-strong disabled:hover:text-ink transition-colors duration-150"
         >
           <PlusIcon className="h-4 w-4" aria-hidden="true" />
           Ajouter une trace (autre groupe ou distance)

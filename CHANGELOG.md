@@ -109,6 +109,71 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+## [0.86.0] - 2026-12-02
+
+### Added
+- feat(pointage): live counts in the header, compact two-row filters (#439) (`6251bdb`)
+- feat(app): replace the Mon tableau header block with a tool icon in the navbar (#438) (`7a1a8e8`)
+## [0.85.0] - 2026-12-02
+
+### Added
+- feat(admin): link-first add-trace that prefills the form from the trace link (#436) (`aea8dc2`)
+
+### Fixed
+- fix(admin): topbar controls share one size and line up, main role only (#437) (`9c05eea`)
+## [0.84.1] - 2026-12-02
+
+### Fixed
+- fix(admin): campaign form in one column, description fields grow with their text (#435) (`ceea56d`)
+## [0.84.0] - 2026-12-02
+
+### Added
+- feat(admin): whole back office in the Quartier Général grammar, dashboard V1 removed (#434) (`1becc71`)
+## [0.83.1] - 2026-12-02
+
+### Fixed
+- fix(calendrier): phone layout of the agenda ride card (#433) (`e0af66f`)
+## [0.83.0] - 2026-12-02
+
+### Added
+- feat(pwa): « Mon tableau », a phone-app home each member composes in its profile (#432) (`a1e2638`)
+## [0.82.0] - 2026-12-02
+
+### Added
+- feat(pwa): turn the PWA on in production and add « Installer l'app » to the header (#431) (`5520718`)
+## [0.81.1] - 2026-12-02
+
+### Fixed
+- fix(seo): point every site link at blanmont.vercel.app from one constant (#429) (`77a951b`)
+## [0.81.0] - 2026-12-02
+
+### Added
+- feat(admin): compact Dashboard V2 header so dashboard fits above the fold (#430) (`29868ae`)
+## [0.80.0] - 2026-12-02
+
+### Added
+- feat(contact): add public contact form, back-office inbox, and /le-club CTAs (#428) (`a6b9d6e`)
+## [0.79.0] - 2026-12-02
+
+### Added
+- feat(admin): add Prochain sondage redirect and V1/V2 dashboard switch (#427) (`3a649b6`)
+## [0.78.0] - 2026-12-02
+
+### Added
+- feat(admin): add Groupe column and search filter to members table (#426) (`02969f1`)
+- feat(pwa): installable app and offline page behind a preview-only flag (#424) (`a788580`)
 ## [0.77.2] - 2026-12-01
 
 ### Fixed

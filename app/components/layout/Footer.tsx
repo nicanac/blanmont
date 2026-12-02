@@ -12,6 +12,7 @@ import { DEPARTURE_POINT, MAP_CREDITS } from '../carte/territory';
 import OpenCookiePreferencesButton from '../consent/OpenCookiePreferencesButton';
 import { footerNavigation } from './navigation';
 import VersionBadge from './VersionBadge';
+import InstallAppButton from '../pwa/InstallAppButton';
 import { withMemberTraceLinks } from '../../lib/member-trace';
 import { getCurrentVersion } from '../../lib/changelog-source';
 
@@ -130,6 +131,8 @@ export default async function Footer(): Promise<React.JSX.Element> {
               <OpenCookiePreferencesButton variant="link">
                 Gestion des cookies
               </OpenCookiePreferencesButton>
+              {/* « · Installer l'app », only when the browser can install it (PWA flag on). */}
+              <InstallAppButton variant="footer" />
               <span className="text-xs text-line dark:text-night-line" aria-hidden="true">
                 ·
               </span>

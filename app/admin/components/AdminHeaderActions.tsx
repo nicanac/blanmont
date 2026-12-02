@@ -49,15 +49,17 @@ export default function AdminHeaderActions({
     <div className={cn('action-row flex flex-wrap items-center gap-2.5', className)}>
       {rightExtra}
       {onOpenTutorial && (
+        // Icon only, like the dashboard guide: the page guide stays one click away without a
+        // text button competing with the page actions. The tooltip and the accessible name say it.
         <Tooltip content={tutorialLabel} badge="Guide" side="top" followPointer>
           <button
             id={tutorialButtonId}
             type="button"
             onClick={onOpenTutorial}
-            className={buttonVariants({ variant: 'admin-secondary', size: 'sm' })}
+            aria-label={tutorialLabel}
+            className={buttonVariants({ variant: 'admin-secondary', size: 'icon' })}
           >
             <AcademicCapIcon className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-            <span>{tutorialLabel}</span>
           </button>
         </Tooltip>
       )}

@@ -2,14 +2,14 @@
 
 import React, { useState } from 'react';
 import { WeekendPoll, PollResponse } from '@/app/types';
-import {
-  ClipboardDocumentCheckIcon,
-  ClipboardDocumentIcon,
-  ShareIcon,
-} from '@heroicons/react/24/outline';
+import { ClipboardDocumentCheckIcon, ClipboardDocumentIcon } from '@heroicons/react/24/outline';
+import { buttonVariants } from '@/app/components/ui/Button';
+import { cn } from '@/app/utils/cn';
+import AdminSection from '@/app/admin/components/AdminSection';
 import { toast } from 'sonner';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { POLL_SLOTS, isAbsent, pollGroupName, responseSlots } from '@/app/lib/poll-slots';
+import { SONDAGE_URL } from '@/app/lib/poll-share';
 
 const GROUP_ORDER = ['Groupe A', 'Groupe B', 'Groupe BC', 'Groupe C', 'Groupe VTT', 'Autre'];
 const VARIANT_ORDER = ['plus', undefined, 'moins'];
@@ -81,7 +81,7 @@ export default function PollWhatsAppExport({ poll, responses }: PollWhatsAppExpo
       });
     }
 
-    msg += `📲 Sondage en direct : https://blanmont.be/sondage`;
+    msg += `📲 Sondage en direct : ${SONDAGE_URL}`;
     return msg;
   };
 
@@ -98,33 +98,28 @@ export default function PollWhatsAppExport({ poll, responses }: PollWhatsAppExpo
   };
 
   return (
-    <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-6 space-y-4">
-      <div className="flex items-center gap-2 text-ink dark:text-snow font-bold text-sm font-semiwide">
-        <ShareIcon className="h-5 w-5 text-vert dark:text-vert-vif" />
-        <span>Récapitulatif WhatsApp</span>
-      </div>
-
-      <p className="text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
-        Générez et copiez le message récapitulatif formaté pour le groupe WhatsApp des membres.
-      </p>
-
+    <AdminSection
+      tone="card"
+      title="Récapitulatif WhatsApp"
+      description="Message formaté pour le groupe WhatsApp des membres."
+    >
       <button
         type="button"
         onClick={handleCopy}
-        className="w-full inline-flex items-center justify-center gap-2 rounded-sm bg-vert hover:bg-vert-strong text-white font-semibold py-2.5 text-xs transition-colors uppercase tracking-wider font-narrow tabular-nums cursor-pointer min-h-[44px]"
+        className={cn(buttonVariants({ variant: 'admin-secondary' }), 'w-full')}
       >
         {copied ? (
           <>
-            <ClipboardDocumentCheckIcon className="h-4 w-4" />
+            <ClipboardDocumentCheckIcon className="h-4 w-4 text-vert" aria-hidden="true" />
             <span>Copié dans le presse-papier !</span>
           </>
         ) : (
           <>
-            <ClipboardDocumentIcon className="h-4 w-4" />
+            <ClipboardDocumentIcon className="h-4 w-4 text-brand" aria-hidden="true" />
             <span>Copier le texte WhatsApp</span>
           </>
         )}
       </button>
-    </div>
+    </AdminSection>
   );
 }

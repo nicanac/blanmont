@@ -102,14 +102,14 @@ describe('Pointage Express: group filters, leaderboard fallback & aliases', () =
 
     const gr1Chip = screen.getByRole('button', { name: /^GR1\s*5$/ });
     const gr2Chip = screen.getByRole('button', { name: /^GR2\s*1$/ });
-    const gr3Chip = screen.getByRole('button', { name: /^GR3\s*0$/ });
     const gr4Chip = screen.getByRole('button', { name: /^GR4\s*1$/ });
-    const vttChip = screen.getByRole('button', { name: /^Groupe VTT\s*1$/ });
+    const vttChip = screen.getByRole('button', { name: /^VTT\s*1$/ });
     const unsetChip = screen.getByRole('button', { name: /^Sans groupe\s*1$/ });
 
     expect(gr1Chip).toBeInTheDocument();
     expect(gr2Chip).toBeInTheDocument();
-    expect(gr3Chip).toBeInTheDocument();
+    // A group nobody belongs to gets no chip.
+    expect(screen.queryByRole('button', { name: /^GR3/ })).not.toBeInTheDocument();
     expect(gr4Chip).toBeInTheDocument();
     expect(vttChip).toBeInTheDocument();
     expect(unsetChip).toBeInTheDocument();
@@ -159,10 +159,11 @@ describe('Pointage Express: group filters, leaderboard fallback & aliases', () =
     );
 
     // Present in ATTENDANCE_MAP: m-att-a (A) + m-lb-aminus (A- -> A) => 2 GR1; m-lb-v (V -> VTT) => 1 VTT
-    const gr1Stat = screen.getAllByText('GR1')[0].parentElement as HTMLElement;
-    expect(within(gr1Stat).getByText('2')).toBeInTheDocument();
-    const vttStat = screen.getByText('VTT / Gravel').parentElement as HTMLElement;
-    expect(within(vttStat).getByText('1')).toBeInTheDocument();
+    const header = document.getElementById('pointage-express-header') as HTMLElement;
+    const legendValue = (term: string): string | null =>
+      within(header).getByText(term).nextElementSibling?.textContent ?? null;
+    expect(legendValue('GR1')).toBe('2');
+    expect(legendValue('VTT')).toBe('1');
 
     // Check in Christian Marquigny (leaderboard 'A') -> posts group 'A'
     const christianRow = screen.getByText('Christian Marquigny').closest('div.flex.items-center.justify-between') as HTMLElement;

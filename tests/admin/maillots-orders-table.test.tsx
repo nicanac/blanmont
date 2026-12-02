@@ -54,6 +54,17 @@ describe('OrdersTable (maillots)', () => {
     expect(screen.getByText(/Remis 25 nov\. 2026/)).toBeTruthy();
   });
 
+  it('filters by status from the toolbar of the band, with a way back from an empty status', async () => {
+    render(<OrdersTable initialOrders={orders} transitions={transitions} />);
+    expect(screen.getByRole('heading', { name: 'Registre des commandes' })).toBeTruthy();
+    const group = screen.getByRole('group', { name: 'Filtrer par statut' });
+    expect(group.textContent).toContain('Toutes 3');
+    await userEvent.click(screen.getByRole('button', { name: 'Annulée 0' }));
+    expect(screen.getByText(/Aucune commande dans ce statut/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Voir toutes les commandes' }));
+    expect(screen.getAllByRole('button', { name: 'Annuler' })).toHaveLength(2);
+  });
+
   it('offers only the actions allowed by the transitions', () => {
     render(<OrdersTable initialOrders={orders} transitions={transitions} />);
     expect(screen.getAllByRole('button', { name: 'Marquer payé' })).toHaveLength(1);

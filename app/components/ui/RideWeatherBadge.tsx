@@ -9,7 +9,13 @@ interface RideWeatherBadgeProps {
   isoDate?: string;
   departure?: string;
   compact?: boolean;
+  /**
+   * Compact only: below sm, stack the reading in a narrow column (sky and temperature, then wind
+   * speed, then unit and direction), with no frame. Used under the date stamp of a ride card.
+   */
+  stackOnPhone?: boolean;
   theme?: 'paper' | 'dark';
+  className?: string;
 }
 
 function windLabel(speed: number): string {
@@ -22,7 +28,9 @@ export default function RideWeatherBadge({
   isoDate,
   departure,
   compact = false,
+  stackOnPhone = false,
   theme = 'paper',
+  className,
 }: RideWeatherBadgeProps) {
   const [weather, setWeather] = useState<RideWeather | null>(null);
   const [settledKey, setSettledKey] = useState<string | null>(null);
@@ -50,19 +58,24 @@ export default function RideWeatherBadge({
   }, [isoDate, departure, requestKey]);
 
   const onDark = theme === 'dark';
+  const stacked = compact && stackOnPhone;
 
   if (!isoDate || loading) {
     return (
       <div
         className={cn(
-          'inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs animate-pulse',
+          'inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs motion-safe:animate-pulse',
           onDark
             ? 'border-night-line bg-night-3 text-snow-3'
-            : 'border-line bg-paper-2 text-ink-3 dark:border-night-line dark:bg-night-3 dark:text-snow-3'
+            : 'border-line bg-paper-2 text-ink-3 dark:border-night-line dark:bg-night-3 dark:text-snow-3',
+          // Too narrow for the word under the date stamp: the pulsing sky alone says it is loading.
+          stacked &&
+            'max-sm:justify-center max-sm:border-transparent max-sm:bg-transparent max-sm:px-0 max-sm:dark:border-transparent max-sm:dark:bg-transparent',
+          className
         )}
       >
         <WeatherGlyph className="size-4" />
-        <span className="text-xs">Météo...</span>
+        <span className={cn('text-xs', stacked && 'max-sm:sr-only')}>Météo…</span>
       </div>
     );
   }
@@ -75,7 +88,8 @@ export default function RideWeatherBadge({
           'inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 text-xs font-medium',
           onDark
             ? 'border-night-line bg-night-3 text-snow-3'
-            : 'border-line bg-paper-2 text-ink-3 dark:border-night-line dark:bg-night-3 dark:text-snow-3'
+            : 'border-line bg-paper-2 text-ink-3 dark:border-night-line dark:bg-night-3 dark:text-snow-3',
+          className
         )}
       >
         <WeatherGlyph className="size-4" />
@@ -93,32 +107,44 @@ export default function RideWeatherBadge({
           'inline-flex items-center gap-2 rounded-sm border px-2.5 py-1 text-xs font-medium',
           onDark
             ? 'border-night-line bg-night-3 text-snow'
-            : 'border-line bg-white text-ink dark:border-night-line dark:bg-night-2 dark:text-snow'
+            : 'border-line bg-white text-ink dark:border-night-line dark:bg-night-2 dark:text-snow',
+          // Phone column under the date stamp: one centred reading per line, no frame of its own.
+          stacked &&
+            'max-sm:flex-col max-sm:gap-0.5 max-sm:border-transparent max-sm:bg-transparent max-sm:px-0 max-sm:py-0 max-sm:dark:border-transparent max-sm:dark:bg-transparent',
+          className
         )}
         title={summary}
       >
-        <WeatherGlyph
-          code={weather.weatherCode}
-          className={cn('size-4', onDark ? 'text-snow' : 'text-ink dark:text-snow')}
-        />
-        <span className="font-bold tabular-nums">{weather.temperature}°C</span>
+        <span className={cn('inline-flex items-center gap-2', stacked && 'max-sm:gap-1')}>
+          <WeatherGlyph
+            code={weather.weatherCode}
+            className={cn('size-4', onDark ? 'text-snow' : 'text-ink dark:text-snow')}
+          />
+          <span className="font-bold tabular-nums">{weather.temperature}°C</span>
+        </span>
         <span
-          className={
-            onDark ? 'text-night-line-strong' : 'text-line-strong dark:text-night-line-strong'
-          }
+          className={cn(
+            onDark ? 'text-night-line-strong' : 'text-line-strong dark:text-night-line-strong',
+            stacked && 'max-sm:hidden'
+          )}
           aria-hidden="true"
         >
           |
         </span>
         <span
           className={cn(
-            'flex items-center gap-1',
-            onDark ? 'text-snow-2' : 'text-ink-2 dark:text-snow-2'
+            'flex items-center gap-1 font-semibold tabular-nums',
+            onDark ? 'text-snow-2' : 'text-ink-2 dark:text-snow-2',
+            // Arrow and speed on one line, unit and direction on the next.
+            stacked && 'max-sm:flex-wrap max-sm:justify-center max-sm:gap-y-0 max-sm:leading-tight'
           )}
         >
           <WindArrow fromDeg={weather.windDirection} className="text-hydro dark:text-hydro-soft" />
-          <span className="font-semibold tabular-nums">
-            {weather.windSpeed} km/h {weather.windCardinal}
+          <span>{weather.windSpeed}</span>
+          <span className={cn(stacked && 'max-sm:basis-full')}>
+            {/* The space keeps « 2 km/h » apart for screen readers and copy; flex hides it. */}{' '}
+            km/h {/* The arrow already gives the direction in the narrow phone stack. */}
+            <span className={cn(stacked && 'max-sm:sr-only')}>{weather.windCardinal}</span>
           </span>
         </span>
       </div>

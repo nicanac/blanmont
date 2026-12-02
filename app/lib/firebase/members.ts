@@ -15,6 +15,7 @@ import {
 import { getAdminAuth, getAdminDatabase } from './admin';
 import { isGrandfatheredAccount, normalizeEmail } from '../auth/member-account';
 import { loginFailureFromFirebaseCode, type LoginFailureReason } from '../auth/login-messages';
+import { normaliseAppDashboard, type AppWidgetId } from '../app-dashboard';
 
 /**
  * Fetches the list of all active members from Firebase.
@@ -271,3 +272,17 @@ export const updateMember = async (
     return { success: false, error: String(error) };
   }
 };
+
+/**
+ * The phone-app dashboard of one member (`members/{id}/appDashboard`), cleaned: the default when
+ * nothing is stored or the read fails, so the app always opens on something.
+ */
+export async function getMemberAppDashboard(memberId: string): Promise<AppWidgetId[]> {
+  try {
+    const snapshot = await getAdminDatabase().ref(`members/${memberId}/appDashboard`).once('value');
+    return normaliseAppDashboard(snapshot.val());
+  } catch (error) {
+    console.error('Failed to read the app dashboard of a member:', error);
+    return normaliseAppDashboard(null);
+  }
+}
