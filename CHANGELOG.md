@@ -118,6 +118,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.84.1] - 2026-12-02
+
+### Fixed
+- fix(admin): campaign form in one column, description fields grow with their text (#435) (`ceea56d`)
 ## [0.84.0] - 2026-12-02
 
 ### Added
