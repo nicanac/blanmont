@@ -49,6 +49,36 @@ export function pickActivePoll(polls: readonly WeekendPoll[], todayIso: string):
 }
 
 /**
+ * The next available weekend poll for admin management:
+ * 1. The active current poll (`pickActivePoll`), if one exists.
+ * 2. Otherwise the nearest upcoming `draft` poll whose weekend is not yet over
+ *    (most recently created wins ties).
+ * Returns null if no current active or draft poll exists.
+ */
+export function pickNextAvailablePoll(
+  polls: readonly WeekendPoll[],
+  todayIso: string
+): WeekendPoll | null {
+  const active = pickActivePoll(polls, todayIso);
+  if (active) return active;
+
+  const drafts = polls.filter(
+    (p) => p.status === 'draft' && isWeekendCurrent(p.weekendIsoDate, todayIso)
+  );
+  if (drafts.length === 0) return null;
+  return [...drafts].sort(
+    (a, b) =>
+      a.weekendIsoDate.localeCompare(b.weekendIsoDate) ||
+      (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
+  )[0];
+}
+
+/** Direct admin href to the given poll, or the polls overview when none is available. */
+export function nextPollAdminHref(poll: Pick<WeekendPoll, 'id'> | null): string {
+  return poll ? `/admin/sondages/${poll.id}` : '/admin/sondages';
+}
+
+/**
  * Ids of the open polls a newly created poll replaces: every other open poll for the same
  * weekend, and every open poll of a weekend that is already over. A poll of the weekend in
  * progress or of a later weekend (prepared ahead) stays open.
