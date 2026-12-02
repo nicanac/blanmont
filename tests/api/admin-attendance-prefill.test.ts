@@ -198,4 +198,23 @@ describe('Pointage Express: pre-check from the weekend poll', () => {
     const again = await (await post({ eventId: 'sat', action: 'prefill-poll' })).json();
     expect(again.added.map((m: any) => m.memberId).sort()).toEqual(['ana', 'bob', 'cid']);
   });
+
+  it('falls back to /leaderboard when a respondent answered Autre and has no preferredGroup', async () => {
+    pollRespondentsForRide.mockResolvedValue([
+      { memberId: 'cid', name: 'Cid Côte', group: null, slotsLabel: 'Samedi matin' },
+    ]);
+    useDb({
+      'calendar-events': { sat: { isoDate: '2026-11-28', location: 'Blanmont' } },
+      leaderboard: {
+        'lb-cid': { name: 'Cid Cote', group: 'A', rides: 12 },
+      },
+    });
+
+    const res = await post({ eventId: 'sat', action: 'prefill-poll', onlyIfFirst: true });
+    expect(res.status).toBe(200);
+    const json = await res.json();
+
+    expect(json.added).toHaveLength(1);
+    expect(json.added[0]).toMatchObject({ memberId: 'cid', group: 'A' });
+  });
 });

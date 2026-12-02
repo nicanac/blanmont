@@ -19,6 +19,7 @@ import { toast } from 'sonner';
 import { getTodayIso } from '@/app/utils/date';
 import { formatDateWeekday, formatDistances } from '@/app/utils/format';
 import { pollPrefillCandidates, type PollRespondent } from '@/app/lib/poll-attendance';
+import { normalizeMemberLookupName, resolveMemberGroupCode } from '@/app/lib/pointage-groups';
 import FilterChips from '../components/FilterChips';
 
 interface PointageExpressClientProps {
@@ -32,7 +33,11 @@ interface PointageExpressClientProps {
   pollRespondents?: Record<string, PollRespondent[]>;
   /** Members the poll already pre-checked, by event id (a ride listed here is never auto pre-checked again). */
   initialPollPrefilled?: Record<string, string[]>;
+  /** Fallback cycling group codes from `/leaderboard` (Carré Vert sheet), keyed by member id. */
+  leaderboardGroups?: Record<string, string>;
 }
+
+const EMPTY_LEADERBOARD_GROUPS: Record<string, string> = {};
 
 type AttendanceEntry = { name: string; group: string; markedAt: string };
 
@@ -82,7 +87,7 @@ export function getDefaultPointageEventId(
   return events[0].id;
 }
 
-type PointageTab = 'all' | 'present' | 'absent' | 'poll' | 'A' | 'B' | 'BC' | 'C' | 'VTT';
+type PointageTab = 'all' | 'present' | 'absent' | 'poll' | 'A' | 'B' | 'BC' | 'C' | 'VTT' | 'unassigned';
 
 export default function PointageExpressClient({
   initialEvents,
@@ -90,6 +95,7 @@ export default function PointageExpressClient({
   initialAttendanceMap,
   pollRespondents = {},
   initialPollPrefilled = {},
+  leaderboardGroups = EMPTY_LEADERBOARD_GROUPS,
 }: PointageExpressClientProps): React.ReactElement {
   const todayIso = useMemo(() => getTodayIso(), []);
 
@@ -99,7 +105,7 @@ export default function PointageExpressClient({
   }, [initialEvents, todayIso]);
 
   const [selectedEventId, setSelectedEventId] = useState<string>(defaultEventId);
-  const { fullName: groupFullName } = useGroupLabels();
+  const { fullName: groupFullName, key: groupBucket } = useGroupLabels();
 
   // Sync selectedEventId if query param ?eventId=... is passed or if initial selection needs refresh
   useEffect(() => {
@@ -175,47 +181,86 @@ export default function PointageExpressClient({
     [respondentById, presentMemberIds, pollPrefilled, selectedEventId]
   );
 
-  // Group counts
-  const stats = useMemo(() => {
-    const presentCount = presentMemberIds.size;
+  // Effective group code per member for the selected ride:
+  // current attendance -> weekend poll answer -> member preferredGroup -> /leaderboard fallback -> unset.
+  const resolvedGroupByMemberId = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const member of members) {
+      map.set(
+        member.id,
+        resolveMemberGroupCode({
+          attendanceGroup: eventAttendance[member.id]?.group,
+          pollGroup: respondentById.get(member.id)?.group,
+          preferredGroup: member.preferredGroup,
+          leaderboardGroup: leaderboardGroups[member.id],
+        })
+      );
+    }
+    return map;
+  }, [members, eventAttendance, respondentById, leaderboardGroups]);
+
+  // Group counts (present riders for the header strip, and all roster riders for the filter chips)
+  const { stats, groupCounts } = useMemo(() => {
+    const bucketA = groupBucket('A');
+    const bucketB = groupBucket('B');
+    const bucketBC = groupBucket('BC');
+    const bucketC = groupBucket('C');
+    const bucketVTT = groupBucket('VTT');
+
     let groupACount = 0;
     let groupBCount = 0;
     let groupBCCount = 0;
     let groupCCount = 0;
     let groupVTTCount = 0;
 
+    const totalByGroup = { A: 0, B: 0, BC: 0, C: 0, VTT: 0, unassigned: 0 };
+
     members.forEach((m) => {
+      const grp = resolvedGroupByMemberId.get(m.id) || '';
+      const bucket = grp ? groupBucket(grp) : '';
+
+      if (!bucket) totalByGroup.unassigned++;
+      else if (bucket === bucketA) totalByGroup.A++;
+      else if (bucket === bucketB) totalByGroup.B++;
+      else if (bucket === bucketBC) totalByGroup.BC++;
+      else if (bucket === bucketC) totalByGroup.C++;
+      else if (bucket === bucketVTT) totalByGroup.VTT++;
+
       if (presentMemberIds.has(m.id)) {
-        const grp = eventAttendance[m.id]?.group || m.preferredGroup || 'B';
-        if (grp === 'A') groupACount++;
-        else if (grp === 'B') groupBCount++;
-        else if (grp === 'BC') groupBCCount++;
-        else if (grp === 'C') groupCCount++;
-        else if (grp === 'VTT') groupVTTCount++;
+        if (bucket === bucketA) groupACount++;
+        else if (bucket === bucketB) groupBCount++;
+        else if (bucket === bucketBC) groupBCCount++;
+        else if (bucket === bucketC) groupCCount++;
+        else if (bucket === bucketVTT) groupVTTCount++;
       }
     });
 
     return {
-      present: presentCount,
-      total: members.length,
-      groupA: groupACount,
-      groupB: groupBCount,
-      groupBC: groupBCCount,
-      groupC: groupCCount,
-      groupVTT: groupVTTCount,
+      stats: {
+        present: presentMemberIds.size,
+        total: members.length,
+        groupA: groupACount,
+        groupB: groupBCount,
+        groupBC: groupBCCount,
+        groupC: groupCCount,
+        groupVTT: groupVTTCount,
+      },
+      groupCounts: totalByGroup,
     };
-  }, [presentMemberIds, members, eventAttendance]);
+  }, [presentMemberIds, members, resolvedGroupByMemberId, groupBucket]);
 
   // Filtered members list
   const filteredMembers = useMemo(() => {
+    const normalizedQuery = normalizeMemberLookupName(searchQuery);
+    const rawQuery = searchQuery.toLowerCase().trim();
+
     return members.filter((member) => {
       const isPresent = presentMemberIds.has(member.id);
 
-      // Search match
-      if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase().trim();
-        const matchesName = member.name.toLowerCase().includes(query);
-        const matchesPhone = member.phone?.toLowerCase().includes(query);
+      // Search match (accent-insensitive on name, substring on phone)
+      if (rawQuery) {
+        const matchesName = normalizeMemberLookupName(member.name).includes(normalizedQuery);
+        const matchesPhone = member.phone?.toLowerCase().includes(rawQuery);
         if (!matchesName && !matchesPhone) return false;
       }
 
@@ -223,15 +268,14 @@ export default function PointageExpressClient({
       if (selectedTab === 'present') return isPresent;
       if (selectedTab === 'absent') return !isPresent;
       if (selectedTab === 'poll') return respondentById.has(member.id);
-      if (selectedTab === 'A') return (member.preferredGroup || 'B') === 'A';
-      if (selectedTab === 'B') return (member.preferredGroup || 'B') === 'B';
-      if (selectedTab === 'BC') return member.preferredGroup === 'BC';
-      if (selectedTab === 'C') return (member.preferredGroup || 'B') === 'C';
-      if (selectedTab === 'VTT') return member.preferredGroup === 'VTT';
 
-      return true;
+      const resolved = resolvedGroupByMemberId.get(member.id) || '';
+      if (selectedTab === 'unassigned') return !resolved;
+      if (selectedTab === 'all') return true;
+
+      return Boolean(resolved) && groupBucket(resolved) === groupBucket(selectedTab);
     });
-  }, [members, presentMemberIds, searchQuery, selectedTab, respondentById]);
+  }, [members, presentMemberIds, searchQuery, selectedTab, respondentById, resolvedGroupByMemberId, groupBucket]);
 
   // Toggle pointage handler
   const handleToggleAttendance = async (member: Member) => {
@@ -242,8 +286,8 @@ export default function PointageExpressClient({
 
     const isCurrentlyPresent = presentMemberIds.has(member.id);
     const action = isCurrentlyPresent ? 'remove' : 'add';
-    // The group answered in this weekend's poll, else the member's usual group.
-    const memberGroup = respondentById.get(member.id)?.group || member.preferredGroup || 'B';
+    const resolved = resolvedGroupByMemberId.get(member.id) || '';
+    const memberGroup = resolved ? groupBucket(resolved) : '';
     const previousEntry: AttendanceEntry | undefined = eventAttendance[member.id];
 
     // Optional haptic feedback on mobile
@@ -576,7 +620,7 @@ export default function PointageExpressClient({
       )}
 
       {/* Search & Filter Bar */}
-      <div className="space-y-3">
+      <search className="space-y-3">
         {/* Search Input */}
         <div className="relative">
           <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-ink-3 dark:text-snow-3" />
@@ -587,6 +631,9 @@ export default function PointageExpressClient({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Rechercher un coureur (nom, prénom, GSM)..."
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
             className="w-full rounded-sm border border-line dark:border-night-line bg-paper dark:bg-night-2 py-2.5 pl-9 pr-8 text-xs text-ink dark:text-snow placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:border-brand focus:outline-hidden min-h-[44px]"
           />
           {searchQuery && (
@@ -613,13 +660,17 @@ export default function PointageExpressClient({
             ...(respondentById.size > 0
               ? [{ value: 'poll' as const, label: 'Sondage', count: respondentById.size }]
               : []),
-            { value: 'A', label: groupFullName('A') },
-            { value: 'B', label: groupFullName('B') },
-            { value: 'BC', label: groupFullName('BC') },
-            { value: 'C', label: groupFullName('C') },
+            { value: 'A', label: groupFullName('A'), count: groupCounts.A },
+            { value: 'B', label: groupFullName('B'), count: groupCounts.B },
+            { value: 'BC', label: groupFullName('BC'), count: groupCounts.BC },
+            { value: 'C', label: groupFullName('C'), count: groupCounts.C },
+            { value: 'VTT', label: groupFullName('VTT'), count: groupCounts.VTT },
+            ...(groupCounts.unassigned > 0
+              ? [{ value: 'unassigned' as const, label: 'Sans groupe', count: groupCounts.unassigned }]
+              : []),
           ]}
         />
-      </div>
+      </search>
 
       {/* Key to the green dot after a name (a hover title is no use on a tablet) */}
       <p className="flex items-center gap-2 text-xs text-ink-3 dark:text-snow-3">
@@ -639,6 +690,7 @@ export default function PointageExpressClient({
             const isPending = isUpdating[member.id];
             const hasIce = Boolean(member.iceContactName && member.iceContactPhone);
             const respondent = respondentById.get(member.id);
+            const memberGroup = resolvedGroupByMemberId.get(member.id) || '';
 
             return (
               <div
@@ -695,7 +747,7 @@ export default function PointageExpressClient({
                     </div>
                     <div className="flex items-center gap-2 mt-0.5 text-xs font-narrow tabular-nums">
                       <span className="font-semibold text-ink-3 dark:text-snow-3">
-                        {groupFullName(member.preferredGroup || 'B')}
+                        {memberGroup ? groupFullName(memberGroup) : 'Groupe non défini'}
                       </span>
                       {member.phone && (
                         <span className="text-ink-3 dark:text-snow-3 font-narrow tabular-nums text-xs">

@@ -12,6 +12,7 @@ import {
   type PollPrefillRecord,
 } from '@/app/lib/poll-attendance';
 import { RecordIdSchema } from '@/app/lib/validation';
+import { buildLeaderboardGroupMap, resolveMemberGroupCode } from '@/app/lib/pointage-groups';
 import type { AttendanceMember } from '@/app/lib/firebase/attendance';
 import type { SessionUser } from '@/app/lib/auth/session';
 
@@ -138,11 +139,22 @@ async function prefillFromPoll(
   }
 
   const attendanceRef = db.ref(`attendance/${eventId}`);
-  const [respondents, members, attendanceSnap] = await Promise.all([
+  const [respondents, members, attendanceSnap, leaderboardSnap] = await Promise.all([
     pollRespondentsForRide(isoDate),
     getMembers(),
     attendanceRef.once('value'),
+    db.ref('leaderboard').once('value').catch(() => null),
   ]);
+  const rawLeaderboard = leaderboardSnap?.exists()
+    ? (leaderboardSnap.val() as Record<string, { name?: string; group?: string; rides?: number }>)
+    : {};
+  const leaderboardEntries = Object.entries(rawLeaderboard).map(([id, entry]) => ({
+    id,
+    name: entry?.name ?? '',
+    group: entry?.group ?? '',
+    rides: entry?.rides,
+  }));
+  const leaderboardGroups = buildLeaderboardGroupMap(members, leaderboardEntries);
   const attendance = (attendanceSnap.val() ?? {}) as {
     members?: Record<string, AttendanceMember>;
     pollPrefill?: PollPrefillRecord;
@@ -180,8 +192,12 @@ async function prefillFromPoll(
     return {
       memberId,
       name: member?.name || respondent?.name || memberId,
-      // The group answered for this weekend, else the member's usual group (as a manual tick).
-      group: respondent?.group || member?.preferredGroup || 'B',
+      // The group answered for this weekend, else the member's usual group or leaderboard group.
+      group: resolveMemberGroupCode({
+        pollGroup: respondent?.group,
+        preferredGroup: member?.preferredGroup,
+        leaderboardGroup: leaderboardGroups[memberId],
+      }),
       markedAt: now,
     };
   });

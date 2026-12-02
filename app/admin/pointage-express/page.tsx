@@ -1,9 +1,10 @@
 import React from 'react';
-import { getCalendarEvents } from '@/app/lib/firebase';
+import { getCalendarEvents, getLeaderboardEntries } from '@/app/lib/firebase';
 import { getMembers } from '@/app/lib/firebase/members';
 import { getAllAttendance } from '@/app/lib/firebase/attendance';
 import { pollRespondentsByEvent } from '@/app/lib/poll-attendance-loader';
 import { prefilledMemberIds } from '@/app/lib/poll-attendance';
+import { buildLeaderboardGroupMap } from '@/app/lib/pointage-groups';
 import { getTodayIso } from '@/app/utils/date';
 import PointageExpressClient from './PointageExpressClient';
 import PointageExpressHeader from './components/PointageExpressHeader';
@@ -11,11 +12,16 @@ import PointageExpressHeader from './components/PointageExpressHeader';
 export const dynamic = 'force-dynamic';
 
 export default async function PointageExpressPage(): Promise<React.ReactElement> {
-  const [events, members, allAttendance] = await Promise.all([
+  const [events, members, allAttendance, leaderboardEntries] = await Promise.all([
     getCalendarEvents(),
     getMembers(),
     getAllAttendance(),
+    getLeaderboardEntries().catch((error) => {
+      console.error('Leaderboard entries not loaded for Pointage Express:', error);
+      return [];
+    }),
   ]);
+  const leaderboardGroups = buildLeaderboardGroupMap(members, leaderboardEntries);
   // Weekend poll answers of the rides around today: their respondents start ticked on the ride's day.
   const pollRespondents = await pollRespondentsByEvent(events, getTodayIso()).catch((error) => {
     console.error('Poll respondents not loaded for Pointage Express:', error);
@@ -63,6 +69,7 @@ export default async function PointageExpressPage(): Promise<React.ReactElement>
           initialAttendanceMap={attendanceMap}
           pollRespondents={pollRespondents}
           initialPollPrefilled={pollPrefilled}
+          leaderboardGroups={leaderboardGroups}
         />
       </div>
     </div>

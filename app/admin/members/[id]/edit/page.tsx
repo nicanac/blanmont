@@ -42,7 +42,7 @@ export default function EditMemberPage({ params }: EditMemberPageProps): React.R
     iceContactName: '',
     iceContactPhone: '',
     iceRelationship: '',
-    preferredGroup: 'B' as CyclingGroup,
+    preferredGroup: '' as CyclingGroup | '',
   });
 
   useEffect(() => {
@@ -69,7 +69,7 @@ export default function EditMemberPage({ params }: EditMemberPageProps): React.R
             iceContactName: data.iceContactName || '',
             iceContactPhone: data.iceContactPhone || '',
             iceRelationship: data.iceRelationship || '',
-            preferredGroup: data.preferredGroup || 'B',
+            preferredGroup: (data.preferredGroup as CyclingGroup) || '',
           });
         }
       } catch (error) {
@@ -92,7 +92,11 @@ export default function EditMemberPage({ params }: EditMemberPageProps): React.R
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         // `name` stays the display name "Prénom Nom" read by the public pages.
-        body: JSON.stringify({ ...formData, name: composeMemberName(formData.firstName, formData.lastName) }),
+        body: JSON.stringify({
+          ...formData,
+          preferredGroup: formData.preferredGroup || null,
+          name: composeMemberName(formData.firstName, formData.lastName),
+        }),
       });
 
       if (response.ok) {
@@ -341,10 +345,12 @@ export default function EditMemberPage({ params }: EditMemberPageProps): React.R
                 </label>
                 <select
                   id="member-edit-group"
+                  name="preferredGroup"
                   value={formData.preferredGroup}
-                  onChange={(e) => setFormData({ ...formData, preferredGroup: e.target.value as typeof formData.preferredGroup })}
+                  onChange={(e) => setFormData({ ...formData, preferredGroup: e.target.value as CyclingGroup | '' })}
                   className={adminInputClass}
                 >
+                  <option value="">Non défini</option>
                   {PACE_GROUPS.map((g) => (
                     <option key={g.id} value={g.id}>
                       {groupFullName(g.id)} ({g.speed})
