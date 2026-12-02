@@ -112,6 +112,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.81.0] - 2026-12-02
+
+### Added
+- feat(admin): compact Dashboard V2 header so dashboard fits above the fold (#430) (`29868ae`)
 ## [0.80.0] - 2026-12-02
 
 ### Added
