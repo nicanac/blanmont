@@ -2,7 +2,11 @@
 
 import React from 'react';
 import AdminSection from '@/app/admin/components/AdminSection';
-import { adminInputClass, adminLabelClass } from '@/app/admin/components/admin-field-classes';
+import {
+  adminInputClass,
+  adminLabelClass,
+  adminTextareaClass,
+} from '@/app/admin/components/admin-field-classes';
 import EventTraceFields, { type EventTraceValue } from './EventTraceFields';
 
 /** The stored fields of a ride, as the new and edit forms send them. */
@@ -165,7 +169,7 @@ export default function EventFormFields({
               rows={3}
               value={value.remarks}
               onChange={set('remarks')}
-              className={adminInputClass}
+              className={adminTextareaClass}
               placeholder="Informations supplémentaires…"
             />
           </div>

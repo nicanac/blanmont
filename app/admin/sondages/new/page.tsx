@@ -33,7 +33,7 @@ import {
   CheckCircleIcon,
 } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
-import { adminInputClass, adminLabelClass } from '../../components/AdminFields';
+import { adminInputClass, adminLabelClass, adminTextareaClass } from '../../components/AdminFields';
 
 function getNextSaturdayIso(): string {
   const now = new Date();
@@ -375,7 +375,7 @@ function NewWeekendPollForm() {
                   rows={4}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className={adminInputClass}
+                  className={adminTextareaClass}
                 />
               </div>
             </div>

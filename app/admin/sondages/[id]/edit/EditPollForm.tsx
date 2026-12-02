@@ -19,7 +19,7 @@ import {
   SparklesIcon,
 } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
-import { adminInputClass, adminLabelClass } from '../../../components/AdminFields';
+import { adminInputClass, adminLabelClass, adminTextareaClass } from '../../../components/AdminFields';
 
 interface EditPollFormProps {
   poll: WeekendPoll;
@@ -242,7 +242,7 @@ export default function EditPollForm({ poll }: EditPollFormProps): React.ReactEl
                 rows={3}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className={adminInputClass}
+                className={adminTextareaClass}
               />
             </div>
           </div>
