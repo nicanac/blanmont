@@ -4,18 +4,29 @@ import React, { useState, useMemo, useRef } from 'react';
 import Image from 'next/image';
 import { cloudinaryRendition, PHOTO_WIDTH } from '@/app/lib/cloudinary-url';
 import {
-  PhotoIcon,
-  AdjustmentsHorizontalIcon,
   CheckIcon,
   ArrowPathIcon,
   MagnifyingGlassIcon,
   ArrowTopRightOnSquareIcon,
   ArrowUpTrayIcon,
   ShieldCheckIcon,
-  ArrowsUpDownIcon,
   Squares2X2Icon,
   ListBulletIcon,
+  UserCircleIcon,
 } from '@heroicons/react/24/outline';
+import Link from 'next/link';
+import Badge from '@/app/components/ui/Badge';
+import AdminSection from '../../components/AdminSection';
+import {
+  adminQuietLinkClass,
+  adminRowClass,
+  adminTableClass,
+  adminTbodyClass,
+  adminTdClass,
+  adminTextLinkClass,
+  adminThClass,
+  adminTheadClass,
+} from '../../components/admin-ui';
 import { BicycleIcon } from '@/app/components/ui/CyclingIcons';
 import { toast } from 'sonner';
 import { Member } from '@/app/types';
@@ -337,8 +348,10 @@ export default function MemberPhotosManager({
 
   const activeTargetMemberName = cropModalMemberId ? membersMap[cropModalMemberId]?.name : undefined;
 
+  const noPhotoCount = memberList.length - withPhotoCount;
+
   return (
-    <div className="space-y-8 pb-20">
+    <div className={cn('space-y-6', modifiedIds.size > 0 && 'pb-24')}>
       {/* Hidden file input for uploading */}
       <input
         id="member-photos-file-upload"
@@ -350,13 +363,15 @@ export default function MemberPhotosManager({
         className="hidden"
       />
 
-      {/* ── Page Header ── */}
       <AdminPageHeader
         id="member-photos-header-section"
         title="Portraits & Cadrage"
+        icon={UserCircleIcon}
         sheet="Portraits & Cadrage"
-        badge={{ icon: PhotoIcon, label: 'Cadrage & Portraits' }}
-        description="Ajustez précisément la position verticale et le cadrage des photos de tous les membres. Les modifications se répercutent instantanément sur la page publique."
+        legend={[
+          { term: 'Portraits', value: `${withPhotoCount} / ${memberList.length}`, hint: `${noPhotoCount} sans photo` },
+          ...(modifiedIds.size > 0 ? [{ term: 'À enregistrer', value: modifiedIds.size }] : []),
+        ]}
         onOpenTutorial={() => setTutorialOpen(true)}
         tutorialButtonId="member-photos-tutorial-btn"
         actions={[
@@ -381,32 +396,27 @@ export default function MemberPhotosManager({
             onClick={handleSaveAll}
             disabled={modifiedIds.size === 0 || isSavingAll}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-narrow font-semibold uppercase tracking-wider transition-all shrink-0 active:translate-y-px',
+              'inline-flex shrink-0 items-center gap-1.5 rounded-md px-3.5 py-1.5 font-narrow text-xs font-bold uppercase tracking-wider transition-colors',
               modifiedIds.size > 0
-                ? 'bg-brand hover:bg-brand-strong text-white font-bold tracking-[0.07em] shadow-xs cursor-pointer'
-                : 'border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 text-ink-3 dark:text-snow-3 opacity-60 cursor-not-allowed'
+                ? 'cursor-pointer bg-brand text-white hover:bg-brand-strong'
+                : 'cursor-not-allowed border border-line bg-paper-2 text-ink-3 dark:border-night-line dark:bg-night-2 dark:text-snow-3'
             )}
           >
             {isSavingAll ? (
               <>
-                <ArrowPathIcon className="h-4 w-4 animate-spin" />
+                <ArrowPathIcon className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
                 <span>Enregistrement...</span>
               </>
             ) : (
               <>
-                <CheckIcon className="h-4 w-4" />
-                <span>
-                  {modifiedIds.size > 0
-                    ? `Enregistrer (${modifiedIds.size}) *`
-                    : 'Tout est enregistré'}
-                </span>
+                <CheckIcon className="h-4 w-4" aria-hidden="true" />
+                <span>{modifiedIds.size > 0 ? `Enregistrer (${modifiedIds.size})` : 'Tout est enregistré'}</span>
               </>
             )}
           </button>
         }
       />
 
-      {/* ── Member Photos Tutorial Modal ── */}
       <MemberPhotosTutorialModal
         isOpen={tutorialOpen}
         onClose={() => setTutorialOpen(false)}
@@ -417,32 +427,37 @@ export default function MemberPhotosManager({
         }}
       />
 
-      {/* ── Controls Bar: Filters, Search, View Switcher ── */}
-      <div id="member-photos-controls-bar" className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 p-4 rounded-lg border border-line bg-white shadow-xs dark:bg-night-2 dark:border-night-line">
-        {/* Search input */}
-        <div className="relative flex-1 max-w-md">
-          <MagnifyingGlassIcon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-3 dark:text-snow-3" />
-          <input
-            id="member-photos-search-input"
-            type="text"
-            aria-label="Rechercher un membre par nom ou rôle"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Rechercher un membre par nom ou rôle..."
-            className="w-full rounded-md border border-line bg-paper pl-10 pr-4 py-2 text-xs sm:text-sm text-ink placeholder:text-ink-3 focus:border-brand focus:bg-white focus:outline-none transition-colors dark:bg-night dark:text-snow dark:border-night-line dark:placeholder:text-snow-3"
-          />
-          {search && (
-            <button
-              onClick={() => setSearch('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-ink-3 hover:text-ink dark:text-snow-3 dark:hover:text-snow"
-            >
-              Effacer
-            </button>
-          )}
-        </div>
+      <AdminSection tone="band" flush title="Portraits du trombinoscope">
+        {/* Toolbar: search, filters and the grid / list switch, inside the band. */}
+        <div
+          id="member-photos-controls-bar"
+          className="flex flex-col gap-3 border-b border-line px-5 py-3 lg:flex-row lg:items-center dark:border-night-line"
+        >
+          <div className="relative w-full lg:w-64 lg:shrink-0">
+            <MagnifyingGlassIcon
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3 dark:text-snow-3"
+              aria-hidden="true"
+            />
+            <input
+              id="member-photos-search-input"
+              type="search"
+              aria-label="Rechercher un membre par nom ou rôle"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Nom, rôle ou email…"
+              className="w-full rounded-md border border-line bg-paper py-2 pl-9 pr-16 text-xs text-ink placeholder:text-ink-3 transition-colors focus:border-brand focus:bg-white focus:outline-none dark:border-night-line dark:bg-night dark:text-snow dark:placeholder:text-snow-3 [&::-webkit-search-cancel-button]:appearance-none"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 hover:text-ink dark:text-snow-3 dark:hover:text-snow"
+              >
+                Effacer
+              </button>
+            )}
+          </div>
 
-        {/* Filter chips */}
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <FilterChips<RoleFilter>
             label="Filtrer les portraits"
             value={roleFilter}
@@ -450,459 +465,369 @@ export default function MemberPhotosManager({
             options={[
               { value: 'with-photo', label: 'Avec photo', count: withPhotoCount },
               { value: 'all', label: 'Tous', count: memberList.length },
-              { value: 'without-photo', label: 'Sans photo', count: memberList.length - withPhotoCount },
+              { value: 'without-photo', label: 'Sans photo', count: noPhotoCount },
               { value: 'bureau', label: 'Bureau', icon: ShieldCheckIcon },
               { value: 'capitaines', label: 'Capitaines', icon: BicycleIcon },
             ]}
           />
 
-          {/* View mode toggle */}
-          <div className="ml-2 pl-2 border-l border-line flex items-center gap-1 dark:border-night-line">
-            <button
-              type="button"
-              onClick={() => setViewMode('grid')}
-              className={`p-1.5 rounded border transition-colors ${
-                viewMode === 'grid'
-                  ? 'bg-ink text-white border-ink'
-                  : 'bg-white text-ink-3 border-line hover:bg-paper-2'
-              } dark:text-snow-3 dark:border-night-line`}
-              title="Vue Cartes Réelles (Ratio 4:5)"
-            >
-              <Squares2X2Icon className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('table')}
-              className={`p-1.5 rounded border transition-colors ${
-                viewMode === 'table'
-                  ? 'bg-ink text-white border-ink'
-                  : 'bg-white text-ink-3 border-line hover:bg-paper-2'
-              } dark:text-snow-3 dark:border-night-line`}
-              title="Vue Liste Compacte"
-            >
-              <ListBulletIcon className="h-4 w-4" />
-            </button>
+          {/* Grid / list switch */}
+          <div role="group" aria-label="Affichage" className="flex items-center gap-1 lg:ml-auto">
+            {(
+              [
+                ['grid', Squares2X2Icon, 'Vue cartes (ratio 4:5)'],
+                ['table', ListBulletIcon, 'Vue liste compacte'],
+              ] as const
+            ).map(([mode, Icon, label]) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={viewMode === mode}
+                aria-label={label}
+                title={label}
+                onClick={() => setViewMode(mode)}
+                className={cn(
+                  'rounded-md border p-1.5 transition-colors',
+                  viewMode === mode
+                    ? 'border-ink bg-ink text-white dark:border-snow dark:bg-snow dark:text-night'
+                    : 'border-line bg-white text-ink-3 hover:border-ink hover:text-ink dark:border-night-line dark:bg-night-2 dark:text-snow-3'
+                )}
+              >
+                <Icon className="h-4 w-4" aria-hidden="true" />
+              </button>
+            ))}
           </div>
         </div>
-      </div>
 
-      {/* ── Main Display: Grid of Member Cards ── */}
-      {viewMode === 'grid' ? (
-        <div id="member-photos-grid-section" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {filteredMembers.map((member) => {
-            const hasPhoto = isValidPhotoUrl(member.photoUrl) && !brokenImages[member.id];
-            const initials = getInitials(member.name);
-            const gradient = getAvatarGradient(member.name);
-            const currentY = parseVerticalPosition(member.photoPosition);
-            const isModified = modifiedIds.has(member.id);
-            const isSaving = savingIds.has(member.id);
-            const roles = Array.isArray(member.role) ? member.role : [member.role].filter(Boolean);
+        {viewMode === 'grid' ? (
+          <ul
+            id="member-photos-grid-section"
+            className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+          >
+            {filteredMembers.map((member) => {
+              const hasPhoto = isValidPhotoUrl(member.photoUrl) && !brokenImages[member.id];
+              const currentY = parseVerticalPosition(member.photoPosition);
+              const isModified = modifiedIds.has(member.id);
+              const isSaving = savingIds.has(member.id);
 
-            return (
-              <div
-                key={member.id}
-                className={`flex flex-col rounded-lg border bg-white overflow-hidden shadow-xs transition-all duration-200 ${
-                  isModified
-                    ? 'border-brand ring-2 ring-brand/20'
-                    : 'border-line hover:border-ink/40'
-                } dark:bg-night-2`}
-              >
-                {/* ──── Portrait Preview Container (Identical 4:5 ratio as /members) ──── */}
-                <div className="relative aspect-[4/5] w-full overflow-hidden bg-night-2 group">
-                  {hasPhoto ? (
-                    <>
-                      <Image
-                        src={member.photoUrl}
-                        alt={member.name}
-                        fill
-                        unoptimized
-                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                        style={{ objectPosition: member.photoPosition || 'center center' }}
-                        onError={() => setBrokenImages((prev) => ({ ...prev, [member.id]: true }))}
-                        className="object-cover transition-transform duration-300"
-                      />
-                      {/* Current Vertical % Pill */}
-                      <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5">
-                        <span className="rounded bg-ink px-2 py-0.5 text-xs font-narrow tabular-nums font-bold text-white border border-white/10">
+              return (
+                <li
+                  key={member.id}
+                  className={cn(
+                    'flex flex-col overflow-hidden rounded-md border bg-paper dark:bg-night',
+                    isModified ? 'border-brand' : 'border-line dark:border-night-line'
+                  )}
+                >
+                  {/* Portrait at the 4:5 ratio of /members, the framing printed in the corner. */}
+                  <div className="relative aspect-[4/5] w-full overflow-hidden bg-night-2">
+                    {hasPhoto ? (
+                      <>
+                        <Image
+                          src={member.photoUrl}
+                          alt={member.name}
+                          fill
+                          unoptimized
+                          sizes="(max-width: 640px) 50vw, (max-width: 1280px) 25vw, 16vw"
+                          style={{ objectPosition: member.photoPosition || 'center center' }}
+                          onError={() => setBrokenImages((prev) => ({ ...prev, [member.id]: true }))}
+                          className="object-cover"
+                        />
+                        <span className="absolute right-2 top-2 rounded-sm bg-night/80 px-1.5 py-0.5 font-narrow text-xs font-bold tabular-nums text-white">
                           {currentY}% Y
                         </span>
-                        {isModified && (
-                          <span className="h-2 w-2 rounded-full bg-brand animate-pulse" title="Modifié" />
-                        )}
-                      </div>
-                    </>
-                  ) : (
-                    /* Monogram fallback */
-                    <div className={`relative h-full w-full ${gradient} flex flex-col items-center justify-center select-none overflow-hidden p-6`}>
-                      <div className="flex h-16 w-16 items-center justify-center rounded-full border border-white/30">
-                        <span className="text-xl font-extrabold uppercase tracking-tight text-white">
-                          {initials}
+                      </>
+                    ) : (
+                      // Calm paper ground: a missing portrait reads as a blank, not as a coloured tile.
+                      <div className="flex h-full w-full select-none flex-col items-center justify-center gap-1 bg-paper-2 dark:bg-night-3">
+                        <span aria-hidden="true" className="font-wide text-xl font-extrabold uppercase text-ink-3 dark:text-snow-3">
+                          {getInitials(member.name)}
+                        </span>
+                        <span className="font-narrow text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+                          Pas de photo
                         </span>
                       </div>
-                      <span className="mt-2 text-xs font-semibold uppercase tracking-wider text-snow-3">
-                        Pas de photo
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Floating role badge overlay on photo top */}
-                  {roles.length > 0 && (
-                    <div className="absolute top-3 left-3 flex flex-wrap gap-1 z-10 max-w-[70%]">
-                      {roles.slice(0, 1).map((r, i) => (
-                        <span
-                          key={i}
-                          className="rounded-full bg-ink px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-white border border-white/15 truncate"
-                        >
-                          {r}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Hover Overlay Button to open Cropper */}
-                  {hasPhoto && (
-                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 p-4">
-                      <button
-                        type="button"
-                        onClick={() => handleOpenRecrop(member.id)}
-                        className="inline-flex items-center gap-1.5 rounded-md bg-ink border border-white/20 text-white px-3 py-2 text-xs font-semibold uppercase tracking-wider hover:bg-brand transition-colors shadow-lg"
-                      >
-                        <AdjustmentsHorizontalIcon className="h-4 w-4" />
-                        <span>Recadrer 4:5</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {/* ──── Controls Panel ──── */}
-                <div className="p-4 flex flex-col flex-grow justify-between space-y-3.5 bg-white border-t border-line dark:bg-night-2 dark:border-night-line">
-                  {/* Name and email */}
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <h3 className="text-sm font-bold text-ink truncate dark:text-snow">
-                        {member.name}
-                      </h3>
-                      <p className="text-xs text-ink-3 truncate dark:text-snow-3">
-                        {member.email || 'Membre actif'}
-                      </p>
-                    </div>
-
-                    {isModified && (
-                      <span className="shrink-0 rounded bg-ambre/10 border border-ambre/40 px-1.5 py-0.5 text-xs font-bold uppercase tracking-wider text-ambre-ink">
-                        Modifié
-                      </span>
                     )}
                   </div>
 
-                  {hasPhoto ? (
-                    <>
-                      {/* Vertical Alignment Presets */}
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-semibold text-ink-3 flex items-center gap-1 dark:text-snow-3">
-                            <ArrowsUpDownIcon className="h-3 w-3 text-brand" />
-                            <span>Alignement vertical</span>
-                          </span>
-                          <span className="font-narrow tabular-nums font-bold text-ink dark:text-snow">{currentY}%</span>
-                        </div>
-
-                        {/* Presets Row */}
-                        <div className="grid grid-cols-3 gap-1">
-                          {VERTICAL_PRESETS.map((preset) => {
-                            const isSelected = Math.abs(currentY - preset.percent) <= 12;
-                            return (
-                              <button
-                                key={preset.id}
-                                type="button"
-                                onClick={() => handleSetPosition(member.id, preset.position)}
-                                className={`rounded px-2 py-1 text-xs font-bold uppercase tracking-wider border transition-colors text-center truncate ${
-                                  isSelected
-                                    ? 'bg-ink text-white border-ink'
-                                    : 'bg-paper text-ink-3 border-line hover:bg-paper-2 hover:text-ink'
-                                } dark:text-snow-3 dark:border-night-line dark:hover:bg-night-3`}
-                                title={preset.label}
-                              >
-                                {preset.shortLabel}
-                              </button>
-                            );
-                          })}
-                        </div>
-
-                        {/* Range Slider for Millimetric Positioning */}
-                        <input
-                          id={`member-photo-y-${member.id}`}
-                          type="range"
-                          min={0}
-                          max={100}
-                          step={1}
-                          aria-label={`Ajuster la position verticale de la photo pour ${member.name}`}
-                          value={currentY}
-                          onChange={(e) =>
-                            handleSetPosition(member.id, formatVerticalPosition(Number(e.target.value)))
-                          }
-                          className="w-full accent-brand cursor-pointer mt-1"
-                        />
+                  <div className="flex flex-1 flex-col gap-2.5 p-3 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h3 className="truncate font-bold text-ink dark:text-snow">{member.name}</h3>
+                        <p className="truncate text-ink-3 dark:text-snow-3">{member.email || 'Membre actif'}</p>
                       </div>
-
-                      {/* Card Action Buttons */}
-                      <div className="pt-2 border-t border-line flex items-center justify-between gap-2 dark:border-night-line">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenRecrop(member.id)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-ink-3 hover:text-ink transition-colors dark:text-snow-3 dark:hover:text-snow"
-                        >
-                          <AdjustmentsHorizontalIcon className="h-3.5 w-3.5 text-brand" />
-                          <span>Recadrer</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => triggerUploadForMember(member.id)}
-                          disabled={isUploading}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-ink-3 hover:text-ink transition-colors dark:text-snow-3 dark:hover:text-snow"
-                        >
-                          <ArrowUpTrayIcon className="h-3.5 w-3.5" />
-                          <span>Changer</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleSaveSingle(member.id)}
-                          disabled={!isModified || isSaving}
-                          className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-bold uppercase tracking-wider transition-colors ${
-                            isModified
-                              ? 'bg-brand hover:bg-brand-strong text-white shadow-xs'
-                              : 'bg-paper-2 text-snow-3 cursor-not-allowed'
-                          }`}
-                        >
-                          {isSaving ? (
-                            <ArrowPathIcon className="h-3 w-3 animate-spin" />
-                          ) : (
-                            <CheckIcon className="h-3 w-3" />
-                          )}
-                          <span>Sauver</span>
-                        </button>
-                      </div>
-                    </>
-                  ) : (
-                    /* If no photo: upload trigger */
-                    <div className="pt-2 border-t border-line space-y-2 dark:border-night-line">
-                      <p className="text-xs text-ink-3 dark:text-snow-3">
-                        Ce membre n&apos;a pas encore de photo de profil.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => triggerUploadForMember(member.id)}
-                        disabled={isUploading}
-                        className="w-full inline-flex items-center justify-center gap-1.5 rounded-md bg-ink hover:bg-night-line text-white px-3 py-2 text-xs font-semibold uppercase tracking-wider transition-colors"
-                      >
-                        <ArrowUpTrayIcon className="h-3.5 w-3.5 text-brand" />
-                        <span>Téléverser &amp; Cadrer</span>
-                      </button>
+                      {isModified && (
+                        <Badge variant="warning" size="sm">
+                          Modifié
+                        </Badge>
+                      )}
                     </div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        /* ── Compact Table View ── */
-        <div className="overflow-hidden rounded-lg border border-line bg-white shadow-xs dark:bg-night-2 dark:border-night-line">
-          <div className="overflow-x-auto table-stack">
-            <TableSortPicker table={table} />
-            <table className="min-w-full divide-y divide-line dark:divide-night-line">
-              <thead className="bg-paper-2 dark:bg-night-3">
-                <tr>
-                  <SortableTh
-                    table={table}
-                    column="membre"
-                    className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3"
-                  />
-                  <th className="px-6 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                    Positionnement Vertical
-                  </th>
-                  <th className="px-6 py-3.5 text-center text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                    Valeur
-                  </th>
-                  <th className="px-6 py-3.5 text-right text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-paper-2 bg-white text-xs dark:bg-night-2">
-                {table.rows.map((member) => {
-                  const hasPhoto = isValidPhotoUrl(member.photoUrl) && !brokenImages[member.id];
-                  const initials = getInitials(member.name);
-                  const gradient = getAvatarGradient(member.name);
-                  const currentY = parseVerticalPosition(member.photoPosition);
-                  const isModified = modifiedIds.has(member.id);
-                  const isSaving = savingIds.has(member.id);
 
-                  return (
-                    <tr key={member.id} className="hover:bg-paper transition-colors">
-                      <td className="whitespace-nowrap px-6 py-3.5">
-                        <div className="flex items-center gap-3">
-                          <div className="relative h-14 w-11 shrink-0 overflow-hidden rounded border border-night-line bg-ink">
-                            {hasPhoto ? (
-                              <Image
-                                src={cloudinaryRendition(member.photoUrl, PHOTO_WIDTH.avatar)}
-                                alt={member.name}
-                                fill
-                                unoptimized
-                                sizes="44px"
-                                style={{ objectPosition: member.photoPosition || 'center center' }}
-                                className="object-cover"
-                              />
-                            ) : (
-                              <div className={`h-full w-full ${gradient} flex items-center justify-center font-bold text-white text-xs`}>
-                                {initials}
-                              </div>
-                            )}
-                          </div>
-
-                          <div>
-                            <p className="font-bold text-ink dark:text-snow">{member.name}</p>
-                            <p className="text-xs text-ink-3 dark:text-snow-3">{member.email || '-'}</p>
-                          </div>
-                        </div>
-                      </td>
-
-                    <td data-label="Positionnement Vertical" className="px-6 py-3.5 max-w-xs">
-                      {hasPhoto ? (
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-1.5">
-                            {VERTICAL_PRESETS.map((preset) => (
-                              <button
-                                key={preset.id}
-                                type="button"
-                                onClick={() => handleSetPosition(member.id, preset.position)}
-                                className={`rounded px-2 py-0.5 text-xs font-bold uppercase tracking-wider border transition-colors ${
-                                  Math.abs(currentY - preset.percent) <= 12
-                                    ? 'bg-ink text-white border-ink'
-                                    : 'bg-paper text-ink-3 border-line hover:bg-paper-2'
-                                } dark:text-snow-3 dark:border-night-line`}
-                              >
-                                {preset.shortLabel}
-                              </button>
-                            ))}
+                    {hasPhoto ? (
+                      <>
+                        <div className="space-y-1.5">
+                          <div className="flex gap-1">
+                            {VERTICAL_PRESETS.map((preset) => {
+                              const selected = Math.abs(currentY - preset.percent) <= 12;
+                              return (
+                                <button
+                                  key={preset.id}
+                                  type="button"
+                                  aria-pressed={selected}
+                                  onClick={() => handleSetPosition(member.id, preset.position)}
+                                  className={cn(
+  'rounded-full border px-2 py-0.5 font-narrow text-xs font-bold uppercase tracking-wider transition-colors',
+  selected
+    ? 'border-ink bg-ink text-white dark:border-snow dark:bg-snow dark:text-night'
+    : 'border-line bg-white text-ink-3 hover:border-ink hover:text-ink dark:border-night-line dark:bg-night-2 dark:text-snow-3 dark:hover:text-snow'
+)}
+                                  title={preset.label}
+                                >
+                                  {preset.shortLabel}
+                                </button>
+                              );
+                            })}
                           </div>
                           <input
-                            id={`member-table-photo-y-${member.id}`}
+                            id={`member-photo-y-${member.id}`}
                             type="range"
                             min={0}
                             max={100}
                             step={1}
                             aria-label={`Ajuster la position verticale de la photo pour ${member.name}`}
                             value={currentY}
-                            onChange={(e) =>
-                              handleSetPosition(member.id, formatVerticalPosition(Number(e.target.value)))
-                            }
-                            className="w-full accent-brand cursor-pointer"
+                            onChange={(e) => handleSetPosition(member.id, formatVerticalPosition(Number(e.target.value)))}
+                            className="w-full cursor-pointer accent-brand"
                           />
                         </div>
-                      ) : (
-                        <span className="text-xs text-ink-3 italic dark:text-snow-3">Pas de photo</span>
-                      )}
-                    </td>
 
-                    <td data-label="Valeur" className="whitespace-nowrap px-6 py-3.5 text-center font-narrow tabular-nums font-bold text-xs text-ink dark:text-snow">
-                      {hasPhoto ? `${currentY}%` : '-'}
-                    </td>
-
-                    <td data-label="Actions" className="whitespace-nowrap px-6 py-3.5 text-right">
-                      <div className="flex items-center justify-end gap-2">
-                        {hasPhoto && (
+                        <div className="mt-auto flex items-center justify-between gap-2 border-t border-line pt-2 dark:border-night-line">
+                          <div className="flex items-center gap-3">
+                            <button type="button" onClick={() => handleOpenRecrop(member.id)} className={adminQuietLinkClass}>
+                              Recadrer
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => triggerUploadForMember(member.id)}
+                              disabled={isUploading}
+                              className={adminQuietLinkClass}
+                            >
+                              Changer
+                            </button>
+                          </div>
                           <button
                             type="button"
-                            onClick={() => handleOpenRecrop(member.id)}
-                            className="rounded-md border border-line bg-white px-2.5 py-1 text-xs font-semibold text-ink hover:bg-paper-2 transition-colors dark:bg-night-2 dark:text-snow dark:border-night-line dark:hover:bg-night-3"
-                            title="Recadrer l'image"
+                            onClick={() => handleSaveSingle(member.id)}
+                            disabled={!isModified || isSaving}
+                            className={cn(adminTextLinkClass, 'disabled:cursor-not-allowed disabled:text-ink-3 disabled:no-underline dark:disabled:text-snow-3')}
                           >
-                            Recadrer 4:5
+                            {isSaving ? 'Enregistrement…' : 'Sauver'}
                           </button>
+                        </div>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => triggerUploadForMember(member.id)}
+                        disabled={isUploading}
+                        className={cn(adminTextLinkClass, 'mt-auto self-start')}
+                        title="Téléverser et cadrer une photo"
+                        aria-label={`Téléverser et cadrer une photo pour ${member.name}`}
+                      >
+                        <ArrowUpTrayIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Téléverser</span>
+                      </button>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <div className="overflow-x-auto table-stack">
+            <TableSortPicker table={table} />
+            <table className={adminTableClass}>
+              <thead className={adminTheadClass}>
+                <tr>
+                  <SortableTh table={table} column="membre" className={adminThClass} />
+                  <th scope="col" className={adminThClass}>
+                    Positionnement vertical
+                  </th>
+                  <th scope="col" className={cn(adminThClass, 'text-center')}>
+                    Valeur
+                  </th>
+                  <th scope="col" className={cn(adminThClass, 'text-right')}>
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className={cn(adminTbodyClass, 'bg-white')}>
+                {table.rows.map((member) => {
+                  const hasPhoto = isValidPhotoUrl(member.photoUrl) && !brokenImages[member.id];
+                  const currentY = parseVerticalPosition(member.photoPosition);
+                  const isModified = modifiedIds.has(member.id);
+                  const isSaving = savingIds.has(member.id);
+
+                  return (
+                    <tr key={member.id} className={adminRowClass}>
+                      <td className={cn(adminTdClass, 'whitespace-nowrap')}>
+                        <div className="flex items-center gap-3">
+                          <div className="relative h-10 w-8 shrink-0 overflow-hidden rounded-sm bg-night-2">
+                            {hasPhoto ? (
+                              <Image
+                                src={cloudinaryRendition(member.photoUrl, PHOTO_WIDTH.avatar)}
+                                alt={member.name}
+                                fill
+                                unoptimized
+                                sizes="32px"
+                                style={{ objectPosition: member.photoPosition || 'center center' }}
+                                className="object-cover"
+                              />
+                            ) : (
+                              <div
+                                aria-hidden="true"
+                                className={cn(
+                                  'flex h-full w-full items-center justify-center font-narrow text-xs font-bold text-white',
+                                  getAvatarGradient(member.name)
+                                )}
+                              >
+                                {getInitials(member.name)}
+                              </div>
+                            )}
+                          </div>
+                          <div>
+                            <p className="font-bold text-ink dark:text-snow">{member.name}</p>
+                            <p className="text-ink-3 dark:text-snow-3">{member.email || '-'}</p>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td data-label="Positionnement vertical" className={cn(adminTdClass, 'max-w-xs')}>
+                        {hasPhoto ? (
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-1">
+                              {VERTICAL_PRESETS.map((preset) => {
+                                const selected = Math.abs(currentY - preset.percent) <= 12;
+                                return (
+                                  <button
+                                    key={preset.id}
+                                    type="button"
+                                    aria-pressed={selected}
+                                    onClick={() => handleSetPosition(member.id, preset.position)}
+                                    className={cn(
+  'rounded-full border px-2 py-0.5 font-narrow text-xs font-bold uppercase tracking-wider transition-colors',
+  selected
+    ? 'border-ink bg-ink text-white dark:border-snow dark:bg-snow dark:text-night'
+    : 'border-line bg-white text-ink-3 hover:border-ink hover:text-ink dark:border-night-line dark:bg-night-2 dark:text-snow-3 dark:hover:text-snow'
+)}
+                                  >
+                                    {preset.shortLabel}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <input
+                              id={`member-table-photo-y-${member.id}`}
+                              type="range"
+                              min={0}
+                              max={100}
+                              step={1}
+                              aria-label={`Ajuster la position verticale de la photo pour ${member.name}`}
+                              value={currentY}
+                              onChange={(e) =>
+                                handleSetPosition(member.id, formatVerticalPosition(Number(e.target.value)))
+                              }
+                              className="w-full cursor-pointer accent-brand"
+                            />
+                          </div>
+                        ) : (
+                          <span className="text-ink-3 dark:text-snow-3">Pas de photo</span>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => triggerUploadForMember(member.id)}
-                          className="rounded-md border border-line bg-white px-2.5 py-1 text-xs font-semibold text-ink hover:bg-paper-2 transition-colors dark:bg-night-2 dark:text-snow dark:border-night-line dark:hover:bg-night-3"
-                          title="Changer l'image"
-                        >
-                          Téléverser
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleSaveSingle(member.id)}
-                          disabled={!isModified || isSaving}
-                          className={`rounded-md px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white transition-colors ${
-                            isModified
-                              ? 'bg-brand hover:bg-brand-strong'
-                              : 'bg-ink opacity-40 cursor-not-allowed'
-                          }`}
-                        >
-                          {isSaving ? '...' : 'Sauver'}
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                      </td>
+
+                      <td
+                        data-label="Valeur"
+                        className={cn(adminTdClass, 'whitespace-nowrap text-center font-narrow font-bold tabular-nums text-ink dark:text-snow')}
+                      >
+                        {hasPhoto ? `${currentY}%` : '-'}
+                      </td>
+
+                      <td data-label="Actions" className={cn(adminTdClass, 'whitespace-nowrap text-right')}>
+                        <div className="flex items-center justify-end gap-3">
+                          {hasPhoto && (
+                            <button
+                              type="button"
+                              onClick={() => handleOpenRecrop(member.id)}
+                              className={adminQuietLinkClass}
+                              title="Recadrer l'image"
+                            >
+                              Recadrer 4:5
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => triggerUploadForMember(member.id)}
+                            className={adminQuietLinkClass}
+                            title="Changer l'image"
+                          >
+                            Téléverser
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleSaveSingle(member.id)}
+                            disabled={!isModified || isSaving}
+                            className={cn(adminTextLinkClass, 'disabled:cursor-not-allowed disabled:text-ink-3 disabled:no-underline dark:disabled:text-snow-3')}
+                          >
+                            {isSaving ? '...' : 'Sauver'}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
             <TableSortStatus table={table} />
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Empty State: only talks about filters when one is active */}
-      {filteredMembers.length === 0 && (
-        <div className="rounded-lg border border-line bg-white p-12 text-center space-y-3 dark:bg-night-2 dark:border-night-line">
-          <PhotoIcon className="mx-auto h-12 w-12 text-ink-3 dark:text-snow-3" />
-          {search.trim() || roleFilter !== 'all' ? (
-            roleFilter === 'with-photo' && !search.trim() && withPhotoCount === 0 ? (
-              <>
-                <h3 className="text-base font-bold text-ink dark:text-snow">Aucune photo de membre pour le moment</h3>
-                <p className="text-xs sm:text-sm text-ink-3 max-w-sm mx-auto dark:text-snow-3">
-                  Ajoutez un portrait depuis la fiche d&apos;un membre sans photo.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setRoleFilter('without-photo')}
-                  className="inline-flex items-center gap-2 rounded-md bg-brand text-white px-4 py-2 text-xs font-semibold uppercase tracking-wider hover:bg-brand-strong transition-colors"
-                >
-                  Voir les membres sans photo
-                </button>
-              </>
+        {/* Empty state: one line, the next action in route red. */}
+        {filteredMembers.length === 0 && (
+          <p className="px-5 py-8 text-xs text-ink-3 dark:text-snow-3">
+            {search.trim() || roleFilter !== 'all' ? (
+              roleFilter === 'with-photo' && !search.trim() && withPhotoCount === 0 ? (
+                <>
+                  Aucune photo de membre pour le moment.{' '}
+                  <button type="button" onClick={() => setRoleFilter('without-photo')} className={EMPTY_LINK}>
+                    Voir les membres sans photo
+                  </button>
+                </>
+              ) : (
+                <>
+                  Aucun membre trouvé.{' '}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearch('');
+                      setRoleFilter('all');
+                    }}
+                    className={EMPTY_LINK}
+                  >
+                    Réinitialiser les filtres
+                  </button>
+                </>
+              )
             ) : (
               <>
-                <h3 className="text-base font-bold text-ink dark:text-snow">Aucun membre trouvé</h3>
-                <p className="text-xs sm:text-sm text-ink-3 max-w-sm mx-auto dark:text-snow-3">
-                  Aucun membre ne correspond aux critères de filtre ou de recherche sélectionnés.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearch('');
-                    setRoleFilter('all');
-                  }}
-                  className="inline-flex items-center gap-2 rounded-md bg-brand text-white px-4 py-2 text-xs font-semibold uppercase tracking-wider hover:bg-brand-strong transition-colors"
-                >
-                  Réinitialiser les filtres
-                </button>
+                Aucun membre enregistré.{' '}
+                <Link href="/admin/members/new" className={EMPTY_LINK}>
+                  Créer un membre
+                </Link>
               </>
-            )
-          ) : (
-            <>
-              <h3 className="text-base font-bold text-ink dark:text-snow">Aucun membre enregistré</h3>
-              <p className="text-xs sm:text-sm text-ink-3 max-w-sm mx-auto dark:text-snow-3">
-                Créez d&apos;abord des membres pour pouvoir cadrer leurs portraits.
-              </p>
-            </>
-          )}
-        </div>
-      )}
+            )}
+          </p>
+        )}
+      </AdminSection>
 
-      {/* ── Visual Crop Modal ── */}
       <MemberCropModal
         isOpen={cropModalOpen}
         imageSrc={cropModalImageSrc}
@@ -916,23 +841,20 @@ export default function MemberPhotosManager({
         onCropConfirmed={handleCropConfirmed}
       />
 
-      {/* ── Floating Save Bar if changes exist ── */}
+      {/* Save bar pinned to the viewport while changes wait, the header button being out of sight in a long grid. */}
       {modifiedIds.size > 0 && (
-        <div className="fixed bottom-6 right-6 z-40 flex items-center gap-4 rounded-lg border border-brand bg-ink p-4 text-white shadow-2xl animate-in slide-in-from-bottom-5">
-          <div className="space-y-0.5">
-            <p className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-brand animate-ping" />
-              <span>{modifiedIds.size} modification(s) en attente</span>
-            </p>
-            <p className="text-xs text-snow-3">
-              Cliquez pour publier instantanément sur le site.
-            </p>
-          </div>
+        <div
+          role="status"
+          className="fixed bottom-4 right-4 z-40 flex items-center gap-4 rounded-md border-t-2 border-brand bg-night-2 px-4 py-3 text-white shadow-lg"
+        >
+          <p className="font-narrow text-xs font-bold uppercase tracking-wider">
+            {modifiedIds.size} modification(s) en attente
+          </p>
           <button
             type="button"
             onClick={handleSaveAll}
             disabled={isSavingAll}
-            className="rounded-md bg-brand hover:bg-brand-strong px-4 py-2 text-xs font-bold uppercase tracking-wider text-white transition-colors cursor-pointer"
+            className="cursor-pointer rounded-md bg-brand px-3.5 py-1.5 font-narrow text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-brand-strong"
           >
             {isSavingAll ? 'Enregistrement...' : 'Enregistrer tout'}
           </button>
@@ -941,3 +863,5 @@ export default function MemberPhotosManager({
     </div>
   );
 }
+
+const EMPTY_LINK = 'font-semibold text-brand-strong hover:underline dark:text-brand-soft';

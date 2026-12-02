@@ -1,18 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
-import {
-  ShieldCheckIcon,
-  BanknotesIcon,
-  DocumentTextIcon,
-  KeyIcon,
-  UserIcon,
-  CheckIcon,
-  PlusIcon,
-  XMarkIcon,
-  SparklesIcon,
-} from '@heroicons/react/24/outline';
-import { BicycleIcon } from '@/app/components/ui/CyclingIcons';
+import { PlusIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { cn } from '@/app/utils/cn';
+import { adminInputClass } from '@/app/admin/components/AdminFields';
+import { adminEyebrowClass } from '@/app/admin/components/admin-ui';
 import {
   CLUB_ROLES,
   hasClubRole,
@@ -33,47 +25,30 @@ export default function MemberRoleSelector({
   const [customInput, setCustomInput] = useState('');
   const customRoles = extractCustomRoles(roles);
 
-  const getRoleIcon = (key: string) => {
+  /** Family of a standard role, printed beside its name. */
+  const getRoleCategory = (key: string): string => {
     switch (key) {
       case 'Capitaine de Route':
-        return <BicycleIcon className="h-5 w-5 shrink-0 text-brand" />;
-      case 'Président':
-        return <ShieldCheckIcon className="h-5 w-5 shrink-0 text-brand" />;
-      case 'Trésorier':
-        return <BanknotesIcon className="h-5 w-5 shrink-0 text-ambre-ink" />;
-      case 'Secrétaire':
-        return <DocumentTextIcon className="h-5 w-5 shrink-0 text-hydro" />;
-      case 'Admin':
-        return <KeyIcon className="h-5 w-5 shrink-0 text-ink dark:text-snow" />;
-      case 'Member':
-      default:
-        return <UserIcon className="h-5 w-5 shrink-0 text-ink-3 dark:text-snow-3" />;
-    }
-  };
-
-  const getBadgeCategory = (key: string) => {
-    switch (key) {
-      case 'Capitaine de Route':
-        return 'Peloton & Terrain';
+        return 'Peloton & terrain';
       case 'Président':
       case 'Trésorier':
       case 'Secrétaire':
-        return 'Bureau & Comité';
+        return 'Bureau & comité';
       case 'Admin':
-        return 'Gestion Back-office';
+        return 'Back-office';
       case 'Member':
       default:
         return 'Adhérent';
     }
   };
 
-  const handleToggle = (roleKey: string) => {
+  const handleToggle = (roleKey: string): void => {
     const isCurrentlyActive = hasClubRole(roles, roleKey);
     const updated = toggleClubRole(roles, roleKey, !isCurrentlyActive);
     onChange(updated);
   };
 
-  const handleAddCustomRole = (roleToAdd?: string) => {
+  const handleAddCustomRole = (roleToAdd?: string): void => {
     const roleName = (roleToAdd || customInput).trim();
     if (!roleName) return;
 
@@ -85,14 +60,14 @@ export default function MemberRoleSelector({
     setCustomInput('');
   };
 
-  const handleRemoveCustomRole = (roleToRemove: string) => {
+  const handleRemoveCustomRole = (roleToRemove: string): void => {
     const updated = roles.filter(
       (r) => r.toLowerCase().trim() !== roleToRemove.toLowerCase().trim()
     );
     onChange(updated);
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>): void => {
     if (e.key === 'Enter') {
       e.preventDefault();
       handleAddCustomRole();
@@ -100,185 +75,110 @@ export default function MemberRoleSelector({
   };
 
   return (
-    <div className="space-y-6">
-      {/* Section Header */}
-      <div>
-        <div className="flex items-center justify-between">
-          <label className="text-sm font-bold tracking-tight text-ink dark:text-snow">
-            Rôle(s) &amp; Responsabilités au Club
-          </label>
-          <span className="text-xs text-ink-3 dark:text-snow-3">
-            Sélection multiple autorisée
-          </span>
-        </div>
-        <p className="mt-1 text-xs text-ink-3 leading-relaxed dark:text-snow-3">
-          Désignez le rôle du membre (ex. <strong>Capitaine de Route</strong> pour l&apos;encadrement des pelotons ou <strong>Bureau</strong> pour la direction).
-        </p>
-      </div>
-
-      {/* Standard Roles Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {CLUB_ROLES.map((roleDef) => {
-          const isActive = hasClubRole(roles, roleDef.key);
-
-          return (
-            <div
-              key={roleDef.key}
-              role="checkbox"
-              aria-checked={isActive}
-              tabIndex={0}
-              onClick={() => handleToggle(roleDef.key)}
-              onKeyDown={(e) => {
-                if (e.key === ' ' || e.key === 'Enter') {
-                  e.preventDefault();
-                  handleToggle(roleDef.key);
-                }
-              }}
-              className={`relative flex flex-col justify-between p-4 rounded-lg border text-left cursor-pointer transition-all select-none ${
-                isActive
-                  ? 'border-brand bg-paper shadow-xs ring-1 ring-brand/30'
-                  : 'border-line bg-white hover:border-snow-2 hover:bg-paper'
-              } dark:bg-night-2`}
-            >
-              <div>
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div
-                      className={`flex h-8 w-8 md:h-8 md:w-8 items-center justify-center rounded-md border transition-colors ${
-                        isActive
-                          ? 'border-brand/30 bg-white shadow-xs'
-                          : 'border-line bg-paper'
-                      } dark:bg-night-2`}
-                    >
-                      {getRoleIcon(roleDef.key)}
-                    </div>
-                    <div className="min-w-0">
-                      <h4 className="text-xs sm:text-sm font-bold text-ink truncate dark:text-snow">
-                        {roleDef.label}
-                      </h4>
-                      <span className="block text-xs font-semibold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
-                        {getBadgeCategory(roleDef.key)}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Check Indicator */}
-                  <div
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors ${
-                      isActive
-                        ? 'border-brand bg-brand text-white'
-                        : 'border-line-strong bg-white'
-                    }`}
-                  >
-                    {isActive && <CheckIcon className="h-3.5 w-3.5 stroke-[3]" />}
-                  </div>
-                </div>
-
-                <p className="mt-2.5 text-xs text-ink-3 leading-snug dark:text-snow-3">
-                  {roleDef.description}
-                </p>
-              </div>
-
-              {/* Bottom Tag Preview */}
-              <div className="mt-3 pt-2.5 border-t border-line/80 flex items-center justify-between">
-                <span
-                  className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-bold uppercase tracking-wider border ${roleDef.badgeStyle}`}
-                >
-                  {roleDef.key}
+    <div className="space-y-5">
+      {/* Standard roles: one compact checkbox row each (name, family, what it opens). */}
+      <fieldset>
+        <legend className="sr-only">Rôles du club</legend>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          {CLUB_ROLES.map((roleDef) => {
+            const isActive = hasClubRole(roles, roleDef.key);
+            return (
+              <label
+                key={roleDef.key}
+                className={cn(
+                  'flex cursor-pointer select-none items-start gap-3 rounded-md border px-3 py-2.5 transition-colors',
+                  isActive
+                    ? 'border-ink bg-paper-2 dark:border-snow-3 dark:bg-night'
+                    : 'border-line bg-white hover:border-ink-3 dark:border-night-line dark:bg-night-2 dark:hover:border-snow-3'
+                )}
+              >
+                <input
+                  type="checkbox"
+                  checked={isActive}
+                  onChange={() => handleToggle(roleDef.key)}
+                  className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-brand"
+                />
+                <span className="min-w-0">
+                  <span className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="text-xs font-bold text-ink dark:text-snow">{roleDef.label}</span>
+                    <span className="font-narrow text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+                      {getRoleCategory(roleDef.key)}
+                    </span>
+                  </span>
+                  <span className="mt-0.5 block text-xs leading-snug text-ink-3 dark:text-snow-3">
+                    {roleDef.description}
+                  </span>
                 </span>
-                <span className="text-xs font-medium text-ink-3 dark:text-snow-3">
-                  {isActive ? 'Actif' : 'Inactif'}
-                </span>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Specialized & Custom Roles (Traceur, Resp. Calendrier, Resp. Maillots...) */}
-      <div className="rounded-lg border border-line bg-paper p-4 space-y-3 dark:bg-night dark:border-night-line">
-        <div className="flex items-center gap-2">
-          <SparklesIcon className="h-4 w-4 text-brand" />
-          <h4 className="text-xs font-bold uppercase tracking-wider text-ink dark:text-snow">
-            Spécialités &amp; Rôles Personnalisés
-          </h4>
+              </label>
+            );
+          })}
         </div>
-        <p className="text-xs text-ink-3 leading-relaxed dark:text-snow-3">
-          Pour les fonctions spécifiques (ex. <em>Traceur</em>, <em>Resp. Calendrier</em>, <em>Resp. maillots</em>, <em>Vice-Président</em>).
-        </p>
+      </fieldset>
 
-        {/* Existing Custom Tags */}
+      {/* Specialties (Traceur, Resp. Calendrier, Resp. maillots...): free labels beside the standard roles. */}
+      <div className="space-y-2.5 border-t border-line pt-4 dark:border-night-line">
+        <p className={adminEyebrowClass}>Spécialités</p>
+
         {customRoles.length > 0 && (
-          <div className="flex flex-wrap gap-2 pt-1">
+          <ul className="flex flex-wrap gap-1.5" aria-label="Spécialités du membre">
             {customRoles.map((cRole) => (
-              <span
+              <li
                 key={cRole}
-                className="inline-flex items-center gap-1.5 rounded-full bg-white border border-line px-3 py-1 text-xs font-semibold text-ink shadow-xs dark:bg-night-2 dark:text-snow dark:border-night-line"
+                className="inline-flex items-center gap-1 rounded-full border border-line bg-white py-0.5 pl-3 pr-1 text-xs font-semibold text-ink dark:border-night-line dark:bg-night-2 dark:text-snow"
               >
                 <span>{cRole}</span>
                 <button
                   type="button"
                   onClick={() => handleRemoveCustomRole(cRole)}
-                  className="rounded-full p-0.5 text-ink-3 hover:bg-line hover:text-ink transition-colors dark:text-snow-3 dark:hover:text-snow"
+                  className="rounded-full p-0.5 text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink dark:text-snow-3 dark:hover:bg-night-3 dark:hover:text-snow"
                   title={`Supprimer ${cRole}`}
+                  aria-label={`Supprimer ${cRole}`}
                 >
-                  <XMarkIcon className="h-3.5 w-3.5" />
+                  <XMarkIcon className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
-              </span>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
 
-        {/* Input to Add Specialty */}
-        <div className="flex flex-col sm:flex-row gap-2 pt-1">
-          <div className="relative flex-1">
-            <input
-              id="custom-role-input"
-              type="text"
-              aria-label="Ajouter un rôle sur mesure"
-              value={customInput}
-              onChange={(e) => setCustomInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Ajouter un rôle sur mesure (ex: Traceur, Resp. Calendrier...)"
-              className="w-full rounded-md border border-line bg-white px-3.5 py-2 text-xs text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand transition-colors shadow-xs dark:bg-night-2 dark:text-snow dark:border-night-line dark:placeholder:text-snow-3"
-            />
-          </div>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input
+            id="custom-role-input"
+            type="text"
+            aria-label="Ajouter un rôle sur mesure"
+            value={customInput}
+            onChange={(e) => setCustomInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder="Ajouter un rôle sur mesure (ex: Traceur, Resp. Calendrier...)"
+            className={cn(adminInputClass, 'sm:flex-1')}
+          />
           <button
             type="button"
             onClick={() => handleAddCustomRole()}
             disabled={!customInput.trim()}
-            className="inline-flex items-center justify-center gap-1.5 rounded-md border border-line bg-white px-4 py-2 text-xs font-semibold uppercase tracking-wider text-ink hover:bg-paper-2 disabled:opacity-40 transition-colors shadow-xs dark:bg-night-2 dark:text-snow dark:border-night-line dark:hover:bg-night-3"
+            className="inline-flex items-center justify-center gap-1.5 rounded-md border border-line bg-white px-4 py-2 font-narrow text-xs font-bold uppercase tracking-wider text-ink transition-colors hover:bg-paper-2 disabled:cursor-not-allowed disabled:opacity-40 dark:border-night-line dark:bg-night-2 dark:text-snow dark:hover:bg-night-3"
           >
-            <PlusIcon className="h-3.5 w-3.5" />
+            <PlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Ajouter</span>
           </button>
         </div>
 
-        {/* Suggested Quick Add Chips */}
-        <div className="pt-2 border-t border-line/60">
-          <span className="block text-xs font-semibold uppercase tracking-wider text-ink-3 mb-1.5 dark:text-snow-3">
-            Suggestions rapides :
-          </span>
-          <div className="flex flex-wrap gap-1.5">
-            {SUGGESTED_SPECIALTIES.map((suggestion) => {
-              const alreadyHas = customRoles.some(
-                (r) => r.toLowerCase() === suggestion.toLowerCase()
-              );
-              if (alreadyHas) return null;
-
-              return (
-                <button
-                  key={suggestion}
-                  type="button"
-                  onClick={() => handleAddCustomRole(suggestion)}
-                  className="inline-flex items-center gap-1 rounded-md border border-dashed border-line-strong bg-white/70 px-2 py-0.5 text-xs font-medium text-ink-3 hover:border-brand hover:text-brand hover:bg-white transition-colors dark:text-snow-3"
-                >
-                  <PlusIcon className="h-3 w-3" />
-                  <span>{suggestion}</span>
-                </button>
-              );
-            })}
-          </div>
+        {/* Quick suggestions, hidden once the member already has them. */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs text-ink-3 dark:text-snow-3">Suggestions :</span>
+          {SUGGESTED_SPECIALTIES.filter(
+            (suggestion) => !customRoles.some((r) => r.toLowerCase() === suggestion.toLowerCase())
+          ).map((suggestion) => (
+            <button
+              key={suggestion}
+              type="button"
+              onClick={() => handleAddCustomRole(suggestion)}
+              className="inline-flex items-center gap-1 rounded-full border border-dashed border-line-strong px-2 py-0.5 text-xs font-medium text-ink-3 transition-colors hover:border-brand hover:text-brand-strong dark:border-night-line dark:text-snow-3 dark:hover:text-brand-soft"
+            >
+              <PlusIcon className="h-3 w-3" aria-hidden="true" />
+              <span>{suggestion}</span>
+            </button>
+          ))}
         </div>
       </div>
     </div>

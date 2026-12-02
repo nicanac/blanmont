@@ -3,17 +3,18 @@
 import React from 'react';
 import { ChatBubbleBottomCenterTextIcon, Cog6ToothIcon } from '@heroicons/react/24/outline';
 import AdminPageHeader from '../components/AdminPageHeader';
+import AdminSection from '../components/AdminSection';
 import ReportsBoard from '@/app/components/feedback/reports/ReportsBoard';
 
 export default function AdminRetoursPage(): React.ReactElement {
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <AdminPageHeader
         id="retours-header-section"
         title="Retours visuels"
         sheet="Retours"
-        badge={{ icon: ChatBubbleBottomCenterTextIcon, label: 'Retours visuels' }}
-        description="Captures et remarques envoyées depuis le site. Ouvrez un retour, répondez, puis marquez-le résolu ou écartez-le. Les responsables du club y ont aussi accès."
+        icon={ChatBubbleBottomCenterTextIcon}
+        description="Captures et remarques envoyées depuis le site : répondez, puis marquez-les résolues ou écartez-les."
         actions={[
           {
             label: 'Réglages',
@@ -24,7 +25,11 @@ export default function AdminRetoursPage(): React.ReactElement {
           },
         ]}
       />
-      <ReportsBoard />
+      {/* The board is shared with the officers' page /retours: it keeps its own toolbar and list,
+          the band only gives it the dashboard sheet. */}
+      <AdminSection tone="band" title="Retours reçus">
+        <ReportsBoard />
+      </AdminSection>
     </div>
   );
 }

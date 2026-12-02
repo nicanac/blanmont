@@ -28,28 +28,16 @@ export default function ProspectsHeader({ prospects }: ProspectsHeaderProps): Re
   ).length;
   const totalCount = prospects.length;
 
-  // Headline facts live in the cartouche legend, not in a row of metric tiles.
+  // Headline facts live in the command bar legend, not in a row of metric tiles.
   const legend = [
-    {
-      term: 'À CONTACTER',
-      value: `${pendingCount}`,
-      hint: 'Nouveaux candidats non contactés',
-    },
-    {
-      term: 'EN ESSAI',
-      value: `${inTrialCount}`,
-      hint: 'Contactés ou sorties 1 à 3',
-    },
+    { term: 'À CONTACTER', value: pendingCount },
+    { term: 'EN ESSAI', value: inTrialCount },
     {
       term: 'CONVERTIS',
-      value: totalCount > 0 ? `${convertedCount} (${Math.round((convertedCount / totalCount) * 100)} %)` : `${convertedCount}`,
-      hint: 'Compte membre créé',
+      value: convertedCount,
+      hint: totalCount > 0 ? `${Math.round((convertedCount / totalCount) * 100)} %` : undefined,
     },
-    {
-      term: 'DOSSIERS',
-      value: `${totalCount}`,
-      hint: 'Demandes enregistrées',
-    },
+    { term: 'DOSSIERS', value: totalCount },
   ];
 
   const handleExportCsv = (): void => {
@@ -106,19 +94,12 @@ export default function ProspectsHeader({ prospects }: ProspectsHeaderProps): Re
   };
 
   return (
-    <div className="space-y-6">
-      {/* Title & Action Bar */}
+    <>
       <AdminPageHeader
         id="prospects-header-section"
         title="Candidatures & Essais"
         sheet="Candidatures"
-        badge={{ icon: UserPlusIcon, label: 'Suivi des candidatures' }}
-        description={
-          <span>
-            Suivi des demandes d&apos;essai reçues via{' '}
-            <code className="text-brand font-mono text-xs">/rejoindre</code>, parrainage par les capitaines et adhésions.
-          </span>
-        }
+        icon={UserPlusIcon}
         legend={legend}
         onOpenTutorial={() => setModalOpen(true)}
         tutorialButtonId="prospects-tutorial-btn"
@@ -149,6 +130,6 @@ export default function ProspectsHeader({ prospects }: ProspectsHeaderProps): Re
           }, 200);
         }}
       />
-    </div>
+    </>
   );
 }

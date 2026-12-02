@@ -45,7 +45,7 @@ describe('MembersTable layout at laptop widths (#269)', () => {
     render(<MembersTable initialMembers={members} />);
     const cell = actionsCell();
     expect(cell).not.toBeNull();
-    expect(within(cell).getByTitle('Modifier').getAttribute('href')).toBe('/admin/members/m1/edit');
+    expect(within(cell).getByRole('link', { name: 'Modifier' }).getAttribute('href')).toBe('/admin/members/m1/edit');
     expect(within(cell).getByTitle('Réinitialiser mot de passe').getAttribute('href')).toBe(
       '/admin/members/m1/reset-password',
     );
@@ -72,7 +72,9 @@ describe('MembersTable layout at laptop widths (#269)', () => {
     const [nom, prenom, contact, , , , ice] = cells;
     for (const td of [nom, prenom, contact, ice]) expect(td.className).not.toContain('whitespace-nowrap');
     expect(contact.className).toContain('wrap-anywhere');
-    expect(row.querySelector('p.line-clamp-2')).not.toBeNull();
+    // The bio excerpt is gone from the directory: the row reads Nom, then the figures.
+    expect(row.querySelector('p.line-clamp-2')).toBeNull();
+    expect(screen.queryByText(/longue biographie/)).toBeNull();
   });
 
   it('displays the member group badge or an em dash when unset', () => {
@@ -97,12 +99,16 @@ describe('MembersTable layout at laptop widths (#269)', () => {
     expect(groupCell2.textContent?.trim()).toBe('—');
   });
 
-  it('shows the whole ICE contact name in a chip that wraps rather than clips', () => {
+  it('shows the whole ICE contact as a plain two-line cell (name, then number) that wraps rather than clips', () => {
     render(<MembersTable initialMembers={members} />);
-    const chip = screen.getByTitle("Afficher la fiche d'urgence ICE");
-    expect(chip.textContent).toBe('Jean-Baptiste Dumortier-Lambert');
-    expect(chip.className).toContain('max-w-44');
-    expect(chip.className).not.toContain('truncate');
-    expect(chip.className).not.toContain('whitespace-nowrap');
+    const cell = screen.getByTitle("Afficher la fiche d'urgence ICE");
+    const [name, phone] = Array.from(cell.children) as HTMLElement[];
+    expect(name.textContent).toBe('Jean-Baptiste Dumortier-Lambert');
+    expect(phone.textContent).toBe('0471 00 00 00');
+    expect(cell.className).toContain('max-w-44');
+    expect(cell.className).not.toContain('truncate');
+    expect(name.className).not.toContain('whitespace-nowrap');
+    // No amber box any more.
+    expect(cell.className).not.toMatch(/bg-ambre|border-ambre/);
   });
 });
