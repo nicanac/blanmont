@@ -4,7 +4,9 @@ import {
   addDaysIso,
   brusselsTodayIso,
   isWeekendCurrent,
+  nextPollAdminHref,
   pickActivePoll,
+  pickNextAvailablePoll,
   pollsReplacedBy,
 } from '@/app/lib/poll-selection';
 
@@ -90,5 +92,44 @@ describe('pollsReplacedBy', () => {
   it('never closes the new poll itself, and a draft replaces nothing', () => {
     expect(pollsReplacedBy([poll('new', '2026-12-05')], created, '2026-12-01')).toEqual([]);
     expect(pollsReplacedBy([poll('dup', '2026-12-05')], { ...created, status: 'draft' }, '2026-12-01')).toEqual([]);
+  });
+});
+
+describe('pickNextAvailablePoll & nextPollAdminHref', () => {
+  it('returns the active poll when one exists', () => {
+    const active = poll('active-1', '2026-12-05');
+    const draft = poll('draft-1', '2026-12-05', { status: 'draft' });
+    expect(pickNextAvailablePoll([draft, active], '2026-12-01')?.id).toBe('active-1');
+  });
+
+  it('falls back to the nearest upcoming draft poll when no active poll exists', () => {
+    const polls = [
+      poll('draft-later', '2026-12-12', { status: 'draft' }),
+      poll('draft-soon', '2026-12-05', { status: 'draft' }),
+      poll('closed-soon', '2026-12-05', { status: 'closed' }),
+    ];
+    expect(pickNextAvailablePoll(polls, '2026-12-01')?.id).toBe('draft-soon');
+  });
+
+  it('breaks ties among draft polls of the same weekend by newest createdAt', () => {
+    const polls = [
+      poll('draft-old', '2026-12-05', { status: 'draft', createdAt: '2026-11-30T06:00:00.000Z' }),
+      poll('draft-new', '2026-12-05', { status: 'draft', createdAt: '2026-12-01T12:00:00.000Z' }),
+    ];
+    expect(pickNextAvailablePoll(polls, '2026-12-01')?.id).toBe('draft-new');
+  });
+
+  it('ignores past weekends and closed polls, returning null when none are available', () => {
+    const polls = [
+      poll('past-active', '2026-11-28', { status: 'active' }),
+      poll('past-draft', '2026-11-28', { status: 'draft' }),
+      poll('future-closed', '2026-12-05', { status: 'closed' }),
+    ];
+    expect(pickNextAvailablePoll(polls, '2026-12-01')).toBeNull();
+  });
+
+  it('builds the direct poll admin href or falls back to /admin/sondages', () => {
+    expect(nextPollAdminHref(poll('p-42', '2026-12-05'))).toBe('/admin/sondages/p-42');
+    expect(nextPollAdminHref(null)).toBe('/admin/sondages');
   });
 });

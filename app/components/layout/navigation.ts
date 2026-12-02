@@ -125,6 +125,7 @@ export const footerNavigation: FooterLinkColumn[] = [
     title: 'Le Club',
     items: [
       { name: 'Rejoindre le club', href: '/rejoindre' },
+      { name: 'Contacter le club', href: '/contact' },
       ...buildClubDiscover(''),
       ...clubLife,
     ],
@@ -142,4 +143,4 @@ export const footerNavigation: FooterLinkColumn[] = [
 ];
 
 /** Routes that light up the "Le Club" menu (its mega-menu links and their sub-pages). */
-export const CLUB_PATHS = ['/le-club', '/securite', '/rejoindre', '/leaderboard', '/galerie', '/traces'];
+export const CLUB_PATHS = ['/le-club', '/securite', '/rejoindre', '/contact', '/leaderboard', '/galerie', '/traces'];

@@ -210,7 +210,7 @@ export default function MembersTable({ initialMembers }: MembersTableProps) {
       case 'A':
         return 'bg-brand-tint text-brand border-brand/30 font-bold';
       case 'B':
-        return 'bg-ambre/10 text-ambre-ink border-ambre/30 font-bold';
+        return 'bg-ambre/15 text-ambre-ink border-ambre/30 font-bold';
       case 'BC':
         return 'bg-bistre/10 text-bistre border-bistre/30 font-bold';
       case 'C':
