@@ -14,6 +14,7 @@ import { useTheme } from '../../context/ThemeContext';
 import AdminPageHeader from '../components/AdminPageHeader';
 import { ADMIN_SECTION_HEADING } from '../components/AdminSection';
 import SettingsTutorialModal from './components/SettingsTutorialModal';
+import DashboardVersionCard from './components/DashboardVersionCard';
 import VisualFeedbackCard from './components/VisualFeedbackCard';
 import { useAdminTours } from '../components/tours/adminTours';
 
@@ -138,6 +139,9 @@ export default function AdminSettingsPage(): React.ReactElement {
           </div>
         </div>
       </section>
+
+      {/* ── Version du Tableau de Bord (V1 / V2) ── */}
+      <DashboardVersionCard />
 
       {/* ── Retours visuels (capture + annotation -> issue GitHub) ── */}
       <VisualFeedbackCard />

@@ -29,6 +29,7 @@ describe('admin navigation config', () => {
   it('marks add-trace and the events sub-pages on their section', () => {
     expect(navItemForPath('/admin/add-trace')?.name).toBe('Traces & Parcours GPS');
     expect(navItemForPath('/admin/events/import')?.name).toBe('Événements & Sorties');
+    expect(navItemForPath('/admin/v2')?.name).toBe('Tableau de bord');
   });
 });
 
@@ -50,6 +51,8 @@ describe('admin breadcrumbs', () => {
   });
 
   it('uses the sidebar label for the section', () => {
+    expect(labels('/admin')).toEqual(['Admin', 'Tableau de bord']);
+    expect(labels('/admin/v2')).toEqual(['Admin', 'Tableau de bord · V2']);
     expect(labels('/admin/blog')).toEqual(['Admin', 'Articles & Blog']);
     expect(labels('/admin/members')).toEqual(['Admin', 'Membres du Club']);
     expect(labels('/admin/statistics')).toEqual(['Admin', 'Statistiques']);
