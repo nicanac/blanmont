@@ -114,9 +114,27 @@ function sliceObject(text: string, start: number): string | null {
 
 interface GarminCourse {
   courseName?: unknown;
+  description?: unknown;
   distanceMeter?: unknown;
   elevationGainMeter?: unknown;
+  activityTypePk?: unknown;
   geoPoints?: unknown;
+}
+
+/** Terrain of a trace (`Trace['surfaceType']`). */
+export type RouteSurfaceType = 'route' | 'gravel' | 'vtt' | 'mixte';
+
+/** Garmin activity type ids of a course: 10 road biking, 143 gravel, 5 mountain biking. */
+const GARMIN_SURFACE: Record<number, RouteSurfaceType> = { 10: 'route', 143: 'gravel', 5: 'vtt' };
+
+/** Komoot sports: racebike = road, mtb_easy = gravel, mtb / mtb_advanced = MTB (e-bike variants too). */
+export function komootSurfaceType(sport: unknown): RouteSurfaceType | undefined {
+  if (typeof sport !== 'string') return undefined;
+  const base = sport.replace(/^e_/, '');
+  if (base === 'racebike') return 'route';
+  if (base === 'mtb_easy') return 'gravel';
+  if (base === 'mtb' || base === 'mtb_advanced') return 'vtt';
+  return undefined;
 }
 
 const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -147,6 +165,10 @@ export interface ExtractedRouteDetails {
   /** Track points in GeoJSON order `[lon, lat, ele?]`. */
   points: number[][];
   photoUrl?: string;
+  /** Terrain, when the source states the sport (Garmin activity type, Komoot sport). */
+  surfaceType?: RouteSurfaceType;
+  /** The author's description of the route, when the source has one. */
+  description?: string;
 }
 
 /** Extracts a direct cover image URL from Komoot `og:image` metadata, rejecting web pages. */
@@ -187,6 +209,7 @@ export function extractGarminCourseDetails(html: string): ExtractedRouteDetails 
     );
   if (points.length < 2 || !isFiniteNumber(course.distanceMeter)) return null;
 
+  const description = typeof course.description === 'string' ? course.description.trim() : '';
   return {
     name: courseName(course) || undefined,
     distanceKm: course.distanceMeter / 1000,
@@ -194,6 +217,8 @@ export function extractGarminCourseDetails(html: string): ExtractedRouteDetails 
       ? Math.round(course.elevationGainMeter)
       : undefined,
     points,
+    surfaceType: isFiniteNumber(course.activityTypePk) ? GARMIN_SURFACE[course.activityTypePk] : undefined,
+    description: description || undefined,
   };
 }
 
@@ -254,6 +279,7 @@ interface KomootTour {
   name?: unknown;
   distance?: unknown;
   elevation_up?: unknown;
+  sport?: unknown;
   _embedded?: { coordinates?: { items?: unknown } };
 }
 
@@ -329,6 +355,7 @@ export function extractKomootTourDetails(html: string): ExtractedRouteDetails | 
     elevationM,
     points,
     photoUrl,
+    surfaceType: komootSurfaceType(tour.sport),
   };
 }
 
