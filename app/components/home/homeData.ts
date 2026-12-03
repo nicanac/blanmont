@@ -99,7 +99,7 @@ export function tallyPoll(responses: PollResponse[]): PollTally {
     absent: 0,
     riders: 0,
     total: responses.length,
-    byGroup: { A: 0, B: 0, BC: 0, C: 0, VTT: 0, Autre: 0 },
+    byGroup: { A: 0, B: 0, BC: 0, C: 0, VTT: 0, Gravel: 0, Autre: 0 },
   };
   const days = tallySlots(responses);
   Object.assign(tally, {

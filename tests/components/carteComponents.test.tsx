@@ -72,6 +72,13 @@ describe('Carte Components Suite', () => {
       const { container: vttContainer } = render(<RoadSwatch group="VTT" />);
       expect(vttContainer.querySelector('.fill-bois')).not.toBeNull();
     });
+
+    it('prints Gravel as a bistre dashed track, distinct from VTT', () => {
+      const { container } = render(<RoadSwatch group="Gravel" />);
+      expect(container.querySelector('.fill-bistre\\/15')).not.toBeNull();
+      expect(container.querySelector('line.stroke-bistre-ink')).not.toBeNull();
+      expect(container.querySelector('.fill-bois')).toBeNull();
+    });
   });
 
   describe('Wordmark', () => {

@@ -10,8 +10,9 @@ import { toast } from 'sonner';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { POLL_SLOTS, isAbsent, pollGroupName, responseSlots } from '@/app/lib/poll-slots';
 import { SONDAGE_URL } from '@/app/lib/poll-share';
+import { CYCLING_GROUP_CHOICES } from '@/app/constants/cycling';
 
-const GROUP_ORDER = ['Groupe A', 'Groupe B', 'Groupe BC', 'Groupe C', 'Groupe VTT', 'Autre'];
+const GROUP_ORDER: readonly string[] = CYCLING_GROUP_CHOICES;
 const VARIANT_ORDER = ['plus', undefined, 'moins'];
 const SLOT_EMOJI: Record<string, string> = {
   'samedi-matin': '🔵',

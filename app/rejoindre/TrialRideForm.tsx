@@ -27,6 +27,7 @@ const GROUPS = [
   { id: 'BC', name: 'Groupe BC', speed: '24–27\u00a0km/h', desc: 'Allure intermédiaire' },
   { id: 'C', name: 'Groupe C', speed: '<\u00a025\u00a0km/h', desc: 'Rando et progression' },
   { id: 'VTT', name: 'Groupe VTT', speed: 'Chemins et bois', desc: 'Sentiers techniques' },
+  { id: 'Gravel', name: 'Groupe Gravel', speed: 'Chemins & routes', desc: 'Chemins empierrés' },
 ] as const;
 
 /** Selected option of a radio group: the ink pill-active pair, never red (one red action per view). */
@@ -164,7 +165,7 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
         <div id="trial-group-label" className="block text-xs font-bold uppercase tracking-wider text-ink dark:text-white">
           1. Quel groupe d&apos;allure souhaitez-vous tester ? *
         </div>
-        <div role="radiogroup" aria-labelledby="trial-group-label" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div role="radiogroup" aria-labelledby="trial-group-label" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {GROUPS.map((g) => {
             const isSelected = formData.preferredGroup === g.id;
             return (

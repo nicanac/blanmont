@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
+import { groupKey } from '@/app/lib/groupLabels';
 import {
   MagnifyingGlassIcon,
   SparklesIcon,
@@ -33,6 +34,7 @@ import {
   adminStatTermClass,
 } from '@/app/admin/components/admin-ui';
 import { cn } from '@/app/utils/cn';
+import { CYCLING_GROUPS } from '@/app/constants/cycling';
 import {
   TelemetryTimelineChart,
   RidesHistogramChart,
@@ -139,8 +141,8 @@ export default function StatsCharts({
 
     if (selectedGroupFilter !== 'all') {
       result = result.filter((entry) => {
-        const group = (entry.group || 'Sans groupe').toLowerCase();
-        return group.includes(selectedGroupFilter.toLowerCase());
+        // Exact bucket match: a substring test kept 'Gravel' under the 'A' filter.
+        return groupKey(groupBucket(entry.group || 'Sans groupe')) === groupKey(groupBucket(selectedGroupFilter));
       });
     }
 
@@ -150,7 +152,7 @@ export default function StatsCharts({
     }
 
     return result;
-  }, [stats.carreVert.processedEntries, selectedGroupFilter, searchQuery]);
+  }, [stats.carreVert.processedEntries, selectedGroupFilter, searchQuery, groupBucket]);
 
   // 4. Export CSV Handlers
   const handleDownloadCarreVertCsv = (): void => {
@@ -681,7 +683,7 @@ export default function StatsCharts({
 
                   {/* Group Filter Selector */}
                   <div className="flex items-center rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-3 p-0.5 text-xs">
-                    {['all', 'A', 'B', 'BC', 'C', 'VTT'].map((g) => (
+                    {['all', ...CYCLING_GROUPS].map((g) => (
                       <button
                         key={g}
                         type="button"

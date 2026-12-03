@@ -760,7 +760,7 @@ export function computeClubStatistics(params: {
     },
   };
 
-  // 5. Group Dynamics (A, B, C, VTT)
+  // 5. Group Dynamics (A, B, C, VTT, Gravel)
   const groupMap = new Map<string, { count: number; rides: number }>();
 
   // Count from processed entries

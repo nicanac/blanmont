@@ -28,6 +28,7 @@ import {
 } from '@/app/lib/poll-selection';
 import { rideTraceLinks, type RideTraceLink } from '@/app/lib/ride-traces';
 import { weekendSchedule, weekendTimes } from '@/app/lib/weekendSchedule';
+import { CYCLING_GROUPS } from '@/app/constants/cycling';
 import type { GroupSettings } from '@/app/constants/groups';
 import type {
   ActivityLog,
@@ -151,6 +152,7 @@ async function loadDashboardCoreData(): Promise<DashboardCoreData> {
     'Groupe BC': 0,
     'Groupe C': 0,
     'Groupe VTT': 0,
+    'Groupe Gravel': 0,
   };
   let otherGroupCount = 0;
 
@@ -169,7 +171,7 @@ async function loadDashboardCoreData(): Promise<DashboardCoreData> {
 
   const recentPosts = blogPosts.slice(0, 5);
   const briefingGroups = [
-    ...(['A', 'B', 'BC', 'C', 'VTT'] as const).map((code) => ({
+    ...CYCLING_GROUPS.map((code) => ({
       name: groupFullName(code, groupSettings),
       count: groupCounts[`Groupe ${code}`],
     })),

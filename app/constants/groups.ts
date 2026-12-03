@@ -1,12 +1,12 @@
 /**
  * Group naming settings: the codes stored on attendance records, leaderboard entries,
- * members and trial requests (A, A-, B, C, VTT…) never change; administrators only
+ * members and trial requests (A, A-, B, C, VTT, Gravel…) never change; administrators only
  * choose how each code is displayed (e.g. A → "GR1").
  */
 
 /** One group as configured by an administrator. */
 export interface GroupDefinition {
-  /** Code stored in the database (A, A-, B, C, VTT…). Matched case-insensitively. */
+  /** Code stored in the database (A, A-, B, C, VTT, Gravel…). Matched case-insensitively. */
   code: string;
   /** Display name shown everywhere in the app instead of the code. */
   label: string;
@@ -47,5 +47,6 @@ export const DEFAULT_GROUP_SETTINGS: GroupSettings = {
     { code: 'B', label: 'B' },
     { code: 'C', label: 'C' },
     { code: 'VTT', label: 'VTT' },
+    { code: 'Gravel', label: 'Gravel' },
   ],
 };

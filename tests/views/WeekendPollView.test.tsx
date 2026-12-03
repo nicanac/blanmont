@@ -397,7 +397,7 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
     ]) {
       expect(screen.getByRole('checkbox', { name: new RegExp(name) })).toBeDefined();
     }
-    expect(screen.getAllByRole('radio').length).toBe(6);
+    expect(screen.getAllByRole('radio').length).toBe(7);
     expect(screen.queryByRole('button', { name: /Confirmer/i })).toBeNull();
   });
 
@@ -416,6 +416,7 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
             { code: 'BC', label: 'GR3' },
             { code: 'C', label: 'GR4' },
             { code: 'VTT', label: 'VTT' },
+            { code: 'Gravel', label: 'Gravel' },
           ],
         }}
       >
@@ -426,7 +427,7 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
     const titles = screen
       .getAllByRole('radio')
       .map((radio) => radio.closest('label')?.querySelector('span span')?.textContent);
-    expect(titles).toEqual(['GR1 · 1 membre', 'GR2+', 'GR2−', 'GR3', 'GR4', 'VTT']);
+    expect(titles).toEqual(['GR1 · 1 membre', 'GR2+', 'GR2−', 'GR3', 'GR4', 'VTT', 'Gravel']);
     expect(screen.getByText('25–28 km/h · même parcours que GR1')).toBeDefined();
   });
 
@@ -546,12 +547,12 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
       .getAllByRole('listitem')
       .map((li) => li.textContent);
     // Default settings do not configure BC, so it prints as stored.
-    expect(rows).toEqual(['A0 membre', 'B+1 membre', 'B−1 membre', 'Groupe BC0 membre', 'C0 membre', 'VTT1 membre']);
+    expect(rows).toEqual(['A0 membre', 'B+1 membre', 'B−1 membre', 'Groupe BC0 membre', 'C0 membre', 'VTT1 membre', 'Gravel0 membre']);
 
     // The filter lists the same names as the form and isolates a variant.
     const filter = screen.getByLabelText(/Filtrer par groupe/i);
     expect(within(filter).getAllByRole('option').map((o) => o.textContent)).toEqual([
-      'Tous les groupes', 'A', 'B+', 'B−', 'Groupe BC', 'C', 'VTT',
+      'Tous les groupes', 'A', 'B+', 'B−', 'Groupe BC', 'C', 'VTT', 'Gravel',
     ]);
     fireEvent.change(filter, { target: { value: 'B-' } });
     expect(screen.getByText('Ben')).toBeDefined();

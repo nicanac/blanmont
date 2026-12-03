@@ -5,7 +5,7 @@ import { SITE_URL } from '@/app/constants/site';
  * LocalClubJsonLd Component
  * Generates Schema.org SportsClub & SportsActivityLocation structured data
  * for local and GEO SEO targeting Walloon Brabant (Chastre, Blanmont, Ottignies, Gembloux, Wavre).
- * `groups` is the configured group list ("GR1, GR2, GR3, GR4 & VTT").
+ * `groups` is the configured group list ("GR1, GR2, GR3, GR4, VTT & Gravel").
  */
 export default function LocalClubJsonLd({ groups }: { groups: string }): React.ReactElement {
   const structuredData = {
@@ -17,7 +17,7 @@ export default function LocalClubJsonLd({ groups }: { groups: string }): React.R
         name: 'Cyclo Club Saint-Martin Blanmont',
         alternateName: ['CC Saint-Martin Blanmont', 'Cyclo Blanmont'],
         description:
-          `Club de cyclisme sur route et VTT basé à Blanmont (Chastre, Brabant Wallon). Sorties hebdomadaires encadrées le samedi et le dimanche en groupes de niveau (${groups}). Affilié FFBC.`,
+          `Club de cyclisme sur route, gravel et VTT basé à Blanmont (Chastre, Brabant Wallon). Sorties hebdomadaires encadrées le samedi et le dimanche en groupes de niveau (${groups}). Affilié FFBC.`,
         url: SITE_URL,
         telephone: '+32 470 00 00 00',
         sport: ['Road Cycling', 'Cyclisme sur route', 'VTT', 'Gravel'],

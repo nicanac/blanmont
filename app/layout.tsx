@@ -44,11 +44,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(SITE_URL),
     title: {
-      default: 'Cyclo Club Saint-Martin Blanmont | Cyclisme sur route & VTT en Brabant Wallon',
+      default: 'Cyclo Club Saint-Martin Blanmont | Cyclisme sur route, gravel & VTT en Brabant Wallon',
       template: '%s | CC Saint-Martin Blanmont',
     },
     description:
-      `Club cycliste cyclo sur route et VTT à Blanmont (Chastre, Brabant Wallon). Sorties encadrées le week-end en groupes de niveau (${groups}). Affilié FFBC.`,
+      `Club cycliste cyclo sur route, gravel et VTT à Blanmont (Chastre, Brabant Wallon). Sorties encadrées le week-end en groupes de niveau (${groups}). Affilié FFBC.`,
     keywords: [
       'club cycliste brabant wallon',
       'cyclo club blanmont',
@@ -68,7 +68,7 @@ export async function generateMetadata(): Promise<Metadata> {
       siteName: 'CC Saint-Martin Blanmont',
       title: 'Cyclo Club Saint-Martin Blanmont | Cyclisme en Brabant Wallon',
       description:
-        'Club cycliste sur route et VTT à Blanmont (Chastre). Sorties encadrées le week-end en groupes de niveau. 3 sorties d’essai gratuites.',
+        'Club cycliste sur route, gravel et VTT à Blanmont (Chastre). Sorties encadrées le week-end en groupes de niveau. 3 sorties d’essai gratuites.',
     },
     other: {
       'geo.region': 'BE-WBR',

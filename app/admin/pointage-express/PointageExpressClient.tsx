@@ -25,6 +25,7 @@ import type { PointageTagRef } from '@/app/lib/pointage-tag';
 import Badge from '@/app/components/ui/Badge';
 import { buttonVariants } from '@/app/components/ui/Button';
 import { cn } from '@/app/utils/cn';
+import { CYCLING_GROUPS, type CyclingGroup } from '@/app/constants/cycling';
 import { adminInputClass } from '../components/admin-field-classes';
 import {
   adminBandClass,
@@ -106,9 +107,9 @@ export function getDefaultPointageEventId(
 
 /** Check-in state filter and group filter: two independent rows, combined with AND. */
 type StatusFilter = 'all' | 'present' | 'absent' | 'poll';
-type GroupFilter = 'all' | 'A' | 'B' | 'BC' | 'C' | 'VTT' | 'unassigned';
+type GroupFilter = 'all' | CyclingGroup | 'unassigned';
 
-const GROUP_KEYS = ['A', 'B', 'BC', 'C', 'VTT'] as const;
+const GROUP_KEYS = CYCLING_GROUPS;
 
 export default function PointageExpressClient({
   initialEvents,
@@ -224,8 +225,8 @@ export default function PointageExpressClient({
   // Group counts: present riders for the header strip, all roster riders for the filter chips.
   // Aliases (`A-`, `Club`, `V`) land in their canonical bucket through `groupBucket`.
   const { stats, groupCounts } = useMemo(() => {
-    const present = { A: 0, B: 0, BC: 0, C: 0, VTT: 0 };
-    const total = { A: 0, B: 0, BC: 0, C: 0, VTT: 0, unassigned: 0 };
+    const present = { A: 0, B: 0, BC: 0, C: 0, VTT: 0, Gravel: 0 };
+    const total = { A: 0, B: 0, BC: 0, C: 0, VTT: 0, Gravel: 0, unassigned: 0 };
 
     members.forEach((m) => {
       const resolved = resolvedGroupByMemberId.get(m.id) || '';
@@ -246,6 +247,7 @@ export default function PointageExpressClient({
         groupBC: present.BC,
         groupC: present.C,
         groupVTT: present.VTT,
+        groupGravel: present.Gravel,
       },
       groupCounts: total,
     };
@@ -551,6 +553,7 @@ export default function PointageExpressClient({
     { key: 'BC', label: groupFullName('BC'), value: stats.groupBC },
     { key: 'C', label: groupFullName('C'), value: stats.groupC },
     { key: 'VTT', label: 'VTT', value: stats.groupVTT },
+    { key: 'Gravel', label: 'Gravel', value: stats.groupGravel },
   ];
 
   return (
@@ -719,7 +722,7 @@ export default function PointageExpressClient({
                   { value: 'all', label: 'Tous', count: members.length },
                   ...GROUP_KEYS.filter((g) => groupCounts[g] > 0).map((g) => ({
                     value: g,
-                    label: g === 'VTT' ? 'VTT' : groupFullName(g),
+                    label: g === 'VTT' || g === 'Gravel' ? g : groupFullName(g),
                     count: groupCounts[g],
                   })),
                   ...(groupCounts.unassigned > 0

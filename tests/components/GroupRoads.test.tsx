@@ -29,13 +29,13 @@ describe('GroupRoads Component (app/components/home/GroupRoads.tsx)', () => {
     expect(
       screen.getByRole('heading', {
         level: 2,
-        name: /Quatre groupes route, un VTT, une seule place de départ/i,
+        name: /Quatre groupes route, un gravel, un VTT, une seule place de départ/i,
       })
     ).toBeInTheDocument();
     expect(screen.getByText(/On part ensemble, on rentre ensemble/i)).toBeInTheDocument();
   });
 
-  it('renders pace groups A, B, BC, C, and VTT with details', () => {
+  it('renders pace groups A, B, BC, C, VTT and Gravel with details', () => {
     render(<GroupRoads />);
 
     // The default text matcher folds no-break spaces; the unit still never separates from its figure.
@@ -55,6 +55,10 @@ describe('GroupRoads Component (app/components/home/GroupRoads.tsx)', () => {
     expect(screen.getByText('VTT')).toBeInTheDocument();
     expect(screen.getByText('Sentiers')).toBeInTheDocument();
 
+    // Gravel comes after VTT, as the chemin empierré road class
+    expect(screen.getByText('Gravel')).toBeInTheDocument();
+    expect(screen.getByText('Chemin empierré')).toBeInTheDocument();
+
     expect(screen.getByRole('link', { name: /Présentation des groupes/i })).toHaveAttribute(
       'href',
       '/le-club'
@@ -63,7 +67,7 @@ describe('GroupRoads Component (app/components/home/GroupRoads.tsx)', () => {
 
   it('does not claim a morning departure: Saturday is 13h00 in winter (#271)', () => {
     const { container } = render(<GroupRoads />);
-    expect(container.textContent).toContain('Samedi : route. Dimanche : route et VTT.');
+    expect(container.textContent).toContain('Samedi : route et gravel. Dimanche : route, gravel et VTT.');
     expect(container.textContent).not.toMatch(/matin/i);
   });
 
@@ -74,7 +78,7 @@ describe('GroupRoads Component (app/components/home/GroupRoads.tsx)', () => {
       'grid-cols-[minmax(6rem,max-content)_minmax(0,1fr)]'
     );
     const listItems = container.querySelectorAll('ol > li');
-    expect(listItems.length).toBe(5);
+    expect(listItems.length).toBe(6);
     listItems.forEach((li) => {
       expect(li.className).toContain('grid-cols-subgrid');
     });

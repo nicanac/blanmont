@@ -357,7 +357,7 @@ Historical and ongoing photo albums of the club, containing Google Photos album 
 ```
 
 ### 3.11. `/group-settings` — Group Display Names
-Display name of each group code, managed from `/admin/groupes`. Stored codes (`A`, `A-`, `B`, `C`, `VTT`) on `/leaderboard`, `/attendance`, `/members` and trial requests never change; only what is shown changes. Array order = display order (filters, legends, statistics). Codes absent from the list are shown as stored.
+Display name of each group code, managed from `/admin/groupes`. Stored codes (`A`, `A-`, `B`, `BC`, `C`, `VTT`, `Gravel`) on `/leaderboard`, `/attendance`, `/members` and trial requests never change; only what is shown changes. Array order = display order (filters, legends, statistics). Codes absent from the list are shown as stored.
 ```json
 {
   "groups": [

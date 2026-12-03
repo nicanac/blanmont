@@ -78,14 +78,16 @@ describe('home sheet data helpers', () => {
       response({ dayChoice: 'samedi', groupChoice: 'Autre' }),
       // GR3 (code BC) is counted on its own
       response({ dayChoice: 'dimanche', groupChoice: 'Groupe BC' }),
+      // Gravel is its own group, not 'Autre'
+      response({ dayChoice: 'samedi', groupChoice: 'Groupe Gravel' }),
     ]);
-    expect(tally.total).toBe(6);
-    expect(tally.riders).toBe(5);
-    expect(tally.saturday).toBe(3);
+    expect(tally.total).toBe(7);
+    expect(tally.riders).toBe(6);
+    expect(tally.saturday).toBe(4);
     expect(tally.sunday).toBe(3);
     expect(tally.both).toBe(1);
     expect(tally.absent).toBe(1);
-    expect(tally.byGroup).toEqual({ A: 1, B: 1, BC: 1, C: 0, VTT: 1, Autre: 1 });
+    expect(tally.byGroup).toEqual({ A: 1, B: 1, BC: 1, C: 0, VTT: 1, Gravel: 1, Autre: 1 });
   });
 
   it('lists upcoming events in chronological order from today', () => {

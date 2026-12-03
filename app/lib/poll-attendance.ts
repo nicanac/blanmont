@@ -27,7 +27,7 @@ export interface PollPrefillRecord {
 export interface PollRespondent {
   memberId: string;
   name: string;
-  /** Group answered in the poll ('A', 'B', 'BC', 'C', 'VTT'); null for "Autre" or none. */
+  /** Group answered in the poll ('A', 'B', 'BC', 'C', 'VTT', 'Gravel'); null for "Autre" or none. */
   group: CyclingGroup | null;
   /** Slots ticked that day, e.g. "Samedi matin". */
   slotsLabel: string;

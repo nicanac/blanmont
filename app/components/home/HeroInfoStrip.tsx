@@ -28,7 +28,7 @@ export default function HeroInfoStrip({
           )}
         >
           <dt className={marginLabel}>{card.label}</dt>
-          {/* Wraps: a long value ("GR1, GR2, GR3, GR4 & VTT") must never hide its tail (#346). */}
+          {/* Wraps: a long value ("GR1, GR2, GR3, GR4, VTT & Gravel") must never hide its tail (#346). */}
           <dd className="text-pretty text-sm font-semibold text-ink dark:text-snow">
             {card.value}
             {card.detail ? (

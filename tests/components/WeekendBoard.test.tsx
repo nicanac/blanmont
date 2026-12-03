@@ -29,6 +29,7 @@ const sampleTally: PollTally = {
     B: 2,
     C: 1,
     VTT: 0,
+    Gravel: 1,
   },
 };
 
@@ -104,6 +105,7 @@ describe('WeekendBoard Component (app/components/home/WeekendBoard.tsx)', () => 
     expect(screen.getByText('B')).toBeInTheDocument();
     expect(screen.getByText('C')).toBeInTheDocument();
     expect(screen.getByText('VTT')).toBeInTheDocument();
+    expect(screen.getByText('Gravel')).toBeInTheDocument();
   });
 
   it('renders empty state message when no riders responded yet', () => {
@@ -114,7 +116,7 @@ describe('WeekendBoard Component (app/components/home/WeekendBoard.tsx)', () => 
       both: 0,
       absent: 0,
       riders: 0,
-      byGroup: { A: 0, B: 0, C: 0, VTT: 0 },
+      byGroup: { A: 0, B: 0, C: 0, VTT: 0, Gravel: 0 },
     };
 
     render(<WeekendBoard poll={samplePoll} tally={emptyTally} />);

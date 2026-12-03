@@ -318,7 +318,7 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
     );
 
     const legend = screen.getByRole('list', { name: /^Groupes · 85\s+km$/ });
-    expect(within(legend).getAllByRole('listitem')).toHaveLength(5);
+    expect(within(legend).getAllByRole('listitem')).toHaveLength(6);
     expect(within(legend).queryAllByRole('link')).toHaveLength(0);
   });
 
@@ -336,7 +336,7 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
       />
     );
     const list = screen.getByRole('list', { name: /Groupes/i });
-    expect(within(list).getAllByText(/annoncé/)).toHaveLength(5);
+    expect(within(list).getAllByText(/annoncé/)).toHaveLength(6);
     expect(list.textContent).toMatch(/4\s+annoncés/);
   });
 

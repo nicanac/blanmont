@@ -34,7 +34,7 @@ import {
   deleteProspectAction,
 } from '../actions';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
-import { PACE_GROUPS } from '@/app/constants/cycling';
+import { CYCLING_GROUPS, PACE_GROUPS } from '@/app/constants/cycling';
 import { groupChip } from '@/app/lib/groupChip';
 import FilterChips from '../../components/FilterChips';
 import { useTableSort } from '../../components/useTableSort';
@@ -571,7 +571,7 @@ const ICON_LINK =
 
 const EMPTY_LINK = 'font-semibold text-brand-strong hover:underline dark:text-brand-soft';
 
-const PACE_GROUP_CODES: readonly string[] = ['A', 'B', 'BC', 'C', 'VTT'];
+const PACE_GROUP_CODES: readonly string[] = CYCLING_GROUPS;
 
 function isPaceGroup(code: string | undefined): code is PaceGroupCode {
   return Boolean(code) && PACE_GROUP_CODES.includes(code as string);

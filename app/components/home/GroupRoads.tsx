@@ -119,6 +119,21 @@ function Road({ group }: { group: PaceGroupCode }): React.ReactElement {
           />
         </>
       )}
+      {group === 'Gravel' && (
+        <>
+          <rect x="0" y="0" width="1000" height="24" className="fill-bistre/15 dark:fill-bistre/20" />
+          <line
+            x1="0"
+            y1="12"
+            x2="1000"
+            y2="12"
+            strokeWidth="2.5"
+            strokeDasharray="8 6"
+            className="stroke-bistre-ink dark:stroke-bistre"
+            vectorEffect="non-scaling-stroke"
+          />
+        </>
+      )}
     </svg>
   );
 }
@@ -160,7 +175,7 @@ export default function GroupRoads(): React.ReactElement {
             id="groupes-title"
             className="reveal text-balance font-wide text-[clamp(2rem,4.4vw,3.75rem)] font-extrabold uppercase leading-[0.94] text-ink lg:col-span-12 dark:text-snow"
           >
-            Quatre groupes route, un VTT, une seule place de départ
+            Quatre groupes route, un gravel, un VTT, une seule place de départ
           </h2>
           <p className="reveal max-w-[46ch] text-base leading-relaxed text-ink-2 lg:col-span-12 dark:text-snow-2">
             « On part ensemble, on rentre ensemble. » Chaque groupe roule à son allure, encadré par
@@ -196,7 +211,7 @@ export default function GroupRoads(): React.ReactElement {
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
           <p className="text-sm text-ink-3 dark:text-snow-3">
-            Samedi : route. Dimanche : route et VTT. Vélos électriques bienvenus en{' '}
+            Samedi : route et gravel. Dimanche : route, gravel et VTT. Vélos électriques bienvenus en{' '}
             <GroupName code="C" />.
           </p>
           <Link

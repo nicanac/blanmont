@@ -65,6 +65,7 @@ function formatFrenchDate(dateStr: string, defaultYear?: number): string {
 // Reusable Group Badge Component
 const roadClassOf = (group: string): CyclingGroup | null => {
     const g = group.toUpperCase();
+    if (g.startsWith('GRAVEL')) return 'Gravel';
     if (g.startsWith('VTT') || g.startsWith('V')) return 'VTT';
     if (g.startsWith('A')) return 'A';
     if (g.startsWith('B')) return 'B';

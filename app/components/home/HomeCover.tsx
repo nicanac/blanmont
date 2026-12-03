@@ -62,7 +62,7 @@ interface HomeCoverProps {
   heroSettings: HeroSettings;
   /** Seasonal Saturday/Sunday departures; replaces the stored Samedi/Dimanche cards. */
   schedule: WeekendSchedule;
-  /** Configured group names ("GR1, GR2, GR3, GR4 & VTT"); replaces the stored Allures card. */
+  /** Configured group names ("GR1, GR2, GR3, GR4, VTT & Gravel"); replaces the stored Allures card. */
   groupNames: string;
   activePoll: WeekendPoll | null;
   ridersAnnounced: number;

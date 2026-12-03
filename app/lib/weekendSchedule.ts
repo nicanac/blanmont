@@ -23,10 +23,10 @@ export interface WeekendSchedule {
  * with a 13h00 alternative. Winter: Saturday 13h00 only. Sunday 9h00 all year.
  */
 export function weekendSchedule(now: Date, saturdayEventDeparture?: string): WeekendSchedule {
-  const sunday = { value: '9h00', detail: '· Route & VTT' };
-  if (!isSummerTime(now)) return { saturday: { value: '13h00', detail: '· Route' }, sunday };
+  const sunday = { value: '9h00', detail: '· Route, gravel & VTT' };
+  if (!isSummerTime(now)) return { saturday: { value: '13h00', detail: '· Route & gravel' }, sunday };
   return {
-    saturday: { value: saturdayEventDeparture?.trim() || '8h30', detail: '· Route, ou 13h00' },
+    saturday: { value: saturdayEventDeparture?.trim() || '8h30', detail: '· Route & gravel, ou 13h00' },
     sunday,
   };
 }
