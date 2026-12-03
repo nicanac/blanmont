@@ -5,12 +5,14 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { ArrowDownTrayIcon } from '@heroicons/react/24/outline';
 import { buttonVariants } from '@/app/components/ui/Button';
+import { estimateGroupDurations } from '@/app/features/traces/lib/catalogue';
 import { memberTraceHref } from '@/app/lib/member-trace';
 import type { WeekendTrace } from '@/app/lib/poll-share';
 import { traceKey } from '@/app/lib/poll-traces';
 import { traceDownloadLabel } from '@/app/lib/ride-traces';
 import type { TraceRoute } from '@/app/lib/trace-route';
 import { formatFrenchDate } from '@/app/utils/date';
+import { formatNumber } from '@/app/utils/format';
 import { cn } from '@/app/utils/cn';
 
 // Leaflet touches `window`: client only, loaded only when a trace can be drawn.
@@ -77,6 +79,10 @@ function TraceFigure({
   linked: boolean;
 }): React.ReactElement {
   const { route } = trace;
+  const durationsId = React.useId();
+  const durations = route ? estimateGroupDurations(route.distanceKm, route.elevationM) : [];
+  const hasElevation =
+    typeof route?.elevationM === 'number' && Number.isFinite(route.elevationM) && route.elevationM > 0;
   const day = traceDayLabel(trace.isoDate);
   // "Samedi 28 novembre · GR1" when the ride has one trace per group or distance.
   const heading = trace.label ? `${day} · ${trace.label}` : day;
@@ -136,6 +142,41 @@ function TraceFigure({
           </span>
         )}
       </figcaption>
+      {durations.length > 0 && (
+        <div className="@container space-y-1.5">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+            <p
+              id={durationsId}
+              className="font-narrow text-legend font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3"
+            >
+              Temps estimés par groupe
+            </p>
+            <p className="text-xs text-ink-3 dark:text-snow-3">
+              {hasElevation ? 'Allure moyenne incluant le dénivelé' : 'Allure moyenne'}
+            </p>
+          </div>
+          <dl aria-labelledby={durationsId} className="grid grid-cols-2 gap-2 @md:grid-cols-4">
+            {durations.map((g) => (
+              <div
+                key={g.code}
+                className="rounded-sm border border-line bg-paper px-2.5 py-2 dark:border-night-line dark:bg-night-3"
+              >
+                <dt className="font-narrow text-legend font-bold uppercase leading-tight tracking-[0.08em] text-ink-3 dark:text-snow-3">
+                  {g.label}
+                </dt>
+                <dd className="mt-1 flex flex-wrap items-baseline justify-between gap-x-1.5 gap-y-0.5 tabular-nums">
+                  <span className="font-wide text-base font-extrabold text-ink dark:text-snow">
+                    {g.duration}
+                  </span>
+                  <span className="font-narrow text-xs text-ink-3 dark:text-snow-3">
+                    {formatNumber(g.speedKmh, 1)}&nbsp;km/h
+                  </span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
       {/* Member link, as on the home page: a Garmin course downloads as GPX (#246),
           any other source redirects to it; a guest is sent to the login page (#252). */}
       {!linked && (
@@ -154,7 +195,8 @@ function TraceFigure({
 
 /**
  * GPS traces the calendar lists for the poll's weekend, printed in the cartouche legend
- * column under the group breakdown: map preview, course name, distance and D+, and the GPX download.
+ * column under the group breakdown: map preview, course name, distance and D+,
+ * estimated durations per group, and the GPX download.
  */
 export default function WeekendTraces({
   traces,

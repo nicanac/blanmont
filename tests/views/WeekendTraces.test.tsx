@@ -87,6 +87,56 @@ describe('WeekendTraces', () => {
     expect(figure.innerHTML).not.toContain(GARMIN);
   });
 
+  it('prints estimated durations per group when route distance is available', () => {
+    render(<WeekendTraces traces={[garminTrace]} />);
+
+    const figure = screen.getByRole('figure');
+    expect(within(figure).getByText('Temps estimés par groupe')).toBeInTheDocument();
+    expect(within(figure).getByText('Allure moyenne incluant le dénivelé')).toBeInTheDocument();
+
+    expect(within(figure).getByText('GR1 · Sportif')).toBeInTheDocument();
+    expect(within(figure).getByText('3h50')).toBeInTheDocument();
+    expect(within(figure).getByText(`30${NBSP}km/h`, { normalizer: (t) => t })).toBeInTheDocument();
+
+    expect(within(figure).getByText('GR2 · Régulier')).toBeInTheDocument();
+    expect(within(figure).getByText('4h18')).toBeInTheDocument();
+    expect(within(figure).getByText(`26,5${NBSP}km/h`, { normalizer: (t) => t })).toBeInTheDocument();
+
+    expect(within(figure).getByText('GR3 · Intermédiaire')).toBeInTheDocument();
+    expect(within(figure).getByText('4h37')).toBeInTheDocument();
+    expect(within(figure).getByText(`24,5${NBSP}km/h`, { normalizer: (t) => t })).toBeInTheDocument();
+
+    expect(within(figure).getByText('GR4 · Convivial')).toBeInTheDocument();
+    expect(within(figure).getByText('5h00')).toBeInTheDocument();
+    expect(within(figure).getByText(`22,5${NBSP}km/h`, { normalizer: (t) => t })).toBeInTheDocument();
+  });
+
+  it('prints estimated durations without climb mention when elevation is missing', () => {
+    render(
+      <WeekendTraces
+        traces={[
+          {
+            eventId: 'evt-flat',
+            isoDate: '2026-11-28',
+            url: GARMIN,
+            route: {
+              name: 'Boucle plate',
+              distanceKm: 64,
+              polyline: '_p~iF~ps|U_ulLnnqC',
+            },
+          },
+        ]}
+      />
+    );
+
+    const figure = screen.getByRole('figure');
+    expect(within(figure).getByText('Temps estimés par groupe')).toBeInTheDocument();
+    expect(within(figure).getByText('Allure moyenne')).toBeInTheDocument();
+    expect(within(figure).queryByText(/dénivelé/)).not.toBeInTheDocument();
+    expect(within(figure).getByText('2h08')).toBeInTheDocument();
+    expect(within(figure).getByText('2h25')).toBeInTheDocument();
+  });
+
   it('drops the button of a trace whose link sits in a group row', () => {
     render(
       <WeekendTraces traces={[{ ...garminTrace, index: 0 }]} linkedKeys={new Set(['evt-sat-0'])} />
@@ -141,6 +191,7 @@ describe('WeekendTraces', () => {
     );
 
     expect(screen.queryByTestId('trace-map')).not.toBeInTheDocument();
+    expect(screen.queryByText('Temps estimés par groupe')).not.toBeInTheDocument();
     expect(screen.getByText('Dimanche 29 novembre')).toBeInTheDocument();
     // Every source goes through the member route, which redirects to Strava/Komoot pages.
     expect(
