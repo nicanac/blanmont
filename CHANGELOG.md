@@ -123,6 +123,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.87.1] - 2026-12-03
+
+### Fixed
+- fix(home): shrink the departure hour on large screens (#441) (`941d5ae`)
 ## [0.87.0] - 2026-12-02
 
 ### Added
