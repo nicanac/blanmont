@@ -19,6 +19,20 @@ describe('admin navigation config', () => {
     }
   });
 
+  it('gives the catalogue its own group and puts audit + settings under Configuration (#447)', () => {
+    const group = (title: string): string[] =>
+      navigationGroups.find((g) => g.title === title)?.items.map((i) => i.href) ?? [];
+    expect(group('Catalogue & Boutique')).toEqual(['/admin/equipements', '/admin/commandes']);
+    expect(group('Configuration')).toEqual(['/admin/logs', '/admin/settings', '/admin/acces']);
+    expect(group('Gestion du Club')).not.toContain('/admin/equipements');
+    expect(group('Gestion du Club')).not.toContain('/admin/logs');
+    // The delegated dashboard groups sections like the sidebar does.
+    const items = navigationGroups.flatMap((g) => g.items.map((i) => ({ href: i.href, group: g.title })));
+    for (const section of ADMIN_SECTIONS) {
+      expect(section.group, section.id).toBe(items.find((i) => i.href === section.pages[0])?.group);
+    }
+  });
+
   it('keeps Portraits & Cadrage out of the Membres entry', () => {
     expect(navItemForPath('/admin/members/photos')?.name).toBe('Portraits & Cadrage');
     expect(navItemForPath('/admin/members/m-julie/edit')?.name).toBe('Membres du Club');

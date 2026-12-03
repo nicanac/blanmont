@@ -1,7 +1,7 @@
 'use client';
 
 import { TRIAL_RIDES_WORD_CAPITAL } from '@/app/constants/trial-rides';
-import { Fragment } from 'react';
+import { Fragment, useEffect, useRef, type RefObject } from 'react';
 import { usePathname } from 'next/navigation';
 import {
   Disclosure,
@@ -118,7 +118,40 @@ function MenuItem({
   );
 }
 
+/**
+ * Closes a desktop dropdown on a pointer press anywhere outside it (#446). Both dropdowns are nested in
+ * the navbar's own Popover, so Headless UI takes the <nav> as their main tree and treats every other
+ * <body> child (the page's <main>, the footer…) as part of the popover: its outside-click never fires
+ * there. The panels are not portalled, so « inside » is simply the dropdown's root element.
+ */
+function CloseOnOutsidePress({
+  rootRef,
+  open,
+  close,
+}: {
+  rootRef: RefObject<HTMLElement | null>;
+  open: boolean;
+  /** Headless UI's render-prop close: focuses the element passed, else the dropdown's button. */
+  close: (focusTarget?: HTMLElement) => void;
+}): null {
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent): void => {
+      const root = rootRef.current;
+      const target = event.target;
+      if (!root || !(target instanceof Node) || root.contains(target)) return;
+      // Hand focus to what was pressed, not back to the menu button.
+      close(target instanceof HTMLElement ? target : undefined);
+    };
+    document.addEventListener('pointerdown', onPointerDown, true);
+    return () => document.removeEventListener('pointerdown', onPointerDown, true);
+  }, [open, close, rootRef]);
+  return null;
+}
+
 export default function Navbar(): React.ReactElement {
+  const clubMenuRef = useRef<HTMLDivElement>(null);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const isApp = useIsStandalone();
   const { user, logout, isAuthenticated, isAdmin } = useAuth();
@@ -189,9 +222,10 @@ export default function Navbar(): React.ReactElement {
                   />
 
                   <div className="hidden h-full items-center lg:flex lg:gap-3 xl:gap-6">
-                    <Popover className="relative flex h-full items-center">
-                      {({ open: clubOpen }) => (
+                    <Popover ref={clubMenuRef} className="relative flex h-full items-center">
+                      {({ open: clubOpen, close: closeClub }) => (
                         <>
+                          <CloseOnOutsidePress rootRef={clubMenuRef} open={clubOpen} close={closeClub} />
                           <PopoverButton
                             className={cn(
                               navLinkBase,
@@ -312,9 +346,10 @@ export default function Navbar(): React.ReactElement {
                   <div className="h-5 w-px bg-line dark:bg-night-line" aria-hidden="true" />
 
                   {isAuthenticated ? (
-                    <Popover className="relative">
-                      {({ open: userOpen }) => (
+                    <Popover ref={accountMenuRef} className="relative">
+                      {({ open: userOpen, close: closeAccount }) => (
                         <>
+                          <CloseOnOutsidePress rootRef={accountMenuRef} open={userOpen} close={closeAccount} />
                           <PopoverButton className="group inline-flex min-h-[44px] items-center gap-2.5 rounded-md border border-line bg-white py-1 pl-1 pr-3 text-ink transition-colors hover:border-ink/40 focus:outline-none focus-visible:outline-2 dark:border-night-line dark:bg-night-2 dark:text-snow dark:hover:border-snow-3">
                             <span className="sr-only">Ouvrir le menu utilisateur</span>
                             {user?.avatarUrl ? (

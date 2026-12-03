@@ -111,15 +111,22 @@ export const navigationGroups: NavigationGroup[] = [
       { name: 'Messages de Contact', href: '/admin/contacts', icon: EnvelopeIcon },
       { name: 'Groupes & Pelotons', href: '/admin/groupes', icon: TagIcon },
       { name: 'Portraits & Cadrage', href: '/admin/members/photos', icon: UserCircleIcon },
+    ],
+  },
+  {
+    title: 'Catalogue & Boutique',
+    items: [
       { name: 'Équipements Club', href: '/admin/equipements', icon: JerseyIcon },
       { name: 'Commandes Équipement', href: '/admin/commandes', icon: ShoppingBagIcon },
-      { name: "Journal d'Activité", href: '/admin/logs', icon: ClipboardDocumentListIcon, badge: 'Audit' },
-      { name: 'Paramètres', href: '/admin/settings', icon: Cog6ToothIcon, matchExtra: ['/admin/parametres'] },
     ],
   },
   {
     title: 'Configuration',
-    items: [{ name: 'Accès & Rôles', href: '/admin/acces', icon: ShieldCheckIcon }],
+    items: [
+      { name: "Journal d'Activité", href: '/admin/logs', icon: ClipboardDocumentListIcon, badge: 'Audit' },
+      { name: 'Paramètres', href: '/admin/settings', icon: Cog6ToothIcon, matchExtra: ['/admin/parametres'] },
+      { name: 'Accès & Rôles', href: '/admin/acces', icon: ShieldCheckIcon },
+    ],
   },
 ];
 
