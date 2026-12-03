@@ -126,6 +126,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.89.0] - 2026-12-03
+
+### Added
+- feat(badge): revoke a lost NFC badge, admin writes badges, read-back check and issued count (#444) (`5c0b4b8`)
 ## [0.88.0] - 2026-12-03
 
 ### Added
