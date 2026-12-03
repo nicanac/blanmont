@@ -235,7 +235,7 @@ describe('Firebase Calendar Service (app/lib/firebase/calendar.ts)', () => {
       expect(ride.isCustomEvent).toBe(false);
       expect(ride.location).toBe('Place de Blanmont (Chastre)');
       expect(ride.departure).toBe('8h30');
-      expect(ride.distances).toBe('Groupes A, B, C & VTT');
+      expect(ride.distances).toBe('Groupes A, B, C, VTT & Gravel');
     });
   });
 });

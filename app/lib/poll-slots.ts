@@ -65,6 +65,7 @@ export const POLL_GROUP_OPTIONS: readonly PollGroupOption[] = [
   { key: 'BC', group: 'Groupe BC', detail: '24–27 km/h · route de liaison' },
   { key: 'C', group: 'Groupe C', detail: '< 25 km/h · route locale' },
   { key: 'VTT', group: 'Groupe VTT', detail: 'Sentiers & bois' },
+  { key: 'Gravel', group: 'Groupe Gravel', detail: 'Chemins & routes' },
 ];
 
 type SlotSource = Pick<PollResponse, 'slots' | 'dayChoice'>;

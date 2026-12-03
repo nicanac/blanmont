@@ -10,7 +10,8 @@ interface RoadSwatchProps {
 /**
  * Legend swatch: each weekend group is printed as a road class of the sheet —
  * A the red main road, B the amber secondary road, BC the amber-cased link road,
- * C the cased local road, VTT the dashed track through the woods.
+ * C the cased local road, VTT the dashed track through the woods, Gravel the short-dashed
+ * bistre track (bistre is the gravel ink of DESIGN.md).
  */
 export function RoadSwatch({ group, className }: RoadSwatchProps): React.ReactElement {
   return (
@@ -120,6 +121,21 @@ export function RoadSwatch({ group, className }: RoadSwatchProps): React.ReactEl
             strokeDasharray="5 3.5"
             strokeLinecap="butt"
             className="stroke-ink dark:stroke-snow"
+          />
+        </>
+      )}
+      {group === 'Gravel' && (
+        <>
+          <rect x="0" y="0" width="48" height="12" className="fill-bistre/15 dark:fill-bistre/20" />
+          <line
+            x1="1"
+            y1="6"
+            x2="47"
+            y2="6"
+            strokeWidth="2"
+            strokeDasharray="3 2.5"
+            strokeLinecap="butt"
+            className="stroke-bistre-ink dark:stroke-bistre"
           />
         </>
       )}

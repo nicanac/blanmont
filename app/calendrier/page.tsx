@@ -61,7 +61,7 @@ export default async function CalendarPage() {
         sheet="Calendrier"
         focus={{ x: 58, y: 66 }}
         title="Calendrier des sorties"
-        description="Programme officiel des sorties route et VTT de la saison. Horaires de départ, traces GPX à télécharger et débriefings du peloton."
+        description="Programme officiel des sorties route, gravel et VTT de la saison. Horaires de départ, traces GPX à télécharger et débriefings du peloton."
         legend={[
           {
             term: 'Prochaine sortie',

@@ -11,13 +11,13 @@ import AdminDeletePollButton from './components/AdminDeletePollButton';
 import PollResponsesTable from './components/PollResponsesTable';
 import { POLL_SLOTS, responseSlots, tallySlots } from '@/app/lib/poll-slots';
 import { RoadSwatch } from '@/app/components/carte/RoadSwatch';
-import { PACE_GROUPS, type PaceGroupCode } from '@/app/constants/cycling';
+import { CYCLING_GROUPS, PACE_GROUPS, type PaceGroupCode } from '@/app/constants/cycling';
 import { cn } from '@/app/utils/cn';
 import AdminSection from '../../components/AdminSection';
 import { adminEyebrowClass, adminInsetClass, adminLedgerClass } from '../../components/admin-ui';
 
 /** The weekend groups in the dashboard order. */
-const GROUP_CODES: readonly PaceGroupCode[] = ['A', 'B', 'BC', 'C', 'VTT'];
+const GROUP_CODES: readonly PaceGroupCode[] = CYCLING_GROUPS;
 
 export const dynamic = 'force-dynamic';
 
@@ -45,6 +45,7 @@ export default async function AdminPollDetailPage({ params }: AdminPollDetailPag
     'Groupe BC': 0,
     'Groupe C': 0,
     'Groupe VTT': 0,
+    'Groupe Gravel': 0,
     'Autre': 0,
   };
 

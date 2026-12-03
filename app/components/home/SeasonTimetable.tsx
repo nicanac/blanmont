@@ -33,7 +33,7 @@ export default function SeasonTimetable({
             Les prochaines sorties
           </h2>
           <p className="max-w-[38ch] text-sm text-ink-2 sm:text-right dark:text-snow-2">
-            {totalThisSeason} sorties au programme cette saison, route et VTT, au départ de Blanmont
+            {totalThisSeason} sorties au programme cette saison, route, gravel et VTT, au départ de Blanmont
             ou en randonnée extérieure.
           </p>
         </div>

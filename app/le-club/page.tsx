@@ -51,6 +51,10 @@ const GROUP_EXTRAS: Record<
     captains: 'Nicolas, Pascal & Jean',
     tag: 'Chemins et nature',
   },
+  Gravel: {
+    character: 'Chemins et routes',
+    tag: 'Chemins empierrés',
+  },
 };
 
 const PLATES = [

@@ -6,7 +6,7 @@ import { canonicalGroup, groupLabel } from './groupLabels';
 export interface GroupSummaryEntry {
   code: PaceGroupCode;
   label: string;
-  /** Pace from PACE_GROUPS ("> 30 km/h"), or null when it is not a km/h range (VTT). */
+  /** Pace from PACE_GROUPS ("> 30 km/h"), or null when it is not a km/h range (VTT, Gravel). */
   pace: string | null;
 }
 
@@ -31,7 +31,7 @@ export function groupSummaryEntries(settings: GroupSettings): GroupSummaryEntry[
 }
 
 /**
- * "GR1, GR2, GR3, GR4 & VTT" (names) or "GR1 (> 30 km/h), … ou VTT" (with paces).
+ * "GR1, GR2, GR3, GR4, VTT & Gravel" (names) or "GR1 (> 30 km/h), … VTT ou Gravel" (with paces).
  * The conjunction defaults to "&" for names and "ou" with paces.
  */
 export function groupSummaryText(

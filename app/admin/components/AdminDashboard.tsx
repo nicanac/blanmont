@@ -30,14 +30,14 @@ import AdminPageHeader from './AdminPageHeader';
 import Badge from '@/app/components/ui/Badge';
 import { buttonVariants } from '@/app/components/ui/Button';
 import GroupName from '@/app/components/shared/GroupName';
-import { PACE_GROUPS, type PaceGroupCode } from '@/app/constants/cycling';
+import { CYCLING_GROUPS, PACE_GROUPS, type PaceGroupCode } from '@/app/constants/cycling';
 import { cn } from '@/app/utils/cn';
 import AdminOnboardingChecklist from './AdminOnboardingChecklist';
 import PelotonBriefingAction from './PelotonBriefingAction';
 import DashboardTutorialButton from './DashboardTutorialButton';
 import { formatDashboardDate, type AdminDashboardData } from '../lib/dashboard-data';
 
-const GROUP_CODES: readonly PaceGroupCode[] = ['A', 'B', 'BC', 'C', 'VTT'];
+const GROUP_CODES: readonly PaceGroupCode[] = CYCLING_GROUPS;
 
 function formatShortTime(iso: string): string {
   try {

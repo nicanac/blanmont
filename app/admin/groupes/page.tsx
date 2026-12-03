@@ -141,7 +141,7 @@ export default function AdminGroupesPage(): React.ReactElement {
     [rows, saved]
   );
 
-  // Proposed merge into GR1–GR4 + VTT, from the codes on screen and those found in the data.
+  // Proposed merge into GR1–GR4 + VTT + Gravel, from the codes on screen and those found in the data.
   const proposal = useMemo(
     () =>
       proposeGroupMerge(
@@ -307,7 +307,7 @@ export default function AdminGroupesPage(): React.ReactElement {
             <AdminSection
               id="groupes-proposal"
               title="Proposition de regroupement"
-              description="Quatre groupes route et un groupe VTT : les anciens codes rejoignent leur groupe, renommable avant l’enregistrement."
+              description="Quatre groupes route, un groupe VTT et un groupe Gravel : les anciens codes rejoignent leur groupe, renommable avant l’enregistrement."
             >
               <div className="space-y-3">
                 <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">

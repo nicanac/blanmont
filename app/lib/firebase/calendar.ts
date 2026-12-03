@@ -269,7 +269,7 @@ export function getNextScheduledRide(events: CalendarEvent[]): ScheduledRideInfo
     dateFormatted: formatFrenchDate(nextSatIso),
     location: 'Place de Blanmont (Chastre)',
     departure: '8h30',
-    distances: 'Groupes A, B, C & VTT',
+    distances: 'Groupes A, B, C, VTT & Gravel',
     isCustomEvent: false,
   };
 }

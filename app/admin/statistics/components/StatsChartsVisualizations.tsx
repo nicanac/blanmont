@@ -694,6 +694,9 @@ export function getGroupInk(name: string): ChartInk {
   if (/^groupe\s*v(?:tt)?$/i.test(trimmed) || /^(v|vtt)$/i.test(trimmed) || lower.includes('vtt'))
     return 'vert';
 
+  // 4b. Gravel: the bistre ink DESIGN.md reserves for gravel
+  if (lower.includes('gravel')) return 'bistre';
+
   // 5. Group A (standard or elite)
   if (/^groupe\s*a$/i.test(trimmed) || /^a$/i.test(trimmed)) return 'brand';
 

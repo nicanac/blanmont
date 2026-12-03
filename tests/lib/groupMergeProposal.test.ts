@@ -21,6 +21,9 @@ describe('matchMergeRule', () => {
     ['CLUB ?', 'GR4'],
     ['V', 'VTT'],
     ['vtt', 'VTT'],
+    ['gravel', 'Gravel'],
+    ['GRAVEL', 'Gravel'],
+    ['Groupe Gravel', 'Gravel'],
   ])('maps %s to %s', (code, label) => {
     expect(matchMergeRule(code)?.label).toBe(label);
   });
@@ -33,7 +36,7 @@ describe('matchMergeRule', () => {
 });
 
 describe('proposeGroupMerge', () => {
-  it('merges the club codes into GR1–GR4 + VTT and reports the leftovers', () => {
+  it('merges the club codes into GR1–GR4 + VTT + Gravel and reports the leftovers', () => {
     const current = [
       { code: 'A', label: 'GR1' },
       { code: 'A-', label: 'GR2' },
@@ -49,6 +52,7 @@ describe('proposeGroupMerge', () => {
       'C',
       'Club',
       'V',
+      'gravel',
       'J',
     ]);
     expect(groups).toEqual([
@@ -57,6 +61,7 @@ describe('proposeGroupMerge', () => {
       { code: 'BC', label: 'GR3' },
       { code: 'C', label: 'GR4', aliases: ['Club'] },
       { code: 'VTT', label: 'VTT', aliases: ['V'] },
+      { code: 'Gravel', label: 'Gravel' },
     ]);
     expect(unmatched).toEqual(['J']);
   });
@@ -70,7 +75,7 @@ describe('proposeGroupMerge', () => {
       ],
       []
     );
-    expect(groups.slice(5)).toEqual([
+    expect(groups.slice(6)).toEqual([
       { code: 'R', label: 'GR1 bis', aliases: ['Rouge'] },
       { code: 'J', label: 'J' },
     ]);

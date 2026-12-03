@@ -24,6 +24,7 @@ const SETTINGS: GroupSettings = {
     { code: 'BC', label: 'GR3' },
     { code: 'C', label: 'GR4' },
     { code: 'VTT', label: 'VTT' },
+    { code: 'Gravel', label: 'Gravel' },
   ],
 };
 
@@ -34,7 +35,7 @@ describe('/saturday-ride legend (#328)', () => {
         <SaturdayRideView traces={[]} members={[]} activeRides={[]} votes={[]} />
       </GroupLabelsProvider>
     );
-    expect(screen.getByText('GR1, GR2, GR3, GR4 & VTT')).toBeInTheDocument();
+    expect(screen.getByText('GR1, GR2, GR3, GR4, VTT & Gravel')).toBeInTheDocument();
     expect(screen.queryByText('A · B · C · VTT')).toBeNull();
   });
 });

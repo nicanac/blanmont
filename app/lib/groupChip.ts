@@ -3,7 +3,7 @@ import type { GroupSettings } from '@/app/constants/groups';
 import { canonicalGroup, groupKey, groupLabel } from './groupLabels';
 
 export interface GroupChip {
-  /** Configured group name with its pace ("GR1 (> 30 km/h)"), or the name alone for VTT. */
+  /** Configured group name with its pace ("GR1 (> 30 km/h)"), or the name alone for VTT and Gravel. */
   label: string;
   /** Tailwind classes of the chip: spot inks of the map legend (RoadSwatch), day/night pairs. */
   classes: string;

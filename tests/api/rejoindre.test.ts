@@ -121,8 +121,9 @@ describe('POST /api/rejoindre', () => {
 
   it.each([
     ['BC', 200],
+    ['Gravel', 200],
     ['D', 400],
-  ])('accepts the GR3 code BC and rejects unknown groups (%s → %i)', async (group, status) => {
+  ])('accepts the GR3 code BC and the Gravel group, rejects unknown groups (%s → %i)', async (group, status) => {
     vi.spyOn(trialRequestsDb, 'createTrialRequest').mockResolvedValue({ id: 'trial-2' } as any);
     const request = new Request('http://localhost:3000/api/rejoindre', {
       method: 'POST',

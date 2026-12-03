@@ -5,6 +5,7 @@ import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import StatsCharts from '@/app/admin/statistics/components/StatsCharts';
+import { GroupLabelsProvider } from '@/app/context/GroupLabelsContext';
 import StatsAgSummary from '@/app/admin/statistics/components/StatsAgSummary';
 import {
   TelemetryTimelineChart,
@@ -118,6 +119,64 @@ describe('StatsCharts component', () => {
 
     expect(screen.getByText('Alice Grimpeur')).toBeInTheDocument();
     expect(screen.queryByText('Laurent Cyclo')).not.toBeInTheDocument();
+  });
+
+  it('filters the Carré Vert table on the exact group, not on a substring', () => {
+    render(
+      <StatsCharts
+        entries={[
+          ...mockEntries,
+          { id: 'm3', name: 'Gina Gravel', totalRides: 5, dates: ['04/04/2026'], group: 'Gravel' },
+        ]}
+        events={mockEvents}
+        allAttendance={mockAttendance}
+        traces={mockTraces}
+        members={mockMembers}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /2\. Carré Vert & Assiduité/i }));
+    expect(screen.getByText('Gina Gravel')).toBeInTheDocument();
+
+    // 'gravel' contains an "a": a substring match would keep Gina under the A filter.
+    fireEvent.click(screen.getByRole('button', { name: 'A' }));
+    expect(screen.getByText('Laurent Cyclo')).toBeInTheDocument();
+    expect(screen.queryByText('Gina Gravel')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Gravel' }));
+    expect(screen.getByText('Gina Gravel')).toBeInTheDocument();
+    expect(screen.queryByText('Laurent Cyclo')).not.toBeInTheDocument();
+  });
+
+  it('matches an unconfigured code case-insensitively (Gravel not yet in the group settings)', () => {
+    // Production settings before an admin adds Gravel: GR1–GR4 and VTT only.
+    const settings = {
+      groups: [
+        { code: 'A', label: 'GR1' },
+        { code: 'B', label: 'GR2' },
+        { code: 'BC', label: 'GR3' },
+        { code: 'C', label: 'GR4' },
+        { code: 'VTT', label: 'VTT' },
+      ],
+    };
+    render(
+      <GroupLabelsProvider initialSettings={settings}>
+        <StatsCharts
+          entries={[
+            ...mockEntries,
+            { id: 'm3', name: 'Gina Gravel', totalRides: 5, dates: ['04/04/2026'], group: 'Gravel' },
+            { id: 'm4', name: 'Gus Gravier', totalRides: 2, dates: ['04/04/2026'], group: 'gravel' },
+          ]}
+          events={mockEvents}
+          allAttendance={mockAttendance}
+          traces={mockTraces}
+          members={mockMembers}
+        />
+      </GroupLabelsProvider>
+    );
+    fireEvent.click(screen.getByRole('button', { name: /2\. Carré Vert & Assiduité/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Gravel' }));
+    expect(screen.getByText('Gina Gravel')).toBeInTheDocument();
+    expect(screen.getByText('Gus Gravier')).toBeInTheDocument();
   });
 
   it('switches to Traces tab and displays catalog KPIs', () => {
@@ -422,6 +481,8 @@ describe('GroupCompositionChart and group color resolution', () => {
     expect(getGroupInk('C')).toBe('ink-2'); // Ink grey, no ink outside the design system
     expect(getGroupInk('Groupe V (Vert / Allure A)')).toBe('vert'); // Woodland Green
     expect(getGroupInk('A-')).toBe('bistre'); // Relief Bistre
+    expect(getGroupInk('Gravel')).toBe('bistre'); // gravel is the bistre ink
+    expect(getGroupInk('Groupe Gravel')).toBe('bistre');
     expect(getGroupInk('BC')).toBe('ambre'); // Amber Caution
   });
 

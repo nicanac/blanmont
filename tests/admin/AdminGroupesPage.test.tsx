@@ -158,7 +158,7 @@ describe('Admin Groupes page (/admin/groupes)', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Groupe C retiré de la liste.');
   });
 
-  it('proposes the GR1–GR4 + VTT merge, applies it and still lets the admin rename', async () => {
+  it('proposes the GR1–GR4 + VTT + Gravel merge, applies it and still lets the admin rename', async () => {
     renderPage();
     await screen.findAllByLabelText('Nom affiché');
     expect(
@@ -169,7 +169,7 @@ describe('Admin Groupes page (/admin/groupes)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Appliquer la proposition' }));
     const inputs = screen.getAllByLabelText('Nom affiché') as HTMLInputElement[];
-    expect(inputs.map((i) => i.value)).toEqual(['GR1', 'GR2', 'GR3', 'GR4', 'VTT']);
+    expect(inputs.map((i) => i.value)).toEqual(['GR1', 'GR2', 'GR3', 'GR4', 'VTT', 'Gravel']);
     expect(screen.getByRole('status')).toHaveTextContent('Proposition appliquée.');
     // Applied: the panel goes away, A- now shows as a merged code of GR1
     expect(screen.queryByRole('heading', { name: 'Proposition de regroupement' })).toBeNull();
@@ -187,6 +187,7 @@ describe('Admin Groupes page (/admin/groupes)', () => {
         { code: 'BC', label: 'Groupe 3' },
         { code: 'C', label: 'GR4' },
         { code: 'VTT', label: 'VTT' },
+        { code: 'Gravel', label: 'Gravel' },
       ],
     });
   });

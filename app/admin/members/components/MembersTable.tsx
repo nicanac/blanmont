@@ -20,7 +20,7 @@ import { Member } from '@/app/types';
 import GroupName from '@/app/components/shared/GroupName';
 import Badge, { type BadgeVariant } from '@/app/components/ui/Badge';
 import { RoadSwatch } from '@/app/components/carte/RoadSwatch';
-import type { PaceGroupCode } from '@/app/constants/cycling';
+import { CYCLING_GROUPS, type PaceGroupCode } from '@/app/constants/cycling';
 import { cn } from '@/app/utils/cn';
 import AdminSection from '../../components/AdminSection';
 import {
@@ -453,7 +453,7 @@ const CELL = cn('py-3 align-middle', CELL_X);
 const ICON_LINK =
   'rounded-md p-1.5 text-ink-3 transition-colors hover:bg-paper-2 hover:text-ink dark:text-snow-3 dark:hover:bg-night-3 dark:hover:text-snow';
 
-const PACE_GROUP_CODES: readonly string[] = ['A', 'B', 'BC', 'C', 'VTT'];
+const PACE_GROUP_CODES: readonly string[] = CYCLING_GROUPS;
 
 function isPaceGroup(code: string): code is PaceGroupCode {
   return PACE_GROUP_CODES.includes(code);

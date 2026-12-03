@@ -23,7 +23,7 @@ export type NavItem = {
   isLive?: boolean;
 };
 
-/** `groups` is the configured group list ("GR1, GR2, GR3, GR4 & VTT"). */
+/** `groups` is the configured group list ("GR1, GR2, GR3, GR4, VTT & Gravel"). */
 export const buildOutingsNavigation = (groups: string): NavItem[] => [
   {
     name: 'Calendrier',

@@ -205,6 +205,15 @@ export default function SondagesTutorialModal({
                 Parcours tout-terrain à travers les sentiers du Brabant wallon et du Namurois (bois de Lauzelle, Meerdaal).
               </p>
             </div>
+
+            <div className="p-3 rounded-md border border-bistre/30 bg-bistre/5 space-y-1">
+              <span className="font-bold text-bistre-ink text-xs uppercase tracking-wider font-narrow">
+                <GroupName code="Gravel" variant="full" /> · Chemins &amp; routes
+              </span>
+              <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
+                Routes de campagne et chemins empierrés du Brabant wallon, à vélo gravel.
+              </p>
+            </div>
           </div>
 
           <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night p-3.5 space-y-1.5">

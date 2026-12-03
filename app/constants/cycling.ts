@@ -3,7 +3,7 @@
  */
 
 /** Stored group codes members, prospects and poll answers can pick (BC is shown as GR3). */
-export const CYCLING_GROUPS = ['A', 'B', 'BC', 'C', 'VTT'] as const;
+export const CYCLING_GROUPS = ['A', 'B', 'BC', 'C', 'VTT', 'Gravel'] as const;
 export type CyclingGroup = (typeof CYCLING_GROUPS)[number];
 
 export const CYCLING_GROUP_CHOICES = [
@@ -12,6 +12,7 @@ export const CYCLING_GROUP_CHOICES = [
   'Groupe BC',
   'Groupe C',
   'Groupe VTT',
+  'Groupe Gravel',
   'Autre',
 ] as const;
 export type CyclingGroupChoiceType = (typeof CYCLING_GROUP_CHOICES)[number];
@@ -47,6 +48,10 @@ export const GROUP_DESCRIPTIONS: Record<CyclingGroup, { speed: string; descripti
     speed: 'Tout-terrain',
     description: 'Sorties chemins, sous-bois et sentiers techniques.',
   },
+  Gravel: {
+    speed: 'Chemins & routes',
+    description: 'Routes de campagne et chemins empierrés.',
+  },
 };
 
 export const BIKE_TYPES = ['Route', 'VTT', 'Gravel', 'VAE'] as const;
@@ -56,10 +61,10 @@ export const EXPERIENCE_LEVELS = ['Débutant', 'Intermédiaire', 'Confirmé', 'C
 export type ExperienceLevel = (typeof EXPERIENCE_LEVELS)[number];
 
 /**
- * The four weekend groups as the club presents them publicly, each printed on the
- * territory sheet as a road class of the map legend (main road, secondary, local, track).
+ * The weekend groups as the club presents them publicly, each printed on the
+ * territory sheet as a road class of the map legend (main road, secondary, local, track, gravel).
  */
-/** Stored code of every pace group the site presents: the four road groups plus VTT. */
+/** Stored code of every pace group the site presents: the four road groups plus VTT and Gravel. */
 export type PaceGroupCode = CyclingGroup;
 
 export interface PaceGroup {
@@ -109,5 +114,12 @@ export const PACE_GROUPS: readonly PaceGroup[] = [
     speed: 'Sentiers',
     roadClass: 'Chemin & sous-bois',
     description: 'Chemins de terre, sous-bois et sentiers vallonnés du Brabant wallon.',
+  },
+  {
+    id: 'Gravel',
+    name: 'Groupe Gravel',
+    speed: 'Chemins & routes',
+    roadClass: 'Chemin empierré',
+    description: 'Routes de campagne et chemins empierrés du Brabant wallon.',
   },
 ] as const;

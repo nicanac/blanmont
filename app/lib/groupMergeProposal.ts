@@ -2,7 +2,7 @@ import type { GroupDefinition } from '@/app/constants/groups';
 import { groupCodes, groupKey } from './groupLabels';
 
 /**
- * The club now rides in four road groups (GR1–GR4) plus VTT. Historical records still carry
+ * The club now rides in four road groups (GR1–GR4) plus VTT and Gravel. Historical records still carry
  * older codes (A, A-, B, BC, C, V, Club…). This module proposes how to merge those codes
  * into the new groups; the admin reviews the proposal, can rename anything, then saves.
  * Stored records are never rewritten.
@@ -24,10 +24,11 @@ export const GROUP_MERGE_RULES: readonly MergeRule[] = [
   { code: 'B', label: 'GR2', matches: (k) => /^B[-+]?$/.test(k) },
   { code: 'C', label: 'GR4', matches: (k) => /^C[-+]?$/.test(k) || k.includes('CLUB') },
   { code: 'VTT', label: 'VTT', matches: (k) => k === 'VTT' || k === 'V' },
+  { code: 'Gravel', label: 'Gravel', matches: (k) => k === 'GRAVEL' },
 ];
 
 /** Display order of the proposed groups. */
-const PROPOSED_ORDER = ['A', 'B', 'BC', 'C', 'VTT'];
+const PROPOSED_ORDER = ['A', 'B', 'BC', 'C', 'VTT', 'Gravel'];
 
 function ruleKey(raw: string): string {
   return groupKey(raw)
@@ -42,7 +43,7 @@ export function matchMergeRule(raw: string): MergeRule | undefined {
 }
 
 export interface GroupMergeProposal {
-  /** Proposed groups: GR1–GR4 and VTT first, then configured groups no rule covers. */
+  /** Proposed groups: GR1–GR4, VTT and Gravel first, then configured groups no rule covers. */
   groups: GroupDefinition[];
   /** Codes found in the data that the proposal leaves out (shown as stored). */
   unmatched: string[];
@@ -82,7 +83,7 @@ export function proposeGroupMerge(
       .sort((a, b) => a.localeCompare(b, 'fr'));
     return aliases.length > 0 ? { code, label: rule.label, aliases } : { code, label: rule.label };
   });
-  taken.add('A').add('B').add('BC').add('C').add('VTT');
+  PROPOSED_ORDER.forEach((code) => taken.add(groupKey(code)));
 
   // Configured groups that no rule covers keep their name and their remaining codes.
   const usedLabels = new Set(proposed.map((g) => groupKey(g.label)));

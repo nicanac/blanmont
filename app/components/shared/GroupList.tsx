@@ -7,8 +7,8 @@ import { groupSummaryText } from '@/app/lib/groupSummary';
 /**
  * Enumerates the pace groups with their admin-configured names, for server components.
  *
- * - default: "GR1, GR2, GR3, GR4 & VTT"
- * - `withPaces`: "GR1 (> 30 km/h), GR2 (25–28 km/h), … ou VTT"
+ * - default: "GR1, GR2, GR3, GR4, VTT & Gravel"
+ * - `withPaces`: "GR1 (> 30 km/h), GR2 (25–28 km/h), … VTT ou Gravel"
  */
 export default function GroupList({
   withPaces = false,
