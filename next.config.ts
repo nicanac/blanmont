@@ -17,6 +17,9 @@ const PWA_ENABLED =
 const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_PWA_ENABLED: PWA_ENABLED,
+    // Commit of this build, compared with /api/version so an open PWA spots a newer deploy
+    // (hotfixes without a version bump included). Empty off Vercel: the check then stays idle.
+    NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? '',
   },
   turbopack: {
     root: path.resolve(__dirname, __dirname.includes('.claude') ? '../../..' : '.'),
