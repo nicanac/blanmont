@@ -129,6 +129,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.90.2] - 2026-12-03
+
+### Fixed
+- fix: nav outside-click, admin sidebar groups, le-club CTA layout (#446 #447 #452) (#454) (`cf90a7c`)
 ## [0.90.1] - 2026-12-03
 
 ### Fixed
