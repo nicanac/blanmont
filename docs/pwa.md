@@ -83,8 +83,37 @@ upcoming ride, no ranking yet) renders nothing, as on the home page. Adding a bl
 - `skipWaiting()`: a new worker version takes over at once (safe, it serves nothing stale), so no
   « nouvelle version » toast is needed despite several releases a day.
 - **Bump `VERSION` in `sw.js`** whenever `sw.js` or `offline.html` changes: the old cache is dropped.
+- Push: see « Notifications » below. Bumping `VERSION` (now `v2`) only re-creates the offline cache.
 - `sw.js` is served `no-cache` with its own CSP (`next.config.ts`), and registered with
   `updateViaCache: 'none'`, so every phone picks up a change on its next visit.
+
+## Notifications (web push)
+
+Members opt in on `/profile` (« Notifications », per device) and pick topics; the server pushes to them
+through the push service of their browser. Off until both VAPID keys are set (`docs/database.md` §2).
+
+| Topic | Sent when | Where |
+|---|---|---|
+| `sondage` | a poll is created **active** (admin form or the Monday cron; drafts stay silent) | `createWeekendPoll` in `app/lib/firebase/polls.ts` |
+| `trace` | a trace is saved (add-trace, Garmin / Strava import, admin form) | `createTrace`, `createTraceFromAdmin`, `createTraceWithGPX` in `app/lib/firebase/traces.ts` |
+| `message` | the committee sends one from `/admin/notifications` (section `notifications`; « M'envoyer un test » sends to oneself only) | `sendAdminPushAction` in `app/actions/push.ts`, logged in the activity log |
+
+| Piece | File |
+|---|---|
+| Topics, VAPID config, subscription schema (endpoint allow-list), store, send, messages | `app/lib/push/*` |
+| Opt-in card on `/profile` (renders nothing while push is off) | `app/components/pwa/PushSettings.tsx`, `app/lib/push/client.ts` |
+| Member and admin actions | `app/actions/push.ts` |
+| `push` and `notificationclick` handlers (a tap only opens a path of this site) | `public/sw.js` |
+| Back office page | `app/admin/notifications/` |
+
+- **Setup:** `npx web-push generate-vapid-keys`, then `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` in
+  Vercel (Production and Preview) and redeploy: the public key is inlined at build time. Never commit the keys.
+- **Sends run after the response** (`after()`): saving a poll or a trace never waits for, or fails because of, a push.
+- **Endpoint allow-list:** the server POSTs to each subscription's endpoint, so only the browsers' push services
+  are accepted (FCM, Mozilla, Apple, Windows). Anything else is refused at save time.
+- **iPhone / iPad:** Safari tabs have no push; the member installs the app first (the card says so).
+- **Android Chrome and desktop** work in a normal tab once the PWA flag is on.
+- One notification per topic is shown at a time (`tag`), so a burst of imported traces does not stack.
 
 ## Kill switch
 

@@ -80,6 +80,9 @@ All database and cloud connections are configured via `.env.local`:
 | `LEADERBOARD_SHEET_CSV_URL` | Google Sheets CSV export of the Carré Vert attendance sheet (`https://docs.google.com/…/export?format=csv&gid=…`). Used by the leaderboard cron and `/api/admin/import-csv`. | **Server Only** |
 | `GITHUB_FEEDBACK_TOKEN` | GitHub token (fine-grained, `Issues` + `Contents` write on the target repo) used by the in-app feedback tool | **Server Only** |
 | `GITHUB_FEEDBACK_REPO` | `owner/repo` receiving feedback issues and screenshots (default `nicanac/blanmont`, **public**) | **Server Only** |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Web push public key (`npx web-push generate-vapid-keys`), also read by the browser; push stays off while it or the private key is missing | **Public / Client** |
+| `VAPID_PRIVATE_KEY` | Web push private key, pair of the public one. Rotating the pair silently cuts every subscribed device (they must opt in again) | **Server Only** |
+| `VAPID_SUBJECT` | Optional contact for the push services (`mailto:` or https URL); default: the site URL | **Server Only** |
 | `NEXT_PUBLIC_FEEDBACK_ENABLED` | Set to `false` to disable the feedback tool globally, whatever the admin switch says | **Public / Client** |
 
 ---
@@ -367,6 +370,22 @@ Display name of each group code, managed from `/admin/groupes`. Stored codes (`A
 }
 ```
 Read once per render in the root layout (`getCachedGroupSettings`, `unstable_cache` tag `group-settings`) and exposed to client components via `useGroupLabels()` / `<GroupName code="A" />`. `PUT /api/admin/group-settings` validates with `GroupSettingsSchema`, then calls `revalidateTag('group-settings', { expire: 0 })` and `revalidatePath('/', 'layout')`.
+
+### 3.x. `/push-subscriptions` — Web push devices
+```json
+{
+  "member_2cd9555c677980aaa529f4985fd6ebf7": {
+    "3f2a…32 hex chars": {
+      "endpoint": "https://fcm.googleapis.com/fcm/send/…",
+      "keys": { "p256dh": "…", "auth": "…" },
+      "topics": ["message", "sondage", "trace"],
+      "createdAt": "2026-12-03T09:00:00.000Z",
+      "updatedAt": "2026-12-03T09:00:00.000Z"
+    }
+  }
+}
+```
+One entry per device, keyed by the member and a hash of the endpoint (`app/lib/push/store.ts`); at most 10 devices a member. Written only by the push server actions for the session member, read only by `sendPush`. The rules deny every client read: the keys let anyone who holds them push to that device. A device the push service reports gone (404 / 410) is deleted on the next send. See [pwa.md](pwa.md) « Notifications ».
 
 ---
 

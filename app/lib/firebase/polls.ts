@@ -1,4 +1,6 @@
 import { WeekendPoll, PollResponse } from '../../types';
+import { notifyInBackground } from '../push/send';
+import { pollMessage } from '../push/messages';
 import { isMockMode, getFirebaseDatabase, ref, get, snapshotToArray } from './client';
 import { getAdminDatabase } from './admin';
 import { brusselsTodayIso, pickActivePoll, pollsReplacedBy } from '../poll-selection';
@@ -145,6 +147,8 @@ export async function createWeekendPoll(poll: Omit<WeekendPoll, 'id' | 'createdA
     }
 
     await db.ref().update(updates);
+    // Members who opted in hear about the poll once it is saved (drafts and closed polls stay silent).
+    if (newPoll.status === 'active') notifyInBackground('sondage', pollMessage(newPoll));
     return { success: true, id };
   } catch (error) {
     console.error('Failed to create weekend poll:', error);

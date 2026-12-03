@@ -31,6 +31,7 @@ import { Spinner } from '../components/ui/Spinner';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { useIsStandalone } from '@/app/hooks/useIsStandalone';
 import AppDashboardSettings from '@/app/components/app-dashboard/AppDashboardSettings';
+import PushSettings from '@/app/components/pwa/PushSettings';
 import { PACE_GROUPS, type CyclingGroup } from '@/app/constants/cycling';
 
 // Helper function to read file as Data URL
@@ -600,6 +601,9 @@ export default function ProfilePage(): React.ReactElement | null {
 
           {/* Only inside the installed app, once the stored choice is known (docs/pwa.md « Mon tableau »). */}
           {isApp && profileData && <AppDashboardSettings stored={profileData.appDashboard} />}
+
+          {/* Web push opt-in: renders nothing until the VAPID keys are set (docs/pwa.md « Notifications »). */}
+          <PushSettings />
 
           <div className="rounded-md bg-paper-2 dark:bg-night-3 p-4 text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
             Pour modifier votre adresse e-mail ou vos informations d&apos;adhésion au comité, veuillez contacter le secrétariat du CC Saint-Martin Blanmont.

@@ -11,7 +11,7 @@ Status: v1 spec, 2026-11-26. Decisions (Nico): one switch per section, roles and
 
 ## Sections
 
-`app/constants/admin-sections.ts` is the single registry: `{ id, label (FR), group (sidebar group), pages: path prefixes under /admin, apis: path prefixes under /api/admin }`. Ids are the admin folder names (statistics, retours, sondages, events, pointage-express, carre-vert, groupes, members, prospects, contacts, sorties-essai, blog, galerie, hero, equipements, commandes, settings, parametres, logs, traces…; `commandes` covers campagnes and banque). Every page folder under `app/admin` and every route under `app/api/admin` must map to exactly one section or to admin-only; a test walks the filesystem and fails on an unmapped path. Unknown paths are **denied** (fail closed).
+`app/constants/admin-sections.ts` is the single registry: `{ id, label (FR), group (sidebar group), pages: path prefixes under /admin, apis: path prefixes under /api/admin }`. Ids are the admin folder names (statistics, retours, sondages, notifications, events, pointage-express, carre-vert, groupes, members, prospects, contacts, sorties-essai, blog, galerie, hero, equipements, commandes, settings, parametres, logs, traces…; `commandes` covers campagnes and banque). Every page folder under `app/admin` and every route under `app/api/admin` must map to exactly one section or to admin-only; a test walks the filesystem and fails on an unmapped path. Unknown paths are **denied** (fail closed).
 
 The club payment setup lives on `/admin/commandes/paiements` (section `commandes`), so the Trésorier does not need Paramètres.
 
