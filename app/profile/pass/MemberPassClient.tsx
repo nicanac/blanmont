@@ -18,6 +18,8 @@ import {
 } from '@/app/actions';
 import { buildPointageTagUrl } from '@/app/lib/pointage-tag';
 import NfcTagWriter from './NfcTagWriter';
+import BadgeRevoke from './BadgeRevoke';
+import { getBadgeInfoAction, markBadgeIssuedAction } from '@/app/actions/badge';
 import { generateQrCodeSvg, generateQrCodeDataUrl } from '@/app/lib/qrcode';
 import { Spinner } from '@/app/components/ui/Spinner';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
@@ -744,7 +746,19 @@ END:VCARD`;
               </div>
 
               {/* NFC tag carrying the same pointage link (Chrome Android writes it, any phone reads it) */}
-              {qrMode === 'pointage' && <NfcTagWriter url={pointageUrl} />}
+              {qrMode === 'pointage' && (
+                <>
+                  <NfcTagWriter
+                    url={pointageUrl}
+                    onWritten={async () => {
+                      // Count the badge as issued only if the tag carries the signature the server holds now.
+                      const info = await getBadgeInfoAction();
+                      if (info.success && info.badge.sig === memberData?.pointageSig) await markBadgeIssuedAction(info.badge.epoch);
+                    }}
+                  />
+                  {pointageUrl && <BadgeRevoke onRevoked={() => window.location.reload()} />}
+                </>
+              )}
 
               {/* Offline usage hint */}
               <div className="rounded-md bg-paper dark:bg-night border border-line dark:border-night-line p-3 text-xs text-ink-3 dark:text-snow-3 leading-relaxed">

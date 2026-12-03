@@ -4,11 +4,17 @@ import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { SignalIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 import { NTAG213_CAPACITY, ndefUrlRecordSize } from '@/app/lib/pointage-tag';
-import { isWebNfcSupported, nfcErrorMessage, writeNfcUrl } from '@/app/lib/web-nfc';
+import { isWebNfcSupported, nfcErrorMessage, verifyNfcUrl, writeNfcUrl } from '@/app/lib/web-nfc';
 
 interface NfcTagWriterProps {
   /** The member's signed pointage link (same as the QR code), or `null` when it cannot be signed. */
   url: string | null;
+  /** Runs once the tag is written (the caller records that the badge was issued). Never undoes the write when it throws. */
+  onWritten?: () => Promise<void> | void;
+  /** Button label; defaults to the member's own wording. */
+  buttonLabel?: string;
+  /** Sentence under the title; defaults to the member's own wording. */
+  intro?: string;
 }
 
 const noopSubscribe = (): (() => void) => () => {};
@@ -21,7 +27,12 @@ const buttonClass =
  * ticks the member by tapping the tag. Chrome on Android, over HTTPS, after a tap on the button;
  * elsewhere the block explains why it is not offered.
  */
-export default function NfcTagWriter({ url }: NfcTagWriterProps): React.ReactElement {
+export default function NfcTagWriter({
+  url,
+  onWritten,
+  buttonLabel = 'Écrire mon étiquette NFC',
+  intro = 'Programmez une étiquette NFC vierge (NTAG213 ou plus) : le capitaine vous pointe en l’approchant de son téléphone. L’écriture remplace le contenu de l’étiquette.',
+}: NfcTagWriterProps): React.ReactElement {
   // Server and first client render agree (false); the browser's answer comes right after hydration.
   const supported = useSyncExternalStore(noopSubscribe, isWebNfcSupported, () => false);
   const [writing, setWriting] = useState(false);
@@ -44,7 +55,17 @@ export default function NfcTagWriter({ url }: NfcTagWriterProps): React.ReactEle
     setWriting(true);
     try {
       await writeNfcUrl(url, controller.signal);
-      toast.success('Étiquette écrite. Approchez-la d’un téléphone capitaine pour la tester.');
+      // The tag is still on the phone: read it back, so a bad or counterfeit tag shows now, not on Saturday.
+      if (await verifyNfcUrl(url)) {
+        toast.success('Étiquette écrite et relue : elle est bonne.');
+      } else {
+        toast.warning('Étiquette écrite, mais pas relue. Approchez-la d’un téléphone capitaine pour la tester.');
+      }
+      try {
+        await onWritten?.();
+      } catch {
+        // The tag itself is fine; only the club's count of issued badges missed it.
+      }
       try {
         navigator.vibrate?.(60);
       } catch {
@@ -80,8 +101,7 @@ export default function NfcTagWriter({ url }: NfcTagWriterProps): React.ReactEle
       ) : (
         <>
           <p className="text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
-            Programmez une étiquette NFC vierge (NTAG213 ou plus) : le capitaine vous pointe en l’approchant de son
-            téléphone. L’écriture remplace le contenu de l’étiquette.
+            {intro}
           </p>
           {writing ? (
             <>
@@ -96,7 +116,7 @@ export default function NfcTagWriter({ url }: NfcTagWriterProps): React.ReactEle
           ) : (
             <button type="button" onClick={() => void write()} className={buttonClass}>
               <SignalIcon className="h-4 w-4 text-brand" aria-hidden="true" />
-              <span>Écrire mon étiquette NFC</span>
+              <span>{buttonLabel}</span>
             </button>
           )}
         </>

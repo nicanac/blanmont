@@ -1,4 +1,4 @@
-import type { NdefRecordLike } from './pointage-tag';
+import { parsePointageTagUrl, tagFromNdefRecords, type NdefRecordLike } from './pointage-tag';
 
 /**
  * Web NFC (`NDEFReader`), the part this app uses. Chrome on Android only, over HTTPS, and only
@@ -71,6 +71,33 @@ export async function startNfcScan(
   reader.onreading = (event) => handlers.onReading(event.message.records);
   reader.onreadingerror = () => handlers.onUnreadable();
   await reader.scan({ signal });
+}
+
+/**
+ * Right after a write the tag is still against the phone: reads it back and says whether it holds the
+ * same member and signature as `url`. False when it reads something else, cannot be read, or nothing
+ * is read within `timeoutMs` (some phones need the tag moved away and back before a scan sees it).
+ */
+export async function verifyNfcUrl(url: string, timeoutMs = 4000): Promise<boolean> {
+  const Reader = readerConstructor();
+  const wanted = parsePointageTagUrl(url);
+  if (!Reader || !wanted) return false;
+  const controller = new AbortController();
+  const reader = new Reader();
+  return new Promise<boolean>((resolve) => {
+    const finish = (ok: boolean): void => {
+      clearTimeout(timer);
+      controller.abort();
+      resolve(ok);
+    };
+    const timer = setTimeout(() => finish(false), timeoutMs);
+    reader.onreading = (event) => {
+      const read = tagFromNdefRecords(event.message.records);
+      finish(read?.memberId === wanted.memberId && read?.sig === wanted.sig);
+    };
+    reader.onreadingerror = () => finish(false);
+    reader.scan({ signal: controller.signal }).catch(() => finish(false));
+  });
 }
 
 /** Writes one URL record on the tag that is tapped next (replacing its content). */

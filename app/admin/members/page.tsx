@@ -17,6 +17,8 @@ export default async function AdminMembersPage(): Promise<React.ReactElement> {
     pending: members.filter((m) => !m.cotisation2026Status || m.cotisation2026Status === 'pending')
       .length,
     withIce: members.filter((m) => Boolean(m.iceContactPhone)).length,
+    // A badge counts while its epoch is the current one (a revoked badge is gone).
+    withBadge: members.filter((m) => m.badge && (m.badge.epoch ?? 0) === (m.tagEpoch ?? 0)).length,
   };
 
   return (

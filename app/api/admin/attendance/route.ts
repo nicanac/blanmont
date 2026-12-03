@@ -14,6 +14,7 @@ import {
 import { RecordIdSchema } from '@/app/lib/validation';
 import { buildLeaderboardGroupMap, resolveMemberGroupCode } from '@/app/lib/pointage-groups';
 import { verifyMemberTag } from '@/app/lib/pointage-tag-server';
+import { getTagEpoch } from '@/app/lib/badge';
 import type { AttendanceMember } from '@/app/lib/firebase/attendance';
 import type { SessionUser } from '@/app/lib/auth/session';
 
@@ -325,7 +326,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       // signature. A manual tick keeps today's rule: the captain's session is enough.
       const viaTag = data.source === 'tag';
       if (viaTag) {
-        const check = verifyMemberTag(String(memberId), data.tagSig);
+        // The member's badge epoch: a revoked badge no longer verifies (app/lib/badge.ts).
+        const check = verifyMemberTag(String(memberId), data.tagSig, undefined, await getTagEpoch(String(memberId)));
         if (!check.ok) {
           const notConfigured = check.reason === 'not-configured';
           return NextResponse.json(

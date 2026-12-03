@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import AdminPageHeader from '../../../components/AdminPageHeader';
 import AdminFormActions from '../../../components/AdminFormActions';
+import MemberBadgePanel from './MemberBadgePanel';
 import MemberFormFields, {
   EMPTY_MEMBER_FORM,
   type MemberFormData,
@@ -126,6 +127,8 @@ export default function EditMemberPage({ params }: EditMemberPageProps): React.R
           isSubmitting={isSubmitting}
         />
       </form>
+
+      <MemberBadgePanel memberId={id} />
     </div>
   );
 }

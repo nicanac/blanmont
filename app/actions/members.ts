@@ -6,6 +6,7 @@ import { updateMemberPhoto } from '../lib/firebase';
 import { uploadImageToCloudinary } from '../lib/cloudinary';
 import { getSessionUser } from '../lib/auth/session';
 import { signMemberTag } from '../lib/pointage-tag-server';
+import { getTagEpoch } from '../lib/badge';
 import {
   UpdateMemberPhotoSchema,
   AppDashboardSchema,
@@ -108,7 +109,8 @@ export async function getMemberProfileAction() {
 export async function getMemberPointageTagAction(): Promise<{ memberId: string; sig: string } | null> {
   const session = await getSessionUser();
   if (!session) return null;
-  const sig = signMemberTag(session.id);
+  // The signature follows the member's badge epoch: a revoked badge gets a new one (app/lib/badge.ts).
+  const sig = signMemberTag(session.id, undefined, await getTagEpoch(session.id));
   return sig ? { memberId: session.id, sig } : null;
 }
 
