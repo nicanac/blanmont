@@ -35,6 +35,7 @@ vi.mock('@/app/lib/auth/session', () => ({ getSessionUser }));
 vi.mock('@/app/features/sondage/components/WeekendPollView', () => ({ default: () => null }));
 
 import SondagePage from '@/app/sondage/page';
+import { getMembers } from '@/app/lib/firebase';
 
 /** Props the page hands to WeekendPollView. */
 async function viewProps(): Promise<{ traces: unknown[]; responses: Record<string, unknown>[] }> {
@@ -70,5 +71,13 @@ describe('SondagePage participants', () => {
   it('sends the full responses to a signed-in member', async () => {
     getSessionUser.mockResolvedValue({ uid: 'u1' });
     expect((await viewProps()).responses[0]).toMatchObject({ memberName: 'Laurent Vanbelle' });
+  });
+
+  it('shows the member\'s current photo, not the copy stored with the vote', async () => {
+    getSessionUser.mockResolvedValue({ uid: 'u1' });
+    vi.mocked(getMembers).mockResolvedValueOnce([
+      { id: 'm1', name: 'Laurent Vanbelle', photoUrl: 'https://res.cloudinary.com/x/new.jpg' },
+    ] as Awaited<ReturnType<typeof getMembers>>);
+    expect((await viewProps()).responses[0]).toMatchObject({ memberPhotoUrl: 'https://res.cloudinary.com/x/new.jpg' });
   });
 });

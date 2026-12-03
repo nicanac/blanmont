@@ -5,6 +5,7 @@ import { getCalendarEvents } from '../lib/firebase/calendar';
 import { anonymizePollResponses, weekendTraces } from '../lib/poll-share';
 import { withTraceRoutes } from '../lib/trace-route';
 import { getSessionUser } from '../lib/auth/session';
+import { withLivePhotos } from '../lib/avatar';
 import WeekendPollView from '../features/sondage/components/WeekendPollView';
 
 // Reading the session cookie makes this page dynamic: the weekend trace is for members only (#252).
@@ -31,7 +32,8 @@ export default async function SondagePage(): Promise<React.ReactElement> {
       ])
     : [[], []];
   // Names, photos and comments are for signed-in members; guests only get the counts.
-  const responses = sessionUser ? allResponses : anonymizePollResponses(allResponses);
+  // The photo stored with a vote is a copy from the login cookie (often the default avatar): show the member's current one.
+  const responses = sessionUser ? withLivePhotos(allResponses, members) : anonymizePollResponses(allResponses);
 
   // The view prints the vote inside the page cartouche (SheetHeader), then the stats below.
   return (
