@@ -125,6 +125,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.88.0] - 2026-12-03
+
+### Added
+- feat(push): web push for new sondage, new trace and committee messages (#443) (`aa7cb5d`)
 ## [0.87.2] - 2026-12-03
 
 ### Fixed
