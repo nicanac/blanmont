@@ -127,6 +127,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.90.0] - 2026-12-03
+
+### Added
+- feat(groups): add the Gravel pace group alongside VTT (#445) (#450) (`01c5468`)
+- feat(pwa): prompt open apps to reload when a new deploy is live (#449) (`558211f`)
 ## [0.89.0] - 2026-12-03
 
 ### Added
