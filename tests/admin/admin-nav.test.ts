@@ -30,6 +30,32 @@ describe('admin navigation config', () => {
     expect(navItemForPath('/admin/add-trace')?.name).toBe('Traces & Parcours GPS');
     expect(navItemForPath('/admin/events/import')?.name).toBe('Événements & Sorties');
   });
+
+  it('places catalogue & orders in their own section and logs & settings in Configuration (#447)', () => {
+    const byTitle = new Map(navigationGroups.map((g) => [g.title, g.items.map((i) => i.href)]));
+
+    expect(byTitle.get('Catalogue & Commandes')).toEqual([
+      '/admin/equipements',
+      '/admin/commandes',
+    ]);
+    expect(byTitle.get('Configuration')).toEqual([
+      '/admin/acces',
+      '/admin/logs',
+      '/admin/settings',
+    ]);
+
+    const gestion = byTitle.get('Gestion du Club') ?? [];
+    for (const moved of ['/admin/equipements', '/admin/commandes', '/admin/logs', '/admin/settings']) {
+      expect(gestion).not.toContain(moved);
+    }
+
+    for (const section of ADMIN_SECTIONS) {
+      const group = navigationGroups.find((g) =>
+        g.items.some((i) => i.href === section.pages[0])
+      );
+      expect(group?.title, section.id).toBe(section.group);
+    }
+  });
 });
 
 describe('admin breadcrumbs', () => {

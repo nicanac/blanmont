@@ -128,19 +128,24 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <ThemeProvider>
           <AuthProvider>
             <GroupLabelsProvider initialSettings={groupSettings}>
-              <Suspense fallback={null}>
-                <ActivityTracker />
-                <CookieConsentCartouche />
-              </Suspense>
-              <Navbar />
+              {/* Single root wrapper keeps Navbar, main, and Footer inside one DOM subtree so
+                  Headless UI useRootContainers does not treat main/footer as external portals and
+                  ignore outside clicks on page content (#446). */}
+              <div id="app-root" className="flex min-h-full flex-col">
+                <Suspense fallback={null}>
+                  <ActivityTracker />
+                  <CookieConsentCartouche />
+                </Suspense>
+                <Navbar />
 
-              <main id="contenu" className="min-h-[80vh] flex-grow">
-                {children}
-              </main>
+                <main id="contenu" className="min-h-[80vh] flex-grow">
+                  {children}
+                </main>
 
-              <ConditionalFooter>
-                <Footer />
-              </ConditionalFooter>
+                <ConditionalFooter>
+                  <Footer />
+                </ConditionalFooter>
+              </div>
 
               <Toaster
                 position="top-right"
