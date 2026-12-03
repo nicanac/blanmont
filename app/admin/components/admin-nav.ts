@@ -19,6 +19,7 @@ import {
   ShieldCheckIcon,
   MapIcon,
   EnvelopeIcon,
+  BellAlertIcon,
 } from '@heroicons/react/24/outline';
 import { JerseyIcon, TrophySquareIcon } from '@/app/components/ui/CyclingIcons';
 
@@ -75,6 +76,7 @@ export const navigationGroups: NavigationGroup[] = [
         badge: 'GPX',
         matchExtra: ['/admin/add-trace'],
       },
+      { name: 'Notifications', href: '/admin/notifications', icon: BellAlertIcon },
       {
         name: 'Pointage Express',
         href: '/admin/pointage-express',

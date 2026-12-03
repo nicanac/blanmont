@@ -19,6 +19,9 @@ import * as adminModule from '@/app/lib/firebase/admin';
 import * as clientModule from '@/app/lib/firebase/client';
 import * as mapImageModule from '@/app/lib/trace-map-image';
 import * as cacheModule from 'next/cache';
+import { notifyInBackground } from '@/app/lib/push/send';
+
+vi.mock('@/app/lib/push/send', () => ({ notifyInBackground: vi.fn() }));
 
 vi.mock('next/cache', () => ({
   revalidatePath: vi.fn(),
@@ -418,6 +421,33 @@ describe('Firebase Traces Service (app/lib/firebase/traces.ts)', () => {
       db.update.mockRejectedValue(new Error('Update error'));
       vi.spyOn(console, 'error').mockImplementation(() => {});
       await expect(submitMapPreview('t-1', 'https://pic.png')).rejects.toThrow();
+    });
+  });
+
+  describe('new trace push notification', () => {
+    beforeEach(() => vi.mocked(notifyInBackground).mockClear());
+
+    it.each([
+      ['createTrace', () => createTrace({ name: 'Sortie des Abbayes', distance: 92, elevation: 810 })],
+      ['createTraceFromAdmin', () => createTraceFromAdmin({ name: 'Sortie des Abbayes', date: '2026-06-15', distance: 92, elevation: 810 })],
+      ['createTraceWithGPX', () => createTraceWithGPX({ name: 'Sortie des Abbayes', date: '2026-06-15', distance: 92, elevation: 810 })],
+    ])('%s notifies the opted-in members once the trace is saved', async (_name, create) => {
+      mockAdminWrites();
+      const result = await create();
+      expect(result.success).toBe(true);
+      expect(notifyInBackground).toHaveBeenCalledWith('trace', {
+        title: 'Nouvelle trace',
+        body: 'Sortie des Abbayes · 92 km · 810 m D+',
+        url: `/traces/${result.id}`,
+      });
+    });
+
+    it('does not notify when the write fails', async () => {
+      const db = mockAdminWrites();
+      db.set.mockRejectedValue(new Error('denied'));
+      const result = await createTraceFromAdmin({ name: 'X', date: '2026-06-15' });
+      expect(result.success).toBe(false);
+      expect(notifyInBackground).not.toHaveBeenCalled();
     });
   });
 

@@ -104,8 +104,8 @@ describe('public/sw.js install and activate', () => {
   it('stores only the offline page, bypassing the HTTP cache, then takes over', async () => {
     const worker = loadWorker(async () => page('ok'));
     await lifecycle(worker.listeners.install);
-    expect([...worker.store.keys()]).toEqual(['blanmont-offline-v1']);
-    expect([...worker.store.get('blanmont-offline-v1')!.keys()]).toEqual(['/offline.html']);
+    expect([...worker.store.keys()]).toEqual(['blanmont-offline-v2']);
+    expect([...worker.store.get('blanmont-offline-v2')!.keys()]).toEqual(['/offline.html']);
     for (const [request] of worker.fetch.mock.calls) expect((request as Request).cache).toBe('reload');
     expect(worker.self.skipWaiting).toHaveBeenCalledOnce();
   });
@@ -122,7 +122,7 @@ describe('public/sw.js install and activate', () => {
     worker.store.set('some-other-cache', new Map());
     await lifecycle(worker.listeners.install);
     await lifecycle(worker.listeners.activate);
-    expect([...worker.store.keys()].sort()).toEqual(['blanmont-offline-v1', 'some-other-cache']);
+    expect([...worker.store.keys()].sort()).toEqual(['blanmont-offline-v2', 'some-other-cache']);
     expect(worker.self.registration.navigationPreload.enable).toHaveBeenCalledOnce();
   });
 });

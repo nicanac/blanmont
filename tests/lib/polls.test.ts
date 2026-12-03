@@ -11,6 +11,9 @@ import {
   deleteWeekendPoll,
 } from '@/app/lib/firebase/polls';
 import * as adminModule from '@/app/lib/firebase/admin';
+import { notifyInBackground } from '@/app/lib/push/send';
+
+vi.mock('@/app/lib/push/send', () => ({ notifyInBackground: vi.fn() }));
 
 // Mock client isMockMode as false so that Realtime DB paths are tested
 vi.mock('@/app/lib/firebase/client', async (importOriginal) => {
@@ -241,7 +244,31 @@ describe('Firebase Polls Service (app/lib/firebase/polls.ts)', () => {
       expect(writes['weekend-polls/ahead/status']).toBeUndefined();
     });
 
+    const pollDb = () => {
+      const refMock = vi.fn((path?: string) =>
+        path === undefined
+          ? { update: vi.fn().mockResolvedValue(undefined) }
+          : { push: vi.fn().mockReturnValue({ key: 'p1' }), once: vi.fn().mockResolvedValue(existingSnapshot([])) }
+      );
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
+    };
+
+    it('notifies the opted-in members about an active poll once it is saved', async () => {
+      vi.mocked(notifyInBackground).mockClear();
+      pollDb();
+      await createWeekendPoll({ title: 'Sortie Gravel', weekendIsoDate: '2099-08-15', status: 'active' });
+      expect(notifyInBackground).toHaveBeenCalledWith('sondage', expect.objectContaining({ url: '/sondage', body: 'Sortie Gravel' }));
+    });
+
+    it('stays silent for a draft poll', async () => {
+      vi.mocked(notifyInBackground).mockClear();
+      pollDb();
+      await createWeekendPoll({ title: 'Brouillon', weekendIsoDate: '2099-08-15', status: 'draft' });
+      expect(notifyInBackground).not.toHaveBeenCalled();
+    });
+
     it('reports a failed write', async () => {
+      vi.mocked(notifyInBackground).mockClear();
       const refMock = vi.fn((path?: string) =>
         path === undefined
           ? { update: vi.fn().mockRejectedValue(new Error('denied')) }
@@ -251,6 +278,7 @@ describe('Firebase Polls Service (app/lib/firebase/polls.ts)', () => {
 
       const result = await createWeekendPoll({ title: 't', weekendIsoDate: '2099-08-15', status: 'active' });
       expect(result).toEqual({ success: false, error: 'denied' });
+      expect(notifyInBackground).not.toHaveBeenCalled();
     });
   });
 
