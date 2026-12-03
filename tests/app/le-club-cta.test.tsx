@@ -31,4 +31,18 @@ describe('/le-club CTA links', () => {
     const calendarLink = screen.getByRole('link', { name: /Voir le calendrier/i });
     expect(calendarLink).toHaveAttribute('href', '/calendrier');
   });
+
+  it('gives the text the wide column and stacks the actions in a bounded rail (#452)', async () => {
+    render(await LeClubPage());
+
+    const band = screen.getByTestId('club-cta');
+    // No shrink-0 flex row: the buttons can no longer squeeze the text column.
+    expect(band.className).toContain('lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]');
+    expect(band.className).not.toContain('lg:flex-row');
+
+    const actions = screen.getByTestId('club-cta-actions');
+    expect(actions.className).toContain('lg:grid-cols-1');
+    expect(actions.className).not.toContain('shrink-0');
+    expect(actions.querySelectorAll('a')).toHaveLength(3);
+  });
 });

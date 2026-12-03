@@ -228,7 +228,11 @@ export default async function LeClubPage(): Promise<React.ReactElement> {
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-        <div className="neatline flex flex-col gap-8 bg-white p-8 sm:p-12 lg:flex-row lg:items-center lg:justify-between dark:bg-night-2">
+        {/* Text gets the wide column; the three actions stack in a fixed rail beside it (#452). */}
+        <div
+          data-testid="club-cta"
+          className="neatline grid gap-8 bg-white p-8 sm:p-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-center lg:gap-12 dark:bg-night-2"
+        >
           <div className="max-w-2xl">
             <h2 className="font-wide text-[clamp(1.7rem,3.2vw,2.6rem)] font-extrabold uppercase leading-[0.95] text-ink dark:text-snow">
               Prêt à rouler avec nous&nbsp;?
@@ -239,10 +243,10 @@ export default async function LeClubPage(): Promise<React.ReactElement> {
             </p>
           </div>
 
-          <div className="flex shrink-0 flex-wrap items-center gap-3">
+          <div data-testid="club-cta-actions" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
             <Link
               href="/rejoindre"
-              className="group inline-flex min-h-[48px] items-center gap-2.5 rounded-md bg-brand px-6 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] transition-colors hover:bg-brand-strong"
+              className="group inline-flex min-h-[48px] items-center justify-center gap-2.5 rounded-md bg-brand px-6 text-center sm:col-span-2 lg:col-span-1 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] transition-colors hover:bg-brand-strong"
             >
               Réserver une sortie d&apos;essai
               <ArrowRightIcon
@@ -252,14 +256,14 @@ export default async function LeClubPage(): Promise<React.ReactElement> {
             </Link>
             <Link
               href="/contact"
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-md border border-ink px-6 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-ink transition-colors hover:bg-ink hover:text-white dark:border-snow-2 dark:text-snow dark:hover:bg-snow dark:hover:text-night"
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-md border border-ink px-6 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-ink transition-colors hover:bg-ink hover:text-white dark:border-snow-2 dark:text-snow dark:hover:bg-snow dark:hover:text-night"
             >
               <EnvelopeIcon className="size-4" aria-hidden="true" />
               <span>Contacter le club</span>
             </Link>
             <Link
               href="/calendrier"
-              className="inline-flex min-h-[48px] items-center gap-2 rounded-md border border-ink px-6 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-ink transition-colors hover:bg-ink hover:text-white dark:border-snow-2 dark:text-snow dark:hover:bg-snow dark:hover:text-night"
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-md border border-ink px-6 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-ink transition-colors hover:bg-ink hover:text-white dark:border-snow-2 dark:text-snow dark:hover:bg-snow dark:hover:text-night"
             >
               <span>Voir le calendrier</span>
               <ArrowRightIcon className="size-4" aria-hidden="true" />
