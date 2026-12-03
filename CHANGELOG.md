@@ -124,6 +124,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.87.2] - 2026-12-03
+
+### Fixed
+- fix(sondage): show the member's current photo on poll answers (#442) (`f9bc2bd`)
 ## [0.87.1] - 2026-12-03
 
 ### Fixed
