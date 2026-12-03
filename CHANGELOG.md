@@ -128,6 +128,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.90.1] - 2026-12-03
+
+### Fixed
+- fix(sondage): show estimated group durations on weekend traces (#448) (#451) (`4bf13fd`)
 ## [0.90.0] - 2026-12-03
 
 ### Added
