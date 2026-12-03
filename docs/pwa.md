@@ -87,6 +87,14 @@ upcoming ride, no ranking yet) renders nothing, as on the home page. Adding a bl
 - `sw.js` is served `no-cache` with its own CSP (`next.config.ts`), and registered with
   `updateViaCache: 'none'`, so every phone picks up a change on its next visit.
 
+## New version prompt (open app picks up a deploy)
+
+An installed app can stay open for days on the old bundle. `PwaRegistrar` checks on every return to
+the app (`visibilitychange`, at most once per 5 minutes): it asks the browser to recheck `sw.js`,
+then compares the bundle's `NEXT_PUBLIC_BUILD_ID` (commit SHA, inlined by `next.config.ts`) with
+`GET /api/version` (`no-store`). When they differ, a sonner toast « Nouvelle version disponible »
+offers « Mettre à jour » (reload). Off Vercel the build id is empty and the check stays idle.
+
 ## Notifications (web push)
 
 Members opt in on `/profile` (« Notifications », per device) and pick topics; the server pushes to them
