@@ -25,6 +25,17 @@ function addRequest(extra: Record<string, unknown>, memberId = 'mem-1'): NextReq
 
 describe('POST /api/admin/attendance, tick from a scanned tag', () => {
   let refMock: ReturnType<typeof vi.fn>;
+  /** Paths under attendance/ that were opened: the epoch read on members/ is not a write. */
+  const attendanceWrites = (): string[] => refMock.mock.calls.map((c) => String(c[0])).filter((p) => p.startsWith('attendance/'));
+  /** Gives the member a badge epoch, as stored in members/{id}/tagEpoch. */
+  const withEpoch = (epoch: number): void => {
+    refMock.mockImplementation((path: string) => ({
+      set: vi.fn().mockResolvedValue(undefined),
+      update: vi.fn().mockResolvedValue(undefined),
+      remove: vi.fn().mockResolvedValue(undefined),
+      once: vi.fn().mockResolvedValue({ exists: () => path.endsWith('tagEpoch'), val: () => (path.endsWith('tagEpoch') ? epoch : null) }),
+    }));
+  };
 
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -57,14 +68,14 @@ describe('POST /api/admin/attendance, tick from a scanned tag', () => {
     const res = await POST(addRequest({ source: 'tag', tagSig: signMemberTag('mem-2', SECRET) }));
     expect(res.status).toBe(403);
     expect((await res.json()).code).toBe('tag-invalid');
-    expect(refMock).not.toHaveBeenCalled();
+    expect(attendanceWrites()).toEqual([]);
   });
 
   it('refuses a tag without signature', async () => {
     const res = await POST(addRequest({ source: 'tag' }));
     expect(res.status).toBe(403);
     expect((await res.json()).code).toBe('tag-invalid');
-    expect(refMock).not.toHaveBeenCalled();
+    expect(attendanceWrites()).toEqual([]);
   });
 
   it('fails closed when the server has no key: even a signature made elsewhere is refused', async () => {
@@ -72,7 +83,7 @@ describe('POST /api/admin/attendance, tick from a scanned tag', () => {
     const res = await POST(addRequest({ source: 'tag', tagSig: signMemberTag('mem-1', SECRET) }));
     expect(res.status).toBe(503);
     expect((await res.json()).code).toBe('tag-not-configured');
-    expect(refMock).not.toHaveBeenCalled();
+    expect(attendanceWrites()).toEqual([]);
   });
 
   it('keeps a manual tick unchanged: no signature needed, with or without a key', async () => {
@@ -99,6 +110,22 @@ describe('POST /api/admin/attendance, tick from a scanned tag', () => {
     } as never);
     const res = await POST(addRequest({ source: 'tag', tagSig: signMemberTag('mem-1', SECRET) }));
     expect(res.status).toBe(401);
-    expect(refMock).not.toHaveBeenCalled();
+    expect(attendanceWrites()).toEqual([]);
+  });
+
+  it('refuses a tag written before the member revoked their badges', async () => {
+    withEpoch(1);
+    const res = await POST(addRequest({ source: 'tag', tagSig: signMemberTag('mem-1', SECRET) }));
+    expect(res.status).toBe(403);
+    expect((await res.json()).code).toBe('tag-invalid');
+    expect(attendanceWrites()).toEqual([]);
+  });
+
+  it('accepts the new tag of a member whose badges were revoked, and refuses the one of another epoch', async () => {
+    withEpoch(2);
+    const fresh = await POST(addRequest({ source: 'tag', tagSig: signMemberTag('mem-1', SECRET, 2) }));
+    expect(fresh.status).toBe(200);
+    const stale = await POST(addRequest({ source: 'tag', tagSig: signMemberTag('mem-1', SECRET, 1) }));
+    expect(stale.status).toBe(403);
   });
 });

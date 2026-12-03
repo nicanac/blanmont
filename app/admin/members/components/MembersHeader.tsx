@@ -11,6 +11,7 @@ export interface MembersFigures {
   paid: number;
   pending: number;
   withIce: number;
+  withBadge: number;
 }
 
 interface MembersHeaderProps {
@@ -36,6 +37,7 @@ export default function MembersHeader({ figures }: MembersHeaderProps): React.Re
             hint: `${figures.pending} en attente`,
           },
           { term: 'Contacts ICE', value: `${figures.withIce} / ${figures.total}` },
+          { term: 'Badges NFC', value: `${figures.withBadge} / ${figures.total}` },
         ]}
         onOpenTutorial={() => setModalOpen(true)}
         actions={[

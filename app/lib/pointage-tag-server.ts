@@ -7,6 +7,10 @@ import { isTagSignature } from './pointage-tag';
  * `POINTAGE_TAG_SECRET` (at least 32 random characters, e.g. `openssl rand -base64 48`) is the HMAC
  * key. Without it, or with a short one, nothing is signed and nothing verifies: the NFC scan
  * refuses every tag (fail closed). Changing the secret invalidates every tag already written.
+ *
+ * `epoch` (members/{id}/tagEpoch, app/lib/badge.ts) revokes one member's badges: epoch 0 signs
+ * exactly what it always did, so tags already written keep working; a higher epoch signs something
+ * else, so the older tags of that member stop verifying.
  */
 
 /** A shorter key is treated as unset. */
@@ -25,9 +29,15 @@ export function isTagSigningConfigured(): boolean {
 }
 
 /** Signature of a member id (22 base64url characters), or `null` when no secret is configured. */
-export function signMemberTag(memberId: string, secret: string | null = configuredSecret()): string | null {
+export function signMemberTag(
+  memberId: string,
+  secret: string | null = configuredSecret(),
+  epoch = 0
+): string | null {
   if (!secret) return null;
-  return createHmac('sha256', secret).update(`${DOMAIN}${memberId}`).digest().subarray(0, 16).toString('base64url');
+  // Member ids are [\w-]: the ":" cannot be part of one, so two (id, epoch) pairs never collide.
+  const payload = epoch > 0 ? `${DOMAIN}${memberId}:e${epoch}` : `${DOMAIN}${memberId}`;
+  return createHmac('sha256', secret).update(payload).digest().subarray(0, 16).toString('base64url');
 }
 
 export type TagCheck =
@@ -38,13 +48,14 @@ export type TagCheck =
 export function verifyMemberTag(
   memberId: string,
   sig: unknown,
-  secret: string | null = configuredSecret()
+  secret: string | null = configuredSecret(),
+  epoch = 0
 ): TagCheck {
   if (!secret) return { ok: false, reason: 'not-configured' };
   if (sig === undefined || sig === null || sig === '') return { ok: false, reason: 'missing' };
   if (!isTagSignature(sig) || typeof memberId !== 'string' || !memberId) return { ok: false, reason: 'invalid' };
 
-  const expected = Buffer.from(signMemberTag(memberId, secret) as string);
+  const expected = Buffer.from(signMemberTag(memberId, secret, epoch) as string);
   const given = Buffer.from(sig);
   return given.length === expected.length && timingSafeEqual(given, expected)
     ? { ok: true }

@@ -31,6 +31,33 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
+describe('badge epoch', () => {
+  it('epoch 0 signs exactly what tags written before the epoch existed carry', () => {
+    // Computed with the original algorithm (HMAC-SHA256 of the domain + id, 16 bytes, base64url): a tag
+    // written today must never stop working because of this feature.
+    expect(signMemberTag('member_abc123', 'k'.repeat(32))).toBe('WC7Hbf-ZHSJ7wcPWPDi92Q');
+    expect(signMemberTag('member_abc123', 'k'.repeat(32), 0)).toBe('WC7Hbf-ZHSJ7wcPWPDi92Q');
+  });
+
+  it('gives every epoch its own signature', () => {
+    const sigs = [0, 1, 2, 3].map((epoch) => signMemberTag(MEMBER_ID, SECRET, epoch));
+    expect(new Set(sigs).size).toBe(4);
+  });
+
+  it('verifies a signature only for the epoch it was made for', () => {
+    const old = signMemberTag(MEMBER_ID, SECRET, 0);
+    const fresh = signMemberTag(MEMBER_ID, SECRET, 1);
+    expect(verifyMemberTag(MEMBER_ID, old, SECRET, 0)).toEqual({ ok: true });
+    expect(verifyMemberTag(MEMBER_ID, old, SECRET, 1)).toEqual({ ok: false, reason: 'invalid' });
+    expect(verifyMemberTag(MEMBER_ID, fresh, SECRET, 1)).toEqual({ ok: true });
+    expect(verifyMemberTag(MEMBER_ID, fresh, SECRET)).toEqual({ ok: false, reason: 'invalid' });
+  });
+
+  it('keeps ids and epochs apart: id "a" at epoch 12 is not id "a:e1" or "a1" at another epoch', () => {
+    expect(signMemberTag('a', SECRET, 12)).not.toBe(signMemberTag('a1', SECRET, 2));
+  });
+});
+
 describe('signMemberTag / verifyMemberTag', () => {
   it('signs a member id with 22 base64url characters, the same every time', () => {
     const sig = signMemberTag(MEMBER_ID, SECRET);

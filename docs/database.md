@@ -136,6 +136,8 @@ Contains all registered cyclos, their contact information, club roles, and linke
   }
 }
 ```
+`tagEpoch` (optional integer): how many times the member's NFC badges were revoked, part of the tag signature; `badge` (optional `{ issuedAt, epoch }`): the last tag written for the current epoch. Written only by `app/lib/badge.ts` through the badge server actions. See [nfc-badges.md](nfc-badges.md).
+
 `appDashboard`: the blocks of the member's phone-app home `/mon-tableau`, in order (ids from `app/lib/app-dashboard.ts`). Written only by `updateAppDashboardAction` for the session member (Admin SDK); absent means the default blocks. See [pwa.md](pwa.md) « Mon tableau ».
 
 ### 3.3. `/calendar-events` — Annual Event Calendar

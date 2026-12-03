@@ -60,6 +60,10 @@ export interface Member {
   iceRelationship?: string;
   /** Preferred or habitual speed group. */
   preferredGroup?: CyclingGroup;
+  /** Times the member's NFC badges were revoked; part of the tag signature (docs/nfc-badges.md). */
+  tagEpoch?: number;
+  /** Last NFC badge written for the member, for the epoch it was written in. */
+  badge?: { issuedAt: string; epoch: number };
 }
 
 /**
