@@ -37,9 +37,9 @@ const COORDINATES = '50°37′23″ N · 4°38′32″ E';
  * phones keep it small enough to show "Je roule" without scrolling (#359).
  */
 const HOUR_SIZE: Record<HourScale, string> = {
-  short: 'text-[clamp(3.5rem,34cqi,5rem)] lg:text-[clamp(4rem,34cqi,9.5rem)]',
-  medium: 'text-[clamp(3rem,26cqi,5rem)] lg:text-[clamp(3.5rem,26cqi,8rem)]',
-  long: 'text-[clamp(2.75rem,20cqi,4.5rem)] lg:text-[clamp(3rem,20cqi,6.5rem)]',
+  short: 'text-[clamp(3.5rem,34cqi,5rem)] lg:text-[clamp(3rem,24cqi,6.5rem)]',
+  medium: 'text-[clamp(3rem,26cqi,5rem)] lg:text-[clamp(3rem,19cqi,5.75rem)]',
+  long: 'text-[clamp(2.75rem,20cqi,4.5rem)] lg:text-[clamp(2.75rem,16cqi,5rem)]',
 };
 
 /** Source order is title, riders and place, action; this prints title, action, riders, place. */
