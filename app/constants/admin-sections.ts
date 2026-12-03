@@ -37,11 +37,11 @@ export const ADMIN_SECTIONS = [
   { id: 'prospects', label: 'Candidatures & Essais', group: 'Gestion du Club', pages: ['/admin/prospects', '/admin/sorties-essai'], apis: [] },
   { id: 'contacts', label: 'Messages de Contact', group: 'Gestion du Club', pages: ['/admin/contacts'], apis: [] },
   { id: 'groupes', label: 'Groupes & Pelotons', group: 'Gestion du Club', pages: ['/admin/groupes'], apis: ['/api/admin/group-settings'] },
-  { id: 'equipements', label: 'Équipements Club', group: 'Gestion du Club', pages: ['/admin/equipements'], apis: ['/api/admin/equipements'] },
+  { id: 'equipements', label: 'Équipements Club', group: 'Catalogue & Boutique', pages: ['/admin/equipements'], apis: ['/api/admin/equipements'] },
   // Orders, group campaigns and the bank (CODA import + club payment account).
-  { id: 'commandes', label: 'Commandes Équipement', group: 'Gestion du Club', pages: ['/admin/commandes'], apis: [] },
+  { id: 'commandes', label: 'Commandes Équipement', group: 'Catalogue & Boutique', pages: ['/admin/commandes'], apis: [] },
   // Its data API is /api/logs (outside /api/admin), guarded in the handler.
-  { id: 'logs', label: "Journal d'Activité", group: 'Gestion du Club', pages: ['/admin/logs'], apis: [] },
+  { id: 'logs', label: "Journal d'Activité", group: 'Configuration', pages: ['/admin/logs'], apis: [] },
 ] as const satisfies readonly { id: string; label: string; group: string; pages: readonly string[]; apis: readonly string[] }[];
 
 export type AdminSection = (typeof ADMIN_SECTIONS)[number];
