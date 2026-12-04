@@ -135,6 +135,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.91.4] - 2026-12-04
+
+### Chores
+- docs(agents): write commit subjects as member-readable changelog lines (`3086af0`)
+- docs(changelog): describe each fix of 0.91.1 to 0.91.3 instead of "review feedback" (`bbbb9c5`)
 ## [0.91.3] - 2026-12-04
 
 ### Fixed
