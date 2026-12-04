@@ -151,7 +151,9 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
     expect(within(breakdown as HTMLElement).queryByRole('link')).toBeNull();
     expect(screen.getByText(/Liste des participants/i)).toBeDefined();
     expect(screen.getByText('Nicolas Bruyère')).toBeDefined();
-    expect(screen.getByText('Samedi matin + Dimanche matin')).toBeDefined();
+    // Participant cards use the short slot text and no longer repeat the group (the list is grouped).
+    expect(screen.getByText('Sam. matin + Dim. matin')).toBeDefined();
+    expect(screen.queryByText('Samedi matin + Dimanche matin')).toBeNull();
   });
 
   it('makes the scrollable participant list reachable by keyboard (#350)', () => {
@@ -499,13 +501,13 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
       'Sans groupe (1)',
       'Absents (1)',
     ]);
-    // GR2+ and GR2− share one heading; members are sorted by name, the card keeps the variant.
+    // GR2+ and GR2− share one heading; members are sorted by name; cards no longer repeat the group (#482).
     const groupB = screen.getByRole('list', { name: 'Groupe B (2)' });
     expect(within(groupB).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       expect.stringContaining('Ben'),
       expect.stringContaining('Zoe'),
     ]);
-    expect(within(groupB).getByText(/B−/)).toBeDefined();
+    expect(within(groupB).queryByText(/B−/)).toBeNull();
   });
 
   it('filters participants by slot', () => {

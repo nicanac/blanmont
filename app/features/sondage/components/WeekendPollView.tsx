@@ -30,6 +30,7 @@ import {
   responseGroupKey,
   pollGroupName,
   slotsLabel,
+  slotsShortLabel,
   tallySlots,
   type PollSlotInfo,
 } from '@/app/lib/poll-slots';
@@ -511,7 +512,7 @@ export default function WeekendPollView({
     return (
       <li
         key={res.id}
-        className={`flex items-start gap-3 rounded-sm border border-line p-3 transition-colors dark:border-night-line ${
+        className={`flex items-start gap-2 rounded-sm border border-line p-2 transition-colors dark:border-night-line ${
           isAbsentRow
             ? 'bg-paper-2/40 opacity-60 dark:bg-night-3/40'
             : 'bg-paper hover:border-ink dark:bg-night-3 dark:hover:border-snow-3'
@@ -522,7 +523,7 @@ export default function WeekendPollView({
           photoUrl={res.memberPhotoUrl}
           width={PHOTO_WIDTH.avatar}
           sizes="36px"
-          className="size-9 text-xs"
+          className="size-9 shrink-0 text-xs"
         />
         <div className="min-w-0 flex-1 space-y-0.5">
           <div className="truncate font-semiwide text-xs font-extrabold text-ink dark:text-snow">
@@ -530,14 +531,8 @@ export default function WeekendPollView({
           </div>
           <div className="font-narrow text-xs text-ink-3 dark:text-snow-3">
             <span className="font-bold text-ink dark:text-snow">
-              {slotsLabel(slots)}
+              {slotsShortLabel(slots)}
             </span>
-            {!isAbsentRow && res.groupChoice && (
-              <span className="font-bold text-ink-2 dark:text-snow-2">
-                {' '}
-                • {pollGroupName(res, label)}
-              </span>
-            )}
           </div>
           {res.comment && (
             <p className="mt-1 line-clamp-2 break-words rounded-sm border border-line bg-paper-2 p-2 text-xs italic text-ink-2 dark:border-night-line dark:bg-night-2 dark:text-snow-2">
@@ -685,7 +680,7 @@ export default function WeekendPollView({
                 </div>
                 <ul
                   aria-labelledby={`sondage-participants-${id}`}
-                  className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
+                  className="grid grid-cols-3 gap-2"
                 >
                   {members.map(participantCard)}
                 </ul>

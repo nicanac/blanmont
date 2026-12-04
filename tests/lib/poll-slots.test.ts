@@ -3,6 +3,7 @@ import {
   responseSlots,
   tallySlots,
   slotsLabel,
+  slotsShortLabel,
   responseGroupKey,
   pollGroupName,
   offeredPollSlots,
@@ -32,6 +33,11 @@ describe('poll slots', () => {
   it('labels slots in display order', () => {
     expect(slotsLabel(['dimanche-matin', 'samedi-matin'])).toBe('Samedi matin + Dimanche matin');
     expect(slotsLabel([])).toBe('Absent');
+  });
+
+  it('shortens slot labels for dense lists (après-midi → pm)', () => {
+    expect(slotsShortLabel(['dimanche-matin', 'samedi-apres-midi'])).toBe('Sam. pm + Dim. matin');
+    expect(slotsShortLabel([])).toBe('Absent');
   });
 
   it('names GR2 with its objective and keeps legacy answers', () => {

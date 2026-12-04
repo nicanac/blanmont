@@ -101,6 +101,21 @@ export function slotsLabel(slots: readonly PollSlot[]): string {
     .join(' + ');
 }
 
+/** Compact slot names for dense lists ("après-midi" → "pm"). */
+const SLOT_SHORT_LABELS: Record<PollSlot, string> = {
+  'samedi-matin': 'Sam. matin',
+  'samedi-apres-midi': 'Sam. pm',
+  'dimanche-matin': 'Dim. matin',
+};
+
+/** "Sam. matin + Dim. matin", or "Absent": the short twin of `slotsLabel`. */
+export function slotsShortLabel(slots: readonly PollSlot[]): string {
+  if (slots.length === 0) return 'Absent';
+  return POLL_SLOTS.filter((s) => slots.includes(s.id))
+    .map((s) => SLOT_SHORT_LABELS[s.id])
+    .join(' + ');
+}
+
 export interface SlotTally {
   bySlot: Record<PollSlot, number>;
   saturday: number;
