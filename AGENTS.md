@@ -40,11 +40,15 @@ Tech stack: Next.js 16 (App Router), React 19, TypeScript (strict), Tailwind CSS
 - **Reactive Updates**: Only add new rules here reactively when an error recurs, never preemptively.
 - **Issue fix → ship and close**: When you fix a GitHub issue (from `nicanac/blanmont`, including reports from the feedback tool), take it all the way to production without asking, then close the issue:
   1. Branch from `master` (`<user>/fix/<name>`), fix the root cause, add or update the tests, run `npm test`, lint and the build.
-  2. Commit (`fix(<scope>): <summary> (#<issue>)`), push, open the PR with `Fixes #<issue>` in the body.
-  3. Merge it (`gh pr merge --squash --delete-branch`) once the checks are green.
+  2. Commit (`fix(<scope>): <summary> (#<issue>)`, the summary written as a changelog line, see **Changelog lines** below), push, open the PR with `Fixes #<issue>` in the body.
+  3. Merge it once the checks are green: `gh pr merge --squash --delete-branch` for one issue, `gh pr merge --rebase --delete-branch` when the PR fixes several issues with one commit each.
   4. Wait for the Vercel production deploy of the merge commit: the `Vercel` commit status must be `success` (`gh api repos/nicanac/blanmont/commits/<sha>/status`).
   5. Close the issue with a comment: what was wrong, the PR, the released version and the deploy.
   - **Any step fails** (test, build, check, merge conflict, deploy) → stop, leave the issue open and comment what failed and where it stopped. Never close an issue whose fix is not live.
+- **Changelog lines are read by members**: every commit subject that lands on `master` becomes a line on `/nouveautes` and in the footer version badge (`release.mjs` copies it into `CHANGELOG.md`; `app/lib/changelog.ts` drops the prefix, hash and trailing `(#n)` and turns the scope into a French area label). Write the subject as what changed for the member or admin, readable without opening the issue, in the style of the earlier entries: `fix(admin): « Voir » on the albums list opens the album in the club gallery (#461)`.
+  - Never `review feedback #…`, `fix issues`, `address comments`, or issue numbers instead of a description. Use a scope from `AREA_LABELS` in `app/lib/changelog.ts` so the line gets its area label.
+  - One PR fixing several issues: one commit per issue, each with its own subject, merged with `--rebase` (a squash folds them into one line).
+  - A vague line already released: rewrite it in `CHANGELOG.md`, one line per change, keeping the version heading, date and hash, and ship it in a `docs(changelog):` PR.
 - **Documentation Git Automation**: Whenever documenting design system changes (`/impeccable document` or updates to `DESIGN.md` / `.impeccable/design.json`), automatically execute the full Git flow defined in [docs/git-workflow.md](docs/git-workflow.md):
   1. Branch: create a branch following conventions (`bash scripts/git-branch.sh docs <name>` or `<user>/docs/<name>`).
   2. Commit: commit using Conventional Commits (`docs(design): ...`).
