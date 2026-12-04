@@ -142,6 +142,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.92.3] - 2026-12-04
+
+### Fixed
+- fix(sondage): participant cards show 3 riders per line with short slot text (pm) and no repeated group (#482) (#485) (`0d53fb2`)
 ## [0.92.2] - 2026-12-04
 
 ### Fixed
