@@ -28,6 +28,8 @@ import { groupSummaryText } from './groupSummary';
 import { weekendSchedule, type WeekendSchedule } from './weekendSchedule';
 import { weekendTraces, type WeekendTrace } from './poll-share';
 import { withTraceRoutes, type TraceRoute } from './trace-route';
+import { loadRideRoute } from './ride-route';
+import { seasonWeeks } from '@/app/components/home/seasonWeeks';
 import type { AppWidgetId } from './app-dashboard';
 
 /**
@@ -100,13 +102,15 @@ export async function loadAppDashboardSections(
   // Traces are for members: the page only carries their member links (#252).
   const events = withMemberTraceLinks(rawEvents);
   const nextRide = want('depart') ? getNextScheduledRide(events) : null;
-  const [weather, responses, traces, groupSettings] = await Promise.all([
+  const [weather, responses, traces, groupSettings, coverRoute] = await Promise.all([
     nextRide ? getRideWeather(nextRide.isoDate, nextRide.departure).catch(() => null) : none(null),
     activePoll && (want('depart') || want('sondage')) ? getPollResponses(activePoll.id) : none([]),
     want('traces') && session && activePoll
       ? withTraceRoutes(weekendTraces(rawEvents, activePoll.weekendIsoDate))
       : none([]),
     want('depart') ? getCachedGroupSettings() : none(null),
+    // The route on the cover is for members (#252), from the raw (not member) trace links.
+    nextRide && session ? loadRideRoute(getNextScheduledRide(rawEvents)) : none(null),
   ]);
 
   const tally = tallyPoll(responses);
@@ -127,6 +131,7 @@ export async function loadAppDashboardSections(
       ridersAnnounced: tally.riders,
       groupCounts: tally.byGroup,
       hasVoted,
+      route: coverRoute,
     };
   }
   if (want('sondage')) sections.sondage = { poll: activePoll, tally, hasVoted };
@@ -134,6 +139,7 @@ export async function loadAppDashboardSections(
     sections.calendrier = {
       events: upcomingEvents(events, today, 6),
       totalThisSeason: events.filter((e) => e.isoDate?.startsWith(String(year))).length,
+      season: { year, weeks: seasonWeeks(events, year, today) },
     };
   }
   if (want('traces') && session) sections.traces = { traces };

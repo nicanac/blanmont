@@ -134,3 +134,15 @@ export const DEPARTURE_POINT = {
 };
 
 export const MAP_CREDITS = `${territory.credits.relief} · ${territory.credits.data}`;
+
+// Same projection as scripts/generate-territory-map.mjs: a 32 km square centred on the departure.
+const KM_PER_DEG_LAT = 110.574;
+const KM_PER_DEG_LON = 111.32 * Math.cos((territory.center.lat * Math.PI) / 180);
+
+/** Position of a point on the sheet, in % of its edge from the top-left corner (may fall outside 0–100). */
+export function projectToSheet(lat: number, lon: number): { x: number; y: number } {
+  const xKm = (lon - territory.center.lon) * KM_PER_DEG_LON;
+  const yKm = (territory.center.lat - lat) * KM_PER_DEG_LAT;
+  const half = territory.extentKm / 2;
+  return { x: ((xKm + half) / territory.extentKm) * 100, y: ((yKm + half) / territory.extentKm) * 100 };
+}

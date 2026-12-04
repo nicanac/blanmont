@@ -25,6 +25,8 @@ vi.mock('@/app/lib/weather', () => ({ getRideWeather: vi.fn(async () => null) })
 vi.mock('@/app/lib/firebase/group-settings', () => ({ getCachedGroupSettings: vi.fn(async () => ({ groups: [] })) }));
 vi.mock('@/app/lib/groupSummary', () => ({ groupSummaryText: vi.fn(() => 'GR1 & VTT') }));
 vi.mock('@/app/lib/trace-route', () => ({ withTraceRoutes }));
+const loadRideRoute = vi.hoisted(() => vi.fn(async () => ({ distanceKm: 80, polyline: 'abc', profile: [] })));
+vi.mock('@/app/lib/ride-route', () => ({ loadRideRoute }));
 vi.mock('@/app/lib/poll-share', () => ({ weekendTraces: vi.fn(() => [{ eventId: 'evt-1', index: 0, url: 'https://x/1.gpx' }]) }));
 
 import { loadAppDashboardSections } from '@/app/lib/home-sections';
@@ -72,6 +74,17 @@ describe('loadAppDashboardSections', () => {
     expect(withTraceRoutes).not.toHaveBeenCalled();
     expect(firebase.getActiveWeekendPoll).not.toHaveBeenCalled();
     expect(sections.calendrier).toBeDefined();
+  });
+
+  it('puts the next ride’s route on the cover for a member only (#252)', async () => {
+    const forMember = await loadAppDashboardSections(['depart', 'calendrier'], member);
+    expect(forMember.depart?.route).toEqual({ distanceKm: 80, polyline: 'abc', profile: [] });
+    expect(forMember.calendrier?.season?.weeks.length).toBeGreaterThanOrEqual(52);
+
+    loadRideRoute.mockClear();
+    const forGuest = await loadAppDashboardSections(['depart'], null);
+    expect(forGuest.depart?.route).toBeNull();
+    expect(loadRideRoute).not.toHaveBeenCalled();
   });
 
   it('a guest has not voted', async () => {
