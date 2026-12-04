@@ -11,12 +11,19 @@ import { buttonVariants } from '@/app/components/ui/Button';
 import { formatKm, formatMeters } from '@/app/utils/format';
 import { cn } from '@/app/utils/cn';
 import type { CatalogueEntry } from '../lib/catalogue';
+import { recencyBand, recencyColor, RECENCY_BANDS, type RecencyBand } from '../lib/route-charts';
+import { TILE_LAYERS, TileSwitch, type BaseLayer } from './map-tiles';
+import SwatchLegend from './SwatchLegend';
 
 interface PlottedEntry {
   entry: CatalogueEntry;
   positions: [number, number][];
   start: [number, number];
+  band: RecencyBand;
 }
+
+/** Older routes are drawn first, so the ones ridden lately sit on top where routes overlap. */
+const DRAW_ORDER: Record<RecencyBand, number> = { inconnu: 0, ancien: 1, annee: 2, recent: 3 };
 
 const BLANMONT_CENTER: [number, number] = [50.6231, 4.6422];
 
@@ -44,13 +51,16 @@ function FitAllRoutes({ plotted }: { plotted: PlottedEntry[] }): null {
 
 /**
  * Interactive Brabant Wallon overview map plotting all filtered routes with known geometry
- * or start coordinates, with click-to-inspect selection card.
+ * or start coordinates, coloured by how recently the club rode them, on the same OSM / relief
+ * base maps as the route sheet, with click-to-inspect selection card.
  */
 export default function TraceCatalogueMap({
   entries,
 }: {
   entries: CatalogueEntry[];
 }): React.ReactElement {
+  const [now] = useState(() => Date.now());
+  const [layer, setLayer] = useState<BaseLayer>('osm');
   const plotted = useMemo<PlottedEntry[]>(() => {
     const list: PlottedEntry[] = [];
     for (const entry of entries) {
@@ -66,18 +76,31 @@ export default function TraceCatalogueMap({
       }
       const start = positions[0] ?? entry.startCoords;
       if (!start) continue;
-      list.push({ entry, positions, start });
+      list.push({ entry, positions, start, band: recencyBand(entry.riddenAt, now) });
     }
-    return list;
-  }, [entries]);
+    return list.sort((a, b) => DRAW_ORDER[a.band] - DRAW_ORDER[b.band]);
+  }, [entries, now]);
 
-  const [selectedId, setSelectedId] = useState<string | null>(
-    () => plotted[0]?.entry.trace.id ?? null
-  );
+  const bandCounts = useMemo(() => {
+    const counts: Record<RecencyBand, number> = { recent: 0, annee: 0, ancien: 0, inconnu: 0 };
+    for (const p of plotted) counts[p.band]++;
+    return counts;
+  }, [plotted]);
+  const activeLayer = TILE_LAYERS[layer];
+
+  // The first route in the catalogue's own sort order (plotted is sorted for drawing).
+  const firstId = useMemo(() => {
+    const ids = new Set(plotted.map((p) => p.entry.trace.id));
+    return entries.find((e) => ids.has(e.trace.id))?.trace.id ?? null;
+  }, [entries, plotted]);
+  const [selectedId, setSelectedId] = useState<string | null>(() => firstId);
 
   const active = useMemo(
-    () => plotted.find((p) => p.entry.trace.id === selectedId) ?? plotted[0] ?? null,
-    [plotted, selectedId]
+    () =>
+      plotted.find((p) => p.entry.trace.id === selectedId) ??
+      plotted.find((p) => p.entry.trace.id === firstId) ??
+      null,
+    [plotted, selectedId, firstId]
   );
 
   const initialBounds = useMemo<L.LatLngBoundsExpression | undefined>(() => {
@@ -97,7 +120,20 @@ export default function TraceCatalogueMap({
         <span>Cliquez sur un tracé ou un point de départ pour ouvrir sa fiche</span>
       </div>
 
+      <SwatchLegend
+        title="Dernière sortie"
+        items={RECENCY_BANDS.filter((b) => bandCounts[b.id] > 0).map((b) => ({
+          id: b.id,
+          label: b.label,
+          swatch: b.swatch,
+          count: bandCounts[b.id],
+        }))}
+      />
+
       <div className="relative h-[460px] sm:h-[540px] w-full overflow-hidden rounded-md border border-line bg-paper-2 dark:border-night-line dark:bg-night-3">
+        <div className="absolute right-3 top-3 z-[400]">
+          <TileSwitch value={layer} onChange={setLayer} />
+        </div>
         <MapContainer
           {...(initialBounds
             ? { bounds: initialBounds, boundsOptions: { padding: [36, 36], maxZoom: 13 } }
@@ -107,8 +143,10 @@ export default function TraceCatalogueMap({
           style={{ height: '100%', width: '100%' }}
         >
           <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-            url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+            key={layer}
+            attribution={activeLayer.attribution}
+            url={activeLayer.url}
+            maxZoom={activeLayer.maxZoom}
           />
           {plotted.map((item) => {
             const isSelected = active?.entry.trace.id === item.entry.trace.id;
@@ -118,9 +156,10 @@ export default function TraceCatalogueMap({
                   <Polyline
                     positions={item.positions}
                     pathOptions={{
-                      color: isSelected ? '#e03e3e' : '#1f6fbf',
-                      weight: isSelected ? 4 : 2.5,
-                      opacity: isSelected ? 0.95 : 0.65,
+                      // The selected route is inked black so it reads over any recency colour.
+                      color: isSelected ? '#16181b' : recencyColor(item.band),
+                      weight: isSelected ? 5 : 2.5,
+                      opacity: isSelected ? 0.95 : 0.7,
                     }}
                     eventHandlers={{
                       click: () => setSelectedId(item.entry.trace.id),
@@ -133,7 +172,7 @@ export default function TraceCatalogueMap({
                   pathOptions={{
                     color: '#16181b',
                     weight: 1.5,
-                    fillColor: isSelected ? '#e03e3e' : '#fbfbf8',
+                    fillColor: isSelected ? '#16181b' : recencyColor(item.band),
                     fillOpacity: 1,
                   }}
                   eventHandlers={{
@@ -143,6 +182,15 @@ export default function TraceCatalogueMap({
               </span>
             );
           })}
+          {/* Mounted last (keyed by id) so the selected route is drawn above every other one. */}
+          {active && active.positions.length > 1 && (
+            <Polyline
+              key={`selected-${active.entry.trace.id}`}
+              positions={active.positions}
+              interactive={false}
+              pathOptions={{ color: '#16181b', weight: 5, opacity: 0.95 }}
+            />
+          )}
           <FitAllRoutes plotted={plotted} />
         </MapContainer>
       </div>

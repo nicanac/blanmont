@@ -1,6 +1,7 @@
 import { unstable_cache } from 'next/cache';
 import polylineCodec from '@mapbox/polyline';
 import { Trace, TraceCatalogueItem } from '../../types';
+import { elevationSpark } from '../../features/traces/lib/route-charts';
 import {
   isMockMode,
   getFirebaseDatabase,
@@ -250,13 +251,14 @@ function previewGeometry(
 /**
  * Projects a full Trace into a slim `TraceCatalogueItem` for `/traces`.
  * Keeps a decimated preview polyline (≤80 pts) and `startCoords` for SVG artwork and map view,
- * while stripping heavy `gpxContent`, `photoPreviews`, and `elevationProfile`.
+ * and a 32-point `elevationSpark` for the card sparkline, while stripping heavy `gpxContent`,
+ * `photoPreviews`, and the full `elevationProfile`.
  */
 export function toCatalogueItem(t: Trace): TraceCatalogueItem {
   const {
     gpxContent,
     photoPreviews: _omitPreviews,
-    elevationProfile: _omitProfile,
+    elevationProfile,
     bounds: _omitBounds,
     photoAlbumUrl: _omitAlbum,
     gpxStorageUrl,
@@ -269,11 +271,14 @@ export function toCatalogueItem(t: Trace): TraceCatalogueItem {
 
   const hasGpx = Boolean(gpxStorageUrl || gpxContent || t.gpxUrl || rawPolyline);
   const { polyline, startCoords } = previewGeometry(rawPolyline, existingStartCoords, 50);
+  // 32 rounded elevations draw the card sparkline; the full profile stays on the route sheet.
+  const spark = elevationSpark(elevationProfile);
 
   return {
     ...rest,
     ...(polyline ? { polyline } : {}),
     ...(startCoords ? { startCoords } : {}),
+    ...(spark ? { elevationSpark: spark } : {}),
     hasGpx,
   };
 }
@@ -283,7 +288,8 @@ const getTraceCatalogueCached = unstable_cache(
     const traces = await getTracesUncached();
     return traces.map(toCatalogueItem);
   },
-  ['traces-catalogue'],
+  // v2: catalogue items carry `elevationSpark`.
+  ['traces-catalogue-v2'],
   {
     revalidate: 1800,
     tags: ['traces'],

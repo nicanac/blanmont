@@ -15,6 +15,7 @@ import { stripSuffix } from '@/app/utils/string.utils';
 import { measured } from '@/app/utils/format';
 import { cloudinaryRendition } from '@/app/lib/cloudinary-url';
 import { isWebPageUrl } from '@/app/lib/urlUtils';
+import { elevationSpark } from './route-charts';
 
 export type AnyCatalogueTrace = Trace | TraceCatalogueItem;
 
@@ -252,6 +253,8 @@ export interface CatalogueEntry {
   photo: string | null;
   addedAt: number | null;
   riddenAt: number | null;
+  /** Evenly spaced elevations (m) for the card sparkline; null when the route has no profile. */
+  spark: number[] | null;
   haystack: string;
 }
 
@@ -291,6 +294,12 @@ export function buildEntries(traces: AnyCatalogueTrace[]): CatalogueEntry[] {
       photo: tracePhoto(trace.photoUrl),
       addedAt: timestamp(trace.createdAt),
       riddenAt: timestamp(trace.lastDone),
+      spark:
+        ('elevationSpark' in trace && Array.isArray(trace.elevationSpark) && trace.elevationSpark.length >= 2
+          ? trace.elevationSpark
+          : 'elevationProfile' in trace
+            ? elevationSpark(trace.elevationProfile)
+            : undefined) ?? null,
       haystack: fold(
         [name, trace.name, trace.start, trace.end, trace.description, direction?.label, surface?.label]
           .filter(Boolean)
@@ -567,7 +576,7 @@ export function sortEntries(entries: CatalogueEntry[], sort: CatalogueSort): Cat
 
 // ─── URL state ───────────────────────────────────────────────────────────────
 
-export type CatalogueView = 'grille' | 'liste' | 'carte';
+export type CatalogueView = 'grille' | 'liste' | 'nuage' | 'carte';
 
 export interface CatalogueState {
   filters: CatalogueFilters;
@@ -600,7 +609,7 @@ export function parseCatalogueParams(params: URLSearchParams): CatalogueState {
       windMatch: params.get('vent') === '1',
     },
     sort: SORT_OPTIONS.some((o) => o.id === sort) ? (sort as CatalogueSort) : DEFAULT_SORT,
-    view: view === 'liste' ? 'liste' : view === 'carte' ? 'carte' : 'grille',
+    view: view === 'liste' || view === 'nuage' || view === 'carte' ? view : 'grille',
   };
 }
 
