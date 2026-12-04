@@ -150,7 +150,7 @@ export default function WeekendBoard({
               <h3 className="mt-9 font-narrow text-xs font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
                 Par groupe
               </h3>
-              <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-6">
+              <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 2xl:grid-cols-6">
                 {/* Only groups members can pick in the weekend poll. */}
                 {PACE_GROUPS.filter(
                   (g): g is (typeof PACE_GROUPS)[number] & { id: keyof typeof tally.byGroup } =>
