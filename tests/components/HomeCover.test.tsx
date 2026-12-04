@@ -95,6 +95,21 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
     expect(screen.getByText(/Place de Blanmont/i)).toBeInTheDocument();
   });
 
+  it('leaves the map credits to the footer (#457)', () => {
+    render(
+      <HomeCover
+        nextRide={sampleRide}
+        weather={sampleWeather}
+        heroSettings={sampleSettings}
+        schedule={sampleSchedule}
+        groupNames="GR1, GR2 & VTT"
+        activePoll={samplePoll}
+        ridersAnnounced={12}
+      />
+    );
+    expect(screen.queryByText(/OpenStreetMap/)).toBeNull();
+  });
+
   it('replaces the stored Samedi/Dimanche/Allures cards with the seasonal schedule and configured groups', () => {
     const cards = [
       { id: 'card-2', icon: 'calendar', label: 'Samedi', value: '8h30', detail: '' },

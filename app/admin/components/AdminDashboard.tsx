@@ -103,6 +103,7 @@ export default function AdminDashboard({
     1
   );
 
+  const nextRideEditHref = nextRide ? `/admin/events/${nextRide.id}/edit` : null;
   const missingNextRideGpx = Boolean(nextRide && nextRideTraces.length === 0);
   const showPriorityCallout =
     pendingTrialsCount > 0 ||
@@ -160,13 +161,23 @@ export default function AdminDashboard({
               <ChatBubbleLeftRightIcon className="h-4 w-4 text-brand" aria-hidden="true" />
               <span>Prochain sondage</span>
             </Link>
+            {/* Always the direct next event; "Nouvelle sortie" only when none is planned. */}
             <Link
-              href="/admin/events/new"
+              href={nextRideEditHref ?? '/admin/events/new'}
               className={buttonVariants({ variant: 'admin-secondary', size: 'sm' })}
             >
               <CalendarDaysIcon className="h-4 w-4 text-brand" aria-hidden="true" />
-              <span>Nouvelle sortie</span>
+              <span>{nextRideEditHref ? 'Prochaine sortie' : 'Nouvelle sortie'}</span>
             </Link>
+            {nextRideEditHref && (
+              <Link
+                href={nextRideEditHref}
+                className={buttonVariants({ variant: 'admin-secondary', size: 'sm' })}
+              >
+                <MapIcon className="h-4 w-4 text-hydro" aria-hidden="true" />
+                <span>Trace pour la prochaine sortie</span>
+              </Link>
+            )}
             <Link
               href="/admin/add-trace"
               className={buttonVariants({ variant: 'admin-secondary', size: 'sm' })}

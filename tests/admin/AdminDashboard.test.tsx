@@ -156,6 +156,34 @@ describe('Admin dashboard (Quartier Général) & Prochain sondage button', () =>
     }
   });
 
+  it('points the quick actions at the direct next event (#458)', async () => {
+    const nextRide = {
+      id: 'event_next',
+      isoDate: '2026-12-05',
+      location: 'Blanmont',
+      distances: '80 km',
+      departure: '09h00',
+      address: '',
+      remarks: '',
+      alternative: '',
+      group: '',
+    };
+    mocks.load.mockResolvedValue({ ...baseData, nextRide });
+
+    render(await AdminDashboardPage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByRole('link', { name: 'Prochaine sortie' }).getAttribute('href')).toBe('/admin/events/event_next/edit');
+    expect(screen.getByRole('link', { name: /Trace pour la prochaine sortie/ }).getAttribute('href')).toBe('/admin/events/event_next/edit');
+    expect(screen.queryByRole('link', { name: 'Nouvelle sortie' })).toBeNull();
+  });
+
+  it('keeps "Nouvelle sortie" when no event is planned', async () => {
+    render(await AdminDashboardPage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByRole('link', { name: 'Nouvelle sortie' }).getAttribute('href')).toBe('/admin/events/new');
+    expect(screen.queryByRole('link', { name: /prochaine sortie/i })).toBeNull();
+  });
+
   it('gives a delegated role its own dashboard without loading the club-wide figures', async () => {
     mocks.isSessionAdmin.mockReturnValue(false);
 
