@@ -136,6 +136,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.91.5] - 2026-12-04
+
+### Fixed
+- fix(home): put the riders and meeting place beside the departure hour (#473) (#477) (`afd1afc`)
 ## [0.91.4] - 2026-12-04
 
 ### Chores
