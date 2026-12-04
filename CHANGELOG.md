@@ -143,6 +143,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.93.0] - 2026-12-04
+
+### Added
+- feat(sondage): click a participant card to open the full name, group, weekend slots with departures and comment (#487) (`681c7fb`)
 ## [0.92.3] - 2026-12-04
 
 ### Fixed
