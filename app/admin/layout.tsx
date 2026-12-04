@@ -284,10 +284,17 @@ export default function AdminLayout({ children }: AdminLayoutProps): React.React
         {/* Desktop Sidebar (Collapsible: 256px wide or 72px collapsed) */}
         <aside
           onMouseEnter={() => setPeek(true)}
-          onMouseLeave={() => setPeek(false)}
+          // Also drop the hover tooltip: an item's own onMouseLeave is skipped once the rail has opened (peek), so it would reappear stale (#475).
+          onMouseLeave={() => {
+            setPeek(false);
+            setHoveredTooltip(null);
+          }}
           onFocusCapture={() => setPeek(true)}
           onBlurCapture={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPeek(false);
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              setPeek(false);
+              setHoveredTooltip(null);
+            }
           }}
           className={cn(
             'hidden md:fixed md:inset-y-0 md:left-0 md:z-40 md:flex md:flex-col bg-paper dark:bg-night border-r border-line dark:border-night-line transition-[width] duration-200',
