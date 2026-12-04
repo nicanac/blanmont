@@ -7,11 +7,9 @@ import Link from 'next/link';
 import {
     XMarkIcon,
     ArrowTopRightOnSquareIcon,
-    CalendarDaysIcon,
     TrophyIcon,
     ShieldCheckIcon,
     StarIcon,
-    MapPinIcon,
     SparklesIcon,
     LockClosedIcon,
 } from '@heroicons/react/24/outline';
@@ -27,7 +25,8 @@ import { SheetHeader } from '../components/carte/SheetHeader';
 import { RoadSwatch } from '../components/carte/RoadSwatch';
 import type { CyclingGroup } from '../constants/cycling';
 import { useAuthOptional } from '../context/AuthContext';
-import { competitionRanks, ordinalRank, podiumColumns, tiedRankSet } from './ranking';
+import { competitionRanks, ordinalRank, podiumColumns, rankMovements, tiedRankSet } from './ranking';
+import { AttendanceStrip, attendedIsoDates, seasonRideDates } from '../components/carte/AttendanceStrip';
 
 type LeaderboardEntry = {
     id: string;
@@ -60,6 +59,12 @@ function formatFrenchDate(dateStr: string, defaultYear?: number): string {
         year: 'numeric',
         timeZone: 'UTC',
     });
+}
+
+/** Rides of the season the member attended (the strip's filled ticks). */
+function attendedRideCount(rideDates: string[], dates: string[]): number {
+    const attended = attendedIsoDates(dates);
+    return rideDates.filter((d) => attended.has(d)).length;
 }
 
 // Reusable Group Badge Component
@@ -96,6 +101,39 @@ const CarreStrip = ({ rides, possible, size = 'sm' }: { rides: number; possible:
                     className={`${dim} ${i < rides ? 'bg-vert dark:bg-vert-vif' : 'border border-line-strong dark:border-night-line-strong'}`}
                 />
             ))}
+        </span>
+    );
+};
+
+// Places gained or lost at the season's latest ride: ▲2, ▼1, "nouveau"; nothing when unchanged.
+function rankMovementLabel(move: number | null | undefined, since: string): string | null {
+    if (move === undefined || move === 0) return null;
+    if (move === null) return `Entre au classement${since}`;
+    const n = Math.abs(move);
+    return `${move > 0 ? 'Gagne' : 'Perd'} ${n} place${n > 1 ? 's' : ''}${since}`;
+}
+
+const RankMovement = ({
+    move,
+    since,
+    onDark = false,
+}: {
+    move: number | null | undefined;
+    /** " à la sortie du 29 nov. 2026", appended to the spoken label. */
+    since: string;
+    /** On the night header of the drawer. */
+    onDark?: boolean;
+}): React.ReactElement | null => {
+    const label = rankMovementLabel(move, since);
+    if (!label) return null;
+    const up = move === null || (move ?? 0) > 0;
+    const ink = up
+        ? onDark ? 'text-vert-vif' : 'text-vert dark:text-vert-vif'
+        : onDark ? 'text-brand-vif' : 'text-brand dark:text-brand-vif';
+    return (
+        <span title={label} className={`inline-flex items-center font-narrow text-xs font-bold tabular-nums ${ink}`}>
+            <span aria-hidden="true">{move === null ? 'nouveau' : `${up ? '▲' : '▼'}${Math.abs(move ?? 0)}`}</span>
+            <span className="sr-only">{label}</span>
         </span>
     );
 };
@@ -193,6 +231,8 @@ const SeasonalPodiumCard = ({
     tied,
     totalPossibleRides,
     selectedYear,
+    move,
+    since,
 }: {
     entry: LeaderboardEntry;
     rank: number;
@@ -201,6 +241,9 @@ const SeasonalPodiumCard = ({
     onSelect: (id: string) => void;
     totalPossibleRides: number;
     selectedYear: number;
+    /** Places gained at the latest ride (see `rankMovements`). */
+    move?: number | null;
+    since: string;
 }): React.ReactElement => {
     const rankLabel = ordinalRank(rank, tied);
     const titleColor = rank === 1 ? "text-vert dark:text-vert-vif" : "text-ink dark:text-white";
@@ -234,6 +277,7 @@ const SeasonalPodiumCard = ({
                         <h3 className={`text-base font-bold leading-6 ${titleColor}`}>
                             {rankLabel}
                         </h3>
+                        <RankMovement move={move} since={since} />
                     </div>
                     <GroupBadge group={entry.group} />
                 </div>
@@ -351,11 +395,6 @@ export default function LeaderboardView({
 
     const [selectedMemberId, setSelectedMemberId] = useState<string | null>(() => initialMemberId || null);
     const [open, setOpen] = useState(() => Boolean(initialMemberId));
-    const [hoveredDateInfo, setHoveredDateInfo] = useState<{
-        dateStr: string;
-        event?: CalendarEvent;
-    } | null>(null);
-
     const drawerRef = useRef<HTMLDivElement>(null);
     const closeButtonRef = useRef<HTMLButtonElement>(null);
     const previouslyFocusedElementRef = useRef<HTMLElement | null>(null);
@@ -398,7 +437,6 @@ export default function LeaderboardView({
     const handleClose = useCallback(() => {
         setOpen(false);
         setSelectedMemberId(null);
-        setHoveredDateInfo(null);
         if (typeof window !== 'undefined') {
             const url = new URL(window.location.href);
             url.searchParams.delete('member');
@@ -473,6 +511,28 @@ export default function LeaderboardView({
         [activeSeasonalEntries]
     );
     const seasonalTiedRanks = useMemo(() => tiedRankSet(seasonalGlobalRanks), [seasonalGlobalRanks]);
+
+    // Every club ride of the season (one tick each in the drawer strip) and the rank movement at the latest one.
+    const seasonRides = useMemo(() => seasonRideDates(entries.map((e) => e.dates), selectedYear), [entries, selectedYear]);
+    const movement = useMemo(() => rankMovements(entries, selectedYear), [entries, selectedYear]);
+    const movementSince = movement.lastRide ? ` à la sortie du ${formatFrenchDate(movement.lastRide, selectedYear)}` : '';
+
+    // The member's latest ride, opening that ride in the calendar (the drawer no longer lists every date).
+    const lastRideLink = (dates: string[]): React.ReactNode => {
+        if (dates.length === 0) return 'Aucune';
+        const last = dates[dates.length - 1];
+        const isoDate = parseDateInfo(last, selectedYear)?.isoDate ?? last;
+        const event = eventsByIsoDate.get(isoDate);
+        return (
+            <Link
+                href={`/calendrier?date=${isoDate}${event ? `&event=${event.id}` : ''}`}
+                className="inline-flex items-center gap-1 text-vert-strong dark:text-vert-vif underline-offset-2 hover:underline"
+            >
+                <span className="tabular-nums">{formatFrenchDate(last, selectedYear)}</span>
+                <ArrowTopRightOnSquareIcon className="h-3 w-3 shrink-0 opacity-70" aria-hidden="true" />
+            </Link>
+        );
+    };
 
     const seasonalTop3 = activeSeasonalEntries.slice(0, 3);
     const seasonalColumns = podiumColumns(seasonalTop3.map((e) => seasonalGlobalRanks[e.id]));
@@ -791,6 +851,8 @@ export default function LeaderboardView({
                                                 onSelect={handleSelectMember}
                                                 totalPossibleRides={totalPossibleRides}
                                                 selectedYear={selectedYear}
+                                                move={movement.moves[entry.id]}
+                                                since={movementSince}
                                             />
                                         </div>
                                     ))}
@@ -825,13 +887,14 @@ export default function LeaderboardView({
                                             <tbody className="divide-y divide-line bg-white @max-[40rem]:block dark:divide-night-line dark:bg-ink">
                                                 {seasonalOthers.map((person) => {
                                                     const globalRank = seasonalGlobalRanks[person.id];
+                                                    const moveLabel = rankMovementLabel(movement.moves[person.id], movementSince);
 
                                                     return (
                                                         <tr
                                                             key={person.id}
                                                             tabIndex={0}
                                                             role="button"
-                                                            aria-label={`Voir les présences de ${person.name}, rang ${globalRank}`}
+                                                            aria-label={`Voir les présences de ${person.name}, rang ${globalRank}${moveLabel ? `, ${moveLabel.charAt(0).toLowerCase()}${moveLabel.slice(1)}` : ''}`}
                                                             onClick={() => handleSelectMember(person.id)}
                                                             onKeyDown={(e) => {
                                                                 if (e.key === 'Enter' || e.key === ' ') {
@@ -842,7 +905,10 @@ export default function LeaderboardView({
                                                             className="@max-[40rem]:grid @max-[40rem]:grid-cols-[2.75rem_minmax(0,1fr)_auto] @max-[40rem]:items-center @max-[40rem]:gap-x-3 @max-[40rem]:gap-y-1.5 @max-[40rem]:px-4 @max-[40rem]:py-3 hover:bg-paper-2 dark:hover:bg-night-2 focus:outline-hidden focus-visible:bg-paper-2 dark:focus-visible:bg-night-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand transition-colors cursor-pointer"
                                                         >
                                                             <td data-label="Rang" className="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-bold text-ink dark:text-white tabular-nums sm:pl-6 @max-[40rem]:col-start-1 @max-[40rem]:row-start-1 @max-[40rem]:p-0">
-                                                                #{globalRank}
+                                                                <span className="inline-flex items-baseline gap-1.5">
+                                                                    #{globalRank}
+                                                                    <RankMovement move={movement.moves[person.id]} since={movementSince} />
+                                                                </span>
                                                             </td>
                                                             <td data-label="Nom" className="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-medium text-ink dark:text-white @max-[40rem]:col-start-2 @max-[40rem]:row-start-1 @max-[40rem]:truncate @max-[40rem]:p-0">
                                                                 {person.name}
@@ -935,6 +1001,12 @@ export default function LeaderboardView({
                                                 #{selectedMemberId ? seasonalGlobalRanks[selectedMemberId] || '—' : '—'}
                                             </span>
                                             {selectedMemberId && seasonalTiedRanks.has(seasonalGlobalRanks[selectedMemberId]) && ' (ex æquo)'}
+                                            {selectedMemberId && (
+                                                <>
+                                                    {' '}
+                                                    <RankMovement move={movement.moves[selectedMemberId]} since={movementSince} onDark />
+                                                </>
+                                            )}
                                         </p>
                                     )}
                                 </div>
@@ -1071,7 +1143,7 @@ export default function LeaderboardView({
                                                 <div className="rounded-md border border-line dark:border-night-line bg-paper-2/70 dark:bg-night-2 p-4">
                                                     <div className="text-xs font-medium text-ink-3 dark:text-snow-3">Dernière sortie</div>
                                                     <div className="mt-1 text-xs font-bold text-ink dark:text-white">
-                                                        {selectedSeasonalEntry.dates.length > 0 ? formatFrenchDate(selectedSeasonalEntry.dates[selectedSeasonalEntry.dates.length - 1], selectedYear) : "Aucune"}
+                                                        {lastRideLink(selectedSeasonalEntry.dates)}
                                                     </div>
                                                 </div>
                                             </div>
@@ -1090,85 +1162,31 @@ export default function LeaderboardView({
                                                 </Link>
                                             )}
 
-                                            <div className="border-t border-line dark:border-night-line pt-6 space-y-3.5">
-                                                <div className="flex items-center justify-between">
-                                                    <h3 className="text-sm font-bold text-ink dark:text-white">
-                                                        Présences {selectedYear} ({selectedSeasonalEntry.dates.length})
-                                                    </h3>
-                                                    <span className="text-xs font-medium text-ink-3 dark:text-snow-3">
-                                                        Cliquer pour voir la sortie
+                                            {/* Season attendance strip: one tick per club ride, filled when present (same strip as the admin statistics). */}
+                                            <div className="border-t border-line dark:border-night-line pt-6 space-y-3">
+                                                <h3 className="text-sm font-bold text-ink dark:text-white">
+                                                    Présences {selectedYear}{' '}
+                                                    <span className="font-narrow font-semibold text-ink-3 dark:text-snow-3 tabular-nums">
+                                                        {attendedRideCount(seasonRides, selectedSeasonalEntry.dates)} / {seasonRides.length} sorties
                                                     </span>
-                                                </div>
-
-                                                {/* Contextual preview box */}
-                                                <div className="min-h-[40px] rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 px-3 py-2 flex items-center text-xs transition-colors">
-                                                    {hoveredDateInfo ? (
-                                                        hoveredDateInfo.event ? (
-                                                            <div className="flex items-center gap-2 truncate text-ink dark:text-white">
-                                                                <span className="h-2 w-2 rounded-full bg-vert shrink-0" />
-                                                                <span className="font-bold tabular-nums">{formatFrenchDate(hoveredDateInfo.dateStr, selectedYear)}</span>
-                                                                <span className="text-ink-3 dark:text-snow-3">·</span>
-                                                                <span className="flex items-center gap-1 font-semibold truncate">
-                                                                    <MapPinIcon className="h-3.5 w-3.5 shrink-0 text-ink-3 dark:text-snow-3" aria-hidden="true" />
-                                                                    <span className="truncate">{hoveredDateInfo.event.location}</span>
-                                                                </span>
-                                                                {hoveredDateInfo.event.distances && (
-                                                                    <>
-                                                                        <span className="text-ink-3 dark:text-snow-3">·</span>
-                                                                        <span className="tabular-nums font-medium text-ink-3 dark:text-snow-3">
-                                                                            {hoveredDateInfo.event.distances} km
-                                                                        </span>
-                                                                    </>
-                                                                )}
-                                                            </div>
-                                                        ) : (
-                                                            <div className="flex items-center gap-2 text-ink-3 dark:text-snow-3">
-                                                                <span className="h-2 w-2 rounded-full bg-line-strong shrink-0" />
-                                                                <span className="font-bold tabular-nums text-ink dark:text-white">{formatFrenchDate(hoveredDateInfo.dateStr, selectedYear)}</span>
-                                                                <span>· Voir dans le calendrier</span>
-                                                            </div>
-                                                        )
-                                                    ) : (
-                                                        <p className="text-xs text-ink-3 dark:text-snow-3 flex items-center gap-1.5 truncate">
-                                                            <CalendarDaysIcon className="h-3.5 w-3.5 text-vert dark:text-vert-vif shrink-0" />
-                                                            <span>Cliquez sur une date pour ouvrir la sortie dans le calendrier.</span>
-                                                        </p>
-                                                    )}
-                                                </div>
-
-                                                <div className="flex flex-wrap gap-2">
-                                                    {selectedSeasonalEntry.dates.map((date) => {
-                                                        const parsed = parseDateInfo(date, selectedYear);
-                                                        const isoDate = parsed ? parsed.isoDate : date;
-                                                        const formattedDate = formatFrenchDate(date, selectedYear);
-                                                        const event = eventsByIsoDate.get(isoDate);
-                                                        const targetUrl = `/calendrier?date=${isoDate}${event ? `&event=${event.id}` : ''}`;
-
-                                                        return (
-                                                            <Link
-                                                                key={date}
-                                                                href={targetUrl}
-                                                                onMouseEnter={() => setHoveredDateInfo({ dateStr: date, event })}
-                                                                onMouseLeave={() => setHoveredDateInfo(null)}
-                                                                onFocus={() => setHoveredDateInfo({ dateStr: date, event })}
-                                                                onBlur={() => setHoveredDateInfo(null)}
-                                                                title={event ? `${formattedDate} - ${event.location} (cliquer pour voir dans le calendrier)` : `${formattedDate} (cliquer pour voir dans le calendrier)`}
-                                                                aria-label={`Sortie du ${formattedDate}${event ? ` : ${event.location}` : ''}`}
-                                                                className="group min-h-[44px] inline-flex items-center gap-1.5 rounded-lg bg-vert-tint dark:bg-vert-strong/50 px-3.5 py-2 text-xs font-medium text-vert-strong dark:text-vert-vif border border-vert/30 dark:border-vert/50 hover:bg-vert hover:text-white hover:border-vert dark:hover:bg-vert dark:hover:text-night dark:hover:border-vert transition-[color,background-color,border-color,transform] duration-150 cursor-pointer shadow-2xs hover:shadow-xs active:scale-95 motion-reduce:transition-none motion-reduce:transform-none"
-                                                            >
-                                                                <span className="tabular-nums font-semibold">{formattedDate}</span>
-                                                                <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5 opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform motion-reduce:transition-none shrink-0" />
-                                                            </Link>
-                                                        );
-                                                    })}
-                                                    {selectedSeasonalEntry.dates.length === 0 && (
-                                                        <div className="w-full rounded-md border border-dashed border-line dark:border-night-line p-4 text-center">
-                                                            <p className="text-xs italic text-ink-3 dark:text-snow-3">
-                                                                Aucune sortie enregistrée pour cette saison.
-                                                            </p>
+                                                </h3>
+                                                {seasonRides.length > 0 ? (
+                                                    <>
+                                                        <AttendanceStrip rideDates={seasonRides} dates={selectedSeasonalEntry.dates} size="md" />
+                                                        <div className="flex justify-between font-narrow text-xs text-ink-3 dark:text-snow-3 tabular-nums">
+                                                            <span>{formatFrenchDate(seasonRides[0], selectedYear)}</span>
+                                                            {seasonRides.length > 1 && (
+                                                                <span>{formatFrenchDate(seasonRides[seasonRides.length - 1], selectedYear)}</span>
+                                                            )}
                                                         </div>
-                                                    )}
-                                                </div>
+                                                    </>
+                                                ) : (
+                                                    <div className="w-full rounded-md border border-dashed border-line dark:border-night-line p-4 text-center">
+                                                        <p className="text-xs italic text-ink-3 dark:text-snow-3">
+                                                            Aucune sortie enregistrée pour cette saison.
+                                                        </p>
+                                                    </div>
+                                                )}
                                             </div>
                                         </>
                                     )

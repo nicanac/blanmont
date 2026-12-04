@@ -408,6 +408,47 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
     });
   });
 
+  describe('Rank movement at the latest ride', () => {
+    // Rides on 4, 11 and 18 April 2026; the 18th is the latest.
+    const moving = [
+      { id: 'a', name: 'Anne', group: 'A', rides: 5, dates: ['2026-04-18'] },
+      { id: 'b', name: 'Bruno', group: 'A', rides: 4, dates: ['2026-04-04'] },
+      { id: 'c', name: 'Cécile', group: 'B', rides: 4, dates: ['2026-04-11'] },
+      { id: 'd', name: 'David', group: 'B', rides: 3, dates: ['2026-04-18'] },
+      { id: 'e', name: 'Emma', group: 'C', rides: 3, dates: ['2026-04-04'] },
+    ];
+
+    it('shows places gained and lost in the table, on the podium and in the drawer', () => {
+      render(
+        <LeaderboardView
+          entries={moving}
+          events={mockEvents}
+          totalPossibleRides={3}
+          selectedYear={2026}
+          availableYears={mockAvailableYears}
+          isHallOfFame={false}
+          hallOfFame={[]}
+          isAuthenticated={true}
+        />
+      );
+
+      // David climbs from 5th to 4th (shared): ▲1 in his table row, named for screen readers.
+      const row = screen.getByRole('button', {
+        name: 'Voir les présences de David, rang 4, gagne 1 place à la sortie du 18 avr. 2026',
+      });
+      expect(within(row).getByText('▲1')).toBeInTheDocument();
+      // Bruno drops from a shared 1st to a shared 2nd on the podium; Anne and Emma keep their rank.
+      expect(within(screen.getByRole('button', { name: /présences de Bruno/ })).getByText('▼1')).toBeInTheDocument();
+      expect(within(screen.getByRole('button', { name: /présences de Anne/ })).queryByText(/[▲▼]/)).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Voir les présences de Emma, rang 4' })).toBeInTheDocument();
+
+      fireEvent.click(row);
+      const dialog = screen.getByRole('dialog');
+      expect(within(dialog).getByText('Gagne 1 place à la sortie du 18 avr. 2026')).toBeInTheDocument();
+      expect(within(dialog).getByRole('img', { name: 'Présent à 1 sortie sur 3' })).toBeInTheDocument();
+    });
+  });
+
   describe('Slide-Over Member Drawer', () => {
     it('opens drawer on podium card click, displays attendances and closes on close button', () => {
       render(
@@ -432,8 +473,15 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
       expect(dialog).toBeInTheDocument();
       expect(screen.getByText(/Saison 2026/)).toBeInTheDocument();
 
-      // Dates should be visible in drawer
-      expect(screen.getByText(/Présences 2026 \(2\)/)).toBeInTheDocument();
+      // The season strip replaces the date list: one tick per club ride, filled when present
+      expect(within(dialog).getByText('2 / 2 sorties')).toBeInTheDocument();
+      expect(within(dialog).getByRole('img', { name: 'Présent à 2 sorties sur 2' })).toBeInTheDocument();
+      expect(within(dialog).queryByRole('link', { name: /^Sortie du/ })).not.toBeInTheDocument();
+      // The latest ride still opens the calendar
+      expect(within(dialog).getByRole('link', { name: /11 avr\. 2026/ })).toHaveAttribute(
+        'href',
+        '/calendrier?date=2026-04-11&event=ev-2'
+      );
 
       // Close button
       const closeBtn = screen.getByRole('button', { name: /fermer le panneau de détails/i });
