@@ -8,6 +8,15 @@ import { Button } from '@/app/components/ui/Button';
 import AdminPageHeader from '../../components/AdminPageHeader';
 import AdminSection from '../../components/AdminSection';
 import { AdminField, AdminInput, AdminTextarea } from '../../components/AdminFields';
+import { PUSH_TOPICS, type PushTopic } from '@/app/lib/push/topics';
+import { adminTableClass, adminTableFrameClass, adminTbodyClass, adminTdClass, adminTheadClass, adminThClass, adminRowClass } from '../../components/admin-ui';
+
+export interface Recipient {
+  memberId: string;
+  name: string;
+  devices: number;
+  topics: PushTopic[];
+}
 
 interface Props {
   configured: boolean;
@@ -15,13 +24,15 @@ interface Props {
   members: number;
   /** Devices that receive committee messages. */
   messageDevices: number;
+  /** Members with at least one device, with what they receive. */
+  recipients: Recipient[];
 }
 
 const TITLE_MAX = 60;
 const BODY_MAX = 180;
 
 /** Back office « Notifications »: a committee message to every subscribed device, or a test to oneself. */
-export default function NotificationsAdmin({ configured, devices, members, messageDevices }: Props): React.ReactElement {
+export default function NotificationsAdmin({ configured, devices, members, messageDevices, recipients }: Props): React.ReactElement {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [url, setUrl] = useState('');
@@ -131,6 +142,45 @@ export default function NotificationsAdmin({ configured, devices, members, messa
             )}
           </div>
         </form>
+      </AdminSection>
+
+      <AdminSection
+        tone="band"
+        flush
+        title="Qui reçoit les notifications"
+        description="Les membres qui ont activé les notifications sur au moins un appareil, et ce qu’ils reçoivent."
+      >
+        {recipients.length === 0 ? (
+          <p className="px-5 py-6 text-xs text-ink-3 dark:text-snow-3">Personne n’a encore activé les notifications.</p>
+        ) : (
+          <div className={adminTableFrameClass}>
+            <table className={adminTableClass}>
+              <caption className="sr-only">Membres qui reçoivent les notifications</caption>
+              <thead className={adminTheadClass}>
+                <tr>
+                  <th scope="col" className={adminThClass}>Membre</th>
+                  <th scope="col" className={adminThClass}>Appareils</th>
+                  <th scope="col" className={adminThClass}>Reçoit</th>
+                </tr>
+              </thead>
+              <tbody className={adminTbodyClass}>
+                {recipients.map((r) => (
+                  <tr key={r.memberId} className={adminRowClass}>
+                    <td className={adminTdClass + ' font-bold text-ink dark:text-snow'}>{r.name}</td>
+                    <td className={adminTdClass + ' tabular-nums'}>{r.devices}</td>
+                    <td className={adminTdClass}>
+                      {r.topics.length === 0
+                        ? '—'
+                        : PUSH_TOPICS.filter((topic) => r.topics.includes(topic.id))
+                            .map((topic) => topic.label)
+                            .join(' · ')}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </AdminSection>
     </div>
   );
