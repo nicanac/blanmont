@@ -138,15 +138,23 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 ## [0.91.3] - 2026-12-04
 
 ### Fixed
-- fix(admin): review feedback #466 #467 #468 #470 (#471) (`5651e0b`)
+- fix(admin): the back-office side menu stays folded to an icon rail and opens over the page on hover or keyboard focus; Ctrl+B pins it open and the choice is remembered (#466) (`5651e0b`)
+- fix(profile): optional blood group on the member pass, shown on the emergency (ICE) card and in its contact file (#467) (`5651e0b`)
+- fix(sondage): the « enregistré · modifiable à tout moment » confirmation now sits right under « Quand roulez-vous ? » (#468) (`5651e0b`)
+- fix(admin): the notifications page lists which members receive push notifications, with their devices and topics (#470) (`5651e0b`)
 ## [0.91.2] - 2026-12-04
 
 ### Fixed
-- fix(admin): review feedback #461 #462 #463 #464 #465 (#469) (`49bded1`)
+- fix(admin): « Voir » on the albums list opens the album in the club gallery, and a missing cover shows a placeholder instead of a broken image (#461) (`49bded1`)
+- fix(admin): creating or editing an album is a 3-step form in the page (identity, cover and link, publication) instead of a pop-up (#462) (`49bded1`)
+- fix(feedback): « Donner un avis » is now a small icon button at the bottom right, with a tooltip on hover (#463) (`49bded1`)
+- fix(admin): on the dashboard, the « Saison & Carré Vert » block now sits above « Équipements & Banque » (#464) (`49bded1`)
+- fix(admin): « Voir le site » and « Voir la galerie publique » open in the same tab instead of a new one (#465) (`49bded1`)
 ## [0.91.1] - 2026-12-04
 
 ### Fixed
-- fix: review feedback #457 and #458 (#460) (`5e6c351`)
+- fix(home): the home cover no longer repeats the map credits (relief, OpenStreetMap); they stay in the footer (#457) (`5e6c351`)
+- fix(admin): on the dashboard, « Prochaine sortie » opens the next ride for editing and a new « Trace pour la prochaine sortie » button goes to the same page; « Nouvelle sortie » only shows when no ride is planned (#458) (`5e6c351`)
 ## [0.91.0] - 2026-12-04
 
 ### Added
