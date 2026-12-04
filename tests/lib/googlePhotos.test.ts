@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
+  googlePhotoThumbnail,
   isGooglePhotosShareUrl,
   parseGooglePhotosAlbum,
   resolveGooglePhotosAlbum,
@@ -60,5 +61,20 @@ describe('googlePhotos', () => {
 
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(pageResponse('<html></html>')));
     await expect(resolveGooglePhotosAlbum('https://photos.app.goo.gl/abc')).rejects.toThrow(/Aucune photo/);
+  });
+});
+
+describe('googlePhotoThumbnail', () => {
+  it('asks Google for a small cropped copy of an album photo', () => {
+    expect(googlePhotoThumbnail('https://lh3.googleusercontent.com/pw/AP1Gcz_photo-2', 240, 180)).toBe(
+      'https://lh3.googleusercontent.com/pw/AP1Gcz_photo-2=w240-h180-c'
+    );
+  });
+
+  it('leaves other URLs and already sized ones unchanged', () => {
+    expect(googlePhotoThumbnail('/images/home-hero.jpg', 240, 180)).toBe('/images/home-hero.jpg');
+    expect(googlePhotoThumbnail('https://lh3.googleusercontent.com/pw/AP1Gcz_c=w600-h315', 240, 180)).toBe(
+      'https://lh3.googleusercontent.com/pw/AP1Gcz_c=w600-h315'
+    );
   });
 });

@@ -32,6 +32,15 @@ export function parseGooglePhotosAlbum(html: string): GooglePhotosAlbum {
   return { coverUrl: cover ?? images[0] ?? '', images };
 }
 
+/**
+ * A small cropped version of an album photo (Google serves any size through the `=w…-h…-c` suffix),
+ * so a picker of a whole album does not download every original. Other URLs are returned unchanged.
+ */
+export function googlePhotoThumbnail(url: string, width: number, height: number): string {
+  if (!/^https:\/\/lh3\.googleusercontent\.com\/pw\/[\w-]+$/.test(url)) return url;
+  return `${url}=w${width}-h${height}-c`;
+}
+
 /** Fetches a share link and returns its photos; throws an Error whose message is shown to the admin. */
 export async function resolveGooglePhotosAlbum(link: string): Promise<GooglePhotosAlbum> {
   // Only Google hosts are fetched, so this server-side fetch cannot be pointed at internal addresses.

@@ -8,7 +8,7 @@ import type { PhotoAlbum } from '@/app/types';
 import AdminSection from '../../components/AdminSection';
 import { buttonVariants } from '@/app/components/ui/Button';
 import { cn } from '@/app/utils/cn';
-import { isGooglePhotosShareUrl } from '@/app/lib/googlePhotos';
+import { googlePhotoThumbnail, isGooglePhotosShareUrl } from '@/app/lib/googlePhotos';
 
 type Category = 'Sorties' | 'Ardennes & Stages' | 'Événements' | 'Équipements';
 
@@ -53,14 +53,18 @@ export default function AlbumWizard({
     state: 'idle' | 'checking' | 'ok' | 'error';
     message: string;
   }>({ state: 'idle', message: '' });
+  // Photos of the Google Photos album read from the link: the cover is picked among them.
+  const [albumImages, setAlbumImages] = useState<string[]>([]);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   // Checks a Google Photos link as soon as it is entered and fills the cover and photo count from it.
   const checkLink = async (link: string): Promise<void> => {
     if (!isGooglePhotosShareUrl(link)) {
+      setAlbumImages([]);
       setLinkCheck({ state: 'idle', message: '' });
       return;
     }
+    const previousImages = albumImages;
     setLinkCheck({ state: 'checking', message: 'Vérification du lien Google Photos…' });
     try {
       const res = await fetch('/api/admin/galerie/resolve', {
@@ -70,17 +74,36 @@ export default function AlbumWizard({
       });
       const data = await res.json();
       if (!res.ok || !data.coverUrl) throw new Error(data.error || 'Album Google Photos inaccessible.');
+      // An own cover is kept; a share link or a photo picked from the previous album takes the new album's cover.
       setForm((f) => ({
         ...f,
-        coverUrl: f.coverUrl && !isGooglePhotosShareUrl(f.coverUrl) ? f.coverUrl : data.coverUrl,
+        coverUrl:
+          f.coverUrl && !isGooglePhotosShareUrl(f.coverUrl) && !previousImages.includes(f.coverUrl)
+            ? f.coverUrl
+            : data.coverUrl,
         photoCount: data.photoCount,
       }));
+      setAlbumImages(Array.isArray(data.images) ? data.images : []);
       setCoverFailed(false);
       setLinkCheck({ state: 'ok', message: `Album accessible : ${data.photoCount} photos trouvées.` });
     } catch (err: unknown) {
+      setAlbumImages([]);
       setLinkCheck({ state: 'error', message: (err as Error).message });
     }
   };
+
+  const isGoogleAlbum = isGooglePhotosShareUrl(form.externalAlbumUrl);
+  // With a readable Google Photos album the cover is chosen among its photos: no URL to paste.
+  const showCoverPicker = isGoogleAlbum && linkCheck.state === 'ok' && albumImages.length > 0;
+  const showCoverUrl =
+    !isGoogleAlbum ||
+    linkCheck.state === 'error' ||
+    (linkCheck.state === 'ok' && albumImages.length === 0);
+  // The current cover stays selectable when it is not one of the album's photos (older albums).
+  const coverChoices =
+    form.coverUrl && !albumImages.includes(form.coverUrl)
+      ? [form.coverUrl, ...albumImages]
+      : albumImages;
 
   // Bring the wizard into view when it opens and when the step changes.
   useEffect(() => {
@@ -94,6 +117,15 @@ export default function AlbumWizard({
     if (!isLast) {
       if (step === 1 && linkCheck.state === 'error') {
         toast.error(linkCheck.message);
+        return;
+      }
+      // The cover field may be hidden (picked among the album's photos), so it is checked here.
+      if (step === 1 && !form.coverUrl) {
+        toast.error(
+          linkCheck.state === 'checking'
+            ? 'Patientez : les photos de l’album sont en cours de chargement.'
+            : 'Choisissez une photo de couverture.'
+        );
         return;
       }
       // Editing an album: its link is checked as soon as the link step opens.
@@ -266,48 +298,110 @@ export default function AlbumWizard({
                   'Un lien Google Photos remplit la couverture et le nombre de photos.'}
               </p>
             </div>
-            <div>
-              <label htmlFor="galerie-album-cover" className={labelClass}>
-                URL de l&apos;image de couverture *
-              </label>
-              <input
-                id="galerie-album-cover"
-                type="text"
-                required
-                value={form.coverUrl}
-                onChange={(e) => {
-                  setCoverFailed(false);
-                  setForm({ ...form, coverUrl: e.target.value });
-                }}
-                onBlur={() => {
-                  // A share link pasted as the cover is an album, not an image: read it as the album link.
-                  if (!isGooglePhotosShareUrl(form.coverUrl)) return;
-                  const link = form.externalAlbumUrl || form.coverUrl;
-                  setForm((f) => ({ ...f, externalAlbumUrl: link }));
-                  void checkLink(link);
-                }}
-                placeholder="/images/home-hero.jpg ou https://..."
-                className={cn(fieldClass, 'font-narrow tabular-nums')}
-              />
-              <div className="relative mt-2 flex h-32 w-52 items-center justify-center overflow-hidden rounded-md border border-line bg-night-2 dark:border-night-line">
-                {form.coverUrl && !coverFailed ? (
-                  <Image
-                    src={form.coverUrl}
-                    alt="Aperçu de la couverture"
-                    fill
-                    unoptimized
-                    sizes="208px"
-                    className="object-cover"
-                    onError={() => setCoverFailed(true)}
-                  />
-                ) : (
-                  <span className="flex flex-col items-center gap-1 text-snow-3">
-                    <CameraIcon className="h-6 w-6" aria-hidden="true" />
-                    {form.coverUrl ? 'Image introuvable' : 'Aperçu'}
-                  </span>
-                )}
+            {showCoverPicker && (
+              <fieldset aria-describedby="galerie-album-cover-hint">
+                <legend className={labelClass}>Photo de couverture *</legend>
+                <p id="galerie-album-cover-hint" className="mb-2 text-legend text-ink-3 dark:text-snow-3">
+                  Choisissez la photo de l&apos;album qui servira de couverture.
+                </p>
+                <div className="grid max-h-80 grid-cols-3 gap-2 overflow-y-auto p-0.5 sm:grid-cols-4 md:grid-cols-6">
+                  {coverChoices.map((url) => {
+                    const isCurrentOnly = !albumImages.includes(url);
+                    const name = isCurrentOnly
+                      ? 'Couverture actuelle'
+                      : `Photo ${albumImages.indexOf(url) + 1} sur ${albumImages.length}`;
+                    return (
+                      <label
+                        key={url}
+                        className="group relative aspect-[4/3] cursor-pointer overflow-hidden rounded-sm border border-line bg-night-2 has-[:checked]:border-brand has-[:checked]:ring-2 has-[:checked]:ring-brand has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand dark:border-night-line"
+                      >
+                        <input
+                          type="radio"
+                          name="galerie-album-cover"
+                          value={url}
+                          checked={form.coverUrl === url}
+                          onChange={() => {
+                            setCoverFailed(false);
+                            setForm({ ...form, coverUrl: url });
+                          }}
+                          aria-label={name}
+                          className="sr-only"
+                        />
+                        <Image
+                          src={googlePhotoThumbnail(url, 240, 180)}
+                          alt=""
+                          fill
+                          unoptimized
+                          sizes="120px"
+                          className="object-cover"
+                        />
+                        {isCurrentOnly && (
+                          <span className="absolute inset-x-0 bottom-0 bg-night/80 px-1 py-0.5 font-narrow text-legend font-bold uppercase tracking-wider text-snow">
+                            Actuelle
+                          </span>
+                        )}
+                        <span
+                          aria-hidden="true"
+                          className="absolute right-1 top-1 hidden rounded-sm bg-brand p-0.5 text-white group-has-[:checked]:block"
+                        >
+                          <CheckIcon className="h-3.5 w-3.5" />
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            )}
+            {isGoogleAlbum && !showCoverPicker && !showCoverUrl && (
+              <p className="flex items-center gap-2 text-ink-3 dark:text-snow-3">
+                <CameraIcon className="h-4 w-4" aria-hidden="true" />
+                Les photos de l&apos;album s&apos;afficheront ici pour choisir la couverture.
+              </p>
+            )}
+            {showCoverUrl && (
+              <div>
+                <label htmlFor="galerie-album-cover" className={labelClass}>
+                  URL de l&apos;image de couverture *
+                </label>
+                <input
+                  id="galerie-album-cover"
+                  type="text"
+                  required
+                  value={form.coverUrl}
+                  onChange={(e) => {
+                    setCoverFailed(false);
+                    setForm({ ...form, coverUrl: e.target.value });
+                  }}
+                  onBlur={() => {
+                    // A share link pasted as the cover is an album, not an image: read it as the album link.
+                    if (!isGooglePhotosShareUrl(form.coverUrl)) return;
+                    const link = form.externalAlbumUrl || form.coverUrl;
+                    setForm((f) => ({ ...f, externalAlbumUrl: link }));
+                    void checkLink(link);
+                  }}
+                  placeholder="/images/home-hero.jpg ou https://..."
+                  className={cn(fieldClass, 'font-narrow tabular-nums')}
+                />
+                <div className="relative mt-2 flex h-32 w-52 items-center justify-center overflow-hidden rounded-md border border-line bg-night-2 dark:border-night-line">
+                  {form.coverUrl && !coverFailed ? (
+                    <Image
+                      src={form.coverUrl}
+                      alt="Aperçu de la couverture"
+                      fill
+                      unoptimized
+                      sizes="208px"
+                      className="object-cover"
+                      onError={() => setCoverFailed(true)}
+                    />
+                  ) : (
+                    <span className="flex flex-col items-center gap-1 text-snow-3">
+                      <CameraIcon className="h-6 w-6" aria-hidden="true" />
+                      {form.coverUrl ? 'Image introuvable' : 'Aperçu'}
+                    </span>
+                  )}
+                </div>
               </div>
-            </div>
+            )}
             <div className="max-w-48">
               <label htmlFor="galerie-album-photo-count" className={labelClass}>
                 Nombre estimé de photos
