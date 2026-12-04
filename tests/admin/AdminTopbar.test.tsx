@@ -88,6 +88,14 @@ describe('AdminTopbar controls row', () => {
     }
   });
 
+  it('opens the public site in the same tab', () => {
+    nav.pathname = '/admin';
+    renderTopbar();
+    const link = screen.getByRole('link', { name: /Voir le site/ });
+    expect(link).toHaveAttribute('href', '/');
+    expect(link).not.toHaveAttribute('target');
+  });
+
   it('prints the main role, not the stored roles glued together', () => {
     nav.pathname = '/admin';
     auth.user = { name: 'Nicolas Bruyère', role: ['Admin', 'WebMaster', 'Member'] };

@@ -187,7 +187,7 @@ export function CompassRose({ distribution }: { distribution: TracesCatalogStats
             y={-Math.cos((p.angle * Math.PI) / 180) * 104}
             textAnchor="middle"
             dominantBaseline="middle"
-            className="fill-ink-3 font-narrow text-[11px] font-bold dark:fill-snow-3"
+            className="fill-ink-3 font-narrow text-legend font-bold dark:fill-snow-3"
           >
             {p.key === 'Ouest' ? 'O' : p.key[0]}
           </text>

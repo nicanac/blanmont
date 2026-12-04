@@ -13,7 +13,12 @@ export const metadata: Metadata = {
     'Archives photographiques officielles du CC Saint-Martin Blanmont : albums et clichés retraçant les sorties, séjours ardennais et moments forts du club.',
 };
 
-export default async function GaleriePage(): Promise<React.ReactElement> {
+export default async function GaleriePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ album?: string }>;
+}): Promise<React.ReactElement> {
+  const { album: albumId } = await searchParams;
   const [albums, sessionUser] = await Promise.all([
     getPhotoAlbums(),
     getSessionUser(),
@@ -39,7 +44,7 @@ export default async function GaleriePage(): Promise<React.ReactElement> {
       />
 
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-        <GalleryView initialAlbums={albums} isAuthenticated={isAuthenticated} />
+        <GalleryView initialAlbums={albums} isAuthenticated={isAuthenticated} initialAlbumId={albumId} />
       </section>
     </main>
   );

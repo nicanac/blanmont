@@ -14,9 +14,10 @@ vi.mock('next/image', () => ({
     fill: _fill,
     unoptimized: _unoptimized,
     ...props
-  }: { src: string; alt: string; fill?: boolean; unoptimized?: boolean } & Record<string, unknown>) => (
-    <img src={src} alt={alt} {...props} />
-  ),
+  }: { src: string; alt: string; fill?: boolean; unoptimized?: boolean } & Record<
+    string,
+    unknown
+  >) => <img src={src} alt={alt} {...props} />,
 }));
 
 vi.mock('sonner', () => ({
@@ -69,63 +70,67 @@ describe('AdminGalerieClient Component', () => {
     expect(deleteButtons).toHaveLength(2);
   });
 
-  it('opens edit modal with album data when clicking the edition button', () => {
+  it('opens the edit wizard inline with album data, step by step', () => {
     render(<AdminGalerieClient initialAlbums={mockAlbums} />);
 
-    const editButtons = screen.getAllByRole('button', { name: /Modifier l'album/i });
-    fireEvent.click(editButtons[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /Modifier l'album/i })[0]);
 
-    // Modal header
+    // Same page: no dialog, the list is replaced by the wizard.
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('table')).toBeNull();
     expect(screen.getByRole('heading', { name: /Modifier l’album photo/i })).toBeInTheDocument();
 
-    // Form inputs should contain album-1 values
-    const titleInput = screen.getByLabelText(/Titre de l'album/i) as HTMLInputElement;
-    expect(titleInput.value).toBe('Sortie Printemps 2026');
+    // Step 1: identity
+    expect((screen.getByLabelText(/Titre de l'album/i) as HTMLInputElement).value).toBe(
+      'Sortie Printemps 2026'
+    );
+    expect(
+      (screen.getByLabelText(/Description \/ Récit de la sortie/i) as HTMLTextAreaElement).value
+    ).toBe('Belle sortie en Brabant Wallon');
+    expect((screen.getByLabelText(/Saison \(Année\)/i) as HTMLInputElement).value).toBe('2026');
+    expect((screen.getByLabelText(/Thème \/ Catégorie/i) as HTMLSelectElement).value).toBe(
+      'Sorties'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Suivant' }));
 
-    const descInput = screen.getByLabelText(/Description \/ Récit de la sortie/i) as HTMLTextAreaElement;
-    expect(descInput.value).toBe('Belle sortie en Brabant Wallon');
+    // Step 2: cover, link, count
+    expect((screen.getByLabelText(/URL de l'image de couverture/i) as HTMLInputElement).value).toBe(
+      'https://example.com/cover1.jpg'
+    );
+    expect((screen.getByLabelText(/Nombre estimé de photos/i) as HTMLInputElement).value).toBe(
+      '42'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Suivant' }));
 
-    const yearInput = screen.getByLabelText(/Saison \(Année\)/i) as HTMLInputElement;
-    expect(yearInput.value).toBe('2026');
-
-    const categorySelect = screen.getByLabelText(/Thème \/ Catégorie/i) as HTMLSelectElement;
-    expect(categorySelect.value).toBe('Sorties');
-
-    const coverInput = screen.getByLabelText(/URL de l'image de couverture/i) as HTMLInputElement;
-    expect(coverInput.value).toBe('https://example.com/cover1.jpg');
-
-    const photoCountInput = screen.getByLabelText(/Nombre estimé de photos/i) as HTMLInputElement;
-    expect(photoCountInput.value).toBe('42');
-
-    // Submit button should have edit text
-    expect(screen.getByRole('button', { name: /Enregistrer les modifications/i })).toBeInTheDocument();
+    // Step 3: publication + save
+    expect(
+      screen.getByRole('button', { name: /Enregistrer les modifications/i })
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Précédent' }));
+    expect(screen.getByLabelText(/Nombre estimé de photos/i)).toBeInTheDocument();
   });
 
-  it('submits PUT request and updates album row upon form submission in edit mode', async () => {
+  it('submits PUT and updates the row when the wizard is saved in edit mode', async () => {
     const updatedAlbum: PhotoAlbum = {
       ...mockAlbums[0],
       title: 'Sortie Printemps 2026 — Modifiée',
       photoCount: 50,
     };
-
-    global.fetch = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ success: true, album: updatedAlbum }),
-    } as any);
+    global.fetch = vi
+      .fn()
+      .mockResolvedValue({
+        ok: true,
+        json: async () => ({ success: true, album: updatedAlbum }),
+      } as any);
 
     render(<AdminGalerieClient initialAlbums={mockAlbums} />);
-
-    // Click edit on first album
-    const editButtons = screen.getAllByRole('button', { name: /Modifier l'album/i });
-    fireEvent.click(editButtons[0]);
-
-    // Modify title
-    const titleInput = screen.getByLabelText(/Titre de l'album/i);
-    fireEvent.change(titleInput, { target: { value: 'Sortie Printemps 2026 — Modifiée' } });
-
-    // Submit
-    const submitBtn = screen.getByRole('button', { name: /Enregistrer les modifications/i });
-    fireEvent.click(submitBtn);
+    fireEvent.click(screen.getAllByRole('button', { name: /Modifier l'album/i })[0]);
+    fireEvent.change(screen.getByLabelText(/Titre de l'album/i), {
+      target: { value: 'Sortie Printemps 2026 — Modifiée' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Suivant' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Suivant' }));
+    fireEvent.click(screen.getByRole('button', { name: /Enregistrer les modifications/i }));
 
     await waitFor(() => {
       expect(global.fetch).toHaveBeenCalledWith(
@@ -137,23 +142,41 @@ describe('AdminGalerieClient Component', () => {
         })
       );
     });
-
-    // Check table has updated title
-    await waitFor(() => {
-      expect(screen.getByText('Sortie Printemps 2026 — Modifiée')).toBeInTheDocument();
-    });
+    // Wizard closes, the list is back with the new title.
+    await waitFor(() =>
+      expect(screen.getByText('Sortie Printemps 2026 — Modifiée')).toBeInTheDocument()
+    );
+    expect(screen.queryByRole('heading', { name: /Modifier l’album photo/i })).toBeNull();
   });
 
-  it('opens create modal with blank fields when clicking Nouvel Album', () => {
+  it('opens the create wizard with blank fields and a Cancel that returns to the list', () => {
     render(<AdminGalerieClient initialAlbums={mockAlbums} />);
 
-    const newAlbumBtn = screen.getByRole('button', { name: /Nouvel Album/i });
-    fireEvent.click(newAlbumBtn);
+    fireEvent.click(screen.getByRole('button', { name: /Nouvel Album/i }));
 
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByRole('heading', { name: /Ajouter un album photo/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Créer l’album/i })).toBeInTheDocument();
+    expect((screen.getByLabelText(/Titre de l'album/i) as HTMLInputElement).value).toBe('');
 
-    const titleInput = screen.getByLabelText(/Titre de l'album/i) as HTMLInputElement;
-    expect(titleInput.value).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    expect(screen.getByRole('table')).toBeInTheDocument();
+  });
+
+  it('links each album to the internal gallery page, not to the external album', () => {
+    render(<AdminGalerieClient initialAlbums={mockAlbums} />);
+
+    const link = screen.getByRole('link', { name: /Voir l’album « Sortie Printemps 2026 »/ });
+    expect(link).toHaveAttribute('href', '/galerie?album=album-1');
+    expect(link).not.toHaveAttribute('target');
+    expect(document.querySelector('a[href*="photos.app.goo.gl"]')).toBeNull();
+  });
+
+  it('shows a placeholder instead of a broken picture when the cover fails to load', () => {
+    render(<AdminGalerieClient initialAlbums={mockAlbums} />);
+
+    fireEvent.error(screen.getByAltText('Sortie Printemps 2026'));
+
+    expect(screen.getByRole('img', { name: 'Couverture introuvable' })).toBeInTheDocument();
+    expect(screen.queryByAltText('Sortie Printemps 2026')).toBeNull();
   });
 });
