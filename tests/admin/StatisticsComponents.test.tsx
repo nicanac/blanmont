@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import StatsCharts from '@/app/admin/statistics/components/StatsCharts';
 import { GroupLabelsProvider } from '@/app/context/GroupLabelsContext';
@@ -37,6 +37,9 @@ vi.mock('react-chartjs-2', () => ({
     </div>
   ),
 }));
+
+/** Rider names also print on the podium: look them up in the ranking table only. */
+const rankingTable = () => within(screen.getByRole('table'));
 
 const mockEntries: LeaderboardEntry[] = [
   { id: 'm1', name: 'Laurent Cyclo', totalRides: 10, dates: ['04/04/2026'], group: 'A' },
@@ -111,14 +114,15 @@ describe('StatsCharts component', () => {
 
     expect(screen.getByText(/Paliers d'Honneur du Carré Vert/i)).toBeInTheDocument();
     expect(screen.getByText(/Classement Officiel du Carré Vert/i)).toBeInTheDocument();
-    expect(screen.getByText('Laurent Cyclo')).toBeInTheDocument();
+    expect(rankingTable().getByText('Laurent Cyclo')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Podium du Carré Vert' })).toBeInTheDocument();
 
     // Search filter
     const searchInput = screen.getByPlaceholderText(/Rechercher un cycliste/i);
     fireEvent.change(searchInput, { target: { value: 'Alice' } });
 
-    expect(screen.getByText('Alice Grimpeur')).toBeInTheDocument();
-    expect(screen.queryByText('Laurent Cyclo')).not.toBeInTheDocument();
+    expect(rankingTable().getByText('Alice Grimpeur')).toBeInTheDocument();
+    expect(rankingTable().queryByText('Laurent Cyclo')).not.toBeInTheDocument();
   });
 
   it('filters the Carré Vert table on the exact group, not on a substring', () => {
@@ -135,16 +139,16 @@ describe('StatsCharts component', () => {
       />
     );
     fireEvent.click(screen.getByRole('button', { name: /2\. Carré Vert & Assiduité/i }));
-    expect(screen.getByText('Gina Gravel')).toBeInTheDocument();
+    expect(rankingTable().getByText('Gina Gravel')).toBeInTheDocument();
 
     // 'gravel' contains an "a": a substring match would keep Gina under the A filter.
     fireEvent.click(screen.getByRole('button', { name: 'A' }));
-    expect(screen.getByText('Laurent Cyclo')).toBeInTheDocument();
-    expect(screen.queryByText('Gina Gravel')).not.toBeInTheDocument();
+    expect(rankingTable().getByText('Laurent Cyclo')).toBeInTheDocument();
+    expect(rankingTable().queryByText('Gina Gravel')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Gravel' }));
-    expect(screen.getByText('Gina Gravel')).toBeInTheDocument();
-    expect(screen.queryByText('Laurent Cyclo')).not.toBeInTheDocument();
+    expect(rankingTable().getByText('Gina Gravel')).toBeInTheDocument();
+    expect(rankingTable().queryByText('Laurent Cyclo')).not.toBeInTheDocument();
   });
 
   it('matches an unconfigured code case-insensitively (Gravel not yet in the group settings)', () => {
@@ -175,8 +179,8 @@ describe('StatsCharts component', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: /2\. Carré Vert & Assiduité/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Gravel' }));
-    expect(screen.getByText('Gina Gravel')).toBeInTheDocument();
-    expect(screen.getByText('Gus Gravier')).toBeInTheDocument();
+    expect(rankingTable().getByText('Gina Gravel')).toBeInTheDocument();
+    expect(rankingTable().getByText('Gus Gravier')).toBeInTheDocument();
   });
 
   it('switches to Traces tab and displays catalog KPIs', () => {
