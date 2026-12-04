@@ -27,6 +27,7 @@ import type { CyclingGroup } from '../constants/cycling';
 import { useAuthOptional } from '../context/AuthContext';
 import { competitionRanks, ordinalRank, podiumColumns, rankMovements, tiedRankSet } from './ranking';
 import { AttendanceStrip, attendedIsoDates, seasonRideDates } from '../components/carte/AttendanceStrip';
+import { SeasonSparkline, seasonSeries } from './SeasonSparkline';
 
 type LeaderboardEntry = {
     id: string;
@@ -311,10 +312,14 @@ const HofPodiumCard = ({
     member,
     rank,
     onSelect,
+    years,
+    seasonMax,
 }: {
     member: HallOfFameMember;
     rank: number;
     onSelect: (id: string) => void;
+    years: number[];
+    seasonMax: number;
 }): React.ReactElement => {
     const titleColor = rank === 1 ? "text-ambre-ink dark:text-ambre" : "text-ink dark:text-white";
     const borderStyle = rank === 1
@@ -365,6 +370,12 @@ const HofPodiumCard = ({
                         <span className="font-semibold text-ink dark:text-white">Sorties physiques :</span>
                         <span>{member.totalPhysicalRides} participations</span>
                     </li>
+                    {years.length > 1 && (
+                        <li className="flex items-center gap-x-2">
+                            <span className="font-semibold text-ink dark:text-white">Par saison :</span>
+                            <SeasonSparkline series={seasonSeries(member.seasonBreakdown, years)} max={seasonMax} />
+                        </li>
+                    )}
                     {member.honors.length > 0 && (
                         <li className="pt-2 flex flex-wrap gap-1.5">
                             {member.honors.map((h) => (
@@ -555,6 +566,15 @@ export default function LeaderboardView({
     const hofColumns = podiumColumns(hofTop3.map((m) => hofGlobalRanks[m.id]));
     const hofLeaders = activeHofMembers.filter((m) => hofGlobalRanks[m.id] === 1);
     const hofOthers = activeHofMembers.slice(3);
+    // One scale for every Panthéon sparkline, so a tall line means many Carrés Verts in any row.
+    const hofSeasonMax = useMemo(
+        () =>
+            Math.max(
+                1,
+                ...activeHofMembers.flatMap((m) => Object.values(m.seasonBreakdown).map((s) => s.carres))
+            ),
+        [activeHofMembers]
+    );
 
     return (
         <>
@@ -699,6 +719,8 @@ export default function LeaderboardView({
                                                         member={member}
                                                         rank={hofGlobalRanks[member.id]}
                                                         onSelect={handleSelectMember}
+                                                        years={availableYears}
+                                                        seasonMax={hofSeasonMax}
                                                     />
                                                 </div>
                                             ))}
@@ -723,6 +745,9 @@ export default function LeaderboardView({
                                                             </th>
                                                             <th scope="col" className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
                                                                 Saisons
+                                                            </th>
+                                                            <th scope="col" className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+                                                                Par saison
                                                             </th>
                                                             <th scope="col" className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
                                                                 Carrés Verts
@@ -780,6 +805,12 @@ export default function LeaderboardView({
                                                                                 </span>
                                                                             ))}
                                                                         </div>
+                                                                    </td>
+                                                                    <td data-label="Par saison" className="whitespace-nowrap px-3 py-4 text-sm">
+                                                                        <SeasonSparkline
+                                                                            series={seasonSeries(member.seasonBreakdown, availableYears)}
+                                                                            max={hofSeasonMax}
+                                                                        />
                                                                     </td>
                                                                     <td data-label="Carrés Verts" className="whitespace-nowrap px-3 py-4 text-sm font-extrabold text-vert-strong dark:text-vert-vif tabular-nums">
                                                                         {member.totalCarres}
