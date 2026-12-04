@@ -138,6 +138,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.91.7] - 2026-12-04
+
+### Fixed
+- fix(admin): clear stale sidebar tooltip when the rail closes (#475) (#479) (`1ad1075`)
 ## [0.91.6] - 2026-12-04
 
 ### Fixed
