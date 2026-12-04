@@ -478,6 +478,36 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
     );
   });
 
+  it('groups participants per cycling group, then riders without group, then absents', () => {
+    mockAuthState = {
+      user: { id: 'm99', name: 'Nouveau Membre', avatarUrl: '' },
+      isAuthenticated: true,
+    };
+    const responses: PollResponse[] = [
+      { id: 'r1', pollId: 'poll-123', memberId: 'm1', memberName: 'Zoe', slots: ['dimanche-matin'], groupChoice: 'Groupe B', groupVariant: 'plus' },
+      { id: 'r2', pollId: 'poll-123', memberId: 'm2', memberName: 'Ben', slots: ['dimanche-matin'], groupChoice: 'Groupe B', groupVariant: 'moins' },
+      { id: 'r3', pollId: 'poll-123', memberId: 'm3', memberName: 'Cleo', slots: ['dimanche-matin'], groupChoice: 'Groupe A' },
+      { id: 'r4', pollId: 'poll-123', memberId: 'm4', memberName: 'Dan', slots: ['dimanche-matin'] },
+      { id: 'r5', pollId: 'poll-123', memberId: 'm5', memberName: 'Eve', slots: [], groupChoice: 'Groupe A' },
+    ] as PollResponse[];
+    render(<WeekendPollView poll={mockPoll} responses={responses} members={mockMembers} />);
+
+    const list = screen.getByRole('list', { name: 'Liste des participants' });
+    expect(within(list).getAllByRole('heading').map((h) => h.textContent)).toEqual([
+      'Groupe A (1)',
+      'Groupe B (2)',
+      'Sans groupe (1)',
+      'Absents (1)',
+    ]);
+    // GR2+ and GR2− share one heading; members are sorted by name, the card keeps the variant.
+    const groupB = screen.getByRole('list', { name: 'Groupe B (2)' });
+    expect(within(groupB).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      expect.stringContaining('Ben'),
+      expect.stringContaining('Zoe'),
+    ]);
+    expect(within(groupB).getByText(/B−/)).toBeDefined();
+  });
+
   it('filters participants by slot', () => {
     mockAuthState = {
       user: { id: 'm99', name: 'Nouveau Membre', avatarUrl: '' },

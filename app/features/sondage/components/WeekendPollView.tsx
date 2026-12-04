@@ -428,7 +428,7 @@ export default function WeekendPollView({
   members: _members,
   traces = [],
 }: WeekendPollViewProps): React.ReactElement {
-  const { label } = useGroupLabels();
+  const { label, fullName, compare, key: groupOf } = useGroupLabels();
   const { user, isAuthenticated } = useAuth();
   const [filterGroup, setFilterGroup] = useState<string>('all');
   const [filterSlot, setFilterSlot] = useState<string>('all');
@@ -484,6 +484,70 @@ export default function WeekendPollView({
     if (filterSlot !== 'all') return slots.includes(filterSlot as PollSlot);
     return true;
   });
+
+  // Participants per cycling group (GR2+ and GR2− share GR2's heading), then riders with no group, then absents.
+  const byName = (a: PollResponse, b: PollResponse): number =>
+    a.memberName.localeCompare(b.memberName, 'fr', { sensitivity: 'base' });
+  const byGroup = new Map<string, PollResponse[]>();
+  const ungrouped: PollResponse[] = [];
+  const absents: PollResponse[] = [];
+  filteredResponses.forEach((r) => {
+    if (responseSlots(r).length === 0) return void absents.push(r);
+    if (!r.groupChoice || r.groupChoice === 'Autre') return void ungrouped.push(r);
+    const key = groupOf(r.groupChoice);
+    byGroup.set(key, [...(byGroup.get(key) ?? []), r]);
+  });
+  const sections = [
+    ...[...byGroup].sort(([a], [b]) => compare(a, b)).map(([key, members]) => ({ id: `g-${key}`, title: fullName(key), members })),
+    { id: 'none', title: 'Sans groupe', members: ungrouped },
+    { id: 'absent', title: 'Absents', members: absents },
+  ]
+    .filter((sec) => sec.members.length > 0)
+    .map((sec) => ({ ...sec, members: [...sec.members].sort(byName) }));
+
+  const participantCard = (res: PollResponse): React.ReactElement => {
+    const slots = responseSlots(res);
+    const isAbsentRow = slots.length === 0;
+    return (
+      <li
+        key={res.id}
+        className={`flex items-start gap-3 rounded-sm border border-line p-3 transition-colors dark:border-night-line ${
+          isAbsentRow
+            ? 'bg-paper-2/40 opacity-60 dark:bg-night-3/40'
+            : 'bg-paper hover:border-ink dark:bg-night-3 dark:hover:border-snow-3'
+        }`}
+      >
+        <MemberAvatar
+          name={res.memberName}
+          photoUrl={res.memberPhotoUrl}
+          width={PHOTO_WIDTH.avatar}
+          sizes="36px"
+          className="size-9 text-xs"
+        />
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <div className="truncate font-semiwide text-xs font-extrabold text-ink dark:text-snow">
+            {res.memberName}
+          </div>
+          <div className="font-narrow text-xs text-ink-3 dark:text-snow-3">
+            <span className="font-bold text-ink dark:text-snow">
+              {slotsLabel(slots)}
+            </span>
+            {!isAbsentRow && res.groupChoice && (
+              <span className="font-bold text-ink-2 dark:text-snow-2">
+                {' '}
+                • {pollGroupName(res, label)}
+              </span>
+            )}
+          </div>
+          {res.comment && (
+            <p className="mt-1 line-clamp-2 break-words rounded-sm border border-line bg-paper-2 p-2 text-xs italic text-ink-2 dark:border-night-line dark:bg-night-2 dark:text-snow-2">
+              &laquo; {res.comment} &raquo;
+            </p>
+          )}
+        </div>
+      </li>
+    );
+  };
 
   // Live tally printed as the cartouche legend (SheetHeader rule: key facts in the legend, not metric tiles).
   const slotOptions = offeredPollSlots(poll.weekendIsoDate, tally.bySlot);
@@ -606,51 +670,27 @@ export default function WeekendPollView({
           <ul
             tabIndex={0}
             aria-label="Liste des participants"
-            className="grid max-h-[460px] grid-cols-1 gap-2.5 overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:grid-cols-2"
+            className="max-h-[460px] space-y-4 overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
-            {filteredResponses.map((res) => {
-              const slots = responseSlots(res);
-              const isAbsentRow = slots.length === 0;
-              return (
-                <li
-                  key={res.id}
-                  className={`flex items-start gap-3 rounded-sm border border-line p-3 transition-colors dark:border-night-line ${
-                    isAbsentRow
-                      ? 'bg-paper-2/40 opacity-60 dark:bg-night-3/40'
-                      : 'bg-paper hover:border-ink dark:bg-night-3 dark:hover:border-snow-3'
-                  }`}
+            {sections.map(({ id, title, members }) => (
+              <li key={id}>
+                <div className="mb-2 flex items-center gap-2">
+                  <span className="h-1.5 w-1.5 rounded-full bg-brand" aria-hidden="true" />
+                  <h3
+                    id={`sondage-participants-${id}`}
+                    className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3"
+                  >
+                    {title} ({members.length})
+                  </h3>
+                </div>
+                <ul
+                  aria-labelledby={`sondage-participants-${id}`}
+                  className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
                 >
-                  <MemberAvatar
-                    name={res.memberName}
-                    photoUrl={res.memberPhotoUrl}
-                    width={PHOTO_WIDTH.avatar}
-                    sizes="36px"
-                    className="size-9 text-xs"
-                  />
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="truncate font-semiwide text-xs font-extrabold text-ink dark:text-snow">
-                      {res.memberName}
-                    </div>
-                    <div className="font-narrow text-xs text-ink-3 dark:text-snow-3">
-                      <span className="font-bold text-ink dark:text-snow">
-                        {slotsLabel(slots)}
-                      </span>
-                      {!isAbsentRow && res.groupChoice && (
-                        <span className="font-bold text-ink-2 dark:text-snow-2">
-                          {' '}
-                          • {pollGroupName(res, label)}
-                        </span>
-                      )}
-                    </div>
-                    {res.comment && (
-                      <p className="mt-1 line-clamp-2 break-words rounded-sm border border-line bg-paper-2 p-2 text-xs italic text-ink-2 dark:border-night-line dark:bg-night-2 dark:text-snow-2">
-                        &laquo; {res.comment} &raquo;
-                      </p>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
+                  {members.map(participantCard)}
+                </ul>
+              </li>
+            ))}
           </ul>
         )}
       </div>

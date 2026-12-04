@@ -100,6 +100,16 @@ describe('riders shown in the public calendar drawer', () => {
     ]);
   });
 
+  it('adds the member photo to checked-in and poll riders, leaving the others without', () => {
+    const attendance = { members: { ana: member('ana', 'B') } };
+    const photos = new Map([['ana', 'https://x/ana.jpg'], ['bob', 'https://x/bob.jpg']]);
+    expect(calendarAttendees(attendance, [respondent('bob'), respondent('cid')], photos)).toEqual([
+      { name: 'ANA', group: 'B', photoUrl: 'https://x/ana.jpg' },
+      { name: 'BOB', group: 'A', photoUrl: 'https://x/bob.jpg' },
+      { name: 'CID', group: 'A' },
+    ]);
+  });
+
   it('keeps the captain list as is once the poll pre-check ran (an unticked no-show stays out)', () => {
     const attendance = { members: { ana: member('ana') }, pollPrefill: { at: '2026-11-28T08:00:00Z' } };
     expect(calendarAttendees(attendance, [respondent('ana'), respondent('bob')])).toEqual([
