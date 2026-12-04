@@ -116,6 +116,8 @@ export interface CalendarAttendee {
   name: string;
   /** Group code ('A', 'B', 'BC'...); '' when unknown. */
   group: string;
+  /** Member's current photo; shown by MemberAvatar, which falls back to the initials. */
+  photoUrl?: string;
 }
 
 /**
@@ -125,23 +127,29 @@ export interface CalendarAttendee {
  *   final word: a no-show he unticked must not come back from the poll.
  * - Before that, the check-in list (often empty) is completed with the poll respondents, so the
  *   calendar shows who signed up as soon as they vote.
+ * - `photoById` (member id → photo) adds each rider's photo.
  */
 export function calendarAttendees(
   attendance: {
     members?: Record<string, { memberId: string; name: string; group: string }>;
     pollPrefill?: PollPrefillRecord;
   } | null | undefined,
-  respondents: readonly Pick<PollRespondent, 'memberId' | 'name' | 'group'>[] = []
+  respondents: readonly Pick<PollRespondent, 'memberId' | 'name' | 'group'>[] = [],
+  photoById: ReadonlyMap<string, string | undefined> = new Map()
 ): CalendarAttendee[] {
+  const withPhoto = (memberId: string): { photoUrl?: string } => {
+    const photoUrl = photoById.get(memberId);
+    return photoUrl ? { photoUrl } : {};
+  };
   const checkedIn = Object.values(attendance?.members ?? {});
-  const result: CalendarAttendee[] = checkedIn.map((m) => ({ name: m.name, group: m.group }));
+  const result: CalendarAttendee[] = checkedIn.map((m) => ({ name: m.name, group: m.group, ...withPhoto(m.memberId) }));
   if (attendance?.pollPrefill) return result;
 
   const known = new Set(checkedIn.map((m) => m.memberId));
   for (const r of respondents) {
     if (known.has(r.memberId)) continue;
     known.add(r.memberId);
-    result.push({ name: r.name, group: r.group ?? '' });
+    result.push({ name: r.name, group: r.group ?? '', ...withPhoto(r.memberId) });
   }
   return result;
 }

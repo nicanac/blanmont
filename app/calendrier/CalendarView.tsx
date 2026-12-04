@@ -8,6 +8,7 @@ import CalendarDrawer, { isEventDone } from './CalendarDrawer';
 import RideWeatherBadge from '../components/ui/RideWeatherBadge';
 import { parseDateInfo } from '../lib/carreVert';
 import { orderAgendaEvents } from '../lib/agendaOrder';
+import type { CalendarAttendee } from '../lib/poll-attendance';
 import { hasRideTrace, rideTraceLinks } from '../lib/ride-traces';
 import {
   ChevronLeftIcon,
@@ -79,7 +80,7 @@ const normalizeText = (str: string) =>
         .trim()
     : '';
 
-type AttendeeInfo = { name: string; group: string };
+type AttendeeInfo = CalendarAttendee;
 type ViewMode = 'grid' | 'agenda';
 type FilterType = 'all' | 'saturday' | 'sunday' | 'gpx';
 

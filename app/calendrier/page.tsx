@@ -3,8 +3,9 @@ import { Suspense } from 'react';
 import { getCalendarEvents, getNextScheduledRide } from '../lib/firebase/calendar';
 import { getAllAttendance } from '../lib/firebase/attendance';
 import { getAllEventReviews } from '../lib/firebase/event-reviews';
+import { getMembers } from '../lib/firebase/members';
 import { pollRespondentsByEvent } from '../lib/poll-attendance-loader';
-import { calendarAttendees, type PollRespondent } from '../lib/poll-attendance';
+import { calendarAttendees, type CalendarAttendee, type PollRespondent } from '../lib/poll-attendance';
 import { getTodayIso } from '../utils/date';
 import CalendarView from './CalendarView';
 import CalendarSubscribeButton from './CalendarSubscribeButton';
@@ -43,11 +44,19 @@ export default async function CalendarPage() {
     return {};
   });
 
-  // Build attendance map: eventId -> { name, group }[] (check-in list completed by the poll).
-  const attendanceMap: Record<string, { name: string; group: string }[]> = {};
+  // Current member photos; the drawer falls back to initials when this read fails.
+  const photoById = await getMembers()
+    .then((members) => new Map(members.map((m) => [m.id, m.photoUrl])))
+    .catch((error) => {
+      console.error('Members not loaded for the calendar photos:', error);
+      return new Map<string, string | undefined>();
+    });
+
+  // Build attendance map: eventId -> { name, group, photoUrl }[] (check-in list completed by the poll).
+  const attendanceMap: Record<string, CalendarAttendee[]> = {};
   const attendanceByEvent = new Map(allAttendance.map((att) => [att.eventId, att]));
   for (const eventId of new Set([...attendanceByEvent.keys(), ...Object.keys(pollRespondents)])) {
-    const attendees = calendarAttendees(attendanceByEvent.get(eventId), pollRespondents[eventId]);
+    const attendees = calendarAttendees(attendanceByEvent.get(eventId), pollRespondents[eventId], photoById);
     if (attendees.length > 0) attendanceMap[eventId] = attendees;
   }
 

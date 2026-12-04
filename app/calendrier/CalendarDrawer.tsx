@@ -15,6 +15,9 @@ import { useAuth } from '../context/AuthContext';
 import { useGroupLabels } from '../context/GroupLabelsContext';
 import { useIsMounted } from '../utils/useIsMounted';
 import { cn } from '../utils/cn';
+import { MemberAvatar } from '../components/ui/MemberAvatar';
+import { PHOTO_WIDTH } from '../lib/cloudinary-url';
+import type { CalendarAttendee } from '../lib/poll-attendance';
 import { formatDistances, formatRating } from '../utils/format';
 import RideWeatherBadge from '../components/ui/RideWeatherBadge';
 import { submitEventReviewAction, deleteEventReviewAction } from '../actions';
@@ -40,7 +43,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { StarIcon } from '@heroicons/react/20/solid';
 
-type AttendeeInfo = { name: string; group: string };
+type AttendeeInfo = CalendarAttendee;
 
 interface CalendarDrawerProps {
   event: CalendarEvent | null;
@@ -819,9 +822,14 @@ export default function CalendarDrawer({
                                   key={idx}
                                   className="flex items-center gap-2.5 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 px-3 py-2 text-xs text-ink dark:text-white shadow-2xs"
                                 >
-                                  <span className="flex h-6 w-6 md:h-6 md:w-6 items-center justify-center rounded-full bg-night-2 dark:bg-night-line text-xs font-bold text-white shrink-0 select-none">
-                                    {getInitials(att.name)}
-                                  </span>
+                                  <MemberAvatar
+                                    name={att.name}
+                                    // shortcut: hides photos from visitors on screen only; the URLs stay in the public cached page. Load them after sign-in if that matters.
+                                    photoUrl={isAuthenticated ? att.photoUrl : undefined}
+                                    width={PHOTO_WIDTH.avatar}
+                                    sizes="24px"
+                                    className="size-6 rounded-full text-xs"
+                                  />
                                   <span className="font-semibold truncate">{att.name}</span>
                                 </div>
                               ))}
