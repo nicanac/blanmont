@@ -132,6 +132,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.91.1] - 2026-12-04
+
+### Fixed
+- fix: review feedback #457 and #458 (#460) (`5e6c351`)
 ## [0.91.0] - 2026-12-04
 
 ### Added
