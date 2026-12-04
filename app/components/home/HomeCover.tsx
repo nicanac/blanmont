@@ -207,12 +207,20 @@ export default function HomeCover({
               {pollOpen && ridersAnnounced > 0 && (
                 <p
                   className={cn(
-                    'rise-in rise-in-4 flex items-center gap-2 text-[13px] text-ink-3 sm:text-sm dark:text-snow-3',
+                    // Same type size, leading and icon column as the meeting place below, so both
+                    // texts start on the same left edge and share the same line pitch.
+                    'rise-in rise-in-4 flex items-start gap-2 text-[13px] leading-snug text-ink-3 sm:text-base dark:text-snow-3',
                     order(3),
                     !sideNote && 'mt-3'
                   )}
                 >
-                  <span className="size-2 shrink-0 rounded-full bg-vert" aria-hidden="true" />
+                  {/* Icon column: as wide as the map pin, one line high, the dot centred in it. */}
+                  <span
+                    className="flex h-lh w-4 shrink-0 items-center justify-center sm:w-[1.125rem]"
+                    aria-hidden="true"
+                  >
+                    <span className="size-2 rounded-full bg-vert" />
+                  </span>
                   <span>
                     <strong className="font-semibold tabular-nums text-ink dark:text-snow">
                       {ridersAnnounced}
@@ -229,10 +237,12 @@ export default function HomeCover({
                   sideNote ? 'mt-2' : 'mt-3.5 lg:mt-4'
                 )}
               >
-                <MapPinIcon
-                  className="mt-0.5 size-4 shrink-0 text-ink sm:size-[1.125rem] dark:text-snow"
+                <span
+                  className="flex h-lh w-4 shrink-0 items-center justify-center sm:w-[1.125rem]"
                   aria-hidden="true"
-                />
+                >
+                  <MapPinIcon className="size-4 text-ink sm:size-[1.125rem] dark:text-snow" />
+                </span>
                 {atClubSquare ? (
                   <span>
                     <span className="font-semibold text-ink dark:text-snow">

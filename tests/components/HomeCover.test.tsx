@@ -238,6 +238,35 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
     expect(renderWith('08h15')).not.toHaveClass('col-start-2');
   });
 
+  it('aligns the riders line with the meeting place: same icon column, type size and leading', () => {
+    render(
+      <HomeCover
+        nextRide={sampleRide}
+        weather={sampleWeather}
+        heroSettings={sampleSettings}
+        schedule={sampleSchedule}
+        groupNames="GR1, GR2 & VTT"
+        activePoll={samplePoll}
+        ridersAnnounced={8}
+      />
+    );
+
+    const riders = screen.getByText(/déjà annoncés/i).closest('p') as HTMLElement;
+    const place = riders.nextElementSibling as HTMLElement;
+    expect(place.tagName).toBe('P');
+
+    // Both rows start with a fixed-width icon column (dot / pin), so the texts share one left edge.
+    const column = (row: HTMLElement): HTMLElement => row.firstElementChild as HTMLElement;
+    expect(column(riders).className).toBe(column(place).className);
+    expect(column(riders)).toHaveClass('w-4', 'sm:w-[1.125rem]', 'h-lh');
+
+    // Same type size and leading, so the lines have the same pitch.
+    for (const cls of ['text-[13px]', 'leading-snug', 'sm:text-base', 'items-start']) {
+      expect(riders).toHaveClass(cls);
+      expect(place).toHaveClass(cls);
+    }
+  });
+
   it('puts a short "Je roule" button right under the title, before the weather (#359)', () => {
     render(
       <HomeCover
