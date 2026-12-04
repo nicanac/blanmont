@@ -2,6 +2,8 @@
 
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { formatNumber } from '@/app/utils/format';
+import { GRADE_BANDS, gradeBand, gradeColor, gradeRuns, smoothedGrades, type GradeBand } from '../lib/route-charts';
+import SwatchLegend from './SwatchLegend';
 
 export interface ElevationProfileProps {
   /** Sampled [distanceKm, elevationM] points from GPX. */
@@ -22,8 +24,8 @@ const PAD_TOP = 16;
 const PAD_BOTTOM = 28;
 
 /**
- * Pure SVG bistre elevation profile with interactive pointer/keyboard scrub
- * and an accessible sr-only checkpoint summary table.
+ * Pure SVG elevation profile: bistre relief, line coloured by grade (smoothed over 400 m),
+ * interactive pointer/keyboard scrub and an accessible sr-only checkpoint summary table.
  */
 export default function ElevationProfile({
   points,
@@ -68,23 +70,23 @@ export default function ElevationProfile({
     const innerW = SVG_WIDTH - PAD_LEFT - PAD_RIGHT;
     const innerH = SVG_HEIGHT - PAD_TOP - PAD_BOTTOM;
 
+    const grades = smoothedGrades(clean);
     const coords = clean.map(([dist, ele], idx) => {
       const x = PAD_LEFT + ((dist - minDist) / (maxDist - minDist)) * innerW;
       const y = PAD_TOP + innerH - ((ele - yMin) / yRange) * innerH;
-      let gradePct = 0;
-      if (idx > 0) {
-        const dKm = dist - clean[idx - 1][0];
-        const dM = ele - clean[idx - 1][1];
-        if (dKm > 0.005) {
-          gradePct = (dM / (dKm * 1000)) * 100;
-        }
-      }
-      return { x, y, dist, ele, gradePct };
+      const gradePct = grades[idx];
+      return { x, y, dist, ele, gradePct, band: gradeBand(gradePct) };
     });
 
-    const linePath = coords
-      .map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`)
-      .join(' ');
+    const toPath = (list: typeof coords): string =>
+      list.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+    const linePath = toPath(coords);
+    // One stroke per run of the same grade band; runs share their boundary point.
+    const gradePaths = gradeRuns(coords.map((c) => c.band)).map((run) => ({
+      band: run.band,
+      d: toPath(coords.slice(run.from, run.to + 1)),
+    }));
+    const bandsPresent = new Set<GradeBand>(coords.slice(1).map((c) => c.band));
     const baseY = (PAD_TOP + innerH).toFixed(1);
     const areaPath = `${linePath} L${coords[coords.length - 1].x.toFixed(1)},${baseY} L${coords[0].x.toFixed(1)},${baseY} Z`;
 
@@ -98,6 +100,8 @@ export default function ElevationProfile({
     return {
       coords,
       linePath,
+      gradePaths,
+      bandsPresent,
       areaPath,
       yTicks,
       xTicks,
@@ -179,7 +183,7 @@ export default function ElevationProfile({
               {' · '}
               <span>{formatNumber(Math.round(activeCoord.ele), 0)} m</span>
               {' · '}
-              <span className={activeCoord.gradePct >= 5 ? 'text-brand font-bold' : ''}>
+              <span className={activeCoord.gradePct >= 6 ? 'text-brand font-bold' : ''}>
                 {activeCoord.gradePct >= 0 ? '+' : ''}
                 {formatNumber(activeCoord.gradePct, 1)} %
               </span>
@@ -255,14 +259,18 @@ export default function ElevationProfile({
           ))}
 
           <path d={metrics.areaPath} fill="#b0703b" fillOpacity={0.14} />
-          <path
-            d={metrics.linePath}
-            fill="none"
-            stroke="#b0703b"
-            strokeWidth={2}
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
+          {metrics.gradePaths.map((run, i) => (
+            <path
+              key={i}
+              d={run.d}
+              fill="none"
+              stroke={gradeColor(run.band)}
+              strokeWidth={2.5}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              data-grade={run.band}
+            />
+          ))}
 
           {activeCoord && (
             <g>
@@ -288,8 +296,16 @@ export default function ElevationProfile({
         </svg>
       </div>
 
-      <figcaption className="mt-1.5 text-legend text-ink-3 dark:text-snow-3">
-        Courbe bistre extraite du tracé GPX.
+      <figcaption className="mt-2">
+        <SwatchLegend
+          title="Pente sur 400 m"
+          items={GRADE_BANDS.filter((b) => metrics.bandsPresent.has(b.id)).map((b) => ({
+            id: b.id,
+            label: b.label,
+            hint: b.range,
+            swatch: b.swatch,
+          }))}
+        />
       </figcaption>
 
       <table className="sr-only">

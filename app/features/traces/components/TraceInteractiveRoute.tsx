@@ -8,6 +8,7 @@ import { formatKm, formatMeters } from '@/app/utils/format';
 import { cn } from '@/app/utils/cn';
 import TraceArtwork from './TraceArtwork';
 import ElevationProfile from './ElevationProfile';
+import type { TraceDetailMapProps } from './TraceDetailMap';
 
 const TraceDetailMap = dynamic(() => import('./TraceDetailMap'), {
   ssr: false,
@@ -28,6 +29,10 @@ export interface TraceInteractiveRouteProps {
   elevationM?: number;
   directionLabel?: string | null;
   endpoints?: string | null;
+  /** Outbound bearing of the route (degrees), read against the wind. */
+  routeBearing?: number | null;
+  /** Wind at Blanmont today, streamed over the map. */
+  wind?: TraceDetailMapProps['wind'];
 }
 
 /**
@@ -46,6 +51,8 @@ export default function TraceInteractiveRoute({
   elevationM,
   directionLabel,
   endpoints,
+  routeBearing = null,
+  wind = null,
 }: TraceInteractiveRouteProps): React.ReactElement {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [viewMode, setViewMode] = useState<'map' | 'photo'>(encoded ? 'map' : 'photo');
@@ -130,6 +137,9 @@ export default function TraceInteractiveRoute({
           polyline={encoded!}
           bounds={bounds}
           activePoint={activePoint}
+          elevationProfile={hasElevation ? elevationProfile : undefined}
+          wind={wind}
+          routeBearing={routeBearing}
         />
       ) : (hasPhoto || hasPolyline) ? (
         <TraceArtwork
