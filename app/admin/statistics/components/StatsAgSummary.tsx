@@ -1,10 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useRef } from 'react';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import {
   ArrowDownTrayIcon,
   PrinterIcon,
+  PresentationChartBarIcon,
   TrophyIcon,
   CheckBadgeIcon,
 } from '@heroicons/react/24/outline';
@@ -56,6 +57,12 @@ export default function StatsAgSummary({ stats }: StatsAgSummaryProps): React.Re
     window.print();
   };
 
+  // Projector mode for the AG: the report alone, full screen, scaled up (Esc leaves).
+  const reportRef = useRef<HTMLDivElement>(null);
+  const handlePresent = (): void => {
+    if (document.fullscreenEnabled) void reportRef.current?.requestFullscreen();
+  };
+
   return (
     <div className="space-y-6">
       {/* Top Banner & Quick Actions */}
@@ -101,6 +108,16 @@ export default function StatsAgSummary({ stats }: StatsAgSummaryProps): React.Re
             </button>
           </div>
 
+          <button
+            type="button"
+            onClick={handlePresent}
+            className="inline-flex items-center gap-2 rounded-md border border-line dark:border-night-line px-4 py-2 text-xs font-bold uppercase tracking-[0.07em] font-narrow text-ink dark:text-snow hover:bg-paper-2 dark:hover:bg-night-3 active:translate-y-px transition-colors cursor-pointer whitespace-nowrap"
+            title="Projeter la synthèse en plein écran pendant l'AG (Échap pour quitter)"
+          >
+            <PresentationChartBarIcon className="h-4 w-4" />
+            <span>Présenter</span>
+          </button>
+
           {/* Primary Print Button */}
           <button
             type="button"
@@ -115,7 +132,10 @@ export default function StatsAgSummary({ stats }: StatsAgSummaryProps): React.Re
       </div>
 
       {/* Main Printable Document Section */}
-      <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-6 sm:p-8 space-y-8 print:border-none print:shadow-none print:p-0">
+      <div
+        ref={reportRef}
+        className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-6 sm:p-8 space-y-8 print:border-none print:shadow-none print:p-0 [&:fullscreen]:overflow-y-auto [&:fullscreen]:rounded-none [&:fullscreen]:border-0 [&:fullscreen]:p-12 [&:fullscreen]:[zoom:1.4]"
+      >
         {/* Editorial Header */}
         <div className="border-b border-line dark:border-night-line pb-6">
           <div className="flex items-center justify-between">

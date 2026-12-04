@@ -11,6 +11,7 @@ import {
   type ChartInk,
 } from './chartInks';
 import { formatLooseDate, formatNumber } from '@/app/utils/format';
+import { CompassRose, MONTHS_SHORT_FR } from './StatsVisuals';
 
 import React, { useState, useMemo } from 'react';
 import {
@@ -51,20 +52,7 @@ ChartJS.register(
   Filler
 );
 
-export const MONTHS_SHORT_FR = [
-  'janv.',
-  'févr.',
-  'mars',
-  'avr.',
-  'mai',
-  'juin',
-  'juil.',
-  'août',
-  'sept.',
-  'oct.',
-  'nov.',
-  'déc.',
-];
+export { MONTHS_SHORT_FR };
 const DAYS_FULL_FR = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 const MONTHS_FULL_FR = [
   'Janvier',
@@ -849,9 +837,6 @@ export function GroupCompositionChart({
   );
 }
 
-/** Inks of the trace-direction slices, in order. */
-const DIRECTION_INKS: readonly ChartInk[] = ['brand', 'vert', 'hydro', 'ambre', 'bistre', 'ink-3'];
-
 interface TracesDistanceChartProps {
   tracesStats: TracesCatalogStats;
 }
@@ -942,31 +927,6 @@ interface TracesDirectionChartProps {
 export function TracesDirectionChart({
   tracesStats,
 }: TracesDirectionChartProps): React.ReactElement {
-  const data = {
-    labels: tracesStats.directionDistribution.map((d) => d.direction),
-    datasets: [
-      {
-        data: tracesStats.directionDistribution.map((d) => d.count),
-        backgroundColor: DIRECTION_INKS.map((ink) => inkColor(ink)),
-        borderWidth: 2,
-        borderColor: inkColor('paper'),
-      },
-    ],
-  };
-
-  const options = {
-    responsive: true,
-    maintainAspectRatio: false,
-    cutout: '72%',
-    plugins: {
-      legend: { display: false },
-      tooltip: {
-        ...tooltipStyle(),
-        padding: 10,
-      },
-    },
-  };
-
   return (
     <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 sm:p-6">
       <div className="border-b border-line dark:border-night-line pb-3 mb-4">
@@ -974,57 +934,13 @@ export function TracesDirectionChart({
           Orientation &amp; Terroirs Explorés
         </h3>
         <p className="text-xs text-ink-3 dark:text-snow-3">
-          Répartition géographique des parcours du club
+          Rose des directions des {tracesStats.totalTraces} parcours du club, au départ de Blanmont
         </p>
       </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 items-center gap-6 py-2">
-        <div className="relative flex h-52 items-center justify-center">
-          <div className="h-full w-full max-w-[200px]">
-            <Doughnut
-              data={data}
-              options={options}
-              aria-label={chartSummary('Orientation des parcours', data)}
-            />
-          </div>
-          <div className="pointer-events-none absolute flex flex-col items-center justify-center text-center">
-            <span className="text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-narrow">
-              {tracesStats.totalTraces}
-            </span>
-            <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
-              Parcours
-            </span>
-          </div>
-        </div>
-
-        <div className="space-y-1.5 min-w-0">
-          {tracesStats.directionDistribution.map((d, idx) => (
-            <div
-              key={d.direction}
-              className="flex items-center justify-between gap-3 rounded-md border border-line dark:border-night-line bg-paper-2/70 dark:bg-night-3/60 px-3 py-2 text-xs"
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <span
-                  className={`h-2.5 w-2.5 rounded-full shrink-0 ${INK_BG_CLASS[DIRECTION_INKS[idx % DIRECTION_INKS.length]]}`}
-                />
-                <span className="font-semibold text-ink dark:text-snow truncate">
-                  {d.direction}
-                </span>
-              </div>
-              <span className="font-extrabold text-ink dark:text-snow tabular-nums font-narrow shrink-0">
-                {d.count}{' '}
-                <span className="font-normal font-sans text-ink-3 dark:text-snow-3 text-legend">
-                  parcours
-                </span>
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
+      <CompassRose distribution={tracesStats.directionDistribution} />
     </div>
   );
 }
-
 interface DemocracyPopularChartProps {
   democracy: DemocracyStats;
 }

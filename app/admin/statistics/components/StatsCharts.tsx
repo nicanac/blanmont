@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { groupKey } from '@/app/lib/groupLabels';
 import {
@@ -23,8 +24,31 @@ import {
 
 import { formatLooseDate, formatNumber } from '@/app/utils/format';
 import AnimatedCounter from './AnimatedCounter';
-import { monthIntensityClass } from './chartInks';
 import StatsAgSummary from './StatsAgSummary';
+import {
+  AttendanceStrip,
+  CarreVertPodium,
+  DeltaChip,
+  RideCalendar,
+  Sparkline,
+  comparableMonthIndex,
+  monthlySeries,
+  seasonDelta,
+  type MonthlyMeasure,
+} from './StatsVisuals';
+
+// Leaflet touches window on import: client-only.
+const StatsTracesMap = dynamic(() => import('./StatsTracesMap'), {
+  ssr: false,
+  loading: () => <div className="h-[420px] rounded-md border border-line bg-paper-2 dark:border-night-line dark:bg-night-3" />,
+});
+
+/** Headline rows that have a month-by-month measure to trend and compare. */
+const ROW_MEASURE: Record<string, MonthlyMeasure> = {
+  'Kilomètres-peloton': 'pelotonKm',
+  'Dénivelé positif cumulé': 'pelotonElevation',
+  'Sorties tenues': 'eventCount',
+};
 import {
   adminBandClass,
   adminBandTitleClass,
@@ -42,7 +66,6 @@ import {
   TracesDistanceChart,
   TracesDirectionChart,
   DemocracyPopularChart,
-  MONTHS_SHORT_FR,
 } from './StatsChartsVisualizations';
 
 interface StatsChartsProps {
@@ -134,6 +157,27 @@ export default function StatsCharts({
     feedback,
     selectedYear,
   ]);
+
+  // Same months of the previous season, for the headline trends.
+  const previousYear = Number(selectedYear) - 1;
+  const previousMonthly = useMemo(
+    () =>
+      computeClubStatistics({
+        entries,
+        events,
+        allAttendance,
+        traces,
+        members,
+        saturdayRides,
+        votes,
+        feedback,
+        selectedYear: String(previousYear),
+      }).monthlyData,
+    [entries, events, allAttendance, traces, members, saturdayRides, votes, feedback, previousYear]
+  );
+  const lastComparableMonth = comparableMonthIndex(selectedYear);
+  const rideDates = useMemo(() => stats.weeklyDistribution.map((w) => w.isoDate), [stats.weeklyDistribution]);
+  const hasTraceGeometry = traces.some((t) => Boolean(t.polyline));
 
   // 3. Filtered Carré Vert entries for Table view
   const displayedEntries = useMemo(() => {
@@ -388,10 +432,12 @@ export default function StatsCharts({
                   </>
                 ),
               },
-            ].map((row) => (
+            ].map((row) => {
+              const measure = ROW_MEASURE[row.term];
+              return (
               <div
                 key={row.term}
-                className="grid gap-x-6 gap-y-0.5 px-5 py-3 sm:grid-cols-[14rem_10rem_1fr] sm:items-baseline"
+                className="grid gap-x-6 gap-y-0.5 px-5 py-3 sm:grid-cols-[14rem_10rem_1fr_auto] sm:items-center"
               >
                 <dt className="font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
                   {row.term}
@@ -400,8 +446,24 @@ export default function StatsCharts({
                   {row.figure}
                 </dd>
                 <dd className="text-xs text-ink-3 dark:text-snow-3">{row.note}</dd>
+                <dd className="flex items-center gap-3 sm:justify-end">
+                  {measure && (
+                    <>
+                      <Sparkline
+                        values={monthlySeries(stats.monthlyData, measure, lastComparableMonth)}
+                        label={`${row.term} mois par mois`}
+                        className="text-vert"
+                      />
+                      <DeltaChip
+                        delta={seasonDelta(stats.monthlyData, previousMonthly, measure, lastComparableMonth)}
+                        previousYear={previousYear}
+                      />
+                    </>
+                  )}
+                </dd>
               </div>
-            ))}
+              );
+            })}
           </dl>
 
           {/* Visualizations Grid Section */}
@@ -423,7 +485,7 @@ export default function StatsCharts({
                     Intensité Mensuelle du Peloton
                   </h3>
                   <p className="text-xs text-ink-3 dark:text-snow-3">
-                    Volume cumulé de présences mois par mois sur la saison
+                    Chaque sortie de la saison, avec le total de présences du mois
                   </p>
                 </div>
                 <span className="text-xs font-bold text-ink-3 dark:text-snow-3 uppercase tracking-wider font-narrow">
@@ -434,7 +496,7 @@ export default function StatsCharts({
               {/* Key: one ink (attendance), the darker the busier */}
               <p className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-3 dark:text-snow-3">
                 <span>
-                  Présences par mois, plus l&apos;encre est foncée plus le peloton est fourni :
+                  Une case par sortie, plus l&apos;encre est foncée plus le peloton est fourni :
                 </span>
                 <span className="inline-flex items-center gap-1" aria-hidden="true">
                   <span className="h-2.5 w-3 rounded-xs bg-vert opacity-30" />
@@ -451,40 +513,7 @@ export default function StatsCharts({
                 </span>
               </p>
 
-              <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-12 gap-2 text-center">
-                {stats.monthlyData.map((m, monthIdx) => {
-                  const maxMonthly = Math.max(
-                    ...stats.monthlyData.map((x) => x.totalAttendance),
-                    1
-                  );
-                  const intensityRatio = m.totalAttendance / maxMonthly;
-
-                  return (
-                    <div
-                      key={m.monthName}
-                      className="flex flex-col items-center justify-between rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-3 p-2.5 transition-colors"
-                    >
-                      <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
-                        {MONTHS_SHORT_FR[monthIdx] ?? m.monthName}
-                      </span>
-                      <div className="my-2 h-14 w-full flex items-end justify-center">
-                        <div
-                          className={`w-4 rounded-xs transition-all duration-300 ${
-                            m.totalAttendance > 0
-                              ? `bg-vert ${monthIntensityClass(intensityRatio)}`
-                              : 'bg-line dark:bg-night-line'
-                          }`}
-                          style={{ height: `${Math.max(intensityRatio * 100, 8)}%` }}
-                          title={`${m.totalAttendance} présences (${m.pelotonKm} km)`}
-                        />
-                      </div>
-                      <span className="text-xs font-bold text-ink dark:text-snow tabular-nums font-narrow">
-                        {m.totalAttendance}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
+              <RideCalendar rides={stats.weeklyDistribution} />
             </div>
           </div>
 
@@ -644,6 +673,20 @@ export default function StatsCharts({
             </div>
           </div>
 
+          {stats.carreVert.podium.some((p) => p.rides > 0) && (
+            <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 sm:p-6">
+              <div className="border-b border-line dark:border-night-line pb-3 mb-6">
+                <h3 className="font-semiwide text-sm font-bold uppercase tracking-wider text-ink dark:text-snow">
+                  Podium du Carré Vert {selectedYear}
+                </h3>
+                <p className="text-xs text-ink-3 dark:text-snow-3">
+                  Les trois cyclistes les plus réguliers de la saison
+                </p>
+              </div>
+              <CarreVertPodium podium={stats.carreVert.podium} />
+            </div>
+          )}
+
           {/* Histogram chart of attendance */}
           <RidesHistogramChart ridesBuckets={stats.carreVert.ridesBuckets} />
 
@@ -722,6 +765,9 @@ export default function StatsCharts({
                     <th className="px-5 py-3 text-right text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
                       Carrés Validés
                     </th>
+                    <th className="px-5 py-3 text-left text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+                      Régularité
+                    </th>
                     <th className="px-5 py-3 text-right text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
                       Taux d&apos;Assiduité
                     </th>
@@ -798,6 +844,11 @@ export default function StatsCharts({
                           {entry.rides}
                         </td>
 
+                        {/* One tick per club ride, filled when present */}
+                        <td data-label="Régularité" className="whitespace-nowrap px-5 py-3">
+                          <AttendanceStrip rideDates={rideDates} dates={entry.dates} />
+                        </td>
+
                         {/* Attendance Percentage & Progress Bar */}
                         <td
                           data-label="Taux d'Assiduité"
@@ -823,7 +874,7 @@ export default function StatsCharts({
                   ) : (
                     <tr>
                       <td
-                        colSpan={6}
+                        colSpan={7}
                         className="px-5 py-8 text-center text-xs font-semibold text-ink-3 dark:text-snow-3"
                       >
                         Aucun cycliste ne correspond à votre recherche.
@@ -924,6 +975,20 @@ export default function StatsCharts({
             <TracesDistanceChart tracesStats={stats.traces} />
             <TracesDirectionChart tracesStats={stats.traces} />
           </div>
+
+          {hasTraceGeometry && (
+            <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 sm:p-6">
+              <div className="border-b border-line dark:border-night-line pb-3 mb-4">
+                <h3 className="font-semiwide text-sm font-bold uppercase tracking-wider text-ink dark:text-snow">
+                  Carte des Routes du Club
+                </h3>
+                <p className="text-xs text-ink-3 dark:text-snow-3">
+                  Tous les parcours superposés : plus le trait est foncé, plus la route revient dans le catalogue
+                </p>
+              </div>
+              <StatsTracesMap traces={traces} />
+            </div>
+          )}
 
           {/* Top Rated Traces List */}
           <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 sm:p-6">
