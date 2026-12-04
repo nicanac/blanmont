@@ -137,6 +137,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.91.6] - 2026-12-04
+
+### Fixed
+- fix(galerie): an album is created from its Google Photos link, checked as soon as it is entered (#476) (#478) (`3e2de4b`)
 ## [0.91.5] - 2026-12-04
 
 ### Fixed
