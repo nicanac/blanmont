@@ -14,6 +14,7 @@ import {
   type CatalogueEntry,
 } from '../lib/catalogue';
 import TraceArtwork from './TraceArtwork';
+import ElevationSpark from './ElevationSpark';
 
 interface TraceCardProps {
   trace: AnyCatalogueTrace;
@@ -140,6 +141,7 @@ export default function TraceCard({
         {entry.endpoints && <p className="mt-1 truncate text-sm text-ink-3 dark:text-snow-3">{entry.endpoints}</p>}
 
         <div className="min-h-4 flex-1" aria-hidden="true" />
+        {entry.spark && <ElevationSpark values={entry.spark} className="mb-2 h-7" />}
         <dl className="grid grid-cols-2 gap-3 border-t border-ink pt-3 dark:border-snow-3">
           <Metric term="Distance" value={formatKm(entry.distance)} unit="km" />
           <Metric

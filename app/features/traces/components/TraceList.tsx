@@ -7,6 +7,7 @@ import {
   AdjustmentsHorizontalIcon,
   ArrowPathIcon,
   CalendarDaysIcon,
+  ChartBarIcon,
   ChevronDownIcon,
   ListBulletIcon,
   MagnifyingGlassIcon,
@@ -45,6 +46,7 @@ import TraceCard from './TraceCard';
 import { CATALOGUE_QUERY_KEY } from './BackToCatalogue';
 import TraceFilters from './TraceFilters';
 import TraceTable from './TraceTable';
+import TraceScatter from './TraceScatter';
 
 const TraceCatalogueMap = dynamic(() => import('./TraceCatalogueMap'), {
   ssr: false,
@@ -76,6 +78,7 @@ const fieldBox =
 const VIEWS: { id: CatalogueView; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'grille', label: 'Grille', icon: Squares2X2Icon },
   { id: 'liste', label: 'Liste', icon: ListBulletIcon },
+  { id: 'nuage', label: 'Nuage', icon: ChartBarIcon },
   { id: 'carte', label: 'Carte', icon: MapPinIcon },
 ];
 
@@ -404,6 +407,8 @@ export default function TraceList({
                 />
               ) : view === 'liste' ? (
                 <TraceTable entries={shown} />
+              ) : view === 'nuage' ? (
+                <TraceScatter entries={shown} />
               ) : view === 'carte' ? (
                 <TraceCatalogueMap entries={shown} />
               ) : (

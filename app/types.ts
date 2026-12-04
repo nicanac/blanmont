@@ -138,7 +138,8 @@ export interface Trace {
 
 /**
  * Slim projection of a Trace sent in the /traces RSC payload:
- * omits heavy fields (`gpxContent`, `photoPreviews`, `elevationProfile`) and
+ * omits heavy fields (`gpxContent`, `photoPreviews`, `elevationProfile`, replaced by a
+ * 32-point `elevationSpark`) and
  * keeps a decimated preview polyline only when no cover photo is present.
  */
 export type TraceCatalogueItem = Omit<
@@ -146,6 +147,8 @@ export type TraceCatalogueItem = Omit<
   'gpxContent' | 'photoPreviews' | 'elevationProfile'
 > & {
   hasGpx: boolean;
+  /** 32 evenly spaced elevations (m) resampled from `elevationProfile`, for the card sparkline. */
+  elevationSpark?: number[];
 };
 
 /**
