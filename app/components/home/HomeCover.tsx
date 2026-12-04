@@ -7,7 +7,7 @@ import WindField from '@/app/components/carte/WindField';
 import { WindRose } from '@/app/components/carte/WindRose';
 import { WeatherGlyph } from '@/app/components/carte/WeatherGlyph';
 import { ScaleBar, NorthArrow } from '@/app/components/carte/ScaleBar';
-import { DEPARTURE_POINT, MAP_CREDITS } from '@/app/components/carte/territory';
+import { DEPARTURE_POINT } from '@/app/components/carte/territory';
 import type { PaceGroupCode } from '@/app/constants/cycling';
 import type { RideWeather } from '@/app/lib/weather';
 import type { HeroSettings, WeekendPoll } from '@/app/types';
@@ -402,9 +402,6 @@ export default function HomeCover({
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
           <HeroInfoStrip cards={cards} />
           <div className="flex items-end justify-between gap-5 lg:justify-end">
-            <p className="max-w-[18rem] text-legend leading-snug text-ink-3 lg:text-right dark:text-snow-3">
-              {MAP_CREDITS}
-            </p>
             <div className="flex shrink-0 items-end gap-3 [--sheet:1400px] sm:[--sheet:1900px] lg:[--sheet:2700px]">
               <ScaleBar km={2} widthClassName="w-[calc(var(--sheet)*2/32)]" />
               <NorthArrow className="h-7" />
