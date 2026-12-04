@@ -18,6 +18,7 @@ import {
   seasonDelta,
 } from '@/app/admin/statistics/components/StatsVisuals';
 import { decodeTraceLines } from '@/app/admin/statistics/components/StatsTracesMap';
+import { seasonRideDates } from '@/app/components/carte/AttendanceStrip';
 import type { MonthlyTimelinePoint, WeeklyTimelinePoint } from '@/app/lib/clubStatistics';
 import type { Trace } from '@/app/types';
 
@@ -111,6 +112,20 @@ describe('Carré Vert visuals', () => {
   it('fills one tick per ride attended', () => {
     render(<AttendanceStrip rideDates={['2026-04-04', '2026-04-11', '2026-04-18']} dates={['4/4/2026', '18/4/2026']} />);
     expect(screen.getByRole('img', { name: 'Présent à 2 sorties sur 3' })).toBeInTheDocument();
+  });
+
+  it('lists the season rides once, in order, from every member', () => {
+    expect(seasonRideDates([['18/4/2026', '2025-04-04'], ['2026-04-04', '2026-04-18']], 2026)).toEqual([
+      '2026-04-04',
+      '2026-04-18',
+    ]);
+  });
+
+  it('stretches the ticks across the drawer at the md size', () => {
+    render(<AttendanceStrip rideDates={['2026-04-04', '2026-04-11']} dates={['2026-04-11']} size="md" />);
+    const strip = screen.getByRole('img', { name: 'Présent à 1 sortie sur 2' });
+    expect(strip.className).toContain('w-full');
+    expect(strip.children).toHaveLength(2);
   });
 
   it('shows the podium and hides it when nobody rode', () => {

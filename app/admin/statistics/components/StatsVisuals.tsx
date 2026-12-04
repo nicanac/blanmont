@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import { parseDateInfo } from '@/app/lib/carreVert';
 import type {
   CarreVertStats,
   MonthlyTimelinePoint,
@@ -247,28 +246,5 @@ export function CarreVertPodium({ podium }: { podium: CarreVertStats['podium'] }
   );
 }
 
-/** ISO dates a member rode, from the leaderboard's display dates ("3/1/2026"). */
-export function attendedIsoDates(dates: string[]): Set<string> {
-  const set = new Set<string>();
-  for (const d of dates) {
-    const info = parseDateInfo(d);
-    if (info) set.add(info.isoDate);
-  }
-  return set;
-}
-
-/** One tick per club ride of the season, filled when the member was there. */
-export function AttendanceStrip({ rideDates, dates }: { rideDates: string[]; dates: string[] }): React.ReactElement {
-  const attended = attendedIsoDates(dates);
-  const present = rideDates.filter((d) => attended.has(d)).length;
-  return (
-    <span role="img" aria-label={`Présent à ${present} sorties sur ${rideDates.length}`} className="flex h-3 items-stretch gap-px">
-      {rideDates.map((d) => (
-        <span
-          key={d}
-          className={cn('w-[3px] rounded-[1px]', attended.has(d) ? 'bg-vert' : 'bg-line dark:bg-night-line')}
-        />
-      ))}
-    </span>
-  );
-}
+// The strip itself is shared with the member drawer of /leaderboard.
+export { AttendanceStrip, attendedIsoDates } from '@/app/components/carte/AttendanceStrip';

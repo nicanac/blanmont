@@ -3,6 +3,9 @@
  * written in French, and where a podium card sits on a wide screen (#305).
  */
 
+import { calculateMemberCarres, parseDateInfo } from '../lib/carreVert';
+import { seasonRideDates } from '../components/carte/AttendanceStrip';
+
 /** Competition ranks (1, 1, 3, 4…) of rows already sorted by descending score. */
 export function competitionRanks(rows: ReadonlyArray<{ id: string; score: number }>): Record<string, number> {
   const ranks: Record<string, number> = {};
@@ -37,4 +40,44 @@ export function ordinalRank(rank: number, tied = false): string {
 export function podiumColumns(ranks: readonly number[]): number[] {
   const sharedFirst = ranks.length > 1 && ranks[0] === ranks[1];
   return sharedFirst ? ranks.map((_, i) => i) : ranks.map((_, i) => [1, 0, 2][i]);
+}
+
+export interface RankMovements {
+  /** ISO date of the season's latest ride, the one the movement is measured across; null without two rides. */
+  lastRide: string | null;
+  /** Places gained (positive) or lost (negative) at that ride; null when the rider was not ranked before it. */
+  moves: Record<string, number | null>;
+}
+
+/**
+ * Rank movement of each ranked rider at the season's latest ride: the competition rank
+ * before that ride (rides minus the carré it added) against the rank now.
+ */
+export function rankMovements(
+  entries: ReadonlyArray<{ id: string; rides: number; dates: string[] }>,
+  year: number
+): RankMovements {
+  const rideDates = seasonRideDates(
+    entries.map((e) => e.dates),
+    year
+  );
+  if (rideDates.length < 2) return { lastRide: null, moves: {} };
+  const lastRide = rideDates[rideDates.length - 1];
+
+  const ranked = entries.filter((e) => e.rides > 0);
+  const before = ranked.map((e) => {
+    const withoutLast = e.dates.filter((d) => parseDateInfo(d)?.isoDate !== lastRide);
+    if (withoutLast.length === e.dates.length) return { id: e.id, score: e.rides };
+    // A Sunday ride after the Saturday of the same weekend adds no carré.
+    const added = calculateMemberCarres(e.dates, year).carres - calculateMemberCarres(withoutLast, year).carres;
+    return { id: e.id, score: e.rides - added };
+  });
+
+  const byScore = (rows: { id: string; score: number }[]): { id: string; score: number }[] => [...rows].sort((a, b) => b.score - a.score);
+  const now = competitionRanks(byScore(ranked.map((e) => ({ id: e.id, score: e.rides }))));
+  const prev = competitionRanks(byScore(before.filter((r) => r.score > 0)));
+
+  const moves: Record<string, number | null> = {};
+  for (const e of ranked) moves[e.id] = prev[e.id] === undefined ? null : prev[e.id] - now[e.id];
+  return { lastRide, moves };
 }
