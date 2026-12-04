@@ -141,6 +141,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.92.2] - 2026-12-04
+
+### Fixed
+- fix(home): the riders announced line and the meeting place beside the hour share one icon column and text size, so their texts line up (#486) (`c541e31`)
 ## [0.92.1] - 2026-12-04
 
 ### Fixed
