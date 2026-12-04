@@ -26,6 +26,7 @@ import {
 import { JerseyIcon, TrophySquareIcon } from '@/app/components/ui/CyclingIcons';
 import { RoadSwatch } from '@/app/components/carte/RoadSwatch';
 import { GeodeticMark } from '@/app/components/carte/GeodeticMark';
+import { RoutePlate } from '@/app/components/carte/RoutePlate';
 import AdminPageHeader from './AdminPageHeader';
 import Badge from '@/app/components/ui/Badge';
 import { buttonVariants } from '@/app/components/ui/Button';
@@ -76,7 +77,6 @@ export default function AdminDashboard({
     dayCounts,
     pendingTrials,
     pendingTrialsCount,
-    unreadContactsCount = 0,
     recentPosts,
     briefingGroups,
     pendingOrdersCount,
@@ -93,6 +93,8 @@ export default function AdminDashboard({
     possibleCarres,
     recentLogs,
     actionableCount,
+    todoLedger,
+    nextRideRoute,
   } = data;
 
   const paceOf = (code: PaceGroupCode): string =>
@@ -104,14 +106,9 @@ export default function AdminDashboard({
   );
 
   const nextRideEditHref = nextRide ? `/admin/events/${nextRide.id}/edit` : null;
-  const missingNextRideGpx = Boolean(nextRide && nextRideTraces.length === 0);
-  const showPriorityCallout =
-    pendingTrialsCount > 0 ||
-    unreadContactsCount > 0 ||
-    pendingOrdersCount > 0 ||
-    unmatchedBankCount > 0 ||
-    openReportsCount > 0 ||
-    missingNextRideGpx;
+  const showPriorityCallout = todoLedger.length > 0;
+  // The age of the oldest waiting item, beside the count in the sheet legend.
+  const oldestTodo = todoLedger.find((row) => row.key !== 'gpx' && row.ageLabel);
 
   const pollStatusBadge = activePoll ? (
     <Badge variant="success" size="sm">
@@ -148,6 +145,7 @@ export default function AdminDashboard({
                 {actionableCount > 0 ? `${actionableCount} en attente` : 'À jour'}
               </span>
             ),
+            ...(oldestTodo ? { hint: `plus ancien ${oldestTodo.ageLabel}` } : {}),
           },
           { term: 'Parcours', value: `${traceCount} traces`, hint: `${upcomingEvents} sous 7 j` },
         ]}
@@ -232,113 +230,53 @@ export default function AdminDashboard({
             </Badge>
           </div>
 
-          <ul className="divide-y divide-line dark:divide-night-line text-xs">
-            {pendingTrialsCount > 0 && (
-              <li className="py-2.5 flex flex-wrap items-center justify-between gap-3">
-                <div className="text-ink dark:text-snow">
-                  <strong className="tabular-nums font-bold">{pendingTrialsCount}</strong>{' '}
-                  {pendingTrialsCount > 1
-                    ? 'candidatures de sortie d’essai en attente de parrainage'
-                    : 'candidature de sortie d’essai en attente de parrainage'}
-                </div>
-                <Link
-                  href="/admin/prospects"
-                  className="inline-flex items-center gap-1 font-narrow font-bold uppercase tracking-wider text-brand-strong hover:underline dark:text-brand-soft"
+          {/* The ledger: what waits, how many, since when, where to clear it. Oldest first. */}
+          <table className="w-full text-xs">
+            <caption className="sr-only">À traiter, le plus ancien en premier</caption>
+            <thead className="sr-only">
+              <tr>
+                <th scope="col">Nombre</th>
+                <th scope="col">À traiter</th>
+                <th scope="col">Plus ancien</th>
+                <th scope="col">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line dark:divide-night-line">
+              {todoLedger.map((row) => (
+                <tr
+                  key={row.key}
+                  className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 py-2.5 sm:table-row"
                 >
-                  <span>Gérer les candidatures</span>
-                  <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </li>
-            )}
-
-            {unreadContactsCount > 0 && (
-              <li className="py-2.5 flex flex-wrap items-center justify-between gap-3">
-                <div className="text-ink dark:text-snow">
-                  <strong className="tabular-nums font-bold">{unreadContactsCount}</strong>{' '}
-                  {unreadContactsCount > 1
-                    ? 'nouveaux messages de contact à traiter'
-                    : 'nouveau message de contact à traiter'}
-                </div>
-                <Link
-                  href="/admin/contacts"
-                  className="inline-flex items-center gap-1 font-narrow font-bold uppercase tracking-wider text-brand-strong hover:underline dark:text-brand-soft"
-                >
-                  <span>Ouvrir les messages</span>
-                  <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </li>
-            )}
-
-            {pendingOrdersCount > 0 && (
-              <li className="py-2.5 flex flex-wrap items-center justify-between gap-3">
-                <div className="text-ink dark:text-snow">
-                  <strong className="tabular-nums font-bold">{pendingOrdersCount}</strong>{' '}
-                  {pendingOrdersCount > 1
-                    ? 'commandes d’équipement en attente de paiement'
-                    : 'commande d’équipement en attente de paiement'}
-                </div>
-                <Link
-                  href="/admin/commandes"
-                  className="inline-flex items-center gap-1 font-narrow font-bold uppercase tracking-wider text-brand-strong hover:underline dark:text-brand-soft"
-                >
-                  <span>Voir les commandes</span>
-                  <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </li>
-            )}
-
-            {unmatchedBankCount > 0 && (
-              <li className="py-2.5 flex flex-wrap items-center justify-between gap-3">
-                <div className="text-ink dark:text-snow">
-                  <strong className="tabular-nums font-bold">{unmatchedBankCount}</strong>{' '}
-                  {unmatchedBankCount > 1
-                    ? 'virements CODA non rapprochés'
-                    : 'virement CODA non rapproché'}
-                </div>
-                <Link
-                  href="/admin/commandes/banque"
-                  className="inline-flex items-center gap-1 font-narrow font-bold uppercase tracking-wider text-brand-strong hover:underline dark:text-brand-soft"
-                >
-                  <span>Rapprocher en banque</span>
-                  <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </li>
-            )}
-
-            {openReportsCount > 0 && (
-              <li className="py-2.5 flex flex-wrap items-center justify-between gap-3">
-                <div className="text-ink dark:text-snow">
-                  <strong className="tabular-nums font-bold">{openReportsCount}</strong>{' '}
-                  {openReportsCount > 1
-                    ? 'retours visuels ouverts à traiter'
-                    : 'retour visuel ouvert à traiter'}
-                </div>
-                <Link
-                  href="/admin/retours"
-                  className="inline-flex items-center gap-1 font-narrow font-bold uppercase tracking-wider text-brand-strong hover:underline dark:text-brand-soft"
-                >
-                  <span>Ouvrir les retours</span>
-                  <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </li>
-            )}
-
-            {missingNextRideGpx && nextRide && (
-              <li className="py-2.5 flex flex-wrap items-center justify-between gap-3">
-                <div className="text-ink dark:text-snow">
-                  La prochaine sortie ({nextRide.location || 'Blanmont'} ·{' '}
-                  {formatDashboardDate(nextRide.isoDate)}) n&apos;a pas encore de trace GPX liée.
-                </div>
-                <Link
-                  href="/admin/traces"
-                  className="inline-flex items-center gap-1 font-narrow font-bold uppercase tracking-wider text-brand-strong hover:underline dark:text-brand-soft"
-                >
-                  <span>Lier une trace</span>
-                  <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </li>
-            )}
-          </ul>
+                  <td className="font-narrow text-lg font-extrabold leading-none tabular-nums text-ink sm:w-12 sm:py-2.5 dark:text-snow">
+                    {row.count}
+                  </td>
+                  <td className="text-ink sm:py-2.5 sm:pr-3 dark:text-snow">{row.label}</td>
+                  <td
+                    className={cn(
+                      'whitespace-nowrap text-right font-narrow font-bold tabular-nums sm:w-32 sm:py-2.5 sm:pr-4',
+                      row.late ? 'text-brand-strong dark:text-brand-soft' : 'text-ink-3 dark:text-snow-3'
+                    )}
+                  >
+                    {row.ageLabel && (
+                      <>
+                        {row.key !== 'gpx' && <span className="sr-only">plus ancien : </span>}
+                        {row.ageLabel}
+                      </>
+                    )}
+                  </td>
+                  <td className="col-span-2 col-start-2 sm:py-2.5 sm:text-right">
+                    <Link
+                      href={row.href}
+                      className="inline-flex items-center gap-1 font-narrow font-bold uppercase tracking-wider text-brand-strong hover:underline dark:text-brand-soft"
+                    >
+                      <span>{row.action}</span>
+                      <ArrowRightIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
 
           {pendingTrialsCount > 0 && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-line dark:border-night-line">
@@ -470,6 +408,19 @@ export default function AdminDashboard({
                 </div>
               </div>
             </div>
+
+            {/* The next ride's route plate: course, departure mark, elevation line. */}
+            {nextRideRoute && (
+              <RoutePlate
+                route={nextRideRoute}
+                caption={
+                  nextRide
+                    ? `Parcours · ${formatDashboardDate(nextRide.isoDate)}${nextRideTraces.length > 1 ? ` · ${nextRideTraces[0].title || 'Trace 1'}` : ''}`
+                    : 'Parcours'
+                }
+                layout="side"
+              />
+            )}
 
             {/* Group Breakdown Ledger Rows */}
             <div className="space-y-3">
