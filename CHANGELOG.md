@@ -130,6 +130,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.90.3] - 2026-12-04
+
+### Fixed
+- fix(home): stop the Gravel group overflowing the weekend board (#455) (#456) (`35e567c`)
 ## [0.90.2] - 2026-12-03
 
 ### Fixed
