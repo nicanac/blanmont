@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import AdminLayout from '@/app/admin/layout';
 
@@ -43,6 +43,24 @@ describe('Admin navigation rail (#466)', () => {
 
     fireEvent.mouseLeave(rail);
     expect(rail.className).toContain('md:w-[72px]');
+  });
+
+  it('does not leave a stale item tooltip once the pointer has left the rail (#475)', () => {
+    render(<AdminLayout>page</AdminLayout>);
+    const rail = screen.getByRole('complementary');
+    const link = rail.querySelector('nav a') as HTMLElement;
+    const name = link.getAttribute('aria-label') as string;
+
+    // Same pointer move: the rail opens (peek) and the item reports its hover with the still-collapsed closure.
+    act(() => {
+      fireEvent.mouseEnter(rail);
+      fireEvent.mouseEnter(link);
+    });
+    fireEvent.mouseLeave(link); // ignored by the item once the rail is open
+    fireEvent.mouseLeave(rail);
+
+    expect(rail.className).toContain('md:w-[72px]');
+    expect(screen.queryByText(name)).toBeNull();
   });
 
   it('stays open when the user pinned it open', async () => {
