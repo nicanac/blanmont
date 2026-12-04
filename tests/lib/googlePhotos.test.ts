@@ -1,0 +1,64 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import {
+  isGooglePhotosShareUrl,
+  parseGooglePhotosAlbum,
+  resolveGooglePhotosAlbum,
+} from '@/app/lib/googlePhotos';
+
+const SHARE_PAGE = `<html><head><meta property="og:image" content="https://lh3.googleusercontent.com/pw/AP1Gcz_cover-1=w600-h315-p-k"></head><body>
+<img src="https://lh3.googleusercontent.com/a/ACg8oc-owner-avatar">
+"https://lh3.googleusercontent.com/pw/AP1Gcz_cover-1=w400" "https://lh3.googleusercontent.com/pw/AP1Gcz_photo-2=w400" "https://lh3.googleusercontent.com/pw/AP1Gcz_cover-1"
+</body></html>`;
+
+const pageResponse = (body: string, init: { status?: number; url?: string } = {}) =>
+  // Response.url is a getter; the final URL tells where Google redirected.
+  Object.defineProperty(new Response(body, { status: init.status ?? 200 }), 'url', {
+    value: init.url ?? 'https://photos.google.com/share/AF1Qip-album',
+  });
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('googlePhotos', () => {
+  it('recognises share links only', () => {
+    expect(isGooglePhotosShareUrl('https://photos.app.goo.gl/TvSEzBN8y1DYFM487')).toBe(true);
+    expect(isGooglePhotosShareUrl('https://photos.google.com/share/AF1Qip')).toBe(true);
+    expect(isGooglePhotosShareUrl('https://lh3.googleusercontent.com/pw/AP1Gcz')).toBe(false);
+    expect(isGooglePhotosShareUrl('http://photos.app.goo.gl/x')).toBe(false);
+    expect(isGooglePhotosShareUrl('https://photos.app.goo.gl.evil.example/x')).toBe(false);
+    expect(isGooglePhotosShareUrl('/images/home-hero.jpg')).toBe(false);
+    expect(isGooglePhotosShareUrl(undefined)).toBe(false);
+  });
+
+  it('reads the cover and the photos in page order, without size suffix or avatars', () => {
+    expect(parseGooglePhotosAlbum(SHARE_PAGE)).toEqual({
+      coverUrl: 'https://lh3.googleusercontent.com/pw/AP1Gcz_cover-1',
+      images: ['https://lh3.googleusercontent.com/pw/AP1Gcz_cover-1', 'https://lh3.googleusercontent.com/pw/AP1Gcz_photo-2'],
+    });
+  });
+
+  it('resolves a share link', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(pageResponse(SHARE_PAGE));
+    vi.stubGlobal('fetch', fetchMock);
+    const album = await resolveGooglePhotosAlbum('https://photos.app.goo.gl/abc');
+    expect(album.images).toHaveLength(2);
+    expect(fetchMock).toHaveBeenCalledWith('https://photos.app.goo.gl/abc', expect.any(Object));
+  });
+
+  it('never fetches a link outside Google Photos', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(resolveGooglePhotosAlbum('http://169.254.169.254/latest')).rejects.toThrow(/lien de partage/);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('reports a private album (redirect to sign-in), a dead link and an empty album', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(pageResponse('', { url: 'https://accounts.google.com/signin' })));
+    await expect(resolveGooglePhotosAlbum('https://photos.app.goo.gl/abc')).rejects.toThrow(/inaccessible/);
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(pageResponse('', { status: 404 })));
+    await expect(resolveGooglePhotosAlbum('https://photos.app.goo.gl/abc')).rejects.toThrow(/inaccessible/);
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(pageResponse('<html></html>')));
+    await expect(resolveGooglePhotosAlbum('https://photos.app.goo.gl/abc')).rejects.toThrow(/Aucune photo/);
+  });
+});

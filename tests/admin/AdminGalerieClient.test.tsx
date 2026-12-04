@@ -116,12 +116,13 @@ describe('AdminGalerieClient Component', () => {
       title: 'Sortie Printemps 2026 — Modifiée',
       photoCount: 50,
     };
-    global.fetch = vi
-      .fn()
-      .mockResolvedValue({
-        ok: true,
-        json: async () => ({ success: true, album: updatedAlbum }),
-      } as any);
+    global.fetch = vi.fn().mockImplementation(async (url: string) => ({
+      ok: true,
+      json: async () =>
+        url === '/api/admin/galerie/resolve'
+          ? { coverUrl: 'https://example.com/cover1.jpg', images: [], photoCount: 50 }
+          : { success: true, album: updatedAlbum },
+    })) as any;
 
     render(<AdminGalerieClient initialAlbums={mockAlbums} />);
     fireEvent.click(screen.getAllByRole('button', { name: /Modifier l'album/i })[0]);
@@ -169,6 +170,54 @@ describe('AdminGalerieClient Component', () => {
     expect(link).toHaveAttribute('href', '/galerie?album=album-1');
     expect(link).not.toHaveAttribute('target');
     expect(document.querySelector('a[href*="photos.app.goo.gl"]')).toBeNull();
+  });
+
+  it('checks a Google Photos link as soon as it is entered and fills the cover and count', async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        coverUrl: 'https://lh3.googleusercontent.com/pw/cover',
+        images: ['https://lh3.googleusercontent.com/pw/cover'],
+        photoCount: 24,
+      }),
+    } as any);
+    render(<AdminGalerieClient initialAlbums={mockAlbums} />);
+    fireEvent.click(screen.getByRole('button', { name: /Nouvel Album/i }));
+    fireEvent.change(screen.getByLabelText(/Titre de l'album/i), { target: { value: 'Vers le Cauberg' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Suivant' }));
+
+    const link = screen.getByLabelText(/Lien de l'album/i);
+    fireEvent.change(link, { target: { value: 'https://photos.app.goo.gl/TvSEzBN8y1DYFM487' } });
+    fireEvent.blur(link);
+
+    expect(await screen.findByText('Album accessible : 24 photos trouvées.')).toBeInTheDocument();
+    expect(global.fetch).toHaveBeenCalledWith('/api/admin/galerie/resolve', expect.objectContaining({ method: 'POST' }));
+    expect((screen.getByLabelText(/URL de l'image de couverture/i) as HTMLInputElement).value).toBe(
+      'https://lh3.googleusercontent.com/pw/cover'
+    );
+    expect((screen.getByLabelText(/Nombre estimé de photos/i) as HTMLInputElement).value).toBe('24');
+  });
+
+  it('reports a broken Google Photos link and stays on the link step', async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      json: async () => ({ error: 'Album Google Photos inaccessible : vérifiez le lien.' }),
+    } as any);
+    render(<AdminGalerieClient initialAlbums={mockAlbums} />);
+    fireEvent.click(screen.getByRole('button', { name: /Nouvel Album/i }));
+    fireEvent.change(screen.getByLabelText(/Titre de l'album/i), { target: { value: 'Vers le Cauberg' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Suivant' }));
+
+    const link = screen.getByLabelText(/Lien de l'album/i);
+    fireEvent.change(link, { target: { value: 'https://photos.app.goo.gl/dead' } });
+    fireEvent.blur(link);
+
+    expect(await screen.findByText(/Album Google Photos inaccessible/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/URL de l'image de couverture/i), {
+      target: { value: 'https://example.com/c.jpg' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Suivant' }));
+    expect(screen.getByLabelText(/Lien de l'album/i)).toBeInTheDocument();
   });
 
   it('shows a placeholder instead of a broken picture when the cover fails to load', () => {

@@ -13,6 +13,7 @@ import {
 } from '@/app/api/admin/galerie/route';
 import * as heroModule from '@/app/lib/firebase/hero';
 import * as galleriesModule from '@/app/lib/firebase/galleries';
+import * as googlePhotosModule from '@/app/lib/googlePhotos';
 import * as adminAccessModule from '@/app/lib/auth/admin-access';
 
 // Mock next/cache
@@ -132,6 +133,67 @@ describe('Admin Hero & Galerie API Endpoints', () => {
       expect(data.success).toBe(true);
       expect(data.album.title).toBe('Stage Provence');
       expect(createSpy).toHaveBeenCalledWith(expect.objectContaining({ isPublic: true }));
+    });
+
+    it('POST reads a Google Photos share link: real cover, photos and count', async () => {
+      vi.spyOn(adminAccessModule, 'verifySectionRequest').mockResolvedValue({
+        authorized: true,
+        user: { id: 'admin-1', isAdmin: true },
+      } as any);
+      vi.spyOn(googlePhotosModule, 'resolveGooglePhotosAlbum').mockResolvedValue({
+        coverUrl: 'https://lh3.googleusercontent.com/pw/cover',
+        images: ['https://lh3.googleusercontent.com/pw/cover', 'https://lh3.googleusercontent.com/pw/p2'],
+      });
+      const createSpy = vi
+        .spyOn(galleriesModule, 'createPhotoAlbum')
+        .mockImplementation(async (a) => ({ ...a, id: 'alb-new', createdAt: '' }));
+
+      const req = new NextRequest('http://localhost:3000/api/admin/galerie', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: 'Vers le Cauberg',
+          category: 'Sorties',
+          coverUrl: 'https://photos.app.goo.gl/cover-link',
+          externalAlbumUrl: '',
+          photoCount: 20,
+        }),
+      });
+
+      const res = await postGalerieRoute(req);
+      expect(res.status).toBe(200);
+      expect(createSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          coverUrl: 'https://lh3.googleusercontent.com/pw/cover',
+          externalAlbumUrl: 'https://photos.app.goo.gl/cover-link',
+          photoCount: 2,
+          images: ['https://lh3.googleusercontent.com/pw/cover', 'https://lh3.googleusercontent.com/pw/p2'],
+        })
+      );
+    });
+
+    it('POST refuses a broken Google Photos link when there is no real cover', async () => {
+      vi.spyOn(adminAccessModule, 'verifySectionRequest').mockResolvedValue({
+        authorized: true,
+        user: { id: 'admin-1', isAdmin: true },
+      } as any);
+      vi.spyOn(googlePhotosModule, 'resolveGooglePhotosAlbum').mockRejectedValue(
+        new Error('Album Google Photos inaccessible')
+      );
+      const createSpy = vi.spyOn(galleriesModule, 'createPhotoAlbum');
+
+      const req = new NextRequest('http://localhost:3000/api/admin/galerie', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: 'Vers le Cauberg',
+          category: 'Sorties',
+          externalAlbumUrl: 'https://photos.app.goo.gl/dead',
+        }),
+      });
+
+      const res = await postGalerieRoute(req);
+      expect(res.status).toBe(422);
+      expect((await res.json()).error).toMatch(/inaccessible/);
+      expect(createSpy).not.toHaveBeenCalled();
     });
 
     it('PUT rejects with 401 when unauthorized', async () => {

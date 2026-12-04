@@ -8,6 +8,7 @@ import type { PhotoAlbum } from '@/app/types';
 import AdminSection from '../../components/AdminSection';
 import { buttonVariants } from '@/app/components/ui/Button';
 import { cn } from '@/app/utils/cn';
+import { isGooglePhotosShareUrl } from '@/app/lib/googlePhotos';
 
 type Category = 'Sorties' | 'Ardennes & Stages' | 'Événements' | 'Équipements';
 
@@ -48,7 +49,38 @@ export default function AlbumWizard({
     featured: Boolean(album?.featured),
     isPublic: Boolean(album?.isPublic),
   });
+  const [linkCheck, setLinkCheck] = useState<{
+    state: 'idle' | 'checking' | 'ok' | 'error';
+    message: string;
+  }>({ state: 'idle', message: '' });
   const headingRef = useRef<HTMLHeadingElement>(null);
+
+  // Checks a Google Photos link as soon as it is entered and fills the cover and photo count from it.
+  const checkLink = async (link: string): Promise<void> => {
+    if (!isGooglePhotosShareUrl(link)) {
+      setLinkCheck({ state: 'idle', message: '' });
+      return;
+    }
+    setLinkCheck({ state: 'checking', message: 'Vérification du lien Google Photos…' });
+    try {
+      const res = await fetch('/api/admin/galerie/resolve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: link }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.coverUrl) throw new Error(data.error || 'Album Google Photos inaccessible.');
+      setForm((f) => ({
+        ...f,
+        coverUrl: f.coverUrl && !isGooglePhotosShareUrl(f.coverUrl) ? f.coverUrl : data.coverUrl,
+        photoCount: data.photoCount,
+      }));
+      setCoverFailed(false);
+      setLinkCheck({ state: 'ok', message: `Album accessible : ${data.photoCount} photos trouvées.` });
+    } catch (err: unknown) {
+      setLinkCheck({ state: 'error', message: (err as Error).message });
+    }
+  };
 
   // Bring the wizard into view when it opens and when the step changes.
   useEffect(() => {
@@ -60,6 +92,12 @@ export default function AlbumWizard({
   const handleSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
     if (!isLast) {
+      if (step === 1 && linkCheck.state === 'error') {
+        toast.error(linkCheck.message);
+        return;
+      }
+      // Editing an album: its link is checked as soon as the link step opens.
+      if (step === 0) void checkLink(form.externalAlbumUrl);
       setStep(step + 1);
       return;
     }
@@ -196,6 +234,39 @@ export default function AlbumWizard({
         {step === 1 && (
           <>
             <div>
+              <label htmlFor="galerie-album-external-url" className={labelClass}>
+                Lien de l&apos;album (Google Photos, OneDrive...)
+              </label>
+              <input
+                id="galerie-album-external-url"
+                type="url"
+                autoFocus
+                value={form.externalAlbumUrl}
+                onChange={(e) => {
+                  setLinkCheck({ state: 'idle', message: '' });
+                  setForm({ ...form, externalAlbumUrl: e.target.value });
+                }}
+                onBlur={() => void checkLink(form.externalAlbumUrl)}
+                placeholder="https://photos.app.goo.gl/..."
+                aria-describedby="galerie-album-link-status"
+                className={cn(fieldClass, 'font-narrow tabular-nums')}
+              />
+              <p
+                id="galerie-album-link-status"
+                role="status"
+                className={cn(
+                  'mt-1 text-legend',
+                  linkCheck.state === 'error' && 'font-semibold text-brand',
+                  linkCheck.state === 'ok' && 'font-semibold text-ink dark:text-snow',
+                  (linkCheck.state === 'idle' || linkCheck.state === 'checking') &&
+                    'text-ink-3 dark:text-snow-3'
+                )}
+              >
+                {linkCheck.message ||
+                  'Un lien Google Photos remplit la couverture et le nombre de photos.'}
+              </p>
+            </div>
+            <div>
               <label htmlFor="galerie-album-cover" className={labelClass}>
                 URL de l&apos;image de couverture *
               </label>
@@ -203,11 +274,17 @@ export default function AlbumWizard({
                 id="galerie-album-cover"
                 type="text"
                 required
-                autoFocus
                 value={form.coverUrl}
                 onChange={(e) => {
                   setCoverFailed(false);
                   setForm({ ...form, coverUrl: e.target.value });
+                }}
+                onBlur={() => {
+                  // A share link pasted as the cover is an album, not an image: read it as the album link.
+                  if (!isGooglePhotosShareUrl(form.coverUrl)) return;
+                  const link = form.externalAlbumUrl || form.coverUrl;
+                  setForm((f) => ({ ...f, externalAlbumUrl: link }));
+                  void checkLink(link);
                 }}
                 placeholder="/images/home-hero.jpg ou https://..."
                 className={cn(fieldClass, 'font-narrow tabular-nums')}
@@ -230,19 +307,6 @@ export default function AlbumWizard({
                   </span>
                 )}
               </div>
-            </div>
-            <div>
-              <label htmlFor="galerie-album-external-url" className={labelClass}>
-                Lien de l&apos;album externe (Google Photos, OneDrive...)
-              </label>
-              <input
-                id="galerie-album-external-url"
-                type="url"
-                value={form.externalAlbumUrl}
-                onChange={(e) => setForm({ ...form, externalAlbumUrl: e.target.value })}
-                placeholder="https://photos.google.com/..."
-                className={cn(fieldClass, 'font-narrow tabular-nums')}
-              />
             </div>
             <div className="max-w-48">
               <label htmlFor="galerie-album-photo-count" className={labelClass}>
