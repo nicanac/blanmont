@@ -139,6 +139,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.92.0] - 2026-12-04
+
+### Added
+- feat(sondage): group participants by cycling group, photos in the calendar roster (#480) (`cdb0186`)
 ## [0.91.7] - 2026-12-04
 
 ### Fixed
