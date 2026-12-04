@@ -253,3 +253,16 @@ describe('GalleryView Component (app/galerie/GalleryView.tsx)', () => {
     });
   });
 });
+
+describe('GalleryView deep link', () => {
+  it('opens the album named by initialAlbumId on load', () => {
+    render(<GalleryView initialAlbums={mockAlbums} isAuthenticated initialAlbumId="alb-2" />);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getAllByText('La Blanmontoise Printanière').length).toBeGreaterThan(1);
+  });
+
+  it('ignores an unknown initialAlbumId', () => {
+    render(<GalleryView initialAlbums={mockAlbums} isAuthenticated initialAlbumId="nope" />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});

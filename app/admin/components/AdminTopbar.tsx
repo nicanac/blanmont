@@ -285,10 +285,9 @@ export default function AdminTopbar({
         {/* Public Site Link: icon square below xl, labelled from xl (search too): the breadcrumb keeps its room */}
         <Link
           href="/"
-          target="_blank"
           className={`${CONTROL_BOX} ${CONTROL_FRAME} gap-1.5 xl:px-3`}
-          title="Ouvrir le site public dans un nouvel onglet"
-          aria-label="Voir le site (nouvel onglet)"
+          title="Voir le site public"
+          aria-label="Voir le site public"
         >
           <span className="hidden font-narrow text-xs font-semibold uppercase tracking-wider text-ink xl:inline dark:text-snow">
             Voir le site

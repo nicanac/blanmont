@@ -24,6 +24,8 @@ import { useAuthOptional } from '../context/AuthContext';
 interface GalleryViewProps {
   initialAlbums: PhotoAlbum[];
   isAuthenticated?: boolean;
+  /** Album to open on load (deep link `/galerie?album=<id>`, used by the admin list). */
+  initialAlbumId?: string;
 }
 
 const PAGE_SIZE = 18;
@@ -31,6 +33,7 @@ const PAGE_SIZE = 18;
 export default function GalleryView({
   initialAlbums,
   isAuthenticated: isAuthenticatedProp,
+  initialAlbumId,
 }: GalleryViewProps): React.ReactElement {
   const auth = useAuthOptional();
   const isAuthed = isAuthenticatedProp !== undefined ? isAuthenticatedProp : Boolean(auth?.isAuthenticated);
@@ -41,7 +44,9 @@ export default function GalleryView({
   const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
 
   // Active album for detail modal (planche contact)
-  const [activeModalAlbum, setActiveModalAlbum] = useState<PhotoAlbum | null>(null);
+  const [activeModalAlbum, setActiveModalAlbum] = useState<PhotoAlbum | null>(
+    () => initialAlbums.find((a) => a.id === initialAlbumId) ?? null
+  );
 
   // Fullscreen lightbox state: index inside activeModalAlbum.images
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);

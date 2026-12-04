@@ -140,6 +140,14 @@ describe('Admin dashboard (Quartier Général) & Prochain sondage button', () =>
     expect(pollLinks[0].getAttribute('href')).toBe('/admin/sondages/poll-next-1');
   });
 
+  it('puts the Carré Vert block above the equipment catalogue block (#464)', async () => {
+    render(await AdminDashboardPage({ searchParams: Promise.resolve({}) }));
+
+    const season = screen.getByRole('heading', { name: /Carré Vert/i });
+    const equipment = screen.getByRole('heading', { name: /Équipements & Banque/i });
+    expect(season.compareDocumentPosition(equipment) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('falls back to /admin/sondages when no upcoming poll is available', async () => {
     mocks.load.mockResolvedValue({
       ...baseData,

@@ -881,7 +881,72 @@ export default function AdminDashboard({
 
         {/* Side Column (4 cols) */}
         <div className="lg:col-span-4 space-y-6">
-          {/* Bloc 1 — Équipements, Campagnes & Banque CODA */}
+          {/* Bloc 1 — Saison, Carré Vert & Statistiques */}
+          <section
+            aria-labelledby="season-heading"
+            className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 space-y-4"
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-line dark:border-night-line pb-3">
+              <div className="flex items-center gap-2">
+                <TrophySquareIcon className="h-4 w-4 text-vert" aria-hidden="true" />
+                <h2
+                  id="season-heading"
+                  className="font-semiwide text-sm font-bold uppercase tracking-wider text-ink dark:text-snow"
+                >
+                  Saison {currentYear} &amp; Carré Vert
+                </h2>
+              </div>
+              <Badge variant="success" size="sm">
+                <span className="tabular-nums">{possibleCarres} validées</span>
+              </Badge>
+            </div>
+
+            <p className="text-xs leading-relaxed text-ink-2 dark:text-snow-2">
+              <strong className="tabular-nums font-bold text-ink dark:text-snow">
+                {possibleCarres}
+              </strong>{' '}
+              sorties comptabilisées pour le challenge annuel sur{' '}
+              <strong className="tabular-nums font-bold text-ink dark:text-snow">
+                {seasonEventsCount}
+              </strong>{' '}
+              programmées cette saison.
+            </p>
+
+            <div className="space-y-2 text-xs">
+              <Link
+                href="/admin/pointage-express"
+                className="flex items-center justify-between rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night px-3 py-2.5 font-narrow font-bold uppercase tracking-wider text-ink dark:text-snow hover:border-brand/40 transition-colors"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <ClipboardDocumentCheckIcon className="h-4 w-4 text-brand" aria-hidden="true" />
+                  <span>Pointage Express</span>
+                </span>
+                <ArrowRightIcon className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/admin/carre-vert"
+                className="flex items-center justify-between rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night px-3 py-2.5 font-narrow font-bold uppercase tracking-wider text-ink dark:text-snow hover:border-brand/40 transition-colors"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <TrophySquareIcon className="h-4 w-4 text-vert" aria-hidden="true" />
+                  <span>Pointage Carré Vert</span>
+                </span>
+                <ArrowRightIcon className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
+              </Link>
+              <Link
+                href="/admin/statistics"
+                className="flex items-center justify-between rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night px-3 py-2.5 font-narrow font-bold uppercase tracking-wider text-ink dark:text-snow hover:border-brand/40 transition-colors"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <ChartBarIcon className="h-4 w-4 text-hydro" aria-hidden="true" />
+                  <span>Statistiques &amp; rapports</span>
+                </span>
+                <ArrowRightIcon className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
+              </Link>
+            </div>
+          </section>
+
+          {/* Bloc 2 — Équipements, Campagnes & Banque CODA */}
           <section
             aria-labelledby="equipment-heading"
             className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 space-y-4"
@@ -966,71 +1031,6 @@ export default function AdminDashboard({
                 className="rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night px-3 py-2 text-center text-ink dark:text-snow hover:border-brand/40 transition-colors"
               >
                 Catalogue
-              </Link>
-            </div>
-          </section>
-
-          {/* Bloc 2 — Saison, Carré Vert & Statistiques */}
-          <section
-            aria-labelledby="season-heading"
-            className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 space-y-4"
-          >
-            <div className="flex items-center justify-between gap-2 border-b border-line dark:border-night-line pb-3">
-              <div className="flex items-center gap-2">
-                <TrophySquareIcon className="h-4 w-4 text-vert" aria-hidden="true" />
-                <h2
-                  id="season-heading"
-                  className="font-semiwide text-sm font-bold uppercase tracking-wider text-ink dark:text-snow"
-                >
-                  Saison {currentYear} &amp; Carré Vert
-                </h2>
-              </div>
-              <Badge variant="success" size="sm">
-                <span className="tabular-nums">{possibleCarres} validées</span>
-              </Badge>
-            </div>
-
-            <p className="text-xs leading-relaxed text-ink-2 dark:text-snow-2">
-              <strong className="tabular-nums font-bold text-ink dark:text-snow">
-                {possibleCarres}
-              </strong>{' '}
-              sorties comptabilisées pour le challenge annuel sur{' '}
-              <strong className="tabular-nums font-bold text-ink dark:text-snow">
-                {seasonEventsCount}
-              </strong>{' '}
-              programmées cette saison.
-            </p>
-
-            <div className="space-y-2 text-xs">
-              <Link
-                href="/admin/pointage-express"
-                className="flex items-center justify-between rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night px-3 py-2.5 font-narrow font-bold uppercase tracking-wider text-ink dark:text-snow hover:border-brand/40 transition-colors"
-              >
-                <span className="inline-flex items-center gap-2">
-                  <ClipboardDocumentCheckIcon className="h-4 w-4 text-brand" aria-hidden="true" />
-                  <span>Pointage Express</span>
-                </span>
-                <ArrowRightIcon className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
-              </Link>
-              <Link
-                href="/admin/carre-vert"
-                className="flex items-center justify-between rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night px-3 py-2.5 font-narrow font-bold uppercase tracking-wider text-ink dark:text-snow hover:border-brand/40 transition-colors"
-              >
-                <span className="inline-flex items-center gap-2">
-                  <TrophySquareIcon className="h-4 w-4 text-vert" aria-hidden="true" />
-                  <span>Pointage Carré Vert</span>
-                </span>
-                <ArrowRightIcon className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
-              </Link>
-              <Link
-                href="/admin/statistics"
-                className="flex items-center justify-between rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night px-3 py-2.5 font-narrow font-bold uppercase tracking-wider text-ink dark:text-snow hover:border-brand/40 transition-colors"
-              >
-                <span className="inline-flex items-center gap-2">
-                  <ChartBarIcon className="h-4 w-4 text-hydro" aria-hidden="true" />
-                  <span>Statistiques &amp; rapports</span>
-                </span>
-                <ArrowRightIcon className="h-3.5 w-3.5 text-ink-3" aria-hidden="true" />
               </Link>
             </div>
           </section>
