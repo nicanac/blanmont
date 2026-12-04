@@ -42,9 +42,8 @@ const HOUR_SIZE: Record<HourScale, string> = {
   long: 'text-[clamp(2.75rem,20cqi,4.5rem)] lg:text-[clamp(2.75rem,16cqi,5rem)]',
 };
 
-/** Source order is title, riders and place, action; this prints title, action, riders, place. */
+/** Source order is title, riders and place, action; this prints title, action, riders, place (stacked layout only). */
 const ORDER = ['', 'order-1', 'order-2', 'order-3', 'order-4'];
-const ORDER_LG = ['', 'lg:order-1', 'lg:order-2', 'lg:order-3', 'lg:order-4'];
 
 const primaryButton =
   'group inline-flex min-h-11 items-center gap-2 rounded-md bg-brand px-5 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] transition-colors hover:bg-brand-strong lg:min-h-12';
@@ -127,7 +126,8 @@ export default function HomeCover({
   const atClubSquare = !nextRide.address || /f[ée]ch[èe]re/i.test(nextRide.address);
   // A long hour ("08h15") leaves no room beside it: the note then stays under the action.
   const sideNote = departureHourScale(nextRide.departure) !== 'long';
-  const order = (n: 1 | 2 | 3 | 4): string => (sideNote ? ORDER_LG : ORDER)[n];
+  // With the note beside the hour every block has its own grid cell: no reordering needed.
+  const order = (n: 1 | 2 | 3 | 4): string => (sideNote ? '' : ORDER[n]);
 
   return (
     <section
@@ -162,16 +162,14 @@ export default function HomeCover({
 
         <div className="lg:relative lg:col-start-1 lg:row-start-1 lg:mx-px lg:mt-px lg:px-9 lg:pt-9">
           {/*
-            Phones: when the hour is short enough, the riders already announced and the meeting
-            place sit in the free space beside it; the hour's own grid rows are shared (subgrid)
-            so the note lines up with it. Long hours ("08h15") and large screens stack as before.
+            When the hour is short enough, the riders already announced and the meeting place sit
+            in the free space beside it, on every screen size (#473); the hour's own grid rows are
+            shared (subgrid) so the note lines up with it. Long hours ("08h15") stack instead.
           */}
           <div
             className={cn(
               '@container',
-              sideNote
-                ? 'grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 lg:flex lg:flex-col lg:gap-x-0'
-                : 'flex flex-col'
+              sideNote ? 'grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 lg:gap-x-6' : 'flex flex-col'
             )}
           >
             <Title
@@ -180,7 +178,7 @@ export default function HomeCover({
                 'text-ink dark:text-snow',
                 order(1),
                 sideNote &&
-                  'col-span-2 col-start-1 row-span-2 row-start-1 grid grid-cols-subgrid grid-rows-subgrid lg:block'
+                  'col-span-2 col-start-1 row-span-2 row-start-1 grid grid-cols-subgrid grid-rows-subgrid'
               )}
             >
               <span className="sr-only">Prochain départ du CC Saint-Martin Blanmont : </span>
@@ -199,17 +197,17 @@ export default function HomeCover({
               </span>
             </Title>
 
-            {/* Riders announced and meeting place: beside the hour on phones, under the action on large screens. */}
+            {/* Riders announced and meeting place: beside the hour (stacked under the action for a long hour). */}
             <div
               className={cn(
                 'min-w-0',
-                sideNote ? 'col-start-2 row-start-2 self-center lg:contents' : 'contents'
+                sideNote ? 'col-start-2 row-start-2 self-center' : 'contents'
               )}
             >
               {pollOpen && ridersAnnounced > 0 && (
                 <p
                   className={cn(
-                    'rise-in rise-in-4 flex items-center gap-2 text-[13px] text-ink-3 sm:text-sm lg:mt-3 dark:text-snow-3',
+                    'rise-in rise-in-4 flex items-center gap-2 text-[13px] text-ink-3 sm:text-sm dark:text-snow-3',
                     order(3),
                     !sideNote && 'mt-3'
                   )}
@@ -226,9 +224,9 @@ export default function HomeCover({
 
               <p
                 className={cn(
-                  'rise-in rise-in-5 flex items-start gap-2 text-[13px] leading-snug text-ink-2 sm:text-base lg:mt-4 dark:text-snow-2',
+                  'rise-in rise-in-5 flex items-start gap-2 text-[13px] leading-snug text-ink-2 sm:text-base dark:text-snow-2',
                   order(4),
-                  sideNote ? 'mt-2' : 'mt-3.5'
+                  sideNote ? 'mt-2' : 'mt-3.5 lg:mt-4'
                 )}
               >
                 <MapPinIcon
@@ -266,9 +264,7 @@ export default function HomeCover({
                 <Link
                   href="/sondage"
                   // Short on screen (#359); the full name keeps the visible label inside it (WCAG 2.5.3).
-                  aria-label={
-                    hasVoted ? "J'ai voté pour ce week-end" : 'Je roule ce week-end'
-                  }
+                  aria-label={hasVoted ? "J'ai voté pour ce week-end" : 'Je roule ce week-end'}
                   className={cn(primaryButton, actionFill)}
                 >
                   {hasVoted ? "J'ai voté" : 'Je roule'}
