@@ -131,6 +131,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.91.0] - 2026-12-04
+
+### Added
+- feat(stats): season trends, ride calendar, podium, compass rose and route map (#459) (`75039ba`)
 ## [0.90.3] - 2026-12-04
 
 ### Fixed
