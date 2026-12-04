@@ -7,6 +7,7 @@ import { uploadImageToCloudinary } from '../lib/cloudinary';
 import { getSessionUser } from '../lib/auth/session';
 import { signMemberTag } from '../lib/pointage-tag-server';
 import { getTagEpoch } from '../lib/badge';
+import { isBloodGroup } from '../lib/blood-group';
 import {
   UpdateMemberPhotoSchema,
   AppDashboardSchema,
@@ -121,6 +122,7 @@ export async function updateMemberEmergencyAction(payload: {
   iceContactName?: string;
   iceContactPhone?: string;
   iceRelationship?: string;
+  bloodGroup?: string;
   preferredGroup?: CyclingGroup;
   phone?: string;
   ffbcLicenseNumber?: string;
@@ -137,8 +139,11 @@ export async function updateMemberEmergencyAction(payload: {
   const changes = Object.fromEntries(
     allowed.filter((k) => typeof payload?.[k] === 'string').map((k) => [k, (payload[k] as string).slice(0, 200)])
   );
+  // Blood group: only a known value is kept; anything else (including "") clears it.
+  const bloodGroup = typeof payload?.bloodGroup === 'string' ? (isBloodGroup(payload.bloodGroup) ? payload.bloodGroup : '') : undefined;
   await db.ref(`members/${session.id}`).update({
     ...changes,
+    ...(bloodGroup === undefined ? {} : { bloodGroup }),
     updatedAt: new Date().toISOString(),
   });
 

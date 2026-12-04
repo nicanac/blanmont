@@ -58,6 +58,8 @@ export interface Member {
   iceContactPhone?: string;
   /** Relationship of emergency contact (e.g. Épouse, Parent, Enfant, Ami). */
   iceRelationship?: string;
+  /** Blood group, optional and entered by the member for emergencies (see app/lib/blood-group.ts). */
+  bloodGroup?: string;
   /** Preferred or habitual speed group. */
   preferredGroup?: CyclingGroup;
   /** Times the member's NFC badges were revoked; part of the tag signature (docs/nfc-badges.md). */

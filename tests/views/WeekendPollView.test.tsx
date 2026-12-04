@@ -467,7 +467,10 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
 
     const saturday = screen.getByRole('checkbox', { name: /Samedi matin/ }) as HTMLInputElement;
     expect(saturday.checked).toBe(true);
-    expect(screen.getByText('Samedi matin enregistré · modifiable à tout moment')).toBeDefined();
+    const status = screen.getByText('Samedi matin enregistré · modifiable à tout moment');
+    expect(status).toBeDefined();
+    // #468: the confirmation sits right under the question, above the slot cards.
+    expect(status.compareDocumentPosition(saturday) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     fireEvent.click(saturday);
     await waitFor(() =>

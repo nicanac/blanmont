@@ -38,7 +38,11 @@ export default function AdminLayout({ children }: AdminLayoutProps): React.React
   const { user } = useAuth();
   const access = useMyAdminAccess(user?.id);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  // The rail is collapsed to icons by default; a stored « false » means the user pinned it open.
+  const [isCollapsed, setIsCollapsed] = useState(true);
+  // While the pointer or keyboard focus is on a collapsed rail it opens as an overlay (content does not shift).
+  const [peek, setPeek] = useState(false);
+  const collapsed = isCollapsed && !peek;
   const [helpOpen, setHelpOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const desktopNavRef = useRef<HTMLElement>(null);
@@ -56,8 +60,8 @@ export default function AdminLayout({ children }: AdminLayoutProps): React.React
     const timer = setTimeout(() => {
       try {
         const stored = localStorage.getItem('cc_admin_sidebar_collapsed');
-        if (stored === 'true') {
-          setIsCollapsed(true);
+        if (stored === 'false') {
+          setIsCollapsed(false);
         }
       } catch {
         // localStorage may be disabled
@@ -117,6 +121,7 @@ export default function AdminLayout({ children }: AdminLayoutProps): React.React
   if (prevTrackKey !== `${isCollapsed}-${pathname}`) {
     setPrevTrackKey(`${isCollapsed}-${pathname}`);
     setHoveredTooltip(null);
+    setPeek(false);
   }
 
   const handleResetOnboarding = (): void => {
@@ -135,7 +140,7 @@ export default function AdminLayout({ children }: AdminLayoutProps): React.React
     <div className="space-y-4 px-3 py-3">
       {visibleGroups.map((group) => (
         <div key={group.title}>
-          {(!isCollapsed || isDrawer) && (
+          {(!collapsed || isDrawer) && (
             <h3 className="px-3 text-xs font-bold uppercase tracking-[0.08em] text-ink-3 mb-1.5">
               {group.title}
             </h3>
@@ -151,7 +156,7 @@ export default function AdminLayout({ children }: AdminLayoutProps): React.React
                   href={item.href}
                   onClick={isDrawer ? closeMobileSidebar : undefined}
                   onMouseEnter={(e) => {
-                    if (isCollapsed && !isDrawer) {
+                    if (collapsed && !isDrawer) {
                       const rect = e.currentTarget.getBoundingClientRect();
                       setHoveredTooltip({
                         name: item.name,
@@ -161,20 +166,20 @@ export default function AdminLayout({ children }: AdminLayoutProps): React.React
                     }
                   }}
                   onMouseLeave={() => {
-                    if (isCollapsed && !isDrawer) {
+                    if (collapsed && !isDrawer) {
                       setHoveredTooltip(null);
                     }
                   }}
                   className={cn(
                     'group relative flex items-center rounded-md transition-all text-xs font-narrow font-semibold uppercase tracking-wider',
-                    isCollapsed && !isDrawer
+                    collapsed && !isDrawer
                       ? 'justify-center p-2.5'
                       : 'gap-3 px-3 py-2',
                     active
                       ? 'bg-paper-2 dark:bg-night-2 text-brand dark:text-brand-vif font-bold border border-line dark:border-night-line'
                       : 'text-ink-3 dark:text-snow-3 hover:bg-paper-2 dark:hover:bg-night-2 hover:text-ink dark:hover:text-white'
                   )}
-                  aria-label={isCollapsed && !isDrawer ? item.name : undefined}
+                  aria-label={collapsed && !isDrawer ? item.name : undefined}
                   aria-current={active ? 'page' : undefined}
                 >
                   <Icon
@@ -186,7 +191,7 @@ export default function AdminLayout({ children }: AdminLayoutProps): React.React
                     )}
                   />
 
-                  {(!isCollapsed || isDrawer) && (
+                  {(!collapsed || isDrawer) && (
                     <div className="flex flex-1 items-center justify-between min-w-0">
                       <span className="truncate">{item.name}</span>
                       {item.badge && (
@@ -278,23 +283,30 @@ export default function AdminLayout({ children }: AdminLayoutProps): React.React
 
         {/* Desktop Sidebar (Collapsible: 256px wide or 72px collapsed) */}
         <aside
+          onMouseEnter={() => setPeek(true)}
+          onMouseLeave={() => setPeek(false)}
+          onFocusCapture={() => setPeek(true)}
+          onBlurCapture={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setPeek(false);
+          }}
           className={cn(
             'hidden md:fixed md:inset-y-0 md:left-0 md:z-40 md:flex md:flex-col bg-paper dark:bg-night border-r border-line dark:border-night-line transition-[width] duration-200',
-            isCollapsed ? 'md:w-[72px]' : 'md:w-64'
+            collapsed ? 'md:w-[72px]' : 'md:w-64',
+            isCollapsed && peek && 'shadow-[0_10px_25px_-5px_rgba(22,24,27,0.25)]'
           )}
         >
           {/* Brand Header */}
           <div
             className={cn(
               'flex h-16 items-center border-b border-line dark:border-night-line transition-all',
-              isCollapsed ? 'justify-center px-2' : 'justify-between px-5'
+              collapsed ? 'justify-center px-2' : 'justify-between px-5'
             )}
           >
             <Link href="/admin" className="flex items-center gap-3 min-w-0">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-brand">
                 <span className="text-white font-extrabold text-xs">CC</span>
               </div>
-              {!isCollapsed && (
+              {!collapsed && (
                 <div className="min-w-0">
                   <p className="text-sm font-wide font-extrabold uppercase tracking-tight text-ink dark:text-white truncate">
                     Blan<span className="text-brand">mont</span>
@@ -333,7 +345,7 @@ export default function AdminLayout({ children }: AdminLayoutProps): React.React
 
           {/* Bottom quick actions */}
           <div className="border-t border-line dark:border-night-line p-3 transition-all">
-            {!isCollapsed ? (
+            {!collapsed ? (
               <div className="space-y-1">
                 <button
                   type="button"
@@ -429,7 +441,7 @@ export default function AdminLayout({ children }: AdminLayoutProps): React.React
         />
 
         {/* Floating tooltip for collapsed sidebar */}
-        {isCollapsed && hoveredTooltip && (
+        {collapsed && hoveredTooltip && (
           <div
             style={{ top: hoveredTooltip.top }}
             className="fixed left-[76px] -translate-y-1/2 px-2.5 py-1 bg-ink dark:bg-white text-white dark:text-ink text-xs font-semibold rounded-md shadow-xl whitespace-nowrap z-50 pointer-events-none transition-all duration-150 animate-in fade-in zoom-in-95"

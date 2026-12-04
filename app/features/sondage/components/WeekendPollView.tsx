@@ -293,6 +293,14 @@ function QuickVoteCard({
         <p className="text-sm text-ink-3 dark:text-snow-3">
           Plusieurs créneaux possibles, ou « Absent » uniquement.
         </p>
+        <p
+          role="status"
+          aria-live="polite"
+          className={`flex items-center gap-2 text-sm ${statusLine[status].tone}`}
+        >
+          {status === 'saved' && <CheckCircleIcon className="size-6 shrink-0" aria-hidden="true" />}
+          <span>{statusLine[status].text}</span>
+        </p>
         <div className="grid grid-cols-2 gap-2 sm:gap-3">
           {slotOptions.map((slot) => (
             <ChoiceCard
@@ -315,15 +323,6 @@ function QuickVoteCard({
           />
         </div>
       </fieldset>
-
-      <p
-        role="status"
-        aria-live="polite"
-        className={`flex items-center gap-2 text-sm ${statusLine[status].tone}`}
-      >
-        {status === 'saved' && <CheckCircleIcon className="size-6 shrink-0" aria-hidden="true" />}
-        <span>{statusLine[status].text}</span>
-      </p>
 
       <fieldset disabled={isClosed} className="flex flex-col gap-2 sm:gap-3">
         <legend className="contents">

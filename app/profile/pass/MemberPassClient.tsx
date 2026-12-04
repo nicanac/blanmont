@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import { PHOTO_WIDTH } from '@/app/lib/cloudinary-url';
+import { BLOOD_GROUPS } from '@/app/lib/blood-group';
 import { MemberAvatar } from '@/app/components/ui/MemberAvatar';
 import { SheetHeader } from '@/app/components/carte/SheetHeader';
 import { Button, buttonVariants } from '@/app/components/ui/Button';
@@ -59,6 +60,7 @@ interface MemberPassData {
   iceContactName?: string;
   iceContactPhone?: string;
   iceRelationship?: string;
+  bloodGroup?: string;
   updatedAt?: string;
   /** Signature of the member's pointage tag (kept for offline use); absent when the server has no key. */
   pointageSig?: string;
@@ -94,6 +96,7 @@ export default function MemberPassClient(): React.ReactElement {
     iceContactName: '',
     iceContactPhone: '',
     iceRelationship: '',
+    bloodGroup: '',
     preferredGroup: 'B' as CyclingGroup,
   });
 
@@ -119,6 +122,7 @@ export default function MemberPassClient(): React.ReactElement {
             iceContactName: parsed.iceContactName || '',
             iceContactPhone: parsed.iceContactPhone || '',
             iceRelationship: parsed.iceRelationship || '',
+            bloodGroup: parsed.bloodGroup || '',
             preferredGroup: parsed.preferredGroup || 'B',
           });
         }
@@ -152,6 +156,7 @@ export default function MemberPassClient(): React.ReactElement {
               iceContactName: fresh.iceContactName,
               iceContactPhone: fresh.iceContactPhone,
               iceRelationship: fresh.iceRelationship,
+              bloodGroup: fresh.bloodGroup,
               updatedAt: fresh.updatedAt || new Date().toISOString(),
             };
 
@@ -163,6 +168,7 @@ export default function MemberPassClient(): React.ReactElement {
               iceContactName: data.iceContactName || '',
               iceContactPhone: data.iceContactPhone || '',
               iceRelationship: data.iceRelationship || '',
+              bloodGroup: data.bloodGroup || '',
               preferredGroup: data.preferredGroup || 'B',
             });
 
@@ -216,7 +222,7 @@ FN:ICE - ${memberData.iceContactName || 'Contact Urgence'} (${memberData.name})
 TEL;TYPE=CELL:${memberData.iceContactPhone || ''}
 NOTE:Contact urgence cycliste CC Saint-Martin Blanmont. Licence FFBC: ${
         memberData.ffbcLicenseNumber || 'Non renseignee'
-      }. Groupe: ${groupFullName(memberData.preferredGroup || 'B')}.
+      }.${memberData.bloodGroup ? ` Groupe sanguin: ${memberData.bloodGroup}.` : ''} Groupe: ${groupFullName(memberData.preferredGroup || 'B')}.
 END:VCARD`;
     }
   }, [memberData, qrMode, pointageUrl, groupFullName]);
@@ -597,6 +603,11 @@ END:VCARD`;
                       <p className="text-sm font-narrow font-bold text-ink dark:text-snow mt-0.5 tabular-nums select-all">
                         {memberData.iceContactPhone}
                       </p>
+                      {memberData.bloodGroup && (
+                        <p className="text-ink-3 dark:text-snow-3 mt-1.5">
+                          Groupe sanguin : <strong className="text-ink dark:text-snow tabular-nums">{memberData.bloodGroup}</strong>
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -956,6 +967,28 @@ END:VCARD`;
                     placeholder="Conjoint(e), Parent, Ami(e), etc."
                     className="w-full rounded-md border border-line dark:border-night-line dark:bg-night px-3 py-2 text-ink dark:text-snow focus:border-brand focus:outline-hidden min-h-[44px]"
                   />
+                </div>
+
+                <div>
+                  <label htmlFor="pass-blood-group" className="block font-bold text-ink-2 dark:text-snow-2 mb-1">
+                    Groupe sanguin (facultatif)
+                  </label>
+                  <select
+                    id="pass-blood-group"
+                    value={editForm.bloodGroup}
+                    onChange={(e) => setEditForm({ ...editForm, bloodGroup: e.target.value })}
+                    className="w-full rounded-md border border-line dark:border-night-line dark:bg-night px-3 py-2 text-ink dark:text-snow focus:border-brand focus:outline-hidden min-h-[44px]"
+                  >
+                    <option value="">Non renseigné</option>
+                    {BLOOD_GROUPS.map((g) => (
+                      <option key={g} value={g}>
+                        {g}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-1 text-legend text-ink-3 dark:text-snow-3">
+                    Utile aux secours en cas d’accident. Visible sur votre pass et dans le QR code ICE, jamais publié.
+                  </p>
                 </div>
               </div>
 

@@ -195,6 +195,23 @@ describe('MemberPassClient (/profile/pass)', () => {
     });
   });
 
+  it('shows the blood group on the pass and saves it from the edit form (#467)', async () => {
+    vi.mocked(getMemberProfileAction).mockResolvedValue({ ...mockProfile, bloodGroup: 'O+' });
+    render(<MemberPassClient />);
+
+    expect(await screen.findByText('O+')).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole('button', { name: /Modifier/i })[0]);
+    const select = screen.getByLabelText(/Groupe sanguin/i) as HTMLSelectElement;
+    expect(select.value).toBe('O+');
+    fireEvent.change(select, { target: { value: 'AB-' } });
+    fireEvent.click(screen.getByRole('button', { name: /Enregistrer/i }));
+
+    await waitFor(() => {
+      expect(updateMemberEmergencyAction).toHaveBeenCalledWith(expect.objectContaining({ bloodGroup: 'AB-' }));
+    });
+  });
+
   it('displays warnings and action prompt when ICE or FFBC license is missing', async () => {
     vi.mocked(getMemberProfileAction).mockResolvedValue({
       id: 'member-101',
