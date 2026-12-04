@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import polylineCodec from '@mapbox/polyline';
 import { ArrowTopRightOnSquareIcon, StarIcon } from '@heroicons/react/20/solid';
 import { getTrace, getTraces, getMembers, getFeedbackForTrace } from '../../lib/firebase';
+import { getRideWeather } from '../../lib/weather';
 import { decimate } from '../../lib/polyline';
 import { SheetHeader, type SheetLegendRow } from '../../components/carte/SheetHeader';
 import { parseDirection } from '../../utils/direction';
@@ -20,6 +21,7 @@ import {
 import TraceActions from '../../features/traces/components/TraceActions';
 import TraceInteractiveRoute from '../../features/traces/components/TraceInteractiveRoute';
 import BackToCatalogue from '../../features/traces/components/BackToCatalogue';
+import RatingDistribution from '../../features/traces/components/RatingDistribution';
 import FeedbackForm from './FeedbackForm';
 import FeedbackList, { type ReviewAuthor } from './FeedbackList';
 import AdminTraceTools from './AdminTraceTools';
@@ -75,6 +77,31 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
 
 const sectionTitle = 'font-semiwide text-lg font-extrabold text-ink dark:text-snow';
 
+function todayBrusselsIso(): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Brussels',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+}
+
+/** Today's wind at Blanmont for the 9:00 departure, or null when the forecast is unavailable. */
+async function routeWind(): Promise<{ speed: number; direction: number; cardinal: string } | null> {
+  try {
+    const weather = await getRideWeather(todayBrusselsIso(), '09:00');
+    return weather && weather.isAvailable
+      ? {
+          speed: Math.round(weather.windSpeed),
+          direction: Math.round(weather.windDirection),
+          cardinal: weather.windCardinal,
+        }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Route sheet (/traces/[id]): the cartouche carries the facts and the two actions
  * (GPX, online map), the body shows the route, its photos and the members' reviews.
@@ -105,7 +132,7 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
   const hasGpx = Boolean(trace.gpxStorageUrl || trace.gpxContent || trace.gpxUrl || trace.polyline);
   const groupDurations = estimateGroupDurations(trace.distance, trace.elevation);
 
-  const feedbackList = await getFeedbackForTrace(trace.id);
+  const [feedbackList, wind] = await Promise.all([getFeedbackForTrace(trace.id), routeWind()]);
   // Prefer denormalized author fields on feedback; only fetch members when older reviews lack them.
   const authors: Record<string, ReviewAuthor> = {};
   const missingAuthorIds = new Set<string>();
@@ -192,6 +219,8 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
               elevationM={trace.elevation}
               directionLabel={direction?.label}
               endpoints={endpoints}
+              routeBearing={direction?.bearing ?? null}
+              wind={wind}
             />
 
             {groupDurations.length > 0 && (
@@ -281,6 +310,7 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
                   </p>
                 )}
               </div>
+              <RatingDistribution ratings={feedbackList.map((f) => f.rating)} />
               <FeedbackList feedbackList={feedbackList} authors={authors} />
             </section>
           </div>
