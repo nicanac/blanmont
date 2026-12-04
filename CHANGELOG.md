@@ -144,6 +144,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.94.0] - 2026-12-04
+
+### Added
+- feat(leaderboard): the rider panel shows the season as an attendance strip, and ranks show places gained or lost at the latest ride (▲2) (#488) (`9dcf2da`)
 ## [0.93.0] - 2026-12-04
 
 ### Added
