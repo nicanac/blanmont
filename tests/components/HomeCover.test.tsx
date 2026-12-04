@@ -211,6 +211,33 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
     expect(screen.getByText(/déjà annoncés/i)).toBeInTheDocument();
   });
 
+  it('keeps the riders and meeting place beside a short hour on every screen size, under the action for a long one (#473)', () => {
+    const renderWith = (departure: string): HTMLElement => {
+      const { unmount } = render(
+        <HomeCover
+          nextRide={{ ...sampleRide, departure }}
+          weather={sampleWeather}
+          heroSettings={sampleSettings}
+          schedule={sampleSchedule}
+          groupNames="GR1, GR2 & VTT"
+          activePoll={samplePoll}
+          ridersAnnounced={8}
+        />
+      );
+      const note = screen.getByText(/déjà annoncés/i).closest('div') as HTMLElement;
+      unmount();
+      return note;
+    };
+
+    // Short hour: a grid cell next to the hour, with no large-screen reset to the stacked layout.
+    const beside = renderWith('13h');
+    expect(beside).toHaveClass('col-start-2', 'row-start-2');
+    expect(beside.className).not.toMatch(/lg:contents/);
+
+    // Long hour ("08h15"): no room beside it, the note stays in the stacked flow.
+    expect(renderWith('08h15')).not.toHaveClass('col-start-2');
+  });
+
   it('puts a short "Je roule" button right under the title, before the weather (#359)', () => {
     render(
       <HomeCover
