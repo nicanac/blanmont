@@ -433,6 +433,8 @@ export default function WeekendPollView({
   const { user, isAuthenticated } = useAuth();
   const [filterGroup, setFilterGroup] = useState<string>('all');
   const [filterSlot, setFilterSlot] = useState<string>('all');
+  /** Participant card opened to its full detail (one at a time). */
+  const [openResponseId, setOpenResponseId] = useState<string | null>(null);
 
   if (!poll) {
     return (
@@ -509,37 +511,114 @@ export default function WeekendPollView({
   const participantCard = (res: PollResponse): React.ReactElement => {
     const slots = responseSlots(res);
     const isAbsentRow = slots.length === 0;
+    const open = openResponseId === res.id;
+    const detailId = `sondage-participant-${res.id}`;
+    const groupName = pollGroupName(res, label);
+    const groupOption = POLL_GROUP_OPTIONS.find((o) => o.key === responseGroupKey(res));
+    const saturday = slotOptions.filter((s) => s.id.startsWith('samedi'));
+    const sunday = slotOptions.filter((s) => s.id.startsWith('dimanche'));
+    // One line per day: the slot(s) the member rides with their departure, or "ne roule pas".
+    const dayLines = [
+      { day: 'Samedi', options: saturday },
+      { day: 'Dimanche', options: sunday },
+    ].map(({ day, options }) => ({
+      day,
+      rides: options.filter((s) => slots.includes(s.id)),
+    }));
     return (
       <li
         key={res.id}
-        className={`flex items-start gap-2 rounded-sm border border-line p-2 transition-colors dark:border-night-line ${
+        className={`rounded-sm border transition-colors ${
+          open ? 'col-span-full border-ink dark:border-snow-3' : 'border-line dark:border-night-line'
+        } ${
           isAbsentRow
             ? 'bg-paper-2/40 opacity-60 dark:bg-night-3/40'
             : 'bg-paper hover:border-ink dark:bg-night-3 dark:hover:border-snow-3'
         }`}
       >
-        <MemberAvatar
-          name={res.memberName}
-          photoUrl={res.memberPhotoUrl}
-          width={PHOTO_WIDTH.avatar}
-          sizes="36px"
-          className="size-9 shrink-0 text-xs"
-        />
-        <div className="min-w-0 flex-1 space-y-0.5">
-          <div className="truncate font-semiwide text-xs font-extrabold text-ink dark:text-snow">
-            {res.memberName}
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={detailId}
+          onClick={() => setOpenResponseId(open ? null : res.id)}
+          className="flex min-h-[44px] w-full cursor-pointer items-start gap-2 p-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
+          <MemberAvatar
+            name={res.memberName}
+            photoUrl={res.memberPhotoUrl}
+            width={PHOTO_WIDTH.avatar}
+            sizes="36px"
+            className="size-9 shrink-0 text-xs"
+          />
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div
+              className={`font-semiwide text-xs font-extrabold text-ink dark:text-snow ${open ? 'break-words' : 'truncate'}`}
+            >
+              {res.memberName}
+            </div>
+            <div className="font-narrow text-xs text-ink-3 dark:text-snow-3">
+              <span className="font-bold text-ink dark:text-snow">{slotsShortLabel(slots)}</span>
+            </div>
+            {!open && res.comment && (
+              <p className="mt-1 line-clamp-2 break-words rounded-sm border border-line bg-paper-2 p-2 text-xs italic text-ink-2 dark:border-night-line dark:bg-night-2 dark:text-snow-2">
+                &laquo; {res.comment} &raquo;
+              </p>
+            )}
           </div>
-          <div className="font-narrow text-xs text-ink-3 dark:text-snow-3">
-            <span className="font-bold text-ink dark:text-snow">
-              {slotsShortLabel(slots)}
-            </span>
-          </div>
-          {res.comment && (
-            <p className="mt-1 line-clamp-2 break-words rounded-sm border border-line bg-paper-2 p-2 text-xs italic text-ink-2 dark:border-night-line dark:bg-night-2 dark:text-snow-2">
-              &laquo; {res.comment} &raquo;
-            </p>
-          )}
-        </div>
+          <ChevronDownIcon
+            className={`mt-1 size-4 shrink-0 text-ink-3 transition-transform dark:text-snow-3 ${open ? 'rotate-180' : ''}`}
+            aria-hidden="true"
+          />
+        </button>
+        {open && (
+          <dl
+            id={detailId}
+            className="grid gap-x-6 gap-y-3 border-t border-line p-3 text-xs sm:grid-cols-2 dark:border-night-line"
+          >
+            <div>
+              <dt className="font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+                Groupe
+              </dt>
+              <dd className="mt-0.5 text-ink dark:text-snow">
+                <span className="font-semiwide font-extrabold">{groupName}</span>
+                {groupOption && (
+                  <span className="block text-ink-3 dark:text-snow-3">
+                    {groupOption.detail.replace('{GR1}', label('A'))}
+                  </span>
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+                Participation ce week-end
+              </dt>
+              <dd className="mt-0.5 space-y-1 text-ink dark:text-snow">
+                {dayLines.map(({ day, rides }) => (
+                  <div key={day} className="flex flex-wrap gap-x-2">
+                    <span className="font-bold">{day}</span>
+                    {rides.length > 0 ? (
+                      <span>
+                        {rides.map((s) => `${s.label.replace(`${day} `, '')} · ${s.departure}`).join(' + ')}
+                      </span>
+                    ) : (
+                      <span className="text-ink-3 dark:text-snow-3">ne roule pas</span>
+                    )}
+                  </div>
+                ))}
+              </dd>
+            </div>
+            {res.comment && (
+              <div className="sm:col-span-2">
+                <dt className="font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
+                  Commentaire
+                </dt>
+                <dd className="mt-0.5 break-words italic text-ink-2 dark:text-snow-2">
+                  &laquo; {res.comment} &raquo;
+                </dd>
+              </div>
+            )}
+          </dl>
+        )}
       </li>
     );
   };

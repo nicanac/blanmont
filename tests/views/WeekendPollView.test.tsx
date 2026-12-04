@@ -510,6 +510,51 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
     expect(within(groupB).queryByText(/B−/)).toBeNull();
   });
 
+  it('expands a participant card to the full detail of the member and their weekend', () => {
+    mockAuthState = {
+      user: { id: 'm99', name: 'Nouveau Membre', avatarUrl: '' },
+      isAuthenticated: true,
+    };
+    const responses: PollResponse[] = [
+      {
+        id: 'r1',
+        pollId: 'poll-123',
+        memberId: 'm1',
+        memberName: 'Nicolas Bruyère',
+        slots: ['samedi-apres-midi', 'dimanche-matin'],
+        groupChoice: 'Groupe A',
+        comment: 'Je prends le gravel dimanche.',
+      },
+      { id: 'r2', pollId: 'poll-123', memberId: 'm2', memberName: 'Sébastien Dupont', slots: ['samedi-apres-midi'], groupChoice: 'Groupe A' },
+    ] as PollResponse[];
+    render(<WeekendPollView poll={mockPoll} responses={responses} members={mockMembers} />);
+
+    const toggle = screen.getByRole('button', { name: /Nicolas Bruyère/ });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('Participation ce week-end')).toBeNull();
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    const detail = document.getElementById(toggle.getAttribute('aria-controls') as string) as HTMLElement;
+    expect(within(detail).getByText('Participation ce week-end')).toBeDefined();
+    // Saturday afternoon and Sunday morning, each with its departure.
+    expect(detail.textContent).toContain('Samedi');
+    expect(detail.textContent).toContain('après-midi · Départ à 13h00');
+    expect(detail.textContent).toContain('Dimanche');
+    expect(detail.textContent).toContain('matin · Départ à');
+    expect(within(detail).getByText(/Je prends le gravel dimanche\./)).toBeDefined();
+
+    // Another card opens: the first one closes, and the second shows it does not ride on Sunday.
+    const other = screen.getByRole('button', { name: /Sébastien Dupont/ });
+    fireEvent.click(other);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(other.getAttribute('aria-expanded')).toBe('true');
+    expect(document.getElementById(other.getAttribute('aria-controls') as string)?.textContent).toContain('ne roule pas');
+
+    fireEvent.click(other);
+    expect(other.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('filters participants by slot', () => {
     mockAuthState = {
       user: { id: 'm99', name: 'Nouveau Membre', avatarUrl: '' },
