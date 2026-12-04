@@ -14,7 +14,15 @@
  * - Strava pages: no public geometry, link only (null).
  */
 import polylineCodec from '@mapbox/polyline';
-import { isAllowedGpxUrl, isWebPageUrl, parseGpx, readTextCapped, trackStats, type TrackLine } from './gpx-track';
+import {
+  extractElevationProfile,
+  isAllowedGpxUrl,
+  isWebPageUrl,
+  parseGpx,
+  readTextCapped,
+  trackStats,
+  type TrackLine,
+} from './gpx-track';
 import { isWebUiLink } from './urlUtils';
 import { buildGpx } from './gpx-build';
 import { decimate, encodeTrackPolyline, MAX_PREVIEW_POINTS } from './polyline';
@@ -498,4 +506,62 @@ export async function withTraceRoutes<T extends { url: string }>(
   traces: readonly T[]
 ): Promise<(T & { route: TraceRoute | null })[]> {
   return Promise.all(traces.map(async (t) => ({ ...t, route: await resolveTraceRoute(t.url) })));
+}
+
+/** A drawable route with its elevation line: what the cover map and the QG route plate print. */
+export interface RouteWithProfile extends TraceRoute {
+  /** Sampled `[distanceKm, elevationM]` points; empty when the source has no elevation. */
+  profile: [number, number][];
+}
+
+/** Samples kept for an elevation line a few hundred pixels wide. */
+export const ROUTE_PROFILE_SAMPLES = 96;
+
+/** Route and elevation line from track lines in GeoJSON order (`[lon, lat, ele?]`). */
+export function routeWithProfile(
+  lines: readonly TrackLine[],
+  facts: { name?: string; distanceKm?: number; elevationM?: number } = {}
+): RouteWithProfile | null {
+  const kept = lines.filter((l) => l.length > 0);
+  const latLngs = kept.flat().map((c) => [c[1], c[0]] as [number, number]);
+  if (latLngs.length < 2) return null;
+  const stats = trackStats(kept);
+  const hasElevation = kept.some((l) => l.some((c) => c.length > 2));
+  const distanceKm = facts.distanceKm && facts.distanceKm > 0 ? facts.distanceKm : stats.distanceM / 1000;
+  const elevationM = facts.elevationM ?? (hasElevation ? Math.round(stats.elevationM) : undefined);
+  return {
+    name: facts.name,
+    distanceKm,
+    elevationM,
+    polyline: encode(latLngs),
+    profile: extractElevationProfile(kept, ROUTE_PROFILE_SAMPLES),
+  };
+}
+
+/**
+ * Like `resolveTraceRoute`, with the elevation line: Garmin course, Komoot tour or GPX file.
+ * Null for a link that cannot be drawn (Strava, private tour, page changed). Never throws.
+ */
+export async function resolveRouteProfile(url: string): Promise<RouteWithProfile | null> {
+  try {
+    const courseId = garminCourseId(url);
+    if (courseId) {
+      const html = await fetchText(`https://connect.garmin.com/embed/course/${courseId}`);
+      const details = html ? extractGarminCourseDetails(html) : null;
+      return details ? routeWithProfile([details.points], details) : null;
+    }
+    const tourId = komootTourId(url);
+    if (tourId) {
+      const html = await fetchText(komootTourPageUrl(url, tourId));
+      const details = html ? extractKomootTourDetails(html) : null;
+      return details && details.points.length >= 2 ? routeWithProfile([details.points], details) : null;
+    }
+    if (isWebUiLink(url) || !isAllowedGpxUrl(url)) return null;
+    const gpxText = await fetchText(url);
+    const parsed = gpxText ? parseGpx(gpxText) : null;
+    return parsed ? routeWithProfile(parsed.lines, { name: parsed.name }) : null;
+  } catch (err) {
+    console.warn('Route profile unavailable:', err instanceof Error ? err.message : err);
+    return null;
+  }
 }

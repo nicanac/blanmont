@@ -116,6 +116,8 @@ const baseData: AdminDashboardData = {
   possibleCarres: 24,
   recentLogs: [],
   actionableCount: 5,
+  todoLedger: [],
+  nextRideRoute: null,
 };
 
 describe('Admin dashboard (Quartier Général) & Prochain sondage button', () => {
@@ -190,6 +192,73 @@ describe('Admin dashboard (Quartier Général) & Prochain sondage button', () =>
 
     expect(screen.getByRole('link', { name: 'Nouvelle sortie' }).getAttribute('href')).toBe('/admin/events/new');
     expect(screen.queryByRole('link', { name: /prochaine sortie/i })).toBeNull();
+  });
+
+  it('lists what waits as a ledger, oldest first, with its age and its page (visual audit #9)', async () => {
+    mocks.load.mockResolvedValue({
+      ...baseData,
+      todoLedger: [
+        {
+          key: 'bank',
+          count: 2,
+          label: 'virements CODA non rapprochés',
+          href: '/admin/commandes/banque',
+          action: 'Rapprocher en banque',
+          ageDays: 12,
+          ageLabel: '12 j',
+          late: true,
+        },
+        {
+          key: 'contacts',
+          count: 1,
+          label: 'nouveau message de contact à traiter',
+          href: '/admin/contacts',
+          action: 'Ouvrir les messages',
+          ageDays: 1,
+          ageLabel: 'hier',
+          late: false,
+        },
+      ],
+    });
+
+    render(await AdminDashboardPage({ searchParams: Promise.resolve({}) }));
+
+    const ledger = screen.getByRole('table', { name: /À traiter/ });
+    const rows = ledger.querySelectorAll('tbody tr');
+    expect(rows).toHaveLength(2);
+    expect(rows[0].textContent).toContain('virements CODA non rapprochés');
+    expect(rows[0].textContent).toContain('plus ancien : 12 j');
+    expect(rows[0].querySelector('a')?.getAttribute('href')).toBe('/admin/commandes/banque');
+    // The legend of the sheet gives the age of the oldest item beside the count.
+    expect(screen.getByText('plus ancien 12 j')).toBeTruthy();
+  });
+
+  it('shows no ledger when nothing waits', async () => {
+    render(await AdminDashboardPage({ searchParams: Promise.resolve({}) }));
+    expect(screen.queryByRole('table', { name: /À traiter/ })).toBeNull();
+  });
+
+  it('prints the next ride’s route plate with its facts', async () => {
+    mocks.load.mockResolvedValue({
+      ...baseData,
+      nextRide: { id: 'e1', isoDate: '2026-12-05', location: 'Blanmont', distances: '', departure: '09h00', address: '', remarks: '', alternative: '', group: '' },
+      nextRideRoute: {
+        name: 'Boucle de la Thyle',
+        distanceKm: 82.4,
+        elevationM: 640,
+        polyline: '_p~iF~ps|U_ulLnnqC_mqNvxq`@',
+        profile: [
+          [0, 120],
+          [40, 160],
+          [82, 118],
+        ],
+      },
+    });
+
+    render(await AdminDashboardPage({ searchParams: Promise.resolve({}) }));
+
+    expect(screen.getByRole('img', { name: 'Tracé « Boucle de la Thyle », 82 km · 640 m D+' })).toBeTruthy();
+    expect(screen.getByText('Parcours · 2026-12-05')).toBeTruthy();
   });
 
   it('gives a delegated role its own dashboard without loading the club-wide figures', async () => {

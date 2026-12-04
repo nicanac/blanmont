@@ -27,6 +27,9 @@ import {
   pickNextAvailablePoll,
 } from '@/app/lib/poll-selection';
 import { rideTraceLinks, type RideTraceLink } from '@/app/lib/ride-traces';
+import { loadRideRoute } from '@/app/lib/ride-route';
+import type { RouteWithProfile } from '@/app/lib/trace-route';
+import { buildTodoLedger, type TodoRow } from './todo-ledger';
 import { weekendSchedule, weekendTimes } from '@/app/lib/weekendSchedule';
 import { CYCLING_GROUPS } from '@/app/constants/cycling';
 import type { GroupSettings } from '@/app/constants/groups';
@@ -104,6 +107,10 @@ export interface AdminDashboardData extends DashboardCoreData {
   possibleCarres: number;
   recentLogs: ActivityLog[];
   actionableCount: number;
+  /** "À traiter": count, age of the oldest item and link per kind, the oldest first. */
+  todoLedger: TodoRow[];
+  /** The next ride's route and elevation line, when its first trace can be drawn. */
+  nextRideRoute: RouteWithProfile | null;
 }
 
 async function loadDashboardCoreData(): Promise<DashboardCoreData> {
@@ -208,7 +215,7 @@ async function loadDashboardCoreData(): Promise<DashboardCoreData> {
 
 export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
   const [
-    core,
+    { data: core, route: nextRideRoute },
     events,
     orders,
     openCampaign,
@@ -219,7 +226,8 @@ export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
     recentLogs,
     reports,
   ] = await Promise.all([
-    loadDashboardCoreData(),
+    // The route plate needs the next ride, so it is resolved right behind the core data.
+    loadDashboardCoreData().then(async (data) => ({ data, route: await loadRideRoute(data.nextRide) })),
     getCalendarEvents().catch(() => [] as CalendarEvent[]),
     getEquipmentOrders().catch(() => []),
     getOpenCampaign().catch(() => null),
@@ -232,6 +240,7 @@ export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
   ]);
 
   const pendingOrdersCount = orders.filter((o) => o.status === 'pending').length;
+
   const paidOrdersCount = orders.filter(
     (o) => o.status === 'paid' || o.status === 'confirmed'
   ).length;
@@ -266,6 +275,23 @@ export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
     unmatchedBankCount +
     openReportsCount;
 
+  const pendingOrders = orders.filter((o) => o.status === 'pending');
+  const todoLedger = buildTodoLedger(
+    {
+      trials: { dates: core.pendingTrials.map((t) => t.createdAt) },
+      contacts: { dates: (core.unreadContacts ?? []).map((c) => c.createdAt) },
+      orders: { dates: pendingOrders.map((o) => o.createdAt) },
+      bank: { dates: unmatchedBank.map((b) => b.valueDate || b.importedAt) },
+      reports: { dates: reports.filter((r) => r.status === 'open').map((r) => r.createdAt) },
+      rideWithoutGpx:
+        core.nextRide && core.nextRideTraces.length === 0
+          ? { isoDate: core.nextRide.isoDate, location: core.nextRide.location }
+          : null,
+      todayIso: core.todayIso,
+    },
+    new Date()
+  );
+
   return {
     ...core,
     pendingOrdersCount,
@@ -282,5 +308,7 @@ export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
     possibleCarres,
     recentLogs: recentLogs.slice(0, 5),
     actionableCount,
+    todoLedger,
+    nextRideRoute,
   };
 }
