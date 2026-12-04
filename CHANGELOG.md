@@ -140,6 +140,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.92.1] - 2026-12-04
+
+### Fixed
+- fix(galerie): the album cover is picked among the photos of the pasted Google Photos album, no URL to paste (#481) (`e34481c`)
 ## [0.92.0] - 2026-12-04
 
 ### Added
