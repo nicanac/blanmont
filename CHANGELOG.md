@@ -145,6 +145,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.95.0] - 2026-12-04
+
+### Added
+- feat(home): the season shows as 52 weeks above the timetable, and members see the next ride's route and elevation line on the cover map (`f3ccaec`)
+- feat(admin): the QG lists what waits with its count, the age of the oldest item and its page, and shows the next ride's route with its elevation line (`c4d3731`)
 ## [0.94.0] - 2026-12-04
 
 ### Added
