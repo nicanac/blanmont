@@ -8,6 +8,8 @@ import { WindRose } from '@/app/components/carte/WindRose';
 import { WeatherGlyph } from '@/app/components/carte/WeatherGlyph';
 import { ScaleBar, NorthArrow } from '@/app/components/carte/ScaleBar';
 import { DEPARTURE_POINT } from '@/app/components/carte/territory';
+import { SheetRoute } from '@/app/components/carte/SheetRoute';
+import { ElevationLine, routeFacts, type PlateRoute } from '@/app/components/carte/RoutePlate';
 import type { PaceGroupCode } from '@/app/constants/cycling';
 import type { RideWeather } from '@/app/lib/weather';
 import type { HeroSettings, WeekendPoll } from '@/app/types';
@@ -71,6 +73,8 @@ interface HomeCoverProps {
   hasVoted?: boolean;
   /** Level of the departure title: the page's h1 on the home, an h2 under « Mon tableau » in the app. */
   titleAs?: 'h1' | 'h2';
+  /** The ride's route and elevation line, for members only (#252): drawn on the sheet and in the cartouche. */
+  route?: PlateRoute | null;
 }
 
 /** "BLANMONT / Place de la Féchère" lettered beside the departure mark, with the map's halo. */
@@ -114,6 +118,7 @@ export default function HomeCover({
   groupCounts,
   hasVoted = false,
   titleAs: Title = 'h1',
+  route = null,
 }: HomeCoverProps): React.ReactElement {
   const date = departureDateParts(nextRide.isoDate);
   const forecast = weather?.isAvailable ? weather : null;
@@ -126,6 +131,8 @@ export default function HomeCover({
   const atClubSquare = !nextRide.address || /f[ée]ch[èe]re/i.test(nextRide.address);
   // A long hour ("08h15") leaves no room beside it: the note then stays under the action.
   const sideNote = departureHourScale(nextRide.departure) !== 'long';
+  const sheetRoute = route ? <SheetRoute polyline={route.polyline} /> : null;
+  const routeLine = route ? routeFacts(route) : '';
   // With the note beside the hour every block has its own grid cell: no reordering needed.
   const order = (n: 1 | 2 | 3 | 4): string => (sideNote ? '' : ORDER[n]);
 
@@ -143,6 +150,7 @@ export default function HomeCover({
           develop
           labels={3}
           marker="hero"
+          underlay={sheetRoute}
           sheetClassName="w-(--sheet) left-[calc(var(--ax)-var(--sheet)/2)] top-[calc(var(--ay)-var(--sheet)/2)]"
         >
           <DepartureLabel />
@@ -292,6 +300,16 @@ export default function HomeCover({
                   />
                 </Link>
               )}
+              {route && (route.profile?.length ?? 0) >= 2 && (
+                // The course's elevation line, drawn in red on the sheet behind.
+                <figure className="grid gap-1">
+                  <figcaption className={cn(marginLabel, 'flex justify-between gap-3')}>
+                    <span className="min-w-0 truncate">Profil{route.name ? ` · ${route.name}` : ''}</span>
+                    {routeLine && <span className="shrink-0 tabular-nums">{routeLine}</span>}
+                  </figcaption>
+                  <ElevationLine profile={route.profile} className="h-10" />
+                </figure>
+              )}
               <TraceDownloads traces={traces} className={actionFill} />
             </div>
           </div>
@@ -306,7 +324,7 @@ export default function HomeCover({
             </span>
           </div>
           <div className="neatline isolate mt-2 h-52 overflow-hidden [--sheet:1400px] sm:h-64 sm:[--sheet:1900px]">
-            <TerritoryMap labels={1} marker="hero" className="-z-10">
+            <TerritoryMap labels={1} marker="hero" className="-z-10" underlay={sheetRoute}>
               <DepartureLabel small />
             </TerritoryMap>
             {forecast && (

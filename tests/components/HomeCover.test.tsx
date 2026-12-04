@@ -95,6 +95,50 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
     expect(screen.getByText(/Place de Blanmont/i)).toBeInTheDocument();
   });
 
+  it('draws the member’s route on both sheets and its elevation line in the cartouche', () => {
+    const { container } = render(
+      <HomeCover
+        nextRide={sampleRide}
+        weather={sampleWeather}
+        heroSettings={sampleSettings}
+        schedule={sampleSchedule}
+        groupNames="GR1, GR2 & VTT"
+        activePoll={samplePoll}
+        ridersAnnounced={12}
+        route={{
+          name: 'Boucle de la Thyle',
+          distanceKm: 82,
+          elevationM: 640,
+          // Two points near the Place de la Féchère.
+          polyline: '_ywsHagi[?_ibE',
+          profile: [
+            [0, 120],
+            [82, 160],
+          ],
+        }}
+      />
+    );
+    expect(container.querySelectorAll('path.stroke-brand-vif')).toHaveLength(2);
+    expect(screen.getByText('Profil · Boucle de la Thyle')).toBeInTheDocument();
+    expect(screen.getByText('82 km · 640 m D+')).toBeInTheDocument();
+  });
+
+  it('draws no route for a guest', () => {
+    const { container } = render(
+      <HomeCover
+        nextRide={sampleRide}
+        weather={sampleWeather}
+        heroSettings={sampleSettings}
+        schedule={sampleSchedule}
+        groupNames="GR1, GR2 & VTT"
+        activePoll={samplePoll}
+        ridersAnnounced={12}
+      />
+    );
+    expect(container.querySelector('path.stroke-brand-vif')).toBeNull();
+    expect(screen.queryByText(/^Profil/)).toBeNull();
+  });
+
   it('leaves the map credits to the footer (#457)', () => {
     render(
       <HomeCover

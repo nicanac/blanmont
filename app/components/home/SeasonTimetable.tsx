@@ -4,10 +4,14 @@ import { ArrowDownTrayIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
 import type { CalendarEvent } from '@/app/types';
 import { departureDateParts, formatDistance, humanizeAddress } from './homeData';
 import { rideTraces } from '@/app/lib/ride-traces';
+import SeasonStrip from './SeasonStrip';
+import type { SeasonWeek } from './seasonWeeks';
 
 interface SeasonTimetableProps {
   events: CalendarEvent[];
   totalThisSeason: number;
+  /** The season week by week (`seasonWeeks`), drawn above the timetable. */
+  season?: { year: number; weeks: SeasonWeek[] };
 }
 
 /**
@@ -16,6 +20,7 @@ interface SeasonTimetableProps {
 export default function SeasonTimetable({
   events,
   totalThisSeason,
+  season,
 }: SeasonTimetableProps): React.ReactElement | null {
   if (events.length === 0) return null;
 
@@ -37,6 +42,8 @@ export default function SeasonTimetable({
             ou en randonnée extérieure.
           </p>
         </div>
+
+        {season && <SeasonStrip year={season.year} weeks={season.weeks} />}
 
         <div className="mt-8 border-t-2 sm:mt-10 border-ink dark:border-snow-2">
           <div className="hidden grid-cols-[9rem_minmax(0,1fr)_8rem_6rem_7rem] gap-6 border-b border-ink py-2.5 font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 md:grid dark:border-snow-3 dark:text-snow-3">

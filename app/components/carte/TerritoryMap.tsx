@@ -36,6 +36,8 @@ interface TerritoryMapProps {
   marker?: 'hero' | 'point' | 'none';
   layers?: 'full' | 'relief';
   className?: string;
+  /** Printed on the sheet under the lettering and the departure mark (a route). */
+  underlay?: React.ReactNode;
   children?: React.ReactNode;
 }
 
@@ -53,6 +55,7 @@ export default function TerritoryMap({
   marker = 'point',
   layers = 'full',
   className,
+  underlay,
   children,
 }: TerritoryMapProps): React.ReactElement {
   const layerKeys = layers === 'full' ? FULL_LAYERS : RELIEF_LAYERS;
@@ -73,6 +76,8 @@ export default function TerritoryMap({
             <div key={key} className={`carte-layer carte-${key}`} />
           ))}
         </div>
+
+        {underlay}
 
         {riverLabels.map((river) => (
           <span

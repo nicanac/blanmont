@@ -27,6 +27,8 @@ import { getCachedGroupSettings } from './lib/firebase/group-settings';
 import { groupSummaryText } from './lib/groupSummary';
 import { weekendTimes } from './lib/weekendSchedule';
 import { carreVertSummary, nextRideSchedule } from './lib/home-sections';
+import { loadRideRoute } from './lib/ride-route';
+import { seasonWeeks } from './components/home/seasonWeeks';
 
 /**
  * Home — La Feuille de Blanmont: the next departure printed as the title of the
@@ -51,9 +53,11 @@ export default async function Home(): Promise<React.ReactElement> {
   // Traces are for members: the page only carries their member links (#252).
   const events = withMemberTraceLinks(rawEvents);
   const nextRide = getNextScheduledRide(events);
-  const [weather, responses] = await Promise.all([
+  const [weather, responses, coverRoute] = await Promise.all([
     getRideWeather(nextRide.isoDate, nextRide.departure).catch(() => null),
     activePoll ? getPollResponses(activePoll.id) : Promise.resolve([]),
+    // The route on the cover is for members (#252); resolved from the raw (not member) links.
+    isMember ? loadRideRoute(getNextScheduledRide(rawEvents)) : Promise.resolve(null),
   ]);
 
   // Saturday calendar time only when the next ride is a Saturday event (summer 8h00 / 8h30).
@@ -83,10 +87,15 @@ export default async function Home(): Promise<React.ReactElement> {
         ridersAnnounced={tally.riders}
         groupCounts={tally.byGroup}
         hasVoted={hasVoted}
+        route={coverRoute}
       />
       <HomeSlider heroSettings={heroSettings} />
       <GroupRoads />
-      <SeasonTimetable events={upcoming} totalThisSeason={seasonTotal} />
+      <SeasonTimetable
+        events={upcoming}
+        totalThisSeason={seasonTotal}
+        season={{ year, weeks: seasonWeeks(events, year, today) }}
+      />
       <WeekendBoard poll={activePoll} tally={tally} hasVoted={hasVoted} />
       <CarreVertBand year={year} possible={possible} riders={riders} isAuthenticated={isMember} />
       <PhotoPlates
