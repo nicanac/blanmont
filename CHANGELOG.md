@@ -146,6 +146,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.96.0] - 2026-12-04
+
+### Added
+- feat(leaderboard): the Panthéon shows each rider's Carrés Verts season by season as a small line, on the podium cards and in the table (`9996178`)
+- feat(traces): the route sheet colours the profile and the map line by grade, draws the route in, streams today's wind over the map with a hide button, and shows how members rated it (`346e60a`)
+- feat(traces): route cards show the elevation profile, a « Nuage » view places every route by distance and climb, and the map colours routes by how recently the club rode them, with the OSM / relief switch (`914dd16`)
 ## [0.95.0] - 2026-12-04
 
 ### Added
