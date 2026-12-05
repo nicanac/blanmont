@@ -2,7 +2,7 @@
 
 import { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { formatNumber } from '@/app/utils/format';
-import { GRADE_BANDS, gradeBand, gradeColor, gradeRuns, smoothedGrades, type GradeBand } from '../lib/route-charts';
+import { GRADE_BANDS, gradeBand, gradeStrokeClass, gradeRuns, smoothedGrades, type GradeBand } from '../lib/route-charts';
 import SwatchLegend from './SwatchLegend';
 
 export interface ElevationProfileProps {
@@ -258,13 +258,13 @@ export default function ElevationProfile({
             </text>
           ))}
 
-          <path d={metrics.areaPath} fill="#b0703b" fillOpacity={0.14} />
+          <path d={metrics.areaPath} className="fill-bistre" fillOpacity={0.14} />
           {metrics.gradePaths.map((run, i) => (
             <path
               key={i}
               d={run.d}
               fill="none"
-              stroke={gradeColor(run.band)}
+              className={gradeStrokeClass(run.band)}
               strokeWidth={2.5}
               strokeLinejoin="round"
               strokeLinecap="round"
@@ -279,7 +279,7 @@ export default function ElevationProfile({
                 x2={activeCoord.x}
                 y1={PAD_TOP}
                 y2={PAD_TOP + metrics.innerH}
-                stroke="#e03e3e"
+                className="stroke-brand-vif"
                 strokeWidth={1.25}
                 strokeDasharray="2 2"
               />
@@ -287,8 +287,7 @@ export default function ElevationProfile({
                 cx={activeCoord.x}
                 cy={activeCoord.y}
                 r={4.5}
-                fill="#e03e3e"
-                stroke="#fbfbf8"
+                className="fill-brand-vif stroke-paper dark:stroke-night-2"
                 strokeWidth={1.75}
               />
             </g>

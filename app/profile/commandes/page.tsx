@@ -1,6 +1,5 @@
 import type React from 'react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { SheetHeader } from '@/app/components/carte/SheetHeader';
 import { getSessionUser } from '@/app/lib/auth/session';
@@ -9,6 +8,8 @@ import { getEquipmentCampaigns } from '@/app/lib/firebase/equipment-campaigns';
 import { getPaymentSettings } from '@/app/lib/firebase/payment-settings';
 import { epcPayloadFor, toPaymentInfo } from '@/app/lib/payments/settings';
 import OrderCard from './OrderCard';
+import EmptyState from '@/app/components/ui/EmptyState';
+import { ShoppingBagIcon } from '@heroicons/react/24/outline';
 import OrderHowTo from '@/app/components/payments/OrderHowTo';
 
 export const dynamic = 'force-dynamic';
@@ -48,16 +49,17 @@ export default async function MemberOrdersPage(): Promise<React.ReactElement> {
       />
       <div className="mx-auto max-w-7xl space-y-6 px-4 py-12 sm:px-6 lg:px-8">
         {!orders ? (
-          <p role="alert" className="rounded-lg border border-line bg-white p-6 text-sm font-semibold text-brand-strong dark:border-night-line dark:bg-ink">
+          <p role="alert" className="rounded-lg border border-line bg-white p-6 text-sm font-semibold text-brand-strong dark:border-night-line dark:bg-night-2">
             Impossible de charger les commandes pour le moment. Réessayez plus tard.
           </p>
         ) : orders.length === 0 ? (
-          <p className="rounded-lg border border-line bg-white p-6 text-sm text-ink dark:border-night-line dark:bg-ink dark:text-snow">
-            Aucune commande pour l&apos;instant.{' '}
-            <Link href="/le-club/equipement" className="font-bold text-brand underline underline-offset-2">
-              Voir l&apos;équipement
-            </Link>
-          </p>
+          <EmptyState
+            icon={ShoppingBagIcon}
+            title="Aucune commande pour l’instant"
+            headingLevel={2}
+            description="Les maillots et l’équipement du club se commandent pendant les campagnes."
+            primaryAction={{ label: 'Voir l’équipement', href: '/le-club/equipement' }}
+          />
         ) : (
           <ul className="space-y-6">
             {orders.map((order) => (

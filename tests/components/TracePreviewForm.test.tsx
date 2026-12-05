@@ -7,6 +7,9 @@ import { describe, it, expect, vi } from 'vitest';
 import polylineCodec from '@mapbox/polyline';
 import TracePreviewForm from '@/app/features/import/components/TracePreviewForm';
 
+const similarAction = vi.hoisted(() => vi.fn(async (_input: unknown) => [] as unknown[]));
+vi.mock('@/app/admin/add-trace/actions', () => ({ findSimilarTracesAction: similarAction }));
+
 // Leaflet needs a real browser: the map is not under test here.
 vi.mock('next/dynamic', () => ({
   default: () =>
@@ -102,5 +105,17 @@ describe('TracePreviewForm (#254)', () => {
     const name = screen.getByRole('textbox', { name: 'Nom du Parcours' });
     expect(name).toHaveValue('NordEst_Tirlemont_105km');
     expect(name).not.toHaveAttribute('aria-describedby');
+  });
+});
+
+describe('TracePreviewForm duplicate warning', () => {
+  it('warns when the catalogue already holds a route with the same name', async () => {
+    similarAction.mockResolvedValueOnce([{ id: 't1', name: 'Tirlemont Nord-Est', distanceKm: 104.6, reason: 'name' }]);
+    render(<TracePreviewForm data={gpxPreview} onImport={vi.fn()} isLoading={false} />);
+    expect(await screen.findByText('Un parcours proche existe déjà dans le catalogue', {}, { timeout: 2000 })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Tirlemont Nord-Est' }).getAttribute('href')).toBe('/traces/t1');
+    expect(screen.getByText(/même nom/)).toBeTruthy();
+    // The departure of the summary polyline is sent with the name and the distance.
+    expect(similarAction).toHaveBeenCalledWith(expect.objectContaining({ start: [38.5, -120.2] }));
   });
 });

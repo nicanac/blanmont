@@ -98,7 +98,7 @@ export default function PaymentCard({ reference, amountEur, epcPayload, info }: 
   return (
     <section
       aria-label="Paiement"
-      className="space-y-4 rounded-lg border border-line bg-white p-6 dark:border-night-line dark:bg-ink"
+      className="space-y-4 rounded-lg border border-line bg-white p-6 dark:border-night-line dark:bg-night-2"
     >
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink dark:text-white">

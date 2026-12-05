@@ -61,7 +61,7 @@ interface PlacedOrder {
   lines: { key: string; name: string; size: string; quantity: number; totalCents: number }[];
 }
 
-const SECTION = 'space-y-5 rounded-lg border border-line bg-white p-6 dark:border-night-line dark:bg-ink';
+const SECTION = 'space-y-5 rounded-lg border border-line bg-white p-6 dark:border-night-line dark:bg-night-2';
 const SECTION_TITLE =
   'font-semiwide border-b border-line pb-3 text-sm font-extrabold uppercase text-ink dark:border-night-line dark:text-white';
 const FIELD =

@@ -79,7 +79,7 @@ export function SignalIntersectionIcon({ className = 'h-6 w-6', ...props }: Icon
       {/* Crossroads lines */}
       <path d="M12 3v18M3 12h18" />
       {/* Hexagonal priority sign */}
-      <polygon points="12,7 15.5,9 15.5,13 12,15 8.5,13 8.5,9" strokeWidth={1.5} fill="#e03e3e" fillOpacity={0.15} />
+      <polygon points="12,7 15.5,9 15.5,13 12,15 8.5,13 8.5,9" strokeWidth={1.5} className="fill-brand-vif" fillOpacity={0.15} />
     </svg>
   );
 }
@@ -93,7 +93,7 @@ export function SignalRelayIcon({ className = 'h-6 w-6', ...props }: IconProps):
       {/* Bent cycling arm on drops */}
       <path d="M6 16l4-7 6 3 2 6" />
       {/* Dynamic outward elbow impulse lines */}
-      <path d="M15 6c1.5-1 3.5-1 5 0M17 9c1-.5 2-.5 3 0" stroke="#e03e3e" strokeWidth={1.75} />
+      <path d="M15 6c1.5-1 3.5-1 5 0M17 9c1-.5 2-.5 3 0" className="stroke-brand-vif" strokeWidth={1.75} />
     </svg>
   );
 }

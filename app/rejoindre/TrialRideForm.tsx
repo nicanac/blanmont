@@ -103,7 +103,7 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
           </p>
         </div>
 
-        <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-ink p-5 max-w-lg mx-auto text-left space-y-3 text-xs text-ink-2 dark:text-snow-2">
+        <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 max-w-lg mx-auto text-left space-y-3 text-xs text-ink-2 dark:text-snow-2">
           <div className="font-bold uppercase tracking-wider text-ink dark:text-white flex items-center gap-1.5">
             <MapPinIcon className="h-4 w-4 text-brand" />
             <span>Rappel du rendez-vous</span>
@@ -178,7 +178,7 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
                 className={`flex flex-col text-left p-3.5 rounded-md border transition-all cursor-pointer min-h-[44px] ${
                   isSelected
                     ? 'border-ink bg-white text-ink ring-1 ring-ink dark:border-snow dark:bg-night-2 dark:text-snow dark:ring-snow'
-                    : 'border-line dark:border-night-line bg-paper dark:bg-ink text-ink-3 dark:text-snow-3 hover:border-ink/30 dark:hover:border-white/30'
+                    : 'border-line dark:border-night-line bg-paper dark:bg-night-2 text-ink-3 dark:text-snow-3 hover:border-ink/30 dark:hover:border-white/30'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
@@ -214,7 +214,7 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
                   className={`px-3 py-2.5 text-xs font-semibold rounded-md border text-center transition-colors cursor-pointer min-h-[44px] flex items-center justify-center ${
                     isSelected
                       ? SELECTED_PILL
-                      : 'border-line dark:border-night-line bg-paper dark:bg-ink text-ink-2 dark:text-snow-2 hover:bg-paper-2'
+                      : 'border-line dark:border-night-line bg-paper dark:bg-night-2 text-ink-2 dark:text-snow-2 hover:bg-paper-2'
                   }`}
                 >
                   {b}
@@ -241,7 +241,7 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
                   className={`px-3 py-2.5 text-xs font-semibold rounded-md border text-center transition-colors cursor-pointer min-h-[44px] flex items-center justify-center ${
                     isSelected
                       ? SELECTED_PILL
-                      : 'border-line dark:border-night-line bg-paper dark:bg-ink text-ink-2 dark:text-snow-2 hover:bg-paper-2'
+                      : 'border-line dark:border-night-line bg-paper dark:bg-night-2 text-ink-2 dark:text-snow-2 hover:bg-paper-2'
                   }`}
                 >
                   {lvl}

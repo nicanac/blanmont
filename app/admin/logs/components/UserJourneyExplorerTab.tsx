@@ -255,7 +255,7 @@ export default function UserJourneyExplorerTab({
               onClick={() => setIntentFilter(it.id)}
               className={`px-2.5 py-1 rounded-md text-xs font-narrow font-bold uppercase tracking-wider border transition-colors ${
                 intentFilter === it.id
-                  ? 'bg-paper dark:bg-night border-line-strong dark:border-night-line-strong text-ink dark:text-white shadow-xs font-extrabold'
+                  ? 'bg-paper dark:bg-night border-line-strong dark:border-night-line-strong text-ink dark:text-snow shadow-xs font-extrabold'
                   : 'border-transparent text-ink-3 hover:text-ink'
               }`}
             >
@@ -294,7 +294,7 @@ export default function UserJourneyExplorerTab({
                       ) : (
                         <GlobeAltIcon className="w-4 h-4 text-ink-3 dark:text-snow-3 shrink-0" />
                       )}
-                      <span className="font-wide font-extrabold text-xs text-ink dark:text-white truncate">
+                      <span className="font-wide font-extrabold text-xs text-ink dark:text-snow truncate">
                         {session.userDisplayName}
                       </span>
                     </div>
@@ -340,7 +340,7 @@ export default function UserJourneyExplorerTab({
                       </span>
                       {getIntentBadge(activeSession.intent)}
                     </div>
-                    <h3 className="font-wide font-extrabold text-base text-ink dark:text-white">
+                    <h3 className="font-wide font-extrabold text-base text-ink dark:text-snow">
                       Parcours de {activeSession.userDisplayName}
                     </h3>
                     {activeSession.userEmail && (
@@ -351,7 +351,7 @@ export default function UserJourneyExplorerTab({
                   </div>
 
                   <div className="text-right text-xs font-narrow tabular-nums text-ink-3 dark:text-snow-3">
-                    <div>Durée totale : <strong className="text-ink dark:text-white">{formatDuration(activeSession.durationMs)}</strong></div>
+                    <div>Durée totale : <strong className="text-ink dark:text-snow">{formatDuration(activeSession.durationMs)}</strong></div>
                     <div className="text-legend mt-0.5">{activeSession.events.length} actions enregistrées</div>
                   </div>
                 </div>
@@ -386,7 +386,7 @@ export default function UserJourneyExplorerTab({
                       className="relative group cursor-pointer"
                     >
                       {/* Step Circle Pin on Timeline */}
-                      <div className="absolute -left-6 top-1.5 w-5 h-5 rounded-full bg-paper dark:bg-night border-2 border-brand flex items-center justify-center text-micro font-narrow tabular-nums font-bold text-ink dark:text-white shadow-xs group-hover:scale-110 transition-transform">
+                      <div className="absolute -left-6 top-1.5 w-5 h-5 rounded-full bg-paper dark:bg-night border-2 border-brand flex items-center justify-center text-micro font-narrow tabular-nums font-bold text-ink dark:text-snow shadow-xs group-hover:scale-110 transition-transform">
                         {idx + 1}
                       </div>
 
@@ -401,7 +401,7 @@ export default function UserJourneyExplorerTab({
                           </span>
                         </div>
 
-                        <h4 className="font-semibold text-xs text-ink dark:text-white mb-1">
+                        <h4 className="font-semibold text-xs text-ink dark:text-snow mb-1">
                           {event.title}
                         </h4>
 

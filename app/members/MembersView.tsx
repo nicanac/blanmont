@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import { Member } from '../types';
 import MemberCard from '../features/members/components/MemberCard';
+import EmptyState from '../components/ui/EmptyState';
 import { MagnifyingGlassIcon, UsersIcon } from '@heroicons/react/24/outline';
 
 interface MembersViewProps {
@@ -132,23 +133,18 @@ export default function MembersView({ members }: MembersViewProps): React.ReactE
           ))}
         </ul>
       ) : (
-        /* Empty State */
-        <div className="rounded-lg border border-line bg-white dark:border-night-line dark:bg-night-2 p-12 text-center space-y-3">
-          <UsersIcon className="mx-auto h-12 w-12 text-ink-3 dark:text-snow-3" />
-          <h3 className="text-base font-bold text-ink dark:text-snow">Aucun membre trouvé</h3>
-          <p className="text-xs sm:text-sm text-ink-3 dark:text-snow-3 max-w-sm mx-auto">
-            Aucun membre ne correspond à votre recherche « {search} ». Essayez de réinitialiser vos filtres.
-          </p>
-          <button
-            onClick={() => {
+        <EmptyState
+          icon={UsersIcon}
+          title="Aucun membre trouvé"
+          description={`Aucun membre ne correspond à votre recherche « ${search} ». Essayez de réinitialiser vos filtres.`}
+          primaryAction={{
+            label: 'Réinitialiser les filtres',
+            onClick: () => {
               setSearch('');
               setSelectedFilter('all');
-            }}
-            className="inline-flex items-center justify-center gap-2 rounded-md bg-brand text-white px-5 py-2.5 min-h-[44px] text-xs font-semibold uppercase tracking-wider hover:bg-brand-strong transition-colors cursor-pointer"
-          >
-            Réinitialiser les filtres
-          </button>
-        </div>
+            },
+          }}
+        />
       )}
     </div>
   );

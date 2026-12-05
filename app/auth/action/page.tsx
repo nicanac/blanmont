@@ -15,6 +15,7 @@ import {
 import Badge from '../../components/ui/Badge';
 import { Button, buttonVariants } from '../../components/ui/Button';
 import { Field } from '../../components/ui/Field';
+import { PasswordStrengthMeter } from '../../components/auth/PasswordStrengthMeter';
 import {
   getFirebaseAuth,
   verifyPasswordResetCode,
@@ -232,6 +233,7 @@ function AuthActionHandler(): React.ReactElement {
               required
               autoFocus
               autoComplete="new-password"
+              aria-describedby="new-password-strength"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="Minimum 6 caractères"
@@ -250,6 +252,7 @@ function AuthActionHandler(): React.ReactElement {
                 </button>
               }
             />
+            <PasswordStrengthMeter id="new-password-strength" password={newPassword} className="-mt-2" />
 
             <Field
               id="confirm-password"

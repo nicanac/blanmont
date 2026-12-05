@@ -12,7 +12,11 @@ const firebase = vi.hoisted(() => ({
   getHeroSettings: vi.fn(async () => ({ slides: [{ id: 's1' }] })),
   getPollResponses: vi.fn(async () => [{ memberId: 'member_42', slots: [] }]),
   getLeaderboardEntries: vi.fn(async () => []),
-  getAllAttendance: vi.fn(async () => []),
+  getAllAttendance: vi.fn(async () => [
+    { eventId: 'e1', isoDate: '2026-03-07', members: { member_42: {} } },
+    { eventId: 'e0', isoDate: '2025-03-08', members: { member_42: {} } },
+  ]),
+  getMemberCotisation: vi.fn(async () => ({ status: 'paid', paidAt: '2026-01-16' })),
   getPhotoAlbums: vi.fn(async () => [{ id: 'a1', photoCount: 12 }]),
 }));
 const withTraceRoutes = vi.hoisted(() => vi.fn(async (traces: unknown[]) => traces.map((t) => ({ ...(t as object), route: null }))));
@@ -61,7 +65,13 @@ describe('loadAppDashboardSections', () => {
     expect(Object.keys(sections).sort()).toEqual(
       ['actualites', 'calendrier', 'carre-vert', 'depart', 'pass', 'photos', 'sondage', 'traces'].sort()
     );
-    expect(sections.pass).toEqual({ memberName: 'Julie Martin' });
+    expect(sections.pass).toMatchObject({
+      memberName: 'Julie Martin',
+      cotisationStatus: 'paid',
+      cotisationPaidAt: '2026-01-16',
+      attendance: { current: 1, previous: 1 },
+    });
+    expect(firebase.getMemberCotisation).toHaveBeenCalledWith('member_42');
     expect(sections.traces?.traces).toHaveLength(1);
     expect(sections.photos?.photoCount).toBe(12);
     expect(sections.depart?.groupNames).toBe('GR1 & VTT');
@@ -71,6 +81,8 @@ describe('loadAppDashboardSections', () => {
     const sections = await loadAppDashboardSections(['traces', 'pass', 'calendrier'], null);
     expect(sections.traces).toBeUndefined();
     expect(sections.pass).toBeUndefined();
+    expect(firebase.getMemberCotisation).not.toHaveBeenCalled();
+    expect(firebase.getAllAttendance).not.toHaveBeenCalled();
     expect(withTraceRoutes).not.toHaveBeenCalled();
     expect(firebase.getActiveWeekendPoll).not.toHaveBeenCalled();
     expect(sections.calendrier).toBeDefined();

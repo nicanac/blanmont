@@ -31,7 +31,7 @@ export default function OrderCard({ order, campaign, epcPayload, payment = NO_SE
   const timeline = buildTimeline(order, campaign);
 
   return (
-    <li className="space-y-4 rounded-lg border border-line bg-white p-6 dark:border-night-line dark:bg-ink">
+    <li className="space-y-4 rounded-lg border border-line bg-white p-6 dark:border-night-line dark:bg-night-2">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
           {order.items.map((item, i) => (

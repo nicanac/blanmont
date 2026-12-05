@@ -348,7 +348,7 @@ export default function AdminLogsPage(): React.ReactElement {
           <div className="w-full max-w-md bg-paper dark:bg-night border border-line dark:border-night-line rounded-lg p-6 shadow-2xl space-y-4">
             <h3
               id="logs-purge-title"
-              className="text-base font-wide font-extrabold uppercase text-ink dark:text-white"
+              className="text-base font-wide font-extrabold uppercase text-ink dark:text-snow"
             >
               Confirmer la purge des logs
             </h3>

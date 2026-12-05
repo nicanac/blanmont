@@ -31,7 +31,8 @@ describe('heading levels (#350)', () => {
     expect(read('app/blog/[slug]/page.tsx')).toMatch(/<h2[^>]*>\s*Partager cette chronique\s*<\/h2>/);
     const ride = read('app/features/saturday-ride/components/SaturdayRideView.tsx');
     expect(ride).toContain('headingLevel={2}');
-    expect(ride).toMatch(/<h2[^>]*>Aucune session de vote active<\/h2>/);
+    // The empty state is the shared EmptyState, raised to h2 under the page h1.
+    expect(ride).toMatch(/title="Aucune session de vote active"\s+headingLevel=\{2\}/);
   });
 });
 
@@ -44,11 +45,13 @@ describe('small-text ink pairs (#275)', () => {
   });
 
   it('prints the weekday in the strong ink on recessed cells and the next-ride tile', () => {
-    const calendar = read('app/calendrier/CalendarView.tsx');
+    // The view is split: the agenda card carries the date stamp, the month grid the weekday header.
+    const agenda = read('app/calendrier/AgendaItem.tsx');
+    const grid = read('app/calendrier/MonthGrid.tsx');
     // The today pair used to be swapped (pale red by day): it now reads strong by day, soft by night.
-    expect(calendar).not.toContain("'text-brand-soft dark:text-brand'");
-    expect(calendar).toContain("? 'text-brand-strong dark:text-brand-soft'");
-    expect(calendar).toContain("wd.isWeekend ? 'text-brand-strong dark:text-brand-soft bg-paper-2 dark:bg-night-3'");
+    expect(agenda + grid).not.toContain("'text-brand-soft dark:text-brand'");
+    expect(agenda).toContain("? 'text-brand-strong dark:text-brand-soft'");
+    expect(grid).toContain("wd.isWeekend ? 'text-brand-strong dark:text-brand-soft bg-paper-2 dark:bg-night-3'");
   });
 
   it('puts ink, not white, on the amber admin actions and green chips on the strong ink', () => {

@@ -174,7 +174,7 @@ export default function LogsTable({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Rechercher par action, membre, email, URL, IP..."
-              className="w-full pl-9 pr-3 py-2 text-xs rounded-md bg-paper dark:bg-night border border-line dark:border-night-line text-ink dark:text-white placeholder:text-ink-3 focus:outline-hidden focus:border-brand"
+              className="w-full pl-9 pr-3 py-2 text-xs rounded-md bg-paper dark:bg-night border border-line dark:border-night-line text-ink dark:text-snow placeholder:text-ink-3 focus:outline-hidden focus:border-brand"
             />
           </div>
 
@@ -260,7 +260,7 @@ export default function LogsTable({
               id="logs-severity-filter"
               value={selectedSeverity}
               onChange={(e) => setSelectedSeverity(e.target.value as LogSeverity | 'all')}
-              className="px-2 py-1 rounded text-xs bg-paper dark:bg-night border border-line dark:border-night-line text-ink dark:text-white font-semibold uppercase focus:outline-hidden"
+              className="px-2 py-1 rounded text-xs bg-paper dark:bg-night border border-line dark:border-night-line text-ink dark:text-snow font-semibold uppercase focus:outline-hidden"
             >
               <option value="all">Toutes</option>
               <option value="info">Info</option>
@@ -294,7 +294,7 @@ export default function LogsTable({
       {/* Counter summary */}
       <div className="flex items-center justify-between text-xs font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 px-1">
         <span>
-          Affichage de <strong className="text-ink dark:text-white tabular-nums">{filteredLogs.length}</strong> sur{' '}
+          Affichage de <strong className="text-ink dark:text-snow tabular-nums">{filteredLogs.length}</strong> sur{' '}
           <span className="tabular-nums">{logs.length}</span> événements consignés
         </span>
         {filteredLogs.length !== logs.length && (
@@ -321,7 +321,7 @@ export default function LogsTable({
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-paper-2 dark:bg-night-2 border border-line dark:border-night-line text-ink-3">
               <InformationCircleIcon className="h-6 w-6" />
             </div>
-            <h3 className="text-sm font-wide font-extrabold uppercase text-ink dark:text-white">
+            <h3 className="text-sm font-wide font-extrabold uppercase text-ink dark:text-snow">
               Aucun événement trouvé
             </h3>
             <p className="text-xs text-ink-3 dark:text-snow-3 max-w-sm mx-auto">
@@ -386,7 +386,7 @@ export default function LogsTable({
                             <GlobeAltIcon className="h-4 w-4 text-hydro shrink-0" />
                           )}
                           <div className="truncate">
-                            <p className="font-semibold text-ink dark:text-white truncate">
+                            <p className="font-semibold text-ink dark:text-snow truncate">
                               {log.user.userName || 'Visiteur'}
                             </p>
                             {log.user.userEmail ? (

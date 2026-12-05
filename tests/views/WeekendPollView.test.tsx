@@ -641,4 +641,12 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
     const headings = ['Quand roulez-vous ?', 'Avec quel groupe ?'].map((t) => screen.getByText(t));
     expect(headings[0].className).toBe(headings[1].className.replace('shrink-0 ', ''));
   });
+
+  it('shows riders per slot and group as a heat grid above the participants, to guests too', () => {
+    render(<WeekendPollView poll={mockPoll} responses={mockResponses} members={mockMembers} />);
+    const table = screen.getByRole('table', { name: 'Membres inscrits par créneau et par groupe' });
+    // Legacy « les-deux » counts on both days; the absent member nowhere.
+    expect(within(table).getByText('Samedi matin, B : 1 membre')).toBeInTheDocument();
+    expect(within(table).getByText('Dimanche matin, B : 2 membres')).toBeInTheDocument();
+  });
 });

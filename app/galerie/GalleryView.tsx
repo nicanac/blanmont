@@ -2,20 +2,8 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import Link from 'next/link';
 import type { PhotoAlbum } from '../types';
-import {
-  ArrowsUpDownIcon,
-  CalendarDaysIcon,
-  ChevronDownIcon,
-  FunnelIcon,
-  LockClosedIcon,
-  MagnifyingGlassIcon,
-  TagIcon,
-  XMarkIcon,
-  AdjustmentsHorizontalIcon,
-} from '@heroicons/react/24/outline';
-import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react';
+import { ChevronDownIcon } from '@heroicons/react/24/outline';
 import { useAuthOptional } from '../context/AuthContext';
 import { ScrollTrigger } from '../lib/motion';
 import AnimatedContent from '../components/reactbits/AnimatedContent';
@@ -23,12 +11,23 @@ import Counter from '../components/reactbits/Counter';
 import AlbumCard from './AlbumCard';
 import AlbumDialog from './AlbumDialog';
 import FeaturedReel from './FeaturedReel';
+import FilterDrawer from './FilterDrawer';
+import GalleryFilterBar, { type FacetProps } from './GalleryFilterBar';
+import { MembersOnlyNotice, NoAlbumsFound, SendPhotosCard } from './GalleryNotices';
 import Lightbox from './Lightbox';
 import { albumImages, canSeeAlbum, syncGalleryUrl, transitionName } from './photo';
 import { canMorph, morph } from './morph';
-import { Button } from '../components/ui/Button';
-import { Select } from '../components/ui/Select';
-import { cn } from '../utils/cn';
+import {
+  PAGE_SIZE,
+  albumYears,
+  countByCategory,
+  countByYear,
+  cssEscape,
+  featuredAlbums as pickFeatured,
+  filterAlbums,
+  type SortKey,
+  type YearFilter,
+} from './gallery-filters';
 
 interface GalleryViewProps {
   initialAlbums: PhotoAlbum[];
@@ -39,31 +38,9 @@ interface GalleryViewProps {
   initialPhoto?: number;
 }
 
-type SortKey = 'recent' | 'oldest' | 'photos';
-
-const PAGE_SIZE = 18;
-const FEATURED_MAX = 8;
-const CATEGORIES = ['all', 'Sorties', 'Ardennes & Stages', 'Événements', 'Équipements'] as const;
-
 interface ViewerState {
   index: number;
   playing: boolean;
-}
-
-/** Filter chip (season / theme). `selected` picks the ink or the route-red fill. */
-const chipBase =
-  'min-h-[44px] inline-flex items-center justify-center gap-2 rounded-sm px-3.5 py-1.5 font-narrow text-xs font-bold uppercase tracking-[0.06em] shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
-const chipIdle =
-  'bg-paper-2 text-ink-2 hover:text-ink hover:bg-line border border-line dark:bg-night-3 dark:text-snow-2 dark:hover:text-white dark:border-night-line';
-const chipInk = 'bg-ink text-white dark:bg-white dark:text-ink shadow-2xs';
-const chipRed = 'bg-brand text-white shadow-2xs';
-const countBase = 'px-1.5 py-0.5 rounded-xs font-narrow text-micro font-bold tabular-nums';
-const countIdle = 'bg-line/70 dark:bg-night-line text-ink-3 dark:text-snow-3';
-const countInk = 'bg-white/20 text-white dark:bg-black/20 dark:text-ink';
-const countRed = 'bg-black/25 text-white';
-
-function albumsLabel(n: number): string {
-  return `${n} ${n > 1 ? 'albums' : 'album'}`;
 }
 
 /**
@@ -80,7 +57,7 @@ export default function GalleryView({
 }: GalleryViewProps): React.ReactElement {
   const auth = useAuthOptional();
   const isAuthed = isAuthenticatedProp !== undefined ? isAuthenticatedProp : Boolean(auth?.isAuthenticated);
-  const [selectedYear, setSelectedYear] = useState<number | 'all'>('all');
+  const [selectedYear, setSelectedYear] = useState<YearFilter>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<SortKey>('recent');
@@ -144,7 +121,7 @@ export default function GalleryView({
       .finally(() => named.forEach((el) => (el.style.viewTransitionName = '')));
   }, [drawerOpen]);
 
-  const handleSelectYear = (yr: number | 'all'): void =>
+  const handleSelectYear = (yr: YearFilter): void =>
     reflow(() => {
       setSelectedYear(yr);
       setVisibleCount(PAGE_SIZE);
@@ -182,53 +159,16 @@ export default function GalleryView({
     });
   };
 
-  const years = useMemo(() => {
-    const set = new Set<number>();
-    initialAlbums.forEach((a) => set.add(a.year));
-    return Array.from(set).sort((a, b) => b - a);
-  }, [initialAlbums]);
+  const years = useMemo(() => albumYears(initialAlbums), [initialAlbums]);
+  const yearCounts = useMemo(() => countByYear(initialAlbums), [initialAlbums]);
+  const categoryCounts = useMemo(() => countByCategory(initialAlbums), [initialAlbums]);
 
-  const yearCounts = useMemo(() => {
-    const counts = new Map<number, number>();
-    initialAlbums.forEach((a) => counts.set(a.year, (counts.get(a.year) ?? 0) + 1));
-    return counts;
-  }, [initialAlbums]);
-
-  const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: initialAlbums.length };
-    CATEGORIES.forEach((c) => c !== 'all' && (counts[c] = 0));
-    initialAlbums.forEach((a) => {
-      if (counts[a.category] !== undefined) counts[a.category]++;
-    });
-    return counts;
-  }, [initialAlbums]);
-
-  const filteredAlbums = useMemo(() => {
-    const query = normalise(searchQuery.trim());
-    const filtered = initialAlbums.filter((album) => {
-      if (selectedYear !== 'all' && album.year !== selectedYear) return false;
-      if (selectedCategory !== 'all' && album.category !== selectedCategory) return false;
-      if (query) {
-        const haystack = normalise(`${album.title} ${album.description ?? ''} ${album.year} ${album.category}`);
-        if (!query.split(/\s+/).every((word) => haystack.includes(word))) return false;
-      }
-      return true;
-    });
-    return filtered.sort((a, b) => {
-      if (sortBy === 'oldest') return a.createdAt.localeCompare(b.createdAt);
-      if (sortBy === 'photos') return (b.photoCount || 0) - (a.photoCount || 0);
-      return b.createdAt.localeCompare(a.createdAt);
-    });
-  }, [initialAlbums, selectedYear, selectedCategory, searchQuery, sortBy]);
-
-  const featuredAlbums = useMemo(
-    () =>
-      initialAlbums
-        .filter((a) => a.featured)
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-        .slice(0, FEATURED_MAX),
-    [initialAlbums]
+  const filteredAlbums = useMemo(
+    () => filterAlbums(initialAlbums, { year: selectedYear, category: selectedCategory, query: searchQuery, sortBy }),
+    [initialAlbums, selectedYear, selectedCategory, searchQuery, sortBy]
   );
+
+  const featuredAlbums = useMemo(() => pickFeatured(initialAlbums), [initialAlbums]);
 
   const visibleAlbums = useMemo(() => filteredAlbums.slice(0, visibleCount), [filteredAlbums, visibleCount]);
   const hasMore = visibleCount < filteredAlbums.length;
@@ -352,233 +292,43 @@ export default function GalleryView({
 
   const facetCount = (selectedYear !== 'all' ? 1 : 0) + (selectedCategory !== 'all' ? 1 : 0);
 
-  /**
-   * Season and theme chips. `row` = one scrolling line (desktop toolbar),
-   * `wrap` = chips wrap onto several lines (phone drawer: everything visible, nothing to swipe).
-   */
-  const chipList = (layout: 'row' | 'wrap'): string =>
-    layout === 'row' ? 'flex items-center gap-2 overflow-x-auto pb-1' : 'flex flex-wrap items-center gap-2';
+  const facets: FacetProps = {
+    years,
+    yearCounts,
+    categoryCounts,
+    total: initialAlbums.length,
+    selectedYear,
+    selectedCategory,
+    onSelectYear: handleSelectYear,
+    onSelectCategory: handleSelectCategory,
+  };
 
-  const renderSeasonChips = (layout: 'row' | 'wrap'): React.ReactElement => (
-    <div className={chipList(layout)}>
-      <button
-        type="button"
-        aria-pressed={selectedYear === 'all'}
-        onClick={() => handleSelectYear('all')}
-        className={cn(chipBase, selectedYear === 'all' ? chipInk : chipIdle)}
-      >
-        <span>Toutes les saisons</span>
-        <span className={cn(countBase, selectedYear === 'all' ? countInk : countIdle)}>{initialAlbums.length}</span>
-      </button>
-      {years.map((yr) => {
-        const isSelected = selectedYear === yr;
-        return (
-          <button
-            key={yr}
-            type="button"
-            aria-pressed={isSelected}
-            onClick={() => handleSelectYear(yr)}
-            className={cn(chipBase, isSelected ? chipRed : chipIdle)}
-          >
-            <span className="tabular-nums">{yr}</span>
-            <span className={cn(countBase, isSelected ? countRed : countIdle)}>{yearCounts.get(yr) ?? 0}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-
-  const renderThemeChips = (layout: 'row' | 'wrap'): React.ReactElement => (
-    <div className={chipList(layout)}>
-      {CATEGORIES.map((cat) => {
-        const isSelected = selectedCategory === cat;
-        return (
-          <button
-            key={cat}
-            type="button"
-            aria-pressed={isSelected}
-            onClick={() => handleSelectCategory(cat)}
-            className={cn(chipBase, isSelected ? chipInk : chipIdle)}
-          >
-            <span>{cat === 'all' ? 'Tous les thèmes' : cat}</span>
-            <span className={cn(countBase, isSelected ? countInk : countIdle)}>{categoryCounts[cat] || 0}</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-
-  const facetHeading = (Icon: typeof CalendarDaysIcon, label: string): React.ReactElement => (
-    <div className="flex items-center gap-2 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
-      <Icon className="size-4 text-brand-vif" aria-hidden="true" />
-      <span>{label}</span>
-    </div>
-  );
+  const clearFacets = (): void =>
+    reflow(() => {
+      setSelectedYear('all');
+      setSelectedCategory('all');
+      setVisibleCount(PAGE_SIZE);
+    });
 
   return (
     <div className="space-y-10">
-      {!isAuthed && (
-        <div className="relative corner-ticks flex flex-col items-start justify-between gap-4 rounded-sm border border-line bg-paper-2/60 p-5 sm:flex-row sm:items-center sm:p-6 dark:border-night-line dark:bg-night-2 dark:[--tick:var(--color-snow-3)]">
-          <div className="flex items-start gap-3.5 sm:items-center">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-sm border border-ink text-ink dark:border-snow-3 dark:text-snow">
-              <LockClosedIcon className="size-5 text-brand-vif" aria-hidden="true" />
-            </div>
-            <div>
-              <h3 className="font-semiwide text-sm font-extrabold uppercase tracking-tight text-ink sm:text-base dark:text-snow">
-                Archives photographiques réservées aux membres
-              </h3>
-              <p className="text-xs leading-relaxed text-ink-2 sm:text-sm dark:text-snow-2">
-                Pour respecter le droit à l&apos;image du peloton, la plupart des photos et des albums de sorties sont réservés aux cyclistes connectés.
-              </p>
-            </div>
-          </div>
-          <Link
-            href="/login?redirect=/galerie"
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-sm bg-brand px-4 py-2 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-white shadow-2xs transition-colors hover:bg-brand-strong active:translate-y-px"
-          >
-            <LockClosedIcon className="size-3.5" aria-hidden="true" />
-            <span>Connexion membre</span>
-          </Link>
-        </div>
-      )}
+      {!isAuthed && <MembersOnlyNotice />}
 
       {!filtersActive && <FeaturedReel albums={featuredAlbums} isAuthed={isAuthed} onOpen={openAlbum} />}
 
-      {/* ── Search & filter table (Tableau de repérage) ── */}
-      <section
-        aria-label="Filtres et recherche des archives"
-        className="rounded-sm border border-line bg-white dark:border-night-line dark:bg-night-2 p-4 sm:p-6 flex flex-col gap-4 sm:gap-5 shadow-2xs"
-      >
-        {/* Row 1: Search & Sort (+ the phone « Filtres » button) */}
-        <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3 w-full">
-          <div className="relative flex-1 w-full">
-            <MagnifyingGlassIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-ink-3 dark:text-snow-3 pointer-events-none" aria-hidden="true" />
-            <input
-              ref={searchRef}
-              type="search"
-              enterKeyHint="search"
-              value={searchQuery}
-              onChange={handleSearchChange}
-              onKeyDown={(e) => e.key === 'Escape' && searchQuery && (e.preventDefault(), clearSearch())}
-              placeholder="Rechercher une sortie, un lieu…"
-              aria-label="Rechercher dans les chroniques (sortie, col, lieu, mot-clé)"
-              aria-keyshortcuts="/"
-              className="w-full pl-10 pr-10 py-2.5 min-h-[44px] rounded-sm bg-paper dark:bg-night-3 border border-line dark:border-night-line font-sans text-base sm:text-sm text-ink dark:text-snow placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:outline-hidden focus:border-brand focus:ring-1 focus:ring-brand transition-colors [&::-webkit-search-cancel-button]:appearance-none"
-            />
-            {searchQuery ? (
-              <button
-                type="button"
-                onClick={clearSearch}
-                aria-label="Effacer la recherche"
-                className="absolute right-0 top-1/2 -translate-y-1/2 p-2 min-h-[44px] min-w-[44px] flex items-center justify-center text-ink-3 hover:text-ink dark:text-snow-3 dark:hover:text-snow transition-colors cursor-pointer"
-              >
-                <XMarkIcon className="size-4" aria-hidden="true" />
-              </button>
-            ) : (
-              <kbd
-                aria-hidden="true"
-                className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-xs border border-line bg-white px-1.5 py-0.5 font-narrow text-micro font-bold text-ink-3 md:block dark:border-night-line dark:bg-night-2 dark:text-snow-3"
-              >
-                /
-              </kbd>
-            )}
-          </div>
-
-          <div className="flex items-stretch gap-2 shrink-0">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setDrawerOpen(true)}
-              className="md:hidden shrink-0"
-              aria-haspopup="dialog"
-            >
-              <AdjustmentsHorizontalIcon className="size-4" aria-hidden="true" />
-              Filtres
-              {facetCount > 0 && (
-                <>
-                  <span aria-hidden="true" className="ml-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-legend leading-5 tabular-nums text-white">
-                    {facetCount}
-                  </span>
-                  <span className="sr-only">{` (${facetCount} ${facetCount > 1 ? 'actifs' : 'actif'})`}</span>
-                </>
-              )}
-            </Button>
-
-            <div className="relative flex flex-1 min-w-0 items-center gap-2 pl-3 bg-paper dark:bg-night-3 border border-line dark:border-night-line rounded-sm min-h-[44px] sm:flex-none">
-              <ArrowsUpDownIcon className="size-4 text-ink-3 dark:text-snow-3 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline font-narrow text-xs font-bold uppercase tracking-[0.06em] text-ink-3 dark:text-snow-3 shrink-0" aria-hidden="true">
-                Trier :
-              </span>
-              <Select
-                value={sortBy}
-                onChange={handleSortChange}
-                aria-label="Trier les albums"
-                className="min-w-0 flex-1 self-stretch pr-3 font-narrow text-xs font-bold uppercase tracking-[0.04em] bg-transparent text-ink dark:text-snow focus:outline-hidden cursor-pointer truncate"
-              >
-                <option value="recent" className="bg-paper dark:bg-night-2 text-ink dark:text-snow">Plus récents</option>
-                <option value="oldest" className="bg-paper dark:bg-night-2 text-ink dark:text-snow">Plus anciens</option>
-                <option value="photos" className="bg-paper dark:bg-night-2 text-ink dark:text-snow">Plus de clichés</option>
-              </Select>
-            </div>
-          </div>
-        </div>
-
-        {/* Row 2: Seasons (tablet and desktop; phone = drawer) */}
-        <div className="hidden md:block pt-4 border-t border-line dark:border-night-line space-y-2.5">
-          {facetHeading(CalendarDaysIcon, 'Saison :')}
-          {renderSeasonChips('row')}
-        </div>
-
-        {/* Row 3: Categories (tablet and desktop; phone = drawer) */}
-        <div className="hidden md:block pt-4 border-t border-line dark:border-night-line space-y-2.5">
-          {facetHeading(TagIcon, 'Thème :')}
-          {renderThemeChips('row')}
-        </div>
-
-        {/* Active Filters Pill Bar */}
-        {filtersActive && (
-          <div className="pt-4 border-t border-line dark:border-night-line flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="hidden sm:inline font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
-                Filtres actifs :
-              </span>
-
-              {selectedYear !== 'all' && (
-                <span className="stamp-in inline-flex items-center gap-1.5 rounded-sm border border-brand/25 bg-brand-tint px-2.5 py-1 font-narrow text-xs font-bold uppercase tracking-[0.06em] text-brand dark:border-brand/40 dark:bg-brand/15 dark:text-brand-soft">
-                  <span>Saison {selectedYear}</span>
-                  <button type="button" onClick={() => handleSelectYear('all')} className="cursor-pointer p-0.5 hover:text-brand-strong dark:hover:text-white" aria-label="Retirer le filtre de saison">
-                    <XMarkIcon className="size-3.5" aria-hidden="true" />
-                  </button>
-                </span>
-              )}
-              {selectedCategory !== 'all' && (
-                <span className="stamp-in inline-flex items-center gap-1.5 rounded-sm border border-line bg-paper-2 px-2.5 py-1 font-narrow text-xs font-bold uppercase tracking-[0.06em] text-ink dark:border-night-line dark:bg-night-3 dark:text-snow">
-                  <span>{selectedCategory}</span>
-                  <button type="button" onClick={() => handleSelectCategory('all')} className="cursor-pointer p-0.5 hover:text-brand" aria-label="Retirer le filtre de thème">
-                    <XMarkIcon className="size-3.5" aria-hidden="true" />
-                  </button>
-                </span>
-              )}
-              {searchQuery && (
-                <span className="stamp-in inline-flex items-center gap-1.5 rounded-sm border border-line bg-paper-2 px-2.5 py-1 font-narrow text-xs font-bold uppercase tracking-[0.06em] text-ink dark:border-night-line dark:bg-night-3 dark:text-snow">
-                  <span>&ldquo;{searchQuery}&rdquo;</span>
-                  <button type="button" onClick={clearSearch} className="cursor-pointer p-0.5 hover:text-brand" aria-label="Effacer la recherche">
-                    <XMarkIcon className="size-3.5" aria-hidden="true" />
-                  </button>
-                </span>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className="inline-flex min-h-[44px] cursor-pointer items-center font-narrow text-xs font-bold uppercase tracking-[0.08em] text-brand hover:text-brand-strong hover:underline dark:text-brand-soft"
-            >
-              <span className="sm:hidden">Tout effacer</span>
-              <span className="hidden sm:inline">Réinitialiser tous les filtres</span>
-            </button>
-          </div>
-        )}
-      </section>
+      <GalleryFilterBar
+        facets={facets}
+        searchRef={searchRef}
+        searchQuery={searchQuery}
+        onSearchChange={handleSearchChange}
+        onClearSearch={clearSearch}
+        sortBy={sortBy}
+        onSortChange={handleSortChange}
+        facetCount={facetCount}
+        onOpenDrawer={() => setDrawerOpen(true)}
+        filtersActive={filtersActive}
+        onResetFilters={handleResetFilters}
+      />
 
       {/* ── Results count ── */}
       <p aria-live="polite" className="px-1 font-narrow text-xs uppercase tracking-[0.06em] text-ink-3 dark:text-snow-3">
@@ -594,82 +344,18 @@ export default function GalleryView({
       </p>
 
       {/* ── Season & theme filters (phone) ── */}
-      <Dialog open={drawerOpen} onClose={setDrawerOpen} className="relative z-50 md:hidden">
-        <DialogBackdrop
-          transition
-          className="fixed inset-0 bg-ink/40 transition-opacity duration-300 ease-out data-closed:opacity-0 motion-reduce:transition-none"
-        />
-        <div className="fixed inset-0 flex justify-end">
-          <DialogPanel
-            transition
-            className="flex h-full w-full max-w-sm flex-col border-l border-line bg-paper shadow-xl transition-transform duration-300 ease-(--ease-plot) data-closed:translate-x-full motion-reduce:transition-none dark:border-night-line dark:bg-night"
-          >
-            <div className="flex items-center justify-between border-b border-line px-4 py-3 dark:border-night-line">
-              <DialogTitle className="font-semiwide text-lg font-extrabold uppercase text-ink dark:text-snow">Filtres</DialogTitle>
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                aria-label="Fermer les filtres"
-                className="-mr-2 flex size-11 items-center justify-center rounded-sm text-ink-3 hover:text-ink dark:text-snow-3 dark:hover:text-snow"
-              >
-                <XMarkIcon className="size-6" aria-hidden="true" />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-5 space-y-6">
-              <div className="space-y-3">
-                {facetHeading(CalendarDaysIcon, 'Saison')}
-                {renderSeasonChips('wrap')}
-              </div>
-              <div className="pt-5 border-t border-line dark:border-night-line space-y-3">
-                {facetHeading(TagIcon, 'Thème')}
-                {renderThemeChips('wrap')}
-              </div>
-            </div>
-            <div className="flex items-center gap-3 border-t border-line px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-night-line">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() =>
-                  reflow(() => {
-                    setSelectedYear('all');
-                    setSelectedCategory('all');
-                    setVisibleCount(PAGE_SIZE);
-                  })
-                }
-                disabled={facetCount === 0}
-              >
-                Effacer
-              </Button>
-              <Button type="button" className="flex-1" onClick={() => setDrawerOpen(false)}>
-                {filteredAlbums.length === 0 ? 'Aucun album' : `Voir ${albumsLabel(filteredAlbums.length)}`}
-              </Button>
-            </div>
-          </DialogPanel>
-        </div>
-      </Dialog>
+      <FilterDrawer
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        facets={facets}
+        facetCount={facetCount}
+        resultCount={filteredAlbums.length}
+        onClearFacets={clearFacets}
+      />
 
       {/* ── Album plates ── */}
       {filteredAlbums.length === 0 ? (
-        <div className="relative corner-ticks space-y-4 rounded-sm border border-line bg-paper-2/40 p-10 text-center sm:p-14 dark:border-night-line dark:bg-night-2 dark:[--tick:var(--color-snow-3)]">
-          <div className="stamp-in mx-auto flex h-12 w-12 items-center justify-center rounded-sm border border-ink text-ink dark:border-snow-3 dark:text-snow">
-            <FunnelIcon className="size-6" aria-hidden="true" />
-          </div>
-          <div className="mx-auto max-w-md space-y-1.5">
-            <h3 className="font-semiwide text-lg font-extrabold uppercase tracking-tight text-ink dark:text-snow">
-              Aucun album ne correspond à votre recherche
-            </h3>
-            <p className="text-sm leading-relaxed text-ink-2 dark:text-snow-2">
-              Modifiez vos mots-clés ou sélectionnez une autre saison pour explorer les chroniques et recueils du club.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={handleResetFilters}
-            className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-sm bg-brand px-5 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-white shadow-2xs transition-colors hover:bg-brand-strong active:translate-y-px"
-          >
-            Voir tous les albums
-          </button>
-        </div>
+        <NoAlbumsFound onReset={handleResetFilters} />
       ) : (
         <div ref={gridRef} data-testid="album-grid" className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {visibleAlbums.map((album, i) => (
@@ -702,29 +388,7 @@ export default function GalleryView({
         </div>
       )}
 
-      {/* ── Community contribution (Fiche de transmission) ── */}
-      <AnimatedContent distance={28} duration={0.7} threshold={0.1}>
-        <section
-          aria-label="Transmettre des photographies"
-          className="relative corner-ticks flex flex-col items-start justify-between gap-6 rounded-sm border border-line bg-paper-2/60 p-6 sm:flex-row sm:items-center sm:p-8 dark:border-night-line dark:bg-night-2 dark:[--tick:var(--color-snow-3)]"
-        >
-          <div className="space-y-1.5">
-            <h3 className="font-semiwide text-lg font-extrabold uppercase tracking-tight text-ink dark:text-snow">
-              Vous avez immortalisé une sortie du peloton ?
-            </h3>
-            <p className="max-w-2xl text-sm leading-relaxed text-ink-2 dark:text-snow-2">
-              Partagez vos photos avec le club. Les clichés sélectionnés enrichiront les archives officielles de la saison
-              et seront mis à l&apos;honneur sur les chroniques du CC Saint-Martin Blanmont.
-            </p>
-          </div>
-          <a
-            href="mailto:contact@cc-blanmont.be?subject=Photos%20Sortie%20CC%20Blanmont"
-            className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-sm bg-brand px-5 py-2.5 font-narrow text-xs font-bold uppercase tracking-[0.07em] text-white shadow-2xs transition-colors hover:bg-brand-strong active:translate-y-px"
-          >
-            Transmettre des photos
-          </a>
-        </section>
-      </AnimatedContent>
+      <SendPhotosCard />
 
       {activeAlbum && (
         <AlbumDialog
@@ -754,17 +418,4 @@ export default function GalleryView({
       )}
     </div>
   );
-}
-
-/** Lower case without accents, so « eve » finds « Événements » and « liege » finds « Liège ». */
-function normalise(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
-}
-
-/** CSS.escape where it exists (all browsers), a safe fallback elsewhere (tests). */
-function cssEscape(value: string): string {
-  return typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(value) : value.replace(/["\\]/g, '\\$&');
 }

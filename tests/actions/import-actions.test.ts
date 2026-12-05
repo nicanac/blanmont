@@ -24,6 +24,17 @@ describe('Activity Import Server Actions (Strava & Garmin)', () => {
   });
 
   describe('fetchStravaActivityAction', () => {
+    beforeEach(() => {
+      vi.spyOn(sessionModule, 'requireAdminSession').mockResolvedValue({ uid: 'admin', isAdmin: true } as any);
+    });
+
+    it('requires admin session before reading Strava', async () => {
+      vi.spyOn(sessionModule, 'requireAdminSession').mockRejectedValue(new Error('Unauthorized'));
+      const getActivity = vi.spyOn(stravaLib, 'getStravaActivity');
+      await expect(fetchStravaActivityAction('https://www.strava.com/activities/12345678')).rejects.toThrow('Unauthorized');
+      expect(getActivity).not.toHaveBeenCalled();
+    });
+
     it('returns error when url is invalid', async () => {
       const result = await fetchStravaActivityAction('https://example.com/bad-url');
       expect(result.error).toBeDefined();

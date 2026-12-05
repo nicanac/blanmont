@@ -139,7 +139,7 @@ export default function HeroTelemetryFrame({
 
   return (
     <div
-      className={`overflow-hidden rounded-lg border border-line dark:border-night-line bg-white dark:bg-ink transition-colors duration-200 ${className}`}
+      className={`overflow-hidden rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 transition-colors duration-200 ${className}`}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >

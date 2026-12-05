@@ -310,10 +310,10 @@ export default function EditEquipmentPage() {
                                     onDragOver={handleDragOver}
                                     onDragLeave={handleDragLeave}
                                     className={`relative aspect-square rounded-lg overflow-hidden transition-all duration-200 ${formData.imageUrl
-                                        ? 'bg-paper dark:bg-ink'
+                                        ? 'bg-paper dark:bg-night-2'
                                         : isDragOver
                                              ? 'bg-brand-tint dark:bg-brand-strong/20 border border-dashed border-brand cursor-pointer'
-                                             : 'bg-paper dark:bg-ink border border-dashed border-line dark:border-ink-2 cursor-pointer hover:border-brand hover:bg-brand/20 transition-colors duration-150'
+                                             : 'bg-paper dark:bg-night-2 border border-dashed border-line dark:border-ink-2 cursor-pointer hover:border-brand hover:bg-brand/20 transition-colors duration-150'
                                         }`}
                                 >
                                     {formData.imageUrl ? (
@@ -374,7 +374,7 @@ export default function EditEquipmentPage() {
                                     <button
                                         type="button"
                                         onClick={() => fileInputRef.current?.click()}
-                                        className="mt-4 w-full rounded-md border border-line dark:border-night-line bg-white dark:bg-ink px-4 py-2 text-sm font-medium text-ink-2 dark:text-snow-2 dark:text-snow hover:bg-paper dark:hover:bg-night-3 transition-colors duration-150"
+                                        className="mt-4 w-full rounded-md border border-line dark:border-night-line bg-white dark:bg-night-2 px-4 py-2 text-sm font-medium text-ink-2 dark:text-snow-2 dark:text-snow hover:bg-paper dark:hover:bg-night-3 transition-colors duration-150"
                                     >
                                         Changer l&apos;image
                                     </button>
@@ -493,7 +493,7 @@ export default function EditEquipmentPage() {
                                 </div>
 
                                 {/* Availability Toggle */}
-                                <div className="flex items-center justify-between rounded-lg bg-paper dark:bg-ink border border-line dark:border-night-line p-4">
+                                <div className="flex items-center justify-between rounded-lg bg-paper dark:bg-night-2 border border-line dark:border-night-line p-4">
                                     <div>
                                         <p className="font-medium text-ink dark:text-snow">Visible à la commande</p>
                                         <p className="text-sm text-ink-3 dark:text-snow-3">Désactivé : l’article est masqué et non commandable, même avec du stock</p>
@@ -553,7 +553,7 @@ export default function EditEquipmentPage() {
                                         {formData.sizes.map(size => (
                                             <div
                                                 key={size}
-                                                className="flex items-center gap-2 rounded-md bg-paper dark:bg-ink border border-line dark:border-night-line px-3 py-2"
+                                                className="flex items-center gap-2 rounded-md bg-paper dark:bg-night-2 border border-line dark:border-night-line px-3 py-2"
                                             >
                                                 <label htmlFor={`stock-${size}`} className="text-sm font-semibold text-ink-2 dark:text-snow-2 dark:text-snow min-w-[2rem] cursor-pointer">{size}</label>
                                                 <input

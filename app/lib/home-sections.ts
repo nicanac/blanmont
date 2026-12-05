@@ -7,6 +7,7 @@ import type WeekendBoard from '@/app/components/home/WeekendBoard';
 import type SeasonTimetable from '@/app/components/home/SeasonTimetable';
 import type CarreVertBand from '@/app/components/home/CarreVertBand';
 import type PhotoPlates from '@/app/components/home/PhotoPlates';
+import type PassCard from '@/app/components/app-dashboard/PassCard';
 import type HomeBlogSection from '@/app/components/shared/HomeBlogSection';
 import {
   getBlogPosts,
@@ -17,7 +18,9 @@ import {
   getLeaderboardEntries,
   getAllAttendance,
   getPhotoAlbums,
+  getMemberCotisation,
 } from './firebase';
+import { seasonAttendance } from './member-pass';
 import { getNextScheduledRide, type ScheduledRideInfo } from './firebase/calendar';
 import { getRideWeather } from './weather';
 import { calculateLeaderboardFromAttendance, getPossibleCarresCount } from './carreVert';
@@ -68,7 +71,7 @@ export interface AppDashboardSections {
   calendrier?: Props<typeof SeasonTimetable>;
   traces?: { traces: Array<WeekendTrace & { route: TraceRoute | null }> };
   'carre-vert'?: Props<typeof CarreVertBand>;
-  pass?: { memberName: string };
+  pass?: Props<typeof PassCard>;
   actualites?: Props<typeof HomeBlogSection>;
   photos?: Props<typeof PhotoPlates>;
 }
@@ -88,15 +91,18 @@ export async function loadAppDashboardSections(
   const needsPoll = want('depart') || want('sondage') || (want('traces') && !!session);
   const needsHero = want('depart') || want('photos');
   const needsCarre = want('carre-vert');
+  // The pass shows the member's cotisation and its attendance against last season (members only).
+  const needsPass = want('pass') && !!session;
 
-  const [rawEvents, activePoll, heroSettings, posts, albums, rawEntries, allAttendance] = await Promise.all([
+  const [rawEvents, activePoll, heroSettings, posts, albums, rawEntries, allAttendance, cotisation] = await Promise.all([
     needsEvents ? getCalendarEvents() : none([] as CalendarEvent[]),
     needsPoll ? getActiveWeekendPoll() : none(null),
     needsHero ? getHeroSettings() : none(null),
     want('actualites') ? getBlogPosts() : none([]),
     want('photos') ? getPhotoAlbums() : none([]),
     needsCarre ? getLeaderboardEntries() : none([] as LeaderboardEntry[]),
-    needsCarre ? getAllAttendance() : none([] as EventAttendance[]),
+    needsCarre || needsPass ? getAllAttendance() : none([] as EventAttendance[]),
+    needsPass && session ? getMemberCotisation(session.id) : none(null),
   ]);
 
   // Traces are for members: the page only carries their member links (#252).
@@ -146,7 +152,14 @@ export async function loadAppDashboardSections(
   if (needsCarre) {
     sections['carre-vert'] = { year, ...carreVertSummary(rawEntries, events, allAttendance, year), isAuthenticated: !!session };
   }
-  if (want('pass') && session) sections.pass = { memberName: session.name ?? '' };
+  if (needsPass && session) {
+    sections.pass = {
+      memberName: session.name ?? '',
+      cotisationStatus: cotisation?.status,
+      cotisationPaidAt: cotisation?.paidAt,
+      attendance: seasonAttendance(allAttendance, session.id, today),
+    };
+  }
   if (want('actualites')) sections.actualites = { posts };
   if (want('photos') && heroSettings) {
     sections.photos = {

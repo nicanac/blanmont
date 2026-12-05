@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react';
 import { CalendarEvent } from '@/app/types';
 import { LeaderboardEntry } from '@/app/lib/firebase/leaderboard';
 import { parseDateInfo } from '@/app/lib/carreVert';
+import { getBrusselsTodayIso } from '@/app/utils/date';
 import EventAttendancePanel from './EventAttendancePanel';
 import Badge from '@/app/components/ui/Badge';
 import { cn } from '@/app/utils/cn';
@@ -23,7 +24,8 @@ export default function CarreVertView({ events, members, attendanceMap }: CarreV
   const [filter, setFilter] = useState<'all' | 'past' | 'upcoming'>('past');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const today = new Date().toISOString().split('T')[0];
+  // Club day (Europe/Brussels), not UTC: a Saturday-night ride must not flip to « passé » at 01:00.
+  const today = getBrusselsTodayIso();
 
   const filteredEvents = useMemo(() => {
     let filtered = events;

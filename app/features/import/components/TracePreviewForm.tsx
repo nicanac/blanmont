@@ -6,6 +6,8 @@ import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { computeDirectionFromPolyline, DIRECTION_EN_BY_CODE } from '@/app/utils/direction';
 import { suggestTraceName } from '../traceName';
 import { Select } from '@/app/components/ui/Select';
+import SimilarTracesWarning from '@/app/features/admin/components/SimilarTracesWarning';
+import { polylineStart } from '@/app/features/admin/trace-duplicates';
 
 // Dynamic import for Leaflet map
 const MapPreview = dynamic(() => import('../../traces/components/MapPreview'), { ssr: false });
@@ -41,6 +43,7 @@ export default function TracePreviewForm({ data, onImport, isLoading }: TracePre
         return computed ? DIRECTION_EN_BY_CODE[computed.code] : '';
     }, [data.map?.summary_polyline]);
     const [direction, setDirection] = useState(initialDirection);
+    const startPoint = useMemo(() => polylineStart(data.map?.summary_polyline), [data.map?.summary_polyline]);
     // An id-like name (COURSE_440063455, Morning Ride…) is replaced by one built from the track.
     const [suggestedName] = useState(() =>
         suggestTraceName(data.name, { distanceKm: data.distance / 1000, direction: initialDirection }),
@@ -88,16 +91,19 @@ export default function TracePreviewForm({ data, onImport, isLoading }: TracePre
                 <div className="bg-paper-2 dark:bg-night-3 px-4 py-3 border-t border-line dark:border-night-line flex gap-6 text-sm">
                     <div>
                         <span className="text-ink-3 dark:text-snow-3 font-medium mr-2">Distance:</span>
-                        <span className="font-bold text-ink dark:text-snow">{editedDistance.toFixed(1)} km</span>
+                        <span className="font-bold tabular-nums text-ink dark:text-snow">{editedDistance.toFixed(1)} km</span>
                     </div>
                     <div>
                         <span className="text-ink-3 dark:text-snow-3 font-medium mr-2">Dénivelé:</span>
-                        <span className="font-bold text-ink dark:text-snow">{editedElevation} m</span>
+                        <span className="font-bold tabular-nums text-ink dark:text-snow">{editedElevation} m</span>
                     </div>
                 </div>
             </div>
 
             <div className="space-y-8 max-w-4xl mx-auto">
+                {/* Same name, or same departure and length, already in the catalogue: say so before importing. */}
+                <SimilarTracesWarning candidate={{ name: editedName, distanceKm: editedDistance, start: startPoint }} />
+
                 {/* SECTION: GENERAL */}
                 <div>
                     <h3 className="text-lg font-bold text-ink dark:text-white mb-4">Informations Générales</h3>

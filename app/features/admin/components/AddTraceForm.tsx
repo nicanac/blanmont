@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { gpx } from '@tmcw/togeojson';
 import type { GeoJsonObject } from 'geojson';
@@ -25,6 +25,10 @@ import {
   AdminTextarea,
 } from '@/app/admin/components/AdminFields';
 import { suggestTraceName } from '@/app/features/import/traceName';
+import { extractElevationProfile, parseGpx } from '@/app/lib/gpx-parse';
+import ElevationProfile from '@/app/features/traces/components/ElevationProfile';
+import { polylineStart } from '../trace-duplicates';
+import SimilarTracesWarning from './SimilarTracesWarning';
 import {
   joinFrench,
   prefilledFieldLabels,
@@ -35,6 +39,31 @@ import {
 } from '../trace-link';
 
 type GpxGeoJson = ReturnType<typeof gpx>;
+
+/**
+ * What the admin is about to save, read once from the track: the elevation profile (from the
+ * full GPX, when there is one) and the departure point (GPX first point, else the polyline's).
+ */
+export function trackPreview(
+  gpxContent: string | null,
+  polyline: string
+): { profile: [number, number][]; start: [number, number] | null } {
+  if (gpxContent) {
+    const parsed = parseGpx(gpxContent);
+    const first = parsed?.lines.find((l) => l.length > 0)?.[0];
+    return {
+      profile: parsed ? extractElevationProfile(parsed.lines) : [],
+      start: first ? [first[1], first[0]] : polylineStart(polyline),
+    };
+  }
+  return { profile: [], start: polylineStart(polyline) };
+}
+
+/** "104,5" or "104.5" as a number of km; undefined when empty or not a number. */
+function kmValue(value: string): number | undefined {
+  const n = Number(value.replace(',', '.'));
+  return Number.isFinite(n) && n > 0 ? n : undefined;
+}
 
 // Leaflet touches window: client only.
 const MapPreview = dynamic(() => import('./MapPreview'), {
@@ -179,6 +208,7 @@ export default function AddTraceForm({
   const [fileError, setFileError] = useState('');
   const [mapKey, setMapKey] = useState(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const preview = useMemo(() => trackPreview(gpxContent, polyline), [gpxContent, polyline]);
 
   // Coming from the link step: focus moves to this step so keyboard and screen-reader users land on it.
   useEffect(() => {
@@ -320,7 +350,7 @@ export default function AddTraceForm({
       )}
 
       {(track || embedUrl) && (
-        <div className="relative h-64 w-full border-b border-line bg-paper dark:border-night-line dark:bg-ink sm:h-80 lg:h-96">
+        <div className="relative h-64 w-full border-b border-line bg-paper dark:border-night-line dark:bg-night-2 sm:h-80 lg:h-96">
           {track?.kind === 'geojson' && <MapPreview key={mapKey} geoJson={track.data as GeoJsonObject} />}
           {track?.kind === 'polyline' && <MapPreview key={mapKey} summaryPolyline={track.value} />}
           {!track && embedUrl && (
@@ -349,6 +379,17 @@ export default function AddTraceForm({
           )}
         </div>
       )}
+
+      {/* Elevation of the track about to be saved (full GPX only: a polyline carries no altitude). */}
+      {preview.profile.length > 1 && (
+        <ElevationProfile points={preview.profile} totalDistanceKm={kmValue(formData.distance)} />
+      )}
+
+      <div className="px-5 pt-5 empty:hidden sm:px-6">
+        <SimilarTracesWarning
+          candidate={{ name: formData.name, distanceKm: kmValue(formData.distance), start: preview.start }}
+        />
+      </div>
 
       <form onSubmit={handleSubmit} className="space-y-8 p-5 sm:p-6" aria-labelledby="add-trace-details-title">
         <fieldset className="min-w-0">
