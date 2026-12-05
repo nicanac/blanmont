@@ -164,6 +164,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.106.1] - 2026-12-05
+
+### Changed
+- Visual audit blocks 4–5: captain and admin P1, public P1/P2 (#509) (`dd618a9`)
 ## [0.106.0] - 2026-12-05
 
 ### Added
