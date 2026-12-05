@@ -72,6 +72,7 @@ Pour éviter toute divergence entre les pages et les routes API, toute la logiqu
    - `GET /api/admin/import-csv` : Télécharge le CSV Google Sheets, réinitialise l'année courante dans `attendance`, crée les nouveaux membres et recalcule les `rides` avec la règle du Carré Vert.
 2. **Cron Job automatique** :
    - `GET /api/cron/sync-leaderboard` : Même processus d'ingestion automatisable via tâche planifiée (Vercel Cron).
+   - **Ce que la synchro ne touche pas** : `import-csv` et le cron (tous les jours à 05:00 UTC) reconstruisent l'année depuis la feuille. Les coureurs **pré-cochés depuis le sondage** (Pointage Express, `attendance/{eventId}/pollPrefill`) n'y figurent pas : ils sont conservés (présence + date dans `leaderboard/{id}/dates`) tant qu'un admin ne les décoche pas (`app/lib/attendance-sync-keep.ts`). `setEventAttendance` met à jour `isoDate`, `members` et `updatedAt` sans effacer les marqueurs `pollPrefill` et `endMail`.
 3. **Mise à jour unitaire en direct** :
    - `POST /api/admin/attendance` : Modifie la table `attendance` et synchronise instantanément le tableau `dates` et le score `rides` de l'entrée `leaderboard` du membre.
 4. **Script Node local** :

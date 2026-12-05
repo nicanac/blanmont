@@ -99,6 +99,22 @@ export function prefilledMemberIds(record: PollPrefillRecord | null | undefined)
 }
 
 /**
+ * The riders the poll pre-checked that are still ticked on the ride: the members of
+ * `attendance/<eventId>/members` that `pollPrefill.memberIds` names. Nothing else is returned: a
+ * rider the captain or an admin unticked left `members` (the marker keeps his id so the poll does
+ * not tick him again), and a rider ticked by hand was not the poll's.
+ *
+ * Whatever rewrites a ride's attendance from another source (the Google Sheet sync) puts these
+ * back, so the pre-check outlives the ride: only an admin removing a rider takes him off.
+ */
+export function pollKeptMembers<M>(
+  attendance: { members?: Record<string, M>; pollPrefill?: PollPrefillRecord } | null | undefined
+): Record<string, M> {
+  const members = attendance?.members ?? {};
+  return Object.fromEntries(prefilledMemberIds(attendance?.pollPrefill).flatMap((id) => (id in members ? [[id, members[id]]] : [])));
+}
+
+/**
  * Respondents still to tick: not present yet, and never ticked by the poll before (a member
  * the captain unticked stays unticked). Keeps the respondents' order.
  */
