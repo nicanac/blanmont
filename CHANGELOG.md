@@ -155,6 +155,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.102.0] - 2026-12-05
+
+### Added
+- feat(galerie): sharper photos, a full-screen viewer with zoom and slideshow, and albums that come alive as you browse (#498) (`95edbe6`)
 ## [0.101.1] - 2026-12-05
 
 ### Fixed
