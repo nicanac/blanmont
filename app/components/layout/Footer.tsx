@@ -80,7 +80,7 @@ export default async function Footer(): Promise<React.JSX.Element> {
         {/* Brand and card keep a fixed width; the link columns take the rest (#251). */}
         <div className="flex flex-col gap-10 lg:flex-row lg:gap-10">
           <div className="space-y-5 lg:w-72 lg:shrink-0 xl:w-80">
-            <Wordmark size="lg" withSubline={false} />
+            <Wordmark size="lg" withSubline={false} className="max-w-full" />
             <p className="max-w-sm text-sm leading-relaxed text-ink-2 dark:text-snow-2">
               Cyclo Club Saint-Martin Blanmont. Convivialité, passion du cyclisme sur route et
               esprit d&apos;équipe au cœur du Brabant wallon.

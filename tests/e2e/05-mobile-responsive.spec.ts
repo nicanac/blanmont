@@ -31,6 +31,27 @@ test.describe('Mobile Viewport & Responsiveness', () => {
     await expect(page.locator('h1').first()).toContainText(/calendrier/i);
   });
 
+  // Android's larger-text setting zooms the page: the header row (wordmark + icon buttons)
+  // used to grow wider than the screen, so every page could be swiped sideways.
+  for (const zoom of [1, 1.3]) {
+    test(`Header never makes the page scroll sideways (zoom ${zoom})`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 667 });
+      await page.goto('/traces');
+      await page.evaluate((z) => {
+        document.documentElement.style.zoom = String(z);
+      }, zoom);
+
+      const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }));
+      expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+
+      const menuBtn = page.getByRole('button', { name: /ouvrir le menu principal/i });
+      await expect(menuBtn).toBeInViewport({ ratio: 1 });
+    });
+  }
+
   test('Mobile calendar and members pages render responsive layouts', async ({ page }) => {
     // Visit members on mobile
     await page.goto('/members');

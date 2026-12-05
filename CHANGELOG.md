@@ -153,6 +153,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+
+## [0.101.1] - 2026-12-05
+
+### Fixed
+- fix(navigation): on phones with larger text, the pages no longer slide sideways and cut off the left edge (#500) (`7a7335a`)
+## [0.101.0] - 2026-12-05
+
+### Added
+- feat(galerie): on phone, seasons and themes move into a « Filtres » panel, so the search, the sort and the albums fit on screen without swiping sideways (#499) (`5885229`)
 ## [0.100.0] - 2026-12-05
 
 ### Added
