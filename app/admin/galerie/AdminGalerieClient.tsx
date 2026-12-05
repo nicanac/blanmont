@@ -11,10 +11,12 @@ import {
   PencilSquareIcon,
   MagnifyingGlassIcon,
   LockClosedIcon,
+  CalendarDaysIcon,
 } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 import AlbumWizard from './components/AlbumWizard';
 import type { AlbumRideOption, AlbumTraceOption } from '@/app/lib/album-links';
+import { isGooglePhotosShareUrl } from '@/app/lib/googlePhotos';
 import AdminPageHeader from '../components/AdminPageHeader';
 import AdminSection from '../components/AdminSection';
 import { AdminRowActions, adminRowActionClass } from '../components/AdminRowActions';
@@ -80,12 +82,15 @@ interface AdminGalerieClientProps {
   rideOptions?: AlbumRideOption[];
   /** Catalogue traces an album can be linked to. */
   traceOptions?: AlbumTraceOption[];
+  /** Ride to link a new album to: `/admin/galerie?event=<id>` (from the ride's sheet in the calendar). */
+  initialEventId?: string;
 }
 
 export default function AdminGalerieClient({
   initialAlbums,
   rideOptions = [],
   traceOptions = [],
+  initialEventId,
 }: AdminGalerieClientProps): React.ReactElement {
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const { startGalerieTour } = useAdminTours();
@@ -93,7 +98,37 @@ export default function AdminGalerieClient({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSeason, setSelectedSeason] = useState<number | 'all'>('all');
   // Inline wizard: `null` = closed, `{ album: null }` = new album, `{ album }` = edit.
-  const [wizard, setWizard] = useState<{ album: PhotoAlbum | null } | null>(null);
+  // Opened from a ride's sheet: a new album already linked to that ride.
+  const [wizard, setWizard] = useState<{ album: PhotoAlbum | null; eventId?: string } | null>(
+    initialEventId ? { album: null, eventId: initialEventId } : null
+  );
+  // Albums never read for the days their photos were taken (created before that was read).
+  const undatedCount = albums.filter((a) => !a.takenCheckedAt && isGooglePhotosShareUrl(a.externalAlbumUrl)).length;
+  const [dating, setDating] = useState(false);
+
+  // Reads the photo days of the undated albums, a batch per call, until none is left.
+  const dateAlbums = async (): Promise<void> => {
+    setDating(true);
+    const toastId = toast.loading('Lecture des dates des photos…');
+    let dated = 0;
+    try {
+      for (let round = 0; round < 60; round += 1) {
+        const res = await fetch('/api/admin/galerie/dates', { method: 'POST' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Lecture des dates impossible.');
+        dated += Number(data.dated) || 0;
+        toast.loading(`Lecture des dates des photos… ${data.remaining} album(s) restant(s)`, { id: toastId });
+        if (!data.remaining || !data.checked) break;
+      }
+      const list = await fetch('/api/admin/galerie').then((r) => r.json());
+      if (Array.isArray(list.albums)) setAlbums(list.albums);
+      toast.success(`${dated} album(s) datés : ils sont proposés sur les sorties du même jour.`, { id: toastId });
+    } catch (error) {
+      toast.error((error as Error).message, { id: toastId });
+    } finally {
+      setDating(false);
+    }
+  };
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const handleSaved = (saved: PhotoAlbum, isEdit: boolean): void => {
@@ -169,6 +204,19 @@ export default function AdminGalerieClient({
         onOpenTutorial={() => setTutorialOpen(true)}
         tutorialButtonId="galerie-tutorial-btn"
         actions={[
+          ...(undatedCount > 0
+            ? [
+                {
+                  label: dating ? 'Lecture des dates…' : `Dater les albums (${undatedCount})`,
+                  onClick: () => {
+                    if (!dating) void dateAlbums();
+                  },
+                  icon: CalendarDaysIcon,
+                  variant: 'secondary' as const,
+                  tooltip: 'Lit dans Google Photos le jour où les photos ont été prises, pour proposer chaque album sur la sortie de ce jour.',
+                },
+              ]
+            : []),
           {
             label: 'Nouvel album',
             onClick: () => setWizard({ album: null }),
@@ -192,6 +240,7 @@ export default function AdminGalerieClient({
         <AlbumWizard
           key={wizard.album?.id ?? 'new'}
           album={wizard.album}
+          initialEventId={wizard.eventId}
           rideOptions={rideOptions}
           traceOptions={traceOptions}
           onCancel={() => setWizard(null)}

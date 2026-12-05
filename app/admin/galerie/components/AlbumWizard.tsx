@@ -24,6 +24,8 @@ const labelClass = 'block font-semibold text-ink-2 dark:text-snow-2 mb-1';
 interface AlbumWizardProps {
   /** Album to edit; null creates a new one. */
   album: PhotoAlbum | null;
+  /** Ride a new album starts linked to (opened from the ride's sheet in the calendar). */
+  initialEventId?: string;
   /** Past calendar rides the album can be linked to, latest first. */
   rideOptions?: AlbumRideOption[];
   /** Catalogue traces the album can be linked to. */
@@ -42,6 +44,7 @@ const rideLabel = (ride: AlbumRideOption): string =>
 
 export default function AlbumWizard({
   album,
+  initialEventId,
   rideOptions = [],
   traceOptions = [],
   onCancel,
@@ -61,7 +64,7 @@ export default function AlbumWizard({
     photoCount: album?.photoCount ?? 20,
     featured: Boolean(album?.featured),
     isPublic: Boolean(album?.isPublic),
-    eventId: album?.eventId ?? '',
+    eventId: album?.eventId ?? initialEventId ?? '',
     traceId: album?.traceId ?? '',
   });
   const [linkCheck, setLinkCheck] = useState<{

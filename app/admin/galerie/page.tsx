@@ -9,7 +9,14 @@ import AdminGalerieClient from './AdminGalerieClient';
 
 export const dynamic = 'force-dynamic';
 
-export default async function AdminGaleriePage(): Promise<React.ReactElement> {
+export default async function AdminGaleriePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ event?: string }>;
+}): Promise<React.ReactElement> {
+  // `?event=<id>`: « Ajouter l’album de la sortie » on a ride's sheet in the calendar.
+  const { event } = await searchParams;
+  const initialEventId = typeof event === 'string' && /^[\w-]{1,128}$/.test(event) ? event : undefined;
   // Rides and traces feed the wizard's « Sortie & parcours » links (shown on the route sheets).
   const [albums, events, catalogue] = await Promise.all([
     getPhotoAlbums(),
@@ -23,6 +30,7 @@ export default async function AdminGaleriePage(): Promise<React.ReactElement> {
         initialAlbums={albums}
         rideOptions={albumRideOptions(events, getBrusselsTodayIso())}
         traceOptions={albumTraceOptions(catalogue.traces, traceDisplayName)}
+        initialEventId={initialEventId}
       />
     </div>
   );

@@ -17,6 +17,8 @@ vi.mock('next/link', () => ({
   ),
 }));
 vi.mock('@/app/components/ui/RideWeatherBadge', () => ({ default: () => null }));
+// The photos section animates with gsap, which needs a real browser.
+vi.mock('@/app/calendrier/EventPhotos', () => ({ default: () => null }));
 
 let mockUser: { id: string; name: string } | null = null;
 vi.mock('@/app/context/AuthContext', () => ({

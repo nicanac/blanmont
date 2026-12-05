@@ -7,13 +7,15 @@
  * - Albums, linked: the album names this trace (`traceId`) or one of those rides (`eventId`), or it
  *   is the Google Photos album the trace already points to (`photoAlbumUrl`).
  * - Albums, suggested: not linked to anything else, and sharing a place name with the trace or its
- *   rides ("Huy", "Andenne"), or created in the admin within days after one of the rides. Shown as
+ *   rides ("Huy", "Andenne"), or whose photos were taken on the day of one of the rides (or, for an
+ *   album not dated yet, created in the admin within days after one). Shown as
  *   suggestions; an admin confirms one by linking it in the gallery admin.
  *
  * Client-safe: no server imports.
  */
 import type { CalendarEvent, PhotoAlbum, Trace } from '../types';
 import { rideTraces, rideTraceTitle } from './ride-traces';
+import { takenOn } from './event-albums';
 
 /** A calendar ride as the route sheet prints it. */
 export interface TraceRide {
@@ -239,14 +241,17 @@ export function albumsForTrace({
     const words = placeWords(album.title, album.description);
     const shared = [...places.entries()].filter(([key]) => words.has(key)).map(([, spelled]) => spelled);
 
+    // The ride on the day its photos were taken (read from Google Photos); without those days,
+    // the latest ride the album was created in the admin within the window after.
     const created = adminCreationDay(album);
-    // The latest ride the album was created within the window after.
-    const datedRide = created
-      ? [...pastRides].reverse().find((r) => {
-          const days = daysBetween(r.isoDate, created);
-          return days >= 0 && days <= DATE_WINDOW_DAYS;
-        })
-      : undefined;
+    const datedRide = album.takenFrom
+      ? [...pastRides].reverse().find((r) => takenOn(album, r.isoDate))
+      : created
+        ? [...pastRides].reverse().find((r) => {
+            const days = daysBetween(r.isoDate, created);
+            return days >= 0 && days <= DATE_WINDOW_DAYS;
+          })
+        : undefined;
 
     if (shared.length === 0 && !datedRide) continue;
     const suggestionReasons: AlbumMatchReason[] = [];
@@ -289,6 +294,7 @@ export function albumsForSheet({ linked, suggested }: TraceAlbums): TraceAlbums 
         photoCount: album.photoCount,
         isPublic: Boolean(album.isPublic),
         createdAt: album.createdAt,
+        ...(album.takenFrom ? { takenFrom: album.takenFrom, takenTo: album.takenTo ?? album.takenFrom } : {}),
         ...(images.length > 0 ? { images } : {}),
       },
     };

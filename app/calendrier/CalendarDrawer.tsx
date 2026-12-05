@@ -21,6 +21,8 @@ import type { CalendarAttendee } from '../lib/poll-attendance';
 import { formatDistances, formatRating } from '../utils/format';
 import RideWeatherBadge from '../components/ui/RideWeatherBadge';
 import RideOutfitGuide from '../components/outfit/RideOutfitGuide';
+import EventPhotos from './EventPhotos';
+import type { EventAlbum } from '../lib/event-albums';
 import { rideHoursFromDistances } from '../lib/ride-outfit';
 import { submitEventReviewAction, deleteEventReviewAction } from '../actions';
 import { hasAnsweredPollForRideAction } from '../actions/polls';
@@ -53,6 +55,10 @@ interface CalendarDrawerProps {
   onClose: () => void;
   attendees?: AttendeeInfo[];
   reviews?: EventReview[];
+  /** Gallery albums linked to the ride. */
+  albums?: EventAlbum[];
+  /** Unlinked albums taken on the ride's day, offered to admins. */
+  albumCandidates?: EventAlbum[];
   onReviewsUpdated?: (reviews: EventReview[]) => void;
 }
 
@@ -415,6 +421,8 @@ export default function CalendarDrawer({
   onClose,
   attendees = [],
   reviews = [],
+  albums,
+  albumCandidates,
   onReviewsUpdated,
 }: CalendarDrawerProps): React.ReactElement | null {
   const { user, isAuthenticated, isAdmin } = useAuth();
@@ -730,6 +738,17 @@ export default function CalendarDrawer({
                     <ArrowTopRightOnSquareIcon className="h-3.5 w-3.5 text-ink-3 dark:text-snow-3 shrink-0" />
                   </a>
                 </div>
+
+                {/* Gallery albums of the ride; admins link same-day albums or add one. */}
+                <EventPhotos
+                  key={event.id}
+                  eventId={event.id}
+                  isoDate={event.isoDate}
+                  albums={albums}
+                  candidates={albumCandidates}
+                  isAdmin={mounted && isAdmin}
+                  eventDone={eventDone}
+                />
 
                 {/* Meeting Point Card */}
                 <div className="rounded-lg border border-line dark:border-night-line bg-paper dark:bg-night-3 p-4 sm:p-5 space-y-2.5">

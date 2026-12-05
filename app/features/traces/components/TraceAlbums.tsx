@@ -66,7 +66,7 @@ function SuggestionReasons({ match }: { match: TraceAlbumMatch }): React.ReactEl
       ))}
       {match.reasons.includes('date') && match.ride && (
         <Badge variant="warning" size="sm" icon={CalendarDaysIcon}>
-          Après la sortie du {formatShortDate(match.ride.isoDate)}
+          {match.album.takenFrom ? 'Photos du' : 'Après la sortie du'} {formatShortDate(match.ride.isoDate)}
         </Badge>
       )}
     </span>

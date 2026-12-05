@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { verifySectionRequest } from '@/app/lib/auth/admin-access';
 import { createPhotoAlbum, deletePhotoAlbum, getPhotoAlbums, updatePhotoAlbum } from '@/app/lib/firebase/galleries';
-import { isGooglePhotosShareUrl, resolveGooglePhotosAlbum } from '@/app/lib/googlePhotos';
+import { isGooglePhotosShareUrl, photoDayFields, resolveGooglePhotosAlbum } from '@/app/lib/googlePhotos';
 import { readAlbumLink } from '@/app/lib/album-links';
 
 /**
@@ -24,6 +24,8 @@ function readAlbumLinks(
 /** Route sheets print the albums of their trace and rides: refresh them after an album changes. */
 function revalidateTraceSheets(): void {
   revalidatePath('/traces/[id]', 'page');
+  // The calendar sheets print the albums of their ride too.
+  revalidatePath('/calendrier');
 }
 
 /**
@@ -34,7 +36,14 @@ function revalidateTraceSheets(): void {
 async function resolveAlbumLink(
   coverUrl: string,
   externalAlbumUrl: string
-): Promise<{ coverUrl: string; externalAlbumUrl: string; images?: string[]; photoCount?: number }> {
+): Promise<{
+  coverUrl: string;
+  externalAlbumUrl: string;
+  images?: string[];
+  photoCount?: number;
+  /** The days the photos were taken, when the album page tells them (see `photoDayFields`). */
+  days?: Record<string, string>;
+}> {
   const link = isGooglePhotosShareUrl(externalAlbumUrl)
     ? externalAlbumUrl
     : isGooglePhotosShareUrl(coverUrl)
@@ -55,6 +64,7 @@ async function resolveAlbumLink(
     externalAlbumUrl: link,
     images: album.images,
     photoCount: album.images.length,
+    days: photoDayFields(album),
   };
 }
 
@@ -110,6 +120,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       photoCount: linked.photoCount ?? (Number(photoCount) || 1),
       // RTDB refuses undefined values, so images is only set when the link was read.
       ...(linked.images ? { images: linked.images } : {}),
+      ...(linked.days ?? {}),
       featured: Boolean(featured),
       isPublic: Boolean(isPublic),
       // A new album stores only the links it has (RTDB refuses null in a set).
@@ -168,6 +179,7 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
       externalAlbumUrl: linked.externalAlbumUrl,
       photoCount: linked.photoCount ?? (Number(photoCount) || 1),
       ...(linked.images ? { images: linked.images } : {}),
+      ...(linked.days ?? {}),
       featured: Boolean(featured),
       ...(isPublic !== undefined ? { isPublic: Boolean(isPublic) } : {}),
       // null removes a link in the RTDB update.
