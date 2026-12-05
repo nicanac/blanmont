@@ -12,6 +12,7 @@ import type { TraceLinkPrefill, TraceLinkPrefillResult } from '@/app/features/ad
 const prefillAction = vi.fn<(url: unknown) => Promise<TraceLinkPrefillResult>>();
 vi.mock('@/app/admin/add-trace/actions', () => ({
   prefillTraceFromLinkAction: (url: unknown) => prefillAction(url),
+  findSimilarTracesAction: vi.fn(async () => []),
 }));
 vi.mock('next/dynamic', () => ({
   default: () => (props: { summaryPolyline?: string }) => (
@@ -27,6 +28,7 @@ vi.mock('next/link', () => ({
 }));
 
 import AddTraceFlow from '@/app/features/admin/components/AddTraceFlow';
+import AddTraceForm, { trackPreview } from '@/app/features/admin/components/AddTraceForm';
 import { pick, selectValue } from '@/tests/utils/select';
 
 const LINK = 'https://connect.garmin.com/app/course/532374522';
@@ -241,5 +243,29 @@ describe('AddTraceFlow', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Vérifiez les champs : Date must be in YYYY-MM-DD format');
     expect(screen.queryByRole('heading', { name: 'Parcours ajouté' })).toBeNull();
+  });
+});
+
+const CLIMB_GPX =
+  '<gpx xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Montée</name><trkseg>' +
+  '<trkpt lat="50.6231" lon="4.6422"><ele>110</ele></trkpt>' +
+  '<trkpt lat="50.6331" lon="4.6422"><ele>140</ele></trkpt>' +
+  '<trkpt lat="50.6431" lon="4.6422"><ele>175</ele></trkpt>' +
+  '</trkseg></trk></gpx>';
+
+describe('AddTraceForm preview before saving', () => {
+  it('reads the elevation profile and the departure from the GPX', () => {
+    const preview = trackPreview(CLIMB_GPX, '');
+    expect(preview.start).toEqual([50.6231, 4.6422]);
+    expect(preview.profile).toHaveLength(3);
+    expect(preview.profile[0][1]).toBe(110);
+    expect(preview.profile[2][1]).toBe(175);
+    // A polyline alone has a departure but no altitude.
+    expect(trackPreview(null, '_p~iF~ps|U_ulLnnqC')).toEqual({ profile: [], start: [38.5, -120.2] });
+  });
+
+  it('shows the elevation profile of a GPX prefill above the form', () => {
+    render(<AddTraceForm prefill={{ source: 'komoot', url: 'https://www.komoot.com/tour/1', gpxContent: CLIMB_GPX } as TraceLinkPrefill} />);
+    expect(screen.getByRole('region', { name: 'Profil altimétrique' })).toBeTruthy();
   });
 });
