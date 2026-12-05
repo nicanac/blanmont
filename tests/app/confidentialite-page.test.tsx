@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import ConfidentialitePage from '@/app/confidentialite/page';
 
@@ -41,4 +41,30 @@ describe('/confidentialite cartouche title', () => {
     expect(analytics.className).toContain('text-ambre-ink');
     expect(analytics.className).not.toMatch(/(^|\s)text-ambre(\s|$)/);
   });
+
+  it('lists the collected data in one table with purpose, retention and collection condition', () => {
+    render(<ConfidentialitePage />);
+    const table = screen.getByRole('table', { name: /Données collectées, finalités, conservation et condition de collecte/ });
+    for (const col of ['Donnée', 'Personnes', 'Finalité et garanties', 'Conservation', 'Collecte']) {
+      expect(within(table).getByRole('columnheader', { name: col })).toBeInTheDocument();
+    }
+    expect(within(table).getByRole('rowheader', { name: 'Adresse IP' })).toBeInTheDocument();
+    // The legal text is kept, only restructured.
+    expect(within(table).getByText(/Aucune adresse IP complète n.est persistée/)).toBeInTheDocument();
+    expect(within(table).getByText(/gestion des pelotons et du classement Carré Vert/)).toBeInTheDocument();
+    expect(within(table).getAllByText('Avec votre accord')).toHaveLength(2);
+  });
+
+  it('has a sommaire linking to every numbered section', () => {
+    const { container } = render(<ConfidentialitePage />);
+    const nav = screen.getByRole('navigation', { name: 'Sommaire' });
+    const links = within(nav).getAllByRole('link');
+    expect(links).toHaveLength(4);
+    for (const link of links) {
+      const id = link.getAttribute('href')!.slice(1);
+      expect(container.querySelector(`section#${id}`)).not.toBeNull();
+    }
+    expect(screen.getByRole('region', { name: /2\. Données collectées et finalités/ })).toBeInTheDocument();
+  });
 });
+
