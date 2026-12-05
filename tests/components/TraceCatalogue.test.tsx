@@ -23,10 +23,10 @@ function trace(over: Partial<Trace>): Trace {
 
 // Shapes taken from the live catalogue.
 const traces: Trace[] = [
-  trace({ id: 't1', name: 'Jett vers gembloux', distance: 95, elevation: 476, surface: '4 - good', rating: '⭐⭐⭐', direction: '← Ouest', start: 'Roux-miroir', end: 'Roux-miroir', photoUrl: 'https://tourpic-vector.maps.komoot.net/a.jpg' }),
-  trace({ id: 't2', name: 'vers zolder', distance: 150, elevation: 0, surface: '6 - very good -> excellent', rating: '⭐⭐⭐⭐⭐', direction: '↗ Nord Ouest', start: 'Blanmont', end: 'Blanmont', lastDone: '2025-12-20' }),
-  trace({ id: 't3', name: 'stockeu_c_te_de_wanne', distance: 148.6574011835993, elevation: 0, surface: 'Road', status: 'To rate', direction: 'North', photoUrl: '//static.garmincdn.com/logo.png' }),
-  trace({ id: 't4', name: 'Pittoresque', distance: 189, elevation: 2501, surface: '5 - good -> very good', rating: '⭐⭐⭐⭐', direction: '↗ Nord Ouest', start: 'Achêne', end: 'Blanmont' }),
+  trace({ id: 't1', name: 'Jett vers gembloux', createdAt: '2025-03-01', distance: 95, elevation: 476, surface: '4 - good', rating: '⭐⭐⭐', direction: '← Ouest', start: 'Roux-miroir', end: 'Roux-miroir', photoUrl: 'https://tourpic-vector.maps.komoot.net/a.jpg' }),
+  trace({ id: 't2', name: 'vers zolder', createdAt: '2025-01-01', distance: 150, elevation: 0, surface: '6 - very good -> excellent', rating: '⭐⭐⭐⭐⭐', direction: '↗ Nord Ouest', start: 'Blanmont', end: 'Blanmont', lastDone: '2025-12-20' }),
+  trace({ id: 't3', name: 'stockeu_c_te_de_wanne', createdAt: '2025-05-01', distance: 148.6574011835993, elevation: 0, surface: 'Road', status: 'To rate', direction: 'North', photoUrl: '//static.garmincdn.com/logo.png' }),
+  trace({ id: 't4', name: 'Pittoresque', createdAt: '2025-02-01', distance: 189, elevation: 2501, surface: '5 - good -> very good', rating: '⭐⭐⭐⭐', direction: '↗ Nord Ouest', start: 'Achêne', end: 'Blanmont' }),
 ];
 
 const cardNames = (): string[] =>
@@ -57,9 +57,17 @@ describe('Trace catalogue (/traces)', () => {
     expect(document.querySelector('img[src*="garmincdn"]')).toBeNull();
   });
 
-  it('sorts the best rated routes first by default', () => {
+  it('sorts the newest added routes first by default', () => {
     render(<TraceList initialTraces={traces} />);
+    expect(cardNames()).toEqual(['Stockeu c te de wanne', 'Jett vers gembloux', 'Pittoresque', 'Vers zolder']);
+  });
+
+  it('still offers the best rated order from the sort menu', async () => {
+    const user = userEvent.setup();
+    render(<TraceList initialTraces={traces} />);
+    await user.selectOptions(screen.getByRole('combobox', { name: /trier/i }), 'note');
     expect(cardNames()).toEqual(['Vers zolder', 'Pittoresque', 'Jett vers gembloux', 'Stockeu c te de wanne']);
+    expect(window.location.search).toBe('?tri=note');
   });
 
   it('filters by departure, shows a removable chip and counts the result', async () => {
@@ -83,7 +91,7 @@ describe('Trace catalogue (/traces)', () => {
     const sidebar = screen.getByRole('complementary', { name: 'Filtres' });
 
     await user.click(within(sidebar).getByRole('button', { name: 'Nord-Ouest, 2 parcours' }));
-    expect(cardNames()).toEqual(['Vers zolder', 'Pittoresque']);
+    expect(cardNames()).toEqual(['Pittoresque', 'Vers zolder']);
 
     await user.click(within(sidebar).getByRole('checkbox', { name: /plus de 160\s+km/i }));
     expect(cardNames()).toEqual(['Pittoresque']);

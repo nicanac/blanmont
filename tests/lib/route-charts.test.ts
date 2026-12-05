@@ -11,7 +11,14 @@ import {
   sparkPaths,
 } from '@/app/features/traces/lib/route-charts';
 import { toCatalogueItem } from '@/app/lib/firebase/traces';
-import { buildEntries, parseCatalogueParams, serializeCatalogueParams, DEFAULT_STATE } from '@/app/features/traces/lib/catalogue';
+import {
+  buildEntries,
+  parseCatalogueParams,
+  serializeCatalogueParams,
+  DEFAULT_STATE,
+  DEFAULT_SORT,
+  SORT_OPTIONS,
+} from '@/app/features/traces/lib/catalogue';
 import type { Trace } from '@/app/types';
 
 const DAY = 86_400_000;
@@ -84,6 +91,17 @@ describe('scatter ticks', () => {
     const params = serializeCatalogueParams({ ...DEFAULT_STATE, view: 'nuage' });
     expect(params.get('vue')).toBe('nuage');
     expect(parseCatalogueParams(params).view).toBe('nuage');
+  });
+
+  it('sorts by newest added by default, and keeps that first in the sort menu', () => {
+    expect(DEFAULT_SORT).toBe('recents');
+    expect(SORT_OPTIONS[0].id).toBe('recents');
+    expect(parseCatalogueParams(new URLSearchParams('')).sort).toBe('recents');
+    // The default stays out of the URL; any other choice is kept.
+    expect(serializeCatalogueParams(DEFAULT_STATE).has('tri')).toBe(false);
+    const rated = serializeCatalogueParams({ ...DEFAULT_STATE, sort: 'note' });
+    expect(rated.get('tri')).toBe('note');
+    expect(parseCatalogueParams(rated).sort).toBe('note');
   });
 });
 
