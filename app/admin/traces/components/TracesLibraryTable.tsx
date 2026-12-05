@@ -4,6 +4,8 @@ import React, { useId, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import Badge, { type BadgeVariant } from '@/app/components/ui/Badge';
+import { RouteThumb } from '@/app/components/carte/RouteThumb';
+import { Sparkline } from '@/app/components/carte/Sparkline';
 import { cn } from '@/app/utils/cn';
 import AdminSection from '../../components/AdminSection';
 import { AdminInput } from '../../components/AdminFields';
@@ -23,7 +25,13 @@ import {
   adminThClass,
   adminTheadClass,
 } from '../../components/admin-ui';
-import { filterTraceRows, TRACE_STATUS_LABELS, type TraceLibraryRow, type TraceLibraryStatus } from './trace-library';
+import {
+  filterTraceRows,
+  relativeProfile,
+  TRACE_STATUS_LABELS,
+  type TraceLibraryRow,
+  type TraceLibraryStatus,
+} from './trace-library';
 
 type LibrarySortKey = 'parcours' | 'distance' | 'denivele' | 'terrain' | 'statut';
 
@@ -150,14 +158,43 @@ export default function TracesLibraryTable({ rows }: { rows: TraceLibraryRow[] }
                 {page.rows.map((trace) => (
                   <tr key={trace.id} className={adminRowClass}>
                     <td className={adminTdClass}>
-                      <p className="max-w-sm truncate font-bold text-ink dark:text-snow">{trace.name}</p>
-                      {trace.route && <p className="max-w-sm truncate text-xs text-ink-3 dark:text-snow-3">{trace.route}</p>}
+                      <div className="flex items-center gap-3">
+                        {/* The route as drawn on its sheet; an empty frame when the trace has no track. */}
+                        <span
+                          aria-hidden="true"
+                          className="flex h-10 w-14 shrink-0 items-center justify-center rounded-xs border border-line bg-paper-2 dark:border-night-line dark:bg-night"
+                        >
+                          {trace.polyline && (
+                            <RouteThumb
+                              polyline={trace.polyline}
+                              name={trace.name}
+                              width={56}
+                              height={40}
+                              className="h-full w-full"
+                              decorative
+                            />
+                          )}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="max-w-sm truncate font-bold text-ink dark:text-snow">{trace.name}</p>
+                          {trace.route && <p className="max-w-sm truncate text-xs text-ink-3 dark:text-snow-3">{trace.route}</p>}
+                        </div>
+                      </div>
                     </td>
                     <td data-label="Distance" className={cn(td, 'text-right tabular-nums text-ink-2 dark:text-snow-2')}>
                       {trace.distanceKm === null ? '—' : `${km.format(trace.distanceKm)} km`}
                     </td>
                     <td data-label="D+" className={cn(td, 'text-right tabular-nums text-ink-2 dark:text-snow-2')}>
-                      {trace.elevationM === null ? '—' : `${metres.format(trace.elevationM)} m`}
+                      <span className="inline-flex items-center justify-end gap-2">
+                        {trace.elevationSpark && (
+                          <Sparkline
+                            values={relativeProfile(trace.elevationSpark)}
+                            label={`Profil d’altitude de ${trace.name}`}
+                            className="h-5 w-16 text-bistre"
+                          />
+                        )}
+                        <span>{trace.elevationM === null ? '—' : `${metres.format(trace.elevationM)} m`}</span>
+                      </span>
                     </td>
                     <td data-label="Terrain" className={cn(td, 'text-ink-2 dark:text-snow-2')}>
                       {trace.terrain || '—'}
