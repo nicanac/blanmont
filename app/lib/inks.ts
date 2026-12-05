@@ -149,6 +149,32 @@ export const INK_BG_CLASS: Record<ChartInk, string> = {
   'night-line': 'bg-night-line',
 };
 
+/** Static SVG fill classes (so Tailwind generates them) for the kit's bars and grids. */
+export const INK_FILL_CLASS: Record<ChartInk, string> = {
+  brand: 'fill-brand',
+  'brand-strong': 'fill-brand-strong',
+  'brand-vif': 'fill-brand-vif',
+  hydro: 'fill-hydro',
+  'hydro-soft': 'fill-hydro-soft',
+  vert: 'fill-vert',
+  'vert-strong': 'fill-vert-strong',
+  ambre: 'fill-ambre',
+  bistre: 'fill-bistre',
+  ink: 'fill-ink dark:fill-snow',
+  'ink-2': 'fill-ink-2 dark:fill-snow-2',
+  'ink-3': 'fill-ink-3 dark:fill-snow-3',
+  line: 'fill-line dark:fill-night-line',
+  paper: 'fill-paper dark:fill-night',
+  'paper-2': 'fill-paper-2 dark:fill-night-2',
+  snow: 'fill-snow',
+  'snow-2': 'fill-snow-2',
+  'snow-3': 'fill-snow-3',
+  night: 'fill-night',
+  'night-2': 'fill-night-2',
+  'night-3': 'fill-night-3',
+  'night-line': 'fill-night-line',
+};
+
 /** Inks distinct enough to tell categories apart, in the order they are handed out. */
 export const CATEGORY_INKS: readonly ChartInk[] = [
   'brand',

@@ -10,19 +10,17 @@ import type {
 import { formatLooseDate } from '@/app/utils/format';
 import { cn } from '@/app/utils/cn';
 import { monthIntensityClass } from '@/app/lib/inks';
+import type { SeasonDelta } from '@/app/components/carte/DeltaChip';
+
+// The season delta chip and the sparkline live in the shared kit (`components/carte`).
+export { DeltaChip, type SeasonDelta } from '@/app/components/carte/DeltaChip';
+export { Sparkline } from '@/app/components/carte/Sparkline';
 
 export const MONTHS_SHORT_FR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
 // ── Season comparison ──────────────────────────────────────────────────────
 
 export type MonthlyMeasure = 'pelotonKm' | 'pelotonElevation' | 'eventCount' | 'totalAttendance';
-
-export interface SeasonDelta {
-  current: number;
-  previous: number;
-  /** Whole-number % change, null when the previous season has nothing to compare with. */
-  percent: number | null;
-}
 
 /**
  * Last month (0-based) that both seasons can be compared on: the current month while the
@@ -52,41 +50,6 @@ export function seasonDelta(
 /** Month-by-month values up to the comparable month, for a sparkline. */
 export function monthlySeries(points: MonthlyTimelinePoint[], measure: MonthlyMeasure, lastMonthIndex: number): number[] {
   return points.filter((p) => p.monthIndex - 1 <= lastMonthIndex).map((p) => p[measure] || 0);
-}
-
-/** "▲ +12 % vs 2025" with the arrow carrying the direction, never colour alone. */
-export function DeltaChip({ delta, previousYear }: { delta: SeasonDelta; previousYear: number }): React.ReactElement | null {
-  if (delta.percent === null) return null;
-  const up = delta.percent > 0;
-  const flat = delta.percent === 0;
-  return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1 font-narrow text-xs font-bold tabular-nums',
-        flat ? 'text-ink-3 dark:text-snow-3' : up ? 'text-vert-strong dark:text-vert-vif' : 'text-brand-strong dark:text-brand-soft'
-      )}
-      title={`Même période en ${previousYear} : ${delta.previous.toLocaleString('fr-BE')}`}
-    >
-      <span aria-hidden="true">{flat ? '=' : up ? '▲' : '▼'}</span>
-      {up ? '+' : ''}
-      {delta.percent}&nbsp;% <span className="font-normal text-ink-3 dark:text-snow-3">vs {previousYear}</span>
-    </span>
-  );
-}
-
-/** Month-by-month line, ink from `currentColor`; the last value is dotted. */
-export function Sparkline({ values, label, className }: { values: number[]; label: string; className?: string }): React.ReactElement | null {
-  if (values.length < 2) return null;
-  const max = Math.max(...values, 1);
-  const step = 100 / (values.length - 1);
-  const y = (v: number): number => 22 - (v / max) * 20;
-  const points = values.map((v, i) => `${(i * step).toFixed(2)},${y(v).toFixed(2)}`).join(' ');
-  return (
-    <svg viewBox="-2 0 104 24" preserveAspectRatio="none" role="img" aria-label={label} className={cn('h-6 w-28 overflow-visible', className)}>
-      <polyline points={points} fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-      <circle cx={100} cy={y(values[values.length - 1])} r={2.5} fill="currentColor" />
-    </svg>
-  );
 }
 
 // ── Ride calendar (one cell per ride day) ──────────────────────────────────
