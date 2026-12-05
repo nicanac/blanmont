@@ -135,6 +135,85 @@ describe('Admin Hero & Galerie API Endpoints', () => {
       expect(createSpy).toHaveBeenCalledWith(expect.objectContaining({ isPublic: true }));
     });
 
+    it('POST stores the ride and trace links and refreshes the route sheets', async () => {
+      vi.spyOn(adminAccessModule, 'verifySectionRequest').mockResolvedValue({
+        authorized: true,
+        user: { id: 'admin-1', isAdmin: true },
+      } as any);
+      const createSpy = vi
+        .spyOn(galleriesModule, 'createPhotoAlbum')
+        .mockImplementation(async (a) => ({ ...a, id: 'alb-new', createdAt: '' }));
+      const { revalidatePath } = await import('next/cache');
+
+      const req = new NextRequest('http://localhost:3000/api/admin/galerie', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: 'Mur de Huy',
+          coverUrl: 'https://example.com/cover.jpg',
+          category: 'Sorties',
+          eventId: 'event_1700000000000',
+          traceId: '',
+        }),
+      });
+
+      const res = await postGalerieRoute(req);
+      expect(res.status).toBe(200);
+      const stored = createSpy.mock.calls[0][0];
+      expect(stored).toMatchObject({ eventId: 'event_1700000000000' });
+      expect(stored).not.toHaveProperty('traceId');
+      expect(revalidatePath).toHaveBeenCalledWith('/traces/[id]', 'page');
+    });
+
+    it('POST refuses a link that is not a record id', async () => {
+      vi.spyOn(adminAccessModule, 'verifySectionRequest').mockResolvedValue({
+        authorized: true,
+        user: { id: 'admin-1', isAdmin: true },
+      } as any);
+      const createSpy = vi.spyOn(galleriesModule, 'createPhotoAlbum');
+
+      const req = new NextRequest('http://localhost:3000/api/admin/galerie', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: 'Mur de Huy',
+          coverUrl: 'https://example.com/cover.jpg',
+          category: 'Sorties',
+          traceId: '../members',
+        }),
+      });
+
+      const res = await postGalerieRoute(req);
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toMatch(/parcours invalide/);
+      expect(createSpy).not.toHaveBeenCalled();
+    });
+
+    it('PUT removes an emptied link and keeps a link that is not sent', async () => {
+      vi.spyOn(adminAccessModule, 'verifySectionRequest').mockResolvedValue({
+        authorized: true,
+        user: { id: 'admin-1', isAdmin: true },
+      } as any);
+      const updateSpy = vi
+        .spyOn(galleriesModule, 'updatePhotoAlbum')
+        .mockImplementation(async (id, a) => ({ ...(a as any), id }));
+
+      const req = new NextRequest('http://localhost:3000/api/admin/galerie', {
+        method: 'PUT',
+        body: JSON.stringify({
+          id: 'alb-1',
+          title: 'Mur de Huy',
+          coverUrl: 'https://example.com/cover.jpg',
+          category: 'Sorties',
+          eventId: '',
+        }),
+      });
+
+      const res = await putGalerieRoute(req);
+      expect(res.status).toBe(200);
+      const patch = updateSpy.mock.calls[0][1] as Record<string, unknown>;
+      expect(patch.eventId).toBeNull();
+      expect(patch).not.toHaveProperty('traceId');
+    });
+
     it('POST reads a Google Photos share link: real cover, photos and count', async () => {
       vi.spyOn(adminAccessModule, 'verifySectionRequest').mockResolvedValue({
         authorized: true,

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import { CameraIcon, CheckIcon } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
@@ -9,7 +9,9 @@ import AdminSection from '../../components/AdminSection';
 import { buttonVariants } from '@/app/components/ui/Button';
 import { cn } from '@/app/utils/cn';
 import { googlePhotoThumbnail, isGooglePhotosShareUrl } from '@/app/lib/googlePhotos';
-import { Select } from '@/app/components/ui/Select';
+import { Select, type SelectOption } from '@/app/components/ui/Select';
+import type { AlbumRideOption, AlbumTraceOption } from '@/app/lib/album-links';
+import { formatShortDate } from '@/app/utils/date';
 
 type Category = 'Sorties' | 'Ardennes & Stages' | 'Événements' | 'Équipements';
 
@@ -22,6 +24,10 @@ const labelClass = 'block font-semibold text-ink-2 dark:text-snow-2 mb-1';
 interface AlbumWizardProps {
   /** Album to edit; null creates a new one. */
   album: PhotoAlbum | null;
+  /** Past calendar rides the album can be linked to, latest first. */
+  rideOptions?: AlbumRideOption[];
+  /** Catalogue traces the album can be linked to. */
+  traceOptions?: AlbumTraceOption[];
   onCancel: () => void;
   onSaved: (album: PhotoAlbum, isEdit: boolean) => void;
 }
@@ -30,8 +36,14 @@ interface AlbumWizardProps {
  * Create / edit an album in three steps, inline in the page (replaces the old pop-up).
  * « Suivant » is a submit button: the browser validates only the fields of the current step.
  */
+/** "14 mars 2026 · Blanmont (GR1)". */
+const rideLabel = (ride: AlbumRideOption): string =>
+  `${formatShortDate(ride.isoDate)} · ${ride.location || 'Sortie du club'}${ride.group ? ` (${ride.group})` : ''}`;
+
 export default function AlbumWizard({
   album,
+  rideOptions = [],
+  traceOptions = [],
   onCancel,
   onSaved,
 }: AlbumWizardProps): React.ReactElement {
@@ -49,6 +61,8 @@ export default function AlbumWizard({
     photoCount: album?.photoCount ?? 20,
     featured: Boolean(album?.featured),
     isPublic: Boolean(album?.isPublic),
+    eventId: album?.eventId ?? '',
+    traceId: album?.traceId ?? '',
   });
   const [linkCheck, setLinkCheck] = useState<{
     state: 'idle' | 'checking' | 'ok' | 'error';
@@ -57,6 +71,43 @@ export default function AlbumWizard({
   // Photos of the Google Photos album read from the link: the cover is picked among them.
   const [albumImages, setAlbumImages] = useState<string[]>([]);
   const headingRef = useRef<HTMLHeadingElement>(null);
+
+  // « Sortie & parcours »: the route sheets that will show the album.
+  const traceName = useMemo(() => new Map(traceOptions.map((t) => [t.id, t.name])), [traceOptions]);
+  const rideChoices = useMemo<SelectOption[]>(
+    () => [
+      { value: '', label: 'Aucune sortie' },
+      ...rideOptions.map((ride) => ({
+        value: ride.id,
+        label: rideLabel(ride),
+        group: ride.isoDate.slice(0, 4),
+        keywords: ride.traceIds.map((id) => traceName.get(id) ?? '').join(' '),
+      })),
+    ],
+    [rideOptions, traceName]
+  );
+  const traceChoices = useMemo<SelectOption[]>(
+    () => [
+      { value: '', label: 'Aucun parcours' },
+      ...traceOptions.map((t) => ({
+        value: t.id,
+        label: t.name,
+        ...(t.distance > 0 ? { description: `${t.distance} km` } : {}),
+      })),
+    ],
+    [traceOptions]
+  );
+  const selectedRide = rideOptions.find((r) => r.id === form.eventId);
+  const sheetNames = [
+    ...new Set(
+      [...(selectedRide?.traceIds ?? []), ...(form.traceId ? [form.traceId] : [])]
+        .map((id) => traceName.get(id))
+        .filter((name): name is string => Boolean(name))
+    ),
+  ];
+  // A stored link to a ride or trace that is no longer listed stays visible (and removable).
+  const missingRide = Boolean(form.eventId) && !selectedRide;
+  const missingTrace = Boolean(form.traceId) && !traceName.has(form.traceId);
 
   // Checks a Google Photos link as soon as it is entered and fills the cover and photo count from it.
   const checkLink = async (link: string): Promise<void> => {
@@ -261,6 +312,50 @@ export default function AlbumWizard({
                 className={fieldClass}
               />
             </div>
+            <fieldset className="space-y-3 rounded-md border border-line p-3 dark:border-night-line" aria-describedby="galerie-album-links-hint">
+              <legend className="px-1 font-semibold text-ink-2 dark:text-snow-2">Sortie &amp; parcours</legend>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="galerie-album-event" className={labelClass}>
+                    Sortie du calendrier
+                  </label>
+                  <Select
+                    id="galerie-album-event"
+                    value={form.eventId}
+                    options={
+                      missingRide
+                        ? [...rideChoices, { value: form.eventId, label: 'Sortie introuvable (lien actuel)' }]
+                        : rideChoices
+                    }
+                    onChange={(e) => setForm({ ...form, eventId: e.target.value })}
+                    className={fieldClass}
+                  />
+                </div>
+                <div>
+                  <label htmlFor="galerie-album-trace" className={labelClass}>
+                    Parcours du catalogue
+                  </label>
+                  <Select
+                    id="galerie-album-trace"
+                    value={form.traceId}
+                    options={
+                      missingTrace
+                        ? [...traceChoices, { value: form.traceId, label: 'Parcours introuvable (lien actuel)' }]
+                        : traceChoices
+                    }
+                    onChange={(e) => setForm({ ...form, traceId: e.target.value })}
+                    className={fieldClass}
+                  />
+                </div>
+              </div>
+              <p id="galerie-album-links-hint" className="text-legend text-ink-3 dark:text-snow-3">
+                {sheetNames.length > 0
+                  ? `L’album s’affichera sur la fiche ${sheetNames.length > 1 ? 'des parcours' : 'du parcours'} : ${sheetNames.join(', ')}.`
+                  : form.eventId
+                    ? 'Cette sortie n’a pas encore de parcours du catalogue : choisissez-en un pour afficher l’album sur sa fiche.'
+                    : 'Liez l’album à la sortie où les photos ont été prises : il s’affichera sur la fiche de ses parcours.'}
+              </p>
+            </fieldset>
           </>
         )}
 
@@ -461,6 +556,10 @@ export default function AlbumWizard({
               </dd>
               <dt className="text-ink-3 dark:text-snow-3">Photos</dt>
               <dd className="tabular-nums">{form.photoCount}</dd>
+              <dt className="text-ink-3 dark:text-snow-3">Sortie</dt>
+              <dd>{selectedRide ? rideLabel(selectedRide) : form.eventId ? 'Sortie introuvable' : '—'}</dd>
+              <dt className="text-ink-3 dark:text-snow-3">Parcours</dt>
+              <dd>{sheetNames.length > 0 ? sheetNames.join(', ') : '—'}</dd>
             </dl>
           </>
         )}

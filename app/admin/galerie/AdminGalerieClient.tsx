@@ -14,6 +14,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 import AlbumWizard from './components/AlbumWizard';
+import type { AlbumRideOption, AlbumTraceOption } from '@/app/lib/album-links';
 import AdminPageHeader from '../components/AdminPageHeader';
 import AdminSection from '../components/AdminSection';
 import { AdminRowActions, adminRowActionClass } from '../components/AdminRowActions';
@@ -75,10 +76,16 @@ const ALBUM_SORT_COLUMNS: SortColumns<PhotoAlbum, AlbumSortKey> = {
 
 interface AdminGalerieClientProps {
   initialAlbums: PhotoAlbum[];
+  /** Past calendar rides an album can be linked to, latest first. */
+  rideOptions?: AlbumRideOption[];
+  /** Catalogue traces an album can be linked to. */
+  traceOptions?: AlbumTraceOption[];
 }
 
 export default function AdminGalerieClient({
   initialAlbums,
+  rideOptions = [],
+  traceOptions = [],
 }: AdminGalerieClientProps): React.ReactElement {
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const { startGalerieTour } = useAdminTours();
@@ -185,6 +192,8 @@ export default function AdminGalerieClient({
         <AlbumWizard
           key={wizard.album?.id ?? 'new'}
           album={wizard.album}
+          rideOptions={rideOptions}
+          traceOptions={traceOptions}
           onCancel={() => setWizard(null)}
           onSaved={handleSaved}
         />

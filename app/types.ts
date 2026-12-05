@@ -490,6 +490,10 @@ export interface PhotoAlbum {
   isPublic?: boolean;
   createdAt: string;
   images?: string[];
+  /** Calendar ride the album was taken on: its route sheets show the album (app/lib/trace-links). */
+  eventId?: string;
+  /** Catalogue trace the album belongs to, for an album with no calendar ride. */
+  traceId?: string;
 }
 
 export * from './types/logging';
