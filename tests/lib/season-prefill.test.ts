@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { buildTemplates, planSeed, weekdayOf, weekendDates } from '@/scripts/lib/season-events';
+import {
+  buildTemplates,
+  defaultPrefillPeriods,
+  isIsoDate,
+  periodError,
+  planSeed,
+  weekdayOf,
+  weekendDates,
+} from '@/app/lib/season-prefill';
 
 const ride = (isoDate: string, departure: string, location = 'Club Blanmont') => ({
   isoDate,
@@ -43,5 +51,32 @@ describe('season events', () => {
     expect(plan.skipped).toEqual(['2027-01-02']);
     expect(plan.create.map((r) => r.isoDate)).toEqual(['2027-01-03', '2027-01-09', '2027-01-10']);
     expect(() => planSeed(new Map(), [], '2027-01-01', '2027-01-10')).toThrow(/Saturday/);
+  });
+
+  it('defaults to the next three months, modelled on the two months before the current one', () => {
+    expect(defaultPrefillPeriods('2026-12-05')).toEqual({
+      from: '2027-01-01',
+      to: '2027-03-31',
+      refFrom: '2026-10-01',
+      refTo: '2026-11-30',
+    });
+    expect(defaultPrefillPeriods('2026-03-15')).toEqual({
+      from: '2026-04-01',
+      to: '2026-06-30',
+      refFrom: '2026-01-01',
+      refTo: '2026-02-28',
+    });
+  });
+
+  it('validates dates and periods', () => {
+    expect(isIsoDate('2027-02-28')).toBe(true);
+    expect(isIsoDate('2027-02-30')).toBe(false);
+    expect(isIsoDate('27-02-28')).toBe(false);
+    expect(isIsoDate('2027-13-01')).toBe(false);
+    expect(isIsoDate('2027-01-40')).toBe(false);
+    expect(periodError('Période', '2027-01-01', '2027-03-31')).toBeNull();
+    expect(periodError('Période', '2027-03-31', '2027-01-01')).toMatch(/précède/);
+    expect(periodError('Période', '2027-01-01', '2028-06-01')).toMatch(/366/);
+    expect(periodError('Période', 'x', '2027-01-01')).toMatch(/invalides/);
   });
 });

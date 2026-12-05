@@ -31,6 +31,7 @@ export const ROUTES = {
     EVENTS: '/admin/events',
     EVENTS_NEW: '/admin/events/new',
     EVENTS_IMPORT: '/admin/events/import',
+    EVENTS_PREFILL: '/admin/events/prefill',
     GALERIE: '/admin/galerie',
     HERO: '/admin/hero',
     MEMBERS: '/admin/members',

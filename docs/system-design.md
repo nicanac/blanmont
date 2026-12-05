@@ -32,7 +32,7 @@ The platform is the digital hub of the **CC Saint-Martin Blanmont** road-cycling
 | F2 | Route import from GPX / Strava / Komoot metadata | `/admin/add-trace`, `/api/admin/parse-gpx`, `/api/admin/fetch-metadata` |
 | F3 | Saturday route vote (`Draft → Voting → Closed`) | `/saturday-ride`, `app/actions/rides.ts` |
 | F4 | Weekend attendance poll (day, speed group, custom QCM), WhatsApp summary | `/sondage`, `/admin/sondages`, cron `create-weekend-poll` |
-| F5 | Club calendar, PDF import, iCal feed, ride weather | `/calendrier`, `/admin/events/import`, `/api/calendar/*.ics` |
+| F5 | Club calendar, PDF import, iCal feed, ride weather | `/calendrier`, `/admin/events/import`, `/admin/events/prefill`, `/api/calendar/*.ics` |
 | F6 | Carré Vert attendance + annual leaderboard | `/leaderboard`, `/admin/carre-vert`, `/admin/pointage-express` |
 | F7 | Members directory, profiles, roles, password reset, account activation | `/members`, `/profile`, `/admin/members` |
 | F8 | Club kit shop + orders | `/equipements` (`/api/equipements`), `/checkout`, `/admin/commandes` |

@@ -1,9 +1,10 @@
 /**
- * Pure logic for scripts/seed-winter-events.ts: derive a Saturday and a Sunday ride
- * template from the events of an existing period, then lay it over every Saturday and
- * Sunday of a new period. No Firebase access here, so it is unit-tested.
+ * Prefill of the calendar while the official one is not out: derive a Saturday and a Sunday
+ * ride template from the rides of a reference period, then lay it over every Saturday and
+ * Sunday of a new period. Pure logic, no Firebase access: used by the admin page
+ * /admin/events/prefill and by scripts/seed-winter-events.ts.
  */
-import type { CalendarEvent } from '../../app/types';
+import type { CalendarEvent } from '@/app/types';
 
 /** The fields a seeded ride copies from its template. Trace fields are ride-specific and never copied. */
 export const TEMPLATE_FIELDS = [
@@ -100,4 +101,51 @@ export function planSeed(
     plan.create.push({ isoDate, ...template });
   }
   return plan;
+}
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** True for a real calendar date written YYYY-MM-DD (« 2027-02-30 » is not). */
+export function isIsoDate(value: unknown): value is string {
+  if (typeof value !== 'string' || !ISO_DATE.test(value)) return false;
+  const time = Date.parse(`${value}T00:00:00Z`);
+  // Month 13 or day 40 parse to NaN, February 30 rolls over to March: neither round-trips.
+  return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value;
+}
+
+/** Longest period accepted on either side (a season is 3 months; a year leaves room). */
+export const MAX_PREFILL_DAYS = 366;
+
+/** Why a period is refused, in French for the admin, or null when it is fine. */
+export function periodError(label: string, from: string, to: string): string | null {
+  if (!isIsoDate(from) || !isIsoDate(to)) return `${label} : dates invalides.`;
+  if (from > to) return `${label} : la date de fin précède celle de début.`;
+  const days = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000 + 1;
+  if (days > MAX_PREFILL_DAYS) return `${label} : ${MAX_PREFILL_DAYS} jours au plus.`;
+  return null;
+}
+
+export interface PrefillPeriods {
+  /** Period to fill. */
+  from: string;
+  to: string;
+  /** Period whose rides are the model. */
+  refFrom: string;
+  refTo: string;
+}
+
+/**
+ * Default periods for a given day: the next three months to fill (from the 1st of next month),
+ * modelled on the two full months before the current one (in December: January to March,
+ * from October and November).
+ */
+export function defaultPrefillPeriods(todayIso: string): PrefillPeriods {
+  const [year, month] = todayIso.split('-').map(Number); // month 1-12
+  const day = (y: number, m: number, d: number): string => new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10);
+  return {
+    from: day(year, month + 1, 1),
+    to: day(year, month + 4, 0),
+    refFrom: day(year, month - 2, 1),
+    refTo: day(year, month, 0),
+  };
 }
