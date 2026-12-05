@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ArrowRightIcon, EnvelopeIcon } from '@heroicons/react/24/outline';
 import { SheetHeader } from '../components/carte/SheetHeader';
 import { RoadSwatch } from '../components/carte/RoadSwatch';
+import { PaceLadder } from './PaceLadder';
 import { PACE_GROUPS, type CyclingGroup } from '../constants/cycling';
 import { getCachedGroupSettings } from '../lib/firebase/group-settings';
 import { groupLabel } from '../lib/groupLabels';
@@ -116,6 +117,13 @@ export default async function LeClubPage(): Promise<React.ReactElement> {
             sécurité, à l&apos;allure et à la bonne humeur générale.
           </p>
         </div>
+
+        {/* All paces on one axis before the detail of each group: where they sit, where they overlap. */}
+        <PaceLadder
+          groups={PACE_GROUPS}
+          label={(id) => groupLabel(id, settings)}
+          className="mt-10"
+        />
 
         <ol className="mt-12 border-t-2 border-ink dark:border-snow-2">
           {PACE_GROUPS.map((g) => {
