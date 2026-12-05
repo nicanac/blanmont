@@ -160,6 +160,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.105.1] - 2026-12-05
+
+### Fixed
+- fix(calendrier): on phone, a ride's sheet gives its content the whole screen — cover and figures scroll away, the tabs stay pinned, the four figures fit on one line and riders show two per row (#505) (`1d01cbd`)
 ## [0.105.0] - 2026-12-05
 
 ### Added
