@@ -163,6 +163,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.106.0] - 2026-12-05
+
+### Added
+- feat(calendrier): when « Tenue conseillée » opens, the rider dresses itself for the ride, layer by layer, and re-dresses when you pick Frileux or J'ai chaud (#508) (`b74ceea`)
 ## [0.105.3] - 2026-12-05
 
 ### Changed
