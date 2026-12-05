@@ -57,6 +57,8 @@ export default function AlbumDialog({
   const titleId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+  // The sheet scrolls as one: cover, title and photos; the tools stay pinned at its top.
+  const scrollRef = useRef<HTMLDivElement>(null);
   const fanRef = useRef<HTMLDivElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const alive = useRef(true);
@@ -129,7 +131,7 @@ export default function AlbumDialog({
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) setShown(Math.min(shown + PHOTO_BATCH, images.length));
       },
-      { root: bodyRef.current, rootMargin: '0px 0px 900px 0px' }
+      { root: scrollRef.current, rootMargin: '0px 0px 900px 0px' }
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
@@ -171,9 +173,10 @@ export default function AlbumDialog({
       onClose={handleClose}
       // closedby is not in React's types yet; the pointer fallback above covers Safari.
       {...({ closedby: 'any' } as Record<string, string>)}
-      className="gallery-dialog m-auto max-h-[calc(100dvh-1rem)] w-[min(76rem,calc(100vw-1rem))] overflow-hidden rounded-md border-2 border-ink bg-paper p-0 text-ink backdrop:bg-black/80 sm:max-h-[calc(100dvh-3rem)] dark:border-snow-3 dark:bg-night-2 dark:text-snow"
+      className="gallery-dialog m-auto h-dvh max-h-dvh w-screen max-w-none overflow-hidden bg-paper p-0 text-ink backdrop:bg-black/80 sm:h-auto sm:max-h-[calc(100dvh-3rem)] sm:w-[min(76rem,calc(100vw-3rem))] sm:rounded-md sm:border-2 sm:border-ink dark:bg-night-2 dark:text-snow sm:dark:border-snow-3"
     >
-      <div className="flex max-h-[calc(100dvh-1rem)] flex-col sm:max-h-[calc(100dvh-3rem)]">
+      <div className="flex h-dvh max-h-dvh flex-col sm:h-auto sm:max-h-[calc(100dvh-3rem)]">
+        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {/* Cover band */}
         <div data-gallery-hero="" className="relative h-28 shrink-0 overflow-hidden bg-night-3 sm:h-44">
           <Image
@@ -196,7 +199,7 @@ export default function AlbumDialog({
         </div>
 
         {/* Header: what the album is, and a fan of its first prints */}
-        <div className="flex shrink-0 items-center justify-between gap-6 border-b border-line bg-white px-4 py-4 sm:px-6 sm:py-5 dark:border-night-line dark:bg-night-3">
+        <div className="flex items-center justify-between gap-6 border-b border-line bg-white px-4 py-3 sm:px-6 sm:py-5 dark:border-night-line dark:bg-night-3">
           <div className="min-w-0 max-w-3xl space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-sm border border-brand/20 bg-brand/10 px-2.5 py-0.5 font-narrow text-xs font-bold uppercase tracking-[0.06em] text-brand dark:text-brand-soft">
@@ -217,7 +220,7 @@ export default function AlbumDialog({
               {album.title}
             </h2>
             {album.description && (
-              <p className="line-clamp-3 text-xs leading-relaxed text-ink-2 sm:text-sm dark:text-snow-2">{album.description}</p>
+              <p className="line-clamp-2 text-xs leading-relaxed text-ink-2 sm:line-clamp-3 sm:text-sm dark:text-snow-2">{album.description}</p>
             )}
           </div>
 
@@ -245,11 +248,11 @@ export default function AlbumDialog({
 
         {/* Sheet tools */}
         {accessible && images.length > 0 && (
-          <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line bg-paper-2 px-4 py-2.5 sm:px-6 dark:border-night-line dark:bg-night-2">
-            <p className="font-narrow text-xs font-bold uppercase tracking-[0.06em] text-ink-3 dark:text-snow-3">
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-line bg-paper-2 px-3 py-2 sm:px-6 sm:py-2.5 dark:border-night-line dark:bg-night-2">
+            <p className="hidden font-narrow text-xs font-bold uppercase tracking-[0.06em] text-ink-3 sm:block dark:text-snow-3">
               Cliquez sur une photo pour l&apos;agrandir en plein écran :
             </p>
-            <div className="flex items-center gap-2">
+            <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
               <div role="group" aria-label="Disposition des photos" className="flex rounded-sm border border-line bg-white p-0.5 dark:border-night-line dark:bg-night-3">
                 {(
                   [
@@ -288,7 +291,7 @@ export default function AlbumDialog({
         )}
 
         {/* Body */}
-        <div ref={bodyRef} className="flex-1 overflow-y-auto overscroll-contain p-3 sm:p-6">
+        <div ref={bodyRef} className="p-2 sm:p-6">
           {!accessible ? (
             <div className="my-2 space-y-4 rounded-sm border border-line bg-white p-8 text-center sm:p-12 dark:border-night-line dark:bg-night-3">
               <div className="mx-auto flex size-12 items-center justify-center rounded-sm border border-ink text-ink dark:border-snow-3 dark:text-snow">
@@ -349,18 +352,19 @@ export default function AlbumDialog({
             </div>
           )}
         </div>
+        </div>
 
         {/* Footer */}
-        <div className="flex shrink-0 flex-col items-center justify-between gap-3 border-t border-line bg-paper-2 p-3 sm:flex-row sm:px-5 dark:border-night-line dark:bg-night-3">
-          <span className="order-2 font-narrow text-xs font-bold uppercase tracking-[0.06em] text-ink-3 sm:order-1 dark:text-snow-3">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-line bg-paper-2 px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-3 sm:px-5 dark:border-night-line dark:bg-night-3">
+          <span className="hidden font-narrow text-xs font-bold uppercase tracking-[0.06em] text-ink-3 sm:inline dark:text-snow-3">
             Archives officielles du CC Saint-Martin Blanmont
           </span>
 
-          <div className="order-1 flex w-full flex-wrap items-center justify-end gap-2 sm:order-2 sm:w-auto">
+          <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
             <button
               type="button"
               onClick={onRequestClose}
-              className="inline-flex min-h-[44px] cursor-pointer items-center justify-center px-3 font-narrow text-xs font-bold uppercase tracking-[0.06em] text-ink-2 hover:text-ink dark:text-snow-3 dark:hover:text-white"
+              className="mr-auto inline-flex min-h-[44px] cursor-pointer items-center justify-center px-3 font-narrow text-xs font-bold uppercase tracking-[0.06em] text-ink-2 hover:text-ink sm:mr-0 dark:text-snow-3 dark:hover:text-white"
             >
               Fermer
             </button>
@@ -368,10 +372,10 @@ export default function AlbumDialog({
               <button
                 type="button"
                 onClick={copyLink}
-                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-sm border border-line bg-white px-3.5 font-narrow text-xs font-bold uppercase tracking-[0.06em] text-ink transition-colors hover:border-ink active:translate-y-px dark:border-night-line dark:bg-night-2 dark:text-snow dark:hover:border-snow-3"
+                className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-sm border border-line bg-white px-3 font-narrow text-xs font-bold uppercase tracking-[0.06em] text-ink transition-colors hover:border-ink active:translate-y-px dark:border-night-line dark:bg-night-2 dark:text-snow dark:hover:border-snow-3"
               >
                 {copied ? <CheckIcon className="size-4 text-vert" aria-hidden="true" /> : <LinkIcon className="size-4" aria-hidden="true" />}
-                <span aria-live="polite">{copied ? 'Lien copié' : 'Copier le lien'}</span>
+                <span aria-live="polite" className="max-sm:sr-only">{copied ? 'Lien copié' : 'Copier le lien'}</span>
               </button>
             )}
             {accessible && album.externalAlbumUrl ? (
@@ -379,9 +383,10 @@ export default function AlbumDialog({
                 href={album.externalAlbumUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-sm bg-brand px-5 py-2.5 font-narrow text-xs font-bold uppercase tracking-[0.07em] text-white shadow-2xs transition-colors hover:bg-brand-strong"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-sm bg-brand px-4 py-2.5 font-narrow text-xs font-bold uppercase tracking-[0.07em] text-white shadow-2xs transition-colors hover:bg-brand-strong sm:px-5"
               >
-                <span>Ouvrir sur Google Photos HD</span>
+                <span aria-hidden="true" className="sm:hidden">Google Photos</span>
+                <span className="max-sm:sr-only">Ouvrir sur Google Photos HD</span>
                 <ArrowTopRightOnSquareIcon className="size-4" aria-hidden="true" />
               </a>
             ) : !accessible ? (
@@ -430,7 +435,7 @@ function PhotoTile({ src, index, title, mode, ratios, onOpen }: PhotoTileProps):
       onClick={(e) => onOpen(index, e.currentTarget)}
       aria-label={`Agrandir la photo ${index + 1}`}
       data-loaded={loaded ? '' : undefined}
-      className={`group relative block w-full cursor-zoom-in overflow-hidden rounded-sm border border-line bg-paper-2 transition-colors hover:border-brand focus-visible:border-brand dark:border-night-line dark:bg-night-3 ${
+      className={`group relative block w-full scroll-mt-16 scroll-mb-4 cursor-zoom-in overflow-hidden rounded-sm border border-line bg-paper-2 transition-colors hover:border-brand focus-visible:border-brand dark:border-night-line dark:bg-night-3 ${
         mode === 'contact' ? 'aspect-4/3' : 'aspect-(--ratio)'
       }`}
       style={mode === 'mosaic' ? ({ '--ratio': ratio ?? 4 / 3 } as React.CSSProperties) : undefined}
