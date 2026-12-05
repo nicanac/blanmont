@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { buildSeasonGrid, defaultSeasonYear, seasonCellText, seasonYears } from '@/app/lib/carre-vert-season';
+import {
+  buildSeasonGrid,
+  defaultSeasonYear,
+  seasonCellText,
+  seasonYears,
+} from '@/app/lib/carre-vert-season';
 import type { CalendarEvent } from '@/app/types';
 
 const ride = (id: string, isoDate: string, location = 'Blanmont'): CalendarEvent => ({

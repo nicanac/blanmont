@@ -2,6 +2,9 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowRightIcon, ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
 import { getCalendarEvents } from '@/app/lib/firebase/calendar';
+import { getTraceCatalogue } from '@/app/lib/firebase/traces';
+import { rideRoutes } from '@/app/calendrier/ride-routes';
+import { RouteThumb } from '@/app/components/carte/RouteThumb';
 import { rideTraceLinks } from '@/app/lib/ride-traces';
 import Badge from '@/app/components/ui/Badge';
 import { getBrusselsTodayIso } from '@/app/utils/date';
@@ -34,6 +37,11 @@ const dateCellClass =
  */
 export default async function AdminEventsPage(): Promise<React.ReactElement> {
   const events = await getCalendarEvents();
+  // Catalogue route of each ride, drawn as a thumbnail in the ledger. The cached public
+  // catalogue (no read of its own); a failed read only leaves the rows without a drawing.
+  const routes = await getTraceCatalogue()
+    .then(({ traces }) => rideRoutes(events, traces))
+    .catch(() => ({}) as ReturnType<typeof rideRoutes>);
 
   // Club day (Europe/Brussels): on the UTC server, yesterday's ride stayed « à venir » until 01:00 or 02:00.
   const today = getBrusselsTodayIso();
@@ -124,9 +132,26 @@ export default async function AdminEventsPage(): Promise<React.ReactElement> {
                 return (
                   <li
                     key={event.id}
-                    className="grid grid-cols-1 items-center gap-x-4 gap-y-2 py-3 text-xs sm:grid-cols-[8.5rem_minmax(0,1fr)_auto]"
+                    className="grid grid-cols-1 items-center gap-x-4 gap-y-2 py-3 text-xs sm:grid-cols-[8.5rem_4rem_minmax(0,1fr)_auto]"
                   >
                     <span className={dateCellClass}>{formatDateWeekday(event.isoDate)}</span>
+
+                    {/* The catalogue route the ride follows; an empty frame while no trace is linked. */}
+                    <span
+                      aria-hidden="true"
+                      className="hidden h-12 w-16 items-center justify-center rounded-xs border border-line bg-paper-2 sm:flex dark:border-night-line dark:bg-night"
+                    >
+                      {event.traceId && routes[event.traceId] ? (
+                        <RouteThumb
+                          polyline={routes[event.traceId].polyline}
+                          name={routes[event.traceId].name}
+                          width={64}
+                          height={48}
+                          className="h-full w-full"
+                          decorative
+                        />
+                      ) : null}
+                    </span>
 
                     <div className="min-w-0 space-y-0.5">
                       <p className="truncate font-bold text-ink dark:text-snow">{event.location}</p>

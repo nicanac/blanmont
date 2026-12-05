@@ -41,14 +41,18 @@ describe('/admin/events season months', () => {
     expect(months[1].ticks.map((t) => t.state)).toEqual(['past', 'linked']);
     expect(months[11].ticks.map((t) => t.state)).toEqual(['linked', 'to-link']);
     expect(months[11].toLink).toBe(1);
-    expect(eventsSeasonMonths([ride('today', '2026-12-05')], 2026, '2026-12-05')[11].toLink).toBe(1);
+    expect(eventsSeasonMonths([ride('today', '2026-12-05')], 2026, '2026-12-05')[11].toLink).toBe(
+      1
+    );
   });
 
   it('draws each ride as a link to its editor, named with its coverage', () => {
     render(<EventsSeasonGrid months={months} currentMonth={12} />);
     const open = screen.getByRole('link', { name: /Lieu dec-open : GPX à lier/ });
     expect(open).toHaveAttribute('href', '/admin/events/dec-open/edit');
-    expect(screen.getByRole('link', { name: /Lieu feb-past : passée sans trace/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /Lieu feb-past : passée sans trace/ })
+    ).toBeInTheDocument();
     expect(screen.getByText('1 GPX à lier')).toBeInTheDocument();
     expect(screen.getByText('Décembre').closest('li')).toHaveAttribute('aria-current', 'date');
   });
