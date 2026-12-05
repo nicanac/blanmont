@@ -62,7 +62,8 @@ export default function BlogCard({ post, featured = false }: BlogCardProps): Rea
   return (
     <Link
       href={`/blog/${post.slug}`}
-      className={`group flex flex-col rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 overflow-hidden transition-all duration-200 ease-out hover:border-brand/40 hover:shadow-lg hover:-translate-y-0.5 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand ${
+      // Flat map sheet: hairline neatline, paper ground, crisp corners; hover only inks the rule.
+      className={`group flex flex-col rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 overflow-hidden transition-colors duration-150 hover:border-brand dark:hover:border-brand-vif focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand ${
         featured ? 'lg:col-span-2' : ''
       }`}
     >
@@ -79,15 +80,15 @@ export default function BlogCard({ post, featured = false }: BlogCardProps): Rea
             fill
             unoptimized
             onError={() => setImgError(true)}
-            className="object-cover transition-transform duration-500 group-hover:scale-105"
+            className="object-cover"
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           />
         ) : (
           /* High-craft editorial article fallback */
-          <div className="relative h-full w-full bg-gradient-to-br from-night-2 via-night-3 to-night flex flex-col justify-between p-6 select-none overflow-hidden">
+          <div className="relative h-full w-full bg-night-2 flex flex-col justify-between p-6 select-none overflow-hidden">
             {/* Background watermark */}
             <svg
-              className="pointer-events-none absolute -right-8 -bottom-8 h-48 w-48 text-white/5 transform rotate-12"
+              className="pointer-events-none absolute -right-8 -bottom-8 h-48 w-48 text-snow/5"
               viewBox="0 0 100 100"
               fill="currentColor"
               aria-hidden="true"
@@ -104,7 +105,7 @@ export default function BlogCard({ post, featured = false }: BlogCardProps): Rea
             </div>
 
             <div className="relative z-10 space-y-1">
-              <p className="text-base sm:text-lg font-bold text-white line-clamp-2 leading-snug">
+              <p className="font-semiwide text-base sm:text-lg font-bold text-snow line-clamp-2 leading-snug">
                 {post.title}
               </p>
             </div>
@@ -124,10 +125,10 @@ export default function BlogCard({ post, featured = false }: BlogCardProps): Rea
       </div>
 
       {/* ──── Card Content ──── */}
-      <div className="p-5 sm:p-6 flex flex-col flex-grow justify-between space-y-4 bg-white dark:bg-night-2">
+      <div className="p-5 sm:p-6 flex flex-col flex-grow justify-between space-y-4">
         <div className="space-y-2">
           <h2
-            className={`font-bold text-ink dark:text-white group-hover:text-brand transition-colors duration-150 leading-snug line-clamp-2 ${
+            className={`font-semiwide font-bold text-ink dark:text-snow group-hover:text-brand dark:group-hover:text-brand-vif transition-colors duration-150 leading-snug line-clamp-2 ${
               featured ? 'text-xl sm:text-2xl' : 'text-base sm:text-lg'
             }`}
           >
@@ -143,7 +144,7 @@ export default function BlogCard({ post, featured = false }: BlogCardProps): Rea
         <div className="pt-3 border-t border-line dark:border-night-line flex items-center justify-between text-xs text-ink-3 dark:text-snow-3">
           <div className="flex items-center gap-2.5 min-w-0">
             {/* Author Avatar with initials fallback */}
-            <div className="relative h-7 w-7 md:h-7 md:w-7 shrink-0 overflow-hidden rounded-full bg-night-2 dark:bg-night-line border border-line dark:border-white/10 flex items-center justify-center text-xs font-bold text-white">
+            <div className="relative h-7 w-7 md:h-7 md:w-7 shrink-0 overflow-hidden rounded-full bg-night-2 dark:bg-night-line border border-line dark:border-night-line-strong flex items-center justify-center text-xs font-bold text-snow">
               {hasAvatar ? (
                 <Image
                   src={post.authorAvatar!}
@@ -158,7 +159,7 @@ export default function BlogCard({ post, featured = false }: BlogCardProps): Rea
                 <span>{getInitials(post.author)}</span>
               )}
             </div>
-            <span className="font-semibold text-ink dark:text-white truncate max-w-[120px]">
+            <span className="font-semibold text-ink dark:text-snow truncate max-w-[120px]">
               {post.author}
             </span>
           </div>

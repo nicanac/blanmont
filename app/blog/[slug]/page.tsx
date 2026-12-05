@@ -99,7 +99,7 @@ export default async function BlogPostPage({
   const readingTimeMinutes = Math.max(1, Math.ceil(wordCount / 200));
 
   const encodedShareText = encodeURIComponent(
-    `🚴‍♂️ ${post.title} — Club Cyclo Saint-Martin de Blanmont : ${SITE_URL}/blog/${post.slug}`
+    `${post.title} — Club Cyclo Saint-Martin de Blanmont : ${SITE_URL}/blog/${post.slug}`
   );
 
   return (
