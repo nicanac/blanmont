@@ -51,13 +51,14 @@ export default function AdminHeaderActions({
       {onOpenTutorial && (
         // Icon only, like the dashboard guide: the page guide stays one click away without a
         // text button competing with the page actions. The tooltip and the accessible name say it.
+        // Hidden on phones (max-sm): it takes a slot of the action row there and the guide is a desktop tool.
         <Tooltip content={tutorialLabel} badge="Guide" side="top" followPointer>
           <button
             id={tutorialButtonId}
             type="button"
             onClick={onOpenTutorial}
             aria-label={tutorialLabel}
-            className={buttonVariants({ variant: 'admin-secondary', size: 'icon' })}
+            className={cn(buttonVariants({ variant: 'admin-secondary', size: 'icon' }), 'max-sm:hidden')}
           >
             <AcademicCapIcon className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
           </button>

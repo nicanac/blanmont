@@ -541,8 +541,8 @@ export function facetOptions(entries: CatalogueEntry[]): { starts: FacetOption[]
 // ─── Sorting ─────────────────────────────────────────────────────────────────
 
 export const SORT_OPTIONS = [
-  { id: 'note', label: 'Les mieux notés' },
   { id: 'recents', label: 'Ajoutés récemment' },
+  { id: 'note', label: 'Les mieux notés' },
   { id: 'roules', label: 'Roulés récemment' },
   { id: 'distance-asc', label: 'Distance croissante' },
   { id: 'distance-desc', label: 'Distance décroissante' },
@@ -550,7 +550,7 @@ export const SORT_OPTIONS = [
   { id: 'nom', label: 'Nom (A–Z)' },
 ] as const;
 export type CatalogueSort = (typeof SORT_OPTIONS)[number]['id'];
-export const DEFAULT_SORT: CatalogueSort = 'note';
+export const DEFAULT_SORT: CatalogueSort = 'recents';
 
 /** Missing values always sink to the bottom, whatever the direction. */
 function byNumber(a: number | null, b: number | null, dir: 1 | -1): number {
