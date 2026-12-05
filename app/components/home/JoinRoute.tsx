@@ -33,6 +33,45 @@ function waypoints(times: WeekendTimes): Array<{ title: string; text: React.Reac
 }
 
 /**
+ * The four steps of a first ride drawn as a route with numbered waypoints (dashed red line):
+ * one source for the home page and /rejoindre, so the path is said once.
+ */
+export function JoinWaypoints({
+  times,
+  className,
+}: {
+  times: WeekendTimes;
+  className?: string;
+}): React.ReactElement {
+  return (
+    <div className={cn('relative', className)}>
+      <span
+        aria-hidden="true"
+        className="absolute left-[11px] top-3 block h-[calc(100%-1.5rem)] border-l-2 border-dashed border-brand sm:hidden lg:left-3 lg:right-3 lg:top-[11px] lg:block lg:h-0 lg:border-l-0 lg:border-t-2 dark:border-brand-soft"
+      />
+      <ol className="relative grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+        {waypoints(times).map((step, i) => (
+          <li key={step.title} className="reveal relative pl-10 lg:pl-0 lg:pt-12">
+            <span
+              aria-hidden="true"
+              className="absolute left-0 top-0 flex size-6 items-center justify-center rounded-full border-2 border-brand bg-paper-2 font-narrow text-xs font-extrabold tabular-nums text-ink dark:border-brand-soft dark:bg-night-3 dark:text-snow"
+            >
+              {i + 1}
+            </span>
+            <h3 className="font-semiwide text-lg font-extrabold uppercase leading-tight">
+              {step.title}
+            </h3>
+            <p className="mt-2 max-w-[34ch] text-sm leading-relaxed text-ink-2 dark:text-snow-2">
+              {step.text}
+            </p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/**
  * The trial-ride path drawn as a route with four waypoints on the recessed sheet. Red is
  * the route line and the one action ("Réserver ma sortie d'essai"), never a wash (#312).
  * The meeting step follows the seasonal Saturday departure (summer morning, winter 13h00).
@@ -52,33 +91,12 @@ export default function JoinRoute({ times }: { times: WeekendTimes }): React.Rea
             Venez rouler avec nous
           </h2>
           <p className="max-w-[40ch] text-base leading-relaxed text-ink-2 lg:col-span-4 dark:text-snow-2">
-            {TRIAL_RIDES_WORD_CAPITAL} sorties d&apos;essai gratuites et encadrées, sans engagement. Votre vélo, un
-            casque, et l&apos;envie de rouler en groupe.
+            {TRIAL_RIDES_WORD_CAPITAL} sorties d&apos;essai gratuites et encadrées, sans engagement.
+            Votre vélo, un casque, et l&apos;envie de rouler en groupe.
           </p>
         </div>
 
-        <div className="relative mt-14">
-          <span
-            aria-hidden="true"
-            className="absolute left-[11px] top-3 block h-[calc(100%-1.5rem)] border-l-2 border-dashed border-brand sm:hidden lg:left-3 lg:right-3 lg:top-[11px] lg:block lg:h-0 lg:border-l-0 lg:border-t-2 dark:border-brand-soft"
-          />
-          <ol className="relative grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
-            {waypoints(times).map((step, i) => (
-              <li key={step.title} className="reveal relative pl-10 lg:pl-0 lg:pt-12">
-                <span
-                  aria-hidden="true"
-                  className="absolute left-0 top-0 flex size-6 items-center justify-center rounded-full border-2 border-brand bg-paper-2 font-narrow text-xs font-extrabold tabular-nums text-ink dark:border-brand-soft dark:bg-night-3 dark:text-snow"
-                >
-                  {i + 1}
-                </span>
-                <h3 className="font-semiwide text-lg font-extrabold uppercase leading-tight">
-                  {step.title}
-                </h3>
-                <p className="mt-2 max-w-[34ch] text-sm leading-relaxed text-ink-2 dark:text-snow-2">{step.text}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
+        <JoinWaypoints times={times} className="mt-14" />
 
         <div className="action-row mt-14 flex flex-wrap items-center gap-4">
           <Link href="/rejoindre" className={cn(buttonVariants({ size: 'lg' }), 'group gap-2.5')}>

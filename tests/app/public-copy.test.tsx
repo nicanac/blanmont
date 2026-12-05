@@ -197,7 +197,9 @@ describe('public French copy (#316)', () => {
     const { container } = render(<RejoindrePage />);
     const text = pageText(container);
     expect(text).toContain(`${TRIAL_RIDES_COUNT} sorties d'essai gratuites`);
-    expect(text).toContain('Adhésion et assurance');
+    // The steps are the home page's join path (one source, JoinWaypoints).
+    expect(text).toContain('Vous décidez');
+    expect(text).toContain(`Après ${TRIAL_RIDES_WORD} sorties d’essai gratuites`);
   });
 
   it('/securite headings are sentence case, with French numbers and units', () => {

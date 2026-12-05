@@ -59,7 +59,7 @@ describe('seasonal schedule copy (#271)', () => {
       const text = pageText(render(<RejoindrePage />).container);
       expect(text).toContain('Samedi 12h45 (départ 13h00)');
       expect(screen.getByRole('heading', { level: 3, name: 'Rendez-vous à 12h45' })).toBeTruthy();
-      expect(text).toContain('15 minutes avant le départ de 13h00');
+      expect(text).toContain('un quart d’heure avant le départ de 13h00');
       expect(text).not.toMatch(/samedi matin|8h15|8h30/i);
     });
 
