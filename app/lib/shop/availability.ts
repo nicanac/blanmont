@@ -5,6 +5,8 @@ import { MAX_LINE_QUANTITY, quantityInCart, type CartLine, type PricedLine } fro
 export interface ShopCampaign {
   id: string;
   title: string;
+  /** When the group order opened (ISO): the start of its countdown strip. */
+  opensAt?: string;
   closesAt: string;
   equipmentIds: string[];
 }

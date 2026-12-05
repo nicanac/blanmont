@@ -38,6 +38,7 @@ export default async function EquipementPage(): Promise<React.ReactElement> {
     ? {
         id: openCampaign.id,
         title: openCampaign.title,
+        opensAt: openCampaign.createdAt,
         closesAt: openCampaign.closesAt,
         equipmentIds: openCampaign.equipmentIds,
       }
