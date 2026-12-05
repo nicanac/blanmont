@@ -2,7 +2,7 @@
 
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 
-import React, { useState, useMemo, useEffect, useEffectEvent } from 'react';
+import React, { useState, useMemo, useEffect, useEffectEvent, useSyncExternalStore } from 'react';
 import type { CalendarEvent, Member } from '@/app/types';
 import { PaperAirplaneIcon } from '@heroicons/react/24/outline';
 import { CheckIcon } from '@heroicons/react/24/solid';
@@ -18,6 +18,8 @@ import RosterRow from './components/RosterRow';
 import IceDialog from './components/IceDialog';
 import StickySummaryBar from './components/StickySummaryBar';
 import { useRideWrites } from './hooks/useRideWrites';
+import { overlayPending, pendingForEvent } from './lib/tick-queue';
+import { readTickQueue, serverTickQueue, subscribeTickQueue } from './lib/tick-queue-store';
 import type { PointageTagRef } from '@/app/lib/pointage-tag';
 import Badge from '@/app/components/ui/Badge';
 import { buttonVariants } from '@/app/components/ui/Button';
@@ -103,15 +105,21 @@ export default function PointageExpressClient({
     [initialEvents, selectedEventId]
   );
 
-  const eventAttendance = useMemo(
-    () => (selectedEventId ? attendanceMap[selectedEventId] || {} : {}),
-    [attendanceMap, selectedEventId]
+  // Ticks kept on this device while the network is down (every ride), and those of this ride.
+  const tickQueue = useSyncExternalStore(subscribeTickQueue, readTickQueue, serverTickQueue);
+  const pendingTicks = useMemo(
+    () => pendingForEvent(tickQueue, selectedEventId),
+    [tickQueue, selectedEventId]
   );
 
-  const presentMemberIds = useMemo(
-    () => new Set(Object.keys(eventAttendance)),
-    [eventAttendance]
+  // The ride's ticks as the captain sees them: server and optimistic ticks, with the waiting ones laid over.
+  const eventAttendance = useMemo(
+    () =>
+      selectedEventId ? overlayPending(attendanceMap[selectedEventId] || {}, pendingTicks) : {},
+    [attendanceMap, selectedEventId, pendingTicks]
   );
+
+  const presentMemberIds = useMemo(() => new Set(Object.keys(eventAttendance)), [eventAttendance]);
 
   // Weekend poll respondents of the selected ride (club members only), by member id.
   const respondentById = useMemo(() => {
@@ -126,7 +134,11 @@ export default function PointageExpressClient({
   // Respondents still to tick: not present and never ticked by the poll (an unticked no-show stays unticked).
   const prefillCandidates = useMemo(
     () =>
-      pollPrefillCandidates([...respondentById.values()], presentMemberIds, pollPrefilled[selectedEventId] ?? []),
+      pollPrefillCandidates(
+        [...respondentById.values()],
+        presentMemberIds,
+        pollPrefilled[selectedEventId] ?? []
+      ),
     [respondentById, presentMemberIds, pollPrefilled, selectedEventId]
   );
 
@@ -156,7 +168,8 @@ export default function PointageExpressClient({
   const stats = { present: presentMemberIds.size, total: members.length };
 
   // A ride without poll answers has no "Sondage" filter: fall back to every rider.
-  const activeStatus: StatusFilter = statusFilter === 'poll' && respondentById.size === 0 ? 'all' : statusFilter;
+  const activeStatus: StatusFilter =
+    statusFilter === 'poll' && respondentById.size === 0 ? 'all' : statusFilter;
 
   // Filtered members list
   const filteredMembers = useMemo(
@@ -170,11 +183,28 @@ export default function PointageExpressClient({
         resolvedGroupByMemberId,
         groupBucket,
       }),
-    [members, presentMemberIds, searchQuery, activeStatus, groupFilter, respondentById, resolvedGroupByMemberId, groupBucket]
+    [
+      members,
+      presentMemberIds,
+      searchQuery,
+      activeStatus,
+      groupFilter,
+      respondentById,
+      resolvedGroupByMemberId,
+      groupBucket,
+    ]
   );
 
-
-  const { handleToggleAttendance, prefillFromPoll, endEvent, isUpdating, isPrefilling, isEnding } = useRideWrites({
+  const {
+    handleToggleAttendance,
+    prefillFromPoll,
+    endEvent,
+    isUpdating,
+    isPrefilling,
+    isEnding,
+    flushQueue,
+    isSyncing,
+  } = useRideWrites({
     currentEvent,
     presentMemberIds,
     eventAttendance,
@@ -189,11 +219,13 @@ export default function PointageExpressClient({
   // The poll's respondents start ticked on today's and upcoming rides: once per ride, the first
   // time it opens. A past ride is not touched automatically (the button ticks it on demand).
   const autoPrefillTried = React.useRef(new Set<string>());
-  const isAutoPrefillRide = Boolean(currentEvent?.isoDate) && (currentEvent?.isoDate ?? '') >= todayIso;
+  const isAutoPrefillRide =
+    Boolean(currentEvent?.isoDate) && (currentEvent?.isoDate ?? '') >= todayIso;
   const neverPrefilled = Boolean(currentEvent) && !(selectedEventId in pollPrefilled);
   const prefillOnOpen = useEffectEvent(() => void prefillFromPoll(true));
   useEffect(() => {
-    if (!currentEvent || !isAutoPrefillRide || !neverPrefilled || prefillCandidates.length === 0) return;
+    if (!currentEvent || !isAutoPrefillRide || !neverPrefilled || prefillCandidates.length === 0)
+      return;
     if (autoPrefillTried.current.has(currentEvent.id)) return;
     autoPrefillTried.current.add(currentEvent.id);
     prefillOnOpen();
@@ -238,12 +270,15 @@ export default function PointageExpressClient({
       return;
     }
     const now = Date.now();
-    if (lastNfcTapRef.current?.memberId === tag.memberId && now - lastNfcTapRef.current.at < 3000) return;
+    if (lastNfcTapRef.current?.memberId === tag.memberId && now - lastNfcTapRef.current.at < 3000)
+      return;
     lastNfcTapRef.current = { memberId: tag.memberId, at: now };
 
     if (!tag.sig) {
       buzz([60, 40, 60]);
-      toast.error('Tag non signé : ancien format refusé par le scan NFC. Le membre doit le réécrire depuis son pass.');
+      toast.error(
+        'Tag non signé : ancien format refusé par le scan NFC. Le membre doit le réécrire depuis son pass.'
+      );
       return;
     }
     const member = members.find((m) => m.id === tag.memberId);
@@ -288,7 +323,10 @@ export default function PointageExpressClient({
       <PointageExpressHeader present={stats.present} total={stats.total} groups={groupCounters} />
 
       {/* Selected ride: title, status and the ride picker on one row; the counters live in the header. */}
-      <section aria-labelledby="express-ride-title" className={cn(adminBandClass, 'space-y-3 px-4 py-3.5 sm:px-5')}>
+      <section
+        aria-labelledby="express-ride-title"
+        className={cn(adminBandClass, 'space-y-3 px-4 py-3.5 sm:px-5')}
+      >
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <h2 id="express-ride-title" className={adminBandTitleClass}>
@@ -319,7 +357,10 @@ export default function PointageExpressClient({
               type="button"
               onClick={() => void prefillFromPoll(false)}
               disabled={isPrefilling}
-              className={cn(buttonVariants({ variant: 'admin-secondary', size: 'sm' }), 'shrink-0 disabled:opacity-60')}
+              className={cn(
+                buttonVariants({ variant: 'admin-secondary', size: 'sm' }),
+                'shrink-0 disabled:opacity-60'
+              )}
             >
               <CheckIcon className="h-4 w-4 text-hydro dark:text-hydro-soft" aria-hidden="true" />
               {isPrefilling
@@ -336,7 +377,9 @@ export default function PointageExpressClient({
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line pt-3 dark:border-night-line">
             <p className="text-xs text-ink-2 dark:text-snow-2" aria-live="polite">
               {endMailSent[currentEvent.id]
-                ? `Liste envoyée pour vérification le ${new Date(endMailSent[currentEvent.id]).toLocaleString('fr-BE', {
+                ? `Liste envoyée pour vérification le ${new Date(
+                    endMailSent[currentEvent.id]
+                  ).toLocaleString('fr-BE', {
                     day: 'numeric',
                     month: 'long',
                     hour: '2-digit',
@@ -348,10 +391,20 @@ export default function PointageExpressClient({
               type="button"
               onClick={() => void endEvent()}
               disabled={isEnding}
-              className={cn(buttonVariants({ variant: 'admin-secondary', size: 'sm' }), 'shrink-0 disabled:opacity-60')}
+              className={cn(
+                buttonVariants({ variant: 'admin-secondary', size: 'sm' }),
+                'shrink-0 disabled:opacity-60'
+              )}
             >
-              <PaperAirplaneIcon className="h-4 w-4 text-hydro dark:text-hydro-soft" aria-hidden="true" />
-              {isEnding ? 'Envoi…' : endMailSent[currentEvent.id] ? 'Renvoyer la liste' : 'Terminer la sortie'}
+              <PaperAirplaneIcon
+                className="h-4 w-4 text-hydro dark:text-hydro-soft"
+                aria-hidden="true"
+              />
+              {isEnding
+                ? 'Envoi…'
+                : endMailSent[currentEvent.id]
+                  ? 'Renvoyer la liste'
+                  : 'Terminer la sortie'}
             </button>
           </div>
         )}
@@ -361,7 +414,10 @@ export default function PointageExpressClient({
       </section>
 
       {/* Roster: search and filters sit in the list's own band, riders as ledger rows. */}
-      <section aria-labelledby="express-roster-title" className={cn(adminBandClass, 'overflow-hidden')}>
+      <section
+        aria-labelledby="express-roster-title"
+        className={cn(adminBandClass, 'overflow-hidden')}
+      >
         <div className="space-y-3 border-b border-line px-5 py-4 dark:border-night-line">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="express-roster-title" className={adminBandTitleClass}>
@@ -397,7 +453,13 @@ export default function PointageExpressClient({
                 count: groupCounts[g],
               })),
               ...(groupCounts.unassigned > 0
-                ? [{ value: 'unassigned' as const, label: 'Sans groupe', count: groupCounts.unassigned }]
+                ? [
+                    {
+                      value: 'unassigned' as const,
+                      label: 'Sans groupe',
+                      count: groupCounts.unassigned,
+                    },
+                  ]
                 : []),
             ]}
           />
@@ -405,7 +467,9 @@ export default function PointageExpressClient({
 
         <div id="pointage-express-roster" className={adminLedgerClass}>
           {filteredMembers.length === 0 ? (
-            <p className="px-5 py-4 text-xs text-ink-3 dark:text-snow-3">Aucun coureur ne correspond à votre filtre.</p>
+            <p className="px-5 py-4 text-xs text-ink-3 dark:text-snow-3">
+              Aucun coureur ne correspond à votre filtre.
+            </p>
           ) : (
             filteredMembers.map((member) => {
               const memberGroup = resolvedGroupByMemberId.get(member.id) || '';
@@ -414,6 +478,7 @@ export default function PointageExpressClient({
                   key={member.id}
                   member={member}
                   isPresent={presentMemberIds.has(member.id)}
+                  isQueued={pendingTicks.has(member.id)}
                   isPending={Boolean(isUpdating[member.id])}
                   respondent={respondentById.get(member.id)}
                   groupLabel={memberGroup ? groupFullName(memberGroup) : 'Groupe non défini'}
@@ -426,9 +491,17 @@ export default function PointageExpressClient({
         </div>
       </section>
 
-      <StickySummaryBar present={stats.present} total={stats.total} />
+      <StickySummaryBar
+        present={stats.present}
+        total={stats.total}
+        pending={tickQueue.length}
+        isSyncing={isSyncing}
+        onSync={() => void flushQueue()}
+      />
 
-      {activeIceMember && <IceDialog member={activeIceMember} onClose={() => setActiveIceMember(null)} />}
+      {activeIceMember && (
+        <IceDialog member={activeIceMember} onClose={() => setActiveIceMember(null)} />
+      )}
     </div>
   );
 }

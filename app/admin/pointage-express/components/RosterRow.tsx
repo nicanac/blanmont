@@ -11,6 +11,7 @@ import { cn } from '@/app/utils/cn';
 export default function RosterRow({
   member,
   isPresent,
+  isQueued = false,
   isPending,
   respondent,
   groupLabel,
@@ -19,6 +20,8 @@ export default function RosterRow({
 }: {
   member: Member;
   isPresent: boolean;
+  /** The tick waits on this device for the network (shown, not yet on the server). */
+  isQueued?: boolean;
   /** A write for this rider is in flight: the toggle is disabled. */
   isPending: boolean;
   respondent?: PollRespondent;
@@ -66,7 +69,17 @@ export default function RosterRow({
               {member.name}
             </span>
             {member.cotisation2026Status === 'paid' && (
-              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-vert" role="img" aria-label="Cotisation en règle" />
+              <span
+                className="h-1.5 w-1.5 shrink-0 rounded-full bg-vert"
+                role="img"
+                aria-label="Cotisation en règle"
+              />
+            )}
+            {isQueued && (
+              <span className="shrink-0 rounded-full border border-ambre/40 bg-ambre/10 px-1.5 py-px font-narrow text-micro font-bold uppercase tracking-wide text-ambre-ink dark:text-ambre">
+                En attente
+                <span className="sr-only"> de synchro</span>
+              </span>
             )}
             {respondent && (
               <span

@@ -7,14 +7,25 @@ import { cn } from '@/app/utils/cn';
 import { adminBandClass } from '../../components/admin-ui';
 
 /** Emergency sheet of one rider: ICE contact and the rider's own phone, one tap to call. */
-export default function IceDialog({ member, onClose }: { member: Member; onClose: () => void }): React.ReactElement {
+export default function IceDialog({
+  member,
+  onClose,
+}: {
+  member: Member;
+  onClose: () => void;
+}): React.ReactElement {
   return (
     <div
       role="dialog"
       aria-modal="true"
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink/70 dark:bg-black/80 p-4"
     >
-      <div className={cn(adminBandClass, 'w-full max-w-md overflow-hidden animate-in slide-in-from-bottom-6 sm:zoom-in-95')}>
+      <div
+        className={cn(
+          adminBandClass,
+          'w-full max-w-md overflow-hidden animate-in slide-in-from-bottom-6 sm:zoom-in-95'
+        )}
+      >
         <div className="p-4 border-b border-line dark:border-night-line bg-paper-2 dark:bg-night flex items-center justify-between">
           <div className="flex items-center gap-2">
             <ShieldCheckIcon className="h-5 w-5 text-brand" />
@@ -37,18 +48,26 @@ export default function IceDialog({ member, onClose }: { member: Member; onClose
             <>
               <div className="rounded-sm bg-paper-2 dark:bg-night p-4 border border-line dark:border-night-line space-y-2">
                 <div className="flex justify-between text-xs">
-                  <span className="text-ink-3 dark:text-snow-3 font-narrow tabular-nums">Contact ICE</span>
-                  <span className="font-bold text-ink dark:text-snow">{member.iceContactName || 'Non spécifié'}</span>
+                  <span className="text-ink-3 dark:text-snow-3 font-narrow tabular-nums">
+                    Contact ICE
+                  </span>
+                  <span className="font-bold text-ink dark:text-snow">
+                    {member.iceContactName || 'Non spécifié'}
+                  </span>
                 </div>
                 {member.iceRelationship && (
                   <div className="flex justify-between text-xs">
-                    <span className="text-ink-3 dark:text-snow-3 font-narrow tabular-nums">Lien de parenté</span>
+                    <span className="text-ink-3 dark:text-snow-3 font-narrow tabular-nums">
+                      Lien de parenté
+                    </span>
                     <span className="text-ink dark:text-snow">{member.iceRelationship}</span>
                   </div>
                 )}
                 <div className="flex justify-between text-xs font-narrow tabular-nums">
                   <span className="text-ink-3 dark:text-snow-3">Téléphone ICE</span>
-                  <span className="font-bold text-brand tabular-nums">{member.iceContactPhone}</span>
+                  <span className="font-bold text-brand tabular-nums">
+                    {member.iceContactPhone}
+                  </span>
                 </div>
               </div>
 
@@ -64,8 +83,8 @@ export default function IceDialog({ member, onClose }: { member: Member; onClose
             <div className="rounded-sm bg-ambre/10 border border-ambre/30 p-4 text-xs text-ambre-ink dark:text-ambre font-narrow tabular-nums">
               <p className="font-bold">Aucun contact ICE renseigné pour ce coureur.</p>
               <p className="mt-1">
-                Invitez le membre à compléter son profil dans l&apos;espace membre ou mettez-le à jour dans la gestion
-                des membres.
+                Invitez le membre à compléter son profil dans l&apos;espace membre ou mettez-le à
+                jour dans la gestion des membres.
               </p>
             </div>
           )}

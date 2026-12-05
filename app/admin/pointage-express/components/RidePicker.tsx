@@ -11,7 +11,8 @@ import { adminInputClass } from '../../components/admin-field-classes';
 function rideOption(evt: CalendarEvent, undatedLabel?: string): React.ReactElement {
   return (
     <option key={evt.id} value={evt.id}>
-      {formatDateWeekday(evt.isoDate) || undatedLabel} — {evt.location || evt.group || 'Sortie Club'}{' '}
+      {formatDateWeekday(evt.isoDate) || undatedLabel} —{' '}
+      {evt.location || evt.group || 'Sortie Club'}{' '}
       {evt.distances ? `(${formatDistances(evt.distances)})` : ''}
     </option>
   );
@@ -50,9 +51,7 @@ export default function RidePicker({
           </optgroup>
         )}
         {pastEvents.length > 0 && (
-          <optgroup label="Sorties passées">
-            {pastEvents.map((evt) => rideOption(evt))}
-          </optgroup>
+          <optgroup label="Sorties passées">{pastEvents.map((evt) => rideOption(evt))}</optgroup>
         )}
         {otherEvents.length > 0 && (
           <optgroup label="Autres événements">

@@ -1,9 +1,29 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import type { CalendarEvent, Member } from '@/app/types';
-import { plural, type AttendanceEntry, type AttendanceMap, type PrefillAnswer, type ScanTick } from '../lib/pointage-express';
+import {
+  plural,
+  type AttendanceEntry,
+  type AttendanceMap,
+  type PrefillAnswer,
+  type ScanTick,
+} from '../lib/pointage-express';
+import {
+  applyTick,
+  dropEntry,
+  dropRider,
+  enqueueTick,
+  pendingForEvent,
+  replayOutcome,
+  tickRequestBody,
+  type QueuedTick,
+} from '../lib/tick-queue';
+import { readTickQueue, updateTickQueue } from '../lib/tick-queue-store';
+
+/** The browser says the device has no network (a captive or dead network can still say online). */
+const isOffline = (): boolean => typeof navigator !== 'undefined' && navigator.onLine === false;
 
 /**
  * The start sheet's writes to /api/admin/attendance: tick or untick a rider (optimistic, rolled
@@ -17,6 +37,10 @@ export interface RideWrites {
   endEvent: () => Promise<void>;
   /** Riders whose write is in flight. */
   isUpdating: Record<string, boolean>;
+  /** Sends the waiting ticks now (also runs on load and when the network comes back). */
+  flushQueue: () => Promise<void>;
+  /** The waiting ticks are being sent. */
+  isSyncing: boolean;
   isPrefilling: boolean;
   isEnding: boolean;
 }
@@ -45,6 +69,90 @@ export function useRideWrites({
   const [isPrefilling, setIsPrefilling] = useState(false);
   const [isEnding, setIsEnding] = useState(false);
   const [isUpdating, setIsUpdating] = useState<Record<string, boolean>>({});
+  const [isSyncing, setIsSyncing] = useState(false);
+  const flushing = useRef(false);
+
+  const keepForLater = (tick: QueuedTick): void => {
+    updateTickQueue((q) => enqueueTick(q, tick));
+    toast.info(
+      `Hors réseau : ${tick.name} reste ${tick.action === 'add' ? 'pointé' : 'retiré'} et sera synchronisé au retour du réseau.`,
+      {
+        duration: 2500,
+      }
+    );
+  };
+
+  /**
+   * Sends the waiting ticks in the order they were made. Stops at the first one the network or
+   * the session cannot carry (it stays queued); a tick the server refuses for good is dropped
+   * and the sheet shows the server's state again.
+   */
+  const flushQueue = async (): Promise<void> => {
+    if (flushing.current || isOffline()) return;
+    const waiting = readTickQueue();
+    if (waiting.length === 0) return;
+    flushing.current = true;
+    setIsSyncing(true);
+    let sent = 0;
+    const refused: QueuedTick[] = [];
+    let sessionExpired = false;
+    try {
+      for (const tick of waiting) {
+        let status: number;
+        try {
+          const res = await fetch('/api/admin/attendance', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(tickRequestBody(tick)),
+          });
+          status = res.status;
+        } catch {
+          break; // still no network: try again later
+        }
+        const outcome = replayOutcome(status);
+        if (outcome === 'retry-later') {
+          sessionExpired = status === 401;
+          break;
+        }
+        updateTickQueue((q) => dropEntry(q, tick));
+        if (outcome === 'sent') {
+          sent++;
+          setAttendanceMap((prev) => applyTick(prev, tick));
+        } else {
+          refused.push(tick);
+          setAttendanceMap((prev) => applyTick(prev, tick, true));
+        }
+      }
+    } finally {
+      flushing.current = false;
+      setIsSyncing(false);
+    }
+    if (sent > 0)
+      toast.success(`${plural(sent, 'pointage synchronisé', 'pointages synchronisés')}.`, {
+        duration: 2000,
+      });
+    if (refused.length > 0) {
+      toast.error(
+        `${plural(refused.length, 'pointage refusé', 'pointages refusés')} par le serveur à la synchro : ${refused
+          .map((t) => t.name)
+          .join(', ')}. Vérifiez ces coureurs.`
+      );
+    }
+    if (sessionExpired)
+      toast.error(
+        'Session expirée : reconnectez-vous, les pointages en attente restent sur cet appareil.'
+      );
+  };
+
+  // Waiting ticks go out when the page opens and each time the network comes back.
+  const flushOnEvent = useEffectEvent(() => void flushQueue());
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sends the ticks left on the device by an earlier visit
+    flushOnEvent();
+    const onOnline = (): void => flushOnEvent();
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, []);
 
   // Toggle pointage handler. A scanned tag or QR code (`scan`) only ever ticks someone present.
   const handleToggleAttendance = async (member: Member, scan?: ScanTick): Promise<void> => {
@@ -73,17 +181,14 @@ export function useRideWrites({
       }
     }
 
+    const markedAt = new Date().toISOString();
     // Optimistic update
     setAttendanceMap((prev) => {
       const next = { ...prev };
       const currentEvMap = { ...(next[currentEvent.id] || {}) };
 
       if (action === 'add') {
-        currentEvMap[member.id] = {
-          name: member.name,
-          group: memberGroup,
-          markedAt: new Date().toISOString(),
-        };
+        currentEvMap[member.id] = { name: member.name, group: memberGroup, markedAt };
       } else {
         delete currentEvMap[member.id];
       }
@@ -94,21 +199,38 @@ export function useRideWrites({
 
     setIsUpdating((prev) => ({ ...prev, [member.id]: true }));
 
+    // This tick supersedes a waiting one of the same rider (it comes back if this one is refused).
+    const queuedBefore = pendingForEvent(readTickQueue(), currentEvent.id).get(member.id);
+    if (queuedBefore) updateTickQueue((q) => dropRider(q, currentEvent.id, member.id));
+    const tick: QueuedTick = {
+      eventId: currentEvent.id,
+      isoDate: currentEvent.isoDate,
+      memberId: member.id,
+      name: member.name,
+      group: memberGroup,
+      action,
+      ...(scan?.sig ? { tagSig: scan.sig } : {}),
+      queuedAt: markedAt,
+    };
+
     try {
-      const res = await fetch('/api/admin/attendance', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          eventId: currentEvent.id,
-          isoDate: currentEvent.isoDate,
-          memberId: member.id,
-          name: member.name,
-          group: memberGroup,
-          action,
-          // A signed tag: the server checks the signature before ticking (403 / 503 otherwise).
-          ...(scan?.sig ? { source: 'tag', tagSig: scan.sig } : {}),
-        }),
-      });
+      if (isOffline()) {
+        keepForLater(tick);
+        return;
+      }
+      let res: Response;
+      try {
+        // A signed tag: the server checks the signature before ticking (403 / 503 otherwise).
+        res = await fetch('/api/admin/attendance', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(tickRequestBody(tick)),
+        });
+      } catch {
+        // No answer at all: the network is down. The tick stays on the sheet and waits.
+        keepForLater(tick);
+        return;
+      }
 
       if (!res.ok) {
         const body = (await res.json().catch(() => null)) as { code?: string } | null;
@@ -132,8 +254,9 @@ export function useRideWrites({
           ? `Tag non reconnu pour ${member.name} : signature invalide. Il faut le réécrire depuis « Mon pass membre ».`
           : code === 'tag-not-configured'
             ? 'Pointage par tag désactivé : la clé de signature manque sur le serveur. Pointez à la main.'
-            : 'Erreur de connexion. Veuillez réessayer.'
+            : 'Pointage refusé par le serveur. Veuillez réessayer.'
       );
+      if (queuedBefore) updateTickQueue((q) => enqueueTick(q, queuedBefore));
       // Rollback this member only: other ticks (and the poll pre-check) stay as they are.
       setAttendanceMap((prev) => {
         const currentEvMap = { ...(prev[currentEvent.id] || {}) };
@@ -189,7 +312,10 @@ export function useRideWrites({
       setAttendanceMap((prev) => ({
         ...prev,
         [eventId]: Object.fromEntries(
-          Object.entries(data.members ?? {}).map(([id, m]) => [id, { name: m.name, group: m.group, markedAt: m.markedAt }])
+          Object.entries(data.members ?? {}).map(([id, m]) => [
+            id,
+            { name: m.name, group: m.group, markedAt: m.markedAt },
+          ])
         ),
       }));
       setPollPrefilled((prev) => ({ ...prev, [eventId]: data.prefilled ?? [] }));
@@ -198,7 +324,10 @@ export function useRideWrites({
       if (ids.length > 0) {
         toast.success(
           `${plural(ids.length, 'répondant du sondage pré-coché', 'répondants du sondage pré-cochés')}. Décochez les absents.`,
-          { duration: 10000, action: { label: 'Annuler', onClick: () => void undoPollPrefill(eventId, ids) } }
+          {
+            duration: 10000,
+            action: { label: 'Annuler', onClick: () => void undoPollPrefill(eventId, ids) },
+          }
         );
       } else if (!auto) {
         toast.info('Aucun nouveau répondant à cocher.');
@@ -222,7 +351,13 @@ export function useRideWrites({
     if (!currentEvent) return;
     const eventId = currentEvent.id;
     const resend = Boolean(endMailSent[eventId]);
-    if (resend && !window.confirm('Cet e-mail a déjà été envoyé. Le renvoyer aux administrateurs et capitaines ?')) return;
+    if (
+      resend &&
+      !window.confirm(
+        'Cet e-mail a déjà été envoyé. Le renvoyer aux administrateurs et capitaines ?'
+      )
+    )
+      return;
     setIsEnding(true);
     try {
       const res = await fetch('/api/admin/attendance', {
@@ -260,5 +395,14 @@ export function useRideWrites({
     }
   };
 
-  return { handleToggleAttendance, prefillFromPoll, endEvent, isUpdating, isPrefilling, isEnding };
+  return {
+    handleToggleAttendance,
+    prefillFromPoll,
+    endEvent,
+    isUpdating,
+    isPrefilling,
+    isEnding,
+    flushQueue,
+    isSyncing,
+  };
 }

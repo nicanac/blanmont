@@ -31,7 +31,8 @@ export const GROUP_KEYS = CYCLING_GROUPS;
 type GroupKey = (typeof GROUP_KEYS)[number];
 export type GroupTally = Record<GroupKey, number>;
 
-export const plural = (n: number, one: string, many: string): string => `${n} ${n > 1 ? many : one}`;
+export const plural = (n: number, one: string, many: string): string =>
+  `${n} ${n > 1 ? many : one}`;
 
 /**
  * Determines the default event ID for Pointage Express:
@@ -98,7 +99,10 @@ export function splitPickerEvents(
 const emptyTally = (): GroupTally => ({ A: 0, B: 0, BC: 0, C: 0, VTT: 0, Gravel: 0 });
 
 /** The canonical group key of a resolved code, or null when it is unset or not a club group. */
-export function groupKeyOf(resolved: string, groupBucket: (code: string) => string): GroupKey | null {
+export function groupKeyOf(
+  resolved: string,
+  groupBucket: (code: string) => string
+): GroupKey | null {
   const bucket = resolved ? groupBucket(resolved) : '';
   return (GROUP_KEYS as readonly string[]).includes(bucket) ? (bucket as GroupKey) : null;
 }
