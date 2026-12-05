@@ -24,7 +24,7 @@ dotenv.config({ path: resolve(process.cwd(), '.env.local') });
 
 import { getAdminDatabase } from '../app/lib/firebase/admin';
 import type { CalendarEvent } from '../app/types';
-import { buildTemplates, planSeed, weekdayOf, TEMPLATE_FIELDS } from './lib/season-events';
+import { buildTemplates, planSeed, weekdayOf, TEMPLATE_FIELDS } from '../app/lib/season-prefill';
 
 function arg(name: string, fallback: string): string {
   const i = process.argv.indexOf(`--${name}`);

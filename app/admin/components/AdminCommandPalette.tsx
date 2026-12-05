@@ -24,6 +24,7 @@ import {
   ShieldCheckIcon,
   MapIcon,
   EnvelopeIcon,
+  Square2StackIcon,
 } from '@heroicons/react/24/outline';
 import { JerseyIcon, TrophySquareIcon } from '@/app/components/ui/CyclingIcons';
 import { canOpenAdminPath, type MyAdminAccess } from '@/app/constants/admin-sections';
@@ -256,6 +257,15 @@ const COMMAND_ITEMS: CommandItem[] = [
     href: '/admin/events/import',
     icon: DocumentArrowUpIcon,
     keywords: ['importer', 'pdf', 'calendrier', 'extraction', 'batch'],
+  },
+  {
+    id: 'action-prefill-events',
+    name: 'Préremplir le Calendrier',
+    category: 'Actions Rapides',
+    description: 'Un samedi et un dimanche par week-end, sur le modèle des mois précédents',
+    href: '/admin/events/prefill',
+    icon: Square2StackIcon,
+    keywords: ['prefill', 'prérempli', 'calendrier', 'hiver', 'saison', 'samedi', 'dimanche', 'sorties'],
   },
   {
     id: 'action-new-blog',

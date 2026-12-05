@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { CalendarDaysIcon, PlusIcon, ArrowUpTrayIcon } from '@heroicons/react/24/outline';
+import { CalendarDaysIcon, PlusIcon, ArrowUpTrayIcon, Square2StackIcon } from '@heroicons/react/24/outline';
 import type { SheetLegendRow } from '@/app/components/carte/SheetHeader';
 import EventsTutorialModal from './EventsTutorialModal';
 import { useAdminTours } from '../../components/tours/adminTours';
@@ -12,7 +12,7 @@ interface EventsHeaderProps {
   legend: SheetLegendRow[];
 }
 
-/** Command bar of /admin/events: PDF import and new ride, the page guide and its tour. */
+/** Command bar of /admin/events: prefill of a season, PDF import and new ride, the page guide and its tour. */
 export default function EventsHeader({ legend }: EventsHeaderProps): React.ReactElement {
   const [modalOpen, setModalOpen] = useState(false);
   const { startEventsTour } = useAdminTours();
@@ -27,6 +27,13 @@ export default function EventsHeader({ legend }: EventsHeaderProps): React.React
         legend={legend}
         onOpenTutorial={() => setModalOpen(true)}
         actions={[
+          {
+            id: 'events-prefill-btn',
+            label: 'Préremplir',
+            href: '/admin/events/prefill',
+            icon: Square2StackIcon,
+            variant: 'secondary',
+          },
           {
             id: 'events-import-pdf-btn',
             label: 'Importer PDF',
