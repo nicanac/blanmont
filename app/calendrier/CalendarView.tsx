@@ -16,6 +16,8 @@ import CalendarToolbar from './CalendarToolbar';
 import MonthGrid from './MonthGrid';
 import MonthAgenda from './MonthAgenda';
 import SearchResults, { type SearchGroup } from './SearchResults';
+import SeasonRibbon from './SeasonRibbon';
+import { seasonRibbon } from './season-ribbon';
 import {
   MONTH_NAMES,
   eventMatchesQuery,
@@ -144,6 +146,12 @@ export default function CalendarView({
     return future.length > 0 ? future[0].id : null;
   }, [events, todayStr]);
 
+  // Season ribbon of the shown year: one tick per ride, unfiltered.
+  const ribbon = useMemo(
+    () => seasonRibbon(events, year, (e) => isEventDone(e.isoDate, e.departure), nextScheduledEventId),
+    [events, year, nextScheduledEventId]
+  );
+
   // Group searched events by month for clear scanability
   const groupedSearchedEvents = useMemo(() => {
     if (!isSearching) return [];
@@ -201,6 +209,11 @@ export default function CalendarView({
   const goToNextMonth = useCallback(() => setCurrentDate((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1)), []);
   const goToToday = useCallback(() => setCurrentDate(new Date()), []);
 
+  const handleRibbonJump = (m: number): void => {
+    setCurrentDate(new Date(year, m, 1));
+    setSearchQuery('');
+  };
+
   const handleJumpToMonth = (isoDate: string): void => {
     const [y, m] = isoDate.split('-').map(Number);
     setCurrentDate(new Date(y, m - 1, 1));
@@ -240,6 +253,9 @@ export default function CalendarView({
 
   return (
     <div className="space-y-6">
+      {/* ──── Season ribbon: one tick per ride, a click shows the month ──── */}
+      <SeasonRibbon data={ribbon} currentMonth={isSearching ? null : month} onJump={handleRibbonJump} />
+
       {/* ──── Month, search, view and filters ──── */}
       <CalendarToolbar
         year={year}
