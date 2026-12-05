@@ -286,3 +286,23 @@ export async function getMemberAppDashboard(memberId: string): Promise<AppWidget
     return normaliseAppDashboard(null);
   }
 }
+
+/**
+ * The cotisation of one member (`members/{id}/cotisation2026*`), read with the admin SDK on the
+ * server for the dashboard « Mon pass » block. Empty when the read fails, so the block still shows.
+ */
+export async function getMemberCotisation(
+  memberId: string
+): Promise<{ status?: Member['cotisation2026Status']; paidAt?: string }> {
+  try {
+    const member = getAdminDatabase().ref(`members/${memberId}`);
+    const [status, paidAt] = await Promise.all([
+      member.child('cotisation2026Status').once('value'),
+      member.child('cotisation2026PaidAt').once('value'),
+    ]);
+    return { status: status.val() ?? undefined, paidAt: paidAt.val() ?? undefined };
+  } catch (error) {
+    console.error('Failed to read the cotisation of a member:', error);
+    return {};
+  }
+}
