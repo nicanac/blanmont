@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect, useCallback, type ReactElement, type Reac
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { CalendarEvent, EventReview } from '../types';
+import type { EventAlbums } from '../lib/event-albums';
 import CalendarDrawer, { isEventDone } from './CalendarDrawer';
 import RideWeatherBadge from '../components/ui/RideWeatherBadge';
 import { parseDateInfo } from '../lib/carreVert';
@@ -427,10 +428,13 @@ export default function CalendarView({
   events,
   attendanceMap = {},
   initialReviewsMap = {},
+  albums = { linked: {}, candidates: {} },
 }: {
   events: CalendarEvent[];
   attendanceMap?: Record<string, AttendeeInfo[]>;
   initialReviewsMap?: Record<string, EventReview[]>;
+  /** Gallery albums of each ride: linked ones, and same-day candidates for admins. */
+  albums?: EventAlbums;
 }) {
   const { isAdmin } = useAuth();
   const mounted = useIsMounted();
@@ -1084,6 +1088,8 @@ export default function CalendarView({
         onClose={() => setSelectedEvent(null)}
         attendees={selectedEvent ? attendanceMap[selectedEvent.id] || [] : []}
         reviews={selectedEvent ? reviewsMap[selectedEvent.id] || [] : []}
+        albums={selectedEvent ? albums.linked[selectedEvent.id] : undefined}
+        albumCandidates={selectedEvent ? albums.candidates[selectedEvent.id] : undefined}
         onReviewsUpdated={(newReviews) => {
           if (selectedEvent) {
             handleReviewsUpdated(selectedEvent.id, newReviews);

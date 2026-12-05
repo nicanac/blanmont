@@ -3,6 +3,8 @@ import {
   googlePhotoThumbnail,
   isGooglePhotosShareUrl,
   parseGooglePhotosAlbum,
+  parsePhotoDays,
+  photoDayFields,
   resolveGooglePhotosAlbum,
 } from '@/app/lib/googlePhotos';
 
@@ -76,5 +78,35 @@ describe('googlePhotoThumbnail', () => {
     expect(googlePhotoThumbnail('https://lh3.googleusercontent.com/pw/AP1Gcz_c=w600-h315', 240, 180)).toBe(
       'https://lh3.googleusercontent.com/pw/AP1Gcz_c=w600-h315'
     );
+  });
+
+  it('reads the days the photos were taken, in the photographer’s local time', () => {
+    // Shape of the share page data: [id, [url, w, h, …], taken ms, hash, UTC offset ms, uploaded ms, …].
+    const photo = (taken: string, offsetMs: number) =>
+      `["AF1QipX${taken.replace(/\D/g, '')}",["https://lh3.googleusercontent.com/pw/AP1Gcz_p",2048,1153,null,null,[null,null,1],[1]],${Date.parse(taken)},"h4sh",${offsetMs},${Date.parse(taken) + 1000},["AF1QipY"]]`;
+    const page = `data:[null,[${[
+      photo('2026-05-23T08:00:00Z', 7_200_000),
+      // 23:30 UTC is already the 24th in Brussels (UTC+2).
+      photo('2026-05-23T23:30:00Z', 7_200_000),
+      photo('2026-05-23T12:00:00Z', 7_200_000),
+    ].join(',')}]]`;
+    expect(parsePhotoDays(page)).toEqual({ takenFrom: '2026-05-23', takenTo: '2026-05-24' });
+    expect(parseGooglePhotosAlbum(page)).toMatchObject({ takenFrom: '2026-05-23', takenTo: '2026-05-24' });
+  });
+
+  it('dates nothing when the page carries no photo data or only unset camera clocks', () => {
+    expect(parsePhotoDays(SHARE_PAGE)).toEqual({});
+    expect(
+      parsePhotoDays('["AF1QipZ",["https://lh3.googleusercontent.com/pw/AP1Gcz_p",1,1],315532800000,"h",0,1700000000000]')
+    ).toEqual({});
+  });
+
+  it('stores the photo days and when they were read', () => {
+    expect(photoDayFields({ takenFrom: '2026-05-23', takenTo: '2026-05-24' })).toMatchObject({
+      takenFrom: '2026-05-23',
+      takenTo: '2026-05-24',
+      takenCheckedAt: expect.any(String),
+    });
+    expect(Object.keys(photoDayFields({}))).toEqual(['takenCheckedAt']);
   });
 });

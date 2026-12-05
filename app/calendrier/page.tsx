@@ -4,6 +4,8 @@ import { getCalendarEvents, getNextScheduledRide } from '../lib/firebase/calenda
 import { getAllAttendance } from '../lib/firebase/attendance';
 import { getAllEventReviews } from '../lib/firebase/event-reviews';
 import { getMembers } from '../lib/firebase/members';
+import { getPhotoAlbums } from '../lib/firebase/galleries';
+import { eventAlbums, type EventAlbums } from '../lib/event-albums';
 import { pollRespondentsByEvent } from '../lib/poll-attendance-loader';
 import { calendarAttendees, type CalendarAttendee, type PollRespondent } from '../lib/poll-attendance';
 import { getTodayIso } from '../utils/date';
@@ -60,6 +62,14 @@ export default async function CalendarPage() {
     if (attendees.length > 0) attendanceMap[eventId] = attendees;
   }
 
+  // Gallery albums of each ride (linked, and same-day candidates offered to admins).
+  const albums: EventAlbums = await getPhotoAlbums()
+    .then((list) => eventAlbums(rawEvents, list))
+    .catch((error) => {
+      console.error('Albums not loaded for the calendar:', error);
+      return { linked: {}, candidates: {} };
+    });
+
   const nextRide = getNextScheduledRide(events);
   const totalEvents = events.length;
   const eventsWithGpx = events.filter((e) => hasRideTrace(e)).length;
@@ -91,6 +101,7 @@ export default async function CalendarPage() {
             events={events}
             attendanceMap={attendanceMap}
             initialReviewsMap={allReviews}
+            albums={albums}
           />
         </Suspense>
       </section>

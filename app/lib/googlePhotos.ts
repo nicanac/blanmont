@@ -9,6 +9,34 @@ const PHOTO_URL = /https:\/\/lh3\.googleusercontent\.com\/pw\/[\w-]+/g;
 export interface GooglePhotosAlbum {
   coverUrl: string;
   images: string[];
+  /** Day the first photo was taken (YYYY-MM-DD, the camera's local day), when the page tells. */
+  takenFrom?: string;
+  /** Day the last photo was taken. */
+  takenTo?: string;
+}
+
+/**
+ * One photo of the page's data (`AF_initDataCallback`):
+ * `["AF1Qip…",["https://lh3…/pw/…",w,h,…],<taken ms>,"<hash>",<utc offset ms>,<uploaded ms>,…]`.
+ */
+const PHOTO_ENTRY =
+  /\["AF1Qip[\w-]+",\["https:\/\/lh3\.googleusercontent\.com\/pw\/[\w-]+",\d+,\d+[^"]{0,200}?\],(\d{12,14}),"[\w-]*",(-?\d{1,9}),\d{12,14}/g;
+
+/**
+ * The days the album's photos were taken, first and last, in the photographer's local time (the
+ * page gives each photo's UTC time and offset). Empty when the page carries no such data.
+ */
+export function parsePhotoDays(html: string): { takenFrom?: string; takenTo?: string } {
+  const days: string[] = [];
+  for (const [, taken, offset] of html.matchAll(PHOTO_ENTRY)) {
+    const local = new Date(Number(taken) + Number(offset));
+    // Before 2000 or in the future: a camera without a set clock, not the ride's day.
+    if (Number.isNaN(local.getTime()) || local.getUTCFullYear() < 2000 || local.getTime() > Date.now() + 86_400_000) continue;
+    days.push(local.toISOString().slice(0, 10));
+  }
+  if (days.length === 0) return {};
+  days.sort();
+  return { takenFrom: days[0], takenTo: days[days.length - 1] };
 }
 
 export function isGooglePhotosShareUrl(value: string | undefined | null): boolean {
@@ -29,7 +57,16 @@ export function parseGooglePhotosAlbum(html: string): GooglePhotosAlbum {
   const images = [...new Set(html.match(PHOTO_URL) ?? [])];
   const ogImage = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
   const cover = ogImage?.match(PHOTO_URL)?.[0];
-  return { coverUrl: cover ?? images[0] ?? '', images };
+  return { coverUrl: cover ?? images[0] ?? '', images, ...parsePhotoDays(html) };
+}
+
+/** What an album stores of its photo days after its link was read (RTDB refuses undefined). */
+export function photoDayFields(album: { takenFrom?: string; takenTo?: string }): Record<string, string> {
+  return {
+    ...(album.takenFrom ? { takenFrom: album.takenFrom } : {}),
+    ...(album.takenTo ? { takenTo: album.takenTo } : {}),
+    takenCheckedAt: new Date().toISOString(),
+  };
 }
 
 /**

@@ -142,6 +142,20 @@ describe('albumsForTrace', () => {
     expect(result.suggested[0]).toMatchObject({ reasons: ['date'], ride: { id: 'e1' } });
   });
 
+  it('suggests an album whose photos were taken on a ride day, whatever its creation date', () => {
+    const result = albumsForTrace({
+      trace,
+      rides,
+      albums: [
+        album({ id: 'album-2025-001-x', title: 'Sans lieu', takenFrom: '2025-04-12', takenTo: '2025-04-12' }),
+        // Dated: its photos are of another day, so its creation day does not count.
+        album({ id: created('2025-10-12'), title: 'Autre jour', takenFrom: '2025-09-01' }),
+      ],
+    });
+    expect(result.suggested.map((m) => m.album.title)).toEqual(['Sans lieu']);
+    expect(result.suggested[0]).toMatchObject({ reasons: ['date'], ride: { id: 'e0' } });
+  });
+
   it('ranks place and date first and never suggests an album linked elsewhere', () => {
     const result = albumsForTrace({
       trace,

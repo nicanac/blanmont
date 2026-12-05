@@ -494,6 +494,12 @@ export interface PhotoAlbum {
   eventId?: string;
   /** Catalogue trace the album belongs to, for an album with no calendar ride. */
   traceId?: string;
+  /** Day its first photo was taken (YYYY-MM-DD), read from the Google Photos album. */
+  takenFrom?: string;
+  /** Day its last photo was taken (YYYY-MM-DD). */
+  takenTo?: string;
+  /** When the Google Photos album was last read for those days (ISO), found or not. */
+  takenCheckedAt?: string;
 }
 
 export * from './types/logging';
