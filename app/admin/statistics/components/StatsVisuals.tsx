@@ -9,7 +9,7 @@ import type {
 } from '@/app/lib/clubStatistics';
 import { formatLooseDate } from '@/app/utils/format';
 import { cn } from '@/app/utils/cn';
-import { monthIntensityClass } from './chartInks';
+import { monthIntensityClass } from '@/app/lib/inks';
 
 export const MONTHS_SHORT_FR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 

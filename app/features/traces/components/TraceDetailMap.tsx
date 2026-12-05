@@ -11,6 +11,8 @@ import { decimate } from '@/app/lib/polyline';
 import { cn } from '@/app/utils/cn';
 import { formatNumber } from '@/app/utils/format';
 import { windFrom, windHint } from '../lib/wind-reading';
+import { inkColor, sheetInk } from '@/app/lib/inks';
+import { useDarkSheet } from '@/app/hooks/useDarkSheet';
 import { gradeColor, gradeSegments } from '../lib/route-charts';
 import { TILE_LAYERS, TileSwitch, type BaseLayer } from './map-tiles';
 
@@ -138,6 +140,11 @@ export default function TraceDetailMap({
   const [layer, setLayer] = useState<BaseLayer>('osm');
   const [resetSignal, setResetSignal] = useState(0);
   const [showWind, setShowWind] = useState(true);
+  // Marker rims and the finish dot swap ink and paper on the night sheet, like the page.
+  const dark = useDarkSheet();
+  const ink = inkColor(sheetInk('ink', dark));
+  const halo = inkColor(sheetInk('paper', dark));
+  const routeRed = inkColor('brand-vif');
 
   const positions = useMemo<[number, number][]>(() => {
     try {
@@ -237,7 +244,7 @@ export default function TraceDetailMap({
               <Polyline
                 positions={positions}
                 pathOptions={{
-                  color: '#e03e3e',
+                  color: routeRed,
                   weight: 4,
                   opacity: 0.92,
                   className: ROUTE_CLASS,
@@ -250,9 +257,9 @@ export default function TraceDetailMap({
             center={start}
             radius={6}
             pathOptions={{
-              color: '#16181b',
+              color: ink,
               weight: 2,
-              fillColor: '#2e7d45',
+              fillColor: inkColor('vert'),
               fillOpacity: 1,
             }}
           >
@@ -267,9 +274,9 @@ export default function TraceDetailMap({
             center={finish}
             radius={5}
             pathOptions={{
-              color: '#fbfbf8',
+              color: halo,
               weight: 2,
-              fillColor: '#16181b',
+              fillColor: ink,
               fillOpacity: 1,
             }}
           >
@@ -284,9 +291,9 @@ export default function TraceDetailMap({
             center={activePoint}
             radius={7}
             pathOptions={{
-              color: '#fbfbf8',
+              color: halo,
               weight: 2.5,
-              fillColor: '#e03e3e',
+              fillColor: routeRed,
               fillOpacity: 1,
             }}
           />

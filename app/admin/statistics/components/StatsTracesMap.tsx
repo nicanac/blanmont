@@ -6,7 +6,7 @@ import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import polylineCodec from '@mapbox/polyline';
 import type { Trace } from '@/app/types';
-import { inkColor } from './chartInks';
+import { inkColor } from '@/app/lib/inks';
 
 const BLANMONT_CENTER: [number, number] = [50.6231, 4.6422];
 

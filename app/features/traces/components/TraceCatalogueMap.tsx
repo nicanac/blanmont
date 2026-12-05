@@ -11,6 +11,8 @@ import { buttonVariants } from '@/app/components/ui/Button';
 import { formatKm, formatMeters } from '@/app/utils/format';
 import { cn } from '@/app/utils/cn';
 import type { CatalogueEntry } from '../lib/catalogue';
+import { inkColor, sheetInk } from '@/app/lib/inks';
+import { useDarkSheet } from '@/app/hooks/useDarkSheet';
 import { recencyBand, recencyColor, RECENCY_BANDS, type RecencyBand } from '../lib/route-charts';
 import { TILE_LAYERS, TileSwitch, type BaseLayer } from './map-tiles';
 import SwatchLegend from './SwatchLegend';
@@ -61,6 +63,8 @@ export default function TraceCatalogueMap({
 }): React.ReactElement {
   const [now] = useState(() => Date.now());
   const [layer, setLayer] = useState<BaseLayer>('osm');
+  const dark = useDarkSheet();
+  const selectedInk = inkColor(sheetInk('ink', dark));
   const plotted = useMemo<PlottedEntry[]>(() => {
     const list: PlottedEntry[] = [];
     for (const entry of entries) {
@@ -156,8 +160,8 @@ export default function TraceCatalogueMap({
                   <Polyline
                     positions={item.positions}
                     pathOptions={{
-                      // The selected route is inked black so it reads over any recency colour.
-                      color: isSelected ? '#16181b' : recencyColor(item.band),
+                      // The selected route is inked black (snow at night) so it reads over any recency colour.
+                      color: isSelected ? selectedInk : recencyColor(item.band, dark),
                       weight: isSelected ? 5 : 2.5,
                       opacity: isSelected ? 0.95 : 0.7,
                     }}
@@ -170,9 +174,9 @@ export default function TraceCatalogueMap({
                   center={item.start}
                   radius={isSelected ? 7 : 5}
                   pathOptions={{
-                    color: '#16181b',
+                    color: selectedInk,
                     weight: 1.5,
-                    fillColor: isSelected ? '#16181b' : recencyColor(item.band),
+                    fillColor: isSelected ? selectedInk : recencyColor(item.band, dark),
                     fillOpacity: 1,
                   }}
                   eventHandlers={{
@@ -188,7 +192,7 @@ export default function TraceCatalogueMap({
               key={`selected-${active.entry.trace.id}`}
               positions={active.positions}
               interactive={false}
-              pathOptions={{ color: '#16181b', weight: 5, opacity: 0.95 }}
+              pathOptions={{ color: selectedInk, weight: 5, opacity: 0.95 }}
             />
           )}
           <FitAllRoutes plotted={plotted} />

@@ -9,7 +9,7 @@ import {
   CATEGORY_INKS,
   INK_BG_CLASS,
   type ChartInk,
-} from './chartInks';
+} from '@/app/lib/inks';
 import { formatLooseDate, formatNumber } from '@/app/utils/format';
 import { CompassRose, MONTHS_SHORT_FR } from './StatsVisuals';
 

@@ -5,6 +5,8 @@
  * Components only draw what these functions return, so every rule is unit-tested here.
  */
 
+import { inkColor, sheetInk, type ChartInk } from '@/app/lib/inks';
+
 // ── Elevation sparkline ──────────────────────────────────────────────────────────────
 
 /**
@@ -76,21 +78,26 @@ export function recencyBand(riddenAt: number | null | undefined, now: number): R
   return 'ancien';
 }
 
-/** Legend order, French labels and spot inks (hex: Leaflet paths take no CSS variables). */
+/**
+ * Legend order, French labels and spot inks. `ink` is the token Leaflet reads at runtime
+ * (paths take no CSS variables, see `app/lib/inks.ts`); `swatch` the class for HTML.
+ */
 export const RECENCY_BANDS: ReadonlyArray<{
   id: RecencyBand;
   label: string;
-  color: string;
+  ink: ChartInk;
   swatch: string;
 }> = [
-  { id: 'recent', label: 'Roulé ces 3 mois', color: '#e03e3e', swatch: 'bg-brand-vif' },
-  { id: 'annee', label: 'Cette année', color: '#e8962a', swatch: 'bg-ambre' },
-  { id: 'ancien', label: 'Plus d’un an', color: '#1f6fbf', swatch: 'bg-hydro' },
-  { id: 'inconnu', label: 'Date inconnue', color: '#5c6069', swatch: 'bg-ink-3' },
+  { id: 'recent', label: 'Roulé ces 3 mois', ink: 'brand-vif', swatch: 'bg-brand-vif' },
+  { id: 'annee', label: 'Cette année', ink: 'ambre', swatch: 'bg-ambre' },
+  { id: 'ancien', label: 'Plus d’un an', ink: 'hydro', swatch: 'bg-hydro' },
+  { id: 'inconnu', label: 'Date inconnue', ink: 'ink-3', swatch: 'bg-ink-3 dark:bg-snow-3' },
 ];
 
-export function recencyColor(band: RecencyBand): string {
-  return RECENCY_BANDS.find((b) => b.id === band)?.color ?? '#5c6069';
+/** Leaflet colour of a recency band on the current sheet (the grey turns snow at night). */
+export function recencyColor(band: RecencyBand, dark = false): string {
+  const ink = RECENCY_BANDS.find((b) => b.id === band)?.ink ?? 'ink-3';
+  return inkColor(sheetInk(ink, dark));
 }
 
 // ── Scatter scales ───────────────────────────────────────────────────────────────────
@@ -111,19 +118,23 @@ export function niceTicks(max: number, target = 5): number[] {
 
 export type GradeBand = 'descente' | 'plat' | 'modere' | 'raide' | 'mur';
 
-/** Bands of the grade legend, from descents to walls (hex for Leaflet, classes for HTML). */
+/**
+ * Bands of the grade legend, from descents to walls: `ink` for Leaflet (read at runtime),
+ * `stroke` for SVG, `swatch` for HTML. Spot inks print the same on both sheets.
+ */
 export const GRADE_BANDS: ReadonlyArray<{
   id: GradeBand;
   label: string;
   range: string;
-  color: string;
+  ink: ChartInk;
+  stroke: string;
   swatch: string;
 }> = [
-  { id: 'descente', label: 'Descente', range: '< −2 %', color: '#1f6fbf', swatch: 'bg-hydro' },
-  { id: 'plat', label: 'Plat', range: '−2 à 3 %', color: '#2e7d45', swatch: 'bg-vert' },
-  { id: 'modere', label: 'Faux plat', range: '3 à 6 %', color: '#e8962a', swatch: 'bg-ambre' },
-  { id: 'raide', label: 'Raide', range: '6 à 9 %', color: '#e03e3e', swatch: 'bg-brand-vif' },
-  { id: 'mur', label: 'Mur', range: '≥ 9 %', color: '#b82b2b', swatch: 'bg-brand-strong' },
+  { id: 'descente', label: 'Descente', range: '< −2 %', ink: 'hydro', stroke: 'stroke-hydro', swatch: 'bg-hydro' },
+  { id: 'plat', label: 'Plat', range: '−2 à 3 %', ink: 'vert', stroke: 'stroke-vert', swatch: 'bg-vert' },
+  { id: 'modere', label: 'Faux plat', range: '3 à 6 %', ink: 'ambre', stroke: 'stroke-ambre', swatch: 'bg-ambre' },
+  { id: 'raide', label: 'Raide', range: '6 à 9 %', ink: 'brand-vif', stroke: 'stroke-brand-vif', swatch: 'bg-brand-vif' },
+  { id: 'mur', label: 'Mur', range: '≥ 9 %', ink: 'brand-strong', stroke: 'stroke-brand-strong', swatch: 'bg-brand-strong' },
 ];
 
 export function gradeBand(pct: number): GradeBand {
@@ -135,8 +146,14 @@ export function gradeBand(pct: number): GradeBand {
   return 'mur';
 }
 
+/** Leaflet colour of a grade band (read from the token at call time). */
 export function gradeColor(band: GradeBand): string {
-  return GRADE_BANDS.find((b) => b.id === band)?.color ?? '#2e7d45';
+  return inkColor(GRADE_BANDS.find((b) => b.id === band)?.ink ?? 'vert');
+}
+
+/** SVG stroke class of a grade band. */
+export function gradeStrokeClass(band: GradeBand): string {
+  return GRADE_BANDS.find((b) => b.id === band)?.stroke ?? 'stroke-vert';
 }
 
 /**
