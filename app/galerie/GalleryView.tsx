@@ -18,9 +18,13 @@ import {
   TagIcon,
   ArrowsUpDownIcon,
   LockClosedIcon,
+  AdjustmentsHorizontalIcon,
 } from '@heroicons/react/24/outline';
+import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react';
 import { useAuthOptional } from '../context/AuthContext';
-import { Select } from '@/app/components/ui/Select';
+import { Button } from '../components/ui/Button';
+import { Select } from '../components/ui/Select';
+import { cn } from '../utils/cn';
 
 interface GalleryViewProps {
   initialAlbums: PhotoAlbum[];
@@ -30,6 +34,22 @@ interface GalleryViewProps {
 }
 
 const PAGE_SIZE = 18;
+
+/** Filter chip (season / theme). `selected` picks the ink or the route-red fill. */
+const chipBase =
+  'min-h-[44px] inline-flex items-center justify-center gap-2 rounded-sm px-3.5 py-1.5 font-narrow text-xs font-bold uppercase tracking-[0.06em] shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
+const chipIdle =
+  'bg-paper-2 text-ink-2 hover:text-ink hover:bg-line border border-line dark:bg-night-3 dark:text-snow-2 dark:hover:text-white dark:border-night-line';
+const chipInk = 'bg-ink text-white dark:bg-white dark:text-ink shadow-2xs';
+const chipRed = 'bg-brand text-white shadow-2xs';
+const countBase = 'px-1.5 py-0.5 rounded-xs font-narrow text-micro font-bold tabular-nums';
+const countIdle = 'bg-line/70 dark:bg-night-line text-ink-3 dark:text-snow-3';
+const countInk = 'bg-white/20 text-white dark:bg-black/20 dark:text-ink';
+const countRed = 'bg-black/25 text-white';
+
+function albumsLabel(n: number): string {
+  return `${n} ${n > 1 ? 'albums' : 'album'}`;
+}
 
 export default function GalleryView({
   initialAlbums,
@@ -43,6 +63,8 @@ export default function GalleryView({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [sortBy, setSortBy] = useState<'recent' | 'oldest' | 'photos'>('recent');
   const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
+  // Phone: seasons and themes live in a drawer instead of two scrolling chip rows.
+  const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
 
   // Active album for detail modal (planche contact)
   const [activeModalAlbum, setActiveModalAlbum] = useState<PhotoAlbum | null>(
@@ -85,6 +107,12 @@ export default function GalleryView({
     const set = new Set<number>();
     initialAlbums.forEach((a) => set.add(a.year));
     return Array.from(set).sort((a, b) => b - a);
+  }, [initialAlbums]);
+
+  const yearCounts = useMemo(() => {
+    const counts = new Map<number, number>();
+    initialAlbums.forEach((a) => counts.set(a.year, (counts.get(a.year) ?? 0) + 1));
+    return counts;
   }, [initialAlbums]);
 
   const categories = ['all', 'Sorties', 'Ardennes & Stages', 'Événements', 'Équipements'] as const;
@@ -198,6 +226,72 @@ export default function GalleryView({
 
   const activeImages = activeModalAlbum?.images || (activeModalAlbum?.coverUrl ? [activeModalAlbum.coverUrl] : []);
 
+  const facetCount = (selectedYear !== 'all' ? 1 : 0) + (selectedCategory !== 'all' ? 1 : 0);
+  const hasActiveFilters = facetCount > 0 || Boolean(searchQuery);
+
+  /**
+   * Season and theme chips. `row` = one scrolling line (desktop toolbar),
+   * `wrap` = chips wrap onto several lines (phone drawer: everything visible, nothing to swipe).
+   */
+  const chipList = (layout: 'row' | 'wrap'): string =>
+    layout === 'row' ? 'flex items-center gap-2 overflow-x-auto pb-1' : 'flex flex-wrap items-center gap-2';
+
+  const renderSeasonChips = (layout: 'row' | 'wrap'): React.ReactElement => (
+    <div className={chipList(layout)}>
+      <button
+        type="button"
+        aria-pressed={selectedYear === 'all'}
+        onClick={() => handleSelectYear('all')}
+        className={cn(chipBase, selectedYear === 'all' ? chipInk : chipIdle)}
+      >
+        <span>Toutes les saisons</span>
+        <span className={cn(countBase, selectedYear === 'all' ? countInk : countIdle)}>{initialAlbums.length}</span>
+      </button>
+      {years.map((yr) => {
+        const isSelected = selectedYear === yr;
+        return (
+          <button
+            key={yr}
+            type="button"
+            aria-pressed={isSelected}
+            onClick={() => handleSelectYear(yr)}
+            className={cn(chipBase, isSelected ? chipRed : chipIdle)}
+          >
+            <span className="tabular-nums">{yr}</span>
+            <span className={cn(countBase, isSelected ? countRed : countIdle)}>{yearCounts.get(yr) ?? 0}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const renderThemeChips = (layout: 'row' | 'wrap'): React.ReactElement => (
+    <div className={chipList(layout)}>
+      {categories.map((cat) => {
+        const isSelected = selectedCategory === cat;
+        return (
+          <button
+            key={cat}
+            type="button"
+            aria-pressed={isSelected}
+            onClick={() => handleSelectCategory(cat)}
+            className={cn(chipBase, isSelected ? chipInk : chipIdle)}
+          >
+            <span>{cat === 'all' ? 'Tous les thèmes' : cat}</span>
+            <span className={cn(countBase, isSelected ? countInk : countIdle)}>{categoryCounts[cat] || 0}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const facetHeading = (Icon: typeof CalendarDaysIcon, label: string): React.ReactElement => (
+    <div className="flex items-center gap-2 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
+      <Icon className="size-4 text-brand-vif" aria-hidden="true" />
+      <span>{label}</span>
+    </div>
+  );
+
   return (
     <div className="space-y-8">
       {!isAuthed && (
@@ -228,19 +322,20 @@ export default function GalleryView({
       {/* ── Multi-Filter & Search Toolbar (Tableau de repérage) ── */}
       <section
         aria-label="Filtres et recherche des archives"
-        className="rounded-sm border border-line bg-white dark:border-night-line dark:bg-night-2 p-5 sm:p-6 space-y-5 shadow-2xs"
+        className="rounded-sm border border-line bg-white dark:border-night-line dark:bg-night-2 p-4 sm:p-6 flex flex-col gap-4 sm:gap-5 shadow-2xs"
       >
-        {/* Row 1: Search & Sort */}
+        {/* Row 1: Search & Sort (+ the phone « Filtres » button) */}
         <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3 w-full">
           <div className="relative flex-1 w-full">
             <MagnifyingGlassIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-ink-3 dark:text-snow-3 pointer-events-none" aria-hidden="true" />
             <input
-              type="text"
+              type="search"
+              enterKeyHint="search"
               value={searchQuery}
               onChange={handleSearchChange}
-              placeholder="Rechercher une sortie, un col, un lieu, un mot-clé (ex. Riccione, Blanmontoise, Bastogne)..."
-              aria-label="Rechercher dans les chroniques"
-              className="w-full pl-10 pr-10 py-2.5 min-h-[44px] rounded-sm bg-paper dark:bg-night-3 border border-line dark:border-night-line font-sans text-xs sm:text-sm text-ink dark:text-snow placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:outline-hidden focus:border-brand focus:ring-1 focus:ring-brand transition-colors"
+              placeholder="Rechercher une sortie, un lieu…"
+              aria-label="Rechercher dans les chroniques (sortie, col, lieu, mot-clé)"
+              className="w-full pl-10 pr-10 py-2.5 min-h-[44px] rounded-sm bg-paper dark:bg-night-3 border border-line dark:border-night-line font-sans text-base sm:text-sm text-ink dark:text-snow placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:outline-hidden focus:border-brand focus:ring-1 focus:ring-brand transition-colors [&::-webkit-search-cancel-button]:appearance-none"
             />
             {searchQuery && (
               <button
@@ -250,135 +345,69 @@ export default function GalleryView({
                   setVisibleCount(PAGE_SIZE);
                 }}
                 aria-label="Effacer la recherche"
-                className="absolute right-2 top-1/2 -translate-y-1/2 p-2 min-h-[44px] min-w-[44px] flex items-center justify-center text-ink-3 hover:text-ink dark:text-snow-3 dark:hover:text-snow transition-colors cursor-pointer"
+                className="absolute right-0 top-1/2 -translate-y-1/2 p-2 min-h-[44px] min-w-[44px] flex items-center justify-center text-ink-3 hover:text-ink dark:text-snow-3 dark:hover:text-snow transition-colors cursor-pointer"
               >
                 <XMarkIcon className="size-4" />
               </button>
             )}
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="flex items-center gap-2 px-3 py-1 bg-paper dark:bg-night-3 border border-line dark:border-night-line rounded-sm min-h-[44px] w-full sm:w-auto">
+          <div className="flex items-stretch gap-2 shrink-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDrawerOpen(true)}
+              className="md:hidden shrink-0"
+              aria-haspopup="dialog"
+            >
+              <AdjustmentsHorizontalIcon className="size-4" aria-hidden="true" />
+              Filtres
+              {facetCount > 0 && (
+                <>
+                  <span aria-hidden="true" className="ml-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-legend leading-5 tabular-nums text-white">
+                    {facetCount}
+                  </span>
+                  <span className="sr-only">{` (${facetCount} ${facetCount > 1 ? 'actifs' : 'actif'})`}</span>
+                </>
+              )}
+            </Button>
+
+            <div className="relative flex flex-1 min-w-0 items-center gap-2 pl-3 bg-paper dark:bg-night-3 border border-line dark:border-night-line rounded-sm min-h-[44px] sm:flex-none">
               <ArrowsUpDownIcon className="size-4 text-ink-3 dark:text-snow-3 shrink-0" aria-hidden="true" />
-              <span className="font-narrow text-xs font-bold uppercase tracking-[0.06em] text-ink-3 dark:text-snow-3 shrink-0">
+              <span className="hidden sm:inline font-narrow text-xs font-bold uppercase tracking-[0.06em] text-ink-3 dark:text-snow-3 shrink-0" aria-hidden="true">
                 Trier :
               </span>
               <Select
                 value={sortBy}
                 onChange={handleSortChange}
                 aria-label="Trier les albums"
-                className="py-1.5 pr-2 font-narrow text-xs font-bold uppercase tracking-[0.04em] bg-transparent text-ink dark:text-snow focus:outline-hidden cursor-pointer"
+                className="min-w-0 flex-1 self-stretch pr-3 font-narrow text-xs font-bold uppercase tracking-[0.04em] bg-transparent text-ink dark:text-snow focus:outline-hidden cursor-pointer truncate"
               >
-                <option value="recent" className="bg-paper dark:bg-night-2 text-ink dark:text-snow">Plus récents d&apos;abord</option>
-                <option value="oldest" className="bg-paper dark:bg-night-2 text-ink dark:text-snow">Plus anciens d&apos;abord</option>
-                <option value="photos" className="bg-paper dark:bg-night-2 text-ink dark:text-snow">Nombre de clichés</option>
+                <option value="recent" className="bg-paper dark:bg-night-2 text-ink dark:text-snow">Plus récents</option>
+                <option value="oldest" className="bg-paper dark:bg-night-2 text-ink dark:text-snow">Plus anciens</option>
+                <option value="photos" className="bg-paper dark:bg-night-2 text-ink dark:text-snow">Plus de clichés</option>
               </Select>
             </div>
           </div>
         </div>
 
-        {/* Row 2: Seasons */}
-        <div className="pt-4 border-t border-line dark:border-night-line space-y-2.5">
-          <div className="flex items-center gap-2 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
-            <CalendarDaysIcon className="size-4 text-brand-vif" aria-hidden="true" />
-            <span>Saison :</span>
-          </div>
-
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-            <button
-              type="button"
-              onClick={() => handleSelectYear('all')}
-              className={`min-h-[44px] inline-flex items-center justify-center gap-2 rounded-sm px-3.5 py-1.5 font-narrow text-xs font-bold uppercase tracking-[0.06em] shrink-0 transition-colors cursor-pointer ${
-                selectedYear === 'all'
-                  ? 'bg-ink text-white dark:bg-white dark:text-ink shadow-2xs'
-                  : 'bg-paper-2 text-ink-2 hover:text-ink hover:bg-line border border-line dark:bg-night-3 dark:text-snow-2 dark:hover:text-white dark:border-night-line'
-              }`}
-            >
-              <span>Toutes les saisons</span>
-              <span
-                className={`px-1.5 py-0.5 rounded-xs font-narrow text-micro font-bold tabular-nums ${
-                  selectedYear === 'all'
-                    ? 'bg-white/20 text-white dark:bg-black/20 dark:text-ink'
-                    : 'bg-line/70 dark:bg-night-line text-ink-3 dark:text-snow-3'
-                }`}
-              >
-                {initialAlbums.length}
-              </span>
-            </button>
-
-            {years.map((yr) => {
-              const yrCount = initialAlbums.filter((a) => a.year === yr).length;
-              const isSelected = selectedYear === yr;
-              return (
-                <button
-                  key={yr}
-                  type="button"
-                  onClick={() => handleSelectYear(yr)}
-                  className={`min-h-[44px] inline-flex items-center justify-center gap-2 rounded-sm px-3.5 py-1.5 font-narrow text-xs font-bold uppercase tracking-[0.06em] shrink-0 transition-colors cursor-pointer ${
-                    isSelected
-                      ? 'bg-brand text-white shadow-2xs'
-                      : 'bg-paper-2 text-ink-2 hover:text-ink hover:bg-line border border-line dark:bg-night-3 dark:text-snow-2 dark:hover:text-white dark:border-night-line'
-                  }`}
-                >
-                  <span>{yr}</span>
-                  <span
-                    className={`px-1.5 py-0.5 rounded-xs font-narrow text-micro font-bold tabular-nums ${
-                      isSelected
-                        ? 'bg-black/25 text-white'
-                        : 'bg-line/70 dark:bg-night-line text-ink-3 dark:text-snow-3'
-                    }`}
-                  >
-                    {yrCount}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+        {/* Row 2: Seasons (tablet and desktop; phone = drawer) */}
+        <div className="hidden md:block pt-4 border-t border-line dark:border-night-line space-y-2.5">
+          {facetHeading(CalendarDaysIcon, 'Saison :')}
+          {renderSeasonChips('row')}
         </div>
 
-        {/* Row 3: Categories */}
-        <div className="pt-4 border-t border-line dark:border-night-line space-y-2.5">
-          <div className="flex items-center gap-2 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
-            <TagIcon className="size-4 text-brand-vif" aria-hidden="true" />
-            <span>Thème :</span>
-          </div>
-
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-            {categories.map((cat) => {
-              const count = categoryCounts[cat] || 0;
-              const isSelected = selectedCategory === cat;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => handleSelectCategory(cat)}
-                  className={`min-h-[44px] inline-flex items-center justify-center gap-2 rounded-sm px-3.5 py-1.5 font-narrow text-xs font-bold uppercase tracking-[0.06em] shrink-0 transition-colors cursor-pointer ${
-                    isSelected
-                      ? 'bg-ink text-white dark:bg-white dark:text-ink shadow-2xs'
-                      : 'bg-paper-2 text-ink-2 hover:text-ink hover:bg-line border border-line dark:bg-night-3 dark:text-snow-2 dark:hover:text-white dark:border-night-line'
-                  }`}
-                >
-                  <span>{cat === 'all' ? 'Tous les thèmes' : cat}</span>
-                  <span
-                    className={`px-1.5 py-0.5 rounded-xs font-narrow text-micro font-bold tabular-nums ${
-                      isSelected
-                        ? 'bg-white/20 text-white dark:bg-black/20 dark:text-ink'
-                        : 'bg-line/70 dark:bg-night-line text-ink-3 dark:text-snow-3'
-                    }`}
-                  >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+        {/* Row 3: Categories (tablet and desktop; phone = drawer) */}
+        <div className="hidden md:block pt-4 border-t border-line dark:border-night-line space-y-2.5">
+          {facetHeading(TagIcon, 'Thème :')}
+          {renderThemeChips('row')}
         </div>
 
         {/* Active Filters Pill Bar */}
-        {(selectedYear !== 'all' || selectedCategory !== 'all' || searchQuery) && (
+        {hasActiveFilters && (
           <div className="pt-4 border-t border-line dark:border-night-line flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
+              <span className="hidden sm:inline font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
                 Filtres actifs :
               </span>
 
@@ -433,32 +462,70 @@ export default function GalleryView({
               onClick={handleResetFilters}
               className="font-narrow text-xs font-bold uppercase tracking-[0.08em] text-brand hover:text-brand-strong dark:text-brand-soft hover:underline cursor-pointer min-h-[44px] inline-flex items-center"
             >
-              Réinitialiser tous les filtres
+              <span className="sm:hidden">Tout effacer</span>
+              <span className="hidden sm:inline">Réinitialiser tous les filtres</span>
             </button>
           </div>
         )}
       </section>
 
-      {/* ── Active Filters Summary Strip ── */}
-      <div className="flex items-center justify-between font-narrow text-xs uppercase tracking-[0.06em] text-ink-3 dark:text-snow-3 px-1">
-        <p>
-          Affichage de <span className="font-bold text-ink dark:text-snow tabular-nums">{visibleAlbums.length}</span> sur{' '}
-          <span className="font-bold text-ink dark:text-snow tabular-nums">{filteredAlbums.length}</span> chroniques
-          {selectedYear !== 'all' && <> · Saison <strong className="text-brand-vif">{selectedYear}</strong></>}
-          {selectedCategory !== 'all' && <> · Thème <strong className="text-ink dark:text-snow">{selectedCategory}</strong></>}
-          {searchQuery && <> · Recherche : &ldquo;<strong className="text-ink dark:text-snow">{searchQuery}</strong>&rdquo;</>}
-        </p>
+      {/* ── Results count ── */}
+      <p aria-live="polite" className="font-narrow text-xs uppercase tracking-[0.06em] text-ink-3 dark:text-snow-3 px-1">
+        Affichage de <span className="font-bold text-ink dark:text-snow tabular-nums">{visibleAlbums.length}</span> sur{' '}
+        <span className="font-bold text-ink dark:text-snow tabular-nums">{filteredAlbums.length}</span> chroniques
+      </p>
 
-        {(selectedYear !== 'all' || selectedCategory !== 'all' || searchQuery) && (
-          <button
-            type="button"
-            onClick={handleResetFilters}
-            className="font-bold text-brand hover:underline dark:text-brand-soft cursor-pointer min-h-[44px] inline-flex items-center"
+      {/* ── Season & theme filters (phone) ── */}
+      <Dialog open={drawerOpen} onClose={setDrawerOpen} className="relative z-50 md:hidden">
+        <DialogBackdrop
+          transition
+          className="fixed inset-0 bg-ink/40 transition-opacity duration-300 ease-out data-closed:opacity-0 motion-reduce:transition-none"
+        />
+        <div className="fixed inset-0 flex justify-end">
+          <DialogPanel
+            transition
+            className="flex h-full w-full max-w-sm flex-col border-l border-line bg-paper shadow-xl transition-transform duration-300 ease-(--ease-plot) data-closed:translate-x-full motion-reduce:transition-none dark:border-night-line dark:bg-night"
           >
-            Réinitialiser les filtres
-          </button>
-        )}
-      </div>
+            <div className="flex items-center justify-between border-b border-line px-4 py-3 dark:border-night-line">
+              <DialogTitle className="font-semiwide text-lg font-extrabold uppercase text-ink dark:text-snow">Filtres</DialogTitle>
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                aria-label="Fermer les filtres"
+                className="-mr-2 flex size-11 items-center justify-center rounded-sm text-ink-3 hover:text-ink dark:text-snow-3 dark:hover:text-snow"
+              >
+                <XMarkIcon className="size-6" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-5 space-y-6">
+              <div className="space-y-3">
+                {facetHeading(CalendarDaysIcon, 'Saison')}
+                {renderSeasonChips('wrap')}
+              </div>
+              <div className="pt-5 border-t border-line dark:border-night-line space-y-3">
+                {facetHeading(TagIcon, 'Thème')}
+                {renderThemeChips('wrap')}
+              </div>
+            </div>
+            <div className="flex items-center gap-3 border-t border-line px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-night-line">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  handleSelectYear('all');
+                  handleSelectCategory('all');
+                }}
+                disabled={facetCount === 0}
+              >
+                Effacer
+              </Button>
+              <Button type="button" className="flex-1" onClick={() => setDrawerOpen(false)}>
+                {filteredAlbums.length === 0 ? 'Aucun album' : `Voir ${albumsLabel(filteredAlbums.length)}`}
+              </Button>
+            </div>
+          </DialogPanel>
+        </div>
+      </Dialog>
 
       {/* ── Albums Grid ── */}
       {filteredAlbums.length === 0 ? (

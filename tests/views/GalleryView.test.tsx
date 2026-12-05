@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import GalleryView from '@/app/galerie/GalleryView';
 import type { PhotoAlbum } from '@/app/types';
@@ -121,6 +121,38 @@ describe('GalleryView Component (app/galerie/GalleryView.tsx)', () => {
     expect(screen.queryByText('Sortie Ardennaise - Liège Bastogne Liège')).toBeNull();
     expect(screen.queryByText('La Blanmontoise Printanière')).toBeNull();
     expect(screen.getByText('Souper de Gala et Remise des Trophées')).toBeDefined();
+  });
+
+  it('marks the chosen season and theme chips as pressed', () => {
+    render(<GalleryView initialAlbums={mockAlbums} />);
+
+    const season = screen.getByRole('button', { name: /2025/i });
+    expect(season).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(season);
+    expect(season).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /Toutes les saisons/i })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('on phone, puts seasons and themes in a « Filtres » drawer that shows the result count', () => {
+    render(<GalleryView initialAlbums={mockAlbums} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /^Filtres/i }));
+    const drawer = screen.getByRole('dialog', { name: 'Filtres' });
+
+    // Chips wrap in the drawer (nothing to swipe sideways).
+    const drawerSeason = within(drawer).getByRole('button', { name: /2025/i });
+    expect(drawerSeason.parentElement?.className).toContain('flex-wrap');
+
+    expect(within(drawer).getByRole('button', { name: 'Voir 3 albums' })).toBeDefined();
+    fireEvent.click(drawerSeason);
+    expect(within(drawer).getByRole('button', { name: 'Voir 1 album' })).toBeDefined();
+
+    // The trigger counts the active facets.
+    // (the page behind the open dialog is inert, hence `hidden: true`)
+    expect(screen.getByRole('button', { name: /^Filtres\s*\(1 actif\)$/, hidden: true })).toBeDefined();
+
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Effacer' }));
+    expect(within(drawer).getByRole('button', { name: 'Voir 3 albums' })).toBeDefined();
   });
 
   it('resets filters when clicking reset button', () => {
