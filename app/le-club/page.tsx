@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { ArrowRightIcon, EnvelopeIcon } from '@heroicons/react/24/outline';
 import { SheetHeader } from '../components/carte/SheetHeader';
 import { RoadSwatch } from '../components/carte/RoadSwatch';
+import { MeetingPointMap } from '../components/carte/MeetingPointMap';
+import { DEPARTURE_POINT } from '../components/carte/territory';
 import { PaceLadder } from './PaceLadder';
 import { PACE_GROUPS, type CyclingGroup } from '../constants/cycling';
 import { getCachedGroupSettings } from '../lib/firebase/group-settings';
@@ -177,6 +179,40 @@ export default async function LeClubPage(): Promise<React.ReactElement> {
             );
           })}
         </ol>
+      </section>
+
+      <section
+        aria-labelledby="rendez-vous-title"
+        className="mx-auto grid max-w-7xl gap-8 px-4 pb-16 sm:px-6 sm:pb-20 lg:grid-cols-12 lg:items-center lg:px-8"
+      >
+        <div className="lg:col-span-5">
+          <h2
+            id="rendez-vous-title"
+            className="font-wide text-[clamp(1.6rem,3vw,2.5rem)] font-extrabold uppercase leading-none text-ink dark:text-snow"
+          >
+            Le rendez-vous
+          </h2>
+          <p className="mt-4 max-w-[46ch] text-base leading-relaxed text-ink-2 dark:text-snow-2">
+            Tous les départs se font {DEPARTURE_POINT.clubName}, la {DEPARTURE_POINT.name.replace(/^Place/, 'place')} sur la
+            carte ({DEPARTURE_POINT.postcode} {DEPARTURE_POINT.commune}). Arrivez 15 minutes avant le départ pour
+            former les groupes.
+          </p>
+          <dl className="mt-6 grid max-w-xs grid-cols-2 gap-4 border-t border-line pt-4 text-sm dark:border-night-line">
+            <div>
+              <dt className="font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
+                Samedi
+              </dt>
+              <dd className="font-semibold tabular-nums text-ink dark:text-snow">{saturdayDeparture}</dd>
+            </div>
+            <div>
+              <dt className="font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
+                Dimanche
+              </dt>
+              <dd className="font-semibold tabular-nums text-ink dark:text-snow">{sundayDeparture}</dd>
+            </div>
+          </dl>
+        </div>
+        <MeetingPointMap className="lg:col-span-7" frameClassName="h-64 sm:h-80" />
       </section>
 
       <section
