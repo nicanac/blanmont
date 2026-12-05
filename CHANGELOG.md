@@ -158,6 +158,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.104.0] - 2026-12-05
+
+### Added
+- feat(traces): a route sheet now shows the club rides that followed the route and their photo albums, plus albums from the same place to check (#503) (`b50d29f`)
 ## [0.103.0] - 2026-12-05
 
 ### Added
