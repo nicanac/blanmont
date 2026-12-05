@@ -168,10 +168,11 @@ equipment ──n:m (items[])── equipment-orders
 | `/api/equipements` | GET | public | catalogue |
 | `/api/traces/[id]` | GET / PATCH / DELETE | GET public, writes admin (`verifyAdminRequest`) | route data |
 | `/api/trace/[eventId]` | GET | member (guests → `/login`) | Calendar ride trace: Garmin course as a GPX file, other sources redirected. `?t=<n>` = the ride's n-th trace when it has one per group or distance (0 = main) |
-| `/api/admin/attendance` | GET / POST | section `pointage-express` | Ticks (`add` / `remove`), and the weekend poll pre-check: `prefill-poll` ticks the respondents of the ride's day (automatic once per ride when the page opens today's or an upcoming ride, or the « Cocher les répondants » button), `undo-prefill` unticks them. A tick with `source: 'tag'` (scanned NFC tag or QR code) must carry `tagSig`, the HMAC of the member id (`POINTAGE_TAG_SECRET`): 403 if wrong, 503 if the key is unset |
+| `/api/admin/attendance` | GET / POST | section `pointage-express` | Ticks (`add` / `remove`), and the weekend poll pre-check: `prefill-poll` ticks the respondents of the ride's day (automatic once per ride when the page opens today's or an upcoming ride, or the « Cocher les répondants » button), `undo-prefill` unticks them. `end-event` mails the admins and road captains the list to check (« Terminer la sortie »; `force` resends; 409 if already sent, 503 without SMTP). A tick with `source: 'tag'` (scanned NFC tag or QR code) must carry `tagSig`, the HMAC of the member id (`POINTAGE_TAG_SECRET`): 403 if wrong, 503 if the key is unset |
 | `/api/calendar/ics`, `/api/calendar/subscribe.ics` | GET | public | iCalendar feed |
 | `/api/auth/strava/callback` | GET | OAuth | Strava link |
 | `/api/cron/create-weekend-poll` | GET/POST | `CRON_SECRET` if set | weekly poll |
+| `/api/cron/event-end-mail` | GET/POST | `CRON_SECRET` | evening: mails the admins and road captains the Carré Vert of each ride of the day to check (`docs/database.md` §3.4, SMTP env vars in §2) |
 | `/api/cron/sync-elevation` | GET | `CRON_SECRET` if set | **still targets Notion** (see §12) |
 | `/api/cron/sync-leaderboard` | GET | **none** (see §12) | Google Sheet CSV → attendance + leaderboard |
 

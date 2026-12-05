@@ -1,6 +1,7 @@
 import { isMockMode, getFirebaseDatabase, ref, get, set, remove } from './client';
 import { getAdminDatabase } from './admin';
 import type { PollPrefillRecord } from '../poll-attendance';
+import type { EndMailRecord } from '../event-end-mail';
 
 /**
  * Represents attendance for a single calendar event.
@@ -17,6 +18,8 @@ export interface EventAttendance {
   updatedAt?: string;
   /** Members the weekend poll pre-checked (app/lib/poll-attendance). */
   pollPrefill?: PollPrefillRecord;
+  /** Set once the end-of-event email went to the admins and road captains (app/lib/event-end-mail-server). */
+  endMail?: EndMailRecord;
 }
 
 export interface AttendanceMember {
@@ -94,6 +97,7 @@ export const getAllAttendance = async (): Promise<EventAttendance[]> => {
       members: (data.members as Record<string, AttendanceMember>) || {},
       updatedAt: data.updatedAt as string | undefined,
       ...(data.pollPrefill ? { pollPrefill: data.pollPrefill as PollPrefillRecord } : {}),
+      ...(data.endMail ? { endMail: data.endMail as EndMailRecord } : {}),
     }));
   } catch (error) {
     console.error('Failed to fetch all attendance:', error);

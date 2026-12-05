@@ -6,6 +6,7 @@ import { calculateMemberCarres, parseDateInfo } from '@/app/lib/carreVert';
 import { verifySectionRequest } from '@/app/lib/auth/admin-access';
 import { recordActivity } from '@/app/lib/logging/activityLogger';
 import { pollRespondentsForRide } from '@/app/lib/poll-attendance-loader';
+import { sendEventEndMail, type EventEndMailOutcome } from '@/app/lib/event-end-mail-server';
 import {
   pollPrefillCandidates,
   prefilledMemberIds,
@@ -273,12 +274,44 @@ async function undoPollPrefill(
   });
 }
 
+/** HTTP status of each way the end-of-event email can end. */
+const END_EVENT_STATUS: Record<EventEndMailOutcome['status'], number> = {
+  sent: 200,
+  'nothing-to-check': 200,
+  'already-sent': 409,
+  'not-found': 404,
+  'no-recipient': 422,
+  'not-configured': 503,
+  failed: 502,
+};
+
+/**
+ * "Terminer la sortie": mails the admins and the road captains the Carré Vert of the ride to check
+ * (app/lib/event-end-mail). Once per ride unless `force` (the button's "Renvoyer"); the evening cron
+ * skips a ride mailed here.
+ */
+async function endEvent(db: Database, user: SessionUser, eventId: string, force: boolean): Promise<NextResponse> {
+  const outcome = await sendEventEndMail(db, eventId, { by: user.name || user.email || 'Admin', force });
+  if (outcome.status === 'sent') {
+    await recordActivity({
+      category: 'admin',
+      action: 'admin:event_end_mail_sent',
+      title: `E-mail de vérification du Carré Vert envoyé : ${outcome.riders} coureur${outcome.riders > 1 ? 's' : ''} pointé${outcome.riders > 1 ? 's' : ''}`,
+      severity: 'info',
+      user: activityUser(user),
+      metadata: { eventId, recipients: outcome.recipients, riders: outcome.riders, missing: outcome.missing, force },
+    }).catch(() => {});
+  }
+  return NextResponse.json({ success: outcome.status === 'sent', ...outcome }, { status: END_EVENT_STATUS[outcome.status] });
+}
+
 /**
  * POST /api/admin/attendance
  * Body: { eventId, isoDate, memberId, name, group, action: 'add' | 'remove', source?: 'tag', tagSig? }
  *       (`source: 'tag'` = scanned NFC tag or QR code: `tagSig` is checked, 403 / 503 otherwise)
  *     | { eventId, action: 'prefill-poll', onlyIfFirst?: boolean }
  *     | { eventId, action: 'undo-prefill', memberIds: string[] }
+ *     | { eventId, action: 'end-event', force?: boolean }  (the "Terminer la sortie" button: mails the admins and road captains the list to check)
  */
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const authCheck = await verifySectionRequest(request, 'pointage-express');
@@ -290,11 +323,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     const data = await request.json();
     const { eventId, isoDate, memberId, name, group, action } = data;
 
-    if (action === 'prefill-poll' || action === 'undo-prefill') {
+    if (action === 'prefill-poll' || action === 'undo-prefill' || action === 'end-event') {
       if (!RecordIdSchema.safeParse(eventId).success) {
         return NextResponse.json({ error: 'Identifiant de sortie invalide' }, { status: 400 });
       }
       const db = getAdminDatabase();
+      if (action === 'end-event') {
+        return await endEvent(db, authCheck.user, eventId, data.force === true);
+      }
       if (action === 'prefill-poll') {
         return await prefillFromPoll(db, authCheck.user, eventId, data.onlyIfFirst === true);
       }
