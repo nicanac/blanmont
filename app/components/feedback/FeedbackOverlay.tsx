@@ -9,6 +9,7 @@ import { captureViewport, nextFrame, type Capture } from './capture';
 import { exportAnnotatedJpeg, type Layer } from './annotations';
 import { FEEDBACK_CATEGORIES, FEEDBACK_PRIORITIES } from '@/app/lib/feedback/schema';
 import { CATEGORY_LABELS, PRIORITY_LABELS } from '@/app/lib/feedback/labels';
+import { Select } from '@/app/components/ui/Select';
 
 
 const fieldClass =
@@ -177,23 +178,23 @@ export default function FeedbackOverlay(): React.ReactElement {
             </label>
             <label className="block space-y-1">
               <span className="text-xs font-bold uppercase tracking-wider">Type</span>
-              <select name="category" defaultValue="ui" className={fieldClass}>
+              <Select name="category" defaultValue="ui" className={fieldClass}>
                 {FEEDBACK_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
                     {CATEGORY_LABELS[c]}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="block space-y-1">
               <span className="text-xs font-bold uppercase tracking-wider">Priorité</span>
-              <select name="priority" defaultValue="important" className={fieldClass}>
+              <Select name="priority" defaultValue="important" className={fieldClass}>
                 {FEEDBACK_PRIORITIES.map((p) => (
                   <option key={p} value={p}>
                     {PRIORITY_LABELS[p]}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
 

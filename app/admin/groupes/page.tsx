@@ -31,6 +31,7 @@ import {
 } from '@/app/constants/groups';
 import { groupCodes, groupKey } from '@/app/lib/groupLabels';
 import { isSameGrouping, proposeGroupMerge } from '@/app/lib/groupMergeProposal';
+import { Select } from '@/app/components/ui/Select';
 
 type Usage = Record<string, { code: string; count: number }>;
 
@@ -532,7 +533,7 @@ export default function AdminGroupesPage(): React.ReactElement {
                                     <label htmlFor={`attach-${row.id}`} className="sr-only">
                                       Fusionner un code dans {row.label || row.code}
                                     </label>
-                                    <select
+                                    <Select
                                       id={`attach-${row.id}`}
                                       value=""
                                       onChange={(e) => attachCode(row, e.target.value)}
@@ -544,7 +545,7 @@ export default function AdminGroupesPage(): React.ReactElement {
                                           {u.code} ({u.count})
                                         </option>
                                       ))}
-                                    </select>
+                                    </Select>
                                   </>
                                 )}
                             </div>

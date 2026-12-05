@@ -7,6 +7,7 @@ import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-li
 import ContactsManager from '@/app/admin/contacts/components/ContactsManager';
 import * as contactActions from '@/app/admin/contacts/actions';
 import type { ContactRequest } from '@/app/types';
+import { pick } from '@/tests/utils/select';
 
 vi.mock('next/link', () => ({
   default: ({ children, href, ...props }: React.ComponentPropsWithoutRef<'a'> & { href: string }) => (
@@ -86,9 +87,7 @@ describe('ContactsManager (app/admin/contacts/components/ContactsManager.tsx)', 
     expect(screen.queryByText('Sophie Janssens')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Tous/i }));
-    fireEvent.change(screen.getByLabelText(/Filtrer par sujet/i), {
-      target: { value: 'sortie' },
-    });
+    pick(screen.getByLabelText(/Filtrer par sujet/i), 'sortie');
     expect(screen.queryByText('Claire Vermeulen')).not.toBeInTheDocument();
     expect(screen.getByText('Sophie Janssens')).toBeInTheDocument();
 

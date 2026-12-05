@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useId, useState } from 'react';
-import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
+import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 import { cn } from '@/app/utils/cn';
 import type { TablePaging } from './useTablePaging';
 import {
@@ -17,6 +17,7 @@ import {
   type PageSize,
   type PageState,
 } from './table-pagination';
+import { Select } from '@/app/components/ui/Select';
 
 const sizeLabel = (size: PageSize): string => (size === 'all' ? 'Tout' : String(size));
 const parseSize = (value: string): PageSize => PAGE_SIZES.find((size) => String(size) === value) ?? DEFAULT_PAGE_SIZE;
@@ -95,22 +96,18 @@ export default function TablePagination({
             </label>
             {/* Same field as the « Trier par » select, one size down. */}
             <div className="relative">
-              <select
+              <Select
                 id={sizeId}
                 value={String(size)}
                 onChange={(event) => changeSize(parseSize(event.target.value))}
-                className="ign-select h-9 min-w-20 cursor-pointer appearance-none rounded-md border border-line bg-white py-0 pl-3 pr-8 text-sm leading-9 text-ink tabular-nums transition-colors duration-150 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand pointer-coarse:h-11 pointer-coarse:leading-[44px] dark:border-night-line dark:bg-night-2 dark:text-snow"
+                className="h-9 min-w-20 cursor-pointer appearance-none rounded-md border border-line bg-white py-0 pl-3 pr-8 text-sm leading-9 text-ink tabular-nums transition-colors duration-150 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand pointer-coarse:h-11 pointer-coarse:leading-[44px] dark:border-night-line dark:bg-night-2 dark:text-snow"
               >
                 {PAGE_SIZES.map((option) => (
                   <option key={option} value={String(option)}>
                     {sizeLabel(option)}
                   </option>
                 ))}
-              </select>
-              <ChevronDownIcon
-                className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-ink-3 dark:text-snow-3"
-                aria-hidden="true"
-              />
+              </Select>
             </div>
           </div>
           <p className="text-sm text-ink-3 tabular-nums dark:text-snow-3">{rangeLabel(range)}</p>

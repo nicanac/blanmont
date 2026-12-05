@@ -23,7 +23,8 @@ import type { CatalogTraceOption, EventTraceRow } from '@/app/lib/event-trace';
 import type { BackfillReport } from '@/app/lib/event-trace-catalog';
 import { MAX_RIDE_TRACES, emptyRideTraceRow, type RideTraceRow } from '@/app/lib/ride-traces';
 import { traceOptionLabel, useTraceLinks } from '../../events/components/useTraceLinks';
-import { TraceLabelOptions, useTraceLabelChoices } from '../../events/components/EventTraceFields';
+import { traceLabelOptions, useTraceLabelChoices } from '../../events/components/EventTraceFields';
+import { Select } from '@/app/components/ui/Select';
 
 /** Rides listed before "show all": about two months of weekends. */
 const FIRST_ROWS = 8;
@@ -227,22 +228,21 @@ function EventTraceRowForm({ row, traces, onSaved }: RowProps): React.ReactEleme
                     <label htmlFor={labelId} className={labelClass}>
                       Groupe ou distance
                     </label>
-                    <select
+                    <Select
                       id={labelId}
                       name={`traces[${index}][label]`}
                       value={r.label}
                       onChange={(e) => update(index, { ...r, label: e.target.value })}
                       className={selectClass}
-                    >
-                      <TraceLabelOptions label={r.label} groupNames={groupNames} distanceNames={distanceNames} />
-                    </select>
+                      options={traceLabelOptions({ label: r.label, groupNames, distanceNames })}
+                    />
                   </div>
                 )}
                 <div className={`min-w-0 ${showLabel ? '' : 'sm:col-span-2'}`}>
                   <label htmlFor={selectId} className={labelClass}>
                     Trace du catalogue
                   </label>
-                  <select
+                  <Select
                     id={selectId}
                     name={`traces[${index}][traceId]`}
                     value={manual ? MANUAL : r.traceId}
@@ -257,7 +257,7 @@ function EventTraceRowForm({ row, traces, onSaved }: RowProps): React.ReactEleme
                         {traceOptionLabel(trace)}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   {manual && (
                     <p className="mt-1 truncate font-narrow tabular-nums text-xs text-ink-3 dark:text-snow-3" title={r.gpxUrl}>
                       {r.gpxUrl}

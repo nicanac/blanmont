@@ -67,6 +67,7 @@ import {
   TracesDirectionChart,
   DemocracyPopularChart,
 } from './StatsChartsVisualizations';
+import { Select } from '@/app/components/ui/Select';
 
 interface StatsChartsProps {
   entries: LeaderboardEntry[];
@@ -284,7 +285,7 @@ export default function StatsCharts({
               <label htmlFor="year-select" className={adminStatTermClass + ' text-xs'}>
                 Saison
               </label>
-              <select
+              <Select
                 id="year-select"
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(e.target.value)}
@@ -299,7 +300,7 @@ export default function StatsCharts({
                     {year}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             <button
               type="button"

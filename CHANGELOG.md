@@ -152,6 +152,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.100.0] - 2026-12-05
+
+### Added
+- feat(ui): every dropdown is now a searchable list — type to find a trace, a member, a group (accents ignored) (#497) (`52bef90`)
 ## [0.99.0] - 2026-12-05
 
 ### Added

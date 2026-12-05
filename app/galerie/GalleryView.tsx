@@ -23,6 +23,7 @@ import {
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react';
 import { useAuthOptional } from '../context/AuthContext';
 import { Button } from '../components/ui/Button';
+import { Select } from '../components/ui/Select';
 import { cn } from '../utils/cn';
 
 interface GalleryViewProps {
@@ -96,7 +97,7 @@ export default function GalleryView({
     setVisibleCount(PAGE_SIZE);
   };
 
-  const handleSortChange = (e: React.ChangeEvent<HTMLSelectElement>): void => {
+  const handleSortChange = (e: { target: { value: string } }): void => {
     setSortBy(e.target.value as 'recent' | 'oldest' | 'photos');
     setVisibleCount(PAGE_SIZE);
   };
@@ -376,17 +377,16 @@ export default function GalleryView({
               <span className="hidden sm:inline font-narrow text-xs font-bold uppercase tracking-[0.06em] text-ink-3 dark:text-snow-3 shrink-0" aria-hidden="true">
                 Trier :
               </span>
-              <select
+              <Select
                 value={sortBy}
                 onChange={handleSortChange}
                 aria-label="Trier les albums"
-                className="min-w-0 flex-1 appearance-none self-stretch pr-8 font-narrow text-xs font-bold uppercase tracking-[0.04em] bg-transparent text-ink dark:text-snow focus:outline-hidden cursor-pointer truncate"
+                className="min-w-0 flex-1 self-stretch pr-3 font-narrow text-xs font-bold uppercase tracking-[0.04em] bg-transparent text-ink dark:text-snow focus:outline-hidden cursor-pointer truncate"
               >
                 <option value="recent" className="bg-paper dark:bg-night-2 text-ink dark:text-snow">Plus récents</option>
                 <option value="oldest" className="bg-paper dark:bg-night-2 text-ink dark:text-snow">Plus anciens</option>
                 <option value="photos" className="bg-paper dark:bg-night-2 text-ink dark:text-snow">Plus de clichés</option>
-              </select>
-              <ChevronDownIcon className="pointer-events-none absolute right-2.5 top-1/2 size-4 -translate-y-1/2 text-ink-3 dark:text-snow-3" aria-hidden="true" />
+              </Select>
             </div>
           </div>
         </div>

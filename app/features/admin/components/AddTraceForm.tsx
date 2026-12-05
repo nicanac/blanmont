@@ -186,7 +186,7 @@ export default function AddTraceForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the step opens
   }, []);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>): void => {
+  const handleChange = (e: { target: { name: string; value: string } }): void => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };

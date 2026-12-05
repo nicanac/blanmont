@@ -9,6 +9,7 @@ import {
   adminLabelClass,
   adminTextareaClass,
 } from './admin-field-classes';
+import { Select, type SelectProps } from '@/app/components/ui/Select';
 
 /**
  * Shared form pieces of the back-office (design-system/components/Input): a white field with a
@@ -72,10 +73,10 @@ export const AdminTextarea = React.forwardRef<
 ));
 AdminTextarea.displayName = 'AdminTextarea';
 
-export const AdminSelect = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement>>(
-  ({ className, ...props }, ref) => <select ref={ref} className={cn(adminInputClass, className)} {...props} />
-);
-AdminSelect.displayName = 'AdminSelect';
+/** The admin dropdown: the shared searchable `Select` in the admin field skin. */
+export function AdminSelect({ className, ...props }: SelectProps): React.ReactElement {
+  return <Select className={cn(adminInputClass, className)} {...props} />;
+}
 
 export interface AdminCheckboxProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'> {
   label: React.ReactNode;

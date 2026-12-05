@@ -20,6 +20,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 import { adminInputClass, adminLabelClass, adminTextareaClass } from '../../../components/AdminFields';
+import { Select } from '@/app/components/ui/Select';
 
 interface EditPollFormProps {
   poll: WeekendPoll;
@@ -206,7 +207,7 @@ export default function EditPollForm({ poll }: EditPollFormProps): React.ReactEl
                 <label htmlFor="poll-edit-status" className={adminLabelClass}>
                   Statut du sondage *
                 </label>
-                <select
+                <Select
                   id="poll-edit-status"
                   value={status}
                   onChange={(e) => setStatus(e.target.value as 'active' | 'draft' | 'closed')}
@@ -215,7 +216,7 @@ export default function EditPollForm({ poll }: EditPollFormProps): React.ReactEl
                   <option value="active">Actif (Ouvert aux réponses)</option>
                   <option value="draft">Brouillon (Non visible)</option>
                   <option value="closed">Clôturé (Fermé aux réponses)</option>
-                </select>
+                </Select>
               </div>
             </div>
 

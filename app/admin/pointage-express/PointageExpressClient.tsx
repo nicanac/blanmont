@@ -10,7 +10,6 @@ import {
   ShieldCheckIcon,
   MagnifyingGlassIcon,
   XMarkIcon,
-  ChevronUpDownIcon,
   PaperAirplaneIcon,
 } from '@heroicons/react/24/outline';
 import { CheckIcon } from '@heroicons/react/24/solid';
@@ -34,6 +33,7 @@ import {
   adminEyebrowClass,
   adminLedgerClass,
 } from '../components/admin-ui';
+import { Select } from '@/app/components/ui/Select';
 
 interface PointageExpressClientProps {
   initialEvents: CalendarEvent[];
@@ -622,7 +622,7 @@ export default function PointageExpressClient({
             {rideBadge}
           </div>
           <div className="relative w-full sm:max-w-md">
-            <select
+            <Select
               id="express-event-select"
               aria-label="Sortie sélectionnée pour le pointage"
               value={selectedEventId}
@@ -661,11 +661,7 @@ export default function PointageExpressClient({
                 </optgroup>
               )}
               {initialEvents.length === 0 && <option value="">Aucune sortie disponible</option>}
-            </select>
-            <ChevronUpDownIcon
-              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3 dark:text-snow-3"
-              aria-hidden="true"
-            />
+            </Select>
           </div>
         </div>
 

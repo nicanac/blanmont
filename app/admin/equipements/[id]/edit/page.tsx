@@ -21,6 +21,7 @@ import AdminFormActions from '../../../components/AdminFormActions';
 import { ADMIN_SECTION_HEADING } from '../../../components/AdminSection';
 import { adminInputClass, adminLabelClass, adminTextareaClass } from '../../../components/AdminFields';
 import { cn } from '@/app/utils/cn';
+import { Select } from '@/app/components/ui/Select';
 
 const SIZE_OPTIONS = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'S/M', 'L/XL', 'Unique'];
 
@@ -411,18 +412,18 @@ export default function EditEquipmentPage() {
                                         <label htmlFor="category" className={adminLabelClass}>
                                             Catégorie *
                                         </label>
-                                        <select
+                                        <Select
                                             id="category"
                                             name="category"
                                             required
                                             value={formData.category || 'Maillot'}
-                                            onChange={handleInputChange}
+                                            onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value }))}
                                             className={adminInputClass}
                                         >
                                             {EQUIPMENT_CATEGORIES.filter(c => c !== 'Tous').map(cat => (
                                                 <option key={cat} value={cat}>{cat}</option>
                                             ))}
-                                        </select>
+                                        </Select>
                                     </div>
                                     <div>
                                         <label htmlFor="price" className={adminLabelClass}>

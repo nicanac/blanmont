@@ -34,6 +34,7 @@ import {
   tallySlots,
   type PollSlotInfo,
 } from '@/app/lib/poll-slots';
+import { Select } from '@/app/components/ui/Select';
 
 interface WeekendPollViewProps {
   poll: WeekendPoll | null;
@@ -707,7 +708,7 @@ export default function WeekendPollView({
             Liste des participants ({filteredResponses.length})
           </h2>
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <select
+            <Select
               value={filterSlot}
               onChange={(e) => setFilterSlot(e.target.value)}
               className="min-h-[44px] cursor-pointer rounded-sm border border-line bg-paper px-3 py-1.5 font-narrow text-xs font-bold uppercase tracking-[0.04em] text-ink focus:outline-hidden dark:border-night-line dark:bg-night-3 dark:text-snow"
@@ -720,8 +721,8 @@ export default function WeekendPollView({
                 </option>
               ))}
               <option value="absent">Absents</option>
-            </select>
-            <select
+            </Select>
+            <Select
               value={filterGroup}
               onChange={(e) => setFilterGroup(e.target.value)}
               className="min-h-[44px] cursor-pointer rounded-sm border border-line bg-paper px-3 py-1.5 font-narrow text-xs font-bold uppercase tracking-[0.04em] text-ink focus:outline-hidden dark:border-night-line dark:bg-night-3 dark:text-snow"
@@ -733,7 +734,7 @@ export default function WeekendPollView({
                   {g.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
 

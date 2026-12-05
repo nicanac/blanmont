@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import BankClient from '@/app/admin/commandes/banque/components/BankClient';
 import type { BankTransaction } from '@/app/types/equipment';
+import { pick } from '@/tests/utils/select';
 
 const mocks = vi.hoisted(() => ({
   importCodaAction: vi.fn(),
@@ -65,7 +66,7 @@ describe('BankClient', () => {
     render(<BankClient unmatched={[tx]} matched={[]} pendingOrders={pendingOrders} />);
     const assign = screen.getByRole('button', { name: 'Associer à une commande' });
     expect((assign as HTMLButtonElement).disabled).toBe(true);
-    await userEvent.selectOptions(screen.getByLabelText(/Commande à associer/), 'o1');
+    pick(screen.getByLabelText(/Commande à associer/), 'o1');
     await userEvent.click(assign);
     await waitFor(() => expect(mocks.assignTransactionAction).toHaveBeenCalledWith('t1', 'o1'));
 

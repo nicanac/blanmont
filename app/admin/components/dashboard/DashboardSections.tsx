@@ -5,6 +5,7 @@ import { motion, MotionConfig } from 'motion/react';
 import { Bars3Icon, ChevronDownIcon, ChevronUpIcon } from '@heroicons/react/24/outline';
 import SquishSwitch from '@/app/components/reactbits/SquishSwitch';
 import { cn } from '@/app/utils/cn';
+import { Select } from '@/app/components/ui/Select';
 import { useDashboardLayout } from './DashboardLayoutContext';
 import { useDragReorder, type DragView } from './useDragReorder';
 import {
@@ -201,7 +202,7 @@ function SectionFrame({
           <label className="sr-only" htmlFor={`${titleId}-zone`}>
             Emplacement de la section {meta.title}
           </label>
-          <select
+          <Select
             id={`${titleId}-zone`}
             value={zone}
             onChange={(event) => {
@@ -215,7 +216,7 @@ function SectionFrame({
                 {DASHBOARD_ZONE_LABELS[z]}
               </option>
             ))}
-          </select>
+          </Select>
           <SquishSwitch
             checked={!hidden}
             onChange={(shown) =>

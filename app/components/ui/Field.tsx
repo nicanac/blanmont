@@ -4,7 +4,7 @@ import { cn } from '@/app/utils/cn';
 /**
  * The one field of member and public forms (login, auth, join, search, checkout): white field on
  * `rule`, `night-3` by night, brand caret and focus ring, 16 px text below `sm` so iOS Safari does
- * not zoom the page on focus. Use `fieldClass` for a `<select>` or `<textarea>`.
+ * not zoom the page on focus. Use `fieldClass` for a `<textarea>`, or as the `className` of the searchable `Select` (ui/Select.tsx), which replaces every native `<select>`.
  */
 export const fieldClass =
   'block min-h-11 w-full rounded-md border border-line bg-white px-3 py-2 text-base text-ink caret-brand placeholder:text-ink-3 transition-colors duration-150 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-brand-strong sm:text-sm dark:border-night-line dark:bg-night-3 dark:text-snow dark:placeholder:text-snow-3';

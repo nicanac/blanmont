@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import EventTraceLinker from '@/app/admin/traces/components/EventTraceLinker';
 import EventTraceFields, { type EventTraceValue } from '@/app/admin/events/components/EventTraceFields';
 import type { TraceLinksPayload } from '@/app/lib/event-trace';
+import { pick, selectOptions, selectValue } from '@/tests/utils/select';
 
 vi.mock('next/link', () => ({
   default: ({ children, href, ...props }: any) => (
@@ -87,7 +88,7 @@ describe('Linking a catalog trace to a ride (#255)', () => {
       render(<EventTraceLinker />);
       const [saturday] = within(await screen.findByRole('list')).getAllByRole('form');
 
-      fireEvent.change(within(saturday).getByLabelText('Trace du catalogue'), { target: { value: 'dyle' } });
+      pick(within(saturday).getByLabelText('Trace du catalogue'), 'dyle');
       expect(putCalls(fetchMock)).toEqual([]); // no auto-save on change
 
       fireEvent.click(within(saturday).getByRole('button', { name: /Lier/ }));
@@ -105,7 +106,7 @@ describe('Linking a catalog trace to a ride (#255)', () => {
       render(<EventTraceLinker />);
       const [, sunday] = within(await screen.findByRole('list')).getAllByRole('form');
 
-      fireEvent.change(within(sunday).getByLabelText('Trace du catalogue'), { target: { value: '' } });
+      pick(within(sunday).getByLabelText('Trace du catalogue'), '');
       fireEvent.click(within(sunday).getByRole('button', { name: 'Retirer' }));
 
       await waitFor(() => expect(toast.success).toHaveBeenCalled());
@@ -136,8 +137,8 @@ describe('Linking a catalog trace to a ride (#255)', () => {
         expect(within(sunday).getByText('GR1 : Vallée de la Dyle', { selector: 'span' })).toBeInTheDocument();
         expect(within(sunday).getByText('GR2 : Abbaye de Villers', { selector: 'span' })).toBeInTheDocument();
         const first = within(sunday).getByRole('group', { name: /Trace 1/ });
-        expect(within(first).getByLabelText('Groupe ou distance')).toHaveValue('GR1');
-        expect(within(first).getByLabelText('Trace du catalogue')).toHaveValue('dyle');
+        expect(selectValue(within(first).getByLabelText('Groupe ou distance'))).toBe('GR1');
+        expect(selectValue(within(first).getByLabelText('Trace du catalogue'))).toBe('dyle');
         expect(within(sunday).getByRole('group', { name: /Trace 2/ })).toBeInTheDocument();
         expect(saveButton(sunday)).toBeDisabled();
       });
@@ -147,21 +148,19 @@ describe('Linking a catalog trace to a ride (#255)', () => {
         render(<EventTraceLinker />);
         const [saturday] = within(await screen.findByRole('list')).getAllByRole('form');
 
-        fireEvent.change(within(saturday).getByLabelText('Trace du catalogue'), { target: { value: 'dyle' } });
+        pick(within(saturday).getByLabelText('Trace du catalogue'), 'dyle');
         fireEvent.click(within(saturday).getByRole('button', { name: /Ajouter une trace/ }));
 
         const first = within(saturday).getByRole('group', { name: /Trace 1/ });
         const second = within(saturday).getByRole('group', { name: /Trace 2/ });
         // The new row's label field takes the focus; the ride's distances are offered as labels.
         await waitFor(() => expect(within(second).getByLabelText('Groupe ou distance')).toHaveFocus());
-        const options = Array.from(within(second).getByLabelText('Groupe ou distance').querySelectorAll('option')).map(
-          (o) => (o as HTMLOptionElement).value
-        );
+        const options = selectOptions(within(second).getByLabelText('Groupe ou distance')).map((o) => o.value);
         expect(options).toEqual(expect.arrayContaining(['60 km', '85 km']));
 
-        fireEvent.change(within(first).getByLabelText('Groupe ou distance'), { target: { value: '85 km' } });
-        fireEvent.change(within(second).getByLabelText('Groupe ou distance'), { target: { value: '60 km' } });
-        fireEvent.change(within(second).getByLabelText('Trace du catalogue'), { target: { value: 'villers' } });
+        pick(within(first).getByLabelText('Groupe ou distance'), '85 km');
+        pick(within(second).getByLabelText('Groupe ou distance'), '60 km');
+        pick(within(second).getByLabelText('Trace du catalogue'), 'villers');
         expect(putCalls(fetchMock)).toEqual([]);
         fireEvent.click(saveButton(saturday));
 
@@ -198,7 +197,7 @@ describe('Linking a catalog trace to a ride (#255)', () => {
         ]);
         // Back to one trace: no remove button, the label stays since it has one.
         expect(within(sunday).queryByRole('button', { name: /Retirer la trace/ })).not.toBeInTheDocument();
-        expect(within(sunday).getByLabelText('Groupe ou distance')).toHaveValue('GR2');
+        expect(selectValue(within(sunday).getByLabelText('Groupe ou distance'))).toBe('GR2');
       });
 
       it('keeps a link typed by hand when the other traces change', async () => {
@@ -221,8 +220,8 @@ describe('Linking a catalog trace to a ride (#255)', () => {
         const first = within(saturday).getByRole('group', { name: /Trace 1/ });
         const second = within(saturday).getByRole('group', { name: /Trace 2/ });
 
-        expect(within(first).getByLabelText('Trace du catalogue')).toHaveDisplayValue('Lien saisi à la main (conservé)');
-        fireEvent.change(within(second).getByLabelText('Trace du catalogue'), { target: { value: 'villers' } });
+        expect(within(first).getByLabelText('Trace du catalogue')).toHaveTextContent('Lien saisi à la main (conservé)');
+        pick(within(second).getByLabelText('Trace du catalogue'), 'villers');
         fireEvent.click(saveButton(saturday));
 
         await waitFor(() => expect(toast.success).toHaveBeenCalled());
@@ -269,7 +268,7 @@ describe('Linking a catalog trace to a ride (#255)', () => {
       render(<EventTraceLinker />);
       const [saturday] = within(await screen.findByRole('list')).getAllByRole('form');
 
-      fireEvent.change(within(saturday).getByLabelText('Trace du catalogue'), { target: { value: 'dyle' } });
+      pick(within(saturday).getByLabelText('Trace du catalogue'), 'dyle');
       fireEvent.click(within(saturday).getByRole('button', { name: /Lier/ }));
 
       await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Trace introuvable dans le catalogue'));
@@ -403,7 +402,7 @@ describe('Linking a catalog trace to a ride (#255)', () => {
       const select = screen.getByLabelText('Trace du catalogue');
       await waitFor(() => expect(select).toBeEnabled());
 
-      fireEvent.change(select, { target: { value: 'dyle' } });
+      pick(select, 'dyle');
 
       expect(current()).toEqual([row({ traceId: 'dyle', gpxUrl: 'https://f.io/dyle.gpx' })]);
       expect(screen.getByLabelText(/Lien de la trace/)).toHaveAttribute('readonly');
@@ -415,7 +414,7 @@ describe('Linking a catalog trace to a ride (#255)', () => {
       const select = screen.getByLabelText('Trace du catalogue');
       await waitFor(() => expect(select).toBeEnabled());
 
-      fireEvent.change(select, { target: { value: '' } });
+      pick(select, '');
       const input = screen.getByLabelText(/Lien de la trace/);
       expect(input).not.toHaveAttribute('readonly');
       fireEvent.change(input, { target: { value: 'https://www.strava.com/routes/1' } });
@@ -455,18 +454,18 @@ describe('Linking a catalog trace to a ride (#255)', () => {
       // The new row's label field takes the focus.
       await waitFor(() => expect(within(second).getByLabelText('Groupe ou distance')).toHaveFocus());
 
-      fireEvent.change(within(first).getByLabelText('Groupe ou distance'), { target: { value: 'A' } });
-      fireEvent.change(within(second).getByLabelText('Groupe ou distance'), { target: { value: '60 km' } });
-      fireEvent.change(within(second).getByLabelText('Trace du catalogue'), { target: { value: 'villers' } });
+      pick(within(first).getByLabelText('Groupe ou distance'), 'A');
+      pick(within(second).getByLabelText('Groupe ou distance'), '60 km');
+      pick(within(second).getByLabelText('Trace du catalogue'), 'villers');
 
       expect(current()).toEqual([
         row({ label: 'A', traceId: 'dyle', gpxUrl: 'https://f.io/dyle.gpx' }),
         row({ label: '60 km', traceId: 'villers', gpxUrl: 'https://www.komoot.com/tour/9' }),
       ]);
-      // The label is a select: the configured groups, then the ride's distances.
+      // The label is a searchable select: the configured groups, then the ride's distances.
       const select = within(second).getByLabelText('Groupe ou distance');
-      expect(select.tagName).toBe('SELECT');
-      const options = Array.from(select.querySelectorAll('option')).map((o) => (o as HTMLOptionElement).value);
+      expect(select).toHaveAttribute('role', 'combobox');
+      const options = selectOptions(select).map((o) => o.value);
       expect(options).toEqual(expect.arrayContaining(['A', 'B', 'VTT', '60 km', '85 km']));
     });
 
@@ -486,7 +485,7 @@ describe('Linking a catalog trace to a ride (#255)', () => {
 
       expect(current()).toEqual([row({ label: 'GR3', gpxUrl: 'https://www.strava.com/routes/1' })]);
       // Back to one trace: its label stays visible since it has one.
-      expect(screen.getByLabelText('Groupe ou distance')).toHaveValue('GR3');
+      expect(selectValue(screen.getByLabelText('Groupe ou distance'))).toBe('GR3');
       await waitFor(() => expect(screen.getByRole('button', { name: /Ajouter une trace/ })).toHaveFocus());
     });
 
