@@ -4,7 +4,7 @@ import { ArrowRightIcon, ArrowTopRightOnSquareIcon } from '@heroicons/react/24/o
 import { getCalendarEvents } from '@/app/lib/firebase/calendar';
 import { rideTraceLinks } from '@/app/lib/ride-traces';
 import Badge from '@/app/components/ui/Badge';
-import { getTodayIso } from '@/app/utils/date';
+import { getBrusselsTodayIso } from '@/app/utils/date';
 import { formatDateWeekday, formatDistances, formatRideDay } from '@/app/utils/format';
 import AdminSection from '../components/AdminSection';
 import { AdminRowActions } from '../components/AdminRowActions';
@@ -33,7 +33,8 @@ const dateCellClass =
 export default async function AdminEventsPage(): Promise<React.ReactElement> {
   const events = await getCalendarEvents();
 
-  const today = getTodayIso();
+  // Club day (Europe/Brussels): on the UTC server, yesterday's ride stayed « à venir » until 01:00 or 02:00.
+  const today = getBrusselsTodayIso();
   const upcoming = events
     .filter((e) => e.isoDate >= today)
     .map((event) => ({ event, traces: rideTraceLinks(event) }));
