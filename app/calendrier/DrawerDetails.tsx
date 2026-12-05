@@ -9,6 +9,7 @@ import {
   ArrowDownTrayIcon,
   ArrowTopRightOnSquareIcon,
   CheckCircleIcon,
+  ArrowRightIcon,
 } from '@heroicons/react/24/outline';
 import type { CalendarEvent } from '../types';
 import { useGroupLabels } from '../context/GroupLabelsContext';
@@ -21,6 +22,8 @@ import EventPhotos from './EventPhotos';
 import type { EventAlbum } from '../lib/event-albums';
 import { rideHoursFromDistances } from '../lib/ride-outfit';
 import { rideTraceLinks, traceDownloadLabel } from '../lib/ride-traces';
+import { RouteThumb } from '../components/carte/RouteThumb';
+import type { RideRoute } from './ride-routes';
 
 type AttendeeInfo = CalendarAttendee;
 
@@ -33,6 +36,7 @@ export default function DrawerDetails({
   attendees,
   albums,
   albumCandidates,
+  route,
   eventDone,
   hasVoted,
   isAuthenticated,
@@ -42,6 +46,8 @@ export default function DrawerDetails({
   attendees: AttendeeInfo[];
   albums?: EventAlbum[];
   albumCandidates?: EventAlbum[];
+  /** Catalogue route the ride follows (traces are for members, #252). */
+  route?: RideRoute;
   eventDone: boolean;
   hasVoted: boolean;
   isAuthenticated: boolean;
@@ -74,6 +80,33 @@ export default function DrawerDetails({
           hours={rideHoursFromDistances(event.distances)}
         />
       </div>
+
+      {/* The route drawn from the catalogue, for members; opens its sheet on /traces. */}
+      {isAuthenticated && route && event.traceId && (
+        <Link
+          href={`/traces/${encodeURIComponent(event.traceId)}`}
+          className="group flex items-center gap-3 rounded-lg border border-line bg-paper p-2 transition-colors hover:border-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:gap-4 sm:p-3 dark:border-night-line dark:bg-night-3 dark:hover:border-white/30"
+        >
+          <RouteThumb
+            polyline={route.polyline}
+            name={route.name}
+            width={160}
+            height={120}
+            decorative
+            className="h-20 w-28 shrink-0 rounded-sm border border-line bg-white sm:h-24 sm:w-32 dark:border-night-line dark:bg-night-2"
+          />
+          <span className="min-w-0 space-y-0.5">
+            <span className="block font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
+              Tracé de la sortie
+            </span>
+            <span className="block truncate text-sm font-bold text-ink dark:text-white">{route.name}</span>
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-strong group-hover:underline dark:text-brand-soft">
+              Voir le parcours
+              <ArrowRightIcon className="h-3.5 w-3.5" />
+            </span>
+          </span>
+        </Link>
+      )}
 
       {/* Primary Route Action Bar */}
       <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2.5 sm:gap-3">

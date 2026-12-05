@@ -5,6 +5,8 @@ import { getAllAttendance } from '../lib/firebase/attendance';
 import { getAllEventReviews } from '../lib/firebase/event-reviews';
 import { getMembers } from '../lib/firebase/members';
 import { getPhotoAlbums } from '../lib/firebase/galleries';
+import { getTraceCatalogue } from '../lib/firebase/traces';
+import { rideRoutes, type RideRoute } from './ride-routes';
 import { eventAlbums, type EventAlbums } from '../lib/event-albums';
 import { pollRespondentsByEvent } from '../lib/poll-attendance-loader';
 import { calendarAttendees, type CalendarAttendee, type PollRespondent } from '../lib/poll-attendance';
@@ -70,6 +72,15 @@ export default async function CalendarPage() {
       return { linked: {}, candidates: {} };
     });
 
+  // Catalogue route of each ride, drawn in the members' ride sheet. The cached public catalogue
+  // (no fetch of its own); a failed read only leaves the sheet without its drawing.
+  const routes: Record<string, RideRoute> = await getTraceCatalogue()
+    .then(({ traces }) => rideRoutes(rawEvents, traces))
+    .catch((error) => {
+      console.error('Trace catalogue not loaded for the calendar:', error);
+      return {};
+    });
+
   const nextRide = getNextScheduledRide(events);
   const totalEvents = events.length;
   const eventsWithGpx = events.filter((e) => hasRideTrace(e)).length;
@@ -102,6 +113,7 @@ export default async function CalendarPage() {
             attendanceMap={attendanceMap}
             initialReviewsMap={allReviews}
             albums={albums}
+            routes={routes}
           />
         </Suspense>
       </section>

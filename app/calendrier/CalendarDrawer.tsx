@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { useIsMounted } from '../utils/useIsMounted';
 import type { CalendarAttendee } from '../lib/poll-attendance';
 import type { EventAlbum } from '../lib/event-albums';
+import type { RideRoute } from './ride-routes';
 import { deleteEventReviewAction } from '../actions';
 import { hasAnsweredPollForRideAction } from '../actions/polls';
 import { toast } from 'sonner';
@@ -32,6 +33,8 @@ interface CalendarDrawerProps {
   albums?: EventAlbum[];
   /** Unlinked albums taken on the ride's day, offered to admins. */
   albumCandidates?: EventAlbum[];
+  /** Catalogue route the ride follows, drawn for members. */
+  route?: RideRoute;
   onReviewsUpdated?: (reviews: EventReview[]) => void;
 }
 
@@ -43,6 +46,7 @@ export default function CalendarDrawer({
   reviews = [],
   albums,
   albumCandidates,
+  route,
   onReviewsUpdated,
 }: CalendarDrawerProps): React.ReactElement | null {
   const { user, isAuthenticated, isAdmin } = useAuth();
@@ -228,6 +232,7 @@ export default function CalendarDrawer({
                 attendees={attendees}
                 albums={albums}
                 albumCandidates={albumCandidates}
+                route={route}
                 eventDone={eventDone}
                 hasVoted={hasVoted}
                 isAuthenticated={isAuthenticated}
