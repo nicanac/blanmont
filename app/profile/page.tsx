@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useRequireAuth } from '../hooks/useRequireAuth';
 import { updateProfilePhotoAction, getMemberProfileAction, updateMemberEmergencyAction } from '../actions';
@@ -34,6 +34,8 @@ import AppDashboardSettings from '@/app/components/app-dashboard/AppDashboardSet
 import PushSettings from '@/app/components/pwa/PushSettings';
 import { PACE_GROUPS, type CyclingGroup } from '@/app/constants/cycling';
 import { Select } from '@/app/components/ui/Select';
+import { ProfileCompletenessCard } from '@/app/components/profile/ProfileCompletenessCard';
+import { profileCompleteness, type ProfileField } from '@/app/lib/profile-completeness';
 
 // Helper function to read file as Data URL
 const readFile = (file: File): Promise<string> => {
@@ -154,6 +156,21 @@ export default function ProfilePage(): React.ReactElement | null {
     iceRelationship: '',
     preferredGroup: 'B' as CyclingGroup,
   });
+  // Field to focus once the form is open (a link of the « Profil complété » checklist).
+  const focusFieldRef = useRef<ProfileField | null>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+
+  const focusProfileField = (field: ProfileField): void => {
+    const target = document.getElementById(`profile-field-${field}`);
+    target?.scrollIntoView?.({ block: 'center' });
+    target?.focus();
+  };
+
+  useEffect(() => {
+    if (!isEditingEmergency || !focusFieldRef.current) return;
+    focusProfileField(focusFieldRef.current);
+    focusFieldRef.current = null;
+  }, [isEditingEmergency]);
 
   useEffect(() => {
     if (user) {
@@ -203,6 +220,29 @@ export default function ProfilePage(): React.ReactElement | null {
   const roleText = rolesLabel(user.role);
   const cotisationStatus = profileData?.cotisation2026Status || 'pending';
   const hasIce = Boolean(profileData?.iceContactName && profileData?.iceContactPhone);
+  const completeness = profileCompleteness({
+    photoUrl: user.avatarUrl,
+    phone: profileData?.phone || user.phone,
+    iceContactName: profileData?.iceContactName,
+    iceContactPhone: profileData?.iceContactPhone,
+    iceRelationship: profileData?.iceRelationship,
+    ffbcLicenseNumber: profileData?.ffbcLicenseNumber,
+    preferredGroup: profileData?.preferredGroup,
+  });
+
+  /** A checklist link: the photo opens the picker, every other field opens the form on it. */
+  const fixField = (field: ProfileField): void => {
+    if (field === 'photo') {
+      photoInputRef.current?.click();
+      return;
+    }
+    if (isEditingEmergency) {
+      focusProfileField(field);
+      return;
+    }
+    focusFieldRef.current = field;
+    setIsEditingEmergency(true);
+  };
 
   return (
     <main className="min-h-screen bg-paper dark:bg-night transition-colors duration-200">
@@ -237,6 +277,8 @@ export default function ProfilePage(): React.ReactElement | null {
                   <CameraIcon className="h-4 w-4 text-brand" />
                   <span>Modifier la photo</span>
                   <input
+                    ref={photoInputRef}
+                    id="profile-field-photo"
                     type="file"
                     accept="image/*"
                     className="hidden"
@@ -312,6 +354,8 @@ export default function ProfilePage(): React.ReactElement | null {
               </div>
             </div>
           </div>
+
+          {profileData && <ProfileCompletenessCard completeness={completeness} onFix={fixField} />}
         </div>
 
         {/* Cropper Modal */}
@@ -466,10 +510,11 @@ export default function ProfilePage(): React.ReactElement | null {
               <form onSubmit={handleSaveEmergency} className="space-y-4 pt-2">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold text-ink-2 dark:text-snow-2 mb-1">
+                    <label htmlFor="profile-field-phone" className="block text-xs font-semibold text-ink-2 dark:text-snow-2 mb-1">
                       Votre GSM personnel
                     </label>
                     <input
+                      id="profile-field-phone"
                       type="tel"
                       value={emergencyForm.phone}
                       onChange={(e) => setEmergencyForm({ ...emergencyForm, phone: e.target.value })}
@@ -478,10 +523,11 @@ export default function ProfilePage(): React.ReactElement | null {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-ink-2 dark:text-snow-2 mb-1">
+                    <label htmlFor="profile-field-licence" className="block text-xs font-semibold text-ink-2 dark:text-snow-2 mb-1">
                       Licence FFBC
                     </label>
                     <input
+                      id="profile-field-licence"
                       type="text"
                       value={emergencyForm.ffbcLicenseNumber}
                       onChange={(e) => setEmergencyForm({ ...emergencyForm, ffbcLicenseNumber: e.target.value })}
@@ -490,10 +536,11 @@ export default function ProfilePage(): React.ReactElement | null {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-ink-2 dark:text-snow-2 mb-1">
+                    <label htmlFor="profile-field-group" className="block text-xs font-semibold text-ink-2 dark:text-snow-2 mb-1">
                       Allure de peloton préférée
                     </label>
                     <Select
+                      id="profile-field-group"
                       value={emergencyForm.preferredGroup}
                       onChange={(e) =>
                         setEmergencyForm({
@@ -514,10 +561,11 @@ export default function ProfilePage(): React.ReactElement | null {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
                   <div className="sm:col-span-1">
-                    <label className="block text-xs font-semibold text-ink-2 dark:text-snow-2 mb-1">
+                    <label htmlFor="profile-field-ice" className="block text-xs font-semibold text-ink-2 dark:text-snow-2 mb-1">
                       Nom du contact ICE *
                     </label>
                     <input
+                      id="profile-field-ice"
                       type="text"
                       required
                       value={emergencyForm.iceContactName}
@@ -527,10 +575,11 @@ export default function ProfilePage(): React.ReactElement | null {
                     />
                   </div>
                   <div className="sm:col-span-1">
-                    <label className="block text-xs font-semibold text-ink-2 dark:text-snow-2 mb-1">
+                    <label htmlFor="profile-field-icePhone" className="block text-xs font-semibold text-ink-2 dark:text-snow-2 mb-1">
                       Téléphone ICE *
                     </label>
                     <input
+                      id="profile-field-icePhone"
                       type="tel"
                       required
                       value={emergencyForm.iceContactPhone}
@@ -540,10 +589,11 @@ export default function ProfilePage(): React.ReactElement | null {
                     />
                   </div>
                   <div className="sm:col-span-1">
-                    <label className="block text-xs font-semibold text-ink-2 dark:text-snow-2 mb-1">
+                    <label htmlFor="profile-field-iceRelationship" className="block text-xs font-semibold text-ink-2 dark:text-snow-2 mb-1">
                       Lien de parenté
                     </label>
                     <input
+                      id="profile-field-iceRelationship"
                       type="text"
                       value={emergencyForm.iceRelationship}
                       onChange={(e) => setEmergencyForm({ ...emergencyForm, iceRelationship: e.target.value })}
