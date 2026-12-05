@@ -28,6 +28,7 @@ import { logCategoryLabel, logSeverityLabel } from '../labels';
 import { useTableSort } from '../../components/useTableSort';
 import { SortableTh, TableSortPicker, TableSortStatus } from '../../components/SortableTable';
 import type { SortColumns, SortState } from '../../components/table-sort';
+import { Select } from '@/app/components/ui/Select';
 
 type TriageSortKey = 'date' | 'moderation' | 'categorie' | 'evenement' | 'utilisateur';
 
@@ -423,7 +424,7 @@ export default function ReviewTriageTab({
             />
 
             {/* Category Dropdown */}
-            <select
+            <Select
               aria-label="Filtrer par catégorie"
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value as LogCategory | 'all')}
@@ -435,10 +436,10 @@ export default function ReviewTriageTab({
               <option value="participation">Sorties &amp; Votes</option>
               <option value="admin">Administration</option>
               <option value="security">Sécurité</option>
-            </select>
+            </Select>
 
             {/* Severity Dropdown */}
-            <select
+            <Select
               aria-label="Filtrer par gravité"
               value={selectedSeverity}
               onChange={(e) => setSelectedSeverity(e.target.value as LogSeverity | 'all')}
@@ -449,10 +450,10 @@ export default function ReviewTriageTab({
               <option value="warn">Avertissement</option>
               <option value="error">Erreur</option>
               <option value="security">Alerte Sécurité</option>
-            </select>
+            </Select>
 
             {/* User Segment Dropdown */}
-            <select
+            <Select
               aria-label="Filtrer par profil utilisateur"
               value={selectedUserSegment}
               onChange={(e) => setSelectedUserSegment(e.target.value as UserSegment | 'all')}
@@ -462,7 +463,7 @@ export default function ReviewTriageTab({
               <option value="anonymous">Visiteurs anonymes</option>
               <option value="member">Membres du club</option>
               <option value="admin">Administrateurs</option>
-            </select>
+            </Select>
 
             <span className="text-legend font-sans text-ink-3 dark:text-snow-3 ml-auto tabular-nums">
               {filteredLogs.length} sur {logs.length} affichés

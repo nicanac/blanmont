@@ -33,6 +33,7 @@ import { useIsStandalone } from '@/app/hooks/useIsStandalone';
 import AppDashboardSettings from '@/app/components/app-dashboard/AppDashboardSettings';
 import PushSettings from '@/app/components/pwa/PushSettings';
 import { PACE_GROUPS, type CyclingGroup } from '@/app/constants/cycling';
+import { Select } from '@/app/components/ui/Select';
 
 // Helper function to read file as Data URL
 const readFile = (file: File): Promise<string> => {
@@ -492,7 +493,7 @@ export default function ProfilePage(): React.ReactElement | null {
                     <label className="block text-xs font-semibold text-ink-2 dark:text-snow-2 mb-1">
                       Allure de peloton préférée
                     </label>
-                    <select
+                    <Select
                       value={emergencyForm.preferredGroup}
                       onChange={(e) =>
                         setEmergencyForm({
@@ -507,7 +508,7 @@ export default function ProfilePage(): React.ReactElement | null {
                           {groupFullName(g.id)} ({g.speed})
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                 </div>
 

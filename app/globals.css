@@ -227,44 +227,36 @@ a {
   }
 }
 
-/* Branded customizable select (progressive enhancement: falls back to native picker where unsupported) */
-@supports (appearance: base-select) {
-  .ign-select,
-  .ign-select::picker(select) {
-    appearance: base-select;
+/* Select panel (app/components/ui/Select.tsx): the sheet plots in from its trigger, options rise in one
+   after the other. Motion is opt-in: with reduced motion the panel simply appears. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes select-panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(-0.25rem) scale(0.97);
+    }
   }
-  .ign-select {
-    display: inline-flex;
-    align-items: center;
+  @keyframes select-option-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.3rem);
+    }
   }
-  .ign-select::picker-icon {
-    display: none;
+  .select-panel {
+    animation: select-panel-in 0.16s var(--ease-plot);
   }
-  .ign-select::picker(select) {
-    background-color: #ffffff;
-    color: var(--color-ink);
-    border: 1px solid var(--color-line-strong);
-    border-radius: var(--radius-md);
-    padding: 0.25rem;
-    box-shadow: var(--shadow-lg);
+  .select-panel[data-side='top'] {
+    animation-name: select-panel-in-up;
   }
-  .dark .ign-select::picker(select) {
-    background-color: var(--color-night-2);
-    color: var(--color-snow);
-    border-color: var(--color-night-line-strong);
+  @keyframes select-panel-in-up {
+    from {
+      opacity: 0;
+      transform: translateY(0.25rem) scale(0.97);
+    }
   }
-  .ign-select option {
-    padding: 0.5rem 0.75rem;
-    border-radius: var(--radius-sm);
-    font-size: 0.875rem;
-  }
-  .ign-select option:hover,
-  .ign-select option:checked {
-    background-color: var(--color-paper-2);
-  }
-  .dark .ign-select option:hover,
-  .dark .ign-select option:checked {
-    background-color: var(--color-night-3);
+  .select-option {
+    animation: select-option-in 0.22s var(--ease-plot) backwards;
+    animation-delay: calc(var(--i, 0) * 16ms);
   }
 }
 

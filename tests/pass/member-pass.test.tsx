@@ -7,6 +7,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import MemberPassClient from '@/app/profile/pass/MemberPassClient';
 import { getMemberProfileAction, updateMemberEmergencyAction } from '@/app/actions';
 import * as authContext from '@/app/context/AuthContext';
+import { pick, selectValue } from '@/tests/utils/select';
 
 const mockPush = vi.fn();
 const mockReplace = vi.fn();
@@ -202,9 +203,9 @@ describe('MemberPassClient (/profile/pass)', () => {
     expect(await screen.findByText('O+')).toBeInTheDocument();
 
     fireEvent.click(screen.getAllByRole('button', { name: /Modifier/i })[0]);
-    const select = screen.getByLabelText(/Groupe sanguin/i) as HTMLSelectElement;
-    expect(select.value).toBe('O+');
-    fireEvent.change(select, { target: { value: 'AB-' } });
+    const select = screen.getByLabelText(/Groupe sanguin/i);
+    expect(selectValue(select)).toBe('O+');
+    pick(select, 'AB-');
     fireEvent.click(screen.getByRole('button', { name: /Enregistrer/i }));
 
     await waitFor(() => {

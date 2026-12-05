@@ -8,6 +8,7 @@ import PointageExpressClient, {
   getDefaultPointageEventId,
 } from '@/app/admin/pointage-express/PointageExpressClient';
 import type { CalendarEvent, Member } from '@/app/types';
+import { pick, selectValue } from '@/tests/utils/select';
 
 vi.mock('next/link', () => ({
   default: ({ children, href, ...props }: any) => (
@@ -151,16 +152,16 @@ describe('Pointage Express - Event Selection Logic', () => {
 
       const select = screen.getByRole('combobox', {
         name: /sortie sélectionnée pour le pointage/i,
-      }) as HTMLSelectElement;
+      });
 
       expect(select).toBeInTheDocument();
-      // Should have optgroups
-      const optgroups = select.querySelectorAll('optgroup');
-      expect(optgroups.length).toBeGreaterThan(0);
+      // Should have option groups
+      fireEvent.click(select);
+      const list = document.getElementById(select.getAttribute('aria-controls')!)!;
+      expect(list.querySelectorAll('[role="group"]').length).toBeGreaterThan(0);
 
       // Verify options are available
-      const options = select.querySelectorAll('option');
-      expect(options.length).toBe(fullSeasonEvents.length);
+      expect(list.querySelectorAll('[role="option"]').length).toBe(fullSeasonEvents.length);
     });
 
     it('allows changing the selected event and updates attendance data reactively', () => {
@@ -184,11 +185,11 @@ describe('Pointage Express - Event Selection Logic', () => {
 
       const select = screen.getByRole('combobox', {
         name: /sortie sélectionnée pour le pointage/i,
-      }) as HTMLSelectElement;
+      });
 
       // Select Saturday event
-      fireEvent.change(select, { target: { value: 'event-this-saturday' } });
-      expect(select.value).toBe('event-this-saturday');
+      pick(select, 'event-this-saturday');
+      expect(selectValue(select)).toBe('event-this-saturday');
 
       // 1 present is displayed beside the page title
       expect(document.getElementById('pointage-express-present')).toHaveTextContent(/1\s*\/ 2\s*présent$/);
@@ -207,9 +208,9 @@ describe('Pointage Express - Event Selection Logic', () => {
 
       const select = screen.getByRole('combobox', {
         name: /sortie sélectionnée pour le pointage/i,
-      }) as HTMLSelectElement;
+      });
 
-      expect(select.value).toBe('event-this-sunday');
+      expect(selectValue(select)).toBe('event-this-sunday');
     });
   });
 });

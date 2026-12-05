@@ -12,6 +12,7 @@ vi.mock('next/navigation', () => ({
 
 import MembersTable from '@/app/admin/members/components/MembersTable';
 import type { Member } from '@/app/types';
+import { pick } from '@/tests/utils/select';
 
 const members = [
   {
@@ -104,7 +105,7 @@ describe('MembersTable column sort', () => {
 
   it('offers the same sort on phones through a column picker and a direction toggle', () => {
     render(<MembersTable initialMembers={members} />);
-    fireEvent.change(screen.getByLabelText('Trier par'), { target: { value: 'cotisation' } });
+    pick(screen.getByLabelText('Trier par'), 'cotisation');
     expect(header('Cotisation').getAttribute('aria-sort')).toBe('ascending');
     expect(screen.getByRole('button', { name: 'Croissant' }).getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(screen.getByRole('button', { name: 'Décroissant' }));

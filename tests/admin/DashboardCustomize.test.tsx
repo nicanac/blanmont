@@ -7,6 +7,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import AdminDashboard from '@/app/admin/components/AdminDashboard';
 import { defaultDashboardLayout, normalizeDashboardLayout } from '@/app/admin/lib/dashboard-layout';
 import { baseDashboardData } from './fixtures/dashboard-data';
+import { pick } from '@/tests/utils/select';
 
 const mocks = vi.hoisted(() => ({
   save: vi.fn(),
@@ -128,7 +129,7 @@ describe('Customisable Quartier Général', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Monter la section Prochaines sorties' }));
     expect(sectionOrder().indexOf('upcoming-rides')).toBeLessThan(sectionOrder().indexOf('peloton'));
 
-    fireEvent.change(screen.getByLabelText('Emplacement de la section Équipements & Banque'), { target: { value: 'top' } });
+    pick(screen.getByLabelText('Emplacement de la section Équipements & Banque'), 'top');
     expect(sectionOrder().indexOf('equipment')).toBeLessThan(sectionOrder().indexOf('upcoming-rides'));
 
     fireEvent.click(screen.getByRole('switch', { name: 'Afficher la section Repère géodésique' }));

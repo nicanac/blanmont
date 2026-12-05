@@ -6,6 +6,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import AdminGalerieClient from '@/app/admin/galerie/AdminGalerieClient';
 import type { PhotoAlbum } from '@/app/types';
+import { selectValue } from '@/tests/utils/select';
 
 vi.mock('next/image', () => ({
   default: ({
@@ -96,9 +97,7 @@ describe('AdminGalerieClient Component', () => {
       (screen.getByLabelText(/Description \/ Récit de la sortie/i) as HTMLTextAreaElement).value
     ).toBe('Belle sortie en Brabant Wallon');
     expect((screen.getByLabelText(/Saison \(Année\)/i) as HTMLInputElement).value).toBe('2026');
-    expect((screen.getByLabelText(/Thème \/ Catégorie/i) as HTMLSelectElement).value).toBe(
-      'Sorties'
-    );
+    expect(selectValue(screen.getByLabelText(/Thème \/ Catégorie/i))).toBe('Sorties');
     fireEvent.click(screen.getByRole('button', { name: 'Suivant' }));
 
     // Step 2: link, cover picked among the album's photos (the current one kept), count

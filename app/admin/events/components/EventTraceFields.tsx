@@ -12,6 +12,7 @@ import {
 } from '@/app/lib/ride-traces';
 import { adminInputClass, adminLabelClass } from '@/app/admin/components/admin-field-classes';
 import { traceOptionLabel, useTraceLinks, type TraceLinksStatus } from './useTraceLinks';
+import { Select, type SelectOption } from '@/app/components/ui/Select';
 
 /** One trace of a ride in the event forms: what a group or a distance rides. */
 export type EventTraceValue = RideTraceRow;
@@ -33,34 +34,16 @@ interface TraceLabelOptionsProps {
   distanceNames: string[];
 }
 
-/** The `<option>`s of a trace's "Groupe ou distance" select: the club's groups, then the ride's distances. */
-export function TraceLabelOptions({ label, groupNames, distanceNames }: TraceLabelOptionsProps): React.ReactElement {
+/** The choices of a trace's "Groupe ou distance" select: the club's groups, then the ride's distances. */
+export function traceLabelOptions({ label, groupNames, distanceNames }: TraceLabelOptionsProps): SelectOption[] {
   // A label typed before this list existed stays selectable instead of being dropped.
   const kept = label !== '' && !groupNames.includes(label) && !distanceNames.includes(label);
-  return (
-    <>
-      <option value="">Choisir un groupe ou une distance</option>
-      {kept && <option value={label}>{label}</option>}
-      {groupNames.length > 0 && (
-        <optgroup label="Groupes">
-          {groupNames.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </optgroup>
-      )}
-      {distanceNames.length > 0 && (
-        <optgroup label="Distances de la sortie">
-          {distanceNames.map((name) => (
-            <option key={name} value={name}>
-              {name}
-            </option>
-          ))}
-        </optgroup>
-      )}
-    </>
-  );
+  return [
+    { value: '', label: 'Choisir un groupe ou une distance' },
+    ...(kept ? [{ value: label, label }] : []),
+    ...groupNames.map((name) => ({ value: name, label: name, group: 'Groupes' })),
+    ...distanceNames.map((name) => ({ value: name, label: name, group: 'Distances de la sortie' })),
+  ];
 }
 
 /** The label choices for a ride: configured group names, then its announced distances. */
@@ -128,16 +111,15 @@ function TraceRow({
           <label htmlFor={`traceLabel${suffix}`} className={adminLabelClass}>
             Groupe ou distance
           </label>
-          <select
+          <Select
             id={`traceLabel${suffix}`}
             name={`traces[${index}][label]`}
             value={row.label}
             onChange={(e) => onChange({ ...row, label: e.target.value })}
             aria-describedby={`traceLabel${suffix}-hint`}
             className={fieldClass}
-          >
-            <TraceLabelOptions label={row.label} groupNames={groupNames} distanceNames={distanceNames} />
-          </select>
+            options={traceLabelOptions({ label: row.label, groupNames, distanceNames })}
+          />
           <p id={`traceLabel${suffix}-hint`} className="mt-1 text-xs text-ink-3 dark:text-snow-3">
             Ce que les membres lisent à côté du bouton de téléchargement.
           </p>
@@ -149,7 +131,7 @@ function TraceRow({
         <label htmlFor={`traceId${suffix}`} className={adminLabelClass}>
           Trace du catalogue
         </label>
-        <select
+        <Select
           id={`traceId${suffix}`}
           name={`traces[${index}][traceId]`}
           value={row.traceId}
@@ -168,7 +150,7 @@ function TraceRow({
               {traceOptionLabel(trace)}
             </option>
           ))}
-        </select>
+        </Select>
         <p id={`traceId${suffix}-hint`} className="mt-1 text-xs text-ink-3 dark:text-snow-3" aria-live="polite">
           {catalogHint}
         </p>

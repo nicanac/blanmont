@@ -9,6 +9,7 @@ import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { PACE_GROUPS, type CyclingGroup } from '@/app/constants/cycling';
 import MemberPhotoField from './MemberPhotoField';
 import MemberRoleSelector from './MemberRoleSelector';
+import { Select } from '@/app/components/ui/Select';
 
 export type CotisationStatus = 'paid' | 'pending' | 'exempt' | 'honorary';
 
@@ -186,7 +187,7 @@ export default function MemberFormFields({
               <label htmlFor={id('cotisation')} className={adminLabelClass}>
                 Statut Cotisation Annuelle
               </label>
-              <select
+              <Select
                 id={id('cotisation')}
                 value={value.cotisation2026Status}
                 onChange={(e) =>
@@ -198,7 +199,7 @@ export default function MemberFormFields({
                 <option value="paid">À jour (payée)</option>
                 <option value="exempt">Non affilié</option>
                 <option value="honorary">Membre d&apos;Honneur</option>
-              </select>
+              </Select>
             </div>
             <div>
               <label htmlFor={id('cotisation-date')} className={adminLabelClass}>
@@ -297,7 +298,7 @@ export default function MemberFormFields({
             <label htmlFor={id('group')} className={adminLabelClass}>
               Groupe habituel d&apos;allure
             </label>
-            <select
+            <Select
               id={id('group')}
               name="preferredGroup"
               value={value.preferredGroup}
@@ -310,7 +311,7 @@ export default function MemberFormFields({
                   {groupFullName(g.id)} ({g.speed})
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
       </AdminSection>

@@ -20,6 +20,7 @@ import { memberNameParts } from '@/app/lib/member-name';
 import GroupName from '@/app/components/shared/GroupName';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { weekendSchedule, weekendTimes } from '@/app/lib/weekendSchedule';
+import { Select } from '@/app/components/ui/Select';
 
 interface ProspectDetailModalProps {
   isOpen: boolean;
@@ -344,7 +345,7 @@ export default function ProspectDetailModal({
               >
                 Capitaine Mentor Attitré
               </label>
-              <select
+              <Select
                 id="mentor-captain"
                 value={selectedCaptainId}
                 onChange={(e) => setSelectedCaptainId(e.target.value)}
@@ -356,7 +357,7 @@ export default function ProspectDetailModal({
                     {cap.name} {cap.role?.length ? `(${Array.isArray(cap.role) ? cap.role.join(', ') : cap.role})` : ''}
                   </option>
                 ))}
-              </select>
+              </Select>
               <p className="text-xs text-ink-3 dark:text-snow-3">
                 Le capitaine mentor prend en charge le candidat le jour de la sortie.
               </p>
