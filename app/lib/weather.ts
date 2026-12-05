@@ -3,6 +3,8 @@
  * Default location: Blanmont / Chastre (Brabant Wallon, Belgique): 50.6092° N, 4.6366° E.
  */
 
+import type { RideConditions } from './ride-outfit';
+
 export interface RideWeather {
   isAvailable: boolean;
   date: string;
@@ -207,4 +209,121 @@ export async function getRideWeather(
     console.error('Failed to fetch ride weather:', err);
     return null;
   }
+}
+
+/* ── Ride window forecast (outfit guide) ──────────────────────────────────────────────── */
+
+
+/** Raw hourly series of the ride-window request (current Open-Meteo variable names). */
+interface HourlySeries {
+  time: string[];
+  temperature_2m: number[];
+  apparent_temperature: number[];
+  precipitation_probability: (number | null)[];
+  precipitation: number[];
+  weather_code: number[];
+  wind_speed_10m: number[];
+  wind_gusts_10m: number[];
+  uv_index: (number | null)[];
+  is_day: number[];
+}
+
+const FORECAST_TTL_MS = 30 * 60 * 1000;
+const forecastCache = new Map<string, { at: number; data: Promise<HourlySeries | null> }>();
+
+/**
+ * One hourly forecast per place for the whole page (calendar drawer, weekend poll slots),
+ * kept 30 min: every ride of the next 16 days is read from the same answer.
+ */
+export function fetchHourlyForecast(
+  latitude = DEFAULT_LAT,
+  longitude = DEFAULT_LON
+): Promise<HourlySeries | null> {
+  const key = `${latitude},${longitude}`;
+  const hit = forecastCache.get(key);
+  if (hit && Date.now() - hit.at < FORECAST_TTL_MS) return hit.data;
+
+  const vars = [
+    'temperature_2m',
+    'apparent_temperature',
+    'precipitation_probability',
+    'precipitation',
+    'weather_code',
+    'wind_speed_10m',
+    'wind_gusts_10m',
+    'uv_index',
+    'is_day',
+  ].join(',');
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&hourly=${vars}&timezone=Europe%2FBrussels&forecast_days=16`;
+  const data = fetch(url, { signal: AbortSignal.timeout(4000) })
+    .then(async (res) => (res.ok ? ((await res.json()).hourly as HourlySeries) : null))
+    .catch(() => null)
+    .then((hourly) => {
+      // A failed answer is not kept: the next ride opened tries again.
+      if (!hourly?.time?.length) forecastCache.delete(key);
+      return hourly?.time?.length ? hourly : null;
+    });
+  forecastCache.set(key, { at: Date.now(), data });
+  return data;
+}
+
+/** Test hook: forget the cached forecasts. */
+export function clearForecastCache(): void {
+  forecastCache.clear();
+}
+
+/**
+ * Weather over a ride window (departure hour to departure + `hours`), read from the hourly
+ * forecast. Null when the date is outside the forecast (past, or beyond J-15) or the
+ * request failed: the outfit guide then shows nothing.
+ */
+export function rideConditionsFrom(
+  hourly: HourlySeries,
+  isoDate: string,
+  departure?: string,
+  hours = 3
+): RideConditions | null {
+  const start = parseHour(departure);
+  const span = Math.max(1, Math.ceil(hours));
+  const startIdx = hourly.time.indexOf(`${isoDate}T${String(start).padStart(2, '0')}:00`);
+  if (startIdx === -1) return null;
+  // Departure hour through the hour the ride ends, inclusive.
+  const idx = Array.from({ length: span + 1 }, (_, i) => startIdx + i).filter(
+    (i) => i < hourly.time.length
+  );
+  const pick = (series: (number | null)[] | undefined): number[] =>
+    idx.map((i) => series?.[i]).filter((v): v is number => typeof v === 'number' && !Number.isNaN(v));
+  const max = (xs: number[], d = 0): number => (xs.length ? Math.max(...xs) : d);
+  const min = (xs: number[], d = 0): number => (xs.length ? Math.min(...xs) : d);
+  const temps = pick(hourly.temperature_2m);
+  const feels = pick(hourly.apparent_temperature);
+  if (!temps.length) return null;
+  const wind = pick(hourly.wind_speed_10m);
+
+  return {
+    tempStart: temps[0],
+    tempMax: max(temps),
+    tempMin: min(temps),
+    feelsMin: min(feels, min(temps)),
+    feelsMax: max(feels, max(temps)),
+    windSpeed: wind.length ? wind.reduce((a, b) => a + b, 0) / wind.length : 0,
+    windGusts: max(pick(hourly.wind_gusts_10m)),
+    precipitationProb: max(pick(hourly.precipitation_probability)),
+    precipitationMm: pick(hourly.precipitation).reduce((a, b) => a + b, 0),
+    weatherCode: hourly.weather_code?.[startIdx] ?? 0,
+    uvMax: max(pick(hourly.uv_index)),
+    dark: pick(hourly.is_day).some((d) => d === 0),
+    hours,
+  };
+}
+
+/** Forecast over a ride window, from the shared hourly forecast. */
+export async function getRideConditions(
+  isoDate: string,
+  departure?: string,
+  hours = 3
+): Promise<RideConditions | null> {
+  if (!isoDate) return null;
+  const hourly = await fetchHourlyForecast();
+  return hourly ? rideConditionsFrom(hourly, isoDate, departure, hours) : null;
 }
