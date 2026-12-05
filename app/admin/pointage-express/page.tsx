@@ -35,9 +35,12 @@ export default async function PointageExpressPage(): Promise<React.ReactElement>
 
   // Members the poll already pre-checked, per ride (a ride listed here is never pre-checked again automatically).
   const pollPrefilled: Record<string, string[]> = {};
+  // Rides whose end-of-event email went out (ISO date of the send), per ride.
+  const endMailSent: Record<string, string> = {};
 
   allAttendance.forEach((att) => {
     if (att.pollPrefill) pollPrefilled[att.eventId] = prefilledMemberIds(att.pollPrefill);
+    if (att.endMail?.at) endMailSent[att.eventId] = att.endMail.at;
     attendanceMap[att.eventId] = {};
     if (att.members) {
       Object.values(att.members).forEach((m) => {
@@ -61,6 +64,7 @@ export default async function PointageExpressPage(): Promise<React.ReactElement>
         initialAttendanceMap={attendanceMap}
         pollRespondents={pollRespondents}
         initialPollPrefilled={pollPrefilled}
+        initialEndMailSent={endMailSent}
         leaderboardGroups={leaderboardGroups}
       />
     </div>
