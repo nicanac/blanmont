@@ -66,6 +66,14 @@ describe('CampaignDetail', () => {
     expect(screen.queryByText('Remise aux membres')).toBeNull();
   });
 
+  it('shades the size run per article, sizes in run order, with a reading per cell', () => {
+    render(<CampaignDetail campaign={campaign} matrix={matrix} toHandOver={[]} gobikReferences={{}} />);
+    const grid = screen.getByRole('table', { name: 'Unités à commander par article et par taille' });
+    const heads = Array.from(grid.querySelectorAll('th[scope="col"]')).map((th) => th.textContent);
+    expect(heads).toEqual(['M', 'L']);
+    expect(screen.getByText('Maillot, taille M : 3 unités à commander')).toBeTruthy();
+  });
+
   it('moves to the next step', async () => {
     render(<CampaignDetail campaign={campaign} matrix={matrix} toHandOver={[]} gobikReferences={{}} />);
     await userEvent.click(screen.getByRole('button', { name: 'Marquer commandée chez Gobik' }));
