@@ -69,4 +69,18 @@ describe('design-system guard (app/)', () => {
   it('paints no frosted glass (#337)', () => {
     expect(offenders(/(?<![\w-])backdrop-blur(?:-[a-z0-9]+)?(?![\w-])/g)).toEqual([]);
   });
+
+  it('grounds night surfaces on the night roles, never on dark:bg-ink (visual audit 2026-12-04)', () => {
+    expect(offenders(/dark:bg-ink(?![\w-])/g)).toEqual([]);
+  });
+
+  it('keeps placeholder inks paired with their sheet (visual audit 2026-12-04)', () => {
+    expect(offenders(/placeholder:text-snow-\d dark:placeholder:text-ink-\d/g)).toEqual([]);
+  });
+
+  it('draws routes, profiles and signal icons from tokens, not hex (visual audit 2026-12-04)', () => {
+    const inked = ['features/traces/', 'securite/', 'admin/statistics/'];
+    const hits = offenders(/['"]#[0-9a-fA-F]{3,8}['"]/g).filter((hit) => inked.some((dir) => hit.startsWith(dir)));
+    expect(hits).toEqual([]);
+  });
 });

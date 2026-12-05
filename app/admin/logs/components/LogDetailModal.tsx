@@ -85,7 +85,7 @@ export default function LogDetailModal({ log, onClose, onUpdateReview }: Props):
                 {logCategoryLabel(log.category)} · {log.action}
               </span>
             </div>
-            <h2 className="text-base font-wide font-extrabold text-ink dark:text-white">
+            <h2 className="text-base font-wide font-extrabold text-ink dark:text-snow">
               {log.title}
             </h2>
             <p className="text-xs font-narrow text-ink-3 dark:text-snow-3 tabular-nums mt-0.5">

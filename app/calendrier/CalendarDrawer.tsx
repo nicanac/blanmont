@@ -19,6 +19,7 @@ import { PHOTO_WIDTH } from '../lib/cloudinary-url';
 import type { CalendarAttendee } from '../lib/poll-attendance';
 import { formatDistances, formatRating } from '../utils/format';
 import RideWeatherBadge from '../components/ui/RideWeatherBadge';
+import { WeatherGlyph } from '../components/carte/WeatherGlyph';
 import RideOutfitGuide from '../components/outfit/RideOutfitGuide';
 import EventPhotos from './EventPhotos';
 import type { EventAlbum } from '../lib/event-albums';
@@ -128,13 +129,31 @@ const ROAD_OPTIONS: { id: RoadCondition; label: string }[] = [
   { id: 'piegeuse', label: 'Tracé piégeux' },
 ];
 
-const WEATHER_OPTIONS: { id: RideWeatherFeedback; label: string; icon: string }[] = [
-  { id: 'soleil', label: 'Soleil', icon: '☀️' },
-  { id: 'vent', label: 'Vent de face', icon: '💨' },
-  { id: 'pluvieux', label: 'Pluie / Humide', icon: '🌧️' },
-  { id: 'froid', label: 'Froid', icon: '❄️' },
-  { id: 'ideal', label: 'Idéal', icon: '🌈' },
+/** Felt weather, drawn with the sheet's sky glyphs (WMO code) instead of emoji; wind has its own mark. */
+const WEATHER_OPTIONS: { id: RideWeatherFeedback; label: string; sky: number | 'wind' }[] = [
+  { id: 'soleil', label: 'Soleil', sky: 0 },
+  { id: 'vent', label: 'Vent de face', sky: 'wind' },
+  { id: 'pluvieux', label: 'Pluie / Humide', sky: 61 },
+  { id: 'froid', label: 'Froid', sky: 71 },
+  { id: 'ideal', label: 'Idéal', sky: 1 },
 ];
+
+/** Three wind strokes in the WeatherGlyph line weight. */
+function WindGlyph({ className }: { className?: string }): React.ReactElement {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M3 8h11a2.5 2.5 0 1 0-2.5-2.5M3 12h16a2.5 2.5 0 1 1-2.5 2.5M3 16h8" />
+    </svg>
+  );
+}
 
 interface EventReviewFormProps {
   eventId: string;
@@ -270,7 +289,7 @@ function EventReviewForm({
               onClick={() => setEffort(opt.id)}
               className={`min-h-[44px] flex flex-col items-center justify-center p-2 rounded-md border text-xs font-semibold transition-all last:col-span-2 sm:last:col-span-1 ${
                 effort === opt.id
-                  ? 'border-brand bg-brand/10 text-brand dark:text-white font-bold'
+                  ? 'border-brand bg-brand/10 text-brand dark:text-snow font-bold'
                   : 'border-line dark:border-night-line bg-paper dark:bg-night-2 text-ink-3 dark:text-snow-3 hover:border-ink/30 dark:hover:border-white/30'
               }`}
             >
@@ -294,7 +313,7 @@ function EventReviewForm({
               onClick={() => setPace(opt.id)}
               className={`min-h-[44px] flex items-center justify-center px-3 py-2 rounded-md border text-xs font-semibold text-center transition-all ${
                 pace === opt.id
-                  ? 'border-brand bg-brand/10 text-brand dark:text-white font-bold'
+                  ? 'border-brand bg-brand/10 text-brand dark:text-snow font-bold'
                   : 'border-line dark:border-night-line bg-paper dark:bg-night-2 text-ink-3 dark:text-snow-3 hover:border-ink/30 dark:hover:border-white/30'
               }`}
             >
@@ -317,7 +336,7 @@ function EventReviewForm({
               onClick={() => setRoadCondition(opt.id)}
               className={`min-h-[44px] flex items-center justify-center px-3 py-2 rounded-md border text-xs font-semibold text-center transition-all ${
                 roadCondition === opt.id
-                  ? 'border-brand bg-brand/10 text-brand dark:text-white font-bold'
+                  ? 'border-brand bg-brand/10 text-brand dark:text-snow font-bold'
                   : 'border-line dark:border-night-line bg-paper dark:bg-night-2 text-ink-3 dark:text-snow-3 hover:border-ink/30 dark:hover:border-white/30'
               }`}
             >
@@ -340,11 +359,15 @@ function EventReviewForm({
               onClick={() => setWeatherEncountered(opt.id)}
               className={`min-h-[44px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-md border text-xs font-semibold transition-all last:col-span-2 sm:last:col-span-1 ${
                 weatherEncountered === opt.id
-                  ? 'border-brand bg-brand/10 text-brand dark:text-white font-bold'
+                  ? 'border-brand bg-brand/10 text-brand dark:text-snow font-bold'
                   : 'border-line dark:border-night-line bg-paper dark:bg-night-2 text-ink-3 dark:text-snow-3 hover:border-ink/30 dark:hover:border-white/30'
               }`}
             >
-              <span>{opt.icon}</span>
+              {opt.sky === 'wind' ? (
+                <WindGlyph className="size-4 shrink-0" />
+              ) : (
+                <WeatherGlyph code={opt.sky} className="size-4" />
+              )}
               <span>{opt.label}</span>
             </button>
           ))}
@@ -637,7 +660,7 @@ export default function CalendarDrawer({
           </div>
 
           {/* ──── Key Telemetry Stat Strip (Hairline Divided) — one row of four on every screen ──── */}
-          <dl className="bg-paper dark:bg-ink border-b border-line dark:border-night-line grid grid-cols-4 divide-x divide-line dark:divide-night-line text-center">
+          <dl className="bg-paper dark:bg-night-2 border-b border-line dark:border-night-line grid grid-cols-4 divide-x divide-line dark:divide-night-line text-center">
             {/* 1. Départ */}
             <div className="py-2 px-1 sm:py-3 sm:px-3 flex flex-col justify-center min-w-0">
               <dt className="font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 truncate">
@@ -1178,7 +1201,7 @@ export default function CalendarDrawer({
           </div>
 
           {/* ──── Footer (tablet and desktop; phones use the header's close and edit buttons) ──── */}
-          <div className="hidden sm:flex p-4 border-t border-line dark:border-night-line items-center justify-between gap-3 bg-paper dark:bg-ink shrink-0">
+          <div className="hidden sm:flex p-4 border-t border-line dark:border-night-line items-center justify-between gap-3 bg-paper dark:bg-night-2 shrink-0">
             {mounted && isAdmin ? (
               <Link
                 href={`/admin/events/${event.id}/edit`}

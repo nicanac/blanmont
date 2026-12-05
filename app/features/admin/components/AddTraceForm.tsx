@@ -320,7 +320,7 @@ export default function AddTraceForm({
       )}
 
       {(track || embedUrl) && (
-        <div className="relative h-64 w-full border-b border-line bg-paper dark:border-night-line dark:bg-ink sm:h-80 lg:h-96">
+        <div className="relative h-64 w-full border-b border-line bg-paper dark:border-night-line dark:bg-night-2 sm:h-80 lg:h-96">
           {track?.kind === 'geojson' && <MapPreview key={mapKey} geoJson={track.data as GeoJsonObject} />}
           {track?.kind === 'polyline' && <MapPreview key={mapKey} summaryPolyline={track.value} />}
           {!track && embedUrl && (

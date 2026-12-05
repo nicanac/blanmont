@@ -25,7 +25,7 @@ export default function LogsTutorialModal({ isOpen, onClose }: Props): React.Rea
               <ShieldCheckIcon className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-base font-wide font-extrabold uppercase tracking-tight text-ink dark:text-white">
+              <h2 className="text-base font-wide font-extrabold uppercase tracking-tight text-ink dark:text-snow">
                 Guide du Journal d&apos;Activité &amp; Audit
               </h2>
               <p className="text-xs font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
@@ -46,7 +46,7 @@ export default function LogsTutorialModal({ isOpen, onClose }: Props): React.Rea
         {/* Content */}
         <div className="py-5 space-y-4 text-xs font-sans text-ink-2 dark:text-snow-2 max-h-[70vh] overflow-y-auto pr-1">
           <div className="p-3.5 rounded-md bg-paper-2 dark:bg-night-2 border border-line dark:border-night-line">
-            <h3 className="font-bold text-ink dark:text-white flex items-center gap-2 mb-1.5">
+            <h3 className="font-bold text-ink dark:text-snow flex items-center gap-2 mb-1.5">
               <EyeIcon className="h-4 w-4 text-hydro" />
               1. Visiteurs Anonymes vs Membres Connectés
             </h3>
@@ -56,7 +56,7 @@ export default function LogsTutorialModal({ isOpen, onClose }: Props): React.Rea
           </div>
 
           <div className="p-3.5 rounded-md bg-paper-2 dark:bg-night-2 border border-line dark:border-night-line">
-            <h3 className="font-bold text-ink dark:text-white flex items-center gap-2 mb-1.5">
+            <h3 className="font-bold text-ink dark:text-snow flex items-center gap-2 mb-1.5">
               <UserGroupIcon className="h-4 w-4 text-vert" />
               2. Encres topographiques (Code Couleur Carte IGN)
             </h3>
@@ -81,7 +81,7 @@ export default function LogsTutorialModal({ isOpen, onClose }: Props): React.Rea
           </div>
 
           <div className="p-3.5 rounded-md bg-paper-2 dark:bg-night-2 border border-line dark:border-night-line">
-            <h3 className="font-bold text-ink dark:text-white flex items-center gap-2 mb-1.5">
+            <h3 className="font-bold text-ink dark:text-snow flex items-center gap-2 mb-1.5">
               <ShieldCheckIcon className="h-4 w-4 text-brand" />
               3. Protection des Données &amp; Masquage IP (RGPD)
             </h3>
@@ -91,7 +91,7 @@ export default function LogsTutorialModal({ isOpen, onClose }: Props): React.Rea
           </div>
 
           <div className="p-3.5 rounded-md bg-paper-2 dark:bg-night-2 border border-line dark:border-night-line">
-            <h3 className="font-bold text-ink dark:text-white flex items-center gap-2 mb-1.5">
+            <h3 className="font-bold text-ink dark:text-snow flex items-center gap-2 mb-1.5">
               <CommandLineIcon className="h-4 w-4 text-ambre" />
               4. Export &amp; Rétention
             </h3>

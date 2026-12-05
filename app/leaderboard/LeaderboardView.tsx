@@ -324,7 +324,7 @@ const HofPodiumCard = ({
     const titleColor = rank === 1 ? "text-ambre-ink dark:text-ambre" : "text-ink dark:text-white";
     const borderStyle = rank === 1
         ? "border-2 border-ambre/80 dark:border-ambre/80 bg-white dark:bg-night-2 shadow-2xs hover:shadow-md"
-        : "border border-line dark:border-night-line bg-paper/80 dark:bg-ink shadow-2xs hover:shadow-xs";
+        : "border border-line dark:border-night-line bg-paper/80 dark:bg-night-2 shadow-2xs hover:shadow-xs";
 
     return (
         <div
@@ -698,7 +698,7 @@ export default function LeaderboardView({
                         <>
                             {activeHofMembers.length === 0 ? (
                                 <div className="mx-auto mt-12 max-w-2xl rounded-xl border border-line dark:border-night-line bg-white dark:bg-night-2 p-8 sm:p-12 text-center shadow-2xs">
-                                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-lg bg-paper dark:bg-ink border border-line dark:border-night-line text-ambre-ink dark:text-ambre mb-5">
+                                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-lg bg-paper dark:bg-night-2 border border-line dark:border-night-line text-ambre-ink dark:text-ambre mb-5">
                                         <TrophySquareIcon className="h-7 w-7" aria-hidden="true" />
                                     </div>
                                     <h3 className="text-lg sm:text-xl font-bold uppercase tracking-tight text-ink dark:text-white">
@@ -757,7 +757,7 @@ export default function LeaderboardView({
                                                             </th>
                                                         </tr>
                                                     </thead>
-                                                    <tbody className="divide-y divide-line dark:divide-night-line bg-white dark:bg-ink">
+                                                    <tbody className="divide-y divide-line dark:divide-night-line bg-white dark:bg-night-2">
                                                         {hofOthers.map((member) => {
                                                             const rank = hofGlobalRanks[member.id];
                                                             return (
@@ -835,7 +835,7 @@ export default function LeaderboardView({
                             {/* Empty State when season has no recorded rides */}
                             {activeSeasonalEntries.length === 0 && (
                                 <div className="mx-auto mt-12 max-w-2xl rounded-xl border border-line dark:border-night-line bg-white dark:bg-night-2 p-8 sm:p-12 text-center shadow-2xs">
-                                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-lg bg-paper dark:bg-ink border border-line dark:border-night-line text-vert dark:text-vert-vif mb-5">
+                                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-lg bg-paper dark:bg-night-2 border border-line dark:border-night-line text-vert dark:text-vert-vif mb-5">
                                         <TrophySquareIcon className="h-7 w-7" aria-hidden="true" />
                                     </div>
                                     <h3 className="text-lg sm:text-xl font-bold uppercase tracking-tight text-ink dark:text-white">
@@ -853,7 +853,7 @@ export default function LeaderboardView({
                                         </Link>
                                         <Link
                                             href="/leaderboard?year=all"
-                                            className="min-h-[44px] inline-flex items-center justify-center rounded-md border border-line dark:border-night-line bg-paper dark:bg-ink hover:bg-paper-2 dark:hover:bg-night-3 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-ink dark:text-white shadow-2xs transition-[background-color,transform] duration-150 active:scale-95 motion-reduce:transition-none"
+                                            className="min-h-[44px] inline-flex items-center justify-center rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 hover:bg-paper-2 dark:hover:bg-night-3 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-ink dark:text-white shadow-2xs transition-[background-color,transform] duration-150 active:scale-95 motion-reduce:transition-none"
                                         >
                                             Consulter le Panthéon
                                         </Link>
@@ -861,7 +861,7 @@ export default function LeaderboardView({
                                             <Link
                                                 key={fallbackYear}
                                                 href={`/leaderboard?year=${fallbackYear}`}
-                                                className="min-h-[44px] inline-flex items-center justify-center rounded-md border border-line dark:border-night-line bg-paper dark:bg-ink hover:bg-paper-2 dark:hover:bg-night-3 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-ink dark:text-white shadow-2xs transition-[background-color,transform] duration-150 active:scale-95 motion-reduce:transition-none"
+                                                className="min-h-[44px] inline-flex items-center justify-center rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 hover:bg-paper-2 dark:hover:bg-night-3 px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-ink dark:text-white shadow-2xs transition-[background-color,transform] duration-150 active:scale-95 motion-reduce:transition-none"
                                             >
                                                 Saison {fallbackYear}
                                             </Link>
@@ -892,7 +892,7 @@ export default function LeaderboardView({
 
                             {/* Seasonal Table (from #4 onwards) */}
                             {seasonalOthers.length > 0 && (
-                                <div className="mt-16 sm:mt-20 overflow-hidden shadow-2xs ring-1 ring-line dark:ring-night-line sm:rounded-lg bg-white dark:bg-ink transition-colors">
+                                <div className="mt-16 sm:mt-20 overflow-hidden shadow-2xs ring-1 ring-line dark:ring-night-line sm:rounded-lg bg-white dark:bg-night-2 transition-colors">
                                     {/* Below 40rem of table width a row becomes two lines (rank, name, group / strip, count), without repeated labels (#306). */}
                                     <div className="@container overflow-x-auto">
                                         <table className="min-w-full divide-y divide-line @max-[40rem]:block @max-[40rem]:min-w-0 dark:divide-night-line">
@@ -915,7 +915,7 @@ export default function LeaderboardView({
                                                     </th>
                                                 </tr>
                                             </thead>
-                                            <tbody className="divide-y divide-line bg-white @max-[40rem]:block dark:divide-night-line dark:bg-ink">
+                                            <tbody className="divide-y divide-line bg-white @max-[40rem]:block dark:divide-night-line dark:bg-night-2">
                                                 {seasonalOthers.map((person) => {
                                                     const globalRank = seasonalGlobalRanks[person.id];
                                                     const moveLabel = rankMovementLabel(movement.moves[person.id], movementSince);
@@ -990,7 +990,7 @@ export default function LeaderboardView({
                     <div className="fixed inset-y-0 right-0 flex w-full max-w-[30.5rem] pl-10">
                         <div
                             ref={drawerRef}
-                            className="w-full min-w-0 max-w-md bg-white dark:bg-ink border-l border-line dark:border-night-line shadow-2xl flex flex-col animate-in slide-in-from-right duration-300 motion-reduce:animate-none transition-colors"
+                            className="w-full min-w-0 max-w-md bg-white dark:bg-night-2 border-l border-line dark:border-night-line shadow-2xl flex flex-col animate-in slide-in-from-right duration-300 motion-reduce:animate-none transition-colors"
                         >
                             {/* Header: Editorial Dark Panel */}
                             <div className="bg-night-2 border-b border-night-line text-white p-6">

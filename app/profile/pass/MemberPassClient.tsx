@@ -617,7 +617,7 @@ END:VCARD`;
                     href={`tel:${memberData.iceContactPhone}`}
                     className="w-full inline-flex items-center justify-center gap-3 px-6 py-3.5 rounded-md bg-brand hover:bg-brand-strong active:scale-[0.99] text-white text-sm font-bold uppercase tracking-wider shadow-sm transition-all min-h-[48px]"
                   >
-                    <PhoneIcon className="h-5 w-5 animate-pulse" />
+                    <PhoneIcon className="h-5 w-5 animate-pulse motion-reduce:animate-none" />
                     <span>Appel direct ICE : {memberData.iceContactPhone}</span>
                   </a>
 
@@ -790,7 +790,7 @@ END:VCARD`;
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 animate-in fade-in duration-200 motion-reduce:animate-none"
           onClick={() => setIsFullscreenQr(false)}
         >
           <div
@@ -843,7 +843,7 @@ END:VCARD`;
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 animate-in fade-in duration-200 motion-reduce:animate-none"
         >
           <div className="bg-white dark:bg-night-2 rounded-lg border border-line dark:border-night-line max-w-lg w-full p-6 space-y-5 shadow-2xl overflow-y-auto max-h-[90vh]">
             <div className="flex items-center justify-between border-b border-paper-2 dark:border-night-line pb-3">

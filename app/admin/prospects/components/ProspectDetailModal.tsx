@@ -177,7 +177,7 @@ export default function ProspectDetailModal({
       />
 
       {/* Modal Container */}
-      <div className="relative w-full max-w-2xl rounded-lg border border-line dark:border-night-line bg-white dark:bg-ink text-ink dark:text-white shadow-2xl overflow-hidden z-10 my-6 max-h-[90vh] flex flex-col">
+      <div className="relative w-full max-w-2xl rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 text-ink dark:text-white shadow-2xl overflow-hidden z-10 my-6 max-h-[90vh] flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-line dark:border-night-3 px-6 py-4 bg-paper dark:bg-night-2 shrink-0">
           <div className="flex items-center gap-3">

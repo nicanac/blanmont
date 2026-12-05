@@ -474,7 +474,7 @@ export default function ProfilePage(): React.ReactElement | null {
                       value={emergencyForm.phone}
                       onChange={(e) => setEmergencyForm({ ...emergencyForm, phone: e.target.value })}
                       placeholder="+32 470 12 34 56"
-                      className="w-full rounded-md border border-line dark:border-night-line dark:bg-night px-3 py-2 text-xs text-ink dark:text-snow placeholder:text-snow-3 dark:placeholder:text-ink-3 focus:border-brand focus:outline-hidden"
+                      className="w-full rounded-md border border-line dark:border-night-line dark:bg-night px-3 py-2 text-xs text-ink dark:text-snow placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:border-brand focus:outline-hidden"
                     />
                   </div>
                   <div>
@@ -486,7 +486,7 @@ export default function ProfilePage(): React.ReactElement | null {
                       value={emergencyForm.ffbcLicenseNumber}
                       onChange={(e) => setEmergencyForm({ ...emergencyForm, ffbcLicenseNumber: e.target.value })}
                       placeholder="ex. : 2026-B-12345"
-                      className="w-full rounded-md border border-line dark:border-night-line dark:bg-night px-3 py-2 text-xs text-ink dark:text-snow placeholder:text-snow-3 dark:placeholder:text-ink-3 focus:border-brand focus:outline-hidden"
+                      className="w-full rounded-md border border-line dark:border-night-line dark:bg-night px-3 py-2 text-xs text-ink dark:text-snow placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:border-brand focus:outline-hidden"
                     />
                   </div>
                   <div>
@@ -523,7 +523,7 @@ export default function ProfilePage(): React.ReactElement | null {
                       value={emergencyForm.iceContactName}
                       onChange={(e) => setEmergencyForm({ ...emergencyForm, iceContactName: e.target.value })}
                       placeholder="ex. : Marie Dupont"
-                      className="w-full rounded-md border border-line dark:border-night-line dark:bg-night px-3 py-2 text-xs text-ink dark:text-snow placeholder:text-snow-3 dark:placeholder:text-ink-3 focus:border-brand focus:outline-hidden"
+                      className="w-full rounded-md border border-line dark:border-night-line dark:bg-night px-3 py-2 text-xs text-ink dark:text-snow placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:border-brand focus:outline-hidden"
                     />
                   </div>
                   <div className="sm:col-span-1">
@@ -536,7 +536,7 @@ export default function ProfilePage(): React.ReactElement | null {
                       value={emergencyForm.iceContactPhone}
                       onChange={(e) => setEmergencyForm({ ...emergencyForm, iceContactPhone: e.target.value })}
                       placeholder="+32 470 98 76 54"
-                      className="w-full rounded-md border border-line dark:border-night-line dark:bg-night px-3 py-2 text-xs text-ink dark:text-snow placeholder:text-snow-3 dark:placeholder:text-ink-3 focus:border-brand focus:outline-hidden"
+                      className="w-full rounded-md border border-line dark:border-night-line dark:bg-night px-3 py-2 text-xs text-ink dark:text-snow placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:border-brand focus:outline-hidden"
                     />
                   </div>
                   <div className="sm:col-span-1">
@@ -548,7 +548,7 @@ export default function ProfilePage(): React.ReactElement | null {
                       value={emergencyForm.iceRelationship}
                       onChange={(e) => setEmergencyForm({ ...emergencyForm, iceRelationship: e.target.value })}
                       placeholder="Conjointe, Parent, etc."
-                      className="w-full rounded-md border border-line dark:border-night-line dark:bg-night px-3 py-2 text-xs text-ink dark:text-snow placeholder:text-snow-3 dark:placeholder:text-ink-3 focus:border-brand focus:outline-hidden"
+                      className="w-full rounded-md border border-line dark:border-night-line dark:bg-night px-3 py-2 text-xs text-ink dark:text-snow placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:border-brand focus:outline-hidden"
                     />
                   </div>
                 </div>

@@ -208,7 +208,7 @@ Sur la période de référence, la plateforme du club a enregistré **${reportMe
               onClick={() => setPeriod(p.id)}
               className={`px-3 py-1.5 rounded-md text-xs font-narrow font-bold uppercase tracking-wider border transition-colors ${
                 period === p.id
-                  ? 'bg-paper dark:bg-night border-line-strong dark:border-night-line-strong text-ink dark:text-white shadow-xs font-extrabold'
+                  ? 'bg-paper dark:bg-night border-line-strong dark:border-night-line-strong text-ink dark:text-snow shadow-xs font-extrabold'
                   : 'border-transparent text-ink-3 hover:text-ink dark:hover:text-snow'
               }`}
             >
@@ -263,7 +263,7 @@ Sur la période de référence, la plateforme du club a enregistré **${reportMe
           <span className="text-micro font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
             Événements
           </span>
-          <p className="font-narrow tabular-nums text-xl font-bold text-ink dark:text-white">
+          <p className="font-narrow tabular-nums text-xl font-bold text-ink dark:text-snow">
             {reportMetrics.totalLogs}
           </p>
         </div>
@@ -309,7 +309,7 @@ Sur la période de référence, la plateforme du club a enregistré **${reportMe
             Alertes Sécurité
           </span>
           <p className={`font-narrow tabular-nums text-xl font-bold ${
-            reportMetrics.securityAlerts > 0 ? 'text-brand dark:text-brand-vif' : 'text-ink dark:text-white'
+            reportMetrics.securityAlerts > 0 ? 'text-brand dark:text-brand-vif' : 'text-ink dark:text-snow'
           }`}>
             {reportMetrics.securityAlerts}
           </p>
@@ -321,7 +321,7 @@ Sur la période de référence, la plateforme du club a enregistré **${reportMe
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <ShieldCheckIcon className="w-4 h-4 text-vert" />
-            <span className="text-xs font-narrow font-bold uppercase tracking-wider text-ink dark:text-white">
+            <span className="text-xs font-narrow font-bold uppercase tracking-wider text-ink dark:text-snow">
               Couverture de Modération du Journal
             </span>
           </div>
@@ -342,7 +342,7 @@ Sur la période de référence, la plateforme du club a enregistré **${reportMe
         <div className="flex items-center justify-between pb-3 border-b border-line dark:border-night-line">
           <div className="flex items-center gap-2">
             <DocumentTextIcon className="w-5 h-5 text-brand" />
-            <h3 className="font-wide font-extrabold uppercase text-sm text-ink dark:text-white">
+            <h3 className="font-wide font-extrabold uppercase text-sm text-ink dark:text-snow">
               Compte-Rendu d&apos;Audit Officiel
             </h3>
           </div>

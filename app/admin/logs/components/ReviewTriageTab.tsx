@@ -588,7 +588,7 @@ export default function ReviewTriageTab({
                           >
                             {logSeverityLabel(log.severity)}
                           </span>
-                          <span className="font-semibold text-ink dark:text-white line-clamp-1">
+                          <span className="font-semibold text-ink dark:text-snow line-clamp-1">
                             {log.title}
                           </span>
                         </div>
