@@ -173,6 +173,40 @@ export function pollGroupName(
   return `${base}${r.groupVariant === 'plus' ? '+' : '−'}`;
 }
 
+/** Bucket of the slot × group grid for a rider with no group (or "Autre"). */
+export const NO_GROUP_KEY = 'none';
+
+export interface SlotGroupTally {
+  /** Group keys present among the riders, in first-seen order (`NO_GROUP_KEY` included when any). */
+  groups: string[];
+  /** Riders per group and slot: `cells[group][slot]`. */
+  cells: Record<string, Record<PollSlot, number>>;
+}
+
+/**
+ * Riders per slot and per group, for the poll's heat grid: a member riding two slots counts
+ * in both, an absent member in none. `keyOf` buckets a response's group (the GroupLabels
+ * `key`, so merged codes share a column); an empty key puts it under `NO_GROUP_KEY`.
+ */
+export function tallySlotsByGroup(
+  responses: readonly (SlotSource & Pick<PollResponse, 'groupChoice'>)[],
+  keyOf: (groupChoice: string) => string | null
+): SlotGroupTally {
+  const groups: string[] = [];
+  const cells: Record<string, Record<PollSlot, number>> = {};
+  for (const r of responses) {
+    const slots = responseSlots(r);
+    if (slots.length === 0) continue;
+    const key = (r.groupChoice && r.groupChoice !== 'Autre' ? keyOf(r.groupChoice) : null) || NO_GROUP_KEY;
+    if (!cells[key]) {
+      groups.push(key);
+      cells[key] = { 'samedi-matin': 0, 'samedi-apres-midi': 0, 'dimanche-matin': 0 };
+    }
+    slots.forEach((s) => (cells[key][s] += 1));
+  }
+  return { groups, cells };
+}
+
 /** Calendar day of a slot: the poll's Saturday, or the Sunday after it (YYYY-MM-DD). */
 export function slotIsoDate(saturdayIso: string, slot: PollSlot): string {
   if (!slot.startsWith('dimanche')) return saturdayIso;

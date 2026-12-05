@@ -20,6 +20,7 @@ import { buildPollShareMessage, type WeekendTrace } from '@/app/lib/poll-share';
 import { humanizePollTitle } from '@/app/lib/pollTitle';
 import { traceForGroup, traceKey } from '@/app/lib/poll-traces';
 import WeekendTraces, { TraceGpxLink } from './WeekendTraces';
+import SlotGroupHeatGrid from './SlotGroupHeatGrid';
 import type { CyclingGroup } from '@/app/constants/cycling';
 import type { WeekendPoll, PollResponse, Member, PollSlot } from '@/app/types';
 import { submitWeekendPollResponseAction, deleteWeekendPollResponseAction } from '@/app/actions';
@@ -808,7 +809,12 @@ export default function WeekendPollView({
             )}
           </>
         }
-        mainFooter={participants}
+        mainFooter={
+          <div className="space-y-6">
+            <SlotGroupHeatGrid responses={responses} slots={slotOptions} />
+            {participants}
+          </div>
+        }
         actions={
           signedIn ? undefined : (
             <Link href="/login?redirect=/sondage" className={ctaClass}>

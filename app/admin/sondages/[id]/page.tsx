@@ -9,7 +9,8 @@ import { formatDateShort, formatDateTimeShort } from '@/app/utils/format';
 import GroupName from '@/app/components/shared/GroupName';
 import AdminDeletePollButton from './components/AdminDeletePollButton';
 import PollResponsesTable from './components/PollResponsesTable';
-import { POLL_SLOTS, responseSlots, tallySlots } from '@/app/lib/poll-slots';
+import { POLL_SLOTS, offeredPollSlots, responseSlots, tallySlots } from '@/app/lib/poll-slots';
+import SlotGroupHeatGrid from '@/app/features/sondage/components/SlotGroupHeatGrid';
 import { RoadSwatch } from '@/app/components/carte/RoadSwatch';
 import { CYCLING_GROUPS, PACE_GROUPS, type PaceGroupCode } from '@/app/constants/cycling';
 import { cn } from '@/app/utils/cn';
@@ -148,6 +149,14 @@ export default async function AdminPollDetailPage({ params }: AdminPollDetailPag
               </li>
             )}
           </ul>
+
+          <SlotGroupHeatGrid
+            responses={responses}
+            slots={offeredPollSlots(poll.weekendIsoDate, tally.bySlot)}
+            headingId="admin-sondage-heatgrid"
+            headingLevel={3}
+            className="mt-5"
+          />
         </AdminSection>
 
         <div className="space-y-6 lg:col-span-4">
