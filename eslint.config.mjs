@@ -80,6 +80,18 @@ const eslintConfig = [
     },
   },
   {
+    // React Bits components (app/components/reactbits) are vendored close to upstream so they can be
+    // diffed against reactbits.dev: their animation engines keep the latest-value ref pattern and
+    // arrow helpers without return types. Our changes are listed in each file's header.
+    files: ["app/components/reactbits/**"],
+    rules: {
+      'react-hooks/refs': 'off',
+      'react-hooks/purity': 'off',
+      '@typescript-eslint/explicit-function-return-type': 'off',
+      '@next/next/no-img-element': 'off',
+    },
+  },
+  {
     ignores: [
       ".next/**",
       "out/**",

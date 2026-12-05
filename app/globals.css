@@ -1044,3 +1044,131 @@ dialog::backdrop {
 .ign-field:is(:user-invalid, [aria-invalid='true']) {
   border-color: var(--color-brand);
 }
+
+/* ── Gallery motion (app/galerie) ───────────────────────────────────────
+   Prints develop from grey to colour as they arrive; the album sheet and the
+   viewer open from the top layer (modern-web-guidance: animate-to-from-top-layer);
+   a cover or a print carries over to the next view through a view transition
+   (named only while it runs, see app/galerie/photo.ts). Spatial motion is opt-in:
+   with reduced motion photos only fade. */
+.photo-develop {
+  opacity: 0;
+  transition: opacity 0.5s var(--ease-plot);
+}
+[data-loaded] .photo-develop {
+  opacity: 1;
+}
+
+dialog.gallery-dialog[open] {
+  opacity: 1;
+  @starting-style {
+    opacity: 0;
+  }
+}
+dialog.gallery-dialog {
+  opacity: 0;
+  transition-property: opacity, translate, display, overlay;
+  transition-duration: 0.28s;
+  transition-timing-function: var(--ease-plot);
+  transition-behavior: allow-discrete;
+}
+dialog.gallery-dialog::backdrop {
+  opacity: 0;
+  transition-property: opacity, display, overlay;
+  transition-duration: 0.28s;
+  transition-behavior: allow-discrete;
+}
+dialog.gallery-dialog[open]::backdrop {
+  opacity: 1;
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.viewer-progress {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .photo-develop {
+    filter: grayscale(1) sepia(0.3) contrast(1.05);
+    transition:
+      opacity 0.5s var(--ease-plot),
+      filter 1.4s var(--ease-plot),
+      transform 0.5s var(--ease-plot);
+  }
+  [data-loaded] .photo-develop {
+    filter: none;
+  }
+
+  dialog.gallery-dialog[open] {
+    translate: 0 0;
+    @starting-style {
+      translate: 0 0.75rem;
+    }
+  }
+
+  @keyframes viewer-in-next {
+    from {
+      opacity: 0;
+      transform: translateX(3rem);
+    }
+  }
+  @keyframes viewer-in-prev {
+    from {
+      opacity: 0;
+      transform: translateX(-3rem);
+    }
+  }
+  .viewer-enter-next {
+    animation: viewer-in-next 0.38s var(--ease-plot) both;
+  }
+  .viewer-enter-prev {
+    animation: viewer-in-prev 0.38s var(--ease-plot) both;
+  }
+
+  /* Slideshow timer: the bar fills once per photo (SLIDESHOW_SECONDS in Lightbox.tsx). */
+  @keyframes viewer-progress {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+  .viewer-progress {
+    visibility: visible;
+    animation: viewer-progress 5s linear both;
+  }
+
+  ::view-transition-group(gallery-hero),
+  ::view-transition-group(gallery-photo) {
+    animation-duration: 0.45s;
+    animation-timing-function: var(--ease-plot);
+  }
+  ::view-transition-group(*.album-card) {
+    animation-duration: 0.45s;
+    animation-timing-function: var(--ease-plot);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes viewer-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  .viewer-enter-next,
+  .viewer-enter-prev {
+    animation: viewer-fade 0.2s ease-out both;
+  }
+}
+
+/* The cover and the photo keep their crop while they change size. */
+::view-transition-old(gallery-hero),
+::view-transition-new(gallery-hero),
+::view-transition-old(gallery-photo),
+::view-transition-new(gallery-photo) {
+  height: 100%;
+  object-fit: cover;
+}

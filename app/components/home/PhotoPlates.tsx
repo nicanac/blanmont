@@ -3,6 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRightIcon } from '@heroicons/react/24/outline';
 import type { HeroSlide, PhotoAlbum } from '@/app/types';
+import { PHOTO_WIDTH, photoSrc } from '@/app/galerie/photo';
 
 interface PhotoPlatesProps {
   albums: PhotoAlbum[];
@@ -36,12 +37,13 @@ export default function PhotoPlates({
 }: PhotoPlatesProps): React.ReactElement | null {
   const plates: Plate[] = albums.slice(0, 4).map((album) => ({
     key: album.id,
-    src: album.coverUrl,
+    // Google Photos serves 512 px by default: ask for a size that stays sharp on the lead plate.
+    src: photoSrc(album.coverUrl, PHOTO_WIDTH.hero),
     alt: album.title,
     title: album.title,
     meta: `${album.year} · ${album.photoCount} photo${album.photoCount > 1 ? 's' : ''}`,
-    href: album.isPublic && album.externalAlbumUrl ? album.externalAlbumUrl : '/galerie',
-    external: Boolean(album.isPublic && album.externalAlbumUrl),
+    // The album sheet of the gallery opens on it (cover, prints, viewer); it links on to Google Photos itself.
+    href: `/galerie?album=${encodeURIComponent(album.id)}`,
   }));
 
   if (plates.length === 0) {
