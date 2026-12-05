@@ -162,6 +162,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.105.3] - 2026-12-05
+
+### Changed
+- Visual audit rework: sweep, mini-chart kit, member-facing P1 (#507) (`58c9125`)
 ## [0.105.2] - 2026-12-05
 
 ### Fixed
