@@ -6,6 +6,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import TracesLibraryTable from '@/app/admin/traces/components/TracesLibraryTable';
 import type { TraceLibraryRow } from '@/app/admin/traces/components/trace-library';
+import { pick, selectOptions, selectValue } from '@/tests/utils/select';
 
 vi.mock('next/link', () => ({
   default: ({ children, href, ...props }: any) => (
@@ -51,8 +52,8 @@ describe('Trace library paging', () => {
     expect(within(pages()).getByRole('button', { name: 'Page 1' })).toHaveAttribute('aria-current', 'page');
     expect(within(pages()).getByRole('button', { name: 'Page 3' })).not.toHaveAttribute('aria-current');
     expect(within(pages()).getByRole('button', { name: 'Page précédente' })).toHaveAttribute('aria-disabled', 'true');
-    expect((sizeSelect() as HTMLSelectElement).value).toBe('10');
-    expect(within(sizeSelect()).getAllByRole('option').map((o) => o.textContent)).toEqual(['10', '20', '50', 'Tout']);
+    expect(selectValue(sizeSelect())).toBe('10');
+    expect(selectOptions(sizeSelect()).map((o) => o.label)).toEqual(['10', '20', '50', 'Tout']);
   });
 
   it('moves page by page, writes the page in the URL and announces it', () => {
@@ -73,7 +74,7 @@ describe('Trace library paging', () => {
 
   it('shows every trace for « Tout » and drops the page links', () => {
     render(<TracesLibraryTable rows={rows} />);
-    fireEvent.change(sizeSelect(), { target: { value: 'all' } });
+    pick(sizeSelect(), 'all');
     expect(names()).toHaveLength(25);
     expect(window.location.search).toBe('?lignes=tout');
     expect(screen.queryByRole('navigation', { name: 'Pages de la bibliothèque' })).not.toBeInTheDocument();
@@ -84,7 +85,7 @@ describe('Trace library paging', () => {
     window.history.replaceState(null, '', '/admin/traces?page=3');
     render(<TracesLibraryTable rows={rows} />);
     expect(names()[0]).toBe('Trace 21');
-    fireEvent.change(sizeSelect(), { target: { value: '20' } });
+    pick(sizeSelect(), '20');
     expect(window.location.search).toBe('?page=2&lignes=20');
     expect(names()).toEqual(rows.slice(20).map((r) => r.name));
   });

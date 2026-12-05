@@ -8,6 +8,7 @@ import AdminGroupesPage from '@/app/admin/groupes/page';
 import { GroupLabelsProvider, useGroupLabels } from '@/app/context/GroupLabelsContext';
 import GroupName from '@/app/components/shared/GroupName';
 import { DEFAULT_GROUP_SETTINGS } from '@/app/constants/groups';
+import { pick } from '@/tests/utils/select';
 
 const refresh = vi.fn();
 vi.mock('next/navigation', () => ({
@@ -195,9 +196,7 @@ describe('Admin Groupes page (/admin/groupes)', () => {
   it('merges an unattached code into a group and detaches it again', async () => {
     renderPage();
     await screen.findAllByLabelText('Nom affiché');
-    fireEvent.change(screen.getByLabelText('Fusionner un code dans B'), {
-      target: { value: 'D' },
-    });
+    pick(screen.getByLabelText('Fusionner un code dans B'), 'D');
     expect(screen.getByRole('status')).toHaveTextContent('Code D fusionné dans B.');
     // D is attached now: no longer offered as a new group
     expect(screen.queryByRole('button', { name: /D\s*· 2/ })).toBeNull();

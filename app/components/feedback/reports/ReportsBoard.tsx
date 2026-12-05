@@ -19,6 +19,7 @@ import ReportCard from './ReportCard';
 import ReportDialog from './ReportDialog';
 import FilterChips from '@/app/admin/components/FilterChips';
 import { buttonVariants } from '@/app/components/ui/Button';
+import { Select } from '@/app/components/ui/Select';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'open', label: STATUS_LABELS.open },
@@ -156,33 +157,33 @@ export default function ReportsBoard(): React.ReactElement {
         </label>
         <label>
           <span className="sr-only">Type</span>
-          <select value={filters.category} onChange={(e) => patch({ category: e.target.value as 'all' | FeedbackCategory })} className={selectClass}>
+          <Select value={filters.category} onChange={(e) => patch({ category: e.target.value as 'all' | FeedbackCategory })} className={selectClass}>
             <option value="all">Tous les types</option>
             {FEEDBACK_CATEGORIES.map((c) => (
               <option key={c} value={c}>
                 {CATEGORY_LABELS[c]}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label>
           <span className="sr-only">Priorité</span>
-          <select value={filters.priority} onChange={(e) => patch({ priority: e.target.value as 'all' | FeedbackPriority })} className={selectClass}>
+          <Select value={filters.priority} onChange={(e) => patch({ priority: e.target.value as 'all' | FeedbackPriority })} className={selectClass}>
             <option value="all">Toutes les priorités</option>
             {FEEDBACK_PRIORITIES.map((p) => (
               <option key={p} value={p}>
                 {PRIORITY_LABELS[p]}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label>
           <span className="sr-only">Tri</span>
-          <select value={filters.sort} onChange={(e) => patch({ sort: e.target.value as Filters['sort'] })} className={selectClass}>
+          <Select value={filters.sort} onChange={(e) => patch({ sort: e.target.value as Filters['sort'] })} className={selectClass}>
             <option value="recent">Plus récents</option>
             <option value="priority">Plus urgents d’abord</option>
             <option value="votes">Plus votés</option>
-          </select>
+          </Select>
         </label>
       </div>
 

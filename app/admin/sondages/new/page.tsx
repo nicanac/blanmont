@@ -34,6 +34,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 import { adminInputClass, adminLabelClass, adminTextareaClass } from '../../components/AdminFields';
+import { Select } from '@/app/components/ui/Select';
 
 function getNextSaturdayIso(): string {
   const now = new Date();
@@ -339,7 +340,7 @@ function NewWeekendPollForm() {
                   <label htmlFor="poll-status" className={adminLabelClass}>
                     Statut initial du sondage *
                   </label>
-                  <select
+                  <Select
                     id="poll-status"
                     value={status}
                     onChange={(e) => setStatus(e.target.value as 'active' | 'draft' | 'closed')}
@@ -348,7 +349,7 @@ function NewWeekendPollForm() {
                     <option value="active">Actif (Ouvert aux réponses immédiatement)</option>
                     <option value="draft">Brouillon (Non visible)</option>
                     <option value="closed">Clôturé</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
 

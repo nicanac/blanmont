@@ -5,6 +5,7 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import EditMemberPage from '@/app/admin/members/[id]/edit/page';
+import { pick, selectValue } from '@/tests/utils/select';
 
 const push = vi.fn();
 const refresh = vi.fn();
@@ -44,9 +45,9 @@ describe('EditMemberPage preferredGroup handling', () => {
 
     render(<EditMemberPage params={resolvedParams('mem-1')} />);
 
-    const select = (await screen.findByLabelText(/Groupe habituel d'allure/i)) as HTMLSelectElement;
-    expect(select.value).toBe('');
-    expect(select).toHaveAttribute('name', 'preferredGroup');
+    const select = await screen.findByLabelText(/Groupe habituel d'allure/i);
+    expect(selectValue(select)).toBe('');
+    expect(select.closest('form')!.querySelector('input[name="preferredGroup"]')).toHaveValue('');
 
     fireEvent.submit(select.closest('form')!);
 
@@ -74,11 +75,11 @@ describe('EditMemberPage preferredGroup handling', () => {
 
     render(<EditMemberPage params={resolvedParams('mem-2')} />);
 
-    const select = (await screen.findByLabelText(/Groupe habituel d'allure/i)) as HTMLSelectElement;
-    expect(select.value).toBe('A');
+    const select = await screen.findByLabelText(/Groupe habituel d'allure/i);
+    expect(selectValue(select)).toBe('A');
 
-    fireEvent.change(select, { target: { value: '' } });
-    expect(select.value).toBe('');
+    pick(select, '');
+    expect(selectValue(select)).toBe('');
     fireEvent.submit(select.closest('form')!);
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));

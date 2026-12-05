@@ -13,6 +13,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import NewMemberPage from '@/app/admin/members/new/page';
+import { pick, selectOptions } from '@/tests/utils/select';
 
 describe('member form (#362)', () => {
   it('asks for Nom and Prénom separately', () => {
@@ -31,8 +32,7 @@ describe('member form (#362)', () => {
 
   it('uses a year-free cotisation label and the new statuses', () => {
     render(<NewMemberPage />);
-    const select = screen.getByLabelText('Statut Cotisation Annuelle') as HTMLSelectElement;
-    const options = Array.from(select.options).map((o) => [o.value, o.textContent]);
+    const options = selectOptions(screen.getByLabelText('Statut Cotisation Annuelle')).map((o) => [o.value, o.label]);
     expect(options).toEqual([
       ['pending', 'En attente de paiement'],
       ['paid', 'À jour (payée)'],
@@ -57,7 +57,7 @@ describe('member form (#362)', () => {
     fireEvent.change(screen.getByLabelText('Nom *'), { target: { value: 'Szustak' } });
     fireEvent.change(screen.getByLabelText('Prénom *'), { target: { value: 'Lucien' } });
     fireEvent.change(screen.getByLabelText('Mobile ou téléphone'), { target: { value: '0470 12 34 56' } });
-    fireEvent.change(screen.getByLabelText('Statut Cotisation Annuelle'), { target: { value: 'honorary' } });
+    pick(screen.getByLabelText('Statut Cotisation Annuelle'), 'honorary');
     fireEvent.submit(screen.getByLabelText('Nom *').closest('form')!);
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());

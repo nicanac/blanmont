@@ -52,6 +52,7 @@ import { buttonVariants } from '@/app/components/ui/Button';
 import HeroTutorialModal from './components/HeroTutorialModal';
 import { useAdminTours } from '../components/tours/adminTours';
 import { cn } from '@/app/utils/cn';
+import { Select } from '@/app/components/ui/Select';
 
 const AVAILABLE_ICONS: { type: HeroIconType; label: string; icon: React.ElementType }[] = [
   { type: 'pin', label: 'Lieu / Épingle', icon: MapPinIcon },
@@ -784,7 +785,7 @@ export default function AdminHeroPage(): React.ReactElement {
                 >
                   Icône
                 </label>
-                <select
+                <Select
                   id={`stat-card-icon-${index}`}
                   value={card.icon}
                   onChange={(e) => handleCardChange(index, 'icon', e.target.value as HeroIconType)}
@@ -795,7 +796,7 @@ export default function AdminHeroPage(): React.ReactElement {
                       {item.label}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               {/* Label Field */}

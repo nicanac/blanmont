@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useId } from 'react';
-import { ChevronDownIcon } from '@heroicons/react/24/outline';
 import { cn } from '@/app/utils/cn';
 import type { TableSort } from './useTableSort';
 import type { SortDirection } from './table-sort';
+import { Select } from '@/app/components/ui/Select';
 
 /**
  * Two stacked triangles: both faint while the column is not sorted, one solid once it is.
@@ -125,13 +125,13 @@ export function TableSortPicker<T, K extends string>({
       </label>
       {/* Same field as the /traces « Trier par » select. */}
       <div className="relative min-w-0 flex-1">
-        <select
+        <Select
           id={id}
           value={current?.key ?? ''}
           onChange={(event) =>
             table.setSort({ key: event.target.value as K, direction: current?.direction ?? 'asc' })
           }
-          className="ign-select h-11 w-full cursor-pointer appearance-none rounded-md border border-line bg-white py-0 pl-3 pr-9 text-sm leading-[44px] text-ink transition-colors duration-150 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand dark:border-night-line dark:bg-night-2 dark:text-snow"
+          className="h-11 w-full cursor-pointer appearance-none rounded-md border border-line bg-white py-0 pl-3 pr-9 text-sm leading-[44px] text-ink transition-colors duration-150 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand dark:border-night-line dark:bg-night-2 dark:text-snow"
         >
           {!current && <option value="">Ordre d’origine</option>}
           {keys.map((key) => (
@@ -139,11 +139,7 @@ export function TableSortPicker<T, K extends string>({
               {table.columns[key].label}
             </option>
           ))}
-        </select>
-        <ChevronDownIcon
-          className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-ink-3 dark:text-snow-3"
-          aria-hidden="true"
-        />
+        </Select>
       </div>
       <div role="group" aria-label="Sens du tri" className="flex shrink-0 overflow-hidden rounded-md border border-line dark:border-night-line">
         <button

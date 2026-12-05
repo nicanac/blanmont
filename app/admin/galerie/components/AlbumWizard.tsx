@@ -9,6 +9,7 @@ import AdminSection from '../../components/AdminSection';
 import { buttonVariants } from '@/app/components/ui/Button';
 import { cn } from '@/app/utils/cn';
 import { googlePhotoThumbnail, isGooglePhotosShareUrl } from '@/app/lib/googlePhotos';
+import { Select } from '@/app/components/ui/Select';
 
 type Category = 'Sorties' | 'Ardennes & Stages' | 'Événements' | 'Équipements';
 
@@ -234,7 +235,7 @@ export default function AlbumWizard({
                 <label htmlFor="galerie-album-category" className={labelClass}>
                   Thème / Catégorie *
                 </label>
-                <select
+                <Select
                   id="galerie-album-category"
                   value={form.category}
                   onChange={(e) => setForm({ ...form, category: e.target.value as Category })}
@@ -244,7 +245,7 @@ export default function AlbumWizard({
                   <option value="Ardennes & Stages">Ardennes &amp; Stages</option>
                   <option value="Événements">Événements</option>
                   <option value="Équipements">Équipements</option>
-                </select>
+                </Select>
               </div>
             </div>
             <div>

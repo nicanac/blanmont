@@ -40,6 +40,7 @@ import {
   updateContactStatusAction,
 } from '../actions';
 import ContactDetailDialog from './ContactDetailDialog';
+import { Select } from '@/app/components/ui/Select';
 
 interface ContactsManagerProps {
   initialContacts: ContactRequest[];
@@ -322,7 +323,7 @@ export default function ContactsManager({
             <label htmlFor="contacts-topic-filter" className="sr-only">
               Filtrer par sujet
             </label>
-            <select
+            <Select
               id="contacts-topic-filter"
               value={topicFilter}
               onChange={(e) => setTopicFilter(e.target.value as 'all' | ContactRequestTopic)}
@@ -334,7 +335,7 @@ export default function ContactsManager({
                   {t.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
 

@@ -20,6 +20,7 @@ import {
   LockClosedIcon,
 } from '@heroicons/react/24/outline';
 import { useAuthOptional } from '../context/AuthContext';
+import { Select } from '@/app/components/ui/Select';
 
 interface GalleryViewProps {
   initialAlbums: PhotoAlbum[];
@@ -74,7 +75,7 @@ export default function GalleryView({
     setVisibleCount(PAGE_SIZE);
   };
 
-  const handleSortChange = (e: React.ChangeEvent<HTMLSelectElement>): void => {
+  const handleSortChange = (e: { target: { value: string } }): void => {
     setSortBy(e.target.value as 'recent' | 'oldest' | 'photos');
     setVisibleCount(PAGE_SIZE);
   };
@@ -262,7 +263,7 @@ export default function GalleryView({
               <span className="font-narrow text-xs font-bold uppercase tracking-[0.06em] text-ink-3 dark:text-snow-3 shrink-0">
                 Trier :
               </span>
-              <select
+              <Select
                 value={sortBy}
                 onChange={handleSortChange}
                 aria-label="Trier les albums"
@@ -271,7 +272,7 @@ export default function GalleryView({
                 <option value="recent" className="bg-paper dark:bg-night-2 text-ink dark:text-snow">Plus récents d&apos;abord</option>
                 <option value="oldest" className="bg-paper dark:bg-night-2 text-ink dark:text-snow">Plus anciens d&apos;abord</option>
                 <option value="photos" className="bg-paper dark:bg-night-2 text-ink dark:text-snow">Nombre de clichés</option>
-              </select>
+              </Select>
             </div>
           </div>
         </div>

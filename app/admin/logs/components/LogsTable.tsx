@@ -14,6 +14,7 @@ import { ActivityLog, LogCategory, LogSeverity, UserSegment } from '@/app/types/
 import LogDetailModal from './LogDetailModal';
 import FilterChips from '../../components/FilterChips';
 import { LOG_CATEGORY_LABELS, LOG_SEVERITY_LABELS, logCategoryLabel, logSeverityLabel } from '../labels';
+import { Select } from '@/app/components/ui/Select';
 
 interface Props {
   logs: ActivityLog[];
@@ -255,7 +256,7 @@ export default function LogsTable({
             >
               Gravité :
             </label>
-            <select
+            <Select
               id="logs-severity-filter"
               value={selectedSeverity}
               onChange={(e) => setSelectedSeverity(e.target.value as LogSeverity | 'all')}
@@ -266,7 +267,7 @@ export default function LogsTable({
               <option value="warn">{LOG_SEVERITY_LABELS.warn}</option>
               <option value="error">Erreur</option>
               <option value="security">Sécurité</option>
-            </select>
+            </Select>
           </div>
         </div>
 
