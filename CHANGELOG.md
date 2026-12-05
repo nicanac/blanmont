@@ -161,6 +161,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.105.2] - 2026-12-05
+
+### Fixed
+- fix(carre-vert): riders pre-checked from the poll stay ticked on a finished ride instead of vanishing at the next sheet sync (#506) (`ae147b1`)
 ## [0.105.1] - 2026-12-05
 
 ### Fixed
