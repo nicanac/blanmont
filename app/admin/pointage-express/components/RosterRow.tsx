@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { ShieldCheckIcon } from '@heroicons/react/24/outline';
 import { CheckIcon } from '@heroicons/react/24/solid';
 import type { Member } from '@/app/types';
@@ -31,6 +31,13 @@ export default function RosterRow({
   onOpenIce: () => void;
 }): React.ReactElement {
   const hasIce = Boolean(member.iceContactName && member.iceContactPhone);
+  // A fresh check-in is stamped once; rows already ticked when the sheet opens are not.
+  const [wasPresent, setWasPresent] = useState(isPresent);
+  const [stamp, setStamp] = useState(false);
+  if (wasPresent !== isPresent) {
+    setWasPresent(isPresent);
+    setStamp(isPresent);
+  }
   return (
     <div
       className={cn(
@@ -43,12 +50,14 @@ export default function RosterRow({
         type="button"
         onClick={onToggle}
         disabled={isPending}
+        aria-pressed={isPresent}
         className="flex min-h-[48px] flex-1 cursor-pointer items-center gap-3 text-left focus:outline-hidden"
       >
         {/* Presence Checkbox Box */}
         <div
           className={cn(
             'flex h-8 w-8 shrink-0 items-center justify-center rounded-xs border transition-colors',
+            stamp && 'stamp-in motion-reduce:animate-none',
             isPresent
               ? 'border-vert bg-vert text-white'
               : 'border-line-strong bg-white text-transparent dark:border-night-line dark:bg-night'
