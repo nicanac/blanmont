@@ -211,10 +211,10 @@ export default function Navbar(): React.ReactElement {
         {({ open }) => (
           <>
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <div className="flex h-16 items-center justify-between">
-                <div className="flex h-full items-center">
+              <div className="flex h-16 items-center justify-between gap-2">
+                <div className="flex h-full min-w-0 items-center lg:min-w-auto">
                   {/* Inside the installed app the mark leads to « Mon tableau », the app's home (docs/pwa.md). */}
-                  <Wordmark className="shrink-0 whitespace-nowrap" href={isApp ? '/mon-tableau' : '/'} />
+                  <Wordmark className="min-w-0 whitespace-nowrap lg:shrink-0" href={isApp ? '/mon-tableau' : '/'} />
 
                   <div
                     className="mx-3 hidden h-6 w-px self-center bg-line lg:block xl:mx-6 dark:bg-night-line"
@@ -454,7 +454,7 @@ export default function Navbar(): React.ReactElement {
                   )}
                 </div>
 
-                <div className="-mr-2 flex items-center gap-1 lg:hidden">
+                <div className="-mr-2 flex shrink-0 items-center gap-1 lg:hidden">
                   <InstallAppButton variant="nav" />
                   <HeaderCart />
                   <CustomizeDashboardLink isAuthenticated={isAuthenticated} />

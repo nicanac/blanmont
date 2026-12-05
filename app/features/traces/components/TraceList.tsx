@@ -335,7 +335,7 @@ export default function TraceList({
             {/* ── Results ── */}
             <section aria-labelledby="traces-resultats" className="lg:col-span-9">
               <div className="mb-5 space-y-3">
-                <div className="flex items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
                   <div aria-live="polite" className="flex items-baseline gap-1.5">
                     <h2 id="traces-resultats" className="font-semiwide text-lg font-extrabold tabular-nums text-ink dark:text-snow">
                       {plural(shown.length, 'parcours', 'parcours')}
