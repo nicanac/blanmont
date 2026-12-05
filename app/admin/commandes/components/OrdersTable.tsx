@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import { TrashIcon, ArrowDownTrayIcon } from '@heroicons/react/24/outline';
 import MaillotsPageHeader from './MaillotsPageHeader';
+import OrderPipeline from './OrderPipeline';
 import AdminSection from '@/app/admin/components/AdminSection';
 import FilterChips from '@/app/admin/components/FilterChips';
 import { adminRowActionClass } from '@/app/admin/components/AdminRowActions';
@@ -194,6 +195,9 @@ export default function OrdersTable({
           </button>
         }
       >
+        {/* The whole register at a glance: orders per status with the euros at each stage. */}
+        <OrderPipeline orders={orders} className="mb-4" />
+
         <FilterChips
           label="Filtrer par statut"
           value={filter}

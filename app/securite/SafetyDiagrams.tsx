@@ -5,6 +5,9 @@ import React from 'react';
  * 2-by-2 peloton formation on a Belgian roadway with safety clearances and captain placements.
  * The drawing carries no lettering (it would shrink to about 4 px on a phone): every label is
  * in the HTML list and legend below it (#327). Colours are map and night-sheet tokens.
+ * As it scrolls into view the formation is plotted from the tail captain to the lead pair,
+ * then the corridor, clearances and direction are drawn (`.peloton-draw` in globals.css,
+ * scroll-driven, motion-safe only: with reduced motion or no view timelines it is printed whole).
  */
 export function PelotonRoadDiagram(): React.ReactElement {
   return (
@@ -18,7 +21,7 @@ export function PelotonRoadDiagram(): React.ReactElement {
         </span>
       </div>
 
-      <div className="relative w-full aspect-16/10 bg-night-2 rounded-md border border-white/10 overflow-hidden select-none">
+      <div className="peloton-draw relative w-full aspect-16/10 bg-night-2 rounded-md border border-white/10 overflow-hidden select-none">
         <svg
           viewBox="0 0 640 360"
           className="w-full h-full"
@@ -55,7 +58,7 @@ export function PelotonRoadDiagram(): React.ReactElement {
           <line x1="0" y1="324" x2="640" y2="324" className="stroke-night-line" strokeWidth="1.5" />
 
           {/* Edge safety margin (50 cm) */}
-          <line x1="160" y1="310" x2="160" y2="324" className="stroke-snow-3" strokeWidth="1.5" />
+          <line x1="160" y1="310" x2="160" y2="324" className="draw-rule-y stroke-snow-3" strokeWidth="1.5" />
 
           {/* Peloton safe corridor zone */}
           <rect
@@ -63,35 +66,37 @@ export function PelotonRoadDiagram(): React.ReactElement {
             y="186"
             width="460"
             height="124"
-            className="fill-brand-vif/5 stroke-brand-vif"
+            className="draw-fade fill-brand-vif/5 stroke-brand-vif"
             rx="4"
             strokeWidth="1.5"
             strokeDasharray="4 4"
           />
 
           {/* Direction of travel */}
-          <path d="M545 248L575 248M567 243L575 248L567 253" className="stroke-brand-vif" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M545 248L575 248M567 243L575 248L567 253" className="draw-rule-x draw-rule-late stroke-brand-vif" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
 
-          {/* Pair 1 - Front: lead captain (left file) and co-lead (right file) */}
-          <g transform="translate(485, 218)">
-            <rect x="-14" y="-3.5" width="28" height="7" rx="3.5" className="fill-brand-vif" />
-            <circle cx="-6" cy="0" r="3" className="fill-white" />
-            <circle cx="8" cy="0" r="2" className="fill-white" />
-            {/* Captain marker */}
-            <circle cx="0" cy="-10" r="5" className="fill-brand-vif stroke-white" strokeWidth="1" />
-          </g>
-          <g transform="translate(485, 276)">
-            <rect x="-14" y="-3.5" width="28" height="7" rx="3.5" className="fill-snow" />
-            <circle cx="-6" cy="0" r="3" className="fill-night" />
-            <circle cx="8" cy="0" r="2" className="fill-night" />
+          {/* Pair 1 - Front: lead captain (left file) and co-lead (right file), plotted last */}
+          <g className="draw-pair draw-pair-5">
+            <g transform="translate(485, 218)">
+              <rect x="-14" y="-3.5" width="28" height="7" rx="3.5" className="fill-brand-vif" />
+              <circle cx="-6" cy="0" r="3" className="fill-white" />
+              <circle cx="8" cy="0" r="2" className="fill-white" />
+              {/* Captain marker */}
+              <circle cx="0" cy="-10" r="5" className="fill-brand-vif stroke-white" strokeWidth="1" />
+            </g>
+            <g transform="translate(485, 276)">
+              <rect x="-14" y="-3.5" width="28" height="7" rx="3.5" className="fill-snow" />
+              <circle cx="-6" cy="0" r="3" className="fill-night" />
+              <circle cx="8" cy="0" r="2" className="fill-night" />
+            </g>
           </g>
 
           {/* Lateral distance between the two files */}
-          <line x1="485" y1="228" x2="485" y2="266" className="stroke-brand-vif" strokeWidth="1.5" strokeDasharray="2 2" />
+          <line x1="485" y1="228" x2="485" y2="266" className="draw-fade stroke-brand-vif" strokeWidth="1.5" strokeDasharray="2 2" />
 
           {/* Pairs 2 to 4 */}
-          {[405, 325, 245].map((x) => (
-            <React.Fragment key={x}>
+          {[405, 325, 245].map((x, i) => (
+            <g key={x} className={`draw-pair draw-pair-${4 - i}`}>
               {[218, 276].map((y) => (
                 <g key={y} transform={`translate(${x}, ${y})`}>
                   <rect x="-14" y="-3.5" width="28" height="7" rx="3.5" className="fill-night-line-strong" />
@@ -99,25 +104,27 @@ export function PelotonRoadDiagram(): React.ReactElement {
                   <circle cx="8" cy="0" r="2" className="fill-snow-3" />
                 </g>
               ))}
-            </React.Fragment>
+            </g>
           ))}
 
           {/* Wheel-to-wheel distance between pairs 3 and 4 */}
-          <line x1="245" y1="203" x2="325" y2="203" className="stroke-snow" strokeWidth="1" />
+          <line x1="245" y1="203" x2="325" y2="203" className="draw-rule-x stroke-snow" strokeWidth="1" />
           <circle cx="245" cy="203" r="2" className="fill-snow" />
           <circle cx="325" cy="203" r="2" className="fill-snow" />
 
-          {/* Pair 5 - Rear: tail captain (left file) and rider (right file) */}
-          <g transform="translate(165, 218)">
-            <rect x="-14" y="-3.5" width="28" height="7" rx="3.5" className="fill-brand-vif" />
-            <circle cx="-6" cy="0" r="3" className="fill-white" />
-            <circle cx="8" cy="0" r="2" className="fill-white" />
-            <circle cx="0" cy="-10" r="5" className="fill-brand-vif stroke-white" strokeWidth="1" />
-          </g>
-          <g transform="translate(165, 276)">
-            <rect x="-14" y="-3.5" width="28" height="7" rx="3.5" className="fill-night-line-strong" />
-            <circle cx="-6" cy="0" r="3" className="fill-snow-3" />
-            <circle cx="8" cy="0" r="2" className="fill-snow-3" />
+          {/* Pair 5 - Rear: tail captain (left file) and rider (right file), plotted first */}
+          <g className="draw-pair draw-pair-1">
+            <g transform="translate(165, 218)">
+              <rect x="-14" y="-3.5" width="28" height="7" rx="3.5" className="fill-brand-vif" />
+              <circle cx="-6" cy="0" r="3" className="fill-white" />
+              <circle cx="8" cy="0" r="2" className="fill-white" />
+              <circle cx="0" cy="-10" r="5" className="fill-brand-vif stroke-white" strokeWidth="1" />
+            </g>
+            <g transform="translate(165, 276)">
+              <rect x="-14" y="-3.5" width="28" height="7" rx="3.5" className="fill-night-line-strong" />
+              <circle cx="-6" cy="0" r="3" className="fill-snow-3" />
+              <circle cx="8" cy="0" r="2" className="fill-snow-3" />
+            </g>
           </g>
         </svg>
       </div>

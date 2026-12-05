@@ -66,7 +66,12 @@ describe('BankClient', () => {
     render(<BankClient unmatched={[tx]} matched={[]} pendingOrders={pendingOrders} />);
     const assign = screen.getByRole('button', { name: 'Associer à une commande' });
     expect((assign as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole('region', { name: /Comparaison du virement/ })).toBeNull();
     pick(screen.getByLabelText(/Commande à associer/), 'o1');
+    // The picked order is laid beside the transfer before the admin confirms.
+    const review = screen.getByRole('region', { name: 'Comparaison du virement et de la commande' });
+    expect(review.textContent).toContain('Montant identique');
+    expect(review.textContent).toContain('Nom concordant');
     await userEvent.click(assign);
     await waitFor(() => expect(mocks.assignTransactionAction).toHaveBeenCalledWith('t1', 'o1'));
 

@@ -32,6 +32,8 @@ import type { CampaignStatus, EquipmentCampaign, EquipmentOrder } from '@/app/ty
 import { downloadCsv, formatDate, formatEuro } from '../../components/format';
 import { markCampaignOrderDeliveredAction, transitionCampaignAction } from '../actions';
 import { CAMPAIGN_STATUS_LABELS } from './campaign-labels';
+import { sizeGrid } from './size-grid';
+import { HeatGrid } from '@/app/components/carte/HeatGrid';
 
 const STEPS: CampaignStatus[] = ['open', 'closed', 'ordered', 'received'];
 
@@ -113,6 +115,7 @@ export default function CampaignDetail({
     ]);
 
   const unpaidCount = matrix.unpaidOrders.length;
+  const grid = sizeGrid(matrix.lines);
 
   return (
     <div className="space-y-6">
@@ -158,6 +161,20 @@ export default function CampaignDetail({
               </p>
             ) : (
               <>
+                {/* The run of sizes per article, shaded by quantity: the supplier order at a glance.
+                    The count is printed in every cell; the table below keeps members vs club stock. */}
+                <div className="border-b border-line px-5 py-4 dark:border-night-line">
+                  <HeatGrid
+                    caption="Unités à commander par article et par taille"
+                    ink="hydro"
+                    rows={grid.articles.map((a) => ({ key: a.id, label: a.name }))}
+                    cols={grid.sizes.map((size) => ({ key: size, label: size }))}
+                    value={grid.value}
+                    cellLabel={(r, c, n) =>
+                      `${r.label}, taille ${c.label} : ${n} unité${n > 1 ? 's' : ''} à commander`
+                    }
+                  />
+                </div>
                 {/* Phones: one row per line so the number to order (Total) is never scrolled off-screen. */}
                 <ul className={cn(adminLedgerClass, 'sm:hidden')}>
                   {matrix.lines.map((l) => (

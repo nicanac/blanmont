@@ -20,6 +20,7 @@ import {
 } from '../../components/format';
 import { assignTransactionAction, ignoreTransactionAction, importCodaAction } from '../actions';
 import { Select } from '@/app/components/ui/Select';
+import MatchReviewPanel from './MatchReviewPanel';
 
 const REASON_LABELS: Record<BankTransactionReason, string> = {
   'no-reference': 'Sans référence',
@@ -110,6 +111,7 @@ export default function BankClient({
             {unmatched.map((tx) => {
               const busy = busyTx === tx.id;
               const selectId = `assign-${tx.id}`;
+              const picked = pendingOrders.find((o) => o.id === choice[tx.id]);
               return (
                 <li key={tx.id} className="space-y-2.5 py-3 text-xs">
                   <div className="grid grid-cols-1 gap-1 sm:grid-cols-[7.5rem_minmax(0,1fr)_auto] sm:gap-4">
@@ -194,6 +196,8 @@ export default function BankClient({
                       Ignorer
                     </Button>
                   </div>
+                  {/* Bank line | picked order, side by side, before the admin confirms the match. */}
+                  {picked && <MatchReviewPanel tx={tx} order={picked} />}
                 </li>
               );
             })}

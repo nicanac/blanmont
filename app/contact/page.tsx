@@ -1,9 +1,10 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRightIcon, ArrowUpRightIcon, MapPinIcon } from '@heroicons/react/24/outline';
+import { ArrowRightIcon, MapPinIcon } from '@heroicons/react/24/outline';
 import { SheetHeader } from '@/app/components/carte/SheetHeader';
 import { DEPARTURE_POINT } from '@/app/components/carte/territory';
+import { MeetingPointMap } from '@/app/components/carte/MeetingPointMap';
 import { weekendSchedule, weekendTimes } from '@/app/lib/weekendSchedule';
 import ContactForm from './ContactForm';
 
@@ -75,9 +76,8 @@ export default function ContactPage(): React.ReactElement {
                   {DEPARTURE_POINT.name}, {DEPARTURE_POINT.postcode} {DEPARTURE_POINT.commune}
                 </span>
               </p>
-              <p className="mt-2 font-narrow text-xs tabular-nums text-ink-3 dark:text-snow-3">
-                {DEPARTURE_POINT.coordinates}
-              </p>
+              {/* The square drawn on the club's sheet; coordinates and the OSM link are in its caption. */}
+              <MeetingPointMap className="mt-4" frameClassName="h-48 sm:h-56" />
               <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm dark:border-night-line">
                 <div className="flex items-center justify-between">
                   <dt className="text-ink-3 dark:text-snow-3">Samedi</dt>
@@ -92,15 +92,6 @@ export default function ContactPage(): React.ReactElement {
                   </dd>
                 </div>
               </dl>
-              <a
-                href={DEPARTURE_POINT.osmUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-brand-strong underline-offset-[0.3em] hover:underline dark:text-brand-soft"
-              >
-                Voir sur la carte
-                <ArrowUpRightIcon className="size-3.5" aria-hidden="true" />
-              </a>
             </div>
 
             <div className="border border-ink bg-paper-2 p-6 dark:border-night-line-strong dark:bg-night-3">

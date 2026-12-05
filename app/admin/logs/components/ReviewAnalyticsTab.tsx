@@ -5,88 +5,34 @@ import {
   ChartBarIcon,
   ClockIcon,
   ArrowDownTrayIcon,
-  CalendarDaysIcon,
   GlobeAltIcon,
 } from '@heroicons/react/24/outline';
 import { ActivityLog, ActivityStats, LogCategory } from '@/app/types/logging';
+import { HeatGrid } from '@/app/components/carte/HeatGrid';
+import { SegmentBar } from '@/app/components/carte/SegmentBar';
+import type { ChartInk } from '@/app/lib/inks';
+import { DAY_LABELS, DAY_SHORT, dailyCounts, peakSlot, weekHourCounts } from './activity-heat';
 
 interface Props {
   logs: ActivityLog[];
   stats?: ActivityStats | null;
 }
 
+const HOURS = Array.from({ length: 24 }, (_, h) => h);
+const pct = (n: number, total: number): number => (total > 0 ? Math.round((n / total) * 100) : 0);
+/** "25/11" from a YYYY-MM-DD day. */
+const dayMonth = (date: string): string => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+
 export default function ReviewAnalyticsTab({ logs }: Props): React.ReactElement {
-  // Aggregate daily activity timeline
-  const dailyDistribution = useMemo(() => {
-    const daysMap = new Map<string, number>();
+  // Last 14 days, Brussels days (a log at 23:30 UTC on Friday counts on Saturday).
+  const dailyDistribution = useMemo(() => dailyCounts(logs), [logs]);
+  const dailyMax = Math.max(1, ...dailyDistribution.map((d) => d.count));
 
-    // Seed the last 14 days
-    const now = new Date();
-    for (let i = 13; i >= 0; i--) {
-      const d = new Date(now);
-      d.setDate(d.getDate() - i);
-      const key = d.toISOString().slice(5, 10); // MM-DD
-      daysMap.set(key, 0);
-    }
-
-    // Populate counts
-    for (const log of logs) {
-      const key = log.timestamp.slice(5, 10);
-      if (daysMap.has(key)) {
-        daysMap.set(key, (daysMap.get(key) || 0) + 1);
-      }
-    }
-
-    const maxCount = Math.max(...Array.from(daysMap.values()), 1);
-
-    return Array.from(daysMap.entries()).map(([date, count]) => ({
-      date,
-      count,
-      pct: Math.round((count / maxCount) * 100),
-    }));
-  }, [logs]);
-
-  // Aggregate hourly peak distribution
-  const hourlyDistribution = useMemo(() => {
-    let matin = 0;      // 06h - 12h
-    let apresMidi = 0;  // 12h - 18h
-    let soiree = 0;     // 18h - 24h
-    let nuit = 0;       // 00h - 06h
-
-    for (const log of logs) {
-      const hour = new Date(log.timestamp).getHours();
-      if (hour >= 6 && hour < 12) matin++;
-      else if (hour >= 12 && hour < 18) apresMidi++;
-      else if (hour >= 18 && hour < 24) soiree++;
-      else nuit++;
-    }
-
-    const total = logs.length || 1;
-    return [
-      { label: 'Matin (06h - 12h)', count: matin, pct: Math.round((matin / total) * 100), color: 'bg-hydro' },
-      { label: 'Après-midi (12h - 18h)', count: apresMidi, pct: Math.round((apresMidi / total) * 100), color: 'bg-vert' },
-      { label: 'Soirée (18h - 24h)', count: soiree, pct: Math.round((soiree / total) * 100), color: 'bg-ambre' },
-      { label: 'Nuit (00h - 06h)', count: nuit, pct: Math.round((nuit / total) * 100), color: 'bg-bistre' },
-    ];
-  }, [logs]);
-
-  // Aggregate Weekend vs Weekday distribution
-  const weekendVsWeekday = useMemo(() => {
-    let weekend = 0;
-    let weekday = 0;
-
-    for (const log of logs) {
-      const day = new Date(log.timestamp).getDay(); // 0 is Sunday, 6 is Saturday
-      if (day === 0 || day === 6) weekend++;
-      else weekday++;
-    }
-
-    const total = logs.length || 1;
-    return {
-      weekend: { count: weekend, pct: Math.round((weekend / total) * 100) },
-      weekday: { count: weekday, pct: Math.round((weekday / total) * 100) },
-    };
-  }, [logs]);
+  // Day of week × hour of day, Brussels time: when members and visitors use the site.
+  const weekHours = useMemo(() => weekHourCounts(logs), [logs]);
+  const peak = peakSlot(weekHours);
+  const weekend = weekHours.slice(5).flat().reduce((a, n) => a + n, 0);
+  const weekday = weekHours.slice(0, 5).flat().reduce((a, n) => a + n, 0);
 
   // Top GPX Downloads and Route Views
   const topGpxRoutes = useMemo(() => {
@@ -123,14 +69,14 @@ export default function ReviewAnalyticsTab({ logs }: Props): React.ReactElement 
       }
     }
 
-    const total = logs.length || 1;
-    return [
-      { id: 'navigation', label: 'Navigation & GPX', count: cats.navigation, pct: Math.round((cats.navigation / total) * 100), color: 'bg-hydro' },
-      { id: 'participation', label: 'Sorties & Votes', count: cats.participation, pct: Math.round((cats.participation / total) * 100), color: 'bg-vert' },
-      { id: 'auth', label: 'Authentification', count: cats.auth, pct: Math.round((cats.auth / total) * 100), color: 'bg-ambre' },
-      { id: 'admin', label: 'Administration', count: cats.admin, pct: Math.round((cats.admin / total) * 100), color: 'bg-bistre' },
-      { id: 'security', label: 'Sécurité & Alertes', count: cats.security, pct: Math.round((cats.security / total) * 100), color: 'bg-brand' },
+    const rows: { id: LogCategory; label: string; ink: ChartInk }[] = [
+      { id: 'navigation', label: 'Navigation & GPX', ink: 'hydro' },
+      { id: 'participation', label: 'Sorties & Votes', ink: 'vert' },
+      { id: 'auth', label: 'Authentification', ink: 'ambre' },
+      { id: 'admin', label: 'Administration', ink: 'bistre' },
+      { id: 'security', label: 'Sécurité & Alertes', ink: 'brand' },
     ];
+    return rows.map((r) => ({ key: r.id, label: r.label, value: cats[r.id], ink: r.ink }));
   }, [logs]);
 
   return (
@@ -149,98 +95,74 @@ export default function ReviewAnalyticsTab({ logs }: Props): React.ReactElement 
           </span>
         </div>
 
-        {/* Histogram Bars */}
-        <div className="h-44 flex items-end justify-between gap-1 sm:gap-2 pt-6 pb-2 border-b border-line dark:border-night-line">
-          {dailyDistribution.map((d) => (
-            <div key={d.date} className="flex-1 flex flex-col items-center h-full justify-end group">
-              <div className="opacity-0 group-hover:opacity-100 transition-opacity text-micro font-narrow tabular-nums text-ink-2 dark:text-snow-2 mb-1">
-                {d.count}
-              </div>
-              <div
-                className="w-full max-w-[28px] rounded-t-xs bg-vert/80 hover:bg-vert transition-all cursor-pointer relative"
-                style={{ height: `${Math.max(d.pct, 4)}%` }}
-                title={`${d.date} : ${d.count} événements`}
-              />
-              <span className="text-micro font-narrow tabular-nums text-ink-3 dark:text-snow-3 mt-2 -rotate-45 sm:rotate-0 origin-top">
-                {d.date}
-              </span>
-            </div>
+        {/* Histogram: SVG bars, heights as attributes; one reading for screen readers. */}
+        <svg
+          viewBox={`0 0 ${dailyDistribution.length * 10} 100`}
+          preserveAspectRatio="none"
+          role="img"
+          aria-label={`Fréquentation des 14 derniers jours : ${dailyDistribution
+            .map((d) => `${dayMonth(d.date)} ${d.count}`)
+            .join(', ')}`}
+          className="block h-36 w-full border-b border-line dark:border-night-line"
+        >
+          {dailyDistribution.map((d, i) => {
+            const height = d.count > 0 ? Math.max(4, (d.count / dailyMax) * 92) : 0;
+            return (
+              <rect
+                key={d.date}
+                x={i * 10 + 1.5}
+                y={100 - height}
+                width={7}
+                height={height}
+                className="fill-vert"
+              >
+                <title>{`${dayMonth(d.date)} : ${d.count} événement${d.count > 1 ? 's' : ''}`}</title>
+              </rect>
+            );
+          })}
+        </svg>
+        <div aria-hidden="true" className="mt-1.5 grid grid-flow-col auto-cols-fr">
+          {dailyDistribution.map((d, i) => (
+            <span
+              key={d.date}
+              className="text-center font-narrow text-micro tabular-nums text-ink-3 dark:text-snow-3"
+            >
+              {/* Every other date on phones keeps the labels legible. */}
+              <span className={i % 2 === 1 ? 'max-sm:invisible' : undefined}>{dayMonth(d.date)}</span>
+            </span>
           ))}
         </div>
       </div>
 
-      {/* Grid of Peak Hours & Weekend Breakdown */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Hourly Peaks */}
-        <div className="p-4 rounded-lg bg-paper dark:bg-night border border-line dark:border-night-line space-y-3">
-          <div className="flex items-center gap-2 mb-2">
-            <ClockIcon className="w-4 h-4 text-hydro" />
+      {/* Day × hour heat grid (Brussels time), replacing the four time-slot bars and the
+          weekend / weekday bars: the weekend rows and the busy hours read in one view. */}
+      <div className="p-4 rounded-lg bg-paper dark:bg-night border border-line dark:border-night-line space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <ClockIcon className="w-4 h-4 text-hydro" aria-hidden="true" />
             <h4 className="font-narrow font-bold uppercase tracking-wider text-xs text-ink dark:text-snow">
-              Créneaux Horaires de Consultation
+              Activité par jour et par heure
             </h4>
           </div>
-
-          <div className="space-y-2.5">
-            {hourlyDistribution.map((slot) => (
-              <div key={slot.label} className="space-y-1">
-                <div className="flex justify-between text-xs font-sans">
-                  <span className="text-ink-2 dark:text-snow-2">{slot.label}</span>
-                  <span className="font-narrow tabular-nums font-semibold text-ink dark:text-snow">
-                    {slot.count} ({slot.pct}%)
-                  </span>
-                </div>
-                <div className="h-2 w-full rounded-full bg-black/5 dark:bg-white/5 overflow-hidden">
-                  <div className={`h-full ${slot.color} rounded-full`} style={{ width: `${slot.pct}%` }} />
-                </div>
-              </div>
-            ))}
-          </div>
+          <p className="font-narrow text-xs tabular-nums text-ink-3 dark:text-snow-3">
+            Week-end {weekend} ({pct(weekend, weekend + weekday)} %) · Semaine {weekday} (
+            {pct(weekday, weekend + weekday)} %)
+            {peak && ` · Pic : ${DAY_LABELS[peak.day].toLowerCase()} ${peak.hour} h`}
+          </p>
         </div>
-
-        {/* Weekend vs Weekday Distribution */}
-        <div className="p-4 rounded-lg bg-paper dark:bg-night border border-line dark:border-night-line space-y-3">
-          <div className="flex items-center gap-2 mb-2">
-            <CalendarDaysIcon className="w-4 h-4 text-bistre" />
-            <h4 className="font-narrow font-bold uppercase tracking-wider text-xs text-ink dark:text-snow">
-              Répartition Week-end vs Semaine
-            </h4>
-          </div>
-
-          <div className="space-y-3 pt-2">
-            <div className="space-y-1">
-              <div className="flex justify-between text-xs font-sans">
-                <span className="font-semibold text-ink dark:text-snow">Week-end (samedi et dimanche)</span>
-                <span className="font-narrow tabular-nums font-bold text-vert">
-                  {weekendVsWeekday.weekend.count} ({weekendVsWeekday.weekend.pct}%)
-                </span>
-              </div>
-              <div className="h-2.5 w-full rounded-full bg-black/5 dark:bg-white/5 overflow-hidden">
-                <div
-                  className="h-full bg-vert rounded-full"
-                  style={{ width: `${weekendVsWeekday.weekend.pct}%` }}
-                />
-              </div>
-              <p className="text-legend text-ink-3 dark:text-snow-3 font-sans">
-                Concentration des préparatifs de sorties et des votes de parcours.
-              </p>
-            </div>
-
-            <div className="space-y-1 pt-1">
-              <div className="flex justify-between text-xs font-sans">
-                <span className="font-semibold text-ink dark:text-snow">Semaine (lundi au vendredi)</span>
-                <span className="font-narrow tabular-nums font-bold text-hydro">
-                  {weekendVsWeekday.weekday.count} ({weekendVsWeekday.weekday.pct}%)
-                </span>
-              </div>
-              <div className="h-2.5 w-full rounded-full bg-black/5 dark:bg-white/5 overflow-hidden">
-                <div
-                  className="h-full bg-hydro rounded-full"
-                  style={{ width: `${weekendVsWeekday.weekday.pct}%` }}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
+        <HeatGrid
+          caption="Événements par jour de la semaine et par heure (heure de Bruxelles)"
+          ink="hydro"
+          rows={DAY_SHORT.map((label, i) => ({ key: String(i), label, text: DAY_LABELS[i] }))}
+          // Dense cells so the 24 hours fit a phone; an hour label every 3 hours.
+          dense
+          cols={HOURS.map((h) => ({ key: String(h), label: h % 3 === 0 ? String(h) : '', text: `${h} h` }))}
+          value={(r, c) => weekHours[Number(r)][Number(c)]}
+          cellLabel={(r, c, n) =>
+            `${r.text}, ${c.text} : ${n} événement${n > 1 ? 's' : ''}`
+          }
+        />
+        <p className="text-legend text-ink-3 dark:text-snow-3">Heure de Bruxelles, de 0 h à 23 h.</p>
       </div>
 
       {/* Leaderboard of Top GPX Downloads & Category Breakdown */}
@@ -291,21 +213,7 @@ export default function ReviewAnalyticsTab({ logs }: Props): React.ReactElement 
             </h4>
           </div>
 
-          <div className="space-y-2.5">
-            {categoryStats.map((c) => (
-              <div key={c.id} className="space-y-1">
-                <div className="flex justify-between text-xs font-sans">
-                  <span className="text-ink-2 dark:text-snow-2">{c.label}</span>
-                  <span className="font-narrow tabular-nums font-semibold text-ink dark:text-snow">
-                    {c.count} ({c.pct}%)
-                  </span>
-                </div>
-                <div className="h-2 w-full rounded-full bg-black/5 dark:bg-white/5 overflow-hidden">
-                  <div className={`h-full ${c.color} rounded-full`} style={{ width: `${c.pct}%` }} />
-                </div>
-              </div>
-            ))}
-          </div>
+          <SegmentBar label="Activité par typologie" segments={categoryStats} legend barClassName="h-2.5" />
         </div>
       </div>
     </div>

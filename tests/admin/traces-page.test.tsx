@@ -18,7 +18,9 @@ vi.mock('@/app/admin/components/tours/adminTours', () => ({
 }));
 vi.mock('@/app/admin/traces/components/EventTraceLinker', () => ({ default: () => null }));
 vi.mock('@/app/admin/traces/components/TracesTutorialModal', () => ({ default: () => null }));
-vi.mock('@/app/lib/firebase/traces', () => ({
+vi.mock('@/app/lib/firebase/traces', async (importOriginal) => ({
+  // The real catalogue projection: the library rows take their route drawing from it.
+  toCatalogueItem: (await importOriginal<typeof import('@/app/lib/firebase/traces')>()).toCatalogueItem,
   getTraces: vi.fn(async () => [
     { id: 't2', name: 'Blanmont Namur', start: 'Blanmont', end: 'Namur', distance: 87, elevation: 508, surfaceType: 'route', status: 'Done' },
     { id: 't1', name: 'Boucle d’Écaussinnes', start: 'Blanmont', end: 'Blanmont', distance: 0, surface: 'Gravel', status: 'To rate' },

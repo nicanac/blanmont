@@ -38,6 +38,7 @@ export const baseDashboardData: AdminDashboardData = {
   },
   otherGroupCount: 0,
   dayCounts: { samedi: 5, dimanche: 1 },
+  slotCounts: { 'samedi-matin': 0, 'samedi-apres-midi': 5, 'dimanche-matin': 1 },
   pendingTrials: [],
   pendingTrialsCount: 0,
   unreadContacts: [],

@@ -9,6 +9,7 @@ vi.mock('@/app/lib/firebase/group-settings', async () => {
   const { DEFAULT_GROUP_SETTINGS } = await import('@/app/constants/groups');
   return { getCachedGroupSettings: vi.fn(async () => DEFAULT_GROUP_SETTINGS) };
 });
+vi.mock('@/app/rejoindre/saturdays', () => ({ loadTrialSaturdays: async () => [] }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import JoinRoute from '@/app/components/home/JoinRoute';
@@ -55,11 +56,11 @@ describe('seasonal schedule copy (#271)', () => {
       expect(text).not.toMatch(/samedi matin|dimanche matin|8h15|8h30/i);
     });
 
-    it('/rejoindre legend and step 2 say 12h45 / 13h00', () => {
-      const text = pageText(render(<RejoindrePage />).container);
+    it('/rejoindre legend and step 2 say 12h45 / 13h00', async () => {
+      const text = pageText(render(await RejoindrePage()).container);
       expect(text).toContain('Samedi 12h45 (départ 13h00)');
       expect(screen.getByRole('heading', { level: 3, name: 'Rendez-vous à 12h45' })).toBeTruthy();
-      expect(text).toContain('15 minutes avant le départ de 13h00');
+      expect(text).toContain('un quart d’heure avant le départ de 13h00');
       expect(text).not.toMatch(/samedi matin|8h15|8h30/i);
     });
 
@@ -88,8 +89,8 @@ describe('seasonal schedule copy (#271)', () => {
       expect(pageText(await renderLeClub())).toContain('Samedi 8h30 · Dimanche 9h00');
     });
 
-    it('/rejoindre shows the summer times', () => {
-      const text = pageText(render(<RejoindrePage />).container);
+    it('/rejoindre shows the summer times', async () => {
+      const text = pageText(render(await RejoindrePage()).container);
       expect(text).toContain('Samedi 8h15 (départ 8h30)');
       expect(screen.getByRole('heading', { level: 3, name: 'Rendez-vous à 8h15' })).toBeTruthy();
     });

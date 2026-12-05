@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import CarreVertView from '@/app/admin/carre-vert/components/CarreVertView';
 import CarreVertHeader from '@/app/admin/carre-vert/components/CarreVertHeader';
@@ -53,6 +53,10 @@ const mockEvents = [
     type: 'weekend',
   },
 ] as any[];
+
+/** The ride list on the left: the season grid below the panels repeats rides and members. */
+const rideList = () => within(document.getElementById('carre-vert-events-list')!);
+const panel = () => within(document.getElementById('carre-vert-attendance-panel')!);
 
 const mockMembers = [
   {
@@ -157,9 +161,9 @@ describe('Carré Vert Admin Components', () => {
 
       // Left panel elements
       expect(screen.getByPlaceholderText(/rechercher un lieu ou une date/i)).toBeInTheDocument();
-      expect(screen.getByText('Passés')).toBeInTheDocument();
-      expect(screen.getByText('À venir')).toBeInTheDocument();
-      expect(screen.getByText('Tous')).toBeInTheDocument();
+      expect(rideList().getByText('Passés')).toBeInTheDocument();
+      expect(rideList().getByText('À venir')).toBeInTheDocument();
+      expect(rideList().getByText('Tous')).toBeInTheDocument();
 
       // Initial empty right panel message
       expect(
@@ -177,17 +181,17 @@ describe('Carré Vert Admin Components', () => {
       );
 
       // Switch to 'Tous' to see both events
-      fireEvent.click(screen.getByText('Tous'));
+      fireEvent.click(rideList().getByText('Tous'));
 
       // Click on Gembloux
-      const gemblouxBtn = screen.getByRole('button', { name: /gembloux/i });
+      const gemblouxBtn = rideList().getByRole('button', { name: /gembloux/i });
       fireEvent.click(gemblouxBtn);
 
       // Attendance panel should now show Gembloux details
       expect(screen.getByRole('heading', { name: 'Gembloux' })).toBeInTheDocument();
       expect(screen.getByPlaceholderText(/rechercher un membre/i)).toBeInTheDocument();
-      expect(screen.getByText('Benoît Michels')).toBeInTheDocument();
-      expect(screen.getByText('Pascal Jacquemin')).toBeInTheDocument();
+      expect(panel().getByText('Benoît Michels')).toBeInTheDocument();
+      expect(panel().getByText('Pascal Jacquemin')).toBeInTheDocument();
     });
 
     it('filters events by search query', () => {
@@ -199,15 +203,15 @@ describe('Carré Vert Admin Components', () => {
         />
       );
 
-      fireEvent.click(screen.getByText('Tous'));
-      expect(screen.getByRole('button', { name: /gembloux/i })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /blanmont/i })).toBeInTheDocument();
+      fireEvent.click(rideList().getByText('Tous'));
+      expect(rideList().getByRole('button', { name: /gembloux/i })).toBeInTheDocument();
+      expect(rideList().getByRole('button', { name: /blanmont/i })).toBeInTheDocument();
 
       const searchInput = screen.getByPlaceholderText(/rechercher un lieu ou une date/i);
       fireEvent.change(searchInput, { target: { value: 'Gembloux' } });
 
-      expect(screen.getByRole('button', { name: /gembloux/i })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /blanmont/i })).not.toBeInTheDocument();
+      expect(rideList().getByRole('button', { name: /gembloux/i })).toBeInTheDocument();
+      expect(rideList().queryByRole('button', { name: /blanmont/i })).not.toBeInTheDocument();
     });
   });
 });

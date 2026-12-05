@@ -2,9 +2,12 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowRightIcon, ArrowTopRightOnSquareIcon } from '@heroicons/react/24/outline';
 import { getCalendarEvents } from '@/app/lib/firebase/calendar';
+import { getTraceCatalogue } from '@/app/lib/firebase/traces';
+import { rideRoutes } from '@/app/calendrier/ride-routes';
+import { RouteThumb } from '@/app/components/carte/RouteThumb';
 import { rideTraceLinks } from '@/app/lib/ride-traces';
 import Badge from '@/app/components/ui/Badge';
-import { getTodayIso } from '@/app/utils/date';
+import { getBrusselsTodayIso } from '@/app/utils/date';
 import { formatDateWeekday, formatDistances, formatRideDay } from '@/app/utils/format';
 import AdminSection from '../components/AdminSection';
 import { AdminRowActions } from '../components/AdminRowActions';
@@ -16,6 +19,8 @@ import {
 } from '../components/admin-ui';
 import DeleteEventButton from './components/DeleteEventButton';
 import EventsHeader from './components/EventsHeader';
+import EventsSeasonGrid from './components/EventsSeasonGrid';
+import { eventsSeasonMonths } from './components/events-season';
 
 export const dynamic = 'force-dynamic';
 
@@ -32,8 +37,14 @@ const dateCellClass =
  */
 export default async function AdminEventsPage(): Promise<React.ReactElement> {
   const events = await getCalendarEvents();
+  // Catalogue route of each ride, drawn as a thumbnail in the ledger. The cached public
+  // catalogue (no read of its own); a failed read only leaves the rows without a drawing.
+  const routes = await getTraceCatalogue()
+    .then(({ traces }) => rideRoutes(events, traces))
+    .catch(() => ({}) as ReturnType<typeof rideRoutes>);
 
-  const today = getTodayIso();
+  // Club day (Europe/Brussels): on the UTC server, yesterday's ride stayed « à venir » until 01:00 or 02:00.
+  const today = getBrusselsTodayIso();
   const upcoming = events
     .filter((e) => e.isoDate >= today)
     .map((event) => ({ event, traces: rideTraceLinks(event) }));
@@ -41,6 +52,9 @@ export default async function AdminEventsPage(): Promise<React.ReactElement> {
   const recentPast = past.slice(-PAST_ROWS).reverse();
   const linkedCount = upcoming.filter((r) => r.traces.length > 0).length;
   const toLink = upcoming.length - linkedCount;
+  const year = Number(today.slice(0, 4));
+  const seasonMonths = eventsSeasonMonths(events, year, today);
+  const seasonToLink = seasonMonths.reduce((n, m) => n + m.toLink, 0);
 
   return (
     <div className="space-y-6">
@@ -61,6 +75,22 @@ export default async function AdminEventsPage(): Promise<React.ReactElement> {
           { term: 'Passées', value: `${past.length} sortie${past.length > 1 ? 's' : ''}` },
         ]}
       />
+
+      <AdminSection
+        id="events-season"
+        tone="card"
+        title={`Saison ${year}`}
+        description="Une marque par sortie : trace liée, GPX à lier ou passée sans trace. Une marque ouvre la sortie."
+        aside={
+          seasonToLink > 0 ? (
+            <Badge variant="warning" size="sm">
+              {seasonToLink} GPX à lier
+            </Badge>
+          ) : undefined
+        }
+      >
+        <EventsSeasonGrid months={seasonMonths} currentMonth={Number(today.slice(5, 7))} />
+      </AdminSection>
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         <AdminSection
@@ -102,9 +132,26 @@ export default async function AdminEventsPage(): Promise<React.ReactElement> {
                 return (
                   <li
                     key={event.id}
-                    className="grid grid-cols-1 items-center gap-x-4 gap-y-2 py-3 text-xs sm:grid-cols-[8.5rem_minmax(0,1fr)_auto]"
+                    className="grid grid-cols-1 items-center gap-x-4 gap-y-2 py-3 text-xs sm:grid-cols-[8.5rem_4rem_minmax(0,1fr)_auto]"
                   >
                     <span className={dateCellClass}>{formatDateWeekday(event.isoDate)}</span>
+
+                    {/* The catalogue route the ride follows; an empty frame while no trace is linked. */}
+                    <span
+                      aria-hidden="true"
+                      className="hidden h-12 w-16 items-center justify-center rounded-xs border border-line bg-paper-2 sm:flex dark:border-night-line dark:bg-night"
+                    >
+                      {event.traceId && routes[event.traceId] ? (
+                        <RouteThumb
+                          polyline={routes[event.traceId].polyline}
+                          name={routes[event.traceId].name}
+                          width={64}
+                          height={48}
+                          className="h-full w-full"
+                          decorative
+                        />
+                      ) : null}
+                    </span>
 
                     <div className="min-w-0 space-y-0.5">
                       <p className="truncate font-bold text-ink dark:text-snow">{event.location}</p>

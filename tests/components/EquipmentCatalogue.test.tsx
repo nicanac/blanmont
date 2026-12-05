@@ -47,8 +47,13 @@ describe('EquipmentCatalogue', () => {
     const card = screen.getByRole('heading', { name: 'Maillot été' }).closest('article') as HTMLElement;
     expect(within(card).getByText(/79,50 €/)).toBeInTheDocument();
     expect(within(card).getByText('S–L')).toBeInTheDocument();
-    expect(within(card).getByText('L · 5')).toBeInTheDocument();
-    expect(within(card).getByText('M · 1')).toBeInTheDocument();
+    const run = within(card).getByRole('list', { name: 'Tailles' });
+    expect(within(run).getByText('L : 5 en stock')).toBeInTheDocument();
+    expect(within(run).getByText('M : 1 en stock')).toBeInTheDocument();
+    expect(within(run).getByText('S : épuisé')).toBeInTheDocument();
+    // The run is fixed XS → 3XL on every card, so cards line up.
+    expect(within(run).getAllByRole('listitem')).toHaveLength(7);
+    expect(within(run).getByText('XL : pas fabriqué dans ce modèle')).toBeInTheDocument();
     const out = screen.getByRole('heading', { name: 'Veste' }).closest('article') as HTMLElement;
     expect(within(out).getByText('Épuisé')).toBeInTheDocument();
     expect(within(out).getByText(/pas de stock/i)).toBeInTheDocument();
@@ -171,5 +176,23 @@ describe('EquipmentCatalogue', () => {
     fireEvent.click(screen.getByRole('button', { name: /guide des tailles gobik/i }));
     expect(screen.getByText('Guide des tailles ouvert')).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: 'Maillot été' })).toBeNull();
+  });
+});
+
+describe('EquipmentCatalogue group-order countdown', () => {
+  it('draws the open order as a graduated strip with the days left', () => {
+    const now = Date.parse('2026-12-07T19:00:00.000Z');
+    vi.spyOn(Date, 'now').mockReturnValue(now);
+    render(
+      <EquipmentCatalogue
+        equipment={equipment}
+        campaign={{ ...campaign, opensAt: '2026-11-27T19:00:00.000Z' }}
+        isMember
+      />
+    );
+    expect(screen.getByText('Encore 5 jours pour commander')).toBeInTheDocument();
+    const bar = screen.getByRole('progressbar', { name: 'Avancement de la commande groupée' });
+    expect(bar).toHaveAttribute('aria-valuetext', '5 jours restants sur 15');
+    vi.restoreAllMocks();
   });
 });

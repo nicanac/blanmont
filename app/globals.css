@@ -778,6 +778,80 @@ time {
     .reveal-slide:nth-child(n + 3) {
       animation-range: entry 16% entry 71%;
     }
+
+    /* /securite: the peloton formation is plotted as its diagram scrolls in. The diagram's
+       box is the timeline (SVG parts have no box of their own): pairs land from the tail
+       captain to the lead pair, then the clearances and the direction are ruled in (a scale
+       from the line's own start, so only transform and opacity move). Every range ends by
+       80 % of the entry, like the reveals. */
+    .peloton-draw {
+      view-timeline: --peloton block;
+    }
+    @keyframes peloton-pair {
+      from {
+        opacity: 0;
+        transform: translateX(-18px);
+      }
+    }
+    @keyframes peloton-rule-x {
+      from {
+        transform: scaleX(0);
+      }
+    }
+    @keyframes peloton-rule-y {
+      from {
+        transform: scaleY(0);
+      }
+    }
+    @keyframes peloton-fade {
+      from {
+        opacity: 0;
+      }
+    }
+    .peloton-draw .draw-pair {
+      animation: peloton-pair linear both;
+      animation-timeline: --peloton;
+    }
+    .peloton-draw .draw-pair-1 {
+      animation-range: entry 5% entry 40%;
+    }
+    .peloton-draw .draw-pair-2 {
+      animation-range: entry 12% entry 47%;
+    }
+    .peloton-draw .draw-pair-3 {
+      animation-range: entry 19% entry 54%;
+    }
+    .peloton-draw .draw-pair-4 {
+      animation-range: entry 26% entry 61%;
+    }
+    .peloton-draw .draw-pair-5 {
+      animation-range: entry 33% entry 68%;
+    }
+    .peloton-draw .draw-fade {
+      animation: peloton-fade linear both;
+      animation-timeline: --peloton;
+      animation-range: entry 40% entry 75%;
+    }
+    .peloton-draw :is(.draw-rule-x, .draw-rule-y) {
+      transform-box: fill-box;
+      animation-timeline: --peloton;
+      animation-range: entry 45% entry 80%;
+    }
+    .peloton-draw .draw-rule-x {
+      transform-origin: 0 50%;
+      animation-name: peloton-rule-x;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+    }
+    .peloton-draw .draw-rule-y {
+      transform-origin: 50% 100%;
+      animation-name: peloton-rule-y;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+    }
+    .peloton-draw .draw-rule-late {
+      animation-range: entry 55% cover 45%;
+    }
   }
 }
 

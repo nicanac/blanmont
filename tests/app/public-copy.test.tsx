@@ -22,6 +22,7 @@ vi.mock('@/app/lib/firebase', () => ({
   })),
   getBlogPosts: vi.fn(async () => []),
 }));
+vi.mock('@/app/rejoindre/saturdays', () => ({ loadTrialSaturdays: async () => [] }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import JoinRoute from '@/app/components/home/JoinRoute';
@@ -79,10 +80,10 @@ describe('home join band (#312)', () => {
 describe('public red buttons use the shared Button (#332)', () => {
   const times = weekendTimes(weekendSchedule(new Date()));
 
-  it('/rejoindre hero action and form submit share lettering, shade and no glow', () => {
+  it('/rejoindre hero action and form submit share lettering, shade and no glow', async () => {
     const { container } = render(
       <>
-        <RejoindrePage />
+        {await RejoindrePage()}
         <TrialRideForm times={times} />
       </>
     );
@@ -106,10 +107,10 @@ function redFilled(container: HTMLElement): HTMLElement[] {
 }
 
 describe('one red-filled control per view (#326)', () => {
-  it('/rejoindre: the selected form options are ink, only the actions are red', () => {
+  it('/rejoindre: the selected form options are ink, only the actions are red', async () => {
     const { container } = render(
       <>
-        <RejoindrePage />
+        {await RejoindrePage()}
         <TrialRideForm times={weekendTimes(weekendSchedule(new Date()))} />
       </>
     );
@@ -158,9 +159,9 @@ describe('one red-filled control per view (#326)', () => {
 });
 
 describe('one section headline on /rejoindre, /securite and /confidentialite (#333)', () => {
-  it('every section h2 shares the same type classes', () => {
+  it('every section h2 shares the same type classes', async () => {
     const headlines = new Set<string>();
-    for (const page of [<RejoindrePage key="r" />, <SecuritePage key="s" />, <ConfidentialitePage key="c" />]) {
+    for (const page of [await RejoindrePage(), <SecuritePage key="s" />, <ConfidentialitePage key="c" />]) {
       const { container } = render(page);
       const h2s = Array.from(container.querySelectorAll('h2'));
       expect(h2s.length).toBeGreaterThan(0);
@@ -178,8 +179,8 @@ describe('one section headline on /rejoindre, /securite and /confidentialite (#3
 });
 
 describe('public French copy (#316)', () => {
-  it('/rejoindre and /confidentialite carry no exclamation mark and no Title Case labels', () => {
-    for (const page of [<RejoindrePage key="r" />, <ConfidentialitePage key="c" />]) {
+  it('/rejoindre and /confidentialite carry no exclamation mark and no Title Case labels', async () => {
+    for (const page of [await RejoindrePage(), <ConfidentialitePage key="c" />]) {
       const { container } = render(page);
       expect(container.textContent).not.toContain('!');
       cleanup();
@@ -193,11 +194,13 @@ describe('public French copy (#316)', () => {
     expect(document.body.textContent).not.toMatch(/Feuille RGPD|normes IGN/);
   });
 
-  it('/rejoindre says the trial-ride count from the shared constant', () => {
-    const { container } = render(<RejoindrePage />);
+  it('/rejoindre says the trial-ride count from the shared constant', async () => {
+    const { container } = render(await RejoindrePage());
     const text = pageText(container);
     expect(text).toContain(`${TRIAL_RIDES_COUNT} sorties d'essai gratuites`);
-    expect(text).toContain('Adhésion et assurance');
+    // The steps are the home page's join path (one source, JoinWaypoints).
+    expect(text).toContain('Vous décidez');
+    expect(text).toContain(`Après ${TRIAL_RIDES_WORD} sorties d’essai gratuites`);
   });
 
   it('/securite headings are sentence case, with French numbers and units', () => {

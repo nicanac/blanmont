@@ -1,4 +1,4 @@
-import type { Trace } from '@/app/types';
+import type { Trace, TraceCatalogueItem } from '@/app/types';
 
 /** What the back-office library needs of a trace: no track, no GPX, no photos. */
 export interface TraceLibraryRow {
@@ -10,6 +10,10 @@ export interface TraceLibraryRow {
   elevationM: number | null;
   terrain: string;
   status: TraceLibraryStatus;
+  /** Decimated preview polyline (≤ 50 points) for the row thumbnail; absent without a track. */
+  polyline?: string;
+  /** 32 elevations (m) for the row's profile sparkline; absent without a profile. */
+  elevationSpark?: number[];
 }
 
 export type TraceLibraryStatus = 'done' | 'todo' | 'rate' | 'progress' | 'archive' | 'unknown';
@@ -70,4 +74,26 @@ export function filterTraceRows(rows: readonly TraceLibraryRow[], query: string)
     const haystack = foldForSearch(`${row.name} ${row.route}`);
     return words.every((word) => haystack.includes(word));
   });
+}
+
+/**
+ * Adds the catalogue's slim drawing data to a row (the server page has the full trace; the
+ * catalogue projection keeps ≤ 50 polyline points and 32 elevations, so the table stays light).
+ */
+export function withRoutePreview(
+  row: TraceLibraryRow,
+  item: Pick<TraceCatalogueItem, 'polyline' | 'elevationSpark'>
+): TraceLibraryRow {
+  return {
+    ...row,
+    ...(item.polyline ? { polyline: item.polyline } : {}),
+    ...(item.elevationSpark && item.elevationSpark.length >= 2 ? { elevationSpark: item.elevationSpark } : {}),
+  };
+}
+
+/** A profile drawn from its low point, so a flat route reads flat and a climb reads as one. */
+export function relativeProfile(values: ReadonlyArray<number>): number[] {
+  if (values.length === 0) return [];
+  const low = Math.min(...values);
+  return values.map((v) => Math.round(v - low));
 }

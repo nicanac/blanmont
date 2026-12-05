@@ -13,6 +13,9 @@ import ProductDialog from '@/app/components/shop/ProductDialog';
 import ProductPhoto from '@/app/components/shop/ProductPhoto';
 import { inCampaign, isOrderable, stockOf, type ShopCampaign } from '@/app/lib/shop/availability';
 import { useCart } from '@/app/lib/shop/useCart';
+import { sizeRun } from '@/app/lib/shop/size-run';
+import { CampaignCountdown } from './CampaignCountdown';
+import { SizeRun } from './SizeRun';
 import { cleanDescription } from '@/app/utils/equipment';
 
 interface EquipmentCatalogueProps {
@@ -54,6 +57,8 @@ export default function EquipmentCatalogue({
   const [filter, setFilter] = useState(ALL);
   const [onlyOrderable, setOnlyOrderable] = useState(false);
   const [selected, setSelected] = useState<Equipment | null>(null);
+  // Read once: the countdown counts whole days, so it does not need to tick.
+  const [now] = useState(() => Date.now());
 
   // Filters come from the real catalogue, so no article can hide behind a category that is not listed.
   const filters = useMemo(() => {
@@ -91,6 +96,9 @@ export default function EquipmentCatalogue({
                 {campaign.equipmentIds.length} article{campaign.equipmentIds.length > 1 ? 's' : ''} concerné
                 {campaign.equipmentIds.length > 1 ? 's' : ''}. Même les tailles épuisées peuvent y être commandées.
               </p>
+              <div className="pt-2">
+                <CampaignCountdown opensAt={campaign.opensAt} closesAt={campaign.closesAt} now={now} />
+              </div>
             </div>
             <button
               type="button"
@@ -197,26 +205,17 @@ export default function EquipmentCatalogue({
                           </span>
                         </div>
 
-                        {inStock.length > 0 ? (
-                          <ul aria-label="En stock" className="flex flex-wrap items-center gap-1.5">
-                            <li className="text-xs font-semibold text-ink-3 dark:text-snow-3">En stock</li>
-                            {inStock.map((size) => (
-                              <li key={size}>
-                                <Badge variant="success" size="sm" className="tabular-nums">
-                                  {size} · {stockOf(item, size)}
-                                </Badge>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : viaCampaign ? (
-                          <p className="text-xs font-semibold text-brand-strong dark:text-brand-soft">
-                            Commandable dans la commande groupée
-                          </p>
-                        ) : (
-                          <p className="text-xs font-semibold text-ink-3 dark:text-snow-3">
-                            Pas de stock pour l’instant.
-                          </p>
-                        )}
+                        <SizeRun cells={sizeRun(item, campaign)} />
+                        {inStock.length === 0 &&
+                          (viaCampaign ? (
+                            <p className="text-xs font-semibold text-brand-strong dark:text-brand-soft">
+                              Commandable dans la commande groupée
+                            </p>
+                          ) : (
+                            <p className="text-xs font-semibold text-ink-3 dark:text-snow-3">
+                              Pas de stock pour l’instant.
+                            </p>
+                          ))}
 
                         <span
                           aria-hidden="true"

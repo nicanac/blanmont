@@ -126,3 +126,21 @@ describe('WeekendBoard Component (app/components/home/WeekendBoard.tsx)', () => 
     ).toBeInTheDocument();
   });
 });
+
+describe('WeekendBoard group share bar', () => {
+  it('reads the riders spread across the groups in one bar', () => {
+    const tally: PollTally = {
+      total: 4,
+      saturday: 4,
+      sunday: 0,
+      both: 0,
+      absent: 0,
+      riders: 4,
+      byGroup: { A: 2, B: 1, BC: 0, C: 1, VTT: 0, Gravel: 0, Autre: 0 },
+    };
+    render(<WeekendBoard poll={samplePoll} tally={tally} />);
+    expect(
+      screen.getByRole('img', { name: 'Répartition par groupe : A 2 (50 %), B 1 (25 %), C 1 (25 %)' })
+    ).toBeInTheDocument();
+  });
+});

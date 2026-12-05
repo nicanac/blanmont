@@ -1,8 +1,8 @@
 import React from 'react';
-import { getTraces } from '@/app/lib/firebase/traces';
+import { getTraces, toCatalogueItem } from '@/app/lib/firebase/traces';
 import TracesAdminHub from './components/TracesAdminHub';
 import TracesLibraryTable from './components/TracesLibraryTable';
-import { toTraceLibraryRow } from './components/trace-library';
+import { toTraceLibraryRow, withRoutePreview } from './components/trace-library';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +10,8 @@ export const dynamic = 'force-dynamic';
 export default async function AdminTracesPage(): Promise<React.ReactElement> {
   const traces = await getTraces();
   const rows = traces
-    .map(toTraceLibraryRow)
+    // The traces are already loaded in full: the slim catalogue projection adds a thumbnail and a profile.
+    .map((trace) => withRoutePreview(toTraceLibraryRow(trace), toCatalogueItem(trace)))
     .sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }));
   const validated = rows.filter((r) => r.status === 'done').length;
   const toReview = rows.length - validated;

@@ -76,3 +76,24 @@ describe('Sheet choreography is wired on the home page', () => {
     }
   });
 });
+
+describe('/securite peloton diagram is plotted on scroll', () => {
+  const block = choreographyBlock(read('app/globals.css'));
+  const diagram = read('app/securite/SafetyDiagrams.tsx');
+
+  it('lives in the motion-safe, view-timeline block, so reduced motion gets the printed diagram', () => {
+    const supportsAt = block.indexOf('@supports ((animation-timeline: view()) and (animation-range: entry))');
+    expect(block.indexOf('.peloton-draw {')).toBeGreaterThan(supportsAt);
+    expect(block).toContain('view-timeline: --peloton block;');
+  });
+
+  it('plots the pairs from the tail captain to the lead pair, then rules the clearances', () => {
+    expect(diagram).toContain('className="peloton-draw ');
+    expect(diagram.indexOf('draw-pair draw-pair-5')).toBeGreaterThan(-1);
+    expect(diagram).toContain('`draw-pair draw-pair-${4 - i}`');
+    expect(diagram.indexOf('draw-pair draw-pair-1')).toBeGreaterThan(-1);
+    expect(diagram).toMatch(/draw-rule-x/);
+    // Positioned groups keep their transform attribute: the animated wrapper has none.
+    expect(diagram).not.toMatch(/className="draw-pair[^"]*" transform=/);
+  });
+});

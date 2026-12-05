@@ -22,7 +22,6 @@ import {
   WindowIcon,
 } from '@heroicons/react/24/outline';
 import { JerseyIcon, TrophySquareIcon } from '@/app/components/ui/CyclingIcons';
-import { RoadSwatch } from '@/app/components/carte/RoadSwatch';
 import { GeodeticMark } from '@/app/components/carte/GeodeticMark';
 import { RoutePlate } from '@/app/components/carte/RoutePlate';
 import AdminPageHeader from './AdminPageHeader';
@@ -35,6 +34,7 @@ import PelotonBriefingAction from './PelotonBriefingAction';
 import DashboardQuickActions from './dashboard/DashboardQuickActions';
 import DashboardCustomizer from './dashboard/DashboardCustomizer';
 import DashboardSections from './dashboard/DashboardSections';
+import { GroupRoadBars, PollSlotStrip } from './dashboard/PelotonBars';
 import { DashboardLayoutProvider } from './dashboard/DashboardLayoutContext';
 import { formatDashboardDate, type AdminDashboardData } from '../lib/dashboard-data';
 import type { DashboardLayout, DashboardSectionId } from '../lib/dashboard-layout';
@@ -79,6 +79,7 @@ export default function AdminDashboard({
     nextRideTraces,
     groupCounts,
     dayCounts,
+    slotCounts,
     pendingTrials,
     pendingTrialsCount,
     recentPosts,
@@ -103,11 +104,6 @@ export default function AdminDashboard({
 
   const paceOf = (code: PaceGroupCode): string =>
     PACE_GROUPS.find((g) => g.id === code)?.speed ?? '';
-
-  const maxGroupCount = Math.max(
-    ...GROUP_CODES.map((code) => groupCounts[`Groupe ${code}`] || 0),
-    1
-  );
 
   const nextRideEditHref = nextRide ? `/admin/events/${nextRide.id}/edit` : null;
   const showPriorityCallout = todoLedger.length > 0;
@@ -378,41 +374,22 @@ export default function AdminDashboard({
                 )}
               </div>
 
-              <ul className="divide-y divide-line dark:divide-night-line border-t border-b border-line dark:border-night-line">
-                {GROUP_CODES.map((code) => {
-                  const count = groupCounts[`Groupe ${code}`] || 0;
-                  const pct = maxGroupCount > 0 ? Math.round((count / maxGroupCount) * 100) : 0;
-                  return (
-                    <li
-                      key={code}
-                      className="grid grid-cols-[auto_minmax(0,1fr)_auto] sm:grid-cols-[auto_9rem_5.5rem_1fr_3rem] items-center gap-3 py-2.5"
-                    >
-                      <RoadSwatch group={code} />
-                      <span className="font-narrow text-xs font-bold uppercase tracking-wider text-ink dark:text-snow truncate">
-                        <GroupName code={code} variant="full" />
-                      </span>
-                      <span className="hidden sm:inline font-narrow text-xs text-ink-3 dark:text-snow-3 tabular-nums">
-                        {paceOf(code)}
-                      </span>
-                      <span
-                        className="hidden sm:block relative h-2.5 border border-ink/70 bg-paper dark:border-snow-3 dark:bg-night"
-                        aria-hidden="true"
-                      >
-                        <span
-                          className={cn(
-                            'absolute inset-y-0 left-0 w-(--w)',
-                            code === 'A' ? 'bg-brand' : 'bg-ink dark:bg-snow-2'
-                          )}
-                          style={{ '--w': `${pct}%` } as React.CSSProperties}
-                        />
-                      </span>
-                      <span className="text-right font-narrow text-base font-extrabold tabular-nums text-ink dark:text-snow">
-                        {count}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
+              {activePoll && slotCounts && (
+                <PollSlotStrip
+                  weekendIsoDate={activePoll.weekendIsoDate}
+                  counts={slotCounts}
+                  riders={activeAttendees}
+                />
+              )}
+
+              <GroupRoadBars
+                rows={GROUP_CODES.map((code) => ({
+                  code,
+                  name: <GroupName code={code} variant="full" />,
+                  pace: paceOf(code),
+                  count: groupCounts[`Groupe ${code}`] || 0,
+                }))}
+              />
             </div>
 
             {/* Footer Action Bar */}

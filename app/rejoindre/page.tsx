@@ -10,12 +10,9 @@ import { buttonVariants } from '../components/ui/Button';
 import { cn } from '../utils/cn';
 import { TRIAL_RIDES_COUNT } from '../constants/trial-rides';
 import { SECTION_HEADLINE } from '../components/ui/sectionHeadline';
-import {
-  meetingHeadline,
-  weekendSchedule,
-  weekendTimes,
-  type WeekendTimes,
-} from '../lib/weekendSchedule';
+import { weekendSchedule, weekendTimes } from '../lib/weekendSchedule';
+import { JoinWaypoints } from '../components/home/JoinRoute';
+import { loadTrialSaturdays } from './saturdays';
 
 export const metadata: Metadata = {
   title: "Rejoindre le Club · Sorties d'essai gratuites | CC Saint-Martin Blanmont",
@@ -69,34 +66,10 @@ const FAQS: Array<{ q: string; a: React.ReactNode }> = [
 /** Static page, so the season behind the printed times is refreshed hourly (summer ↔ winter time). */
 export const revalidate = 3600;
 
-function steps(times: WeekendTimes): Array<{ title: string; text: React.ReactNode }> {
-  return [
-    {
-      title: 'Choisissez votre groupe',
-      text: (
-        <>
-          Repérez le peloton correspondant à votre niveau : <GroupList withPaces />. En cas
-          d’hésitation, optez toujours pour le groupe le plus modéré.
-        </>
-      ),
-    },
-    {
-      title: meetingHeadline(times),
-      text: `Retrouvez-nous un samedi sur la Place de Blanmont, 15 minutes avant le départ de ${times.saturdayDeparture}. Présentez-vous aux cyclistes présents : les membres du comité vous accueilleront chaleureusement.`,
-    },
-    {
-      title: 'Encadrement capitaine',
-      text: 'Un capitaine de route vous parraine pendant la sortie, vous explique les relais, les trajectoires et veille à ce que vous soyez toujours à l’abri du vent dans les roues.',
-    },
-    {
-      title: 'Adhésion et assurance',
-      text: `Après vos ${TRIAL_RIDES_COUNT} sorties d’essai concluantes, vous pouvez officialiser votre affiliation FFBC, commander la tenue Gobik du club et participer au challenge du Carré Vert.`,
-    },
-  ];
-}
-
-export default function RejoindrePage(): React.ReactElement {
+export default async function RejoindrePage(): Promise<React.ReactElement> {
   const times = weekendTimes(weekendSchedule(new Date()));
+  // Slot buttons for the form: dates, seasonal departure, wind and riders announced (counts only).
+  const saturdays = await loadTrialSaturdays();
   return (
     <main className="min-h-screen bg-paper text-ink transition-colors duration-200 dark:bg-night dark:text-snow">
       <SheetHeader
@@ -155,30 +128,7 @@ export default function RejoindrePage(): React.ReactElement {
           </p>
         </div>
 
-        <div className="relative mt-12">
-          <span
-            aria-hidden="true"
-            className="absolute left-[15px] top-4 block h-[calc(100%-2rem)] border-l-2 border-dashed border-ink/60 sm:hidden lg:left-4 lg:right-4 lg:top-[15px] lg:block lg:h-0 lg:border-l-0 lg:border-t-2 dark:border-snow-3"
-          />
-          <ol className="relative grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
-            {steps(times).map((step, i) => (
-              <li key={step.title} className="relative pl-12 lg:pl-0 lg:pt-14">
-                <span
-                  aria-hidden="true"
-                  className="absolute left-0 top-0 flex size-8 items-center justify-center rounded-full border-2 border-ink bg-paper font-narrow text-sm font-extrabold tabular-nums text-ink dark:border-snow-2 dark:bg-night dark:text-snow"
-                >
-                  {i + 1}
-                </span>
-                <h3 className="font-semiwide text-lg font-extrabold uppercase leading-tight text-ink dark:text-snow">
-                  {step.title}
-                </h3>
-                <p className="mt-2 max-w-[38ch] text-sm leading-relaxed text-ink-2 dark:text-snow-2">
-                  {step.text}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </div>
+        <JoinWaypoints times={times} className="mt-12" />
       </section>
 
       <section
@@ -186,7 +136,7 @@ export default function RejoindrePage(): React.ReactElement {
         className="scroll-mt-24 border-y border-line bg-white py-16 sm:py-20 dark:border-night-line dark:bg-night-2"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <TrialRideForm times={times} />
+          <TrialRideForm times={times} saturdays={saturdays} />
         </div>
       </section>
 
