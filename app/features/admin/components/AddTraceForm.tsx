@@ -25,7 +25,7 @@ import {
   AdminTextarea,
 } from '@/app/admin/components/AdminFields';
 import { suggestTraceName } from '@/app/features/import/traceName';
-import { extractElevationProfile, parseGpx } from '@/app/lib/gpx-track';
+import { extractElevationProfile, parseGpx } from '@/app/lib/gpx-parse';
 import ElevationProfile from '@/app/features/traces/components/ElevationProfile';
 import { polylineStart } from '../trace-duplicates';
 import SimilarTracesWarning from './SimilarTracesWarning';
