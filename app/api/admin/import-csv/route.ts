@@ -4,6 +4,7 @@ import {
     getCalendarEvents,
     createCalendarEvent,
     setEventAttendance,
+    getAllAttendance,
     getLeaderboardEntries,
     createLeaderboardEntry,
     updateLeaderboardEntry,
@@ -12,6 +13,7 @@ import {
 } from '@/app/lib/firebase';
 import type { CalendarEvent } from '@/app/types';
 import { calculateMemberCarres } from '@/app/lib/carreVert';
+import { keptPollAttendance, sameDates } from '@/app/lib/attendance-sync-keep';
 import { verifySectionRequest } from '@/app/lib/auth/admin-access';
 import { getLeaderboardSheetCsvUrl, LEADERBOARD_SHEET_MISSING_ERROR } from '@/app/lib/leaderboard-sheet';
 
@@ -67,9 +69,10 @@ export async function GET(request: NextRequest) {
         console.log(`Found ${dateColumns.length} date columns for ${targetYear}.`);
 
         // 1. Fetch Existing Data
-        const [existingEvents, existingLeaderboard] = await Promise.all([
+        const [existingEvents, existingLeaderboard, existingAttendance] = await Promise.all([
             getCalendarEvents(),
             getLeaderboardEntries(),
+            getAllAttendance(),
         ]);
 
         // Map Events by ISO Date
@@ -91,8 +94,12 @@ export async function GET(request: NextRequest) {
         const eventsTargetYear = existingEvents.filter(e => e.isoDate.startsWith(`${targetYear}-`));
         console.log(`Clearing attendance for ${eventsTargetYear.length} existing ${targetYear} events.`);
 
+        // The riders the weekend poll pre-checked stay ticked (and keep their Carré Vert): they are in
+        // the app only, so the sheet cannot give them back. Only an admin unticking a rider removes him.
+        const kept = keptPollAttendance(existingEvents, existingAttendance, targetYear);
+
         for (const evt of eventsTargetYear) {
-            await setEventAttendance(evt.id, evt.isoDate, {}); // Clear attendance
+            await setEventAttendance(evt.id, evt.isoDate, kept.membersByEvent[evt.id] ?? {}); // Clear attendance
         }
 
         // - Update Leaderboard: remove target year dates and recalculate rides
@@ -100,8 +107,9 @@ export async function GET(request: NextRequest) {
         for (const entry of existingLeaderboard) {
             const originalDates = entry.dates || [];
             const newDates = originalDates.filter(d => !d.endsWith(`/${targetYear}`));
+            newDates.push(...(kept.datesByMember.get(entry.id) ?? []));
 
-            if (originalDates.length !== newDates.length) {
+            if (!sameDates(originalDates, newDates)) {
                 const updatedCarres = calculateMemberCarres(newDates).carres;
                 await updateLeaderboardEntry(entry.id, {
                     dates: newDates,
@@ -235,8 +243,9 @@ export async function GET(request: NextRequest) {
         // 4. Apply Updates
         console.log(`Applying attendance updates for ${Object.keys(attendanceUpdates).length} events...`);
         for (const [eventId, data] of Object.entries(attendanceUpdates)) {
-            // We use setEventAttendance to overwrite/set the members list for this event
-            await setEventAttendance(eventId, data.isoDate, data.members);
+            // We use setEventAttendance to overwrite/set the members list for this event: the sheet's
+            // riders, plus the pre-checked ones the sheet does not list (the sheet wins on a group).
+            await setEventAttendance(eventId, data.isoDate, { ...kept.membersByEvent[eventId], ...data.members });
         }
 
         console.log(`Applying leaderboard updates for ${Object.keys(memberUpdates).length} members...`);

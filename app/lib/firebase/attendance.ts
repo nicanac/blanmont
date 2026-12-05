@@ -106,7 +106,11 @@ export const getAllAttendance = async (): Promise<EventAttendance[]> => {
 };
 
 /**
- * Sets the full attendance for an event (used by admin).
+ * Sets the full attendance for an event (used by admin and the Google Sheet sync).
+ *
+ * Replaces `isoDate`, `members` and `updatedAt` only: the markers beside them (`pollPrefill`,
+ * `endMail`) stay. Setting the whole node dropped them, so the poll pre-check came back as "never
+ * done" and the end-of-ride email as "never sent".
  */
 export const setEventAttendance = async (
   eventId: string,
@@ -126,11 +130,12 @@ export const setEventAttendance = async (
 
     if (typeof window === 'undefined') {
       const db = getAdminDatabase();
-      await db.ref(`attendance/${eventId}`).set(dataToSave);
+      await db.ref(`attendance/${eventId}`).update(dataToSave);
     } else {
       const db = getFirebaseDatabase();
-      const attendanceRef = ref(db, `attendance/${eventId}`);
-      await set(attendanceRef, dataToSave);
+      await Promise.all(
+        Object.entries(dataToSave).map(([key, value]) => set(ref(db, `attendance/${eventId}/${key}`), value))
+      );
     }
 
     return { success: true };

@@ -4,6 +4,7 @@ import {
   inPollPrefillWindow,
   pollGroupCode,
   pollPrefillCandidates,
+  pollKeptMembers,
   pollRespondentsForDay,
   pollWeekendFor,
   prefilledMemberIds,
@@ -64,6 +65,20 @@ describe('poll respondents → Pointage Express', () => {
     expect(prefilledMemberIds({ at: 'x', memberIds: { a: true, b: true } })).toEqual(['a', 'b']);
     expect(prefilledMemberIds({ at: 'x' })).toEqual([]);
     expect(prefilledMemberIds(null)).toEqual([]);
+  });
+
+  it('keeps the pre-checked riders that are still ticked, and nobody else', () => {
+    const tick = (memberId: string) => ({ memberId, name: memberId, group: 'A', markedAt: 'x' });
+    const attendance = {
+      // ana: pre-checked, still ticked. bob: pre-checked then removed by an admin (marker stays).
+      // cid: ticked by hand, never the poll's.
+      members: { ana: tick('ana'), cid: tick('cid') },
+      pollPrefill: { at: 'x', memberIds: { ana: true as const, bob: true as const } },
+    };
+    expect(Object.keys(pollKeptMembers(attendance))).toEqual(['ana']);
+    expect(pollKeptMembers({ members: attendance.members })).toEqual({});
+    expect(pollKeptMembers({ pollPrefill: attendance.pollPrefill })).toEqual({});
+    expect(pollKeptMembers(null)).toEqual({});
   });
 
   it('loads the polls of the rides from two weeks back to a week ahead', () => {

@@ -115,9 +115,10 @@ describe('Firebase Attendance Service (app/lib/firebase/attendance.ts)', () => {
   });
 
   describe('setEventAttendance', () => {
-    it('sets full event attendance record', async () => {
+    it('sets the event attendance without dropping the markers beside it (pollPrefill, endMail)', async () => {
       const setMock = vi.fn().mockResolvedValue(undefined);
-      const refMock = vi.fn().mockReturnValue({ set: setMock });
+      const updateMock = vi.fn().mockResolvedValue(undefined);
+      const refMock = vi.fn().mockReturnValue({ set: setMock, update: updateMock });
       vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
 
       const members = {
@@ -127,8 +128,11 @@ describe('Firebase Attendance Service (app/lib/firebase/attendance.ts)', () => {
       const result = await setEventAttendance('ev-10', '2026-05-30', members);
       expect(result.success).toBe(true);
       expect(refMock).toHaveBeenCalledWith('attendance/ev-10');
-      expect(setMock).toHaveBeenCalled();
-      const saved = setMock.mock.calls[0][0];
+      // update, never set: a set on the node would erase `pollPrefill` and `endMail`.
+      expect(setMock).not.toHaveBeenCalled();
+      expect(updateMock).toHaveBeenCalledTimes(1);
+      const saved = updateMock.mock.calls[0][0];
+      expect(Object.keys(saved).sort()).toEqual(['isoDate', 'members', 'updatedAt']);
       expect(saved.isoDate).toBe('2026-05-30');
       expect(saved.members).toEqual(members);
     });
