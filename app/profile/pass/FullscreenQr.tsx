@@ -1,10 +1,11 @@
 'use client';
 
 import React from 'react';
-import { XMarkIcon } from '@heroicons/react/24/outline';
+import { SunIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { useWakeLock } from '@/app/hooks/useWakeLock';
 import type { QrMode } from './QrPanel';
 
-/** Full-screen QR code for scanning at the departure. */
+/** Full-screen QR code for scanning at the departure; keeps the screen on while it is open. */
 export default function FullscreenQr({
   qrMode,
   qrSvg,
@@ -16,6 +17,8 @@ export default function FullscreenQr({
   memberName: string;
   onClose: () => void;
 }): React.ReactElement {
+  // Mounted only while the QR is full screen: the lock lives exactly as long as the dialog.
+  const screenKeptOn = useWakeLock(true);
   return (
     <div
       role="dialog"
@@ -53,9 +56,14 @@ export default function FullscreenQr({
           />
         </div>
 
-        <p className="text-xs text-ink-3">
-          Luminosité maximale recommandée pour le scan en extérieur.
-        </p>
+        {/* The page cannot set the brightness itself: the member is asked, the screen is kept on. */}
+        <div className="space-y-1 text-xs text-ink-3">
+          <p className="inline-flex items-center justify-center gap-1.5 font-semibold text-ink-2">
+            <SunIcon className="h-4 w-4 shrink-0 text-ambre-ink" aria-hidden="true" />
+            Montez la luminosité au maximum pour le scan en extérieur.
+          </p>
+          <p aria-live="polite">{screenKeptOn ? 'L’écran reste allumé tant que le QR code est affiché.' : null}</p>
+        </div>
 
         <button
           type="button"

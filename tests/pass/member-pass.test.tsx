@@ -160,13 +160,34 @@ describe('MemberPassClient (/profile/pass)', () => {
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(
-      screen.getByText('Luminosité maximale recommandée pour le scan en extérieur.')
+      screen.getByText('Montez la luminosité au maximum pour le scan en extérieur.')
     ).toBeInTheDocument();
 
     const closeBtn = screen.getByRole('button', { name: 'Fermer le plein écran' });
     fireEvent.click(closeBtn);
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('keeps the screen on only while the full-screen QR is open', async () => {
+    const sentinel = { released: false, release: vi.fn(async () => { sentinel.released = true; }) };
+    const request = vi.fn(async () => sentinel);
+    Object.defineProperty(navigator, 'wakeLock', { value: { request }, configurable: true });
+    try {
+      render(<MemberPassClient />);
+      await screen.findByText('Pointage express au départ');
+      expect(request).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('button', { name: /Plein écran/i }));
+      expect(await screen.findByText('L’écran reste allumé tant que le QR code est affiché.')).toBeInTheDocument();
+      expect(request).toHaveBeenCalledWith('screen');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Fermer le plein écran' }));
+      expect(sentinel.release).toHaveBeenCalled();
+    } finally {
+      // @ts-expect-error test cleanup of the stubbed API
+      delete navigator.wakeLock;
+    }
   });
 
   it('allows editing emergency contact and FFBC license directly from the pass', async () => {
