@@ -14,6 +14,9 @@ import { loginUrlFor } from '../../../lib/auth/safe-redirect';
 import { LockClosedIcon, MapIcon } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 import GroupList from '../../../components/shared/GroupList';
+import CandidateComparison from './CandidateComparison';
+import CandidateShareBar from './CandidateShareBar';
+import { candidateShares } from '../lib/vote-compare';
 
 interface Props {
     traces: Trace[];
@@ -122,6 +125,13 @@ export default function SaturdayRideView({ traces, members, activeRides, votes }
                                     }
 
                                     const isVoting = votingRideIds.includes(ride.id);
+                                    const candidates = ride.candidateTraceIds
+                                        .map(id => traces.find(t => t.id === id))
+                                        .filter((t): t is Trace => Boolean(t));
+                                    const { total: totalVotes, shares } = candidateShares(
+                                        candidates.map(t => t.id),
+                                        voteCounts
+                                    );
 
                                     return (
                                         <div key={ride.id}>
@@ -132,6 +142,13 @@ export default function SaturdayRideView({ traces, members, activeRides, votes }
                                                 </span>
                                             </div>
 
+                                            <CandidateComparison
+                                                rideLabel={`Samedi ${ride.date}`}
+                                                traces={candidates}
+                                                shares={shares}
+                                                total={totalVotes}
+                                            />
+
                                             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                                                 {ride.candidateTraceIds.map(traceId => {
                                                     const trace = traces.find(t => t.id === traceId);
@@ -139,6 +156,7 @@ export default function SaturdayRideView({ traces, members, activeRides, votes }
 
                                                     const isVoted = currentMemberVote?.traceId === traceId;
                                                     const voteCount = voteCounts[traceId] || 0;
+                                                    const share = shares.find(sh => sh.traceId === traceId);
 
                                                     return (
 
@@ -170,6 +188,15 @@ export default function SaturdayRideView({ traces, members, activeRides, votes }
                                                                                 </a>
                                                                             )}
                                                                         </div>
+                                                                        {share && (
+                                                                            <CandidateShareBar
+                                                                                name={trace.name}
+                                                                                votes={share.votes}
+                                                                                total={totalVotes}
+                                                                                percent={share.percent}
+                                                                                ink={share.ink}
+                                                                            />
+                                                                        )}
                                                                         <button
                                                                             onClick={() => handleVote(ride.id, traceId)}
                                                                             disabled={isVoting || isVoted}
@@ -180,7 +207,14 @@ export default function SaturdayRideView({ traces, members, activeRides, votes }
                                                                                 'inline-flex w-full items-center justify-center rounded-md px-3 py-2.5 min-h-[44px] text-sm font-semibold shadow-xs focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed cursor-pointer'
                                                                             )}
                                                                         >
-                                                                            {isVoted ? 'Voté' : 'Voter'}
+                                                                            {isVoted ? (
+                                                                                // The vote is stamped on the sheet; still for reduced motion.
+                                                                                <span className="stamp-in inline-flex items-center gap-1.5 motion-reduce:animate-none">
+                                                                                    <CheckCircleIcon className="h-4 w-4" aria-hidden="true" /> Voté
+                                                                                </span>
+                                                                            ) : (
+                                                                                'Voter'
+                                                                            )}
                                                                         </button>
                                                                     </div>
                                                                 }
