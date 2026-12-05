@@ -157,6 +157,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.103.0] - 2026-12-05
+
+### Added
+- feat(calendrier): a « Tenue conseillée » line under the ride forecast and in the poll says what to wear, with a dressed rider and a checklist to tick while getting ready (#502) (`93f177b`)
 ## [0.102.1] - 2026-12-05
 
 ### Fixed
