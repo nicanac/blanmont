@@ -426,6 +426,19 @@ time {
     100% 100%;
 }
 
+/* Feathered edge for baked motion media on a sheet: the video's ground fades into the card,
+   so a one-level colour shift from video decoding never draws a rectangle (outfit rider). */
+@utility sheet-feather {
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000 6%, #000 94%, transparent),
+    linear-gradient(to bottom, transparent, #000 4%, #000 96%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent, #000 6%, #000 94%, transparent),
+    linear-gradient(to bottom, transparent, #000 4%, #000 96%, transparent);
+  mask-composite: intersect;
+}
+
 /* ── Territory map layers (CSS masks tinted by the map inks) ───────────── */
 .carte-layer {
   position: absolute;

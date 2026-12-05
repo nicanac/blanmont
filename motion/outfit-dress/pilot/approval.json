@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "passed": true,
+  "approvedAt": "2026-12-05T23:01:26.251129+00:00",
+  "reviewer": "Claude (Nico to confirm on the PR)",
+  "continuityMode": "chain",
+  "notes": "Code-rendered frames (no AI generator, decision 2026-12-05): chain continuity holds by construction. Mounted in RideOutfitGuide, checked in Chromium 158 at DPR 2/3, phone, reduced motion, night sheet.",
+  "artifacts": {
+    "conceptContract": {
+      "path": "source/concept-contract.yaml",
+      "bytes": 1752,
+      "sha256": "642b4cb472911f2380f42f1a829f4d393dcc26432103f352d942aafba8148043"
+    },
+    "firstFrame": {
+      "path": "pilot/k0-base.png",
+      "bytes": 115983,
+      "sha256": "c6193ce0ac8225afbb5931150e2faaa61c2d1a6a195dc70977baf07189734865"
+    },
+    "lastFrame": {
+      "path": "pilot/k1-ete.png",
+      "bytes": 111097,
+      "sha256": "37dbe1778f35d59374b03c7bb0f81b0fee1ace49621f88c49cb0ff978c87f40e"
+    },
+    "pilotVideo": {
+      "path": "pilot/clip1-base-ete.mp4",
+      "bytes": 17651,
+      "sha256": "5bce1fb2d6f0931d57f5aeab1f4d6cfc7d04b34436a2ad68f372f9ca98a0a12a"
+    },
+    "pageEvidence": {
+      "path": "pilot/page-evidence.png",
+      "bytes": 143130,
+      "sha256": "abaf7050a20e8d2792defa7481f2bf61eb7d1547d5fcffe907c72084a6aae70a"
+    },
+    "identityBible": {
+      "path": "source/identity-bible.md",
+      "bytes": 909,
+      "sha256": "0301f957b5985d2f532938753863c532abd615897298dc42fe27ca41e60ee7fa"
+    }
+  }
+}

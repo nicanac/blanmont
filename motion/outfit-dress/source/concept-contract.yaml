@@ -1,0 +1,32 @@
+# Concept Contract: outfit-guide dressing chain (oil-motion). The user's words, as given.
+# Decided with Nico on 2026-12-05 (QCM): production "no ZenMux" (frames drawn in code),
+# interaction "Dress-up on open", look "IGN map-legend rider".
+subject_count: 1
+subjects:
+  - identity: >-
+      The rider of the outfit guide, front view, IGN map-legend style: hairline ink outline,
+      bare zones as paper, black helmet with three vents, Route Red short/long-sleeve jersey,
+      black bib shorts with straps, white shoes; layers drawn with the sheet's inks (bistre
+      hatching for warmers, amber gilet, grey windproof, black winter jacket with a red band).
+style: "IGN map-legend rider (La Feuille de Blanmont — Carte IGN)"
+motion_intent: >-
+  Dress-up on open: when the guide unfolds, the rider dresses itself for today's band and
+  stops on it; changing Frileux / Normal / J'ai chaud dresses or undresses from where it is.
+background_owner: video
+scene: >-
+  Flat sheet ground in the guide card colour (white by day, night-2 by night), faint isotherm
+  contour rings behind the rider that drift while it dresses and turn from amber (summer) to
+  hydro blue (winter), a hatched contact shadow under the feet. No camera move, no light change.
+driver: state
+input_semantics: event
+time_control: segment-play
+navigation: none
+clip_continuity: chain
+continuity:
+  - rider outline, pose, size and position identical in every frame
+  - each garment stays on until a later garment fully covers it
+  - ground colour identical to the card, so the frame edge is invisible
+aspect_ratio: "2:3"
+destination: >-
+  RideOutfitGuide figure column (calendar drawer, Saturday poll card): max 176x264 CSS px,
+  phones and desktops, DPR up to 3; day and night sheets.

@@ -18,7 +18,7 @@ import {
 import CountUp from '@/app/components/reactbits/CountUp';
 import RotatingText from '@/app/components/reactbits/RotatingText';
 import { GarmentGlyph, HangerGlyph } from './GarmentGlyph';
-import { OutfitFigure, OutfitFigureKey } from './OutfitFigure';
+import { OutfitMotion } from './OutfitMotion';
 
 /* ── Comfort setting: one per device, shared by every guide on the page ───────────────── */
 
@@ -197,8 +197,9 @@ interface RideOutfitGuideProps {
 
 /**
  * What to wear for a ride, folded into one line under the forecast: band, felt temperature and
- * the items people forget. Opened, it dresses the rider figure, lists what to wear, what goes
- * in the pockets and what to think of, as a checklist to tick while getting ready. Renders
+ * the items people forget. Opened, the rider dresses itself for the band (OutfitMotion) next to
+ * what to wear, what goes in the pockets and what to think of, as a checklist to tick while
+ * getting ready. Renders
  * nothing while the forecast loads or when the ride is outside it.
  */
 export default function RideOutfitGuide({
@@ -364,13 +365,12 @@ export default function RideOutfitGuide({
           </ul>
         )}
 
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,9rem)_1fr]">
-          <figure className="mx-auto w-32 sm:w-full">
-            {/* Mounted on open so the rider plots in each time the guide unfolds. */}
-            {open && <OutfitFigure coverage={advice.coverage} shell={advice.shell} label={figureLabel} />}
-            <figcaption className="mt-2">
-              <OutfitFigureKey className="justify-center sm:justify-start" />
-            </figcaption>
+        <div className="grid gap-4 sm:grid-cols-[minmax(0,11rem)_1fr]">
+          <figure className="mx-auto w-40 sm:sticky sm:top-4 sm:w-full sm:self-start">
+            {/* Mounted on open so the rider dresses itself each time the guide unfolds. */}
+            {open && (
+              <OutfitMotion band={advice.band} coverage={advice.coverage} shell={advice.shell} label={figureLabel} />
+            )}
           </figure>
 
           <div className="space-y-3">

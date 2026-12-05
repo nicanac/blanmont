@@ -92,6 +92,15 @@ const eslintConfig = [
     },
   },
   {
+    // Motion asset tooling (motion/<asset>/render-frames.mjs): Node build scripts that log
+    // progress, like scripts/, but kept linted.
+    files: ["motion/**"],
+    rules: {
+      'no-console': 'off',
+      '@typescript-eslint/explicit-function-return-type': 'off',
+    },
+  },
+  {
     ignores: [
       ".next/**",
       "out/**",

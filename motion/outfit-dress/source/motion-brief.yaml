@@ -1,0 +1,33 @@
+concept_contract: source/concept-contract.yaml
+identity_bible: source/identity-bible.md
+parameter_space: linear
+media_access: sequential
+gesture_policy: null   # no gesture: state changes come from the forecast band and the comfort radio
+storyboard:
+  - "K0 base: sleeveless base layer, bib shorts, socks, shoes, helmet"
+  - "K1 ete (canicule, chaud, doux): short-sleeve jersey slides down, mitts pop on"
+  - "K2 tempere: arm warmers roll up under the sleeves"
+  - "K3 frais: sleeves run to the wrists, leg warmers roll up, thin gloves, toe covers, amber gilet closes from the sides"
+  - "K4 froid: tights roll up, grey windproof wraps from the sides, neck warmer, headband, overshoes"
+  - "K5 hiver (tres-froid, glacial, gel): thermal tights, winter jacket with red band, winter gloves, under-helmet cap"
+keyframes: [base, ete, tempere, frais, froid, hiver]
+clip_chain: "clip i = K(i) → K(i+1), 5 clips, 20 frames each; frame 20·i is K(i) exactly"
+rest_state: base (before open); on open the band's state; reduced motion jumps to it
+loop: none
+anchor: fixed-body
+scene_continuity: ground, rings and shadow are one continuous layer across the chain
+frame_policy: native
+target_fps: 30
+quality_target: "528x792 master (176 CSS × DPR 3); hi 528 px wide, lo 352 px wide"
+pixel_dimensions: 528x792
+reduced_motion: "no playback: the player seeks straight to the band's hold frame"
+band_to_state:
+  canicule: ete
+  chaud: ete
+  doux: ete
+  tempere: tempere
+  frais: frais
+  froid: froid
+  tres-froid: hiver
+  glacial: hiver
+  gel: hiver
