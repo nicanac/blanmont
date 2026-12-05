@@ -149,6 +149,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.97.1] - 2026-12-05
+
+### Fixed
+- fix: participants on one line, newest routes first, no guide button on phones (#494) (`dd58285`)
 ## [0.97.0] - 2026-12-05
 
 ### Added
