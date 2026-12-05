@@ -153,6 +153,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.101.0] - 2026-12-05
+
+### Added
+- feat(galerie): on phone, seasons and themes move into a « Filtres » panel, so the search, the sort and the albums fit on screen without swiping sideways (#499) (`5885229`)
 ## [0.100.0] - 2026-12-05
 
 ### Added
