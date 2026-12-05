@@ -1,27 +1,31 @@
 'use client';
 
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import Image from 'next/image';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import type { PhotoAlbum } from '../types';
 import {
-  CameraIcon,
-  ArrowTopRightOnSquareIcon,
-  SparklesIcon,
-  XMarkIcon,
-  CalendarDaysIcon,
-  MagnifyingGlassIcon,
-  ChevronDownIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  FunnelIcon,
-  TagIcon,
   ArrowsUpDownIcon,
+  CalendarDaysIcon,
+  ChevronDownIcon,
+  FunnelIcon,
   LockClosedIcon,
+  MagnifyingGlassIcon,
+  TagIcon,
+  XMarkIcon,
   AdjustmentsHorizontalIcon,
 } from '@heroicons/react/24/outline';
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react';
 import { useAuthOptional } from '../context/AuthContext';
+import { ScrollTrigger } from '../lib/motion';
+import AnimatedContent from '../components/reactbits/AnimatedContent';
+import Counter from '../components/reactbits/Counter';
+import AlbumCard from './AlbumCard';
+import AlbumDialog from './AlbumDialog';
+import FeaturedReel from './FeaturedReel';
+import Lightbox from './Lightbox';
+import { albumImages, canSeeAlbum, syncGalleryUrl, transitionName } from './photo';
+import { canMorph, morph } from './morph';
 import { Button } from '../components/ui/Button';
 import { Select } from '../components/ui/Select';
 import { cn } from '../utils/cn';
@@ -29,11 +33,22 @@ import { cn } from '../utils/cn';
 interface GalleryViewProps {
   initialAlbums: PhotoAlbum[];
   isAuthenticated?: boolean;
-  /** Album to open on load (deep link `/galerie?album=<id>`, used by the admin list). */
+  /** Album to open on load (deep link `/galerie?album=<id>`, used by the admin list and shared links). */
   initialAlbumId?: string;
+  /** Photo to open in the viewer on load, 1-based (`/galerie?album=<id>&photo=<n>`). */
+  initialPhoto?: number;
 }
 
+type SortKey = 'recent' | 'oldest' | 'photos';
+
 const PAGE_SIZE = 18;
+const FEATURED_MAX = 8;
+const CATEGORIES = ['all', 'Sorties', 'Ardennes & Stages', 'Événements', 'Équipements'] as const;
+
+interface ViewerState {
+  index: number;
+  playing: boolean;
+}
 
 /** Filter chip (season / theme). `selected` picks the ink or the route-red fill. */
 const chipBase =
@@ -51,58 +66,122 @@ function albumsLabel(n: number): string {
   return `${n} ${n > 1 ? 'albums' : 'album'}`;
 }
 
+/**
+ * The photo archive of the club: featured albums on a reel, a search and filter table, the album
+ * plates (revealed as they come into view, reflowing in place when the filters change), the album
+ * sheet and the full-screen viewer. The open album and photo live in the address, so a link opens
+ * them again.
+ */
 export default function GalleryView({
   initialAlbums,
   isAuthenticated: isAuthenticatedProp,
   initialAlbumId,
+  initialPhoto,
 }: GalleryViewProps): React.ReactElement {
   const auth = useAuthOptional();
   const isAuthed = isAuthenticatedProp !== undefined ? isAuthenticatedProp : Boolean(auth?.isAuthenticated);
   const [selectedYear, setSelectedYear] = useState<number | 'all'>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [sortBy, setSortBy] = useState<'recent' | 'oldest' | 'photos'>('recent');
+  const [sortBy, setSortBy] = useState<SortKey>('recent');
   const [visibleCount, setVisibleCount] = useState<number>(PAGE_SIZE);
   // Phone: seasons and themes live in a drawer instead of two scrolling chip rows.
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
 
-  // Active album for detail modal (planche contact)
-  const [activeModalAlbum, setActiveModalAlbum] = useState<PhotoAlbum | null>(
-    () => initialAlbums.find((a) => a.id === initialAlbumId) ?? null
+  const [activeId, setActiveId] = useState<string | null>(() =>
+    initialAlbums.some((a) => a.id === initialAlbumId) ? (initialAlbumId as string) : null
   );
+  const [viewer, setViewer] = useState<ViewerState | null>(() => {
+    const album = initialAlbums.find((a) => a.id === initialAlbumId);
+    if (!album || !initialPhoto || !canSeeAlbum(album, isAuthed)) return null;
+    const index = initialPhoto - 1;
+    return index >= 0 && index < albumImages(album).length ? { index, playing: false } : null;
+  });
+  const [lastPhoto, setLastPhoto] = useState<number | null>(null);
+  // Aspect ratios measured as prints load: one map for the life of the gallery, shared with the viewer.
+  const [ratios] = useState(() => new Map<string, number>());
 
-  // Fullscreen lightbox state: index inside activeModalAlbum.images
-  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const moreRef = useRef<HTMLDivElement>(null);
 
-  // Handlers that reset pagination on filter change
-  const handleSelectYear = (yr: number | 'all'): void => {
-    setSelectedYear(yr);
-    setVisibleCount(PAGE_SIZE);
-  };
+  const activeAlbum = useMemo(() => initialAlbums.find((a) => a.id === activeId) ?? null, [initialAlbums, activeId]);
+  const activeImages = albumImages(activeAlbum);
+  const filtersActive = selectedYear !== 'all' || selectedCategory !== 'all' || searchQuery !== '';
 
-  const handleSelectCategory = (cat: string): void => {
-    setSelectedCategory(cat);
-    setVisibleCount(PAGE_SIZE);
-  };
+  // ── Filters ────────────────────────────────────────────────────────────
+
+  /**
+   * Applies a filter change inside a view transition, so the plates that stay slide to their new
+   * place and the others fade out or in (modern-web-guidance: group-element-transitions). Only the
+   * plates near the viewport are named: the rest of the page cross-fades.
+   */
+  const reflow = useCallback((update: () => void): void => {
+    const grid = gridRef.current;
+    // Under the phone filter drawer the grid is hidden, and a transition would paint over the drawer.
+    if (!grid || !canMorph() || drawerOpen) {
+      update();
+      return;
+    }
+    const named: HTMLElement[] = [];
+    const nameCards = (): void => {
+      grid.querySelectorAll<HTMLElement>('[data-album-card]').forEach((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.bottom < -200 || r.top > window.innerHeight + 200) return;
+        el.style.viewTransitionName = transitionName('album', el.dataset.albumCard ?? '');
+        el.style.setProperty('view-transition-class', 'album-card');
+        named.push(el);
+      });
+    };
+    nameCards();
+    const doc = document as Document & { startViewTransition: (cb: () => void) => { finished: Promise<void> } };
+    const transition = doc.startViewTransition(() => {
+      flushSync(update);
+      nameCards();
+    });
+    transition.finished
+      .catch(() => undefined)
+      .finally(() => named.forEach((el) => (el.style.viewTransitionName = '')));
+  }, [drawerOpen]);
+
+  const handleSelectYear = (yr: number | 'all'): void =>
+    reflow(() => {
+      setSelectedYear(yr);
+      setVisibleCount(PAGE_SIZE);
+    });
+
+  const handleSelectCategory = (cat: string): void =>
+    reflow(() => {
+      setSelectedCategory(cat);
+      setVisibleCount(PAGE_SIZE);
+    });
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
     setSearchQuery(e.target.value);
     setVisibleCount(PAGE_SIZE);
   };
 
-  const handleResetFilters = (): void => {
-    setSelectedYear('all');
-    setSelectedCategory('all');
+  const clearSearch = (): void => {
     setSearchQuery('');
     setVisibleCount(PAGE_SIZE);
   };
 
+  const handleResetFilters = (): void =>
+    reflow(() => {
+      setSelectedYear('all');
+      setSelectedCategory('all');
+      setSearchQuery('');
+      setVisibleCount(PAGE_SIZE);
+    });
+
   const handleSortChange = (e: { target: { value: string } }): void => {
-    setSortBy(e.target.value as 'recent' | 'oldest' | 'photos');
-    setVisibleCount(PAGE_SIZE);
+    const next = e.target.value as SortKey;
+    reflow(() => {
+      setSortBy(next);
+      setVisibleCount(PAGE_SIZE);
+    });
   };
 
-  // Unique seasons present in albums
   const years = useMemo(() => {
     const set = new Set<number>();
     initialAlbums.forEach((a) => set.add(a.year));
@@ -115,119 +194,163 @@ export default function GalleryView({
     return counts;
   }, [initialAlbums]);
 
-  const categories = ['all', 'Sorties', 'Ardennes & Stages', 'Événements', 'Équipements'] as const;
-
-  // Category counts
   const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = {
-      all: initialAlbums.length,
-      Sorties: 0,
-      'Ardennes & Stages': 0,
-      'Événements': 0,
-      'Équipements': 0,
-    };
+    const counts: Record<string, number> = { all: initialAlbums.length };
+    CATEGORIES.forEach((c) => c !== 'all' && (counts[c] = 0));
     initialAlbums.forEach((a) => {
-      if (counts[a.category] !== undefined) {
-        counts[a.category]++;
-      }
+      if (counts[a.category] !== undefined) counts[a.category]++;
     });
     return counts;
   }, [initialAlbums]);
 
-  // Filter and sort albums
   const filteredAlbums = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-
+    const query = normalise(searchQuery.trim());
     const filtered = initialAlbums.filter((album) => {
       if (selectedYear !== 'all' && album.year !== selectedYear) return false;
       if (selectedCategory !== 'all' && album.category !== selectedCategory) return false;
-
       if (query) {
-        const titleMatch = album.title.toLowerCase().includes(query);
-        const descMatch = album.description?.toLowerCase().includes(query);
-        const yearMatch = album.year.toString().includes(query);
-        const catMatch = album.category.toLowerCase().includes(query);
-        if (!titleMatch && !descMatch && !yearMatch && !catMatch) return false;
+        const haystack = normalise(`${album.title} ${album.description ?? ''} ${album.year} ${album.category}`);
+        if (!query.split(/\s+/).every((word) => haystack.includes(word))) return false;
       }
-
       return true;
     });
-
     return filtered.sort((a, b) => {
-      if (sortBy === 'recent') {
-        return b.createdAt.localeCompare(a.createdAt);
-      }
-      if (sortBy === 'oldest') {
-        return a.createdAt.localeCompare(b.createdAt);
-      }
-      if (sortBy === 'photos') {
-        return (b.photoCount || 0) - (a.photoCount || 0);
-      }
-      return 0;
+      if (sortBy === 'oldest') return a.createdAt.localeCompare(b.createdAt);
+      if (sortBy === 'photos') return (b.photoCount || 0) - (a.photoCount || 0);
+      return b.createdAt.localeCompare(a.createdAt);
     });
   }, [initialAlbums, selectedYear, selectedCategory, searchQuery, sortBy]);
 
-  // Visible subset for progressive rendering
-  const visibleAlbums = useMemo(() => {
-    return filteredAlbums.slice(0, visibleCount);
-  }, [filteredAlbums, visibleCount]);
+  const featuredAlbums = useMemo(
+    () =>
+      initialAlbums
+        .filter((a) => a.featured)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+        .slice(0, FEATURED_MAX),
+    [initialAlbums]
+  );
 
+  const visibleAlbums = useMemo(() => filteredAlbums.slice(0, visibleCount), [filteredAlbums, visibleCount]);
   const hasMore = visibleCount < filteredAlbums.length;
 
-  const handleLoadMore = (): void => {
+  const handleLoadMore = useCallback((): void => {
     setVisibleCount((prev) => Math.min(prev + PAGE_SIZE, filteredAlbums.length));
-  };
+  }, [filteredAlbums.length]);
 
-  // Keyboard navigation for Lightbox
-  const handlePrevPhoto = useCallback((): void => {
-    if (!activeModalAlbum?.images?.length || lightboxIndex === null) return;
-    setLightboxIndex((prev) =>
-      prev! > 0 ? prev! - 1 : activeModalAlbum.images!.length - 1
-    );
-  }, [activeModalAlbum, lightboxIndex]);
-
-  const handleNextPhoto = useCallback((): void => {
-    if (!activeModalAlbum?.images?.length || lightboxIndex === null) return;
-    setLightboxIndex((prev) =>
-      prev! < activeModalAlbum.images!.length - 1 ? prev! + 1 : 0
-    );
-  }, [activeModalAlbum, lightboxIndex]);
-
+  // Plates reveal on scroll: their triggers must follow the grid when filters move it.
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent): void => {
-      if (lightboxIndex !== null) {
-        if (e.key === 'Escape') {
-          setLightboxIndex(null);
-        } else if (e.key === 'ArrowLeft') {
-          handlePrevPhoto();
-        } else if (e.key === 'ArrowRight') {
-          handleNextPhoto();
-        }
-      } else if (activeModalAlbum !== null && e.key === 'Escape') {
-        setActiveModalAlbum(null);
+    const frame = requestAnimationFrame(() => ScrollTrigger.refresh());
+    return () => cancelAnimationFrame(frame);
+  }, [visibleAlbums, filtersActive]);
+
+  // Lay the next plates before the reader reaches the end of the grid (the button stays as a fallback).
+  useEffect(() => {
+    const sentinel = moreRef.current;
+    if (!sentinel || !hasMore || typeof IntersectionObserver === 'undefined') return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => entries.some((e) => e.isIntersecting) && handleLoadMore(),
+      { rootMargin: '0px 0px 600px 0px' }
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMore, handleLoadMore, visibleCount]);
+
+  // « / » jumps to the search field, as on most archives.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target;
+      if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"], dialog')) return;
+      e.preventDefault();
+      searchRef.current?.focus();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // ── Album sheet and viewer ─────────────────────────────────────────────
+
+  const openAlbum = useCallback((album: PhotoAlbum, cover: HTMLElement | null): void => {
+    setLastPhoto(null);
+    morph(() => setActiveId(album.id), {
+      name: 'gallery-hero',
+      from: cover,
+      to: () => document.querySelector('[data-gallery-hero]'),
+    });
+    syncGalleryUrl(album.id);
+  }, []);
+
+  const closeAlbum = useCallback((): void => {
+    const id = activeId;
+    morph(
+      () => {
+        setActiveId(null);
+        setViewer(null);
+      },
+      {
+        name: 'gallery-hero',
+        from: document.querySelector('[data-gallery-hero]'),
+        to: () => (id ? document.querySelector(`[data-album-cover="${cssEscape(id)}"]`) : null),
       }
-    };
+    );
+    syncGalleryUrl(null);
+  }, [activeId]);
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [lightboxIndex, activeModalAlbum, handlePrevPhoto, handleNextPhoto]);
+  const albumClosedByBrowser = useCallback((): void => {
+    setActiveId(null);
+    setViewer(null);
+    syncGalleryUrl(null);
+  }, []);
 
-  // Lock body scroll when modal or lightbox is open
-  useEffect(() => {
-    if (activeModalAlbum || lightboxIndex !== null) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [activeModalAlbum, lightboxIndex]);
+  const openPhoto = useCallback(
+    (index: number, from: HTMLElement | null, playing = false): void => {
+      morph(() => setViewer({ index, playing }), {
+        name: 'gallery-photo',
+        from,
+        to: () => document.querySelector('[data-viewer-photo]'),
+      });
+      syncGalleryUrl(activeId, index);
+    },
+    [activeId]
+  );
 
-  const activeImages = activeModalAlbum?.images || (activeModalAlbum?.coverUrl ? [activeModalAlbum.coverUrl] : []);
+  const closePhoto = useCallback((): void => {
+    const index = viewer?.index ?? null;
+    morph(
+      () => {
+        setViewer(null);
+        setLastPhoto(index);
+      },
+      {
+        name: 'gallery-photo',
+        from: document.querySelector('[data-viewer-photo]'),
+        to: () => (index === null ? null : document.querySelector(`[data-photo-index="${index}"]`)),
+      }
+    );
+    syncGalleryUrl(activeId);
+  }, [viewer, activeId]);
+
+  const photoClosedByBrowser = useCallback((): void => {
+    setLastPhoto(viewer?.index ?? null);
+    setViewer(null);
+    syncGalleryUrl(activeId);
+  }, [viewer, activeId]);
+
+  const changePhoto = useCallback(
+    (index: number): void => {
+      setViewer((v) => (v ? { ...v, index } : v));
+      syncGalleryUrl(activeId, index);
+    },
+    [activeId]
+  );
+
+  const changePlaying = useCallback((playing: boolean): void => {
+    setViewer((v) => (v && v.playing !== playing ? { ...v, playing } : v));
+  }, []);
+
+  const showViewer = viewer !== null && activeAlbum !== null && canSeeAlbum(activeAlbum, isAuthed) && activeImages.length > 0;
 
   const facetCount = (selectedYear !== 'all' ? 1 : 0) + (selectedCategory !== 'all' ? 1 : 0);
-  const hasActiveFilters = facetCount > 0 || Boolean(searchQuery);
 
   /**
    * Season and theme chips. `row` = one scrolling line (desktop toolbar),
@@ -267,7 +390,7 @@ export default function GalleryView({
 
   const renderThemeChips = (layout: 'row' | 'wrap'): React.ReactElement => (
     <div className={chipList(layout)}>
-      {categories.map((cat) => {
+      {CATEGORIES.map((cat) => {
         const isSelected = selectedCategory === cat;
         return (
           <button
@@ -293,25 +416,25 @@ export default function GalleryView({
   );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       {!isAuthed && (
-        <div className="relative corner-ticks rounded-sm border border-line bg-paper-2/60 dark:border-night-line dark:bg-night-2 p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 dark:[--tick:var(--color-snow-3)]">
-          <div className="flex items-start sm:items-center gap-3.5">
-            <div className="flex size-10 items-center justify-center rounded-sm border border-ink text-ink dark:border-snow-3 dark:text-snow shrink-0">
+        <div className="relative corner-ticks flex flex-col items-start justify-between gap-4 rounded-sm border border-line bg-paper-2/60 p-5 sm:flex-row sm:items-center sm:p-6 dark:border-night-line dark:bg-night-2 dark:[--tick:var(--color-snow-3)]">
+          <div className="flex items-start gap-3.5 sm:items-center">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-sm border border-ink text-ink dark:border-snow-3 dark:text-snow">
               <LockClosedIcon className="size-5 text-brand-vif" aria-hidden="true" />
             </div>
             <div>
-              <h3 className="font-semiwide text-sm sm:text-base font-extrabold uppercase tracking-tight text-ink dark:text-snow">
+              <h3 className="font-semiwide text-sm font-extrabold uppercase tracking-tight text-ink sm:text-base dark:text-snow">
                 Archives photographiques réservées aux membres
               </h3>
-              <p className="text-xs sm:text-sm text-ink-2 dark:text-snow-2 leading-relaxed">
+              <p className="text-xs leading-relaxed text-ink-2 sm:text-sm dark:text-snow-2">
                 Pour respecter le droit à l&apos;image du peloton, la plupart des photos et des albums de sorties sont réservés aux cyclistes connectés.
               </p>
             </div>
           </div>
           <Link
             href="/login?redirect=/galerie"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-sm bg-brand hover:bg-brand-strong px-4 py-2 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-white shadow-2xs transition-colors shrink-0"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-sm bg-brand px-4 py-2 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-white shadow-2xs transition-colors hover:bg-brand-strong active:translate-y-px"
           >
             <LockClosedIcon className="size-3.5" aria-hidden="true" />
             <span>Connexion membre</span>
@@ -319,7 +442,9 @@ export default function GalleryView({
         </div>
       )}
 
-      {/* ── Multi-Filter & Search Toolbar (Tableau de repérage) ── */}
+      {!filtersActive && <FeaturedReel albums={featuredAlbums} isAuthed={isAuthed} onOpen={openAlbum} />}
+
+      {/* ── Search & filter table (Tableau de repérage) ── */}
       <section
         aria-label="Filtres et recherche des archives"
         className="rounded-sm border border-line bg-white dark:border-night-line dark:bg-night-2 p-4 sm:p-6 flex flex-col gap-4 sm:gap-5 shadow-2xs"
@@ -329,26 +454,33 @@ export default function GalleryView({
           <div className="relative flex-1 w-full">
             <MagnifyingGlassIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-ink-3 dark:text-snow-3 pointer-events-none" aria-hidden="true" />
             <input
+              ref={searchRef}
               type="search"
               enterKeyHint="search"
               value={searchQuery}
               onChange={handleSearchChange}
+              onKeyDown={(e) => e.key === 'Escape' && searchQuery && (e.preventDefault(), clearSearch())}
               placeholder="Rechercher une sortie, un lieu…"
               aria-label="Rechercher dans les chroniques (sortie, col, lieu, mot-clé)"
+              aria-keyshortcuts="/"
               className="w-full pl-10 pr-10 py-2.5 min-h-[44px] rounded-sm bg-paper dark:bg-night-3 border border-line dark:border-night-line font-sans text-base sm:text-sm text-ink dark:text-snow placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:outline-hidden focus:border-brand focus:ring-1 focus:ring-brand transition-colors [&::-webkit-search-cancel-button]:appearance-none"
             />
-            {searchQuery && (
+            {searchQuery ? (
               <button
                 type="button"
-                onClick={() => {
-                  setSearchQuery('');
-                  setVisibleCount(PAGE_SIZE);
-                }}
+                onClick={clearSearch}
                 aria-label="Effacer la recherche"
                 className="absolute right-0 top-1/2 -translate-y-1/2 p-2 min-h-[44px] min-w-[44px] flex items-center justify-center text-ink-3 hover:text-ink dark:text-snow-3 dark:hover:text-snow transition-colors cursor-pointer"
               >
-                <XMarkIcon className="size-4" />
+                <XMarkIcon className="size-4" aria-hidden="true" />
               </button>
+            ) : (
+              <kbd
+                aria-hidden="true"
+                className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-xs border border-line bg-white px-1.5 py-0.5 font-narrow text-micro font-bold text-ink-3 md:block dark:border-night-line dark:bg-night-2 dark:text-snow-3"
+              >
+                /
+              </kbd>
             )}
           </div>
 
@@ -404,7 +536,7 @@ export default function GalleryView({
         </div>
 
         {/* Active Filters Pill Bar */}
-        {hasActiveFilters && (
+        {filtersActive && (
           <div className="pt-4 border-t border-line dark:border-night-line flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex flex-wrap items-center gap-2">
               <span className="hidden sm:inline font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
@@ -412,55 +544,34 @@ export default function GalleryView({
               </span>
 
               {selectedYear !== 'all' && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-brand-tint border border-brand/25 text-brand dark:bg-brand/15 dark:border-brand/40 dark:text-brand-soft font-narrow text-xs font-bold uppercase tracking-[0.06em]">
+                <span className="stamp-in inline-flex items-center gap-1.5 rounded-sm border border-brand/25 bg-brand-tint px-2.5 py-1 font-narrow text-xs font-bold uppercase tracking-[0.06em] text-brand dark:border-brand/40 dark:bg-brand/15 dark:text-brand-soft">
                   <span>Saison {selectedYear}</span>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectYear('all')}
-                    className="hover:text-brand-strong dark:hover:text-white p-0.5 cursor-pointer"
-                    aria-label="Retirer le filtre de saison"
-                  >
-                    <XMarkIcon className="size-3.5" />
+                  <button type="button" onClick={() => handleSelectYear('all')} className="cursor-pointer p-0.5 hover:text-brand-strong dark:hover:text-white" aria-label="Retirer le filtre de saison">
+                    <XMarkIcon className="size-3.5" aria-hidden="true" />
                   </button>
                 </span>
               )}
-
               {selectedCategory !== 'all' && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-paper-2 dark:bg-night-3 border border-line dark:border-night-line text-ink dark:text-snow font-narrow text-xs font-bold uppercase tracking-[0.06em]">
+                <span className="stamp-in inline-flex items-center gap-1.5 rounded-sm border border-line bg-paper-2 px-2.5 py-1 font-narrow text-xs font-bold uppercase tracking-[0.06em] text-ink dark:border-night-line dark:bg-night-3 dark:text-snow">
                   <span>{selectedCategory}</span>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectCategory('all')}
-                    className="hover:text-brand p-0.5 cursor-pointer"
-                    aria-label="Retirer le filtre de thème"
-                  >
-                    <XMarkIcon className="size-3.5" />
+                  <button type="button" onClick={() => handleSelectCategory('all')} className="cursor-pointer p-0.5 hover:text-brand" aria-label="Retirer le filtre de thème">
+                    <XMarkIcon className="size-3.5" aria-hidden="true" />
                   </button>
                 </span>
               )}
-
               {searchQuery && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm bg-paper-2 dark:bg-night-3 border border-line dark:border-night-line text-ink dark:text-snow font-narrow text-xs font-bold uppercase tracking-[0.06em]">
+                <span className="stamp-in inline-flex items-center gap-1.5 rounded-sm border border-line bg-paper-2 px-2.5 py-1 font-narrow text-xs font-bold uppercase tracking-[0.06em] text-ink dark:border-night-line dark:bg-night-3 dark:text-snow">
                   <span>&ldquo;{searchQuery}&rdquo;</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearchQuery('');
-                      setVisibleCount(PAGE_SIZE);
-                    }}
-                    className="hover:text-brand p-0.5 cursor-pointer"
-                    aria-label="Effacer la recherche"
-                  >
-                    <XMarkIcon className="size-3.5" />
+                  <button type="button" onClick={clearSearch} className="cursor-pointer p-0.5 hover:text-brand" aria-label="Effacer la recherche">
+                    <XMarkIcon className="size-3.5" aria-hidden="true" />
                   </button>
                 </span>
               )}
             </div>
-
             <button
               type="button"
               onClick={handleResetFilters}
-              className="font-narrow text-xs font-bold uppercase tracking-[0.08em] text-brand hover:text-brand-strong dark:text-brand-soft hover:underline cursor-pointer min-h-[44px] inline-flex items-center"
+              className="inline-flex min-h-[44px] cursor-pointer items-center font-narrow text-xs font-bold uppercase tracking-[0.08em] text-brand hover:text-brand-strong hover:underline dark:text-brand-soft"
             >
               <span className="sm:hidden">Tout effacer</span>
               <span className="hidden sm:inline">Réinitialiser tous les filtres</span>
@@ -470,9 +581,16 @@ export default function GalleryView({
       </section>
 
       {/* ── Results count ── */}
-      <p aria-live="polite" className="font-narrow text-xs uppercase tracking-[0.06em] text-ink-3 dark:text-snow-3 px-1">
-        Affichage de <span className="font-bold text-ink dark:text-snow tabular-nums">{visibleAlbums.length}</span> sur{' '}
-        <span className="font-bold text-ink dark:text-snow tabular-nums">{filteredAlbums.length}</span> chroniques
+      <p aria-live="polite" className="px-1 font-narrow text-xs uppercase tracking-[0.06em] text-ink-3 dark:text-snow-3">
+        Affichage de{' '}
+        <strong className="font-bold text-ink dark:text-snow">
+          <Counter value={visibleAlbums.length} locale="fr-BE" fontSize="1em" fontWeight="inherit" intro={false} />
+        </strong>{' '}
+        sur{' '}
+        <strong className="font-bold text-ink dark:text-snow">
+          <Counter value={filteredAlbums.length} locale="fr-BE" fontSize="1em" fontWeight="inherit" intro={false} />
+        </strong>{' '}
+        chroniques
       </p>
 
       {/* ── Season & theme filters (phone) ── */}
@@ -511,10 +629,13 @@ export default function GalleryView({
               <Button
                 type="button"
                 variant="ghost"
-                onClick={() => {
-                  handleSelectYear('all');
-                  handleSelectCategory('all');
-                }}
+                onClick={() =>
+                  reflow(() => {
+                    setSelectedYear('all');
+                    setSelectedCategory('all');
+                    setVisibleCount(PAGE_SIZE);
+                  })
+                }
                 disabled={facetCount === 0}
               >
                 Effacer
@@ -527,153 +648,53 @@ export default function GalleryView({
         </div>
       </Dialog>
 
-      {/* ── Albums Grid ── */}
+      {/* ── Album plates ── */}
       {filteredAlbums.length === 0 ? (
-        <div className="relative corner-ticks border border-line bg-paper-2/40 dark:border-night-line dark:bg-night-2 rounded-sm p-10 sm:p-14 text-center space-y-4 dark:[--tick:var(--color-snow-3)]">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-sm border border-ink text-ink dark:border-snow-3 dark:text-snow">
+        <div className="relative corner-ticks space-y-4 rounded-sm border border-line bg-paper-2/40 p-10 text-center sm:p-14 dark:border-night-line dark:bg-night-2 dark:[--tick:var(--color-snow-3)]">
+          <div className="stamp-in mx-auto flex h-12 w-12 items-center justify-center rounded-sm border border-ink text-ink dark:border-snow-3 dark:text-snow">
             <FunnelIcon className="size-6" aria-hidden="true" />
           </div>
-          <div className="space-y-1.5 max-w-md mx-auto">
-            <h3 className="font-semiwide text-lg font-extrabold uppercase text-ink dark:text-snow tracking-tight">
+          <div className="mx-auto max-w-md space-y-1.5">
+            <h3 className="font-semiwide text-lg font-extrabold uppercase tracking-tight text-ink dark:text-snow">
               Aucun album ne correspond à votre recherche
             </h3>
-            <p className="text-sm text-ink-2 dark:text-snow-2 leading-relaxed">
+            <p className="text-sm leading-relaxed text-ink-2 dark:text-snow-2">
               Modifiez vos mots-clés ou sélectionnez une autre saison pour explorer les chroniques et recueils du club.
             </p>
           </div>
           <button
             type="button"
             onClick={handleResetFilters}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-sm bg-brand hover:bg-brand-strong px-5 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-white transition-colors cursor-pointer shadow-2xs"
+            className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-sm bg-brand px-5 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-white shadow-2xs transition-colors hover:bg-brand-strong active:translate-y-px"
           >
             Voir tous les albums
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {visibleAlbums.map((album) => (
-            <article
+        <div ref={gridRef} data-testid="album-grid" className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          {visibleAlbums.map((album, i) => (
+            <AnimatedContent
               key={album.id}
-              className="group relative flex flex-col overflow-hidden border border-line bg-white transition-colors duration-200 hover:border-ink dark:border-night-line dark:bg-night-2 dark:hover:border-snow-3 rounded-sm shadow-2xs"
+              data-album-card={album.id}
+              distance={36}
+              duration={0.75}
+              delay={(i % 3) * 0.08}
+              threshold={0.08}
+              className="h-full"
             >
-              {/* Cover Image Container */}
-              <div
-                className="relative aspect-16/10 w-full overflow-hidden border-b border-line bg-paper-2 dark:border-night-line dark:bg-night-3 cursor-pointer"
-                onClick={() => setActiveModalAlbum(album)}
-              >
-                <Image
-                  src={album.coverUrl}
-                  alt={album.title}
-                  fill
-                  unoptimized
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                  className="object-cover object-center transition-transform duration-700 ease-(--ease-plot) group-hover:scale-[1.04]"
-                />
-
-                {/* Overlays: Year, Category & Visibility Badges */}
-                <div className="absolute inset-x-2.5 top-2.5 z-10 flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-sm bg-ink/90 px-2 py-0.5 font-narrow text-legend font-bold uppercase tracking-[0.06em] text-white tabular-nums">
-                    {album.year}
-                  </span>
-                  <span className="rounded-sm bg-paper/95 px-2 py-0.5 font-narrow text-legend font-bold uppercase tracking-[0.06em] text-ink dark:bg-night-2/95 dark:text-snow border border-line dark:border-night-line">
-                    {album.category}
-                  </span>
-                  {album.isPublic ? (
-                    <span className="rounded-sm bg-vert-strong/90 px-2 py-0.5 font-narrow text-legend font-bold uppercase tracking-[0.06em] text-white">
-                      Public
-                    </span>
-                  ) : (
-                    <span className="rounded-sm bg-ink/90 px-2 py-0.5 font-narrow text-legend font-bold uppercase tracking-[0.06em] text-white flex items-center gap-1">
-                      <LockClosedIcon className="size-3 text-white" aria-hidden="true" />
-                      <span>Membres</span>
-                    </span>
-                  )}
-                </div>
-
-                {/* Photo count sits bottom right so it never competes with the badge row (#307) */}
-                <div className="absolute bottom-2.5 right-2.5 z-10">
-                  <span className="rounded-sm bg-ink/85 px-2 py-1 font-narrow text-xs font-bold tabular-nums text-white flex items-center gap-1.5">
-                    <CameraIcon className="size-3.5 text-white/90" aria-hidden="true" />
-                    <span>{album.photoCount} {album.photoCount > 1 ? 'photos' : 'photo'}</span>
-                  </span>
-                </div>
-
-                {album.featured && (
-                  <div className="absolute bottom-2.5 left-2.5 z-10">
-                    <span className="rounded-sm bg-brand px-2 py-0.5 font-narrow text-legend font-bold uppercase tracking-[0.07em] text-white flex items-center gap-1 shadow-2xs">
-                      <SparklesIcon className="size-3" aria-hidden="true" />
-                      <span>À la Une</span>
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {/* Text Information */}
-              <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
-                <div className="space-y-1.5">
-                  <h2
-                    className="font-semiwide text-base font-extrabold text-ink transition-colors duration-150 group-hover:text-brand dark:text-white dark:group-hover:text-brand-soft leading-snug cursor-pointer"
-                    onClick={() => setActiveModalAlbum(album)}
-                  >
-                    {album.title}
-                  </h2>
-                  <p className="text-sm leading-relaxed text-ink-2 dark:text-snow-2 line-clamp-2">
-                    {album.description}
-                  </p>
-                </div>
-
-                <div className="pt-3 border-t border-line dark:border-night-line flex items-center justify-between gap-2">
-                  {(() => {
-                    const isAlbumAccessible = isAuthed || Boolean(album.isPublic);
-                    return (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => setActiveModalAlbum(album)}
-                          className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-sm bg-paper-2 hover:bg-line dark:bg-night-3 dark:hover:bg-night-line-strong text-ink dark:text-snow border border-line dark:border-night-line font-narrow text-xs font-bold uppercase tracking-[0.06em] transition-colors cursor-pointer"
-                        >
-                          {!isAlbumAccessible && (
-                            <LockClosedIcon className="size-3.5 text-brand-vif" aria-hidden="true" />
-                          )}
-                          <span>{isAlbumAccessible ? `Explorer (${album.photoCount})` : 'Accès membre'}</span>
-                        </button>
-
-                        {isAlbumAccessible && album.externalAlbumUrl ? (
-                          <a
-                            href={album.externalAlbumUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 font-narrow text-xs font-bold uppercase tracking-[0.06em] text-brand hover:text-brand-strong dark:text-brand-soft px-2 py-2 min-h-[44px] transition-colors"
-                          >
-                            <span>Google Photos</span>
-                            <ArrowTopRightOnSquareIcon className="size-3.5" aria-hidden="true" />
-                          </a>
-                        ) : !isAlbumAccessible ? (
-                          <Link
-                            href="/login?redirect=/galerie"
-                            className="inline-flex items-center gap-1 font-narrow text-xs font-bold uppercase tracking-[0.06em] text-brand hover:text-brand-strong dark:text-brand-soft px-2 py-2 min-h-[44px] transition-colors"
-                          >
-                            <span>Connexion</span>
-                            <ArrowTopRightOnSquareIcon className="size-3.5" aria-hidden="true" />
-                          </Link>
-                        ) : null}
-                      </>
-                    );
-                  })()}
-                </div>
-              </div>
-            </article>
+              <AlbumCard album={album} isAuthed={isAuthed} onOpen={openAlbum} />
+            </AnimatedContent>
           ))}
         </div>
       )}
 
-      {/* ── Progressive Pagination Button ── */}
+      {/* ── Next plates ── */}
       {hasMore && (
-        <div className="pt-4 text-center">
+        <div ref={moreRef} className="pt-2 text-center">
           <button
             type="button"
             onClick={handleLoadMore}
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 min-h-[44px] rounded-sm bg-white hover:bg-paper-2 dark:bg-night-2 dark:hover:bg-night-3 text-ink dark:text-snow border border-line dark:border-night-line hover:border-ink dark:hover:border-snow font-narrow text-xs font-bold uppercase tracking-[0.07em] transition-colors cursor-pointer shadow-2xs"
+            className="inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-sm border border-line bg-white px-6 py-3 font-narrow text-xs font-bold uppercase tracking-[0.07em] text-ink shadow-2xs transition-colors hover:border-ink hover:bg-paper-2 active:translate-y-px dark:border-night-line dark:bg-night-2 dark:text-snow dark:hover:border-snow dark:hover:bg-night-3"
           >
             <span>Afficher plus d&apos;albums ({filteredAlbums.length - visibleCount} restants)</span>
             <ChevronDownIcon className="size-4" aria-hidden="true" />
@@ -681,307 +702,69 @@ export default function GalleryView({
         </div>
       )}
 
-      {/* ── Community Contribution Callout (Fiche de transmission) ── */}
-      <section
-        aria-label="Transmettre des photographies"
-        className="relative corner-ticks rounded-sm border border-line bg-paper-2/60 dark:border-night-line dark:bg-night-2 p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6 dark:[--tick:var(--color-snow-3)]"
-      >
-        <div className="space-y-1.5">
-          <h3 className="font-semiwide text-lg font-extrabold uppercase tracking-tight text-ink dark:text-snow">
-            Vous avez immortalisé une sortie du peloton ?
-          </h3>
-          <p className="text-sm text-ink-2 dark:text-snow-2 leading-relaxed max-w-2xl">
-            Partagez vos photos avec le club. Les clichés sélectionnés enrichiront les archives officielles de la saison
-            et seront mis à l&apos;honneur sur les chroniques du CC Saint-Martin Blanmont.
-          </p>
-        </div>
-        <a
-          href="mailto:contact@cc-blanmont.be?subject=Photos%20Sortie%20CC%20Blanmont"
-          className="inline-flex items-center justify-center px-5 py-2.5 min-h-[44px] rounded-sm bg-brand hover:bg-brand-strong text-white font-narrow text-xs font-bold uppercase tracking-[0.07em] transition-colors shrink-0 shadow-2xs"
+      {/* ── Community contribution (Fiche de transmission) ── */}
+      <AnimatedContent distance={28} duration={0.7} threshold={0.1}>
+        <section
+          aria-label="Transmettre des photographies"
+          className="relative corner-ticks flex flex-col items-start justify-between gap-6 rounded-sm border border-line bg-paper-2/60 p-6 sm:flex-row sm:items-center sm:p-8 dark:border-night-line dark:bg-night-2 dark:[--tick:var(--color-snow-3)]"
         >
-          Transmettre des photos
-        </a>
-      </section>
-
-      {/* ── Interactive In-App Album Modal / Planche Contact ── */}
-      {activeModalAlbum && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="modal-album-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-6"
-        >
-          <div className="bg-paper dark:bg-night-2 rounded-md border-2 border-ink dark:border-snow-3 overflow-hidden w-full max-w-5xl max-h-[92vh] flex flex-col shadow-2xl animate-in zoom-in-95">
-            {/* Modal Header */}
-            <div className="p-4 sm:p-6 border-b border-line dark:border-night-line bg-white dark:bg-night-3 flex items-start justify-between gap-4">
-              <div className="space-y-1.5 max-w-3xl">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-sm bg-brand/10 border border-brand/20 text-brand px-2.5 py-0.5 font-narrow text-xs font-bold uppercase tracking-[0.06em]">
-                    Saison {activeModalAlbum.year}
-                  </span>
-                  <span className="rounded-sm bg-paper-2 dark:bg-night-line border border-line dark:border-night-line text-ink-2 dark:text-snow-2 px-2.5 py-0.5 font-narrow text-xs font-bold uppercase tracking-[0.06em] flex items-center gap-1.5">
-                    <CalendarDaysIcon className="size-3.5 text-brand-vif" aria-hidden="true" />
-                    {activeModalAlbum.category}
-                  </span>
-                  <span className="font-narrow text-xs font-bold text-ink-3 dark:text-snow-3 tabular-nums">
-                    · {activeImages.length} clichés
-                  </span>
-                </div>
-                <h3 id="modal-album-title" className="font-semiwide text-lg sm:text-2xl font-extrabold text-ink dark:text-snow leading-tight uppercase tracking-tight">
-                  {activeModalAlbum.title}
-                </h3>
-                {activeModalAlbum.description && (
-                  <p className="text-xs sm:text-sm text-ink-2 dark:text-snow-2 leading-relaxed line-clamp-2">
-                    {activeModalAlbum.description}
-                  </p>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setActiveModalAlbum(null)}
-                aria-label="Fermer l'album"
-                className="p-2.5 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-sm bg-paper-2 hover:bg-line dark:bg-night dark:hover:bg-night-line text-ink dark:text-white border border-line dark:border-night-line transition-colors cursor-pointer shrink-0"
-              >
-                <XMarkIcon className="size-5" />
-              </button>
-            </div>
-
-            {/* Modal Body: Responsive Photo Contact Sheet */}
-            <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-4">
-              {(() => {
-                const isModalAccessible = Boolean(activeModalAlbum && (isAuthed || activeModalAlbum.isPublic));
-                if (!isModalAccessible) {
-                  return (
-                    <div className="rounded-sm border border-line dark:border-night-line bg-white dark:bg-night-3 p-8 sm:p-12 text-center space-y-4 my-2">
-                      <div className="mx-auto flex size-12 items-center justify-center rounded-sm border border-ink text-ink dark:border-snow-3 dark:text-snow">
-                        <LockClosedIcon className="size-6 text-brand-vif" aria-hidden="true" />
-                      </div>
-                      <div className="space-y-1.5 max-w-md mx-auto">
-                        <h4 className="font-semiwide text-lg font-extrabold uppercase text-ink dark:text-snow">
-                          Album réservé aux membres connectés
-                        </h4>
-                        <p className="text-xs sm:text-sm text-ink-2 dark:text-snow-2 leading-relaxed">
-                          Les photographies et souvenirs de cette sortie sont réservés aux cyclistes adhérents du CC Saint-Martin Blanmont. Connectez-vous avec votre compte membre pour accéder aux clichés.
-                        </p>
-                      </div>
-                      <div className="pt-2">
-                        <Link
-                          href="/login?redirect=/galerie"
-                          className="inline-flex min-h-[44px] items-center gap-2 rounded-sm bg-brand hover:bg-brand-strong px-5 py-2.5 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-white shadow-2xs transition-colors"
-                        >
-                          <LockClosedIcon className="size-4" aria-hidden="true" />
-                          <span>Se connecter pour voir les photos</span>
-                        </Link>
-                      </div>
-                    </div>
-                  );
-                }
-
-                if (activeImages.length > 0) {
-                  return (
-                    <div>
-                      <p className="font-narrow text-xs font-bold uppercase tracking-[0.06em] text-ink-3 dark:text-snow-3 mb-3">
-                        Cliquez sur une photo pour l&apos;agrandir en plein écran :
-                      </p>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-3">
-                        {activeImages.map((imgUrl, idx) => (
-                          <div
-                            key={imgUrl + idx}
-                            onClick={() => setLightboxIndex(idx)}
-                            className="group relative aspect-4/3 rounded-sm overflow-hidden bg-night-3 border border-line dark:border-night-line cursor-pointer hover:border-brand transition-colors"
-                          >
-                            <Image
-                              src={imgUrl}
-                              alt={`${activeModalAlbum.title} - Photo ${idx + 1}`}
-                              fill
-                              unoptimized
-                              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-                              className="object-cover transition-transform duration-300 group-hover:scale-105"
-                            />
-                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-end justify-end p-1.5">
-                              <span className="opacity-0 group-hover:opacity-100 px-1.5 py-0.5 rounded-xs bg-ink/90 text-white font-narrow text-micro tabular-nums font-bold transition-opacity">
-                                #{idx + 1}
-                              </span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  );
-                }
-
-                return (
-                  <div className="text-center py-12 font-narrow text-xs font-bold uppercase tracking-[0.06em] text-ink-3 dark:text-snow-3">
-                    Aucune photo supplémentaire dans cet album.
-                  </div>
-                );
-              })()}
-            </div>
-
-            {/* Modal Footer */}
-            <div className="p-4 sm:p-5 border-t border-line dark:border-night-line flex flex-col sm:flex-row items-center justify-between gap-3 bg-paper-2 dark:bg-night-3">
-              <span className="font-narrow text-xs font-bold uppercase tracking-[0.06em] text-ink-3 dark:text-snow-3 order-2 sm:order-1">
-                Archives officielles du CC Saint-Martin Blanmont
-              </span>
-
-              <div className="flex items-center gap-3 w-full sm:w-auto justify-end order-1 sm:order-2">
-                <button
-                  type="button"
-                  onClick={() => setActiveModalAlbum(null)}
-                  className="px-4 py-2 min-h-[44px] inline-flex items-center justify-center font-narrow text-xs font-bold uppercase tracking-[0.06em] text-ink-2 hover:text-ink dark:text-snow-3 dark:hover:text-white cursor-pointer"
-                >
-                  Fermer
-                </button>
-
-                {(() => {
-                  const isModalAccessible = Boolean(activeModalAlbum && (isAuthed || activeModalAlbum.isPublic));
-                  if (isModalAccessible && activeModalAlbum.externalAlbumUrl) {
-                    return (
-                      <a
-                        href={activeModalAlbum.externalAlbumUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-sm bg-brand hover:bg-brand-strong text-white font-narrow text-xs font-bold uppercase tracking-[0.07em] shadow-2xs transition-colors min-h-[44px]"
-                      >
-                        <span>Ouvrir sur Google Photos HD</span>
-                        <ArrowTopRightOnSquareIcon className="size-4" aria-hidden="true" />
-                      </a>
-                    );
-                  }
-                  if (!isModalAccessible) {
-                    return (
-                      <Link
-                        href="/login?redirect=/galerie"
-                        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-sm bg-brand hover:bg-brand-strong text-white font-narrow text-xs font-bold uppercase tracking-[0.07em] shadow-2xs transition-colors min-h-[44px]"
-                      >
-                        <LockClosedIcon className="size-4" aria-hidden="true" />
-                        <span>Se connecter</span>
-                      </Link>
-                    );
-                  }
-                  return null;
-                })()}
-              </div>
-            </div>
+          <div className="space-y-1.5">
+            <h3 className="font-semiwide text-lg font-extrabold uppercase tracking-tight text-ink dark:text-snow">
+              Vous avez immortalisé une sortie du peloton ?
+            </h3>
+            <p className="max-w-2xl text-sm leading-relaxed text-ink-2 dark:text-snow-2">
+              Partagez vos photos avec le club. Les clichés sélectionnés enrichiront les archives officielles de la saison
+              et seront mis à l&apos;honneur sur les chroniques du CC Saint-Martin Blanmont.
+            </p>
           </div>
-        </div>
+          <a
+            href="mailto:contact@cc-blanmont.be?subject=Photos%20Sortie%20CC%20Blanmont"
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-sm bg-brand px-5 py-2.5 font-narrow text-xs font-bold uppercase tracking-[0.07em] text-white shadow-2xs transition-colors hover:bg-brand-strong active:translate-y-px"
+          >
+            Transmettre des photos
+          </a>
+        </section>
+      </AnimatedContent>
+
+      {activeAlbum && (
+        <AlbumDialog
+          key={activeAlbum.id}
+          album={activeAlbum}
+          isAuthed={isAuthed}
+          ratios={ratios}
+          revealIndex={viewer ? null : lastPhoto}
+          onOpenPhoto={openPhoto}
+          onRequestClose={closeAlbum}
+          onClose={albumClosedByBrowser}
+        />
       )}
 
-      {/* ── Fullscreen Lightbox (Visionneuse Nocturne IGN) ── */}
-      {lightboxIndex !== null && activeModalAlbum && (isAuthed || Boolean(activeModalAlbum.isPublic)) && activeImages.length > 0 && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Visionneuse plein écran"
-          className="fixed inset-0 z-[60] bg-black/95 flex flex-col justify-between select-none"
-        >
-          {/* Lightbox Top Header */}
-          <div className="p-4 sm:px-6 flex items-center justify-between gap-4 z-10 bg-night-2 border-b border-night-line">
-            <div className="space-y-0.5 text-snow max-w-xl truncate">
-              <p className="font-semiwide text-sm font-bold text-snow truncate uppercase tracking-tight">
-                {activeModalAlbum.title}
-              </p>
-              <p className="font-narrow text-xs font-bold uppercase tracking-[0.06em] text-snow-3 tabular-nums">
-                Photo {lightboxIndex + 1} sur {activeImages.length}
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              {activeModalAlbum.externalAlbumUrl && (
-                <a
-                  href={activeModalAlbum.externalAlbumUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="rounded-sm bg-night-3 hover:bg-night-line text-snow border border-night-line px-3 py-2 min-h-[44px] font-narrow text-xs font-bold uppercase tracking-[0.06em] inline-flex items-center gap-1.5 transition-colors"
-                >
-                  <span className="hidden sm:inline">Google Photos</span>
-                  <ArrowTopRightOnSquareIcon className="size-4" aria-hidden="true" />
-                </a>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setLightboxIndex(null)}
-                aria-label="Fermer la visionneuse"
-                className="p-2.5 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-sm bg-night-3 hover:bg-night-line text-snow border border-night-line transition-colors cursor-pointer"
-              >
-                <XMarkIcon className="size-6" />
-              </button>
-            </div>
-          </div>
-
-          {/* Lightbox Main Stage */}
-          <div className="relative flex-1 flex items-center justify-center p-4 sm:p-10 overflow-hidden">
-            {/* Previous Photo Button */}
-            {activeImages.length > 1 && (
-              <button
-                type="button"
-                onClick={handlePrevPhoto}
-                aria-label="Photo précédente"
-                className="absolute left-2 sm:left-6 top-1/2 -translate-y-1/2 z-20 p-3 min-h-[48px] min-w-[48px] flex items-center justify-center rounded-sm bg-night-2/90 hover:bg-night-3 text-white border border-night-line transition-colors cursor-pointer"
-              >
-                <ChevronLeftIcon className="size-6" />
-              </button>
-            )}
-
-            {/* Main Current Photo */}
-            <div className="relative w-full h-full max-h-[78vh] flex items-center justify-center">
-              <Image
-                src={activeImages[lightboxIndex]}
-                alt={`${activeModalAlbum.title} - Photo ${lightboxIndex + 1}`}
-                fill
-                unoptimized
-                priority
-                sizes="100vw"
-                className="object-contain"
-              />
-            </div>
-
-            {/* Next Photo Button */}
-            {activeImages.length > 1 && (
-              <button
-                type="button"
-                onClick={handleNextPhoto}
-                aria-label="Photo suivante"
-                className="absolute right-2 sm:right-6 top-1/2 -translate-y-1/2 z-20 p-3 min-h-[48px] min-w-[48px] flex items-center justify-center rounded-sm bg-night-2/90 hover:bg-night-3 text-white border border-night-line transition-colors cursor-pointer"
-              >
-                <ChevronRightIcon className="size-6" />
-              </button>
-            )}
-          </div>
-
-          {/* Lightbox Bottom Filmstrip */}
-          {activeImages.length > 1 && (
-            <div className="p-3 bg-night-2 border-t border-night-line flex items-center justify-center z-10">
-              <div className="flex items-center gap-2 overflow-x-auto max-w-4xl py-1 scrollbar-none px-2">
-                {activeImages.map((img, i) => (
-                  <button
-                    key={img + i}
-                    type="button"
-                    onClick={() => setLightboxIndex(i)}
-                    aria-label={`Aller à la photo ${i + 1}`}
-                    className={`relative w-12 h-9 sm:w-16 sm:h-11 rounded-sm overflow-hidden shrink-0 transition-all cursor-pointer min-h-[36px] ${
-                      lightboxIndex === i
-                        ? 'border-2 border-brand scale-105 opacity-100'
-                        : 'border border-night-line opacity-40 hover:opacity-80'
-                    }`}
-                  >
-                    <Image
-                      src={img}
-                      alt={`Miniature ${i + 1}`}
-                      fill
-                      unoptimized
-                      sizes="64px"
-                      className="object-cover"
-                    />
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+      {showViewer && activeAlbum && viewer && (
+        <Lightbox
+          album={activeAlbum}
+          images={activeImages}
+          index={viewer.index}
+          playing={viewer.playing}
+          ratios={ratios}
+          onIndexChange={changePhoto}
+          onPlayingChange={changePlaying}
+          onRequestClose={closePhoto}
+          onClose={photoClosedByBrowser}
+        />
       )}
     </div>
   );
+}
+
+/** Lower case without accents, so « eve » finds « Événements » and « liege » finds « Liège ». */
+function normalise(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+/** CSS.escape where it exists (all browsers), a safe fallback elsewhere (tests). */
+function cssEscape(value: string): string {
+  return typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(value) : value.replace(/["\\]/g, '\\$&');
 }

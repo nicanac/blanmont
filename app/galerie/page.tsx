@@ -16,9 +16,10 @@ export const metadata: Metadata = {
 export default async function GaleriePage({
   searchParams,
 }: {
-  searchParams: Promise<{ album?: string }>;
+  searchParams: Promise<{ album?: string; photo?: string }>;
 }): Promise<React.ReactElement> {
-  const { album: albumId } = await searchParams;
+  const { album: albumId, photo } = await searchParams;
+  const photoNumber = Number.parseInt(photo ?? '', 10);
   const [albums, sessionUser] = await Promise.all([
     getPhotoAlbums(),
     getSessionUser(),
@@ -44,7 +45,12 @@ export default async function GaleriePage({
       />
 
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-        <GalleryView initialAlbums={albums} isAuthenticated={isAuthenticated} initialAlbumId={albumId} />
+        <GalleryView
+          initialAlbums={albums}
+          isAuthenticated={isAuthenticated}
+          initialAlbumId={albumId}
+          initialPhoto={Number.isFinite(photoNumber) ? photoNumber : undefined}
+        />
       </section>
     </main>
   );
