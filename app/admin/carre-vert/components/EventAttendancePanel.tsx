@@ -6,6 +6,7 @@ import { CalendarEvent } from '@/app/types';
 import { LeaderboardEntry } from '@/app/lib/firebase/leaderboard';
 import { toast } from 'sonner';
 import { parseDateInfo } from '@/app/lib/carreVert';
+import { getBrusselsTodayIso } from '@/app/utils/date';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import Badge from '@/app/components/ui/Badge';
 import { cn } from '@/app/utils/cn';
@@ -84,7 +85,7 @@ export default function EventAttendancePanel({
     });
   }
 
-  const isPast = event.isoDate <= new Date().toISOString().split('T')[0];
+  const isPast = event.isoDate <= getBrusselsTodayIso();
 
   const toggleAttendance = useCallback(
     async (member: LeaderboardEntry) => {
