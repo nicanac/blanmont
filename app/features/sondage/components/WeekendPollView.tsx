@@ -541,34 +541,35 @@ export default function WeekendPollView({
           aria-expanded={open}
           aria-controls={detailId}
           onClick={() => setOpenResponseId(open ? null : res.id)}
-          className="flex min-h-[44px] w-full cursor-pointer items-start gap-2 p-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className="w-full cursor-pointer p-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
-          <MemberAvatar
-            name={res.memberName}
-            photoUrl={res.memberPhotoUrl}
-            width={PHOTO_WIDTH.avatar}
-            sizes="36px"
-            className="size-9 shrink-0 text-xs"
-          />
-          <div className="min-w-0 flex-1 space-y-0.5">
+          {/* One line per participant: avatar, name, slots, chevron. */}
+          <div className="flex min-h-[28px] items-center gap-2">
+            <MemberAvatar
+              name={res.memberName}
+              photoUrl={res.memberPhotoUrl}
+              width={PHOTO_WIDTH.avatar}
+              sizes="36px"
+              className="size-9 shrink-0 text-xs"
+            />
             <div
-              className={`font-semiwide text-xs font-extrabold text-ink dark:text-snow ${open ? 'break-words' : 'truncate'}`}
+              className={`min-w-0 flex-1 font-semiwide text-xs font-extrabold text-ink dark:text-snow ${open ? 'break-words' : 'truncate'}`}
             >
               {res.memberName}
             </div>
-            <div className="font-narrow text-xs text-ink-3 dark:text-snow-3">
-              <span className="font-bold text-ink dark:text-snow">{slotsShortLabel(slots)}</span>
-            </div>
-            {!open && res.comment && (
-              <p className="mt-1 line-clamp-2 break-words rounded-sm border border-line bg-paper-2 p-2 text-xs italic text-ink-2 dark:border-night-line dark:bg-night-2 dark:text-snow-2">
-                &laquo; {res.comment} &raquo;
-              </p>
-            )}
+            <span className="shrink-0 whitespace-nowrap font-narrow text-xs font-bold text-ink dark:text-snow">
+              {slotsShortLabel(slots)}
+            </span>
+            <ChevronDownIcon
+              className={`size-4 shrink-0 text-ink-3 transition-transform dark:text-snow-3 ${open ? 'rotate-180' : ''}`}
+              aria-hidden="true"
+            />
           </div>
-          <ChevronDownIcon
-            className={`mt-1 size-4 shrink-0 text-ink-3 transition-transform dark:text-snow-3 ${open ? 'rotate-180' : ''}`}
-            aria-hidden="true"
-          />
+          {!open && res.comment && (
+            <p className="mt-1 line-clamp-2 break-words rounded-sm border border-line bg-paper-2 p-2 text-xs italic text-ink-2 dark:border-night-line dark:bg-night-2 dark:text-snow-2">
+              &laquo; {res.comment} &raquo;
+            </p>
+          )}
         </button>
         {open && (
           <dl
@@ -759,7 +760,7 @@ export default function WeekendPollView({
                 </div>
                 <ul
                   aria-labelledby={`sondage-participants-${id}`}
-                  className="grid grid-cols-3 gap-2"
+                  className="grid grid-cols-1 gap-2"
                 >
                   {members.map(participantCard)}
                 </ul>
