@@ -3,6 +3,7 @@
 import { fieldClass, labelClass } from '@/app/components/ui/Field';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import type { WeekendTimes } from '@/app/lib/weekendSchedule';
+import type { TrialSaturday } from '@/app/lib/trial-saturdays';
 
 import React, { useState } from 'react';
 import {
@@ -33,7 +34,14 @@ const GROUPS = [
 /** Selected option of a radio group: the ink pill-active pair, never red (one red action per view). */
 const SELECTED_PILL = 'border-ink bg-ink text-white dark:border-snow dark:bg-snow dark:text-night';
 
-export default function TrialRideForm({ times }: { times: WeekendTimes }): React.ReactElement {
+export default function TrialRideForm({
+  times,
+  saturdays = [],
+}: {
+  times: WeekendTimes;
+  /** The next Saturdays as slot buttons (date, departure, wind, riders announced); they fill the date field. */
+  saturdays?: ReadonlyArray<TrialSaturday>;
+}): React.ReactElement {
   const { fullName: groupFullName, label: groupLabel } = useGroupLabels();
   const [formData, setFormData] = useState<{
     firstName: string;
@@ -320,6 +328,55 @@ export default function TrialRideForm({ times }: { times: WeekendTimes }): React
               className={fieldClass}
             />
           </div>
+
+          {saturdays.length > 0 && (
+            <div className="space-y-2 sm:col-span-2">
+              <div id="trial-saturday-label" className={labelClass}>
+                Les prochains samedis
+              </div>
+              <div role="group" aria-labelledby="trial-saturday-label" className="grid gap-2 sm:grid-cols-3">
+                {saturdays.map((s) => {
+                  const isSelected = formData.firstRideDate === s.iso;
+                  return (
+                    <button
+                      key={s.iso}
+                      type="button"
+                      aria-pressed={isSelected}
+                      data-saturday={s.iso}
+                      onClick={() => setFormData({ ...formData, firstRideDate: isSelected ? '' : s.iso })}
+                      className={`flex min-h-[44px] cursor-pointer flex-col gap-1 rounded-md border p-3 text-left transition-colors ${
+                        isSelected
+                          ? 'border-ink bg-white text-ink ring-1 ring-ink dark:border-snow dark:bg-night-2 dark:text-snow dark:ring-snow'
+                          : 'border-line bg-paper text-ink-2 hover:border-ink/30 dark:border-night-line dark:bg-night-2 dark:text-snow-2 dark:hover:border-snow-3'
+                      }`}
+                    >
+                      <span className="font-narrow text-sm font-bold uppercase tracking-[0.06em] text-ink dark:text-snow">
+                        {s.label}
+                      </span>
+                      <span className="text-xs font-semibold tabular-nums">
+                        {s.meeting ? `Rendez-vous ${s.meeting} · départ ${s.departure}` : `Départ ${s.departure}`}
+                      </span>
+                      {s.ride && <span className="truncate text-xs text-ink-3 dark:text-snow-3">{s.ride.location}</span>}
+                      {(s.wind || s.riders != null) && (
+                        <span className="flex flex-wrap gap-x-3 text-xs tabular-nums text-ink-3 dark:text-snow-3">
+                          {s.wind && (
+                            <span>
+                              Vent {s.wind.cardinal} {s.wind.kmh}&nbsp;km/h
+                            </span>
+                          )}
+                          {s.riders != null && (
+                            <span>
+                              {s.riders} cycliste{s.riders > 1 ? 's' : ''} annoncé{s.riders > 1 ? 's' : ''}
+                            </span>
+                          )}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div>
             <label htmlFor="trial-firstRideDate" className={labelClass}>

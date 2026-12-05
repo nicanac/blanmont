@@ -12,6 +12,7 @@ import { TRIAL_RIDES_COUNT } from '../constants/trial-rides';
 import { SECTION_HEADLINE } from '../components/ui/sectionHeadline';
 import { weekendSchedule, weekendTimes } from '../lib/weekendSchedule';
 import { JoinWaypoints } from '../components/home/JoinRoute';
+import { loadTrialSaturdays } from './saturdays';
 
 export const metadata: Metadata = {
   title: "Rejoindre le Club · Sorties d'essai gratuites | CC Saint-Martin Blanmont",
@@ -65,8 +66,10 @@ const FAQS: Array<{ q: string; a: React.ReactNode }> = [
 /** Static page, so the season behind the printed times is refreshed hourly (summer ↔ winter time). */
 export const revalidate = 3600;
 
-export default function RejoindrePage(): React.ReactElement {
+export default async function RejoindrePage(): Promise<React.ReactElement> {
   const times = weekendTimes(weekendSchedule(new Date()));
+  // Slot buttons for the form: dates, seasonal departure, wind and riders announced (counts only).
+  const saturdays = await loadTrialSaturdays();
   return (
     <main className="min-h-screen bg-paper text-ink transition-colors duration-200 dark:bg-night dark:text-snow">
       <SheetHeader
@@ -133,7 +136,7 @@ export default function RejoindrePage(): React.ReactElement {
         className="scroll-mt-24 border-y border-line bg-white py-16 sm:py-20 dark:border-night-line dark:bg-night-2"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <TrialRideForm times={times} />
+          <TrialRideForm times={times} saturdays={saturdays} />
         </div>
       </section>
 
