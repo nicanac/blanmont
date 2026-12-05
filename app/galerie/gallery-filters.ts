@@ -83,3 +83,31 @@ export function featuredAlbums(albums: ReadonlyArray<PhotoAlbum>): PhotoAlbum[] 
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, FEATURED_MAX);
 }
+
+/** One column of the season histogram: a season with its album count, or an empty gap year. */
+export interface SeasonBar {
+  year: number;
+  count: number;
+  /** Count over the busiest season, 0–1: the bar's height. */
+  share: number;
+  /** A year between two archived seasons with no album: drawn as an empty column, not a button. */
+  gap: boolean;
+}
+
+/**
+ * The season histogram's columns, oldest first, every year from the first to the last
+ * archived season (missing years are gaps, so the time axis stays honest). At most `maxYears`
+ * columns: older seasons beyond that are dropped from the histogram (they stay in the chips).
+ */
+export function seasonBars(years: ReadonlyArray<number>, counts: ReadonlyMap<number, number>, maxYears = 30): SeasonBar[] {
+  if (years.length === 0) return [];
+  const last = Math.max(...years);
+  const first = Math.max(Math.min(...years), last - maxYears + 1);
+  const max = Math.max(1, ...years.map((y) => counts.get(y) ?? 0));
+  const bars: SeasonBar[] = [];
+  for (let year = first; year <= last; year++) {
+    const count = counts.get(year) ?? 0;
+    bars.push({ year, count, share: count / max, gap: count === 0 });
+  }
+  return bars;
+}

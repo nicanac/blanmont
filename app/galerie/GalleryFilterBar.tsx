@@ -9,7 +9,8 @@ import {
 } from '@heroicons/react/24/outline';
 import { Button } from '../components/ui/Button';
 import { Select } from '../components/ui/Select';
-import { FacetHeading, SeasonChips, ThemeChips } from './FilterChips';
+import { FacetHeading, ThemeChips } from './FilterChips';
+import { SeasonHistogram } from './SeasonHistogram';
 import type { SortKey, YearFilter } from './gallery-filters';
 
 /** What the season and theme chips need, shared by the toolbar and the phone drawer. */
@@ -40,7 +41,7 @@ interface GalleryFilterBarProps {
 }
 
 /**
- * Search & filter table (Tableau de repérage): search and sort, the season and theme chips
+ * Search & filter table (Tableau de repérage): search and sort, the season histogram and theme chips
  * (tablet and desktop; the phone gets a « Filtres » button that opens the drawer) and the bar
  * of active filters.
  */
@@ -137,11 +138,10 @@ export default function GalleryFilterBar({
         </div>
       </div>
 
-      {/* Row 2: Seasons (tablet and desktop; phone = drawer) */}
+      {/* Row 2: Seasons as a histogram that is the filter (tablet and desktop; phone = drawer chips) */}
       <div className="hidden md:block pt-4 border-t border-line dark:border-night-line space-y-2.5">
         <FacetHeading icon={CalendarDaysIcon} label="Saison :" />
-        <SeasonChips
-          layout="row"
+        <SeasonHistogram
           years={facets.years}
           yearCounts={facets.yearCounts}
           total={facets.total}
