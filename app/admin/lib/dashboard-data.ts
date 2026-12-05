@@ -19,7 +19,7 @@ import { getActivityLogs } from '@/app/lib/logging/activityLogger';
 import { listReports } from '@/app/lib/feedback/reports';
 import { getPossibleCarresCount, parseDateInfo } from '@/app/lib/carreVert';
 import { groupFullName } from '@/app/lib/groupLabels';
-import { isAbsent, ridesSaturday, ridesSunday } from '@/app/lib/poll-slots';
+import { isAbsent, ridesSaturday, ridesSunday, tallySlots } from '@/app/lib/poll-slots';
 import {
   addDaysIso,
   brusselsTodayIso,
@@ -38,6 +38,7 @@ import type {
   BlogPost,
   CalendarEvent,
   ContactRequest,
+  PollSlot,
   TrialRideRequest,
   WeekendPoll,
 } from '@/app/types';
@@ -79,6 +80,8 @@ interface DashboardCoreData {
   groupCounts: Record<string, number>;
   otherGroupCount: number;
   dayCounts: { samedi: number; dimanche: number };
+  /** Riders per poll slot of the active poll (a rider may choose several), or null without one. */
+  slotCounts: Record<PollSlot, number> | null;
   pendingTrials: TrialRideRequest[];
   pendingTrialsCount: number;
   unreadContacts?: ContactRequest[];
@@ -176,6 +179,8 @@ async function loadDashboardCoreData(): Promise<DashboardCoreData> {
     dimanche: attendingResponses.filter(ridesSunday).length,
   };
 
+  const slotCounts = activePoll ? tallySlots(pollResponses).bySlot : null;
+
   const recentPosts = blogPosts.slice(0, 5);
   const briefingGroups = [
     ...CYCLING_GROUPS.map((code) => ({
@@ -204,6 +209,7 @@ async function loadDashboardCoreData(): Promise<DashboardCoreData> {
     groupCounts,
     otherGroupCount,
     dayCounts,
+    slotCounts,
     pendingTrials,
     pendingTrialsCount,
     unreadContacts,
