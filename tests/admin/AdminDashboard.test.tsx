@@ -7,11 +7,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import AdminDashboardPage from '@/app/admin/page';
 import AdminDashboardV2Redirect from '@/app/admin/v2/page';
 import type { AdminDashboardData } from '@/app/admin/lib/dashboard-data';
+import { baseDashboardData } from './fixtures/dashboard-data';
 
 const mocks = vi.hoisted(() => ({
   getSessionUser: vi.fn(),
   isSessionAdmin: vi.fn(),
   load: vi.fn(),
+  getLayout: vi.fn(),
   redirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
   }),
@@ -38,6 +40,10 @@ vi.mock('@/app/lib/auth/admin-access', () => ({
   allowedAdminSections: vi.fn().mockResolvedValue([]),
 }));
 
+vi.mock('@/app/lib/firebase/admin-dashboard-layout', () => ({
+  getAdminDashboardLayout: mocks.getLayout,
+}));
+
 vi.mock('@/app/admin/lib/dashboard-data', () => ({
   formatDashboardDate: (d: string) => d,
   loadAdminDashboardData: mocks.load,
@@ -59,66 +65,7 @@ vi.mock('@/app/components/shared/GroupName', () => ({
   default: ({ code }: { code: string }) => <span>{code}</span>,
 }));
 
-const baseData: AdminDashboardData = {
-  todayIso: '2026-12-01',
-  saturdayDeparture: '09:00',
-  sundayDeparture: '09:00',
-  totalMembers: 42,
-  totalBlogPosts: 3,
-  activePoll: {
-    id: 'poll-next-1',
-    title: 'Sortie du Weekend - 2026-12-05',
-    weekendIsoDate: '2026-12-05',
-    status: 'active',
-    createdAt: '2026-11-30T10:00:00Z',
-  },
-  nextAvailablePoll: {
-    id: 'poll-next-1',
-    title: 'Sortie du Weekend - 2026-12-05',
-    weekendIsoDate: '2026-12-05',
-    status: 'active',
-    createdAt: '2026-11-30T10:00:00Z',
-  },
-  nextPollHref: '/admin/sondages/poll-next-1',
-  activeAttendees: 6,
-  upcomingEvents: 2,
-  hasUpcomingEvents: true,
-  upcomingEventsCount: 2,
-  nextRide: null,
-  nextRideTraces: [],
-  groupSettings: {} as AdminDashboardData['groupSettings'],
-  groupCounts: {
-    'Groupe A': 2,
-    'Groupe B': 3,
-    'Groupe BC': 0,
-    'Groupe C': 1,
-    'Groupe VTT': 0,
-  },
-  otherGroupCount: 0,
-  dayCounts: { samedi: 5, dimanche: 1 },
-  pendingTrials: [],
-  pendingTrialsCount: 0,
-  unreadContacts: [],
-  unreadContactsCount: 0,
-  recentPosts: [],
-  briefingGroups: [],
-  pendingOrdersCount: 3,
-  paidOrdersCount: 2,
-  unmatchedBankCount: 1,
-  openCampaign: null,
-  traceCount: 18,
-  upcomingRides: [],
-  openReportsCount: 1,
-  albumCount: 4,
-  photoTotal: 120,
-  currentYear: 2026,
-  seasonEventsCount: 32,
-  possibleCarres: 24,
-  recentLogs: [],
-  actionableCount: 5,
-  todoLedger: [],
-  nextRideRoute: null,
-};
+const baseData: AdminDashboardData = baseDashboardData;
 
 describe('Admin dashboard (Quartier Général) & Prochain sondage button', () => {
   beforeEach(() => {
@@ -126,6 +73,22 @@ describe('Admin dashboard (Quartier Général) & Prochain sondage button', () =>
     mocks.getSessionUser.mockResolvedValue({ id: 'admin-1', isAdmin: true });
     mocks.isSessionAdmin.mockReturnValue(true);
     mocks.load.mockResolvedValue(baseData);
+    mocks.getLayout.mockResolvedValue(null);
+  });
+
+  it("loads the admin's own layout: their buttons, their sections", async () => {
+    mocks.getLayout.mockResolvedValue({
+      version: 1,
+      quickActions: ['members'],
+      zones: { top: [], main: ['peloton'], side: ['season'] },
+      hidden: ['equipment'],
+    });
+    render(await AdminDashboardPage({ searchParams: Promise.resolve({}) }));
+
+    expect(mocks.getLayout).toHaveBeenCalledWith('admin-1');
+    const row = document.querySelector('.action-row') as HTMLElement;
+    expect(Array.from(row.querySelectorAll('a')).map((a) => a.textContent)).toEqual(['Membres']);
+    expect(screen.queryByText(/Équipements & Banque/i)).toBeNull();
   });
 
   it('renders the Quartier Général for an admin, with no version switch left', async () => {
