@@ -159,6 +159,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.105.0] - 2026-12-05
+
+### Added
+- feat(calendrier): a ride's sheet shows its gallery albums, and admins link the albums taken that day in one click (#504) (`1a9d2d7`)
 ## [0.104.0] - 2026-12-05
 
 ### Added
