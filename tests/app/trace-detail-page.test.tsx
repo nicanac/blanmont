@@ -6,12 +6,26 @@ import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 
 const getTrace = vi.hoisted(() => vi.fn());
+const getCalendarEvents = vi.hoisted(() => vi.fn(async (): Promise<unknown[]> => []));
+const getPhotoAlbums = vi.hoisted(() => vi.fn(async (): Promise<unknown[]> => []));
 vi.mock('@/app/lib/firebase', () => ({
   getTrace,
   getTraces: vi.fn(async () => []),
   getMembers: vi.fn(async () => []),
   getFeedbackForTrace: vi.fn(async () => []),
+  getCalendarEvents,
+  getPhotoAlbums,
 }));
+vi.mock('@/app/lib/weather', () => ({ getRideWeather: vi.fn(async () => null) }));
+// React Bits only animates: the sections under them are what is under test.
+vi.mock('@/app/components/reactbits/AnimatedContent', () => ({
+  default: ({ children, distance: _d, duration: _du, stagger: _s, threshold: _t, direction: _di, reverse: _r, ...props }: any) => (
+    <div {...props}>{children}</div>
+  ),
+}));
+vi.mock('@/app/components/reactbits/CountUp', () => ({ default: ({ to }: { to: number }) => <span>{to}</span> }));
+vi.mock('@/app/components/reactbits/BounceCards', () => ({ default: () => <div data-testid="fan" /> }));
+vi.mock('next/navigation', async (orig) => ({ ...(await orig<object>()), useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('next/image', () => ({
   default: ({ src, alt, fill: _f, unoptimized: _u, priority: _p, ...props }: any) => <img src={src} alt={alt} {...props} />,
 }));
@@ -64,5 +78,60 @@ describe('Route sheet page (#315)', () => {
       expect(level).toBeLessThanOrEqual(previous + 1);
       return level;
     }, 0);
+  });
+});
+
+describe('Route sheet: rides and albums', () => {
+  const ride = (id: string, isoDate: string, over: Record<string, unknown> = {}) => ({
+    id,
+    isoDate,
+    location: 'Blanmont',
+    distances: '',
+    departure: '8h30',
+    address: '',
+    remarks: '',
+    alternative: '',
+    group: 'Groupe A',
+    traceId: 'trace_01',
+    gpxUrl: trace.gpxUrl,
+    ...over,
+  });
+
+  it('lists the calendar rides of the trace, each opening the calendar', async () => {
+    getCalendarEvents.mockResolvedValueOnce([
+      ride('e_past', '2025-04-12', { location: 'Église de Blanmont' }),
+      ride('e_next', '2099-05-02', { location: 'Place de Chastre' }),
+      ride('e_other', '2025-05-02', { traceId: 'trace_99' }),
+    ]);
+    await renderPage();
+    expect(screen.getByRole('heading', { name: 'Au calendrier du club' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Prochain départ' })).toBeInTheDocument();
+    const calendarLinks = screen
+      .getAllByRole('link')
+      .map((a) => a.getAttribute('href'))
+      .filter((href) => href?.startsWith('/calendrier'));
+    expect(calendarLinks).toEqual(['/calendrier?event=e_next', '/calendrier?event=e_past']);
+  });
+
+  it('says so when the trace was never on the calendar', async () => {
+    await renderPage();
+    expect(screen.getByText(/pas encore été programmé au calendrier/)).toBeInTheDocument();
+  });
+
+  it('shows the albums of its rides and suggests albums from the same place', async () => {
+    getCalendarEvents.mockResolvedValueOnce([ride('e_past', '2025-04-12')]);
+    getPhotoAlbums.mockResolvedValueOnce([
+      { id: 'alb_ride', title: 'Sortie d’avril', description: '', year: 2025, category: 'Sorties', coverUrl: 'https://x/c.jpg', photoCount: 8, createdAt: '', isPublic: true, eventId: 'e_past' },
+      { id: 'alb_orne', title: 'Les bords de l’Orne', description: '', year: 2024, category: 'Sorties', coverUrl: 'https://x/d.jpg', photoCount: 3, createdAt: '' },
+      { id: 'alb_none', title: 'Route inondée', description: '', year: 2024, category: 'Sorties', coverUrl: 'https://x/e.jpg', photoCount: 3, createdAt: '' },
+    ]);
+    await renderPage();
+    expect(screen.getByRole('heading', { name: 'Albums photo' })).toBeInTheDocument();
+    const albumLinks = screen
+      .getAllByRole('link')
+      .map((a) => a.getAttribute('href'))
+      .filter((href) => href?.startsWith('/galerie'));
+    expect(albumLinks).toEqual(['/galerie?album=alb_ride', '/galerie?album=alb_orne']);
+    expect(screen.getByText('Suggestion')).toBeInTheDocument();
   });
 });

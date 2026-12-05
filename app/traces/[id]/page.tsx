@@ -3,7 +3,15 @@ import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import polylineCodec from '@mapbox/polyline';
 import { ArrowTopRightOnSquareIcon, StarIcon } from '@heroicons/react/20/solid';
-import { getTrace, getTraces, getMembers, getFeedbackForTrace } from '../../lib/firebase';
+import {
+  getTrace,
+  getTraces,
+  getMembers,
+  getFeedbackForTrace,
+  getCalendarEvents,
+  getPhotoAlbums,
+} from '../../lib/firebase';
+import { albumsForSheet, albumsForTrace, ridesForTrace } from '../../lib/trace-links';
 import { getRideWeather } from '../../lib/weather';
 import { decimate } from '../../lib/polyline';
 import { SheetHeader, type SheetLegendRow } from '../../components/carte/SheetHeader';
@@ -22,6 +30,8 @@ import TraceActions from '../../features/traces/components/TraceActions';
 import TraceInteractiveRoute from '../../features/traces/components/TraceInteractiveRoute';
 import BackToCatalogue from '../../features/traces/components/BackToCatalogue';
 import RatingDistribution from '../../features/traces/components/RatingDistribution';
+import TraceRides from '../../features/traces/components/TraceRides';
+import TraceAlbums from '../../features/traces/components/TraceAlbums';
 import FeedbackForm from './FeedbackForm';
 import FeedbackList, { type ReviewAuthor } from './FeedbackList';
 import AdminTraceTools from './AdminTraceTools';
@@ -104,7 +114,8 @@ async function routeWind(): Promise<{ speed: number; direction: number; cardinal
 
 /**
  * Route sheet (/traces/[id]): the cartouche carries the facts and the two actions
- * (GPX, online map), the body shows the route, its photos and the members' reviews.
+ * (GPX, online map), the body shows the route, the calendar rides that follow it, its photos and
+ * gallery albums (linked to the trace or its rides, then suggested) and the members' reviews.
  * Static (ISR); everything that depends on the visitor (review form, own-review edit,
  * admin tools) is decided client-side from the session and re-checked by the server actions.
  *
@@ -132,7 +143,16 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
   const hasGpx = Boolean(trace.gpxStorageUrl || trace.gpxContent || trace.gpxUrl || trace.polyline);
   const groupDurations = estimateGroupDurations(trace.distance, trace.elevation);
 
-  const [feedbackList, wind] = await Promise.all([getFeedbackForTrace(trace.id), routeWind()]);
+  const [feedbackList, wind, events, galleryAlbums] = await Promise.all([
+    getFeedbackForTrace(trace.id),
+    routeWind(),
+    getCalendarEvents(),
+    getPhotoAlbums(),
+  ]);
+  // Rides that follow this trace and the albums of those rides (linked, then suggested).
+  const todayIso = todayBrusselsIso();
+  const rides = ridesForTrace(trace.id, events, todayIso);
+  const albums = albumsForSheet(albumsForTrace({ trace, rides, albums: galleryAlbums }));
   // Prefer denormalized author fields on feedback; only fetch members when older reviews lack them.
   const authors: Record<string, ReviewAuthor> = {};
   const missingAuthorIds = new Set<string>();
@@ -256,6 +276,8 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
               </section>
             )}
 
+            <TraceRides rides={rides} todayIso={todayIso} />
+
             {(previews.length > 0 || trace.photoAlbumUrl) && (
               <section aria-labelledby="trace-photos" className="space-y-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-3">
@@ -293,6 +315,8 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
                 )}
               </section>
             )}
+
+            <TraceAlbums albums={albums} />
 
             <section aria-labelledby="trace-avis" className="space-y-4">
               <div className="flex flex-wrap items-baseline justify-between gap-3">

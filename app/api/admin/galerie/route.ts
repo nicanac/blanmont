@@ -1,7 +1,30 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { verifySectionRequest } from '@/app/lib/auth/admin-access';
 import { createPhotoAlbum, deletePhotoAlbum, getPhotoAlbums, updatePhotoAlbum } from '@/app/lib/firebase/galleries';
 import { isGooglePhotosShareUrl, resolveGooglePhotosAlbum } from '@/app/lib/googlePhotos';
+import { readAlbumLink } from '@/app/lib/album-links';
+
+/**
+ * The ride and trace links sent with an album (`eventId`, `traceId`): `link` holds the fields to
+ * store, `null` meaning "remove". A field not sent is left out, so an older client keeps the links.
+ */
+function readAlbumLinks(
+  data: { eventId?: unknown; traceId?: unknown }
+): { ok: true; link: { eventId?: string | null; traceId?: string | null } } | { ok: false; error: string } {
+  const link: { eventId?: string | null; traceId?: string | null } = {};
+  for (const field of ['eventId', 'traceId'] as const) {
+    const read = readAlbumLink(data[field], field);
+    if (!read.ok) return read;
+    if (read.value !== undefined) link[field] = read.value;
+  }
+  return { ok: true, link };
+}
+
+/** Route sheets print the albums of their trace and rides: refresh them after an album changes. */
+function revalidateTraceSheets(): void {
+  revalidatePath('/traces/[id]', 'page');
+}
 
 /**
  * A Google Photos share link (in the album field, or pasted as the cover) is read here: the album gets its
@@ -67,6 +90,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       );
     }
 
+    const links = readAlbumLinks(data);
+    if (!links.ok) return NextResponse.json({ error: links.error }, { status: 400 });
+
     let linked;
     try {
       linked = await resolveAlbumLink(coverUrl || '', externalAlbumUrl || '');
@@ -86,7 +112,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       ...(linked.images ? { images: linked.images } : {}),
       featured: Boolean(featured),
       isPublic: Boolean(isPublic),
+      // A new album stores only the links it has (RTDB refuses null in a set).
+      ...(links.link.eventId ? { eventId: links.link.eventId } : {}),
+      ...(links.link.traceId ? { traceId: links.link.traceId } : {}),
     });
+    revalidateTraceSheets();
 
     return NextResponse.json({ success: true, album: newAlbum });
   } catch (error) {
@@ -119,6 +149,9 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
       );
     }
 
+    const links = readAlbumLinks(data);
+    if (!links.ok) return NextResponse.json({ error: links.error }, { status: 400 });
+
     let linked;
     try {
       linked = await resolveAlbumLink(coverUrl || '', externalAlbumUrl || '');
@@ -137,11 +170,14 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
       ...(linked.images ? { images: linked.images } : {}),
       featured: Boolean(featured),
       ...(isPublic !== undefined ? { isPublic: Boolean(isPublic) } : {}),
+      // null removes a link in the RTDB update.
+      ...(links.link as { eventId?: string; traceId?: string }),
     });
 
     if (!updatedAlbum) {
       return NextResponse.json({ error: 'Album introuvable ou échec de mise à jour.' }, { status: 404 });
     }
+    revalidateTraceSheets();
 
     return NextResponse.json({ success: true, album: updatedAlbum });
   } catch (error) {
@@ -168,6 +204,7 @@ export async function DELETE(request: NextRequest): Promise<NextResponse> {
     if (!success) {
       return NextResponse.json({ error: 'Impossible de supprimer l’album' }, { status: 500 });
     }
+    revalidateTraceSheets();
 
     return NextResponse.json({ success: true });
   } catch (error) {
