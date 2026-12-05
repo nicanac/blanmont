@@ -40,7 +40,8 @@ The Blanmont web application operates on a **modern hybrid cloud architecture** 
 │   ├── /feedback          (Trace reviews and ratings)                                   │
 │   ├── /contact-requests  (Public /contact inquiries & back-office inbox status)        │
 │   ├── /leaderboard       (Member participation statistics & dates)                     │
-│   └── /galleries         (Photo albums, Google Photos archives & image collections)    │
+│   ├── /galleries         (Photo albums, Google Photos archives & image collections)    │
+│   └── /admin-dashboard-layouts (Each admin's Quartier Général layout, Admin SDK only) │
 └────────────────────────────────────────┬───────────────────────────────────────────────┘
                                          │
                  ┌───────────────────────┴───────────────────────┐

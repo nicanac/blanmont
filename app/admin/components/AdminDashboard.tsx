@@ -3,7 +3,6 @@ import Link from 'next/link';
 import {
   ArrowDownTrayIcon,
   ArrowRightIcon,
-  CalendarDaysIcon,
   CameraIcon,
   ChartBarIcon,
   ChatBubbleBottomCenterTextIcon,
@@ -14,7 +13,6 @@ import {
   Cog6ToothIcon,
   MapIcon,
   MapPinIcon,
-  PlusIcon,
   ShieldCheckIcon,
   ShoppingBagIcon,
   TagIcon,
@@ -29,14 +27,17 @@ import { GeodeticMark } from '@/app/components/carte/GeodeticMark';
 import { RoutePlate } from '@/app/components/carte/RoutePlate';
 import AdminPageHeader from './AdminPageHeader';
 import Badge from '@/app/components/ui/Badge';
-import { buttonVariants } from '@/app/components/ui/Button';
 import GroupName from '@/app/components/shared/GroupName';
 import { CYCLING_GROUPS, PACE_GROUPS, type PaceGroupCode } from '@/app/constants/cycling';
 import { cn } from '@/app/utils/cn';
 import AdminOnboardingChecklist from './AdminOnboardingChecklist';
 import PelotonBriefingAction from './PelotonBriefingAction';
-import DashboardTutorialButton from './DashboardTutorialButton';
+import DashboardQuickActions from './dashboard/DashboardQuickActions';
+import DashboardCustomizer from './dashboard/DashboardCustomizer';
+import DashboardSections from './dashboard/DashboardSections';
+import { DashboardLayoutProvider } from './dashboard/DashboardLayoutContext';
 import { formatDashboardDate, type AdminDashboardData } from '../lib/dashboard-data';
+import type { DashboardLayout, DashboardSectionId } from '../lib/dashboard-layout';
 
 const GROUP_CODES: readonly PaceGroupCode[] = CYCLING_GROUPS;
 
@@ -56,8 +57,11 @@ function formatShortTime(iso: string): string {
 
 export default function AdminDashboard({
   data,
+  layout = null,
 }: {
   data: AdminDashboardData;
+  /** The admin's own layout (buttons, order, hidden sections); null = this device's copy or the default. */
+  layout?: DashboardLayout | null;
 }): React.ReactElement {
   const {
     saturdayDeparture,
@@ -124,77 +128,9 @@ export default function AdminDashboard({
     </Badge>
   );
 
-  return (
-    <div className="space-y-5">
-      <AdminPageHeader
-        sheet="Quartier Général"
-        title="Quartier Général"
-        legend={[
-          { term: 'Membres', value: totalMembers },
-          { term: 'Sondage', value: activePoll ? `${activeAttendees} inscrits` : 'Aucun actif' },
-          {
-            term: 'À traiter',
-            value: (
-              <span
-                className={
-                  actionableCount > 0
-                    ? 'text-ambre-ink dark:text-ambre'
-                    : 'text-vert-strong dark:text-vert-vif'
-                }
-              >
-                {actionableCount > 0 ? `${actionableCount} en attente` : 'À jour'}
-              </span>
-            ),
-            ...(oldestTodo ? { hint: `plus ancien ${oldestTodo.ageLabel}` } : {}),
-          },
-          { term: 'Parcours', value: `${traceCount} traces`, hint: `${upcomingEvents} sous 7 j` },
-        ]}
-        actionsSlot={
-          <div className="action-row flex flex-wrap items-center gap-2">
-            <DashboardTutorialButton />
-            <Link
-              href={nextPollHref}
-              className={buttonVariants({ variant: 'admin-secondary', size: 'sm' })}
-            >
-              <ChatBubbleLeftRightIcon className="h-4 w-4 text-brand" aria-hidden="true" />
-              <span>Prochain sondage</span>
-            </Link>
-            {/* Always the direct next event; "Nouvelle sortie" only when none is planned. */}
-            <Link
-              href={nextRideEditHref ?? '/admin/events/new'}
-              className={buttonVariants({ variant: 'admin-secondary', size: 'sm' })}
-            >
-              <CalendarDaysIcon className="h-4 w-4 text-brand" aria-hidden="true" />
-              <span>{nextRideEditHref ? 'Prochaine sortie' : 'Nouvelle sortie'}</span>
-            </Link>
-            {nextRideEditHref && (
-              <Link
-                href={nextRideEditHref}
-                className={buttonVariants({ variant: 'admin-secondary', size: 'sm' })}
-              >
-                <MapIcon className="h-4 w-4 text-hydro" aria-hidden="true" />
-                <span>Trace pour la prochaine sortie</span>
-              </Link>
-            )}
-            <Link
-              href="/admin/add-trace"
-              className={buttonVariants({ variant: 'admin-secondary', size: 'sm' })}
-            >
-              <MapIcon className="h-4 w-4 text-hydro" aria-hidden="true" />
-              <span>Ajouter une trace</span>
-            </Link>
-            <Link
-              href="/admin/blog/new"
-              className={buttonVariants({ variant: 'admin-primary', size: 'sm' })}
-            >
-              <PlusIcon className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
-              <span>Nouvel article</span>
-            </Link>
-          </div>
-        }
-      />
-
-      {/* Admin Onboarding Checklist (Preserved & Collapsible) */}
+  // Each block of the sheet, keyed by its id: DashboardSections lays them out in the admin's order.
+  const sections: Record<DashboardSectionId, React.ReactNode> = {
+    onboarding: (
       <AdminOnboardingChecklist
         hasActivePoll={Boolean(activePoll)}
         activePollTitle={activePoll?.title}
@@ -205,9 +141,8 @@ export default function AdminDashboard({
         hasBlogPosts={totalBlogPosts > 0}
         totalBlogPosts={totalBlogPosts}
       />
-
-      {/* Priority Attention Callout */}
-      {showPriorityCallout && (
+    ),
+    priority: showPriorityCallout ? (
         <section
           aria-labelledby="priority-attention-heading"
           className="corner-ticks rounded-md border border-ambre/40 dark:border-ambre/30 bg-paper dark:bg-night-2 p-5 sm:p-6 space-y-4"
@@ -308,13 +243,8 @@ export default function AdminDashboard({
             </div>
           )}
         </section>
-      )}
-
-      {/* Asymmetric 12-column Topographic Sheet Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Main Operational Column (8 cols) */}
-        <div className="lg:col-span-8 space-y-6">
-          {/* Band A — Peloton du week-end */}
+    ) : null,
+    peloton: (
           <section
             aria-labelledby="peloton-heading"
             className="border-t-2 border-ink dark:border-snow-2 border-x border-b border-x-line border-b-line dark:border-x-night-line dark:border-b-night-line bg-white dark:bg-night-2 p-5 sm:p-6 space-y-5"
@@ -518,8 +448,8 @@ export default function AdminDashboard({
               </Link>
             </div>
           </section>
-
-          {/* Band B — Feuille de route : Prochaines sorties & couverture GPX */}
+    ),
+    'upcoming-rides': (
           <section
             aria-labelledby="upcoming-rides-heading"
             className="border-t-2 border-ink dark:border-snow-2 border-x border-b border-x-line border-b-line dark:border-x-night-line dark:border-b-night-line bg-white dark:bg-night-2 p-5 sm:p-6 space-y-4"
@@ -613,10 +543,8 @@ export default function AdminDashboard({
               </ol>
             )}
           </section>
-
-          {/* Band C — Publications & Journal d'activité */}
-          <div className="space-y-6">
-            {/* Derniers articles & médias */}
+    ),
+    'recent-posts': (
             <section
               aria-labelledby="recent-posts-heading"
               className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 overflow-hidden"
@@ -767,8 +695,8 @@ export default function AdminDashboard({
                 </Link>
               </div>
             </section>
-
-            {/* Journal d'activité récent */}
+    ),
+    'recent-logs': (
             <section
               aria-labelledby="recent-logs-heading"
               className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 space-y-3"
@@ -827,12 +755,8 @@ export default function AdminDashboard({
                 </ul>
               )}
             </section>
-          </div>
-        </div>
-
-        {/* Side Column (4 cols) */}
-        <div className="lg:col-span-4 space-y-6">
-          {/* Bloc 1 — Saison, Carré Vert & Statistiques */}
+    ),
+    season: (
           <section
             aria-labelledby="season-heading"
             className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 space-y-4"
@@ -896,8 +820,8 @@ export default function AdminDashboard({
               </Link>
             </div>
           </section>
-
-          {/* Bloc 2 — Équipements, Campagnes & Banque CODA */}
+    ),
+    equipment: (
           <section
             aria-labelledby="equipment-heading"
             className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 space-y-4"
@@ -985,8 +909,8 @@ export default function AdminDashboard({
               </Link>
             </div>
           </section>
-
-          {/* Bloc 3 — Index du Back-Office */}
+    ),
+    'backoffice-index': (
           <section
             aria-labelledby="backoffice-index-heading"
             className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 space-y-4"
@@ -1142,8 +1066,8 @@ export default function AdminDashboard({
               </div>
             </div>
           </section>
-
-          {/* Bloc 4 — Repère géodésique */}
+    ),
+    geodetic: (
           <div className="rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night p-4 text-xs space-y-2">
             <div className="flex items-center gap-2">
               <GeodeticMark className="h-4 w-4 text-brand" />
@@ -1156,8 +1080,45 @@ export default function AdminDashboard({
               {saturdayDeparture}, dimanche {sundayDeparture}.
             </p>
           </div>
-        </div>
+    ),
+  };
+
+  return (
+    <DashboardLayoutProvider
+      initialLayout={layout}
+      actionContext={{ nextPollHref, nextRideEditHref }}
+    >
+      <div className="space-y-5">
+        <AdminPageHeader
+          sheet="Quartier Général"
+          title="Quartier Général"
+          legend={[
+            { term: 'Membres', value: totalMembers },
+            { term: 'Sondage', value: activePoll ? `${activeAttendees} inscrits` : 'Aucun actif' },
+            {
+              term: 'À traiter',
+              value: (
+                <span
+                  className={
+                    actionableCount > 0
+                      ? 'text-ambre-ink dark:text-ambre'
+                      : 'text-vert-strong dark:text-vert-vif'
+                  }
+                >
+                  {actionableCount > 0 ? `${actionableCount} en attente` : 'À jour'}
+                </span>
+              ),
+              ...(oldestTodo ? { hint: `plus ancien ${oldestTodo.ageLabel}` } : {}),
+            },
+            { term: 'Parcours', value: `${traceCount} traces`, hint: `${upcomingEvents} sous 7 j` },
+          ]}
+          actionsSlot={<DashboardQuickActions />}
+        />
+
+        <DashboardCustomizer />
+
+        <DashboardSections sections={sections} />
       </div>
-    </div>
+    </DashboardLayoutProvider>
   );
 }
