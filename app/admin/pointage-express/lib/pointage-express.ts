@@ -169,3 +169,54 @@ export function filterRoster(
     return true;
   });
 }
+
+/** Riders checked in against riders expected at the start of one group, or of the whole ride. */
+export interface DepartureCount {
+  present: number;
+  /** Poll respondents and riders already ticked (a rider who came without answering counts too). */
+  expected: number;
+}
+
+/**
+ * The departure count of the ride: riders ticked against riders expected. Expected riders are
+ * the weekend poll's respondents plus anyone ticked without answering. Without poll answers the
+ * page knows no expected number: `null`, and the sheet shows the plain count.
+ */
+export function departureProgress(
+  presentIds: ReadonlySet<string>,
+  respondentIds: { has: (id: string) => boolean; size: number; keys: () => Iterable<string> }
+): DepartureCount | null {
+  if (respondentIds.size === 0) return null;
+  const expected = new Set<string>([...respondentIds.keys(), ...presentIds]);
+  return { present: presentIds.size, expected: expected.size };
+}
+
+/**
+ * Departure count per club group, in the club's group order, for the groups that expect
+ * someone. A rider counts in the group the sheet resolved for them.
+ */
+export function groupDepartures(
+  members: Member[],
+  opts: {
+    presentIds: ReadonlySet<string>;
+    respondentIds: { has: (id: string) => boolean };
+    resolvedGroupByMemberId: Map<string, string>;
+    groupBucket: (code: string) => string;
+  }
+): Array<DepartureCount & { group: GroupKey }> {
+  const counts = new Map<GroupKey, DepartureCount>();
+  for (const m of members) {
+    const present = opts.presentIds.has(m.id);
+    if (!present && !opts.respondentIds.has(m.id)) continue;
+    const key = groupKeyOf(opts.resolvedGroupByMemberId.get(m.id) || '', opts.groupBucket);
+    if (!key) continue;
+    const c = counts.get(key) ?? { present: 0, expected: 0 };
+    c.expected++;
+    if (present) c.present++;
+    counts.set(key, c);
+  }
+  return GROUP_KEYS.filter((g) => counts.has(g)).map((g) => ({
+    group: g,
+    ...(counts.get(g) as DepartureCount),
+  }));
+}

@@ -17,6 +17,7 @@ import RosterFilters from './components/RosterFilters';
 import RosterRow from './components/RosterRow';
 import IceDialog from './components/IceDialog';
 import StickySummaryBar from './components/StickySummaryBar';
+import GroupRings from './components/GroupRings';
 import { useRideWrites } from './hooks/useRideWrites';
 import { overlayPending, pendingForEvent } from './lib/tick-queue';
 import { readTickQueue, serverTickQueue, subscribeTickQueue } from './lib/tick-queue-store';
@@ -27,8 +28,10 @@ import { cn } from '@/app/utils/cn';
 import { adminBandClass, adminBandTitleClass, adminLedgerClass } from '../components/admin-ui';
 import {
   GROUP_KEYS,
+  departureProgress,
   filterRoster,
   getDefaultPointageEventId,
+  groupDepartures,
   plural,
   splitPickerEvents,
   tallyGroups,
@@ -166,6 +169,22 @@ export default function PointageExpressClient({
     [members, resolvedGroupByMemberId, presentMemberIds, groupBucket]
   );
   const stats = { present: presentMemberIds.size, total: members.length };
+
+  // Departure against the poll: the whole ride (sticky bar) and each group (rings).
+  const progress = useMemo(
+    () => departureProgress(presentMemberIds, respondentById),
+    [presentMemberIds, respondentById]
+  );
+  const departures = useMemo(
+    () =>
+      groupDepartures(members, {
+        presentIds: presentMemberIds,
+        respondentIds: respondentById,
+        resolvedGroupByMemberId,
+        groupBucket,
+      }),
+    [members, presentMemberIds, respondentById, resolvedGroupByMemberId, groupBucket]
+  );
 
   // A ride without poll answers has no "Sondage" filter: fall back to every rider.
   const activeStatus: StatusFilter =
@@ -344,6 +363,16 @@ export default function PointageExpressClient({
           />
         </div>
 
+        {/* One ring per group: riders ticked against riders expected (poll answers and ticks). */}
+        {currentEvent && departures.length > 0 && (
+          <div className="border-t border-line pt-3 dark:border-night-line">
+            <GroupRings
+              groups={departures}
+              labelOf={(g) => (g === 'VTT' || g === 'Gravel' ? g : groupFullName(g))}
+            />
+          </div>
+        )}
+
         {/* Weekend poll: only when respondents are still to tick (the rest shows in the "Sondage" filter). */}
         {currentEvent && prefillCandidates.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line pt-3 dark:border-night-line">
@@ -494,6 +523,7 @@ export default function PointageExpressClient({
       <StickySummaryBar
         present={stats.present}
         total={stats.total}
+        progress={progress}
         pending={tickQueue.length}
         isSyncing={isSyncing}
         onSync={() => void flushQueue()}

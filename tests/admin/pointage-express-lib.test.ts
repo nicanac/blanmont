@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import type { CalendarEvent, Member } from '@/app/types';
 import {
+  departureProgress,
   filterRoster,
+  groupDepartures,
   splitPickerEvents,
   tallyGroups,
 } from '@/app/admin/pointage-express/lib/pointage-express';
@@ -58,5 +60,35 @@ describe('Pointage Express helpers', () => {
     expect(ids(filterRoster(members, { ...base, status: 'present' }))).toEqual(['1']);
     expect(ids(filterRoster(members, { ...base, status: 'absent' }))).toEqual(['2', '3']);
     expect(ids(filterRoster(members, { ...base, status: 'poll' }))).toEqual(['2']);
+  });
+
+  it('counts the departure against poll respondents plus riders ticked without answering', () => {
+    expect(departureProgress(new Set(['1']), new Map())).toBeNull();
+    const respondents = new Map([
+      ['1', {}],
+      ['2', {}],
+    ]);
+    expect(departureProgress(new Set(['1', '3']), respondents)).toEqual({ present: 2, expected: 3 });
+  });
+
+  it('gives each group that expects riders its own departure count, in club order', () => {
+    const members = [m('1', 'Ana'), m('2', 'Bob'), m('3', 'Cy'), m('4', 'Dan'), m('5', 'Eve')];
+    const groups = new Map([
+      ['1', 'B'],
+      ['2', 'A-'],
+      ['3', 'A'],
+      ['4', ''],
+      ['5', 'C'],
+    ]);
+    const result = groupDepartures(members, {
+      presentIds: new Set(['2', '4']),
+      respondentIds: new Set(['1', '3']),
+      resolvedGroupByMemberId: groups,
+      groupBucket: bucket,
+    });
+    expect(result).toEqual([
+      { group: 'A', present: 1, expected: 2 },
+      { group: 'B', present: 0, expected: 1 },
+    ]);
   });
 });
