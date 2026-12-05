@@ -1,5 +1,8 @@
 import Link from 'next/link';
 import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { getSessionUser } from '@/app/lib/auth/session';
+import { isSessionAdmin } from '@/app/lib/auth/session-token';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import { SheetHeader } from '@/app/components/carte/SheetHeader';
 import { buttonVariants } from '@/app/components/ui/Button';
@@ -14,6 +17,12 @@ const BackToTraces = (
 );
 
 export default async function StravaImportPage(): Promise<React.ReactElement> {
+    // Importing writes to the catalogue, which only admins may do (the actions check it too):
+    // visitors go to the login page, members back to the routes.
+    const session = await getSessionUser();
+    if (!session) redirect('/login?redirect=/import/strava');
+    if (!isSessionAdmin(session)) redirect('/traces');
+
     const cookieStore = await cookies();
     const accessToken = cookieStore.get('strava_access_token');
 

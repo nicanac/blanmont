@@ -32,6 +32,8 @@ vi.mock('@/app/import/strava/actions', () => ({
 }));
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock('@/app/import/strava/ImportForm', () => ({ default: () => null }));
+const sessionUser = vi.hoisted(() => ({ current: { uid: 'admin', isAdmin: true } as unknown }));
+vi.mock('@/app/lib/auth/session', () => ({ getSessionUser: vi.fn(async () => sessionUser.current) }));
 
 import AdminTraceImportPage from '@/app/admin/traces/import/page';
 import GarminImportRedirect from '@/app/import/garmin/page';
@@ -67,6 +69,16 @@ describe('tool pages share one head (#302)', () => {
   it('sends the old /import/garmin address to the back-office import', () => {
     expect(() => GarminImportRedirect()).toThrow(/NEXT_REDIRECT/);
     expect(redirectSpy).toHaveBeenCalledWith('/admin/traces/import');
+  });
+
+  it('keeps /import/strava for admins: visitors go to login, members back to the routes', async () => {
+    sessionUser.current = null;
+    await expect(StravaImportPage()).rejects.toThrow(/NEXT_REDIRECT/);
+    expect(redirectSpy).toHaveBeenCalledWith('/login?redirect=/import/strava');
+    sessionUser.current = { uid: 'm1', email: 'membre@example.org', isAdmin: false };
+    await expect(StravaImportPage()).rejects.toThrow(/NEXT_REDIRECT/);
+    expect(redirectSpy).toHaveBeenCalledWith('/traces');
+    sessionUser.current = { uid: 'admin', isAdmin: true };
   });
 
   it('opens /import/strava with the same head and the shared red button, no Strava orange', async () => {

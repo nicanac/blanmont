@@ -2,30 +2,13 @@
 
 import { cookies } from 'next/headers';
 import { getStravaActivity, getStravaActivityPhotos } from '../../lib/strava';
-import { createTrace, getTracesSchema, deleteTrace } from '../../lib/firebase';
+import { createTrace, deleteTrace } from '../../lib/firebase';
 import {
   FetchStravaActivitySchema,
   ImportStravaTraceSchema,
   safeValidate,
 } from '../../lib/validation';
 import { requireAdminSession } from '@/app/lib/auth/session';
-
-import fs from 'fs';
-import path from 'path';
-
-export async function validateSchemaAction() {
-  const schema = await getTracesSchema();
-  if (schema) {
-    try {
-      const dumpPath = path.join(process.cwd(), 'public', 'schema_dump.json');
-      fs.writeFileSync(dumpPath, JSON.stringify(schema, null, 2));
-      return { success: true };
-    } catch (e) {
-      console.error('Failed to write dump', e);
-    }
-  }
-  return { success: false };
-}
 
 export async function getStravaAuthLink() {
   // Dynamically determine host if possible, or use env var.
@@ -42,6 +25,8 @@ export async function getStravaAuthLink() {
 }
 
 export async function fetchStravaActivityAction(url: string) {
+  // Reading an activity only serves the admin import: same guard as importStravaTraceAction.
+  await requireAdminSession();
   const validation = safeValidate(FetchStravaActivitySchema, { url });
 
   if (!validation.success) {
