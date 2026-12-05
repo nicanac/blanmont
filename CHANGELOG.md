@@ -156,6 +156,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.102.1] - 2026-12-05
+
+### Fixed
+- fix(galerie): on phone, an album opens full screen and its photos get the whole height — cover and title scroll away, the tools stay pinned, the buttons fit on one line (#501) (`d129b9d`)
 ## [0.102.0] - 2026-12-05
 
 ### Added
