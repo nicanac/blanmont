@@ -32,6 +32,7 @@ vi.mock('next/image', () => ({
 }));
 
 import GalleryView from '@/app/galerie/GalleryView';
+import { pick, selectValue } from '@/tests/utils/select';
 import { PHOTO_BATCH } from '@/app/galerie/AlbumDialog';
 import { SLIDESHOW_SECONDS } from '@/app/galerie/Lightbox';
 
@@ -204,6 +205,26 @@ describe('GalleryView Component (app/galerie/GalleryView.tsx)', () => {
     fireEvent.click(resetButton);
 
     expect(within(grid()).getByText('Sortie Ardennaise - Liège Bastogne Liège')).toBeDefined();
+  });
+
+  it('sorts the albums with the searchable « Trier » list', () => {
+    render(<GalleryView initialAlbums={mockAlbums} />);
+    const titles = (): string[] => within(grid()).getAllByRole('heading').map((h) => h.textContent ?? '');
+    const sort = screen.getByRole('combobox', { name: 'Trier les albums' });
+
+    expect(selectValue(sort)).toBe('recent');
+    expect(titles()[0]).toMatch(/Liège Bastogne Liège/);
+
+    pick(sort, 'oldest');
+    expect(selectValue(sort)).toBe('oldest');
+    expect(titles()[0]).toMatch(/Souper de Gala/);
+
+    pick(sort, 'photos');
+    // 42, 30 then 18 photos.
+    const [first, second, third] = titles();
+    expect(first).toMatch(/Liège Bastogne Liège/);
+    expect(second).toMatch(/Souper de Gala/);
+    expect(third).toMatch(/Blanmontoise Printanière/);
   });
 
   it('lays the next plates on demand', () => {

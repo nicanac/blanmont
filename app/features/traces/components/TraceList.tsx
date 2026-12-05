@@ -8,7 +8,6 @@ import {
   ArrowPathIcon,
   CalendarDaysIcon,
   ChartBarIcon,
-  ChevronDownIcon,
   ListBulletIcon,
   MagnifyingGlassIcon,
   MapIcon,
@@ -47,6 +46,7 @@ import { CATALOGUE_QUERY_KEY } from './BackToCatalogue';
 import TraceFilters from './TraceFilters';
 import TraceTable from './TraceTable';
 import TraceScatter from './TraceScatter';
+import { Select } from '@/app/components/ui/Select';
 
 const TraceCatalogueMap = dynamic(() => import('./TraceCatalogueMap'), {
   ssr: false,
@@ -304,22 +304,18 @@ export default function TraceList({
                   Trier par
                 </label>
                 <div className="relative">
-                  <select
+                  <Select
                     id="traces-tri"
                     value={sort}
                     onChange={(e) => setState((s) => ({ ...s, sort: e.target.value as CatalogueSort }))}
-                    className={cn(fieldBox, 'ign-select cursor-pointer appearance-none py-0 pl-3 pr-9 leading-[44px]')}
+                    className={cn(fieldBox, 'py-0')}
                   >
                     {SORT_OPTIONS.map((o) => (
                       <option key={o.id} value={o.id}>
                         {o.label}
                       </option>
                     ))}
-                  </select>
-                  <ChevronDownIcon
-                    className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-ink-3 dark:text-snow-3"
-                    aria-hidden="true"
-                  />
+                  </Select>
                 </div>
               </div>
             </div>

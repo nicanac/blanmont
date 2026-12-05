@@ -8,6 +8,7 @@ import {
   adminTextareaClass,
 } from '@/app/admin/components/admin-field-classes';
 import EventTraceFields, { type EventTraceValue } from './EventTraceFields';
+import { Select } from '@/app/components/ui/Select';
 
 /** The stored fields of a ride, as the new and edit forms send them. */
 export interface EventFormData {
@@ -51,7 +52,7 @@ export default function EventFormFields({
 }: EventFormFieldsProps): React.ReactElement {
   const set =
     (key: keyof EventFormData) =>
-    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>): void =>
+    (e: { target: { value: string } }): void =>
       onChange({ ...value, [key]: e.target.value });
 
   return (
@@ -119,7 +120,7 @@ export default function EventFormFields({
             <label htmlFor="group" className={adminLabelClass}>
               Groupe
             </label>
-            <select
+            <Select
               id="group"
               value={value.group}
               onChange={set('group')}
@@ -129,7 +130,7 @@ export default function EventFormFields({
               <option value="Gravel">Gravel</option>
               <option value="VTT">VTT</option>
               <option value="Spécial">Spécial</option>
-            </select>
+            </Select>
           </div>
 
           <div>

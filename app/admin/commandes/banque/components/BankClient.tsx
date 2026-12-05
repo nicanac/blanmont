@@ -19,6 +19,7 @@ import {
   LABEL_CLASS,
 } from '../../components/format';
 import { assignTransactionAction, ignoreTransactionAction, importCodaAction } from '../actions';
+import { Select } from '@/app/components/ui/Select';
 
 const REASON_LABELS: Record<BankTransactionReason, string> = {
   'no-reference': 'Sans référence',
@@ -145,7 +146,7 @@ export default function BankClient({
                     <label htmlFor={selectId} className="sr-only">
                       Commande à associer au paiement de {tx.counterpartyName}
                     </label>
-                    <select
+                    <Select
                       id={selectId}
                       className={cn(INPUT_CLASS, 'min-w-0 flex-1 basis-56 sm:min-h-9 sm:py-1.5')}
                       value={choice[tx.id] ?? ''}
@@ -161,7 +162,7 @@ export default function BankClient({
                           · {formatEuro(o.totalPrice)}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                     <Button
                       size="sm"
                       variant="admin-secondary"

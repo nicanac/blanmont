@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { computeDirectionFromPolyline, DIRECTION_EN_BY_CODE } from '@/app/utils/direction';
 import { suggestTraceName } from '../traceName';
+import { Select } from '@/app/components/ui/Select';
 
 // Dynamic import for Leaflet map
 const MapPreview = dynamic(() => import('../../traces/components/MapPreview'), { ssr: false });
@@ -122,7 +123,7 @@ export default function TracePreviewForm({ data, onImport, isLoading }: TracePre
                         {/* Rating */}
                         <div className="sm:col-span-2">
                             <label className="block text-sm font-medium text-ink dark:text-white">Difficulté (Rating)</label>
-                            <select
+                            <Select
                                 value={rating}
                                 onChange={(e) => setRating(e.target.value)}
                                 className="mt-1 block w-full rounded-md border border-line dark:border-night-line bg-white dark:bg-night-3 text-ink dark:text-white shadow-xs focus:border-brand focus:outline-hidden focus:ring-1 focus:ring-brand sm:text-sm p-2 transition-colors duration-150"
@@ -132,13 +133,13 @@ export default function TracePreviewForm({ data, onImport, isLoading }: TracePre
                                 <option value="⭐⭐⭐">⭐⭐⭐ (Moyen)</option>
                                 <option value="⭐⭐⭐⭐">⭐⭐⭐⭐ (Difficile)</option>
                                 <option value="⭐⭐⭐⭐⭐">⭐⭐⭐⭐⭐ (Expert)</option>
-                            </select>
+                            </Select>
                         </div>
 
                         {/* Direction */}
                         <div className="sm:col-span-3">
                             <label className="block text-sm font-medium text-ink dark:text-white">Direction</label>
-                            <select
+                            <Select
                                 value={direction}
                                 onChange={(e) => setDirection(e.target.value)}
                                 className="mt-1 block w-full rounded-md border border-line dark:border-night-line bg-white dark:bg-night-3 text-ink dark:text-white shadow-xs focus:border-brand focus:outline-hidden focus:ring-1 focus:ring-brand sm:text-sm p-2 transition-colors duration-150"
@@ -152,13 +153,13 @@ export default function TracePreviewForm({ data, onImport, isLoading }: TracePre
                                 <option value="North-West">↖ Nord-Ouest</option>
                                 <option value="South-East">↘ Sud-Est</option>
                                 <option value="South-West">↙ Sud-Ouest</option>
-                            </select>
+                            </Select>
                         </div>
 
                         {/* Surface */}
                         <div className="sm:col-span-3">
                             <label className="block text-sm font-medium text-ink dark:text-white">Type de vélo</label>
-                            <select
+                            <Select
                                 value={surface}
                                 onChange={(e) => setSurface(e.target.value)}
                                 className="mt-1 block w-full rounded-md border border-line dark:border-night-line bg-white dark:bg-night-3 text-ink dark:text-white shadow-xs focus:border-brand focus:outline-hidden focus:ring-1 focus:ring-brand sm:text-sm p-2 transition-colors duration-150"
@@ -168,7 +169,7 @@ export default function TracePreviewForm({ data, onImport, isLoading }: TracePre
                                 <option value="Mixed">Mixte</option>
                                 <option value="MTB">VTT</option>
                                 <option value="Path">Chemin</option>
-                            </select>
+                            </Select>
                         </div>
 
                         {/* Additional Stats Section */}

@@ -8,6 +8,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import TraceList from '@/app/features/traces/components/TraceList';
 import TraceCard from '@/app/features/traces/components/TraceCard';
 import type { Trace } from '@/app/types';
+import { pick, selectValue } from '@/tests/utils/select';
 
 vi.mock('next/image', () => ({
   default: ({ src, alt, fill: _fill, unoptimized: _unoptimized, priority: _priority, ...props }: any) => (
@@ -63,9 +64,8 @@ describe('Trace catalogue (/traces)', () => {
   });
 
   it('still offers the best rated order from the sort menu', async () => {
-    const user = userEvent.setup();
     render(<TraceList initialTraces={traces} />);
-    await user.selectOptions(screen.getByRole('combobox', { name: /trier/i }), 'note');
+    pick(screen.getByRole('combobox', { name: /trier/i }), 'note');
     expect(cardNames()).toEqual(['Vers zolder', 'Pittoresque', 'Jett vers gembloux', 'Stockeu c te de wanne']);
     expect(window.location.search).toBe('?tri=note');
   });
@@ -130,11 +130,10 @@ describe('Trace catalogue (/traces)', () => {
     render(<TraceList initialTraces={traces} />);
 
     expect(screen.getByRole('table')).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Trier par' })).toHaveValue('distance-asc');
+    expect(selectValue(screen.getByRole('combobox', { name: 'Trier par' }))).toBe('distance-asc');
     expect(screen.getByRole('button', { name: 'Retirer le filtre Départ Blanmont' })).toBeInTheDocument();
 
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Trier par' }), 'nom');
+    pick(screen.getByRole('combobox', { name: 'Trier par' }), 'nom');
     await act(async () => {
       vi.advanceTimersByTime(300);
     });

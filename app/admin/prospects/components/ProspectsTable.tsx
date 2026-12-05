@@ -40,6 +40,7 @@ import FilterChips from '../../components/FilterChips';
 import { useTableSort } from '../../components/useTableSort';
 import { SortableTh, TableSortPicker, TableSortStatus } from '../../components/SortableTable';
 import type { SortColumns, SortState } from '../../components/table-sort';
+import { Select } from '@/app/components/ui/Select';
 
 interface ProspectsTableProps {
   initialProspects: TrialRideRequest[];
@@ -366,7 +367,7 @@ export default function ProspectsTable({
               )}
             </div>
 
-            <select
+            <Select
               value={groupFilter}
               onChange={(e) => setGroupFilter(e.target.value)}
               className={FIELD}
@@ -378,9 +379,9 @@ export default function ProspectsTable({
                   {groupFullName(g.id)}
                 </option>
               ))}
-            </select>
+            </Select>
 
-            <select
+            <Select
               value={bikeFilter}
               onChange={(e) => setBikeFilter(e.target.value)}
               className={FIELD}
@@ -391,7 +392,7 @@ export default function ProspectsTable({
               <option value="Gravel">Gravel</option>
               <option value="VTT">VTT</option>
               <option value="VAE">VAE</option>
-            </select>
+            </Select>
           </div>
         </div>
 

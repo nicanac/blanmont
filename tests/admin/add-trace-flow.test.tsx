@@ -27,6 +27,7 @@ vi.mock('next/link', () => ({
 }));
 
 import AddTraceFlow from '@/app/features/admin/components/AddTraceFlow';
+import { pick, selectValue } from '@/tests/utils/select';
 
 const LINK = 'https://connect.garmin.com/app/course/532374522';
 const PREFILL: TraceLinkPrefill = {
@@ -84,10 +85,10 @@ describe('AddTraceFlow', () => {
     expect(screen.getByLabelText(/Nom du parcours/)).toHaveValue('NordEst Tirlemont 105km');
     expect(screen.getByLabelText('Distance (km)')).toHaveValue(104.7);
     expect(screen.getByLabelText('Dénivelé positif (m)')).toHaveValue(523);
-    expect(screen.getByLabelText('Direction')).toHaveValue('North-East');
+    expect(selectValue(screen.getByLabelText('Direction'))).toBe('North-East');
     expect(screen.getByLabelText('Départ')).toHaveValue('Blanmont');
     expect(screen.getByLabelText('Arrivée')).toHaveValue('Blanmont');
-    expect(screen.getByLabelText('Type de terrain')).toHaveValue('route');
+    expect(selectValue(screen.getByLabelText('Type de terrain'))).toBe('route');
     expect(screen.getByLabelText('Lien du parcours en ligne')).toHaveValue(LINK);
     expect(screen.getByLabelText(/Date/)).toHaveValue(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Brussels' }).format(new Date()));
     expect(screen.getByTestId('map-preview')).toHaveAttribute('data-polyline', 'encoded-line');
@@ -95,7 +96,7 @@ describe('AddTraceFlow', () => {
     // The admin adjusts what the link cannot know.
     await user.clear(screen.getByLabelText(/Nom du parcours/));
     await user.type(screen.getByLabelText(/Nom du parcours/), 'Tirlemont par la Gette');
-    await user.selectOptions(screen.getByLabelText('Note globale'), '⭐⭐⭐⭐');
+    pick(screen.getByLabelText('Note globale'), '⭐⭐⭐⭐');
     await user.click(screen.getByRole('button', { name: 'Ajouter le parcours' }));
 
     await screen.findByRole('heading', { name: 'Parcours ajouté' });

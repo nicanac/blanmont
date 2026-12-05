@@ -1,6 +1,6 @@
 {
   "name": "sidereal-satellite",
-  "version": "0.97.1",
+  "version": "0.100.0",
   "private": true,
   "packageManager": "npm@11.8.0",
   "scripts": {
@@ -26,6 +26,7 @@
     "graft:viz": "graft viz"
   },
   "dependencies": {
+    "@floating-ui/react-dom": "^2.1.7",
     "@headlessui/react": "^2.2.9",
     "@heroicons/react": "^2.2.0",
     "@mapbox/polyline": "^1.2.1",
@@ -47,7 +48,9 @@
     "form-data": "^4.0.5",
     "gsap": "^3.15.0",
     "leaflet": "^1.9.4",
+    "motion": "^12.43.0",
     "next": "^16.4.5",
+    "nodemailer": "^10.6.3",
     "qrcode": "^1.5.4",
     "react": "19.2.1",
     "react-chartjs-2": "^5.3.1",
@@ -72,6 +75,7 @@
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.7",
     "@types/node": "^22",
+    "@types/nodemailer": "^8.0.2",
     "@types/pdf-parse": "^1.1.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",

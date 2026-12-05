@@ -10,7 +10,7 @@ import {
   ShieldCheckIcon,
   MagnifyingGlassIcon,
   XMarkIcon,
-  ChevronUpDownIcon,
+  PaperAirplaneIcon,
 } from '@heroicons/react/24/outline';
 import { CheckIcon } from '@heroicons/react/24/solid';
 import { toast } from 'sonner';
@@ -33,6 +33,7 @@ import {
   adminEyebrowClass,
   adminLedgerClass,
 } from '../components/admin-ui';
+import { Select } from '@/app/components/ui/Select';
 
 interface PointageExpressClientProps {
   initialEvents: CalendarEvent[];
@@ -45,6 +46,8 @@ interface PointageExpressClientProps {
   pollRespondents?: Record<string, PollRespondent[]>;
   /** Members the poll already pre-checked, by event id (a ride listed here is never auto pre-checked again). */
   initialPollPrefilled?: Record<string, string[]>;
+  /** When the end-of-event email went out (ISO), by event id; a ride listed here was already mailed. */
+  initialEndMailSent?: Record<string, string>;
   /** Fallback cycling group codes from `/leaderboard` (Carré Vert sheet), keyed by member id. */
   leaderboardGroups?: Record<string, string>;
 }
@@ -117,6 +120,7 @@ export default function PointageExpressClient({
   initialAttendanceMap,
   pollRespondents = {},
   initialPollPrefilled = {},
+  initialEndMailSent = {},
   leaderboardGroups = EMPTY_LEADERBOARD_GROUPS,
 }: PointageExpressClientProps): React.ReactElement {
   const todayIso = useMemo(() => getTodayIso(), []);
@@ -169,6 +173,8 @@ export default function PointageExpressClient({
   const [groupFilter, setGroupFilter] = useState<GroupFilter>('all');
   const [pollPrefilled, setPollPrefilled] = useState(initialPollPrefilled);
   const [isPrefilling, setIsPrefilling] = useState(false);
+  const [endMailSent, setEndMailSent] = useState(initialEndMailSent);
+  const [isEnding, setIsEnding] = useState(false);
   const [activeIceMember, setActiveIceMember] = useState<Member | null>(null);
   const [isUpdating, setIsUpdating] = useState<Record<string, boolean>>({});
 
@@ -455,6 +461,52 @@ export default function PointageExpressClient({
     }
   };
 
+  /**
+   * "Terminer la sortie": mails the admins and road captains the ride's Carré Vert to check. The
+   * evening cron does the same for the rides of the day that nobody ended by hand.
+   */
+  const endEvent = async (): Promise<void> => {
+    if (!currentEvent) return;
+    const eventId = currentEvent.id;
+    const resend = Boolean(endMailSent[eventId]);
+    if (resend && !window.confirm('Cet e-mail a déjà été envoyé. Le renvoyer aux administrateurs et capitaines ?')) return;
+    setIsEnding(true);
+    try {
+      const res = await fetch('/api/admin/attendance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ eventId, action: 'end-event', force: resend }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        status?: string;
+        recipients?: number;
+        at?: string;
+        error?: string;
+      };
+      if (data.status === 'sent') {
+        setEndMailSent((prev) => ({ ...prev, [eventId]: new Date().toISOString() }));
+        toast.success(
+          `E-mail envoyé à ${plural(data.recipients ?? 0, 'destinataire', 'destinataires')} pour vérifier le Carré Vert.`
+        );
+      } else if (data.status === 'already-sent' && data.at) {
+        setEndMailSent((prev) => ({ ...prev, [eventId]: data.at as string }));
+        toast.info('Cet e-mail a déjà été envoyé pour cette sortie.');
+      } else if (data.status === 'nothing-to-check') {
+        toast.info('Personne n’est pointé et aucun répondant au sondage : rien à vérifier.');
+      } else if (data.status === 'not-configured') {
+        toast.error('L’envoi d’e-mails n’est pas configuré sur le serveur (SMTP).');
+      } else if (data.status === 'no-recipient') {
+        toast.error('Aucun destinataire : aucun administrateur ni capitaine n’a d’adresse e-mail.');
+      } else {
+        toast.error('Envoi impossible. Veuillez réessayer.');
+      }
+    } catch {
+      toast.error('Erreur de connexion. Veuillez réessayer.');
+    } finally {
+      setIsEnding(false);
+    }
+  };
+
   // The poll's respondents start ticked on today's and upcoming rides: once per ride, the first
   // time it opens. A past ride is not touched automatically (the button ticks it on demand).
   const autoPrefillTried = React.useRef(new Set<string>());
@@ -570,7 +622,7 @@ export default function PointageExpressClient({
             {rideBadge}
           </div>
           <div className="relative w-full sm:max-w-md">
-            <select
+            <Select
               id="express-event-select"
               aria-label="Sortie sélectionnée pour le pointage"
               value={selectedEventId}
@@ -609,11 +661,7 @@ export default function PointageExpressClient({
                 </optgroup>
               )}
               {initialEvents.length === 0 && <option value="">Aucune sortie disponible</option>}
-            </select>
-            <ChevronUpDownIcon
-              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-3 dark:text-snow-3"
-              aria-hidden="true"
-            />
+            </Select>
           </div>
         </div>
 
@@ -638,6 +686,31 @@ export default function PointageExpressClient({
                 : prefillCandidates.length > 1
                   ? `Cocher les ${prefillCandidates.length} répondants`
                   : 'Cocher le répondant'}
+            </button>
+          </div>
+        )}
+
+        {/* End of the ride: mails the list to the admins and road captains, who check the Carré Vert. */}
+        {currentEvent && (
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line pt-3 dark:border-night-line">
+            <p className="text-xs text-ink-2 dark:text-snow-2" aria-live="polite">
+              {endMailSent[currentEvent.id]
+                ? `Liste envoyée pour vérification le ${new Date(endMailSent[currentEvent.id]).toLocaleString('fr-BE', {
+                    day: 'numeric',
+                    month: 'long',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}.`
+                : 'Fin de sortie : envoie la liste aux administrateurs et capitaines pour vérifier le Carré Vert.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => void endEvent()}
+              disabled={isEnding}
+              className={cn(buttonVariants({ variant: 'admin-secondary', size: 'sm' }), 'shrink-0 disabled:opacity-60')}
+            >
+              <PaperAirplaneIcon className="h-4 w-4 text-hydro dark:text-hydro-soft" aria-hidden="true" />
+              {isEnding ? 'Envoi…' : endMailSent[currentEvent.id] ? 'Renvoyer la liste' : 'Terminer la sortie'}
             </button>
           </div>
         )}

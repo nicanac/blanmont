@@ -45,6 +45,7 @@ import { ClubCrestIcon } from '@/app/components/ui/CyclingIcons';
 import { toast } from 'sonner';
 import InstallAppButton from '@/app/components/pwa/InstallAppButton';
 import { SITE_URL } from '@/app/constants/site';
+import { Select } from '@/app/components/ui/Select';
 
 interface MemberPassData {
   id: string;
@@ -896,7 +897,7 @@ END:VCARD`;
                 <label className="block font-bold text-ink-2 dark:text-snow-2 mb-1">
                   Allure de peloton préférée
                 </label>
-                <select
+                <Select
                   value={editForm.preferredGroup}
                   onChange={(e) =>
                     setEditForm({
@@ -911,7 +912,7 @@ END:VCARD`;
                       {groupFullName(g.id)} ({g.speed})
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               {/* ICE Contact Info */}
@@ -973,7 +974,7 @@ END:VCARD`;
                   <label htmlFor="pass-blood-group" className="block font-bold text-ink-2 dark:text-snow-2 mb-1">
                     Groupe sanguin (facultatif)
                   </label>
-                  <select
+                  <Select
                     id="pass-blood-group"
                     value={editForm.bloodGroup}
                     onChange={(e) => setEditForm({ ...editForm, bloodGroup: e.target.value })}
@@ -985,7 +986,7 @@ END:VCARD`;
                         {g}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <p className="mt-1 text-legend text-ink-3 dark:text-snow-3">
                     Utile aux secours en cas d’accident. Visible sur votre pass et dans le QR code ICE, jamais publié.
                   </p>

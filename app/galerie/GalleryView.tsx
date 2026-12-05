@@ -24,6 +24,7 @@ import FeaturedReel from './FeaturedReel';
 import Lightbox from './Lightbox';
 import { albumImages, canSeeAlbum, syncGalleryUrl, transitionName } from './photo';
 import { canMorph, morph } from './morph';
+import { Select } from '@/app/components/ui/Select';
 
 interface GalleryViewProps {
   initialAlbums: PhotoAlbum[];
@@ -168,7 +169,7 @@ export default function GalleryView({
       setVisibleCount(PAGE_SIZE);
     });
 
-  const handleSortChange = (e: React.ChangeEvent<HTMLSelectElement>): void => {
+  const handleSortChange = (e: { target: { value: string } }): void => {
     const next = e.target.value as SortKey;
     reflow(() => {
       setSortBy(next);
@@ -413,21 +414,23 @@ export default function GalleryView({
             )}
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            <label className="flex min-h-[44px] w-full items-center gap-2 rounded-sm border border-line bg-paper px-3 py-1 sm:w-auto dark:border-night-line dark:bg-night-3">
-              <ArrowsUpDownIcon className="size-4 shrink-0 text-ink-3 dark:text-snow-3" aria-hidden="true" />
-              <span className="shrink-0 font-narrow text-xs font-bold uppercase tracking-[0.06em] text-ink-3 dark:text-snow-3">Trier :</span>
-              <select
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-2 px-3 py-1 bg-paper dark:bg-night-3 border border-line dark:border-night-line rounded-sm min-h-[44px] w-full sm:w-auto">
+              <ArrowsUpDownIcon className="size-4 text-ink-3 dark:text-snow-3 shrink-0" aria-hidden="true" />
+              <span className="font-narrow text-xs font-bold uppercase tracking-[0.06em] text-ink-3 dark:text-snow-3 shrink-0">
+                Trier :
+              </span>
+              <Select
                 value={sortBy}
                 onChange={handleSortChange}
                 aria-label="Trier les albums"
                 className="cursor-pointer bg-transparent py-1.5 pr-2 font-narrow text-xs font-bold uppercase tracking-[0.04em] text-ink focus:outline-hidden dark:text-snow"
               >
-                <option value="recent" className="bg-paper text-ink dark:bg-night-2 dark:text-snow">Plus récents d&apos;abord</option>
-                <option value="oldest" className="bg-paper text-ink dark:bg-night-2 dark:text-snow">Plus anciens d&apos;abord</option>
-                <option value="photos" className="bg-paper text-ink dark:bg-night-2 dark:text-snow">Nombre de clichés</option>
-              </select>
-            </label>
+                <option value="recent" className="bg-paper dark:bg-night-2 text-ink dark:text-snow">Plus récents d&apos;abord</option>
+                <option value="oldest" className="bg-paper dark:bg-night-2 text-ink dark:text-snow">Plus anciens d&apos;abord</option>
+                <option value="photos" className="bg-paper dark:bg-night-2 text-ink dark:text-snow">Nombre de clichés</option>
+              </Select>
+            </div>
           </div>
         </div>
 

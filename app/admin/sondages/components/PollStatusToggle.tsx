@@ -4,6 +4,7 @@ import React, { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { updateWeekendPollAction } from '@/app/actions';
 import { toast } from 'sonner';
+import { Select } from '@/app/components/ui/Select';
 
 /** French names of the statuses, for the confirmation toast. */
 const STATUS_LABELS: Record<'draft' | 'active' | 'closed', string> = {
@@ -35,7 +36,7 @@ export default function PollStatusToggle({ pollId, currentStatus }: PollStatusTo
   };
 
   return (
-    <select
+    <Select
       id={`poll-status-toggle-${pollId}`}
       aria-label="Modifier le statut du sondage"
       value={currentStatus}
@@ -46,6 +47,6 @@ export default function PollStatusToggle({ pollId, currentStatus }: PollStatusTo
       <option value="active">Actif (ouvert)</option>
       <option value="closed">Clôturé</option>
       <option value="draft">Brouillon</option>
-    </select>
+    </Select>
   );
 }

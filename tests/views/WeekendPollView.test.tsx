@@ -8,6 +8,7 @@ import WeekendPollView from '@/app/features/sondage/components/WeekendPollView';
 import type { WeekendPoll, PollResponse, Member } from '@/app/types';
 import { GroupLabelsProvider } from '@/app/context/GroupLabelsContext';
 import { submitWeekendPollResponseAction, deleteWeekendPollResponseAction } from '@/app/actions';
+import { pick, selectOptions } from '@/tests/utils/select';
 
 // Mock next/image
 vi.mock('next/image', () => ({
@@ -562,9 +563,7 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
     };
     render(<WeekendPollView poll={mockPoll} responses={mockResponses} members={mockMembers} />);
 
-    fireEvent.change(screen.getByLabelText(/Filtrer par créneau/i), {
-      target: { value: 'dimanche-matin' },
-    });
+    pick(screen.getByLabelText(/Filtrer par créneau/i), 'dimanche-matin');
 
     // Laurent voted dimanche, Alain les-deux (includes Sunday morning)
     expect(screen.getByText('Laurent Cycliste')).toBeDefined();
@@ -631,10 +630,10 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
 
     // The filter lists the same names as the form and isolates a variant.
     const filter = screen.getByLabelText(/Filtrer par groupe/i);
-    expect(within(filter).getAllByRole('option').map((o) => o.textContent)).toEqual([
+    expect(selectOptions(filter).map((o) => o.label)).toEqual([
       'Tous les groupes', 'A', 'B+', 'B−', 'Groupe BC', 'C', 'VTT', 'Gravel',
     ]);
-    fireEvent.change(filter, { target: { value: 'B-' } });
+    pick(filter, 'B-');
     expect(screen.getByText('Ben')).toBeDefined();
     expect(screen.queryByText('Ana')).toBeNull();
 
