@@ -172,3 +172,12 @@ export function pollGroupName(
   if (!r.groupVariant) return base;
   return `${base}${r.groupVariant === 'plus' ? '+' : '−'}`;
 }
+
+/** Calendar day of a slot: the poll's Saturday, or the Sunday after it (YYYY-MM-DD). */
+export function slotIsoDate(saturdayIso: string, slot: PollSlot): string {
+  if (!slot.startsWith('dimanche')) return saturdayIso;
+  const d = new Date(`${saturdayIso}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return saturdayIso;
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}

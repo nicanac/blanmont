@@ -29,12 +29,14 @@ import {
   responseSlots,
   responseGroupKey,
   pollGroupName,
+  slotIsoDate,
   slotsLabel,
   slotsShortLabel,
   tallySlots,
   type PollSlotInfo,
 } from '@/app/lib/poll-slots';
 import { Select } from '@/app/components/ui/Select';
+import RideOutfitGuide from '@/app/components/outfit/RideOutfitGuide';
 
 interface WeekendPollViewProps {
   poll: WeekendPoll | null;
@@ -325,6 +327,23 @@ function QuickVoteCard({
           />
         </div>
       </fieldset>
+
+      {/* What to wear for each slot picked: folded lines, opened on demand (outside the fieldset, so a closed poll keeps the checklist usable). */}
+      {!absent && slots.length > 0 && (
+        <div className="flex flex-col gap-2">
+          {slotOptions
+            .filter((slot) => slots.includes(slot.id))
+            .map((slot) => (
+              <RideOutfitGuide
+                key={slot.id}
+                isoDate={slotIsoDate(poll.weekendIsoDate, slot.id)}
+                departure={slot.departure}
+                heading="Tenue"
+                subheading={slot.label}
+              />
+            ))}
+        </div>
+      )}
 
       <fieldset disabled={isClosed} className="flex flex-col gap-2 sm:gap-3">
         <legend className="contents">

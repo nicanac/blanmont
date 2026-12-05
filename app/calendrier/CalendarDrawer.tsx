@@ -20,6 +20,8 @@ import { PHOTO_WIDTH } from '../lib/cloudinary-url';
 import type { CalendarAttendee } from '../lib/poll-attendance';
 import { formatDistances, formatRating } from '../utils/format';
 import RideWeatherBadge from '../components/ui/RideWeatherBadge';
+import RideOutfitGuide from '../components/outfit/RideOutfitGuide';
+import { rideHoursFromDistances } from '../lib/ride-outfit';
 import { submitEventReviewAction, deleteEventReviewAction } from '../actions';
 import { hasAnsweredPollForRideAction } from '../actions/polls';
 import { toast } from 'sonner';
@@ -691,9 +693,14 @@ export default function CalendarDrawer({
             {/* TAB 1: DETAILS & PARCOURS */}
             {activeTab === 'details' && (
               <div className="space-y-3 sm:space-y-6 animate-in fade-in duration-200">
-                {/* Weather Forecast Badge */}
-                <div>
+                {/* Weather forecast, then the outfit it calls for (folded: one line until opened). */}
+                <div className="space-y-2">
                   <RideWeatherBadge isoDate={event.isoDate} departure={event.departure} />
+                  <RideOutfitGuide
+                    isoDate={event.isoDate}
+                    departure={event.departure}
+                    hours={rideHoursFromDistances(event.distances)}
+                  />
                 </div>
 
                 {/* Primary Route Action Bar */}

@@ -161,3 +161,65 @@ describe('weather utils', () => {
     });
   });
 });
+
+describe('ride window forecast', () => {
+  const hourly = () => {
+    const time = Array.from({ length: 24 }, (_, h) => `2026-12-12T${String(h).padStart(2, '0')}:00`);
+    const series = (f: (h: number) => number) => time.map((_, h) => f(h));
+    return {
+      time,
+      temperature_2m: series((h) => h / 2), // 4 °C at 8h, 6 °C at 12h
+      apparent_temperature: series((h) => h / 2 - 3),
+      precipitation_probability: series((h) => (h === 10 ? 70 : 10)),
+      precipitation: series((h) => (h >= 9 && h <= 10 ? 0.6 : 0)),
+      weather_code: series(() => 61),
+      wind_speed_10m: series(() => 20),
+      wind_gusts_10m: series((h) => 30 + h),
+      uv_index: series((h) => (h >= 10 && h <= 14 ? 2 : 0)),
+      is_day: series((h) => (h >= 9 && h < 17 ? 1 : 0)),
+    };
+  };
+
+  it('reads the departure hour through the finish', async () => {
+    const { rideConditionsFrom } = await import('@/app/lib/weather');
+    const c = rideConditionsFrom(hourly(), '2026-12-12', '8h30', 4);
+    expect(c).toMatchObject({
+      tempStart: 4,
+      tempMin: 4,
+      tempMax: 6,
+      feelsMin: 1,
+      feelsMax: 3,
+      windSpeed: 20,
+      windGusts: 42,
+      precipitationProb: 70,
+      weatherCode: 61,
+      uvMax: 2,
+      dark: true, // 8h is before sunrise in December
+      hours: 4,
+    });
+    expect(c?.precipitationMm).toBeCloseTo(1.2);
+  });
+
+  it('is null outside the forecast', async () => {
+    const { rideConditionsFrom } = await import('@/app/lib/weather');
+    expect(rideConditionsFrom(hourly(), '2027-01-30', '9h00')).toBeNull();
+  });
+
+  it('shares one request between rides and retries after a failure', async () => {
+    const { getRideConditions, clearForecastCache } = await import('@/app/lib/weather');
+    clearForecastCache();
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce({ ok: false } as Response)
+      .mockResolvedValue({ ok: true, json: async () => ({ hourly: hourly() }) } as Response);
+    expect(await getRideConditions('2026-12-12', '9h00')).toBeNull();
+    const [a, b] = await Promise.all([
+      getRideConditions('2026-12-12', '9h00'),
+      getRideConditions('2026-12-12', '13h00'),
+    ]);
+    expect(a?.tempStart).toBe(4.5);
+    expect(b?.tempStart).toBe(6.5);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(String(fetchSpy.mock.calls[1][0])).toContain('apparent_temperature');
+  });
+});
