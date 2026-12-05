@@ -120,13 +120,23 @@ Une fois connecté, le nouvel administrateur a accès à tous les modules de ges
 
 | Module | URL | Description & Fonctions |
 | :--- | :--- | :--- |
-| **Tableau de Bord** | `/admin` | Vue globale, alertes et statistiques en temps réel. |
+| **Tableau de Bord** | `/admin` | Vue globale, alertes et statistiques en temps réel. Personnalisable par chaque administrateur (voir ci-dessous). |
 | **Sondages Weekend** | `/admin/sondages` | Création des sondages hebdomadaires, suivi des allures et présences. |
 | **Membres** | `/admin/members` | Gestion des adhérents, attribution des rôles, réinitialisation de mots de passe, import CSV. |
 | **Articles & Blog** | `/admin/blog` | Rédaction et publication d'articles avec photos et mise en avant. |
 | **Boutique Équipements** | `/admin/equipements` | Gestion des maillots, cuissards et équipements officiels. |
 | **Challenge Carré Vert** | `/admin/carre-vert` | Pointage des présences et synchronisation du classement annuel. |
 | **Traces GPS** *(interne)* | `/admin/traces` | Gestion de la bibliothèque GPX, profils altimétriques et liens Komoot. |
+
+### Personnaliser le tableau de bord
+
+Bouton **Personnaliser** dans l'en-tête du Quartier Général (`/admin`) :
+
+- **Vos boutons** : choisir les boutons d'accès rapide de l'en-tête (jusqu'à 12, parmi toutes les rubriques et les actions « Nouvel article », « Nouvelle sortie », « Prochain sondage »…), les remettre dans l'ordre (glisser par la poignée ou flèches), les retirer.
+- **Sections** : glisser chaque section par sa poignée (ou flèches et menu « Emplacement » : bandeau du haut, colonne principale, colonne latérale), et la masquer avec son interrupteur.
+- **Réinitialiser** revient à la disposition par défaut, avec « Annuler » pendant quelques secondes.
+
+La disposition est propre à chaque administrateur et enregistrée automatiquement (`admin-dashboard-layouts/{memberId}`, écrite par le serveur seulement ; copie sur l'appareil si la base est injoignable). Code : `app/admin/lib/dashboard-layout.ts` (modèle), `app/admin/components/dashboard/` (interface).
 
 ### Accès délégués par rôle
 

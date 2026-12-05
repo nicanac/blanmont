@@ -15,6 +15,10 @@
     {
       "path": "/api/cron/create-weekend-poll",
       "schedule": "0 6 * * 1"
+    },
+    {
+      "path": "/api/cron/event-end-mail",
+      "schedule": "0 18 * * *"
     }
   ]
 }

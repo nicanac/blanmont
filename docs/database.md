@@ -40,7 +40,8 @@ The Blanmont web application operates on a **modern hybrid cloud architecture** 
 │   ├── /feedback          (Trace reviews and ratings)                                   │
 │   ├── /contact-requests  (Public /contact inquiries & back-office inbox status)        │
 │   ├── /leaderboard       (Member participation statistics & dates)                     │
-│   └── /galleries         (Photo albums, Google Photos archives & image collections)    │
+│   ├── /galleries         (Photo albums, Google Photos archives & image collections)    │
+│   └── /admin-dashboard-layouts (Each admin's Quartier Général layout, Admin SDK only) │
 └────────────────────────────────────────┬───────────────────────────────────────────────┘
                                          │
                  ┌───────────────────────┴───────────────────────┐
@@ -77,6 +78,8 @@ All database and cloud connections are configured via `.env.local`:
 | `POINTAGE_TAG_SECRET` | HMAC-SHA256 key (at least 32 random characters, e.g. `openssl rand -base64 48`) that signs each member's pointage link (NFC tag and QR code of the pass, `app/lib/pointage-tag-server.ts`). Without it nothing is signed and `/api/admin/attendance` refuses every tick sent with `source: 'tag'` (503); manual ticks and older unsigned QR links still work. Rotating it invalidates every tag already written. | **Server Only** |
 | `CRON_SECRET` | Bearer token Vercel Cron sends to `/api/cron/*`, at least 16 characters. **Required in production**: crons return 503 without it. | **Server Only** |
 | `ADMIN_EMAILS` | Comma-separated e-mails granted admin regardless of their DB role (case-insensitive). Empty means roles only. | **Server Only** |
+| `SMTP_HOST`, `MAIL_FROM` | Outgoing e-mail over SMTP (`app/lib/mail/send.ts`, nodemailer): the server to talk to (a relay on the club's VPS, a mailbox, a transactional service) and the sender (`Club <no-reply@example.org>`). **Both are needed**: while one is missing nothing is sent and `/api/cron/event-end-mail` answers 503. | **Server Only** |
+| `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_REPLY_TO` | Optional SMTP settings: port (default 587), `SMTP_SECURE=true` for TLS from the first byte (port 465; otherwise STARTTLS is used when the server offers it), login (both user and password, or neither), and a reply-to address. Never commit them | **Server Only** |
 | `LEADERBOARD_SHEET_CSV_URL` | Google Sheets CSV export of the Carré Vert attendance sheet (`https://docs.google.com/…/export?format=csv&gid=…`). Used by the leaderboard cron and `/api/admin/import-csv`. | **Server Only** |
 | `GITHUB_FEEDBACK_TOKEN` | GitHub token (fine-grained, `Issues` + `Contents` write on the target repo) used by the in-app feedback tool | **Server Only** |
 | `GITHUB_FEEDBACK_REPO` | `owner/repo` receiving feedback issues and screenshots (default `nicanac/blanmont`, **public**) | **Server Only** |
@@ -193,6 +196,8 @@ Tracks ride attendance per event and group allocation (V = Vert, J = Jaune, B = 
 }
 ```
 `pollPrefill` (optional): members the weekend poll pre-checked in Pointage Express (`app/lib/poll-attendance.ts`). On the ride's day the page ticks the members who answered that they ride that day (any Saturday slot for a Saturday ride, the Sunday slot for a Sunday ride) through `POST /api/admin/attendance` `{ action: 'prefill-poll', onlyIfFirst: true }`, once per ride (the marker is claimed in a transaction, so two phones tick each member once). A member listed here is never ticked again by the poll: a no-show the captain unticked stays unticked. `{ action: 'undo-prefill', memberIds }` unticks members the poll ticked and drops them from the marker (the marker itself stays, so the automatic pre-check does not come back). Pre-checked ticks update `/leaderboard` like ticks by hand. The leaderboard sheet sync (`/api/cron/sync-leaderboard`) rewrites whole attendance records and drops the marker.
+
+`endMail` (optional): `{ at, by, recipients }`, set once the end-of-event email went out (`app/lib/event-end-mail-server.ts`). It mails every admin (the app's `checkIsAdmin`: Président, Vice-Président, Admin / WebMaster, `ADMIN_EMAILS`) and every Capitaine de Route who has an address: the riders ticked (those the poll pre-checked are flagged) and the poll respondents not ticked, with links to Pointage Express and the Carré Vert page, asking them to check the list or correct it. Two triggers: the evening cron `/api/cron/event-end-mail` (18:00 UTC, every ride of the day in Brussels time that has a tick or a poll answer) and the « Terminer la sortie » button of Pointage Express (`POST /api/admin/attendance` `{ action: 'end-event', force? }`). The marker is claimed in a transaction before sending, so the two triggers send one email; a failed send releases it. `force` (« Renvoyer la liste ») sends again. The email only reads: it never ticks anyone. Like `pollPrefill`, the marker is dropped by the leaderboard sheet sync.
 
 ### 3.5. `/saturday-rides` & `/votes` — Saturday Ride Voting System
 Democratic voting mechanism for the upcoming weekend ride.

@@ -150,6 +150,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+
+## [0.99.0] - 2026-12-05
+
+### Added
+- feat(admin): « Personnaliser » on the Quartier Général lets each admin choose the header buttons, drag the sections into their own order and hide the ones they do not need (#496) (`a6ca62c`)
+## [0.98.0] - 2026-12-05
+
+### Added
+- feat(admin): at the end of a ride the admins and road captains get an e-mail with the riders ticked in Pointage Express and the poll answers not ticked, to check the Carré Vert or correct it (#495) (`1878191`)
 ## [0.97.1] - 2026-12-05
 
 ### Fixed
