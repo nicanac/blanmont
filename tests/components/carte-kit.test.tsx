@@ -100,3 +100,20 @@ describe('Sparkline and DeltaChip (moved from the statistics page)', () => {
     expect(screen.getByText('▼')).toBeInTheDocument();
   });
 });
+
+describe('HeatGrid dense', () => {
+  it('drops the printed counts but keeps a reading per cell, as text and tooltip', () => {
+    const { container } = render(
+      <HeatGrid
+        dense
+        caption="Activité"
+        rows={[{ key: 'lun', label: 'Lun', text: 'Lundi' }]}
+        cols={[{ key: '0', label: '0', text: '0 h' }, { key: '1', label: '', text: '1 h' }]}
+        value={(_r, c) => (c === '0' ? 3 : 0)}
+      />
+    );
+    expect(screen.getByText('Lundi, 0 h : 3')).toBeInTheDocument();
+    expect(container.querySelector('[title="Lundi, 1 h : 0"]')).not.toBeNull();
+    expect(screen.queryByText('3')).toBeNull();
+  });
+});

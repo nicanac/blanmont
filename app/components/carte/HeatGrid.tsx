@@ -23,6 +23,7 @@ export function HeatGrid({
   cellLabel,
   ink = 'vert',
   showValues = true,
+  dense = false,
   className,
 }: {
   rows: ReadonlyArray<HeatAxis>;
@@ -34,6 +35,11 @@ export function HeatGrid({
   cellLabel?: (row: HeatAxis, col: HeatAxis, n: number) => string;
   ink?: ChartInk;
   showValues?: boolean;
+  /**
+   * Small cells and no printed counts, for wide grids (24 hours × 7 days) that must fit a
+   * phone. The reading per cell stays; give sparse column labels (every 3rd hour) yourself.
+   */
+  dense?: boolean;
   className?: string;
 }): React.ReactElement {
   const values = rows.map((r) => cols.map((c) => value(r.key, c.key)));
@@ -41,7 +47,7 @@ export function HeatGrid({
   const text = (a: HeatAxis): string => a.text ?? (typeof a.label === 'string' ? a.label : a.key);
   return (
     <div className={cn('overflow-x-auto', className)}>
-      <table className="w-full border-separate border-spacing-1 text-xs">
+      <table className={cn('w-full border-separate text-xs', dense ? 'border-spacing-px' : 'border-spacing-1')}>
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr>
@@ -50,7 +56,10 @@ export function HeatGrid({
               <th
                 key={c.key}
                 scope="col"
-                className="px-1 pb-1 text-center font-narrow text-legend font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3"
+                className={cn(
+                  'pb-1 text-center font-narrow text-legend font-bold uppercase text-ink-3 dark:text-snow-3',
+                  dense ? 'px-0 tracking-normal' : 'px-1 tracking-[0.08em]'
+                )}
               >
                 {c.label}
               </th>
@@ -68,11 +77,15 @@ export function HeatGrid({
               </th>
               {cols.map((c, ci) => {
                 const n = values[ri][ci];
+                const reading = cellLabel ? cellLabel(r, c, n) : `${text(r)}, ${text(c)} : ${n}`;
                 return (
                   <td key={c.key} className="p-0">
                     <span
+                      // Dense cells print no count: the pointer gets the reading as a tooltip.
+                      title={dense ? reading : undefined}
                       className={cn(
-                        'relative flex h-9 min-w-9 items-center justify-center rounded-xs border border-line dark:border-night-line',
+                        'relative flex items-center justify-center rounded-xs border border-line dark:border-night-line',
+                        dense ? 'h-5 min-w-2.5' : 'h-9 min-w-9',
                         n === 0 && 'bg-paper-2 dark:bg-night-3'
                       )}
                     >
@@ -82,8 +95,8 @@ export function HeatGrid({
                           className={cn('absolute inset-0 rounded-xs', INK_BG_CLASS[ink], monthIntensityClass(n / max))}
                         />
                       )}
-                      <span className="sr-only">{cellLabel ? cellLabel(r, c, n) : `${text(r)}, ${text(c)} : ${n}`}</span>
-                      {showValues && (
+                      <span className="sr-only">{reading}</span>
+                      {showValues && !dense && (
                         <span
                           aria-hidden="true"
                           className={cn(

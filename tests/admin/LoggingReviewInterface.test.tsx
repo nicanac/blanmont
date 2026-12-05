@@ -141,8 +141,9 @@ describe('Logging Review Interface', () => {
 
       await waitFor(() => {
         expect(screen.getByText(/Fréquentation Quotidienne/i)).toBeInTheDocument();
-        expect(screen.getByText(/Créneaux Horaires de Consultation/i)).toBeInTheDocument();
-        expect(screen.getByText(/Répartition Week-end vs Semaine/i)).toBeInTheDocument();
+        expect(screen.getByText(/Activité par jour et par heure/i)).toBeInTheDocument();
+        // The weekend / weekday split is now the summary line of the heat grid.
+        expect(screen.getByText(/Week-end \d+ \(\d+ %\) · Semaine/)).toBeInTheDocument();
       });
     });
 
@@ -270,11 +271,15 @@ describe('Logging Review Interface', () => {
   });
 
   describe('ReviewAnalyticsTab Component', () => {
-    it('renders 14-day histogram, hourly distribution, and top GPX leaderboard', () => {
+    it('renders 14-day histogram, the day × hour heat grid, and top GPX leaderboard', () => {
       render(<ReviewAnalyticsTab logs={mockSampleLogs} />);
 
       expect(screen.getByText(/Fréquentation Quotidienne/i)).toBeInTheDocument();
-      expect(screen.getByText(/Matin \(06h - 12h\)/i)).toBeInTheDocument();
+      // 2026-10-08 09:00 UTC is a Thursday, 11 h in Brussels (summer time).
+      const grid = screen.getByRole('table', { name: /par jour de la semaine et par heure/ });
+      expect(within(grid).getByRole('rowheader', { name: 'Jeu' })).toBeInTheDocument();
+      expect(within(grid).getByText(/^Jeudi, 11 h : \d+ événements?$/)).toBeInTheDocument();
+      expect(screen.getByRole('img', { name: /^Activité par typologie : / })).toBeInTheDocument();
       expect(screen.getByText(/Palmarès Traces & Téléchargements GPX/i)).toBeInTheDocument();
       expect(screen.getByText('Namur Citadelle')).toBeInTheDocument();
     });
