@@ -1,43 +1,32 @@
 'use client';
 
-import React, { useState, useTransition } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { PHOTO_WIDTH } from '@/app/lib/cloudinary-url';
-import { MemberAvatar } from '@/app/components/ui/MemberAvatar';
-import { toast } from 'sonner';
-import {
-  ArrowRightIcon,
-  CheckCircleIcon,
-  ChevronDownIcon,
-  ShareIcon,
-} from '@heroicons/react/24/outline';
+import { ArrowRightIcon } from '@heroicons/react/24/outline';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { useAuth } from '@/app/context/AuthContext';
-import { RoadSwatch } from '@/app/components/carte/RoadSwatch';
 import { SheetHeader } from '@/app/components/carte/SheetHeader';
-import { buttonVariants } from '@/app/components/ui/Button';
 import { buildPollShareMessage, type WeekendTrace } from '@/app/lib/poll-share';
 import { humanizePollTitle } from '@/app/lib/pollTitle';
 import { traceForGroup, traceKey } from '@/app/lib/poll-traces';
-import WeekendTraces, { TraceGpxLink } from './WeekendTraces';
+import WeekendTraces from './WeekendTraces';
+import QuickVoteCard from './QuickVoteCard';
+import ParticipantCard from './ParticipantCard';
+import GroupBreakdown from './GroupBreakdown';
+import ShareGroupCard from './ShareGroupCard';
+import { SHEET_NAME, SHEET_TITLE, ctaClass, plural } from './poll-ui';
 import SlotGroupHeatGrid from './SlotGroupHeatGrid';
 import type { CyclingGroup } from '@/app/constants/cycling';
 import type { WeekendPoll, PollResponse, Member, PollSlot } from '@/app/types';
-import { submitWeekendPollResponseAction, deleteWeekendPollResponseAction } from '@/app/actions';
 import {
   POLL_GROUP_OPTIONS,
   offeredPollSlots,
   responseSlots,
   responseGroupKey,
   pollGroupName,
-  slotIsoDate,
-  slotsLabel,
-  slotsShortLabel,
   tallySlots,
-  type PollSlotInfo,
 } from '@/app/lib/poll-slots';
 import { Select } from '@/app/components/ui/Select';
-import RideOutfitGuide from '@/app/components/outfit/RideOutfitGuide';
 
 interface WeekendPollViewProps {
   poll: WeekendPoll | null;
@@ -45,403 +34,6 @@ interface WeekendPollViewProps {
   members: Member[];
   /** GPS traces the calendar lists for the poll's weekend (with their resolved map, if any). */
   traces?: WeekendTrace[];
-}
-
-/** Last group picked on this device, preselected on the next poll ("choix conservé"). */
-const REMEMBERED_GROUP_KEY = 'blanmont:sondage-group';
-
-/** Questions auto-added before 2026-11 to pick a Saturday distance: the group now decides it. */
-const isDistanceQuestion = (id: string): boolean => id.startsWith('q-distance-');
-
-const plural = (n: number): string => (n > 1 ? 's' : '');
-
-const SHEET_TITLE = 'Votre week-end à vélo';
-const SHEET_NAME = 'Sondage du week-end';
-/** One heading style for every question of the poll (slots, group, club questions). */
-const questionHeadingClass =
-  'block font-semiwide text-lg font-extrabold uppercase leading-tight text-ink sm:text-xl dark:text-snow';
-const ctaClass =
-  'inline-flex min-h-[44px] items-center gap-2 rounded-sm bg-brand px-6 py-2.5 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-white shadow-2xs transition-colors hover:bg-brand-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
-
-type SaveStatus = 'idle' | 'saving' | 'saved' | 'need-group' | 'error';
-
-/** Selectable card shared by the slot checkboxes and the group radios. */
-function ChoiceCard({
-  type,
-  name,
-  checked,
-  onChange,
-  title,
-  detail,
-}: {
-  type: 'checkbox' | 'radio';
-  name: string;
-  checked: boolean;
-  onChange: () => void;
-  title: string;
-  detail: string;
-}): React.ReactElement {
-  return (
-    <label
-      className={`flex min-h-[44px] cursor-pointer flex-col gap-1 rounded-md border p-2.5 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand has-disabled:cursor-not-allowed has-disabled:opacity-60 sm:p-3 ${
-        checked
-          ? 'border-brand bg-brand-tint dark:border-brand-soft dark:bg-brand/15'
-          : 'border-line bg-white hover:border-line-strong dark:border-night-line dark:bg-night-2 dark:hover:border-snow-3'
-      }`}
-    >
-      <span className="flex items-center gap-2.5">
-        <input
-          type={type}
-          name={name}
-          checked={checked}
-          onChange={onChange}
-          className="size-[18px] shrink-0 cursor-pointer accent-brand focus-visible:outline-none"
-        />
-        <span className="text-sm leading-snug text-ink dark:text-snow">{title}</span>
-      </span>
-      <span className="text-xs leading-snug text-ink-3 sm:text-sm dark:text-snow-3">{detail}</span>
-    </label>
-  );
-}
-
-/** Figma 23:2597: previews the live poll summary and opens WhatsApp with it (the user picks the group). */
-function ShareGroupCard({ message }: { message: string }): React.ReactElement {
-  return (
-    <section
-      aria-labelledby="sondage-partage"
-      className="mt-6 flex flex-col items-start gap-4 rounded-md border border-line bg-white p-5 sm:p-8 dark:border-night-line dark:bg-night-2"
-    >
-      <h2 id="sondage-partage" className="text-lg font-bold leading-[1.3] text-ink dark:text-snow">
-        Prévenir le groupe
-      </h2>
-      <p className="text-sm text-ink-3 dark:text-snow-3">
-        Un message, un lien : chacun vote directement dans le sondage.
-      </p>
-      <p className="w-full whitespace-pre-line break-words rounded-md border border-line bg-paper p-4 text-base leading-[1.6] text-ink-2 dark:border-night-line dark:bg-night-3 dark:text-snow-2">
-        {/* WhatsApp renders *bold*; the preview shows the plain text. */}
-        {message.replaceAll('*', '')}
-      </p>
-      <a
-        // Not wa.me: its redirect turns 4-byte emoji (🚴, 📅…) into �.
-        href={`https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={buttonVariants({ variant: 'outline' })}
-      >
-        <ShareIcon className="size-4 shrink-0" aria-hidden="true" />
-        Partager sur WhatsApp
-      </a>
-      <p className="text-xs leading-[1.4] text-ink-3 dark:text-snow-3">
-        Ouvre WhatsApp avec le message et le lien du sondage.
-      </p>
-    </section>
-  );
-}
-
-/**
- * Quick vote: every tick saves at once (no submit button); unticking every slot withdraws the answer.
- */
-function QuickVoteCard({
-  poll,
-  user,
-  myResponse,
-  responses,
-  slotOptions,
-}: {
-  poll: WeekendPoll;
-  user: { id: string; name: string; avatarUrl?: string };
-  myResponse: PollResponse | null;
-  responses: PollResponse[];
-  /** Slots the club rides this weekend (seasonal schedule). */
-  slotOptions: readonly PollSlotInfo[];
-}): React.ReactElement {
-  const { label } = useGroupLabels();
-  const [, startTransition] = useTransition();
-  const initialSlots = myResponse ? responseSlots(myResponse) : [];
-  const [slots, setSlots] = useState<PollSlot[]>(initialSlots);
-  const [absent, setAbsent] = useState(Boolean(myResponse) && initialSlots.length === 0);
-  const [groupKey, setGroupKey] = useState<string | null>(() => {
-    if (myResponse) return responseGroupKey(myResponse);
-    // Only rendered client-side (auth resolves in the browser), so localStorage is safe here.
-    return typeof window === 'undefined' ? null : window.localStorage.getItem(REMEMBERED_GROUP_KEY);
-  });
-  const [comment, setComment] = useState(myResponse?.comment ?? '');
-  const [customAnswers, setCustomAnswers] = useState<Record<string, string | string[]>>(
-    myResponse?.customAnswers ?? {}
-  );
-  const [hasAnswer, setHasAnswer] = useState(Boolean(myResponse));
-  const [status, setStatus] = useState<SaveStatus>(myResponse ? 'saved' : 'idle');
-  const isClosed = poll.status === 'closed';
-  const questions = (poll.customQuestions ?? []).filter((q) => !isDistanceQuestion(q.id));
-
-  // Live count per option among riders (absents excluded).
-  const optionCount = (key: string): number =>
-    responses.filter((r) => responseSlots(r).length > 0 && responseGroupKey(r) === key).length;
-
-  const save = (next: {
-    slots: PollSlot[];
-    absent: boolean;
-    groupKey: string | null;
-    comment: string;
-    customAnswers: Record<string, string | string[]>;
-  }): void => {
-    const option = POLL_GROUP_OPTIONS.find((o) => o.key === next.groupKey);
-    if (!next.absent && next.slots.length === 0) {
-      if (!hasAnswer) return setStatus('idle');
-      setStatus('saving');
-      startTransition(async () => {
-        try {
-          await deleteWeekendPollResponseAction(poll.id, user.id);
-          setHasAnswer(false);
-          setStatus('idle');
-        } catch {
-          setStatus('error');
-          toast.error('Erreur lors du retrait de la réponse.');
-        }
-      });
-      return;
-    }
-    if (!next.absent && !option) return setStatus('need-group');
-
-    setStatus('saving');
-    startTransition(async () => {
-      try {
-        await submitWeekendPollResponseAction({
-          pollId: poll.id,
-          memberId: user.id,
-          memberName: user.name,
-          memberPhotoUrl: user.avatarUrl,
-          slots: next.absent ? [] : next.slots,
-          groupChoice: option?.group,
-          groupVariant: option?.variant,
-          customAnswers: next.customAnswers,
-          comment: next.comment,
-        });
-        setHasAnswer(true);
-        setStatus('saved');
-      } catch (err: unknown) {
-        setStatus('error');
-        toast.error(`Erreur : ${err instanceof Error ? err.message : String(err)}`);
-      }
-    });
-  };
-
-  const current = { slots, absent, groupKey, comment, customAnswers };
-
-  const toggleSlot = (id: PollSlot): void => {
-    const nextSlots = slots.includes(id) ? slots.filter((s) => s !== id) : [...slots, id];
-    setSlots(nextSlots);
-    setAbsent(false);
-    save({ ...current, slots: nextSlots, absent: false });
-  };
-
-  const toggleAbsent = (): void => {
-    const nextAbsent = !absent;
-    setAbsent(nextAbsent);
-    setSlots([]);
-    save({ ...current, slots: [], absent: nextAbsent });
-  };
-
-  const pickGroup = (key: string): void => {
-    setGroupKey(key);
-    window.localStorage.setItem(REMEMBERED_GROUP_KEY, key);
-    save({ ...current, groupKey: key });
-  };
-
-  const answerQuestion = (id: string, option: string, multiple?: boolean): void => {
-    const prev = customAnswers[id];
-    const value = multiple
-      ? Array.isArray(prev) && prev.includes(option)
-        ? prev.filter((o) => o !== option)
-        : [...(Array.isArray(prev) ? prev : []), option]
-      : option;
-    const next = { ...customAnswers, [id]: value };
-    setCustomAnswers(next);
-    save({ ...current, customAnswers: next });
-  };
-
-  const statusLine: Record<SaveStatus, { text: string; tone: string }> = {
-    idle: {
-      text: 'Cochez vos créneaux : votre réponse s’enregistre toute seule.',
-      tone: 'text-ink-3 dark:text-snow-3',
-    },
-    saving: { text: 'Enregistrement…', tone: 'text-ink-3 dark:text-snow-3' },
-    saved: {
-      text: absent
-        ? 'Absence enregistrée · modifiable à tout moment'
-        : `${slotsLabel(slots)} enregistré · modifiable à tout moment`,
-      tone: 'text-vert-strong dark:text-vert-vif',
-    },
-    'need-group': {
-      text: 'Choisissez votre groupe pour enregistrer.',
-      tone: 'text-brand dark:text-brand-soft',
-    },
-    error: {
-      text: 'Échec de l’enregistrement, réessayez.',
-      tone: 'text-brand dark:text-brand-soft',
-    },
-  };
-
-  // Printed inside the page cartouche (SheetHeader), which carries the title and the card chrome.
-  return (
-    <section aria-label={`Réponse de ${user.name}`} className="flex flex-col gap-3 sm:gap-4">
-      {isClosed && (
-        <p className="rounded-sm border border-line bg-paper-2 px-3 py-2 text-sm text-ink-2 dark:border-night-line dark:bg-night-3 dark:text-snow-2">
-          Les votes sont clôturés. Rendez-vous au départ selon les groupes ci-dessous.
-        </p>
-      )}
-
-      <fieldset disabled={isClosed} className="flex flex-col gap-2 sm:gap-3">
-        <legend className="contents">
-          <span className={questionHeadingClass}>Quand roulez-vous ?</span>
-        </legend>
-        <p className="text-sm text-ink-3 dark:text-snow-3">
-          Plusieurs créneaux possibles, ou « Absent » uniquement.
-        </p>
-        <p
-          role="status"
-          aria-live="polite"
-          className={`flex items-center gap-2 text-sm ${statusLine[status].tone}`}
-        >
-          {status === 'saved' && <CheckCircleIcon className="size-6 shrink-0" aria-hidden="true" />}
-          <span>{statusLine[status].text}</span>
-        </p>
-        <div className="grid grid-cols-2 gap-2 sm:gap-3">
-          {slotOptions.map((slot) => (
-            <ChoiceCard
-              key={slot.id}
-              type="checkbox"
-              name="slots"
-              checked={slots.includes(slot.id)}
-              onChange={() => toggleSlot(slot.id)}
-              title={slot.label}
-              detail={slot.departure}
-            />
-          ))}
-          <ChoiceCard
-            type="checkbox"
-            name="absent"
-            checked={absent}
-            onChange={toggleAbsent}
-            title="Absent ce week-end"
-            detail="Aucun créneau sélectionné"
-          />
-        </div>
-      </fieldset>
-
-      {/* What to wear for each slot picked: folded lines, opened on demand (outside the fieldset, so a closed poll keeps the checklist usable). */}
-      {!absent && slots.length > 0 && (
-        <div className="flex flex-col gap-2">
-          {slotOptions
-            .filter((slot) => slots.includes(slot.id))
-            .map((slot) => (
-              <RideOutfitGuide
-                key={slot.id}
-                isoDate={slotIsoDate(poll.weekendIsoDate, slot.id)}
-                departure={slot.departure}
-                heading="Tenue"
-                subheading={slot.label}
-              />
-            ))}
-        </div>
-      )}
-
-      <fieldset disabled={isClosed} className="flex flex-col gap-2 sm:gap-3">
-        <legend className="contents">
-          <span className="flex items-center justify-between gap-4">
-            <span className={`shrink-0 ${questionHeadingClass}`}>Avec quel groupe ?</span>
-            <span className="text-right text-xs text-ink-3 dark:text-snow-3">
-              Choix conservé pour la prochaine fois
-            </span>
-          </span>
-        </legend>
-        <p className="text-sm text-ink-3 dark:text-snow-3">
-          Pas de distance à choisir : elle dépend de votre groupe.
-        </p>
-        <div className="grid grid-cols-2 gap-2 sm:gap-3">
-          {POLL_GROUP_OPTIONS.map((opt) => {
-            const count = optionCount(opt.key);
-            const name = pollGroupName(
-              { groupChoice: opt.group, groupVariant: opt.variant },
-              label
-            );
-            return (
-              <ChoiceCard
-                key={opt.key}
-                type="radio"
-                name="group"
-                checked={groupKey === opt.key}
-                onChange={() => pickGroup(opt.key)}
-                title={count > 0 ? `${name} · ${count} membre${plural(count)}` : name}
-                detail={opt.detail.replace('{GR1}', label('A'))}
-              />
-            );
-          })}
-        </div>
-      </fieldset>
-
-      {questions.map((q) => (
-        <fieldset key={q.id} disabled={isClosed} className="flex flex-col gap-2 sm:gap-3">
-          <legend className="contents">
-            <span className={questionHeadingClass}>{q.title}</span>
-          </legend>
-          <div className="flex flex-wrap gap-2">
-            {q.options.map((opt) => {
-              const ans = customAnswers[q.id];
-              const checked = Array.isArray(ans) ? ans.includes(opt) : ans === opt;
-              return (
-                <label
-                  key={opt}
-                  className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md border px-3 text-sm ${
-                    checked
-                      ? 'border-brand bg-brand-tint text-ink dark:bg-brand/15 dark:text-snow'
-                      : 'border-line bg-white text-ink dark:border-night-line dark:bg-night-2 dark:text-snow'
-                  }`}
-                >
-                  <input
-                    type={q.allowMultiple ? 'checkbox' : 'radio'}
-                    name={q.id}
-                    checked={checked}
-                    onChange={() => answerQuestion(q.id, opt, q.allowMultiple)}
-                    className="size-4 accent-brand"
-                  />
-                  {opt}
-                </label>
-              );
-            })}
-          </div>
-        </fieldset>
-      ))}
-
-      <details className="group">
-        <summary className="-my-2 flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-          <span className="text-sm font-semibold text-ink dark:text-snow">
-            Ajouter une remarque
-          </span>
-          <span className="flex items-center gap-2 text-xs text-ink-3 dark:text-snow-3">
-            {comment.trim() ? 'Remarque ajoutée' : 'Facultatif'}
-            <ChevronDownIcon
-              className="size-6 transition-transform group-open:rotate-180"
-              aria-hidden="true"
-            />
-          </span>
-        </summary>
-        <textarea
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-          onBlur={() => {
-            if (comment.trim() !== (myResponse?.comment ?? '').trim()) save(current);
-          }}
-          disabled={isClosed}
-          maxLength={500}
-          rows={2}
-          aria-label="Remarque"
-          placeholder="Ex. : je pars plus tôt, je cherche un covoiturage…"
-          className="mt-2 w-full rounded-md border border-line bg-white p-3 text-sm text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none dark:border-night-line dark:bg-night-3 dark:text-snow"
-        />
-      </details>
-    </section>
-  );
 }
 
 export default function WeekendPollView({
@@ -529,122 +121,6 @@ export default function WeekendPollView({
     .filter((sec) => sec.members.length > 0)
     .map((sec) => ({ ...sec, members: [...sec.members].sort(byName) }));
 
-  const participantCard = (res: PollResponse): React.ReactElement => {
-    const slots = responseSlots(res);
-    const isAbsentRow = slots.length === 0;
-    const open = openResponseId === res.id;
-    const detailId = `sondage-participant-${res.id}`;
-    const groupName = pollGroupName(res, label);
-    const groupOption = POLL_GROUP_OPTIONS.find((o) => o.key === responseGroupKey(res));
-    const saturday = slotOptions.filter((s) => s.id.startsWith('samedi'));
-    const sunday = slotOptions.filter((s) => s.id.startsWith('dimanche'));
-    // One line per day: the slot(s) the member rides with their departure, or "ne roule pas".
-    const dayLines = [
-      { day: 'Samedi', options: saturday },
-      { day: 'Dimanche', options: sunday },
-    ].map(({ day, options }) => ({
-      day,
-      rides: options.filter((s) => slots.includes(s.id)),
-    }));
-    return (
-      <li
-        key={res.id}
-        className={`rounded-sm border transition-colors ${
-          open ? 'col-span-full border-ink dark:border-snow-3' : 'border-line dark:border-night-line'
-        } ${
-          isAbsentRow
-            ? 'bg-paper-2/40 opacity-60 dark:bg-night-3/40'
-            : 'bg-paper hover:border-ink dark:bg-night-3 dark:hover:border-snow-3'
-        }`}
-      >
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={detailId}
-          onClick={() => setOpenResponseId(open ? null : res.id)}
-          className="w-full cursor-pointer p-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-        >
-          {/* One line per participant: avatar, name, slots, chevron. */}
-          <div className="flex min-h-[28px] items-center gap-2">
-            <MemberAvatar
-              name={res.memberName}
-              photoUrl={res.memberPhotoUrl}
-              width={PHOTO_WIDTH.avatar}
-              sizes="36px"
-              className="size-9 shrink-0 text-xs"
-            />
-            <div
-              className={`min-w-0 flex-1 font-semiwide text-xs font-extrabold text-ink dark:text-snow ${open ? 'break-words' : 'truncate'}`}
-            >
-              {res.memberName}
-            </div>
-            <span className="shrink-0 whitespace-nowrap font-narrow text-xs font-bold text-ink dark:text-snow">
-              {slotsShortLabel(slots)}
-            </span>
-            <ChevronDownIcon
-              className={`size-4 shrink-0 text-ink-3 transition-transform dark:text-snow-3 ${open ? 'rotate-180' : ''}`}
-              aria-hidden="true"
-            />
-          </div>
-          {!open && res.comment && (
-            <p className="mt-1 line-clamp-2 break-words rounded-sm border border-line bg-paper-2 p-2 text-xs italic text-ink-2 dark:border-night-line dark:bg-night-2 dark:text-snow-2">
-              &laquo; {res.comment} &raquo;
-            </p>
-          )}
-        </button>
-        {open && (
-          <dl
-            id={detailId}
-            className="grid gap-x-6 gap-y-3 border-t border-line p-3 text-xs sm:grid-cols-2 dark:border-night-line"
-          >
-            <div>
-              <dt className="font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                Groupe
-              </dt>
-              <dd className="mt-0.5 text-ink dark:text-snow">
-                <span className="font-semiwide font-extrabold">{groupName}</span>
-                {groupOption && (
-                  <span className="block text-ink-3 dark:text-snow-3">
-                    {groupOption.detail.replace('{GR1}', label('A'))}
-                  </span>
-                )}
-              </dd>
-            </div>
-            <div>
-              <dt className="font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                Participation ce week-end
-              </dt>
-              <dd className="mt-0.5 space-y-1 text-ink dark:text-snow">
-                {dayLines.map(({ day, rides }) => (
-                  <div key={day} className="flex flex-wrap gap-x-2">
-                    <span className="font-bold">{day}</span>
-                    {rides.length > 0 ? (
-                      <span>
-                        {rides.map((s) => `${s.label.replace(`${day} `, '')} · ${s.departure}`).join(' + ')}
-                      </span>
-                    ) : (
-                      <span className="text-ink-3 dark:text-snow-3">ne roule pas</span>
-                    )}
-                  </div>
-                ))}
-              </dd>
-            </div>
-            {res.comment && (
-              <div className="sm:col-span-2">
-                <dt className="font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                  Commentaire
-                </dt>
-                <dd className="mt-0.5 break-words italic text-ink-2 dark:text-snow-2">
-                  &laquo; {res.comment} &raquo;
-                </dd>
-              </div>
-            )}
-          </dl>
-        )}
-      </li>
-    );
-  };
-
   // Live tally printed as the cartouche legend (SheetHeader rule: key facts in the legend, not metric tiles).
   const slotOptions = offeredPollSlots(poll.weekendIsoDate, tally.bySlot);
   const legend = [
@@ -673,45 +149,7 @@ export default function WeekendPollView({
   // Group breakdown printed in the cartouche legend column, under the slot tally.
   // One line per group on a shared grid: swatch, name, share bar, count, GPX link.
   const groupBreakdown = (
-    <section aria-labelledby="sondage-groupes" className="space-y-3">
-      <h2
-        id="sondage-groupes"
-        className="font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3"
-      >
-        Membres par groupe de niveau
-      </h2>
-      <ul className="grid grid-cols-[1.75rem_auto_minmax(2rem,1fr)_auto_auto] items-center gap-x-2.5">
-        {groupRows.map(({ key, group, name }) => {
-          const count = groupCounts[key];
-          const percentage = riders.length > 0 ? (count / riders.length) * 100 : 0;
-          const trace = groupTraces[key];
-          return (
-            <li
-              key={key}
-              className="col-span-full grid min-h-9 grid-cols-subgrid items-center pointer-coarse:min-h-11"
-            >
-              <RoadSwatch group={group} className="w-7" />
-              <span className="font-semiwide text-xs font-extrabold text-ink dark:text-snow">
-                {name}
-              </span>
-              <div className="relative h-1.5 w-full overflow-hidden rounded-xs border border-ink/40 bg-paper-2 dark:border-snow-3/40 dark:bg-night">
-                <div
-                  className="absolute inset-y-0 left-0 w-(--w) bg-ink transition-[width] duration-500 ease-(--ease-plot) dark:bg-snow-2"
-                  style={{ '--w': `${percentage}%` } as React.CSSProperties}
-                />
-              </div>
-              <span className="justify-self-end font-narrow text-xs font-extrabold tabular-nums text-ink dark:text-snow">
-                {count}
-                <span className="sr-only"> membre{plural(count)}</span>
-              </span>
-              <span className="justify-self-end">
-                {trace && <TraceGpxLink trace={trace} groupName={name} />}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+    <GroupBreakdown groupRows={groupRows} groupCounts={groupCounts} riders={riders.length} groupTraces={groupTraces} />
   );
 
   // Participants: the cartouche's main footer, under the vote from lg and after the legend
@@ -783,7 +221,15 @@ export default function WeekendPollView({
                   aria-labelledby={`sondage-participants-${id}`}
                   className="grid grid-cols-1 gap-2"
                 >
-                  {members.map(participantCard)}
+                  {members.map((res) => (
+                    <ParticipantCard
+                      key={res.id}
+                      res={res}
+                      open={openResponseId === res.id}
+                      onToggle={() => setOpenResponseId(openResponseId === res.id ? null : res.id)}
+                      slotOptions={slotOptions}
+                    />
+                  ))}
                 </ul>
               </li>
             ))}
