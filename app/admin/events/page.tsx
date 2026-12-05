@@ -16,6 +16,8 @@ import {
 } from '../components/admin-ui';
 import DeleteEventButton from './components/DeleteEventButton';
 import EventsHeader from './components/EventsHeader';
+import EventsSeasonGrid from './components/EventsSeasonGrid';
+import { eventsSeasonMonths } from './components/events-season';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,6 +44,9 @@ export default async function AdminEventsPage(): Promise<React.ReactElement> {
   const recentPast = past.slice(-PAST_ROWS).reverse();
   const linkedCount = upcoming.filter((r) => r.traces.length > 0).length;
   const toLink = upcoming.length - linkedCount;
+  const year = Number(today.slice(0, 4));
+  const seasonMonths = eventsSeasonMonths(events, year, today);
+  const seasonToLink = seasonMonths.reduce((n, m) => n + m.toLink, 0);
 
   return (
     <div className="space-y-6">
@@ -62,6 +67,22 @@ export default async function AdminEventsPage(): Promise<React.ReactElement> {
           { term: 'Passées', value: `${past.length} sortie${past.length > 1 ? 's' : ''}` },
         ]}
       />
+
+      <AdminSection
+        id="events-season"
+        tone="card"
+        title={`Saison ${year}`}
+        description="Une marque par sortie : trace liée, GPX à lier ou passée sans trace. Une marque ouvre la sortie."
+        aside={
+          seasonToLink > 0 ? (
+            <Badge variant="warning" size="sm">
+              {seasonToLink} GPX à lier
+            </Badge>
+          ) : undefined
+        }
+      >
+        <EventsSeasonGrid months={seasonMonths} currentMonth={Number(today.slice(5, 7))} />
+      </AdminSection>
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         <AdminSection
