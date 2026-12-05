@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useMemo, useTransition } from 'react';
+import React, { useEffect, useState, useMemo, useRef, useTransition } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
@@ -14,7 +14,6 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useGroupLabels } from '../context/GroupLabelsContext';
 import { useIsMounted } from '../utils/useIsMounted';
-import { cn } from '../utils/cn';
 import { MemberAvatar } from '../components/ui/MemberAvatar';
 import { PHOTO_WIDTH } from '../lib/cloudinary-url';
 import type { CalendarAttendee } from '../lib/poll-attendance';
@@ -431,6 +430,18 @@ export default function CalendarDrawer({
   const [activeTab, setActiveTab] = useState<'details' | 'debrief'>('details');
   const [showForm, setShowForm] = useState<boolean>(false);
   const [, startTransition] = useTransition();
+  // The sheet scrolls as one (cover, figures, tabs, content) so the content gets the whole
+  // phone screen once the cover has scrolled away; only the tab bar stays pinned.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
+
+  const switchTab = (tab: 'details' | 'debrief'): void => {
+    setActiveTab(tab);
+    // Scrolled past the cover: start the other tab at its top, right under the pinned tabs.
+    const scroller = scrollRef.current;
+    const tabs = tabsRef.current;
+    if (scroller && tabs && scroller.scrollTop > tabs.offsetTop) scroller.scrollTop = tabs.offsetTop;
+  };
 
   // Find user's existing review if any
   const existingReview = useMemo(() => {
@@ -546,16 +557,21 @@ export default function CalendarDrawer({
       />
 
       <div className="fixed inset-y-0 right-0 flex max-w-full pl-0 sm:pl-10">
-        <div className="w-screen max-w-full sm:max-w-xl lg:max-w-2xl bg-white dark:bg-night-2 shadow-2xl flex flex-col animate-in slide-in-from-right duration-300 border-l border-line dark:border-night-line">
+        <div className="w-screen max-w-full sm:max-w-xl lg:max-w-2xl bg-white dark:bg-night-2 shadow-2xl flex flex-col animate-in slide-in-from-right duration-300 sm:border-l border-line dark:border-night-line">
+          <div
+            ref={scrollRef}
+            data-drawer-scroll=""
+            className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:rgba(156,163,175,0.3)_transparent] pb-[env(safe-area-inset-bottom)] sm:pb-0"
+          >
           {/* ──── Header: Editorial Peloton Cover ──── */}
-          <div className="relative bg-ink text-white p-4 sm:p-6 border-b border-night-line overflow-hidden shrink-0">
+          <div className="relative bg-ink text-white px-4 py-3 sm:p-6 border-b border-night-line overflow-hidden">
             {/* Ambient Watermark */}
             <div className="absolute right-3 -bottom-4 sm:right-4 sm:-bottom-6 pointer-events-none select-none opacity-[0.04] text-5xl sm:text-7xl lg:text-8xl font-black uppercase tracking-tighter text-white">
               PELOTON
             </div>
 
-            <div className="relative z-10 flex items-start justify-between gap-3 sm:gap-4">
-              <div className="space-y-1.5 sm:space-y-2 min-w-0 flex-1">
+            <div className="relative z-10 flex items-start justify-between gap-2 sm:gap-4">
+              <div className="space-y-1 sm:space-y-2 min-w-0 flex-1">
                 {/* Status Badges */}
                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-brand/20 text-brand-soft border border-brand/30 px-2 sm:px-2.5 py-0.5 text-xs font-bold uppercase tracking-[0.06em]">
@@ -593,74 +609,91 @@ export default function CalendarDrawer({
                 </div>
               </div>
 
-              {/* Close Button */}
-              <button
-                type="button"
-                onClick={onClose}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md p-2 text-snow-3 hover:text-white hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
-                aria-label="Fermer la fiche de la sortie"
-                title="Fermer la fiche"
-              >
-                <XMarkIcon className="h-5 w-5 sm:h-6 sm:w-6 md:h-6 md:w-6" />
-              </button>
+              <div className="flex items-center shrink-0">
+                {/* Phones have no footer: the admin edit link sits by the close button. */}
+                {mounted && isAdmin && (
+                  <Link
+                    href={`/admin/events/${event.id}/edit`}
+                    className="sm:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md p-2 text-snow-3 hover:text-white hover:bg-white/10 transition-colors"
+                    aria-label="Modifier la sortie dans l'admin"
+                    title="Modifier dans l'admin"
+                  >
+                    <PencilSquareIcon className="h-5 w-5" />
+                  </Link>
+                )}
+
+                {/* Close Button */}
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-md p-2 text-snow-3 hover:text-white hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
+                  aria-label="Fermer la fiche de la sortie"
+                  title="Fermer la fiche"
+                >
+                  <XMarkIcon className="h-6 w-6" />
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* ──── Key Telemetry Stat Strip (Hairline Divided) ──── */}
-          <div className="bg-paper dark:bg-ink border-b border-line dark:border-night-line grid grid-cols-2 sm:grid-cols-4 shrink-0 text-center">
+          {/* ──── Key Telemetry Stat Strip (Hairline Divided) — one row of four on every screen ──── */}
+          <dl className="bg-paper dark:bg-ink border-b border-line dark:border-night-line grid grid-cols-4 divide-x divide-line dark:divide-night-line text-center">
             {/* 1. Départ */}
-            <div className="py-2.5 px-3 sm:py-3 sm:px-3 border-r border-b sm:border-b-0 border-line dark:border-night-line flex flex-col justify-center">
-              <span className="text-xs sm:text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 block truncate">
+            <div className="py-2 px-1 sm:py-3 sm:px-3 flex flex-col justify-center min-w-0">
+              <dt className="font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 truncate">
                 <span className="hidden sm:inline">Heure de départ</span>
                 <span className="sm:hidden">Départ</span>
-              </span>
-              <span className="text-base sm:text-lg font-extrabold text-ink dark:text-white tabular-nums block truncate mt-0.5">
+              </dt>
+              <dd className="text-sm sm:text-lg font-extrabold text-ink dark:text-white tabular-nums truncate mt-0.5">
                 {event.departure}
-              </span>
+              </dd>
             </div>
 
             {/* 2. Distance */}
-            <div className="py-2.5 px-3 sm:py-3 sm:px-3 sm:border-r border-b sm:border-b-0 border-line dark:border-night-line flex flex-col justify-center">
-              <span className="text-xs sm:text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 block truncate">
+            <div className="py-2 px-1 sm:py-3 sm:px-3 flex flex-col justify-center min-w-0">
+              <dt className="font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 truncate">
                 <span className="hidden sm:inline">Distance prévue</span>
                 <span className="sm:hidden">Distance</span>
-              </span>
-              <span className="text-base sm:text-lg font-extrabold text-ink dark:text-white tabular-nums block truncate mt-0.5">
+              </dt>
+              <dd className="text-sm sm:text-lg font-extrabold text-ink dark:text-white tabular-nums truncate mt-0.5">
                 {formatDistances(event.distances) ?? '—'}
-              </span>
+              </dd>
             </div>
 
             {/* 3. Peloton */}
-            <div className="py-2.5 px-3 sm:py-3 sm:px-3 border-r border-line dark:border-night-line flex flex-col justify-center">
-              <span className="text-xs sm:text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 block truncate">
+            <div className="py-2 px-1 sm:py-3 sm:px-3 flex flex-col justify-center min-w-0">
+              <dt className="font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 truncate">
                 <span className="hidden sm:inline">Groupe / Peloton</span>
                 <span className="sm:hidden">Peloton</span>
-              </span>
-              <span className="text-base sm:text-lg font-extrabold text-ink dark:text-white truncate block mt-0.5">
+              </dt>
+              <dd className="text-sm sm:text-lg font-extrabold text-ink dark:text-white truncate mt-0.5">
                 {event.group || 'Club'}
-              </span>
+              </dd>
             </div>
 
             {/* 4. Inscrits */}
-            <div className="py-2.5 px-3 sm:py-3 sm:px-3 flex flex-col justify-center">
-              <span className="text-xs sm:text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 block truncate">
+            <div className="py-2 px-1 sm:py-3 sm:px-3 flex flex-col justify-center min-w-0">
+              <dt className="font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 truncate">
                 <span className="hidden sm:inline">Inscrits au départ</span>
                 <span className="sm:hidden">Inscrits</span>
-              </span>
-              <span className="text-base sm:text-lg font-extrabold text-ink dark:text-white tabular-nums block truncate mt-0.5">
+              </dt>
+              <dd className="text-sm sm:text-lg font-extrabold text-ink dark:text-white tabular-nums truncate mt-0.5">
                 {attendees.length}{' '}
-                <span className="text-xs font-normal text-ink-3 dark:text-snow-3">
+                <span className="hidden sm:inline text-xs font-normal text-ink-3 dark:text-snow-3">
                   {attendees.length === 1 ? 'cycliste' : 'cyclistes'}
                 </span>
-              </span>
+              </dd>
             </div>
-          </div>
+          </dl>
 
           {/* ──── Segmented View Tabs ──── */}
-          <div className="flex border-b border-line dark:border-night-line bg-white dark:bg-night-2 px-3 sm:px-6 shrink-0">
+          <div
+            ref={tabsRef}
+            className="sticky top-0 z-10 flex border-b border-line dark:border-night-line bg-white dark:bg-night-2 px-3 sm:px-6"
+          >
             <button
               type="button"
-              onClick={() => setActiveTab('details')}
+              onClick={() => switchTab('details')}
               className={`min-h-[44px] flex-1 sm:flex-initial flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 text-xs font-bold uppercase tracking-wider border-b-2 transition-all cursor-pointer ${
                 activeTab === 'details'
                   ? 'border-brand text-brand'
@@ -676,7 +709,7 @@ export default function CalendarDrawer({
 
             <button
               type="button"
-              onClick={() => setActiveTab('debrief')}
+              onClick={() => switchTab('debrief')}
               className={`min-h-[44px] flex-1 sm:flex-initial flex items-center justify-center gap-1.5 sm:gap-2 px-2 sm:px-4 text-xs font-bold uppercase tracking-wider border-b-2 transition-all cursor-pointer ${
                 activeTab === 'debrief'
                   ? 'border-brand text-brand'
@@ -697,7 +730,7 @@ export default function CalendarDrawer({
           </div>
 
           {/* ──── Scrollable Content Area ──── */}
-          <div className="flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin] [scrollbar-color:rgba(156,163,175,0.3)_transparent] p-3 sm:p-6 space-y-3 sm:space-y-6">
+          <div className="p-3 sm:p-6 space-y-3 sm:space-y-6">
             {/* TAB 1: DETAILS & PARCOURS */}
             {activeTab === 'details' && (
               <div className="space-y-3 sm:space-y-6 animate-in fade-in duration-200">
@@ -751,7 +784,7 @@ export default function CalendarDrawer({
                 />
 
                 {/* Meeting Point Card */}
-                <div className="rounded-lg border border-line dark:border-night-line bg-paper dark:bg-night-3 p-4 sm:p-5 space-y-2.5">
+                <div className="rounded-lg border border-line dark:border-night-line bg-paper dark:bg-night-3 p-3 sm:p-5 space-y-2.5">
                   <div className="flex items-center gap-2.5">
                     <div className="flex h-8 w-8 md:h-8 md:w-8 items-center justify-center rounded-md bg-white dark:bg-night-2 border border-line dark:border-night-line text-brand shadow-2xs shrink-0">
                       <MapPinIcon className="h-4 w-4" />
@@ -807,8 +840,8 @@ export default function CalendarDrawer({
                 )}
 
                 {/* Attendees Roster */}
-                <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-3 p-4 sm:p-5 space-y-3.5">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-line dark:border-night-line pb-3">
+                <div className="rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-3 p-3 sm:p-5 space-y-3 sm:space-y-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line dark:border-night-line pb-2 sm:pb-3">
                     <div className="flex items-center gap-2">
                       <UserGroupIcon className="h-4 w-4 text-ink dark:text-white shrink-0" />
                       <h3 className="text-xs font-bold uppercase tracking-wider text-ink dark:text-white">
@@ -818,7 +851,7 @@ export default function CalendarDrawer({
 
                     <Link
                       href="/sondage"
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline"
+                      className="min-h-[44px] sm:min-h-0 inline-flex items-center gap-1.5 text-xs font-semibold text-brand hover:underline"
                     >
                       <CheckCircleIcon className="h-4 w-4 shrink-0" />
                       <span>
@@ -828,11 +861,11 @@ export default function CalendarDrawer({
                   </div>
 
                   {attendees.length > 0 ? (
-                    <div className="space-y-4">
+                    <div className="space-y-3 sm:space-y-4">
                       {Object.entries(groupedAttendees)
                         .sort(([a], [b]) => compareGroups(a, b))
                         .map(([groupName, members]) => (
-                        <div key={groupName} className="space-y-2">
+                        <div key={groupName} className="space-y-1.5 sm:space-y-2">
                           <div className="flex items-center gap-2">
                             <span className="h-1.5 w-1.5 rounded-full bg-brand" />
                             <span className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
@@ -840,13 +873,13 @@ export default function CalendarDrawer({
                             </span>
                           </div>
 
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
                             {members
                               .sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }))
                               .map((att, idx) => (
                                 <div
                                   key={idx}
-                                  className="flex items-center gap-2.5 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 px-3 py-2 text-xs text-ink dark:text-white shadow-2xs"
+                                  className="flex min-w-0 items-center gap-2 sm:gap-2.5 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 px-2 py-1.5 sm:px-3 sm:py-2 text-xs text-ink dark:text-white shadow-2xs"
                                 >
                                   <MemberAvatar
                                     name={att.name}
@@ -856,7 +889,7 @@ export default function CalendarDrawer({
                                     sizes="24px"
                                     className="size-6 rounded-full text-xs"
                                   />
-                                  <span className="font-semibold truncate">{att.name}</span>
+                                  <span className="font-semibold truncate" title={att.name}>{att.name}</span>
                                 </div>
                               ))}
                           </div>
@@ -874,7 +907,7 @@ export default function CalendarDrawer({
 
             {/* TAB 2: DEBRIEF & AVIS DU PELOTON */}
             {activeTab === 'debrief' && (
-              <div className="space-y-6 animate-in fade-in duration-200">
+              <div className="space-y-4 sm:space-y-6 animate-in fade-in duration-200">
                 {/* Summary Scorecard */}
                 <div className="rounded-lg border border-line dark:border-night-line bg-paper dark:bg-night-3 p-4 sm:p-5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1142,28 +1175,26 @@ export default function CalendarDrawer({
               </div>
             )}
           </div>
+          </div>
 
-          {/* ──── Footer ──── */}
-          <div className="p-3 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-line dark:border-night-line flex items-center justify-between gap-3 bg-paper dark:bg-ink shrink-0">
+          {/* ──── Footer (tablet and desktop; phones use the header's close and edit buttons) ──── */}
+          <div className="hidden sm:flex p-4 border-t border-line dark:border-night-line items-center justify-between gap-3 bg-paper dark:bg-ink shrink-0">
             {mounted && isAdmin ? (
               <Link
                 href={`/admin/events/${event.id}/edit`}
-                className="min-h-[44px] flex-1 sm:flex-initial inline-flex items-center justify-center rounded-md bg-ink dark:bg-white px-4 py-2 text-xs font-semibold text-white dark:text-ink hover:bg-night-2 dark:hover:bg-night-3 transition-colors"
+                className="min-h-[44px] inline-flex items-center justify-center rounded-md bg-ink dark:bg-white px-4 py-2 text-xs font-semibold text-white dark:text-ink hover:bg-night-2 dark:hover:bg-night-3 transition-colors"
               >
                 <PencilSquareIcon className="h-4 w-4 mr-1.5 shrink-0" />
                 <span>Modifier dans l&apos;admin</span>
               </Link>
             ) : (
-              <div className="hidden sm:block" />
+              <div />
             )}
 
             <button
               type="button"
               onClick={onClose}
-              className={cn(
-                'min-h-[44px] inline-flex items-center justify-center rounded-md border border-line dark:border-night-line bg-white dark:bg-night-3 px-6 py-2 text-xs font-semibold text-ink dark:text-white hover:bg-paper dark:hover:bg-night-line hover:border-ink/30 dark:hover:border-white/30 transition-colors cursor-pointer',
-                (!mounted || !isAdmin) && 'w-full sm:w-auto'
-              )}
+              className="min-h-[44px] inline-flex items-center justify-center rounded-md border border-line dark:border-night-line bg-white dark:bg-night-3 px-6 py-2 text-xs font-semibold text-ink dark:text-white hover:bg-paper dark:hover:bg-night-line hover:border-ink/30 dark:hover:border-white/30 transition-colors cursor-pointer"
             >
               Fermer
             </button>
