@@ -148,6 +148,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.97.0] - 2026-12-05
+
+### Added
+- feat(admin): « Préremplir » on the events page adds a Saturday and a Sunday ride per weekend for a period, copied from the rides of a reference period, after a preview you can edit (#493) (`0521246`)
 ## [0.96.1] - 2026-12-05
 
 ### Chores
