@@ -12,17 +12,24 @@ import { competitionRanks, podiumColumns, rankMovements, tiedRankSet } from './r
 import { seasonRideDates } from '../components/carte/AttendanceStrip';
 import { SeasonSparkline, seasonSeries } from './SeasonSparkline';
 import type { LeaderboardEntry } from './leaderboard-types';
-import {
-    CarreStrip,
-    FidelityGradeBadge,
-    formatFrenchDate,
-    GroupBadge,
-    HonorsBadge,
-    RankMovement,
-    rankMovementLabel,
-} from './leaderboard-badges';
+import { FidelityGradeBadge, formatFrenchDate, GroupBadge, HonorsBadge } from './leaderboard-badges';
 import { DESKTOP_ORDER, HofPodiumCard, MOBILE_ORDER, SeasonalPodiumCard } from './PodiumCards';
 import MemberDrawer from './MemberDrawer';
+import { SeasonProfile } from './SeasonProfile';
+import { SeasonMatrix, type MatrixRow } from './SeasonMatrix';
+import { attendanceRow, rideAttendance } from './season-profile';
+
+/** Heading of a section of the sheet: the title as a legend line, one sentence beside it. */
+function SectionHead({ id, title, children }: { id: string; title: string; children?: React.ReactNode }): React.ReactElement {
+    return (
+        <div className="mb-8 grid gap-x-10 gap-y-2 border-b border-line pb-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] sm:items-end dark:border-night-line">
+            <h2 id={id} className="font-semiwide text-2xl font-extrabold uppercase tracking-tight text-ink sm:text-3xl dark:text-snow">
+                {title}
+            </h2>
+            {children ? <p className="text-sm leading-relaxed text-ink-2 text-pretty dark:text-snow-2">{children}</p> : null}
+        </div>
+    );
+}
 
 type Props = {
     entries: LeaderboardEntry[];
@@ -195,7 +202,23 @@ export default function LeaderboardView({
     const seasonalColumns = podiumColumns(seasonalTop3.map((e) => seasonalGlobalRanks[e.id]));
     // Everyone sharing first place: the legend names them all.
     const seasonalLeaders = activeSeasonalEntries.filter((e) => seasonalGlobalRanks[e.id] === 1);
-    const seasonalOthers = activeSeasonalEntries.slice(3);
+
+    // Season profile and matrix: riders per ride, one row of ticks per rider, and the chosen
+    // ride (the crosshair both follow). It starts on the latest ride, and on a new season.
+    const rideCounts = useMemo(() => rideAttendance(activeSeasonalEntries, seasonRides), [activeSeasonalEntries, seasonRides]);
+    const matrixRows = useMemo<MatrixRow[]>(
+        () =>
+            activeSeasonalEntries.map((entry) => ({
+                entry,
+                rank: seasonalGlobalRanks[entry.id],
+                move: movement.moves[entry.id],
+                attended: attendanceRow(entry.dates, seasonRides),
+            })),
+        [activeSeasonalEntries, seasonalGlobalRanks, movement, seasonRides]
+    );
+    const [chosenRide, setChosenRide] = useState<string | null>(null);
+    const activeRideIndex = chosenRide && seasonRides.includes(chosenRide) ? seasonRides.indexOf(chosenRide) : seasonRides.length - 1;
+    const chooseRide = useCallback((index: number) => setChosenRide(seasonRides[index] ?? null), [seasonRides]);
 
     // Hall of Fame computations (only members with totalCarres > 0)
     const activeHofMembers = useMemo(() => {
@@ -316,7 +339,7 @@ export default function LeaderboardView({
                             </div>
                             <div className="space-y-2">
                                 <h3 className="font-semiwide text-xl font-extrabold uppercase text-ink dark:text-snow tracking-tight">
-                                    Espace membres — données d&apos;assiduité réservées
+                                    Espace membres : données d&apos;assiduité réservées
                                 </h3>
                                 <p className="text-sm text-ink-2 dark:text-snow-2 leading-relaxed max-w-lg mx-auto">
                                     Pour préserver la vie privée et les données personnelles des cyclistes du club, le classement nominatif du Carré Vert, le détail des participations et l&apos;historique des sorties sont réservés aux membres connectés.
@@ -358,7 +381,11 @@ export default function LeaderboardView({
                                 <>
                                     {/* Hall of Fame Podium */}
                                     {hofTop3.length > 0 && (
-                                        <div className="mx-auto mt-6 sm:mt-8 grid max-w-2xl grid-cols-1 items-end gap-8 lg:mx-0 lg:max-w-none lg:grid-cols-3">
+                                        <section aria-labelledby="pantheon-podium-title">
+                                        <SectionHead id="pantheon-podium-title" title="Les piliers du club">
+                                            Les Carrés Verts de toutes les saisons depuis {availableYears[0]}, additionnés. Les titres viennent des saisons gagnées ou finies sur le podium.
+                                        </SectionHead>
+                                        <div className="mx-auto grid max-w-2xl grid-cols-1 items-end gap-6 lg:mx-0 lg:max-w-none lg:grid-cols-3">
                                             {hofTop3.map((member, i) => (
                                                 <div key={member.id} className={`${MOBILE_ORDER[i]} ${DESKTOP_ORDER[hofColumns[i]]}`}>
                                                     <HofPodiumCard
@@ -371,11 +398,14 @@ export default function LeaderboardView({
                                                 </div>
                                             ))}
                                         </div>
+                                        </section>
                                     )}
 
                                     {/* Hall of Fame Table (from #4 onwards) */}
                                     {hofOthers.length > 0 && (
-                                        <div className="mt-16 overflow-hidden border-t-2 border-ink bg-white transition-colors sm:mt-20 dark:border-snow-2 dark:bg-night-2">
+                                        <section aria-labelledby="pantheon-table-title" className="mt-20 sm:mt-24">
+                                        <SectionHead id="pantheon-table-title" title="Suite du palmarès" />
+                                        <div className="overflow-hidden border-t-2 border-ink bg-white transition-colors dark:border-snow-2 dark:bg-night-2">
                                             <div className="overflow-x-auto table-stack">
                                                 <table className="min-w-full divide-y divide-line dark:divide-night-line">
                                                     <thead className="bg-paper-2 dark:bg-night-2">
@@ -409,26 +439,21 @@ export default function LeaderboardView({
                                                             return (
                                                                 <tr
                                                                     key={member.id}
-                                                                    tabIndex={0}
-                                                                    role="button"
-                                                                    aria-label={`Voir le palmarès de ${member.name}, rang ${rank}`}
-                                                                    onClick={() => handleSelectMember(member.id)}
-                                                                    onKeyDown={(e) => {
-                                                                        if (e.key === 'Enter' || e.key === ' ') {
-                                                                            e.preventDefault();
-                                                                            handleSelectMember(member.id);
-                                                                        }
-                                                                    }}
-                                                                    className="hover:bg-paper-2 dark:hover:bg-night-2 focus:outline-hidden focus-visible:bg-paper-2 dark:focus-visible:bg-night-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand transition-colors cursor-pointer"
+                                                                    className="relative transition-colors hover:bg-paper-2 has-[button:focus-visible]:bg-paper-2 has-[button:focus-visible]:ring-2 has-[button:focus-visible]:ring-inset has-[button:focus-visible]:ring-brand dark:hover:bg-night-3 dark:has-[button:focus-visible]:bg-night-3"
                                                                 >
                                                                     <td data-label="Rang" className="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-bold text-ink dark:text-white tabular-nums sm:pl-6">
                                                                         #{rank}
                                                                     </td>
                                                                     <td data-label="Cycliste et titre" className="whitespace-nowrap py-4 pl-4 pr-3 text-sm">
                                                                         <div className="flex flex-col sm:flex-row sm:items-center gap-1.5">
-                                                                            <span className="font-bold text-ink dark:text-white">
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() => handleSelectMember(member.id)}
+                                                                                aria-label={`Voir le palmarès de ${member.name}, rang ${rank}`}
+                                                                                className="cursor-pointer text-left font-bold text-ink after:absolute after:inset-0 after:content-[''] focus-visible:outline-none dark:text-white"
+                                                                            >
                                                                                 {member.name}
-                                                                            </span>
+                                                                            </button>
                                                                             <div className="flex items-center gap-1">
                                                                                 <FidelityGradeBadge grade={member.fidelityGrade} label={member.fidelityGradeLabel} />
                                                                                 {member.honors.map((h) => (
@@ -471,6 +496,7 @@ export default function LeaderboardView({
                                                 </table>
                                             </div>
                                         </div>
+                                        </section>
                                     )}
                                 </>
                             )}
@@ -516,9 +542,13 @@ export default function LeaderboardView({
                                 </div>
                             )}
 
-                            {/* Seasonal Podium Section */}
+                            {/* Podium: three plates standing like steps */}
                             {seasonalTop3.length > 0 && (
-                                <div className="mx-auto mt-6 sm:mt-8 grid max-w-2xl grid-cols-1 items-end gap-8 lg:mx-0 lg:max-w-none lg:grid-cols-3">
+                                <section aria-labelledby="podium-title">
+                                <SectionHead id="podium-title" title="Tableau d'honneur">
+                                    Les trois cyclistes les plus assidus de la saison {selectedYear}. Le nombre est celui des sorties du club où ils ont roulé.
+                                </SectionHead>
+                                <div className="mx-auto grid max-w-2xl grid-cols-1 items-end gap-6 lg:mx-0 lg:max-w-none lg:grid-cols-3">
                                     {seasonalTop3.map((entry, i) => (
                                         <div key={entry.id} className={`${MOBILE_ORDER[i]} ${DESKTOP_ORDER[seasonalColumns[i]]}`}>
                                             <SeasonalPodiumCard
@@ -534,83 +564,40 @@ export default function LeaderboardView({
                                         </div>
                                     ))}
                                 </div>
+                                </section>
                             )}
 
-                            {/* Seasonal Table (from #4 onwards) */}
-                            {seasonalOthers.length > 0 && (
-                                <div className="mt-16 sm:mt-20 overflow-hidden shadow-2xs ring-1 ring-line dark:ring-night-line sm:rounded-lg bg-white dark:bg-night-2 transition-colors">
-                                    {/* Below 40rem of table width a row becomes two lines (rank, name, group / strip, count), without repeated labels (#306). */}
-                                    <div className="@container overflow-x-auto">
-                                        <table className="min-w-full divide-y divide-line @max-[40rem]:block @max-[40rem]:min-w-0 dark:divide-night-line">
-                                            <thead className="bg-paper-2 @max-[40rem]:hidden dark:bg-night-2">
-                                                <tr>
-                                                    <th scope="col" className="py-3.5 pl-4 pr-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3 sm:pl-6">
-                                                        Rang
-                                                    </th>
-                                                    <th scope="col" className="py-3.5 pl-4 pr-3 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                                                        Nom
-                                                    </th>
-                                                    <th scope="col" className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                                                        Groupe
-                                                    </th>
-                                                    <th scope="col" className="px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                                                        Sorties
-                                                    </th>
-                                                    <th scope="col" className="hidden px-3 py-3.5 text-left text-xs font-semibold uppercase tracking-wider text-ink-3 md:table-cell dark:text-snow-3">
-                                                        Carrés verts
-                                                    </th>
-                                                </tr>
-                                            </thead>
-                                            <tbody className="divide-y divide-line bg-white @max-[40rem]:block dark:divide-night-line dark:bg-night-2">
-                                                {seasonalOthers.map((person) => {
-                                                    const globalRank = seasonalGlobalRanks[person.id];
-                                                    const moveLabel = rankMovementLabel(movement.moves[person.id], movementSince);
+                            {/* Season profile: the club's turnout ride by ride; it picks the ride the matrix brackets */}
+                            {activeSeasonalEntries.length > 0 && seasonRides.length > 0 && (
+                                <section aria-labelledby="profil-title" className="mt-20 sm:mt-24">
+                                    <SectionHead id="profil-title" title="Profil de la saison">
+                                        Une barre par sortie du club, haute comme le nombre de présents. Choisissez une sortie sur le profil, du doigt, à la souris ou aux flèches du clavier : elle est encadrée dans le classement.
+                                    </SectionHead>
+                                    <SeasonProfile
+                                        rideDates={seasonRides}
+                                        counts={rideCounts}
+                                        active={activeRideIndex}
+                                        onActiveChange={chooseRide}
+                                        eventsByIsoDate={eventsByIsoDate}
+                                    />
+                                </section>
+                            )}
 
-                                                    return (
-                                                        <tr
-                                                            key={person.id}
-                                                            tabIndex={0}
-                                                            role="button"
-                                                            aria-label={`Voir les présences de ${person.name}, rang ${globalRank}${moveLabel ? `, ${moveLabel.charAt(0).toLowerCase()}${moveLabel.slice(1)}` : ''}`}
-                                                            onClick={() => handleSelectMember(person.id)}
-                                                            onKeyDown={(e) => {
-                                                                if (e.key === 'Enter' || e.key === ' ') {
-                                                                    e.preventDefault();
-                                                                    handleSelectMember(person.id);
-                                                                }
-                                                            }}
-                                                            className="@max-[40rem]:grid @max-[40rem]:grid-cols-[2.75rem_minmax(0,1fr)_auto] @max-[40rem]:items-center @max-[40rem]:gap-x-3 @max-[40rem]:gap-y-1.5 @max-[40rem]:px-4 @max-[40rem]:py-3 hover:bg-paper-2 dark:hover:bg-night-2 focus:outline-hidden focus-visible:bg-paper-2 dark:focus-visible:bg-night-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand transition-colors cursor-pointer"
-                                                        >
-                                                            <td data-label="Rang" className="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-bold text-ink dark:text-white tabular-nums sm:pl-6 @max-[40rem]:col-start-1 @max-[40rem]:row-start-1 @max-[40rem]:p-0">
-                                                                <span className="inline-flex items-baseline gap-1.5">
-                                                                    #{globalRank}
-                                                                    <RankMovement move={movement.moves[person.id]} since={movementSince} />
-                                                                </span>
-                                                            </td>
-                                                            <td data-label="Nom" className="whitespace-nowrap py-4 pl-4 pr-3 text-sm font-medium text-ink dark:text-white @max-[40rem]:col-start-2 @max-[40rem]:row-start-1 @max-[40rem]:truncate @max-[40rem]:p-0">
-                                                                {person.name}
-                                                            </td>
-                                                            <td data-label="Groupe" className="whitespace-nowrap px-3 py-4 text-sm @max-[40rem]:col-start-3 @max-[40rem]:row-start-1 @max-[40rem]:p-0">
-                                                                <GroupBadge group={person.group} />
-                                                            </td>
-                                                            <td data-label="Sorties" className="whitespace-nowrap px-3 py-4 text-sm @max-[40rem]:col-start-3 @max-[40rem]:row-start-2 @max-[40rem]:p-0 @max-[40rem]:text-right">
-                                                                <div className="font-bold tabular-nums text-ink dark:text-white">
-                                                                    {person.rides}
-                                                                    <span className="ml-1 hidden text-xs font-semibold text-ink-3 @max-[40rem]:inline dark:text-snow-3">
-                                                                        {person.rides > 1 ? 'sorties' : 'sortie'}
-                                                                    </span>
-                                                                </div>
-                                                            </td>
-                                                            <td data-label="Carrés verts" className="hidden px-3 py-4 md:table-cell @max-[40rem]:col-start-2 @max-[40rem]:row-start-2 @max-[40rem]:block @max-[40rem]:p-0">
-                                                                <CarreStrip rides={person.rides} possible={totalPossibleRides} />
-                                                            </td>
-                                                        </tr>
-                                                    );
-                                                })}
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </div>
+                            {/* Full ranking as an attendance matrix (every ranked rider, the podium included) */}
+                            {activeSeasonalEntries.length > 0 && (
+                                <section aria-labelledby="classement-title" className="mt-20 sm:mt-24">
+                                    <SectionHead id="classement-title" title="Classement complet">
+                                        Chaque case est une sortie du club, verte quand le cycliste y était. Les lignes du haut forment le bois le plus dense.
+                                    </SectionHead>
+                                    <SeasonMatrix
+                                        rows={matrixRows}
+                                        rideCount={seasonRides.length}
+                                        active={activeRideIndex}
+                                        since={movementSince}
+                                        year={selectedYear}
+                                        onSelect={handleSelectMember}
+                                    />
+                                </section>
                             )}
                         </>
                     )}
