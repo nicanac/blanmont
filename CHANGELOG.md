@@ -172,6 +172,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.111.0] - 2026-12-07
+
+### Added
+- feat(admin): add the ride's alternative in the year planner's day sheet (#525) (`2ccdcd7`)
 ## [0.110.0] - 2026-12-07
 
 ### Added
