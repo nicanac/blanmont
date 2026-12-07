@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
-import Image from 'next/image';
+import React from 'react';
 import { PencilSquareIcon, StarIcon } from '@heroicons/react/20/solid';
 import { ChatBubbleLeftRightIcon } from '@heroicons/react/24/outline';
-import { cloudinaryRendition, PHOTO_WIDTH } from '@/app/lib/cloudinary-url';
+import { PHOTO_WIDTH } from '@/app/lib/cloudinary-url';
+import { MemberAvatar } from '@/app/components/ui/MemberAvatar';
 import { useAuth } from '@/app/context/AuthContext';
 import { formatShortDate } from '@/app/utils/date';
 import type { Feedback } from '../../types';
@@ -18,13 +18,6 @@ export interface ReviewAuthor {
 interface FeedbackListProps {
   feedbackList: Feedback[];
   authors: Record<string, ReviewAuthor>;
-}
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'CC';
-  if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
 /** Five stars, the first `rating` filled; read as "4 sur 5". */
@@ -55,7 +48,6 @@ function editOwnReview(): void {
  */
 export default function FeedbackList({ feedbackList, authors }: FeedbackListProps): React.ReactElement {
   const { user } = useAuth();
-  const [imgErrors, setImgErrors] = useState<Record<string, boolean>>({});
 
   if (feedbackList.length === 0) {
     return (
@@ -71,27 +63,19 @@ export default function FeedbackList({ feedbackList, authors }: FeedbackListProp
       {feedbackList.map((fb) => {
         const author = (fb.memberId && authors[fb.memberId]) || null;
         const name = author?.name || fb.memberName || 'Membre du club';
-        const hasPhoto = Boolean(author?.photoUrl) && !imgErrors[fb.id];
         const isOwn = Boolean(user?.id && fb.memberId === user.id);
+        const photoUrl = isOwn && user?.avatarUrl ? user.avatarUrl : (author?.photoUrl ?? fb.memberPhotoUrl);
         const date = fb.createdAt ? formatShortDate(fb.createdAt) : null;
 
         return (
           <li key={fb.id} className="flex items-start gap-3.5 p-4 sm:p-5">
-            <div className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-ink text-xs font-bold text-white dark:border-night-line dark:bg-night-3">
-              {hasPhoto ? (
-                <Image
-                  src={cloudinaryRendition(author!.photoUrl!, PHOTO_WIDTH.avatar)}
-                  alt=""
-                  fill
-                  unoptimized
-                  sizes="40px"
-                  onError={() => setImgErrors((prev) => ({ ...prev, [fb.id]: true }))}
-                  className="object-cover"
-                />
-              ) : (
-                <span aria-hidden="true">{getInitials(name)}</span>
-              )}
-            </div>
+            <MemberAvatar
+              name={name}
+              photoUrl={photoUrl}
+              width={PHOTO_WIDTH.avatar}
+              sizes="40px"
+              className="size-10 text-xs"
+            />
 
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
