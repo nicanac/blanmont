@@ -4,11 +4,19 @@ import {
   PLANNER_COLUMNS,
   addDays,
   buildPlannerYear,
+  clipDay,
+  clipRideLine,
+  clipToBody,
+  clipToEvent,
   groupInitial,
   groupTone,
   longDayLabel,
+  parseClip,
   plannerMove,
   rideToQuick,
+  ridesCount,
+  ridesToPaste,
+  sameRide,
   suggestRide,
   weekdayOf,
 } from '@/app/admin/events/planning/year-planner';
@@ -175,5 +183,104 @@ describe('plannerYear', () => {
     expect(plannerYear('abc', '2026-06-01')).toBe(2026);
     expect(plannerYear(undefined, '2026-10-31')).toBe(2026);
     expect(plannerYear(undefined, '2026-11-01')).toBe(2027);
+  });
+});
+
+describe('copy and paste of a day', () => {
+  const saturday = [
+    ride('late', '2027-03-06', { departure: '13:30', location: 'Gembloux', distances: '60 km', group: 'Gravel' }),
+    ride('early', '2027-03-06', {
+      departure: '08:30',
+      location: 'Ottignies',
+      distances: '70/90 km',
+      address: 'Place de la gare',
+      remarks: 'Café à mi-parcours',
+      alternative: 'VTT si pluie',
+      gpxUrl: 'https://x/y.gpx',
+      traceId: 't1',
+    }),
+    ride('other', '2027-03-07', { location: 'Walhain' }),
+  ];
+
+  it('copies every ride of a day, earliest first, and nothing from an empty day', () => {
+    const clip = clipDay('2027-03-06', saturday);
+    expect(clip?.from).toBe('2027-03-06');
+    expect(clip?.rides.map((r) => r.location)).toEqual(['Ottignies', 'Gembloux']);
+    expect(clip?.rides[0]).toMatchObject({
+      departure: '08:30',
+      distances: '70/90 km',
+      address: 'Place de la gare',
+      remarks: 'Café à mi-parcours',
+      alternative: 'VTT si pluie',
+      traces: { gpxUrl: 'https://x/y.gpx', traceId: 't1' },
+    });
+    // No empty trace field: RTDB refuses `undefined`.
+    expect(clip?.rides[1].traces).toEqual({});
+    expect(clipDay('2027-03-08', saturday)).toBeNull();
+  });
+
+  it('recognises the same ride on two days by place, hour, distances and group', () => {
+    const a = { location: 'Ottignies ', departure: '08:30', distances: '70 km', group: 'Blanmont' };
+    expect(sameRide(a, { ...a, location: 'ottignies', group: '' })).toBe(true);
+    expect(sameRide(a, { ...a, departure: '09:00' })).toBe(false);
+    expect(sameRide(a, { ...a, group: 'Gravel' })).toBe(false);
+  });
+
+  it('pastes only the rides the target day does not hold yet', () => {
+    const clip = clipDay('2027-03-06', saturday)!;
+    // Empty day: both rides.
+    expect(ridesToPaste(clip, '2027-03-13', saturday)).toHaveLength(2);
+    // The day already holds the morning ride (same format): only the afternoon one is new.
+    const withMorning = [...saturday, ride('m', '2027-03-13', { departure: '08:30', location: 'Ottignies', distances: '70/90 km' })];
+    expect(ridesToPaste(clip, '2027-03-13', withMorning).map((r) => r.location)).toEqual(['Gembloux']);
+    // Pasting on the day it came from adds nothing.
+    expect(ridesToPaste(clip, '2027-03-06', saturday)).toEqual([]);
+  });
+
+  it('writes the POST body of a pasted ride, traces included, and the calendar entry that follows', () => {
+    const [first, second] = clipDay('2027-03-06', saturday)!.rides;
+    expect(clipToBody(first, '2027-03-13')).toEqual({
+      isoDate: '2027-03-13',
+      departure: '08:30',
+      location: 'Ottignies',
+      distances: '70/90 km',
+      group: 'Blanmont',
+      remarks: 'Café à mi-parcours',
+      alternative: 'VTT si pluie',
+      address: 'Place de la gare',
+      traces: [{ gpxUrl: 'https://x/y.gpx', traceId: 't1' }],
+    });
+    // A ride without trace sends no `traces`: the server keeps its own defaults.
+    expect(clipToBody(second, '2027-03-13')).not.toHaveProperty('traces');
+    expect(clipToEvent('new-1', first, '2027-03-13')).toMatchObject({
+      id: 'new-1',
+      isoDate: '2027-03-13',
+      location: 'Ottignies',
+      gpxUrl: 'https://x/y.gpx',
+      traceId: 't1',
+    });
+  });
+
+  it('describes a clip and reads it back from storage, refusing anything else', () => {
+    const clip = clipDay('2027-03-06', saturday)!;
+    expect(clipRideLine(clip.rides[0])).toBe('Ottignies · 08:30 · 70/90 km');
+    expect(ridesCount(1)).toBe('1 sortie');
+    expect(ridesCount(2)).toBe('2 sorties');
+    expect(parseClip(JSON.stringify(clip))).toEqual(clip);
+    expect(parseClip(null)).toBeNull();
+    expect(parseClip('not json')).toBeNull();
+    expect(parseClip(JSON.stringify({ from: 'demain', rides: [{ location: 'x' }] }))).toBeNull();
+    expect(parseClip(JSON.stringify({ from: '2027-03-06', rides: [] }))).toBeNull();
+    // A partial ride (an older save) is completed with empty fields and the club group.
+    expect(parseClip(JSON.stringify({ from: '2027-03-06', rides: [{ location: 'Wavre' }] }))?.rides[0]).toEqual({
+      departure: '',
+      location: 'Wavre',
+      distances: '',
+      group: 'Blanmont',
+      remarks: '',
+      alternative: '',
+      address: '',
+      traces: {},
+    });
   });
 });

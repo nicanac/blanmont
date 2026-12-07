@@ -7,6 +7,7 @@
  */
 import { MONTH_NAMES } from '@/app/calendrier/calendar-helpers';
 import { belgianHolidays } from '@/app/lib/belgian-holidays';
+import { rideTraces, type RideTraceHolder } from '@/app/lib/ride-traces';
 import type { CalendarEvent } from '@/app/types';
 
 /** Columns of the linear planner: 31 days plus up to 6 leading weekdays (a month starting on a Sunday). */
@@ -305,4 +306,164 @@ export function shortDayLabel(iso: string): string {
   return new Intl.DateTimeFormat('fr-BE', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).format(
     new Date(Date.UTC(year, month0, day)),
   );
+}
+
+/* ───────────────────────── copy and paste of a day ───────────────────────── */
+
+/**
+ * A ride as the planner clipboard holds it: everything the club repeats from one day to another
+ * (departure, place, distances, group, remarks, plan B, meeting address and traces), without the
+ * day itself, so it can land on any date.
+ */
+export interface ClippedRide {
+  departure: string;
+  location: string;
+  distances: string;
+  group: string;
+  remarks: string;
+  alternative: string;
+  address: string;
+  /** Main trace and the other traces of the ride, as stored on the ride. */
+  traces: RideTraceHolder;
+}
+
+/** The rides of one copied day. `from` is that day, `YYYY-MM-DD`. */
+export interface PlannerClip {
+  from: string;
+  rides: ClippedRide[];
+}
+
+/** A ride of the calendar as a clipboard entry; empty trace fields stay out (RTDB refuses `undefined`). */
+export function rideToClip(event: CalendarEvent): ClippedRide {
+  const traces: RideTraceHolder = {};
+  if (event.gpxUrl) traces.gpxUrl = event.gpxUrl;
+  if (event.traceId) traces.traceId = event.traceId;
+  if (event.traceLabel) traces.traceLabel = event.traceLabel;
+  if (event.extraTraces?.length) traces.extraTraces = event.extraTraces;
+  return {
+    departure: event.departure ?? '',
+    location: event.location ?? '',
+    distances: event.distances ?? '',
+    group: event.group || 'Blanmont',
+    remarks: event.remarks ?? '',
+    alternative: event.alternative ?? '',
+    address: event.address ?? '',
+    traces,
+  };
+}
+
+/** Every ride of `iso`, earliest departure first, or `null` for a day without ride (nothing to copy). */
+export function clipDay(iso: string, events: ReadonlyArray<CalendarEvent>): PlannerClip | null {
+  const rides = events
+    .filter((e) => e.isoDate === iso)
+    .sort((a, b) => (a.departure || '').localeCompare(b.departure || ''))
+    .map(rideToClip);
+  return rides.length > 0 ? { from: iso, rides } : null;
+}
+
+const norm = (value: string | undefined): string => (value ?? '').trim().toLowerCase();
+
+/** Same ride on two days: same place, departure, distances and group (case and spaces aside). */
+export function sameRide(
+  a: Pick<ClippedRide, 'location' | 'departure' | 'distances' | 'group'>,
+  b: Pick<ClippedRide, 'location' | 'departure' | 'distances' | 'group'>,
+): boolean {
+  return (
+    norm(a.location) === norm(b.location) &&
+    norm(a.departure) === norm(b.departure) &&
+    norm(a.distances) === norm(b.distances) &&
+    norm(a.group || 'Blanmont') === norm(b.group || 'Blanmont')
+  );
+}
+
+/**
+ * The rides a paste on `iso` really creates: the clipboard's rides minus those the day already
+ * holds, so pasting twice never doubles a ride.
+ */
+export function ridesToPaste(clip: PlannerClip, iso: string, events: ReadonlyArray<CalendarEvent>): ClippedRide[] {
+  const present: Array<Pick<ClippedRide, 'location' | 'departure' | 'distances' | 'group'>> = events
+    .filter((e) => e.isoDate === iso)
+    .map(rideToClip);
+  const fresh: ClippedRide[] = [];
+  for (const ride of clip.rides) {
+    if (present.some((p) => sameRide(p, ride))) continue;
+    present.push(ride);
+    fresh.push(ride);
+  }
+  return fresh;
+}
+
+/** Body of the `POST /api/admin/events` that creates a clipped ride on `iso`. */
+export function clipToBody(ride: ClippedRide, iso: string): Record<string, unknown> {
+  const body: Record<string, unknown> = {
+    isoDate: iso,
+    departure: ride.departure,
+    location: ride.location,
+    distances: ride.distances,
+    group: ride.group,
+    remarks: ride.remarks,
+    alternative: ride.alternative,
+    address: ride.address,
+  };
+  // Traces go through the multi-trace field, so every trace of the ride follows its catalog entry.
+  const traces = rideTraces(ride.traces).map(({ gpxUrl, label, traceId }) => ({
+    gpxUrl,
+    ...(label ? { label } : {}),
+    ...(traceId ? { traceId } : {}),
+  }));
+  if (traces.length > 0) body.traces = traces;
+  return body;
+}
+
+/** The calendar entry of a pasted ride once the server has given it an id. */
+export function clipToEvent(id: string, ride: ClippedRide, iso: string): CalendarEvent {
+  return {
+    id,
+    isoDate: iso,
+    departure: ride.departure,
+    location: ride.location,
+    distances: ride.distances,
+    group: ride.group,
+    remarks: ride.remarks,
+    alternative: ride.alternative,
+    address: ride.address,
+    ...ride.traces,
+  };
+}
+
+/** « Ottignies · 09:00 · 70/90 km », the one-line description of a clipped ride. */
+export function clipRideLine(ride: ClippedRide): string {
+  return [ride.location || 'Lieu à préciser', ride.departure, ride.distances].filter(Boolean).join(' · ');
+}
+
+/** « 2 sorties », « 1 sortie ». */
+export function ridesCount(count: number): string {
+  return `${count} sortie${count > 1 ? 's' : ''}`;
+}
+
+/** Reads a clipboard saved as JSON; anything that is not a clip of rides gives `null`. */
+export function parseClip(raw: string | null): PlannerClip | null {
+  if (!raw) return null;
+  try {
+    const data = JSON.parse(raw) as Partial<PlannerClip> | null;
+    if (!data || typeof data.from !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(data.from)) return null;
+    if (!Array.isArray(data.rides) || data.rides.length === 0) return null;
+    const rides = data.rides.filter((r): r is ClippedRide => !!r && typeof r === 'object' && typeof r.location === 'string');
+    if (rides.length === 0) return null;
+    return {
+      from: data.from,
+      rides: rides.map((r) => ({
+        departure: String(r.departure ?? ''),
+        location: r.location,
+        distances: String(r.distances ?? ''),
+        group: String(r.group || 'Blanmont'),
+        remarks: String(r.remarks ?? ''),
+        alternative: String(r.alternative ?? ''),
+        address: String(r.address ?? ''),
+        traces: r.traces && typeof r.traces === 'object' ? r.traces : {},
+      })),
+    };
+  } catch {
+    return null;
+  }
 }
