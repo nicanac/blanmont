@@ -189,6 +189,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.124.0] - 2026-12-07
+
+### Added
+- feat(admin): the year planner copies a day's rides and pastes them on another day from a right-click menu, Ctrl+C / Ctrl+V or the day sheet (#550) (`6ee0d69`)
 ## [0.123.0] - 2026-12-07
 
 ### Added
