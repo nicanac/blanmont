@@ -141,7 +141,7 @@ describe('CalendarView · agenda of December', () => {
     expect(within(card(/samedi 5 décembre/)).getByText('Féchère - 13h')).toBeInTheDocument();
   });
 
-  it('filters with pressed chips and counts per weekday', () => {
+  it('filters with gallery-style pressed chips, active filter tag, and the phone « Filtres » drawer (#512)', () => {
     renderView();
     const filters = screen.getByRole('group', { name: 'Filtrer les sorties' });
     expect(within(filters).getByRole('button', { name: 'Toutes 3' })).toHaveAttribute('aria-pressed', 'true');
@@ -151,6 +151,19 @@ describe('CalendarView · agenda of December', () => {
     expect(within(filters).getByRole('button', { name: 'Toutes 3' })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getAllByRole('article')).toHaveLength(2);
     expect(screen.queryByRole('button', { name: /dimanche 6 décembre/ })).toBeNull();
+
+    // Active filter pill clears back to all rides
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer le filtre de sorties' }));
+    expect(screen.getAllByRole('article')).toHaveLength(3);
+
+    // Phone « Filtres » drawer shows wrapped chips with counts and live CTA
+    fireEvent.click(screen.getByRole('button', { name: /^Filtres/ }));
+    const drawer = screen.getByRole('dialog', { name: 'Filtres' });
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Dimanche 1' }));
+    expect(within(drawer).getByRole('button', { name: 'Voir 1 sortie' })).toBeInTheDocument();
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Voir 1 sortie' }));
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Filtres (1 actif)' })).toBeInTheDocument();
   });
 
   it('switches between agenda and grid with pressed toggles', () => {
