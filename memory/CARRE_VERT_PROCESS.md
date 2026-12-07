@@ -77,6 +77,11 @@ Pour éviter toute divergence entre les pages et les routes API, toute la logiqu
    - `POST /api/admin/attendance` : Modifie la table `attendance` et synchronise instantanément le tableau `dates` et le score `rides` de l'entrée `leaderboard` du membre.
 4. **Script Node local** :
    - `node scripts/sync-carre-vert.js` (nécessite le serveur dev `npm run dev` actif).
+5. **Charger une ancienne saison (classeur Excel « SORTIES »)** :
+   - `npx tsx scripts/import-carre-vert-season.ts "<fichier.csv>" --year 2023 --fix 22/02=22/01 --fix 19/03=18/03 --fix 20/03=19/03 [--env <fichier>]` : *dry-run* par défaut, il lit la base et affiche le plan (membres trouvés / introuvables, sorties à créer). `--apply` écrit ; `--create-missing` crée les membres introuvables (groupe A) ; `--dates-only` n'écrit que `leaderboard/{id}/dates` et `rides`.
+   - Seule l'année demandée est touchée : `dates` (`DD/MM/YYYY`) et `rides` du membre, une sortie `calendar-events` par date où quelqu'un était présent (le dénominateur « sorties éligibles »), et `attendance/{eventId}`.
+   - Format lu par `app/lib/carre-vert-season-sheet.ts` : ligne d'en-tête `DD/MM` sans année, une ligne par membre `Nom Prénom` (le prénom est le dernier mot), la colonne `∑`, puis une cellule par sortie. `1` = sortie du week-end qui compte, `2` = deuxième sortie du même week-end (présence gardée, pas de point), `3` = sortie d'un jour férié. La ligne `PARTICIPATION` et les totaux sont ignorés.
+   - Coquilles d'en-tête : le parseur signale une colonne qui recule dans le temps ; `--fix` relit une étiquette comme une autre date. Le `∑` du classeur n'applique pas la règle du week-end quand un jour férié tombe un samedi (11/11/2023) et que le membre roule aussi le dimanche : le script garde la règle de l'application et signale l'écart.
 
 ---
 

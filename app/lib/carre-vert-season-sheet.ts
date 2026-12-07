@@ -1,0 +1,229 @@
+/**
+ * Reads the club's yearly « SORTIES » workbook export (the Excel sheet that kept the Carré Vert
+ * before the Google Sheet), so an old season can be loaded into the leaderboard.
+ *
+ * Layout of the CSV (2023 file):
+ *   line 1  `SORTIES SAISONS 2023`
+ *   line 2  `CYCLOS,,07/01,08/01,…`            header: one `DD/MM` column per ride, no year
+ *   line 3+ `Niset Dany,54,1,2,,1,…`           `Last First`, the sheet's own ∑, then one cell per ride
+ *   then    `PARTICIPATION` and the totals rows (ignored)
+ *
+ * What a cell says:
+ *   `1`  the ride that scores (first ride of a weekend)
+ *   `2`  a second ride the same weekend: attended, no extra Carré Vert
+ *   `3`  a bank-holiday ride: attended, one Carré Vert (when it falls on a weekday)
+ *
+ * Pure: no Firebase import, so it is tested without a database.
+ */
+import { calculateMemberCarres } from './carreVert';
+
+export type SeasonCellCode = '1' | '2' | '3';
+
+export interface SeasonColumn {
+  /** The label as typed in the sheet header (`22/02`). */
+  label: string;
+  /** The date once the header typos are fixed, `YYYY-MM-DD`. */
+  isoDate: string;
+  /** Index of the column in the CSV row. */
+  index: number;
+}
+
+export interface SeasonRow {
+  /** `Van Wynsberghe Didier` as written in the sheet. */
+  rawName: string;
+  /** Surname, the sheet writes it first (`Van Wynsberghe`). */
+  lastName: string;
+  /** First name, the last word of the sheet's name (`Didier`). */
+  firstName: string;
+  /** The sheet's own total (column ∑). */
+  sheetTotal: number;
+  /** Every ride the member attended, with the cell's code. */
+  rides: { isoDate: string; code: SeasonCellCode }[];
+}
+
+export interface ParsedSeasonSheet {
+  year: number;
+  columns: SeasonColumn[];
+  rows: SeasonRow[];
+  warnings: string[];
+}
+
+export interface ParseSeasonOptions {
+  /**
+   * Header labels to read as another date, `{ '22/02': '22/01' }`: the sheet has typos in its header
+   * (a Saturday labelled as the Sunday after it, a month typed twice…). Applied to the labels as
+   * typed, all at once, so `19/03 → 18/03` and `20/03 → 19/03` can be given together.
+   */
+  headerFixes?: Record<string, string>;
+}
+
+const DATE_LABEL = /^(\d{1,2})\/(\d{1,2})$/;
+
+/** Splits one CSV line, keeping quoted cells whole. */
+export function splitCsvLine(line: string): string[] {
+  const cells: string[] = [];
+  let current = '';
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (quoted) {
+      if (ch === '"' && line[i + 1] === '"') {
+        current += '"';
+        i++;
+      } else if (ch === '"') {
+        quoted = false;
+      } else {
+        current += ch;
+      }
+    } else if (ch === '"') {
+      quoted = true;
+    } else if (ch === ',') {
+      cells.push(current);
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  cells.push(current);
+  return cells.map((c) => c.trim());
+}
+
+/** `Van Wynsberghe Didier` → surname `Van Wynsberghe`, first name `Didier` (the last word). */
+export function splitSheetName(rawName: string): { lastName: string; firstName: string } {
+  const words = rawName.trim().split(/\s+/).filter(Boolean);
+  if (words.length < 2) return { lastName: words[0] ?? '', firstName: '' };
+  return { lastName: words.slice(0, -1).join(' '), firstName: words[words.length - 1] };
+}
+
+function isoOf(label: string, year: number): string | null {
+  const match = DATE_LABEL.exec(label);
+  if (!match) return null;
+  const day = Number(match[1]);
+  const month = Number(match[2]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  // Rejects 31/02 and the like: Date rolls them over to the next month.
+  if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+/** Parses the workbook export of one season. Throws when no header row of dates is found. */
+export function parseSeasonSheet(
+  csv: string,
+  year: number,
+  options: ParseSeasonOptions = {}
+): ParsedSeasonSheet {
+  const warnings: string[] = [];
+  const fixes = options.headerFixes ?? {};
+  const lines = csv.split(/\r?\n/).filter((l) => l.trim().length > 0);
+
+  const headerAt = lines.findIndex(
+    (line) => splitCsvLine(line).filter((cell) => DATE_LABEL.test(cell)).length >= 10
+  );
+  if (headerAt === -1) throw new Error('No header row of DD/MM dates found in the CSV.');
+
+  const header = splitCsvLine(lines[headerAt]);
+  const columns: SeasonColumn[] = [];
+  const seen = new Map<string, string>();
+  header.forEach((cell, index) => {
+    if (!DATE_LABEL.test(cell)) return;
+    const label = cell;
+    const wanted = fixes[label] ?? label;
+    const isoDate = isoOf(wanted, year);
+    if (!isoDate) {
+      warnings.push(`Header « ${label} » is not a valid date in ${year}: column ignored.`);
+      return;
+    }
+    const clash = seen.get(isoDate);
+    if (clash) {
+      warnings.push(`Header « ${label} » and « ${clash} » are both ${isoDate}: fix one of them.`);
+    }
+    seen.set(isoDate, label);
+    columns.push({ label, isoDate, index });
+  });
+
+  // Dates must climb: a column that goes back in time is a typo to fix with `headerFixes`.
+  columns.forEach((col, i) => {
+    if (i > 0 && col.isoDate < columns[i - 1].isoDate) {
+      warnings.push(
+        `Column « ${col.label} » (${col.isoDate}) comes after « ${columns[i - 1].label} » (${columns[i - 1].isoDate}): header typo?`
+      );
+    }
+  });
+
+  const rows: SeasonRow[] = [];
+  for (const line of lines.slice(headerAt + 1)) {
+    const cells = splitCsvLine(line);
+    const rawName = cells[0] ?? '';
+    if (/^participation/i.test(rawName)) break;
+    if (!rawName) continue;
+    const sheetTotal = Number(cells[1]);
+    if (cells[1] === '' || Number.isNaN(sheetTotal)) continue;
+
+    const rides: SeasonRow['rides'] = [];
+    for (const col of columns) {
+      const value = cells[col.index] ?? '';
+      if (value === '') continue;
+      if (value === '1' || value === '2' || value === '3') {
+        rides.push({ isoDate: col.isoDate, code: value });
+      } else if (value !== '0') {
+        warnings.push(`${rawName}: unexpected cell « ${value} » on ${col.label}: ignored.`);
+      }
+    }
+
+    const { lastName, firstName } = splitSheetName(rawName);
+    rows.push({ rawName, lastName, firstName, sheetTotal, rides });
+  }
+
+  rows.forEach((row) => {
+    const computed = calculateMemberCarres(row.rides.map((r) => r.isoDate), year).carres;
+    if (computed !== row.sheetTotal) {
+      warnings.push(
+        `${row.rawName}: the sheet says ∑ ${row.sheetTotal}, the Carré Vert rule (1 per weekend, 1 per weekday) gives ${computed}.`
+      );
+    }
+  });
+
+  return { year, columns, rows, warnings };
+}
+
+/** Lower case, no accents, no spaces or hyphens: `Van Wynsberghe` → `vanwynsberghe`. */
+export function nameKey(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+}
+
+/**
+ * Finds the leaderboard entry of a sheet row. The app stores `First Last`; the sheet `Last First`,
+ * and a compound surname (`Van Belle`) may be written `Vanbelle` on one side. Tries both word
+ * orders of the entry's name. Returns null when no entry, or more than one, fits.
+ */
+export function matchLeaderboardEntry<T extends { name: string }>(
+  entries: readonly T[],
+  row: Pick<SeasonRow, 'lastName' | 'firstName'>
+): T | null {
+  const wantedLast = nameKey(row.lastName);
+  const wantedFirst = nameKey(row.firstName);
+  if (!wantedLast || !wantedFirst) return null;
+
+  const found = entries.filter((entry) => {
+    const words = entry.name.trim().split(/\s+/).filter(Boolean);
+    if (words.length < 2) return false;
+    // `First Last…`: first word is the first name.
+    const firstLast = nameKey(words[0]) === wantedFirst && nameKey(words.slice(1).join('')) === wantedLast;
+    // `Last… First`: last word is the first name.
+    const lastFirst =
+      nameKey(words[words.length - 1]) === wantedFirst && nameKey(words.slice(0, -1).join('')) === wantedLast;
+    return firstLast || lastFirst;
+  });
+  return found.length === 1 ? found[0] : null;
+}
+
+/** The distinct rides of a season sheet (a date at least one member attended), sorted. */
+export function seasonRideDates(sheet: ParsedSeasonSheet): string[] {
+  const dates = new Set<string>();
+  sheet.rows.forEach((row) => row.rides.forEach((r) => dates.add(r.isoDate)));
+  return Array.from(dates).sort();
+}
