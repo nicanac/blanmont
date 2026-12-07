@@ -185,6 +185,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.120.0] - 2026-12-07
+
+### Added
+- feat(admin): admins can load an old Carré Vert season from the club's sorties workbook, checking the header dates and matching each name to a member before saving (#545) (`643f17c`)
 ## [0.119.1] - 2026-12-07
 
 ### Fixed
