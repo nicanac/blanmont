@@ -1,0 +1,34 @@
+{
+  "trou": {
+    "frames": 96,
+    "poster": 38
+  },
+  "obstacle": {
+    "frames": 96,
+    "poster": 30
+  },
+  "ralentissement": {
+    "frames": 120,
+    "poster": 48
+  },
+  "voiture-face": {
+    "frames": 96,
+    "poster": 40
+  },
+  "voiture-arriere": {
+    "frames": 96,
+    "poster": 24
+  },
+  "file": {
+    "frames": 120,
+    "poster": 30
+  },
+  "carrefour": {
+    "frames": 150,
+    "poster": 24
+  },
+  "relais": {
+    "frames": 120,
+    "poster": 20
+  }
+}

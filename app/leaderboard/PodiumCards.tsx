@@ -7,17 +7,37 @@ import {
     formatFrenchDate,
     HonorsBadge,
     GroupBadge,
-    PodiumMedalBadge,
     RankMovement,
 } from './leaderboard-badges';
 import type { LeaderboardEntry } from './leaderboard-types';
 
-/** The three podium cards of a season and of the Panthéon. */
-// Podium placement: phones list the cards in rank order; wide screens put the winner in the middle (#305).
+/**
+ * The three podium plates of a season and of the Panthéon. They stand like the steps of a
+ * podium: the first plate is the tallest and its base carries the route green, the second
+ * the ink, the third the bistre of the relief. Each plate is one button (opens the drawer).
+ */
+// Podium placement: phones list the plates in rank order; wide screens put the winner in the middle (#305).
 export const MOBILE_ORDER = ['order-1', 'order-2', 'order-3'] as const;
 export const DESKTOP_ORDER = ['lg:order-1', 'lg:order-2', 'lg:order-3'] as const;
 
-// Seasonal Podium Card Component (Flat-by-default, hairline depth)
+/** Step height and base ink of a plate by rank (shared ranks share the step). */
+const STEP: Record<number, { base: string; lift: string }> = {
+    1: { base: 'border-b-vert dark:border-b-vert-vif', lift: 'lg:pt-16' },
+    2: { base: 'border-b-ink dark:border-b-snow-2', lift: 'lg:pt-8' },
+    3: { base: 'border-b-bistre', lift: '' },
+};
+
+const plateClass = (rank: number): string =>
+    `group relative flex w-full cursor-pointer flex-col items-stretch rounded-sm border border-b-[6px] border-line bg-white p-6 text-left transition-[border-color,background-color] duration-150 ease-plot hover:border-x-ink hover:border-t-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand active:bg-paper-2 sm:p-7 dark:border-night-line dark:bg-night-2 dark:hover:border-x-snow-3 dark:hover:border-t-snow-3 dark:active:bg-night-3 ${
+        (STEP[rank] ?? STEP[3]).base
+    } ${(STEP[rank] ?? STEP[3]).lift}`;
+
+const Label = ({ children }: { children: React.ReactNode }): React.ReactElement => (
+    <span className="block font-narrow text-legend font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
+        {children}
+    </span>
+);
+
 export const SeasonalPodiumCard = ({
     entry,
     rank,
@@ -40,67 +60,67 @@ export const SeasonalPodiumCard = ({
     since: string;
 }): React.ReactElement => {
     const rankLabel = ordinalRank(rank, tied);
-    const titleColor = rank === 1 ? "text-vert dark:text-vert-vif" : "text-ink dark:text-white";
-    const borderStyle = rank === 1
-        ? "neatline [--nl:var(--color-vert)] bg-white dark:bg-night-2 hover:shadow-md"
-        : "border border-line dark:border-night-line bg-white dark:bg-night-2 hover:border-ink dark:hover:border-snow-3";
-    const lastDate = entry.dates.length > 0 ? formatFrenchDate(entry.dates[entry.dates.length - 1], selectedYear) : "Aucune";
-
-    const fidelity = totalPossibleRides > 0
-        ? Math.round((entry.rides / totalPossibleRides) * 100)
-        : 0;
+    const lastDate = entry.dates.length > 0 ? formatFrenchDate(entry.dates[entry.dates.length - 1], selectedYear) : 'Aucune';
+    const fidelity = totalPossibleRides > 0 ? Math.round((entry.rides / totalPossibleRides) * 100) : 0;
 
     return (
-        <div
-            tabIndex={0}
-            role="button"
+        <button
+            type="button"
             aria-label={`Voir les présences de ${entry.name}, ${rankLabel}`}
             onClick={() => onSelect(entry.id)}
-            onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onSelect(entry.id);
-                }
-            }}
-            className={`rounded-lg p-6 sm:p-8 ${borderStyle} flex flex-col justify-between transition-[transform,box-shadow] duration-150 cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand active:scale-[0.99] motion-reduce:transition-none motion-reduce:transform-none`}
+            className={plateClass(rank)}
         >
-            <div>
-                <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                        <PodiumMedalBadge rank={rank} variant="seasonal" />
-                        <h3 className={`text-base font-bold leading-6 ${titleColor}`}>
-                            {rankLabel}
-                        </h3>
-                        <RankMovement move={move} since={since} />
-                    </div>
-                    <GroupBadge group={entry.group} />
-                </div>
+            <span className="flex items-center justify-between gap-3">
+                <span className="flex items-baseline gap-2">
+                    <span
+                        className={`font-narrow text-sm font-extrabold uppercase tracking-[0.08em] ${
+                            rank === 1 ? 'text-vert-strong dark:text-vert-vif' : 'text-ink dark:text-snow'
+                        }`}
+                    >
+                        {rankLabel}
+                    </span>
+                    <RankMovement move={move} since={since} />
+                </span>
+                <GroupBadge group={entry.group} />
+            </span>
 
-                <p className="mt-4 text-xl font-bold tracking-tight text-ink dark:text-white truncate">{entry.name}</p>
+            <span className="mt-6 flex items-baseline gap-2">
+                <span
+                    className={`font-wide text-6xl leading-none font-extrabold tracking-tight tabular-nums sm:text-7xl ${
+                        rank === 1 ? 'text-vert dark:text-vert-vif' : 'text-ink dark:text-snow'
+                    }`}
+                >
+                    {entry.rides}
+                </span>
+                <span className="font-narrow text-sm font-bold text-ink-3 tabular-nums dark:text-snow-3">
+                    sorties sur {totalPossibleRides}
+                </span>
+            </span>
 
-                <div className="mt-6 flex items-baseline gap-x-2">
-                    <span className="font-narrow text-4xl sm:text-5xl font-extrabold text-ink dark:text-white tabular-nums">{entry.rides}</span>
-                    <span className="text-sm font-semibold text-ink-3 dark:text-snow-3">sorties</span>
-                </div>
+            <span className="mt-3 block truncate font-semiwide text-xl font-extrabold tracking-tight text-ink dark:text-snow">
+                {entry.name}
+            </span>
 
-                <div className="mt-4">
-                    <CarreStrip rides={entry.rides} possible={totalPossibleRides} size="md" />
-                </div>
+            <span className="mt-4 block">
+                <CarreStrip rides={entry.rides} possible={totalPossibleRides} size="md" />
+            </span>
 
-                <ul role="list" className="mt-8 space-y-3 text-sm leading-6 text-ink-2 dark:text-snow-3">
-                    <li className="flex gap-x-3 tabular-nums">
-                        <span className="font-semibold text-ink dark:text-white">Fidélité :</span> {fidelity}&nbsp;%
-                    </li>
-                    <li className="flex gap-x-3">
-                        <span className="font-semibold text-ink dark:text-white">Dernière :</span> {lastDate}
-                    </li>
-                </ul>
-            </div>
-        </div>
+            <span className="mt-5 grid grid-cols-2 gap-4 border-t border-line pt-4 dark:border-night-line">
+                <span>
+                    <Label>Fidélité</Label>
+                    <span className="mt-0.5 block text-sm font-semibold text-ink tabular-nums dark:text-snow">
+                        {fidelity}&nbsp;%
+                    </span>
+                </span>
+                <span>
+                    <Label>Dernière sortie</Label>
+                    <span className="mt-0.5 block text-sm font-semibold text-ink tabular-nums dark:text-snow">{lastDate}</span>
+                </span>
+            </span>
+        </button>
     );
 };
 
-// Hall of Fame Podium Card Component (Flat-by-default, hairline depth)
 export const HofPodiumCard = ({
     member,
     rank,
@@ -114,70 +134,66 @@ export const HofPodiumCard = ({
     years: number[];
     seasonMax: number;
 }): React.ReactElement => {
-    const titleColor = rank === 1 ? "text-ambre-ink dark:text-ambre" : "text-ink dark:text-white";
-    const borderStyle = rank === 1
-        ? "border-2 border-ambre/80 dark:border-ambre/80 bg-white dark:bg-night-2 shadow-2xs hover:shadow-md"
-        : "border border-line dark:border-night-line bg-paper/80 dark:bg-night-2 shadow-2xs hover:shadow-xs";
+    const title = rank === 1 ? 'Grand pilier' : rank === 2 ? '2e légende' : '3e légende';
+    const place = rank === 1 ? '1re place historique' : rank === 2 ? '2e place historique' : '3e place historique';
 
     return (
-        <div
-            tabIndex={0}
-            role="button"
-            aria-label={`Voir le palmarès de ${member.name}, ${rank === 1 ? '1re place historique' : rank === 2 ? '2e place historique' : '3e place historique'}`}
+        <button
+            type="button"
+            aria-label={`Voir le palmarès de ${member.name}, ${place}`}
             onClick={() => onSelect(member.id)}
-            onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onSelect(member.id);
-                }
-            }}
-            className={`rounded-lg p-6 sm:p-8 ${borderStyle} flex flex-col justify-between transition-[transform,box-shadow] duration-150 cursor-pointer focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand active:scale-[0.99] motion-reduce:transition-none motion-reduce:transform-none`}
+            className={`${plateClass(rank)} ${rank === 1 ? 'border-b-ambre! dark:border-b-ambre!' : ''}`}
         >
-            <div>
-                <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                        <PodiumMedalBadge rank={rank} variant="hof" />
-                        <h3 className={`text-base font-bold leading-6 ${titleColor}`}>
-                            {rank === 1 ? "Grand pilier" : rank === 2 ? "2e légende" : "3e légende"}
-                        </h3>
-                    </div>
-                    <GroupBadge group={member.group} />
-                </div>
+            <span className="flex items-center justify-between gap-3">
+                <span
+                    className={`font-narrow text-sm font-extrabold uppercase tracking-[0.08em] ${
+                        rank === 1 ? 'text-ambre-ink dark:text-ambre' : 'text-ink dark:text-snow'
+                    }`}
+                >
+                    {title}
+                </span>
+                <GroupBadge group={member.group} />
+            </span>
 
-                <p className="mt-4 text-xl font-bold tracking-tight text-ink dark:text-white truncate">{member.name}</p>
-                <div className="mt-2.5">
-                    <FidelityGradeBadge grade={member.fidelityGrade} label={member.fidelityGradeLabel} />
-                </div>
+            <span className="mt-6 flex items-baseline gap-2">
+                <span className="font-wide text-6xl leading-none font-extrabold tracking-tight text-ink tabular-nums sm:text-7xl dark:text-snow">
+                    {member.totalCarres}
+                </span>
+                <span className="font-narrow text-sm font-bold text-ink-3 dark:text-snow-3">Carrés Verts cumulés</span>
+            </span>
 
-                <div className="mt-6 flex items-baseline gap-x-2">
-                    <span className="text-4xl sm:text-5xl font-extrabold tracking-tight text-ink dark:text-white tabular-nums">{member.totalCarres}</span>
-                    <span className="text-sm font-semibold text-ink-3 dark:text-snow-3">Carrés Verts cumulés</span>
-                </div>
+            <span className="mt-3 block truncate font-semiwide text-xl font-extrabold tracking-tight text-ink dark:text-snow">
+                {member.name}
+            </span>
+            <span className="mt-2.5 flex flex-wrap gap-1.5">
+                <FidelityGradeBadge grade={member.fidelityGrade} label={member.fidelityGradeLabel} />
+                {member.honors.map((h) => (
+                    <HonorsBadge key={h} text={h} />
+                ))}
+            </span>
 
-                <ul role="list" className="mt-6 space-y-2.5 text-sm leading-6 text-ink-2 dark:text-snow-3">
-                    <li className="flex gap-x-2 tabular-nums">
-                        <span className="font-semibold text-ink dark:text-white">Saisons actives :</span>
-                        <span>{member.activeSeasons.length} ({member.activeSeasons.join(', ') || 'Aucune'})</span>
-                    </li>
-                    <li className="flex gap-x-2 tabular-nums">
-                        <span className="font-semibold text-ink dark:text-white">Sorties physiques :</span>
-                        <span>{member.totalPhysicalRides} participations</span>
-                    </li>
-                    {years.length > 1 && (
-                        <li className="flex items-center gap-x-2">
-                            <span className="font-semibold text-ink dark:text-white">Par saison :</span>
+            <span className="mt-5 grid grid-cols-2 gap-4 border-t border-line pt-4 dark:border-night-line">
+                <span>
+                    <Label>Saisons actives</Label>
+                    <span className="mt-0.5 block text-sm font-semibold text-ink tabular-nums dark:text-snow">
+                        {member.activeSeasons.length} ({member.activeSeasons.join(', ') || 'aucune'})
+                    </span>
+                </span>
+                <span>
+                    <Label>Sorties physiques</Label>
+                    <span className="mt-0.5 block text-sm font-semibold text-ink tabular-nums dark:text-snow">
+                        {member.totalPhysicalRides}
+                    </span>
+                </span>
+                {years.length > 1 && (
+                    <span className="col-span-2">
+                        <Label>Par saison</Label>
+                        <span className="mt-1 block">
                             <SeasonSparkline series={seasonSeries(member.seasonBreakdown, years)} max={seasonMax} />
-                        </li>
-                    )}
-                    {member.honors.length > 0 && (
-                        <li className="pt-2 flex flex-wrap gap-1.5">
-                            {member.honors.map((h) => (
-                                <HonorsBadge key={h} text={h} />
-                            ))}
-                        </li>
-                    )}
-                </ul>
-            </div>
-        </div>
+                        </span>
+                    </span>
+                )}
+            </span>
+        </button>
     );
 };

@@ -180,6 +180,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.117.0] - 2026-12-07
+
+### Added
+- ✨ [feat] members: map-legend directory with portraits that develop (#535) (`c6ae974`)
+- feat(messages): private messages between members, with their trace reviews in one place (#536) (`883903c`)
 ## [0.116.1] - 2026-12-07
 
 ### Chores

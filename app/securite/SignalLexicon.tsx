@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { ArrowPathIcon, ArrowRightIcon, CheckIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { ArrowPathIcon, ArrowRightIcon, CheckIcon, PlayCircleIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { cn } from '@/app/utils/cn';
+import { SignalDemo } from './SignalDemo';
 import {
   SignalDeviationIcon,
   SignalIntersectionIcon,
@@ -44,6 +45,9 @@ function SignalGlyph({ signal, size = 'md' }: { signal: Signal; size?: 'md' | 'l
 
 function Lexicon(): React.ReactElement {
   const [filter, setFilter] = useState<SignalCategory | 'all'>('all');
+  /** The signal whose demo is open (one at a time: a single clip plays). */
+  const [open, setOpen] = useState<string | null>(null);
+  const baseId = useId();
   const shown = SIGNALS.filter((s) => filter === 'all' || s.category === filter);
   const filters: { id: SignalCategory | 'all'; label: string; count: number }[] = [
     { id: 'all', label: 'Tous', count: SIGNALS.length },
@@ -74,27 +78,47 @@ function Lexicon(): React.ReactElement {
         <span className="col-span-3">Le groupe</span>
       </div>
       <ul className="divide-y divide-line border-b border-line dark:divide-night-line dark:border-night-line">
-        {shown.map((signal) => (
-          <li key={signal.id} className="grid gap-3 py-4 transition-colors hover:bg-paper-2/60 dark:hover:bg-night-3/50 lg:grid-cols-12 lg:gap-4">
-            <div className="flex gap-4 lg:col-span-5">
-              <SignalGlyph signal={signal} />
-              <div className="min-w-0">
-                <p className="font-semiwide text-lg font-extrabold uppercase leading-tight text-brand-strong dark:text-brand-soft">
-                  {formatCalls(signal)}
-                </p>
-                <h3 className="mt-0.5 text-sm font-bold text-ink dark:text-snow">{signal.title}</h3>
+        {shown.map((signal) => {
+          const isOpen = open === signal.id;
+          const panelId = `${baseId}-demo-${signal.id}`;
+          return (
+            <li key={signal.id} className="grid gap-3 py-4 transition-colors hover:bg-paper-2/60 dark:hover:bg-night-3/50 lg:grid-cols-12 lg:gap-4">
+              <div className="flex gap-4 lg:col-span-5">
+                <SignalGlyph signal={signal} />
+                <div className="min-w-0">
+                  <p className="font-semiwide text-lg font-extrabold uppercase leading-tight text-brand-strong dark:text-brand-soft">
+                    {formatCalls(signal)}
+                  </p>
+                  <h3 className="mt-0.5 text-sm font-bold text-ink dark:text-snow">{signal.title}</h3>
+                  {/* The demo: the gesture on the bike and the group from above (motion/signal-demos). */}
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    onClick={() => setOpen(isOpen ? null : signal.id)}
+                    className="group mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-line px-2.5 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink transition-colors hover:border-ink aria-expanded:border-ink aria-expanded:bg-ink aria-expanded:text-white dark:border-night-line dark:text-snow dark:hover:border-snow-3 dark:aria-expanded:border-snow dark:aria-expanded:bg-snow dark:aria-expanded:text-night"
+                  >
+                    <PlayCircleIcon className="size-4 transition-transform group-hover:translate-x-0.5 group-aria-expanded:hidden" aria-hidden="true" />
+                    {isOpen ? 'Masquer la démo' : 'Voir la démo'}
+                  </button>
+                </div>
               </div>
-            </div>
-            <p className="text-sm leading-relaxed text-ink-2 dark:text-snow-2 lg:col-span-4">
-              <span className="font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3 lg:sr-only">Geste : </span>
-              {signal.gesture}
-            </p>
-            <p className="text-sm font-medium leading-relaxed text-ink dark:text-snow lg:col-span-3">
-              <span className="font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3 lg:sr-only">Le groupe : </span>
-              {signal.action}
-            </p>
-          </li>
-        ))}
+              <p className="text-sm leading-relaxed text-ink-2 dark:text-snow-2 lg:col-span-4">
+                <span className="font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3 lg:sr-only">Geste : </span>
+                {signal.gesture}
+              </p>
+              <p className="text-sm font-medium leading-relaxed text-ink dark:text-snow lg:col-span-3">
+                <span className="font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3 lg:sr-only">Le groupe : </span>
+                {signal.action}
+              </p>
+              {isOpen && (
+                <div id={panelId} className="lg:col-span-12 lg:pl-16">
+                  <SignalDemo id={signal.id} label={`${signal.title}. Geste : ${signal.gesture} Le groupe : ${signal.action}`} />
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

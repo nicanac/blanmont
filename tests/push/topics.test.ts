@@ -9,9 +9,11 @@ describe('push topics', () => {
     expect(isPushTopic(3)).toBe(false);
   });
 
-  it('turns « avis » on for a device saved before the topic existed (opt-out)', () => {
-    expect(effectiveTopics(['message', 'trace'], '2026-12-03T09:00:00.000Z')).toEqual(['message', 'trace', 'avis']);
-    expect(effectiveTopics(['sondage'], null)).toEqual(['sondage', 'avis']);
+  it('turns « avis » and « prive » on for a device saved before those topics existed (opt-out)', () => {
+    expect(effectiveTopics(['message', 'trace'], '2026-12-03T09:00:00.000Z')).toEqual(['message', 'trace', 'avis', 'prive']);
+    expect(effectiveTopics(['sondage'], null)).toEqual(['sondage', 'avis', 'prive']);
+    // Saved after « avis » was offered, before « prive » was: only « prive » is turned on.
+    expect(effectiveTopics(['message'], '2026-12-07T12:00:00.000Z')).toEqual(['message', 'prive']);
   });
 
   it('keeps the member’s own choice once the device was saved with the topic offered', () => {

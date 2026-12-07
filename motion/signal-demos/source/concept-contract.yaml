@@ -1,0 +1,36 @@
+# Concept Contract: safety charter, « Les annonces du peloton » demos (oil-motion).
+# The user's words, as given. Decided with Nico on 2026-12-07 (QCM): production "like you did for
+# the clothes" (frames drawn in code, no paid generator), look "Ink line art", trigger "On select,
+# then loop".
+subject_count: 2
+subjects:
+  - identity: >-
+      The club rider of the outfit guide, side view on the bike (RideScene, club summer kit:
+      Route Red jersey, black bib shorts, mitts), ink line art on the sheet ground.
+  - identity: >-
+      The group seen from above as on the map: a double file of eight riders on a two-lane road,
+      the rider giving the signal in Route Red, the others in ink, cars in hydro blue.
+style: "Ink line art (La Feuille de Blanmont — Carte IGN)"
+motion_intent: >-
+  For each of the eight peloton signals (Trou/Gravier, À gauche/À droite, Ça ralentit/Arrêt,
+  Voiture en face, Voiture derrière, En file, Libre/Stop, On tourne): demonstrate it — the rider's
+  gesture (Geste) and what the group does (Le groupe). Plays when the signal is selected, then
+  loops.
+background_owner: video
+scene: >-
+  Flat sheet ground (paper by day, night-2 by night). Left: the rider pedalling on the road, the
+  near arm makes the gesture, the call shown as voice arcs. Right: the plan view of the road and
+  the group reacting. No camera move, no light change.
+driver: state
+input_semantics: event
+time_control: autonomous
+navigation: none
+clip_continuity: independent
+continuity:
+  - rider, bike, road and group identical between the eight clips (same framing, same scale)
+  - each clip is a closed loop with no visible seam
+  - ground colour identical to the lexicon panel, so the frame edge is invisible
+aspect_ratio: "2:1"
+destination: >-
+  /securite, « Les annonces » chapter: a panel that opens under the selected signal row,
+  max 480x240 CSS px, phones (full width, ~340 px) and desktops, DPR up to 2; day and night sheets.

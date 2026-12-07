@@ -1,52 +1,56 @@
+import React from 'react';
+import type { Metadata } from 'next';
 import { getMembers } from '../lib/firebase';
-import MembersView from './MembersView';
-import { Member } from '../types';
+import MembersView, { DIRECTORY_SECTIONS } from './MembersView';
 import { SheetHeader } from '../components/carte/SheetHeader';
 import { sortMembersByRole } from '../constants/roles';
+import { groupDirectory } from '../features/members/lib/directory';
 
 export const revalidate = 60; // ISR every 60 seconds
 
-export default async function MembersPage() {
-  const allMembers = await getMembers();
+export const metadata: Metadata = {
+  title: 'Le bureau et les capitaines de route',
+  description:
+    'Le bureau, les capitaines de route et les responsables bénévoles du Club Cyclo Saint-Martin de Blanmont.',
+};
 
-  // Filter to show members with an active role (bureau, capitaines, comité, etc.)
-  // Most important roles first (président, vice-président, trésorier, secrétaire, admin, capitaines…).
-  const members = sortMembersByRole(
-    allMembers.filter((m: Member) => {
-      const roles = Array.isArray(m.role) ? m.role : [m.role].filter(Boolean);
-      const interestingRoles = roles.filter((r: string) => r !== 'Member' && r !== 'Membre');
-      return interestingRoles.length > 0;
-    })
-  );
-
-  const bureauCount = members.filter((m) => {
-    const rolesString = Array.isArray(m.role) ? m.role.join(' ') : String(m.role || '');
-    return /président|tresorier|trésorier|secrétaire|secretaire|vice|comité|comite/i.test(rolesString);
-  }).length;
-
-  const captainsCount = members.filter((m) => {
-    const rolesString = Array.isArray(m.role) ? m.role.join(' ') : String(m.role || '');
-    return /capitaine/i.test(rolesString);
-  }).length;
+export default async function MembersPage(): Promise<React.ReactElement> {
+  // Members who hold a role (bureau, capitaines, responsables), most important posts first.
+  const directory = groupDirectory(sortMembersByRole(await getMembers()));
 
   return (
-    <main className="min-h-screen bg-paper dark:bg-night transition-colors duration-200">
+    <main className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night">
       <SheetHeader
         sheet="Membres"
         focus={{ x: 49, y: 53 }}
         title="Le peloton & le comité"
-        description="Découvrez les membres bénévoles, les capitaines de route et le comité qui animent le Club Cyclo Saint-Martin de Blanmont chaque week-end."
-        legend={[
-          { term: 'Membres encadrants', value: `${members.length}` },
-          { term: 'Bureau & comité', value: `${bureauCount}` },
-          { term: 'Capitaines de route', value: `${captainsCount}` },
-        ]}
-      />
+        description={`Les bénévoles qui font tourner le Club Cyclo Saint-Martin de Blanmont : le bureau, les capitaines qui encadrent les sorties du week-end et les responsables de chaque poste.`}
+        legend={DIRECTORY_SECTIONS.map((section) => ({
+          term: section.legend,
+          value: directory[section.id].length,
+        }))}
+      >
+        <nav aria-label="Sections de la page" className="mt-6">
+          <ul role="list" className="flex flex-wrap gap-x-6 gap-y-2">
+            {DIRECTORY_SECTIONS.filter((section) => directory[section.id].length > 0).map((section) => (
+              <li key={section.id}>
+                <a
+                  href={`#${section.id}`}
+                  className="group inline-flex min-h-11 items-center gap-2.5 font-narrow text-sm font-bold uppercase tracking-[0.1em] text-ink transition-colors duration-150 hover:text-brand-strong dark:text-snow dark:hover:text-brand-soft"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`inline-block h-1.5 w-6 origin-left transition-transform duration-300 ease-plot group-hover:scale-x-150 ${section.ink}`}
+                  />
+                  {section.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </SheetHeader>
 
-      {/* ──── Members Section (Paper) ──── */}
-      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
-        <MembersView members={members} />
-      </section>
+      <MembersView directory={directory} />
     </main>
   );
 }

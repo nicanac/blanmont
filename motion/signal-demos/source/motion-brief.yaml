@@ -1,0 +1,28 @@
+concept_contract: source/concept-contract.yaml
+identity_bible: null   # the rider is the outfit guide's (motion/outfit-dress/source/identity-bible.md)
+parameter_space: circular
+media_access: sequential
+gesture_policy: null   # no gesture input: selecting a row starts the clip, the clip loops
+storyboard:
+  - "trou: lead points down at the hole (jab), the call runs down the line, the right file swerves round it"
+  - "obstacle: lead waves behind the back, the group moves left past the parked car"
+  - "ralentissement: lead raises the open hand, the group slows, gaps close front to back (accordion)"
+  - "voiture-face: narrow road, hands stay on the hoods, the call goes back, the pairs tighten right as the car passes"
+  - "voiture-arriere: the tail rider calls, the alert climbs the line, the left file tucks in, the car overtakes"
+  - "file: lead raises the index, the double file merges into one through the road works, then pairs again"
+  - "carrefour: junction A clear (arm forward, « Libre »), junction B stop (arm up, « Stop »), a car crosses, the group restarts"
+  - "relais: lead flicks the elbow, pulls off left and drifts back to the tail, the next rider takes the front"
+keyframes: [poster per signal: the gesture at its clearest, see PLANS[id].poster in scene.tsx]
+clip_chain: "independent: one closed loop per signal and per theme"
+rest_state: poster (the gesture held); the clip starts when the row is opened
+loop: closed
+anchor: fixed-body
+scene_continuity: >-
+  crank, wheel (gear 2.6, 16 spokes: turns are a multiple of 5), side-view road (travel 2380 =
+  170 dashes = 63 speed-mark periods) and plan road (a multiple of the 12-unit dash) all return to
+  their start at u = 1; road objects wrap on the road length
+frame_policy: native
+target_fps: 30
+quality_target: "960x480 master (480 CSS × DPR 2); hi 960 px wide, lo 640 px wide"
+pixel_dimensions: 960x480
+reduced_motion: "no playback: the poster still (gesture held) is shown"

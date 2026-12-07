@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { ArrowTopRightOnSquareIcon, PencilSquareIcon, TrashIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/app/components/ui/Button';
 import { Select } from '@/app/components/ui/Select';
+import { holidayName } from '@/app/lib/belgian-holidays';
 import { cn } from '@/app/utils/cn';
 import type { CalendarEvent } from '@/app/types';
 import { adminInputClass, adminLabelClass } from '../../components/admin-field-classes';
@@ -220,6 +221,11 @@ export default function DaySheet({ iso, events, onClose, onSaved, onDeleted }: D
               >
                 {longDayLabel(iso)}
               </h1>
+              {holidayName(iso) ? (
+                <p className="mt-1.5 inline-block rounded-xs border border-ambre-ink/40 bg-ambre/15 px-1.5 py-0.5 font-narrow text-xs font-bold uppercase tracking-wide text-ambre-ink dark:border-ambre/50 dark:text-ambre">
+                  Jour férié · {holidayName(iso)}
+                </p>
+              ) : null}
             </div>
             <button
               type="button"

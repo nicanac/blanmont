@@ -126,7 +126,7 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
       );
 
       // Lock message should be displayed
-      expect(screen.getByText(/Espace membres — données d'assiduité réservées/i)).toBeInTheDocument();
+      expect(screen.getByText(/Espace membres : données d'assiduité réservées/i)).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /se connecter avec mon compte membre/i })).toHaveAttribute(
         'href',
         '/login?redirect=/leaderboard?year=2026'
@@ -151,7 +151,7 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
         />
       );
 
-      expect(screen.getByText(/Espace membres — données d'assiduité réservées/i)).toBeInTheDocument();
+      expect(screen.getByText(/Espace membres : données d'assiduité réservées/i)).toBeInTheDocument();
       expect(screen.getByRole('link', { name: /se connecter avec mon compte membre/i })).toHaveAttribute(
         'href',
         '/login?redirect=/leaderboard?year=hall-of-fame'
@@ -223,7 +223,7 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
       expect(screen.getByText('Sorties éligibles')).toBeInTheDocument();
     });
 
-    it('renders the top 3 podium with vector medals and remaining riders in the table', () => {
+    it('renders the top 3 podium plates and every ranked rider in the matrix', () => {
       render(
         <LeaderboardView
           entries={mockSeasonalEntries}
@@ -239,20 +239,22 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
 
       // 1st place (French ordinals, #305)
       expect(screen.getByText('1er')).toBeInTheDocument();
-      expect(screen.getAllByText('Luciano Szustak').length).toBe(2);
-      expect(screen.getByText('24')).toBeInTheDocument();
+      // Legend, podium plate and matrix row
+      expect(screen.getAllByText('Luciano Szustak').length).toBe(3);
+      expect(within(screen.getByRole('button', { name: /Luciano Szustak, 1er$/ })).getByText('24')).toBeInTheDocument();
 
       // 2nd place
       expect(screen.getByText('2e')).toBeInTheDocument();
-      expect(screen.getByText('Michaël Moreaux')).toBeInTheDocument();
-      expect(screen.getByText('22')).toBeInTheDocument();
+      expect(screen.getAllByText('Michaël Moreaux')).toHaveLength(2); // podium plate and matrix row
+      expect(within(screen.getByRole('button', { name: /Michaël Moreaux, 2e$/ })).getByText('22')).toBeInTheDocument();
 
       // 3rd place
       expect(screen.getByText('3e')).toBeInTheDocument();
-      expect(screen.getByText('Ludovic Gustin')).toBeInTheDocument();
-      expect(screen.getByText('19')).toBeInTheDocument();
+      expect(screen.getAllByText('Ludovic Gustin')).toHaveLength(2); // podium plate and matrix row
+      expect(within(screen.getByRole('button', { name: /Ludovic Gustin, 3e$/ })).getByText('19')).toBeInTheDocument();
 
-      // Table riders (#4 and #5)
+      // Matrix rows (#4 and #5; the podium riders are ranked there too)
+      expect(screen.getByText('#1')).toBeInTheDocument();
       expect(screen.getByText('#4')).toBeInTheDocument();
       expect(screen.getByText('Alain D')).toBeInTheDocument();
       expect(screen.getByText('#5')).toBeInTheDocument();
@@ -326,7 +328,7 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
         />
       );
 
-      const row = screen.getByRole('button', { name: /Alain D, rang 4/ });
+      const row = screen.getByRole('button', { name: /Alain D, rang 4/ }).closest('tr') as HTMLElement;
       expect(row).toHaveTextContent(/15\s*sorties/);
       // The generic labelled-card layout (repeated labels) is not used for this table.
       expect(row.closest('.table-stack')).toBeNull();
@@ -436,10 +438,10 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
       const row = screen.getByRole('button', {
         name: 'Voir les présences de David, rang 4, gagne 1 place à la sortie du 18 avr. 2026',
       });
-      expect(within(row).getByText('▲1')).toBeInTheDocument();
+      expect(within(row.closest('tr') as HTMLElement).getByText('▲1')).toBeInTheDocument();
       // Bruno drops from a shared 1st to a shared 2nd on the podium; Anne and Emma keep their rank.
-      expect(within(screen.getByRole('button', { name: /présences de Bruno/ })).getByText('▼1')).toBeInTheDocument();
-      expect(within(screen.getByRole('button', { name: /présences de Anne/ })).queryByText(/[▲▼]/)).not.toBeInTheDocument();
+      expect(within(screen.getAllByRole('button', { name: /présences de Bruno/ })[0]).getByText('▼1')).toBeInTheDocument();
+      expect(within(screen.getAllByRole('button', { name: /présences de Anne/ })[0]).queryByText(/[▲▼]/)).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Voir les présences de Emma, rang 4' })).toBeInTheDocument();
 
       fireEvent.click(row);
@@ -465,7 +467,7 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
       );
 
       // Find Luciano card
-      const championCard = screen.getByRole('button', { name: /voir les présences de luciano szustak/i });
+      const championCard = screen.getByRole('button', { name: /voir les présences de luciano szustak, 1er/i });
       fireEvent.click(championCard);
 
       // Drawer dialog should appear

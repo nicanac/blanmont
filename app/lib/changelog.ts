@@ -90,6 +90,7 @@ const AREA_LABELS: Record<string, string> = {
   maillots: 'Maillots',
   manuel: 'Manuel',
   members: 'Membres',
+  messages: 'Messages',
   mobile: 'Mobile',
   nav: 'Navigation',
   navbar: 'Navigation',
@@ -99,6 +100,8 @@ const AREA_LABELS: Record<string, string> = {
   privacy: 'Confidentialité',
   profile: 'Profil',
   security: 'Sécurité',
+  // The safety charter page (/securite), not a security fix: no SECURITY_TEXT for it.
+  securite: 'Charte de sécurité',
   sentry: 'Suivi des erreurs',
   shop: 'Boutique',
   sondage: 'Sondage',

@@ -12,6 +12,7 @@ import {
   PhotoIcon,
   MapIcon,
   QrCodeIcon,
+  EnvelopeIcon,
 } from '@heroicons/react/24/outline';
 import { JerseyIcon, TrophySquareIcon, ClubCrestIcon } from '../ui/CyclingIcons';
 
@@ -21,6 +22,8 @@ export type NavItem = {
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   isLive?: boolean;
+  /** Count shown after the name (unread messages); hidden at 0. */
+  badge?: number;
 };
 
 /** `groups` is the configured group list ("GR1, GR2, GR3, GR4, VTT & Gravel"). */
@@ -100,6 +103,12 @@ export const clubLife: NavItem[] = [
 /** Signed-in member menu (account dropdown and mobile drawer). */
 export const userNavigation: NavItem[] = [
   { name: 'Mon compte', description: 'Gérer mon profil', href: '/profile', icon: UserIcon },
+  {
+    name: 'Messages',
+    description: 'Messages privés et mes avis parcours',
+    href: '/messages',
+    icon: EnvelopeIcon,
+  },
   {
     name: 'Pass sécurité et carte',
     description: 'Licence FFBC, ICE & QR départ',
