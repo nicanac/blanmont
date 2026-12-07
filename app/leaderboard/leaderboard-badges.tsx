@@ -1,5 +1,5 @@
 import { TrophyIcon, ShieldCheckIcon, StarIcon, SparklesIcon } from '@heroicons/react/24/outline';
-import { BicycleIcon, CrownIcon, PodiumMedalIcon } from '../components/ui/CyclingIcons';
+import { BicycleIcon, CrownIcon } from '../components/ui/CyclingIcons';
 import { parseDateInfo, FidelityGrade } from '../lib/carreVert';
 import { RoadSwatch } from '../components/carte/RoadSwatch';
 import type { CyclingGroup } from '../constants/cycling';
@@ -7,7 +7,7 @@ import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { attendedIsoDates } from '../components/carte/AttendanceStrip';
 
 /**
- * Small pieces of the Carré Vert page: date formatting, group, medal, grade and honours
+ * Small pieces of the Carré Vert page: date formatting, group, grade and honours
  * badges, the rank movement mark and the season strip. Shared by the page, its podium
  * cards and the member drawer.
  */
@@ -98,39 +98,6 @@ export const RankMovement = ({
             <span aria-hidden="true">{move === null ? 'nouveau' : `${up ? '▲' : '▼'}${Math.abs(move ?? 0)}`}</span>
             <span className="sr-only">{label}</span>
         </span>
-    );
-};
-
-// Vector Medal Badge Component for Podiums
-export const PodiumMedalBadge = ({
-    rank,
-    variant = 'seasonal',
-}: {
-    rank: number;
-    variant?: 'seasonal' | 'hof';
-}): React.ReactElement => {
-    if (rank === 1) {
-        return (
-            <div className={`flex h-7 w-7 items-center justify-center rounded-md shrink-0 ${
-                variant === 'hof'
-                    ? 'bg-ambre/15 text-ambre-ink dark:text-ambre ring-1 ring-ambre/40'
-                    : 'bg-vert text-white ring-1 ring-vert'
-            }`}>
-                <CrownIcon className="h-4 w-4" aria-hidden="true" />
-            </div>
-        );
-    }
-    if (rank === 2) {
-        return (
-            <div className="flex h-7 w-7 items-center justify-center rounded-md shrink-0 bg-paper-2 text-ink dark:bg-night-3 dark:text-snow ring-1 ring-line-strong dark:ring-night-line-strong">
-                <PodiumMedalIcon className="h-4 w-4" aria-hidden="true" />
-            </div>
-        );
-    }
-    return (
-        <div className="flex h-7 w-7 items-center justify-center rounded-md shrink-0 bg-bistre-soft/25 text-bistre-ink dark:text-bistre-soft ring-1 ring-bistre/40">
-            <PodiumMedalIcon className="h-4 w-4" aria-hidden="true" />
-        </div>
     );
 };
 
