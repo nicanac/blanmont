@@ -5,11 +5,16 @@ const m = vi.hoisted(() => ({
   setVapidDetails: vi.fn(),
   listSubscriptions: vi.fn(),
   removeSubscription: vi.fn(),
+  recordPushSend: vi.fn(),
 }));
 vi.mock('web-push', () => ({ sendNotification: m.sendNotification, setVapidDetails: m.setVapidDetails }));
 vi.mock('next/server', () => ({ after: vi.fn(() => { throw new Error('outside a request scope'); }) }));
 vi.mock('@/app/lib/push/store', () => ({ listSubscriptions: m.listSubscriptions, removeSubscription: m.removeSubscription }));
-const { sendNotification, setVapidDetails, listSubscriptions, removeSubscription } = m;
+vi.mock('@/app/lib/push/log', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/app/lib/push/log')>()),
+  recordPushSend: m.recordPushSend,
+}));
+const { sendNotification, setVapidDetails, listSubscriptions, removeSubscription, recordPushSend } = m;
 
 import { notifyInBackground, sendPush } from '@/app/lib/push/send';
 
@@ -28,6 +33,7 @@ beforeEach(() => {
   vi.stubEnv('VAPID_PRIVATE_KEY', 'priv');
   sendNotification.mockResolvedValue({ statusCode: 201 });
   removeSubscription.mockResolvedValue(undefined);
+  recordPushSend.mockResolvedValue(undefined);
 });
 
 describe('sendPush', () => {
@@ -35,6 +41,7 @@ describe('sendPush', () => {
     vi.stubEnv('VAPID_PRIVATE_KEY', '');
     expect(await sendPush('sondage', message)).toMatchObject({ skipped: 'not-configured', sent: 0 });
     expect(listSubscriptions).not.toHaveBeenCalled();
+    expect(recordPushSend).not.toHaveBeenCalled();
   });
 
   it('sends only to devices subscribed to the topic, with the topic as tag', async () => {
@@ -65,6 +72,27 @@ describe('sendPush', () => {
     const result = await sendPush('message', message, 'me');
     expect(listSubscriptions).toHaveBeenCalledWith('me');
     expect(result.sent).toBe(1);
+  });
+
+  it('logs every attempted send with its counts, target and sender (#515)', async () => {
+    listSubscriptions.mockResolvedValue([sub('a', ['message'])]);
+    await sendPush('message', message);
+    expect(recordPushSend).toHaveBeenLastCalledWith(
+      expect.objectContaining({ topic: 'message', title: 'T', body: 'B', url: '/sondage', target: 'all', recipients: 1, sent: 1, sentAt: expect.any(String) }),
+    );
+    expect(recordPushSend.mock.lastCall?.[0]).not.toHaveProperty('sender');
+
+    await sendPush('message', message, 'me', { id: 'me', name: 'Nico' });
+    expect(recordPushSend).toHaveBeenLastCalledWith(expect.objectContaining({ target: 'me', sender: { id: 'me', name: 'Nico' } }));
+  });
+
+  it('still returns the result when the log cannot be written', async () => {
+    listSubscriptions.mockResolvedValue([sub('a', ['trace'])]);
+    recordPushSend.mockRejectedValue(new Error('db down'));
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(await sendPush('trace', message)).toEqual({ recipients: 1, sent: 1, removed: 0, failed: 0 });
+    expect(error).toHaveBeenCalledWith('[push] log write failed:', expect.any(Error));
+    error.mockRestore();
   });
 
   it('works through more devices than one chunk', async () => {

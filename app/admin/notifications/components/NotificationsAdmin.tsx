@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { BellAlertIcon } from '@heroicons/react/24/outline';
 import { sendAdminPushAction } from '@/app/actions/push';
 import { Button } from '@/app/components/ui/Button';
+import Badge, { type BadgeVariant } from '@/app/components/ui/Badge';
 import AdminPageHeader from '../../components/AdminPageHeader';
 import AdminSection from '../../components/AdminSection';
 import { AdminField, AdminInput, AdminTextarea } from '../../components/AdminFields';
@@ -18,6 +20,28 @@ export interface Recipient {
   topics: PushTopic[];
 }
 
+/** One line of the « Envois » table: a planned automatic push or a logged send (#515). */
+export interface NotificationRow {
+  id: string;
+  /** `planned`: will leave at `at`; `skipped`: planned run that will send nothing; `test`: sent to oneself. */
+  status: 'planned' | 'skipped' | 'sent' | 'test';
+  /** ISO time. */
+  at: string;
+  /** `at` in Brussels time, formatted on the server. */
+  when: string;
+  topic: PushTopic;
+  title: string;
+  body: string;
+  url: string;
+  /** Committee member, or « Automatique ». */
+  by: string;
+  /** Devices targeted (planned: subscribed today). */
+  recipients: number;
+  sent?: number;
+  failed?: number;
+  removed?: number;
+}
+
 interface Props {
   configured: boolean;
   devices: number;
@@ -26,13 +50,45 @@ interface Props {
   messageDevices: number;
   /** Members with at least one device, with what they receive. */
   recipients: Recipient[];
+  /** Next planned push first, then the latest sends. */
+  notifications?: NotificationRow[];
+}
+
+const TOPIC_LABEL = Object.fromEntries(PUSH_TOPICS.map((t) => [t.id, t.label])) as Record<PushTopic, string>;
+
+function statusBadge(row: NotificationRow): { label: string; variant: BadgeVariant } {
+  if (row.status === 'planned') return { label: 'Planifiée', variant: 'outline' };
+  if (row.status === 'skipped') return { label: 'Sans envoi', variant: 'paper' };
+  if (row.recipients > 0 && row.sent === 0) return { label: 'Échec', variant: 'danger' };
+  if (row.status === 'test') return { label: 'Test', variant: 'paper' };
+  return { label: 'Envoyée', variant: 'success' };
+}
+
+const plural = (n: number, word: string): string => `${n} ${word}${n > 1 ? 's' : ''}`;
+
+function deliveryText(row: NotificationRow): string {
+  if (row.status === 'planned' || row.status === 'skipped') return `${plural(row.recipients, 'appareil')} abonné${row.recipients > 1 ? 's' : ''} aujourd’hui`;
+  const extra = [
+    row.failed ? `${row.failed} en échec` : '',
+    row.removed ? plural(row.removed, 'appareil') + ` retiré${row.removed > 1 ? 's' : ''}` : '',
+  ].filter(Boolean);
+  return [`${row.sent ?? 0} / ${row.recipients}`, ...extra].join(' · ');
 }
 
 const TITLE_MAX = 60;
 const BODY_MAX = 180;
 
 /** Back office « Notifications »: a committee message to every subscribed device, or a test to oneself. */
-export default function NotificationsAdmin({ configured, devices, members, messageDevices, recipients }: Props): React.ReactElement {
+export default function NotificationsAdmin({
+  configured,
+  devices,
+  members,
+  messageDevices,
+  recipients,
+  notifications = [],
+}: Props): React.ReactElement {
+  const router = useRouter();
+  const historyCaptionId = useId();
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [url, setUrl] = useState('');
@@ -64,6 +120,8 @@ export default function NotificationsAdmin({ configured, devices, members, messa
         setBody('');
         setUrl('');
       }
+      // The send is now in the log: reload the « Envois » table.
+      router.refresh();
     } catch {
       setError('Envoi impossible. Réessayez dans un instant.');
     } finally {
@@ -142,6 +200,69 @@ export default function NotificationsAdmin({ configured, devices, members, messa
             )}
           </div>
         </form>
+      </AdminSection>
+
+      <AdminSection
+        tone="band"
+        flush
+        title="Envois"
+        description="Le prochain envoi automatique, puis les 100 derniers envois. Heures de Bruxelles."
+      >
+        {notifications.length === 0 ? (
+          <p className="px-5 py-6 text-xs text-ink-3 dark:text-snow-3">
+            Aucun envoi pour l’instant. Le premier message que vous envoyez apparaîtra ici.
+          </p>
+        ) : (
+          <div
+            className={adminTableFrameClass + ' focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand'}
+            role="region"
+            aria-labelledby={historyCaptionId}
+            tabIndex={0}
+          >
+            <table className={adminTableClass}>
+              <caption id={historyCaptionId} className="sr-only">
+                Notifications envoyées et planifiées
+              </caption>
+              <thead className={adminTheadClass}>
+                <tr>
+                  <th scope="col" className={adminThClass}>Quand</th>
+                  <th scope="col" className={adminThClass}>Statut</th>
+                  <th scope="col" className={adminThClass}>Type</th>
+                  <th scope="col" className={adminThClass}>Message</th>
+                  <th scope="col" className={adminThClass}>Par</th>
+                  <th scope="col" className={adminThClass}>Appareils</th>
+                </tr>
+              </thead>
+              <tbody className={adminTbodyClass}>
+                {notifications.map((row) => {
+                  const badge = statusBadge(row);
+                  return (
+                    <tr key={row.id} className={adminRowClass}>
+                      <th scope="row" className={adminTdClass + ' whitespace-nowrap text-left font-normal tabular-nums'}>
+                        <time dateTime={row.at}>{row.when}</time>
+                      </th>
+                      <td className={adminTdClass}>
+                        <Badge variant={badge.variant} size="sm">
+                          {badge.label}
+                        </Badge>
+                      </td>
+                      <td className={adminTdClass + ' whitespace-nowrap'}>{TOPIC_LABEL[row.topic]}</td>
+                      <td className={adminTdClass + ' min-w-56 max-w-md'}>
+                        <p className="font-bold text-ink dark:text-snow">{row.title}</p>
+                        <p className="mt-0.5 text-xs text-ink-3 dark:text-snow-3 text-pretty">{row.body}</p>
+                        <p className="mt-0.5 text-xs text-ink-3 dark:text-snow-3">
+                          Ouvre {row.url}
+                        </p>
+                      </td>
+                      <td className={adminTdClass + ' whitespace-nowrap'}>{row.by}</td>
+                      <td className={adminTdClass + ' whitespace-nowrap tabular-nums'}>{deliveryText(row)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
       </AdminSection>
 
       <AdminSection

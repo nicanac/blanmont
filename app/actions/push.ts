@@ -44,7 +44,10 @@ export async function sendAdminPushAction(input: AdminPushMessageInput): Promise
   if (!validation.success) return { success: false, error: validation.errors[0]?.message ?? 'Message invalide.' };
   const { title, body, url, target } = validation.data;
 
-  const result = await sendPush('message', { title, body, url: url || '/' }, target === 'me' ? session.id : undefined);
+  const result = await sendPush('message', { title, body, url: url || '/' }, target === 'me' ? session.id : undefined, {
+    id: session.id,
+    name: session.name,
+  });
   if (result.skipped) return { success: false, error: 'Clés VAPID manquantes : les notifications ne sont pas configurées.' };
 
   await recordActivity({

@@ -6,6 +6,7 @@ import { sendNotification, setVapidDetails } from 'web-push';
 import { after } from 'next/server';
 import { vapidServerConfig } from './config';
 import { listSubscriptions, removeSubscription } from './store';
+import { pushLogEntry, recordPushSend, type PushSender } from './log';
 import type { PushTopic } from './topics';
 
 export interface PushMessage {
@@ -30,8 +31,15 @@ const TTL_SECONDS = 24 * 60 * 60;
 /**
  * Sends `message` to every device subscribed to `topic`, or, with `onlyMemberId`, to that member's
  * devices whatever their topics (the « envoyez-moi un test » of the back office).
+ * Every attempted send is written to the push log (`sender` = the committee member, if any); a
+ * failing log write never fails the send.
  */
-export async function sendPush(topic: PushTopic, message: PushMessage, onlyMemberId?: string): Promise<SendResult> {
+export async function sendPush(
+  topic: PushTopic,
+  message: PushMessage,
+  onlyMemberId?: string,
+  sender?: PushSender,
+): Promise<SendResult> {
   const result: SendResult = { recipients: 0, sent: 0, removed: 0, failed: 0 };
   const config = vapidServerConfig();
   if (!config) return { ...result, skipped: 'not-configured' };
@@ -59,6 +67,9 @@ export async function sendPush(topic: PushTopic, message: PushMessage, onlyMembe
       }),
     );
   }
+  await recordPushSend(pushLogEntry(topic, message, result, { target: onlyMemberId ? 'me' : 'all', sender })).catch((error) =>
+    console.error('[push] log write failed:', error),
+  );
   return result;
 }
 
