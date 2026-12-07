@@ -174,6 +174,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.113.0] - 2026-12-07
+
+### Added
+- feat(admin): admins can view the site as another member or a visitor (« Voir en tant que… ») to check access rights; saves are simulated (#529) (`6946010`)
 ## [0.112.0] - 2026-12-07
 
 ### Added
