@@ -134,7 +134,6 @@ export default function PacelineLoop(): React.ReactElement {
           <button
             type="button"
             onClick={() => setPlaying(!playing)}
-            aria-pressed={playing}
             className="inline-flex min-h-10 items-center gap-1.5 rounded-md border border-line px-3 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink transition-colors hover:border-ink dark:border-night-line dark:text-snow dark:hover:border-snow-3"
           >
             {playing ? <PauseIcon className="size-3.5" aria-hidden="true" /> : <PlayIcon className="size-3.5" aria-hidden="true" />}

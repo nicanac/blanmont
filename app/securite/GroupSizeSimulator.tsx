@@ -54,18 +54,18 @@ export function layoutFormation(size: number, regime: GroupRegime): Formation {
       split = x - gap / 2 + spacing / 2;
       x -= gap;
     }
-    const cols = Math.ceil(count / 2);
     for (let i = 0; i < count; i += 1) {
       const col = Math.floor(i / 2);
       const left = i % 2 === 1;
       riders.push({
         x: x - col * spacing,
         y: left ? FILE_LEFT : FILE_RIGHT,
-        // A road captain rides at the head and at the tail, on the left file.
-        captain: left && (col === 0 || col === cols - 1),
+        // A road captain rides at the head, on the left file, and closes the group as its last
+        // rider: with an odd count the last column holds a single rider, on the right file.
+        captain: (left && col === 0) || i === count - 1,
       });
     }
-    x -= cols * spacing;
+    x -= Math.ceil(count / 2) * spacing;
   });
 
   return {
@@ -238,10 +238,10 @@ export default function GroupSizeSimulator(): React.ReactElement {
           </svg>
           <figcaption className="mt-3 flex flex-wrap gap-x-5 gap-y-2 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
             <span className="inline-flex items-center gap-2">
-              <span aria-hidden="true" className="h-1.5 w-4 rounded-full bg-ink dark:bg-snow" /> Cycliste
+              <span aria-hidden="true" className="h-1.5 w-4 rounded-xs bg-ink dark:bg-snow" /> Cycliste
             </span>
             <span className="inline-flex items-center gap-2">
-              <span aria-hidden="true" className="size-3 rounded-full border-[1.5px] border-brand" /> Capitaine de route
+              <span aria-hidden="true" className="size-3 rounded-sm border-[1.5px] border-brand" /> Capitaine de route
               {captainsRequired ? ', obligatoire' : ', permis'}
             </span>
             <span className="inline-flex items-center gap-2">

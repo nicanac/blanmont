@@ -8,40 +8,58 @@ import { CHECKLIST, CHECKLIST_TOTAL, checklistStorageKey } from './data';
 
 /* A tiny store over localStorage, read through useSyncExternalStore so the
    server render (empty list) and the browser never disagree at hydration. */
+const KEY_PREFIX = 'blanmont:securite:checklist:';
+const KNOWN_IDS = new Set(CHECKLIST.flatMap((group) => group.items.map((item) => item.id)));
 const listeners = new Set<() => void>();
-let memory = '[]'; // fallback when storage is unavailable (private mode, quota)
+// Fallback when storage is unavailable (private mode, quota), kept for its own day only,
+// so a tab left open past midnight starts the new day from a blank list.
+let memory = { key: '', raw: '[]' };
 
 function subscribe(onChange: () => void): () => void {
   listeners.add(onChange);
   window.addEventListener('storage', onChange);
+  // Back to the tab (the next morning, say): read again, the day may have changed.
+  document.addEventListener('visibilitychange', onChange);
   return () => {
     listeners.delete(onChange);
     window.removeEventListener('storage', onChange);
+    document.removeEventListener('visibilitychange', onChange);
   };
 }
 
 function readRaw(): string {
+  const key = checklistStorageKey();
+  const fallback = memory.key === key ? memory.raw : '[]';
   try {
-    return window.localStorage.getItem(checklistStorageKey()) ?? memory;
+    return window.localStorage.getItem(key) ?? fallback;
   } catch {
-    return memory;
+    return fallback;
   }
 }
 
 function writeTicks(next: string[]): void {
-  memory = JSON.stringify(next);
+  const key = checklistStorageKey();
+  memory = { key, raw: JSON.stringify(next) };
   try {
-    window.localStorage.setItem(checklistStorageKey(), memory);
+    // Only today's list is kept: earlier days are dropped as the new one is written.
+    for (let i = window.localStorage.length - 1; i >= 0; i -= 1) {
+      const stored = window.localStorage.key(i);
+      if (stored?.startsWith(KEY_PREFIX) && stored !== key) window.localStorage.removeItem(stored);
+    }
+    window.localStorage.setItem(key, memory.raw);
   } catch {
     // Storage refused: the in-memory copy keeps the list working for this visit.
   }
   listeners.forEach((l) => l());
 }
 
+/** The ticked ids, keeping only items the list still has (an id may be renamed). */
 export function parseTicks(raw: string): string[] {
   try {
     const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [];
+    return Array.isArray(parsed)
+      ? [...new Set(parsed.filter((v): v is string => typeof v === 'string' && KNOWN_IDS.has(v)))]
+      : [];
   } catch {
     return [];
   }

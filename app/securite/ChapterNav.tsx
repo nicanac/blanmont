@@ -16,7 +16,8 @@ function setCurrent(nav: HTMLElement, id: string | null): void {
       // without scrolling the page itself.
       const strip = link.parentElement;
       if (strip && strip.scrollWidth > strip.clientWidth) {
-        strip.scrollTo({ left: link.offsetLeft - 16, behavior: 'smooth' });
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        strip.scrollTo({ left: link.offsetLeft - 16, behavior: reduce ? 'auto' : 'smooth' });
       }
     } else {
       link.removeAttribute('aria-current');

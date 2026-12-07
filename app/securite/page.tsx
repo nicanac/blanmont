@@ -165,7 +165,7 @@ export default function SecuritePage(): React.ReactElement {
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
           <header className="mb-10 grid gap-6 lg:grid-cols-12 lg:gap-8">
             <p className="font-wide text-5xl font-extrabold leading-none tabular-nums text-brand-soft lg:col-span-1" aria-hidden="true">
-              05
+              {String(CHAPTERS.findIndex((c) => c.id === 'chute') + 1).padStart(2, '0')}
             </p>
             <div className="lg:col-span-6">
               <h2 id="chute-title" className={cn(SECTION_HEADLINE, 'text-snow')}>

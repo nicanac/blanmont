@@ -100,7 +100,7 @@ function Lexicon(): React.ReactElement {
   );
 }
 
-function Quiz(): React.ReactElement {
+function Quiz({ scopeRef }: { scopeRef: React.RefObject<HTMLDivElement | null> }): React.ReactElement {
   const [questions, setQuestions] = useState<QuizQuestion[]>(() => buildQuiz());
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
@@ -131,18 +131,21 @@ function Quiz(): React.ReactElement {
     setScore(0);
   };
 
-  // Keys 1 to 3 answer, so the test can be run without the pointer.
+  // Keys 1 to 3 answer, so the test can be run without the pointer: only while focus is in
+  // this block (its tabs included), and never with a modifier (Ctrl/Cmd+1 switches tabs).
   useEffect(() => {
     if (done || picked) return;
     const onKey = (e: KeyboardEvent): void => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       const target = e.target as HTMLElement | null;
-      if (target?.closest('input, textarea, [contenteditable="true"]')) return;
+      if (!target || !scopeRef.current?.contains(target)) return;
+      if (target.closest('input, textarea, [contenteditable="true"]')) return;
       const n = Number(e.key);
       if (n >= 1 && n <= 3 && question) answer(question.options[n - 1].id);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [answer, done, picked, question]);
+  }, [answer, done, picked, question, scopeRef]);
 
   useEffect(() => {
     if (picked) nextRef.current?.focus();
@@ -269,6 +272,7 @@ export default function SignalLexicon(): React.ReactElement {
   const [mode, setMode] = useState<(typeof MODES)[number]['id']>('lexique');
   const baseId = useId();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   const onTabKey = (e: React.KeyboardEvent, index: number): void => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
@@ -279,7 +283,7 @@ export default function SignalLexicon(): React.ReactElement {
   };
 
   return (
-    <div className="space-y-6">
+    <div ref={rootRef} className="space-y-6">
       <div role="tablist" aria-label="Mode" className="inline-flex border border-ink dark:border-snow-3">
         {MODES.map((m, i) => (
           <button
@@ -302,7 +306,7 @@ export default function SignalLexicon(): React.ReactElement {
         ))}
       </div>
       <div id={`${baseId}-panel`} role="tabpanel" aria-labelledby={`${baseId}-tab-${mode}`}>
-        {mode === 'lexique' ? <Lexicon /> : <Quiz />}
+        {mode === 'lexique' ? <Lexicon /> : <Quiz scopeRef={rootRef} />}
       </div>
     </div>
   );

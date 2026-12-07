@@ -120,6 +120,15 @@ describe('art. 43bis regime', () => {
     // Every rider stays on the plan.
     expect(Math.min(...split.riders.map((r) => r.x))).toBeGreaterThan(0);
   });
+
+  it('draws a head and a tail captain for odd group sizes too', () => {
+    for (const [size, regime] of [[25, 'groupe'], [51, 'groupe-encadre'], [79, 'groupe-encadre']] as const) {
+      const captains = layoutFormation(size, regime).riders.filter((r) => r.captain);
+      expect(captains, `${size}`).toHaveLength(2);
+    }
+    // Split 155 = 78 + 77: each group keeps its two captains.
+    expect(layoutFormation(155, 'hors-cadre').riders.filter((r) => r.captain)).toHaveLength(4);
+  });
 });
 
 describe('GroupSizeSimulator', () => {
@@ -181,12 +190,13 @@ describe('paceline', () => {
   it('steps by hand and can be paused', async () => {
     const user = userEvent.setup();
     render(<PacelineLoop />);
-    expect(screen.getByRole('button', { name: /Pause/ })).toHaveAttribute('aria-pressed', 'true');
+    // The label says the action; no aria-pressed on top of it, or a reader hears « Pause, pressed ».
+    expect(screen.getByRole('button', { name: /Pause/ })).not.toHaveAttribute('aria-pressed');
 
     await user.click(screen.getByRole('button', { name: /Glisser dans le vent/ }));
     expect(screen.getByRole('img')).toHaveAccessibleName(/Temps 3 sur 4/);
     // Choosing a beat stops the autoplay.
-    expect(screen.getByRole('button', { name: /Lecture/ })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('button', { name: /Lecture/ })).toBeInTheDocument();
   });
 });
 
@@ -233,6 +243,28 @@ describe('signals', () => {
     expect(screen.getByText(`${SIGNALS.length}/${SIGNALS.length}`)).toBeInTheDocument();
     expect(screen.getByText(/Sans faute/)).toBeInTheDocument();
   });
+
+  it('ignores digit keys with a modifier or from outside the block', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <a href="#ailleurs">Ailleurs</a>
+        <SignalLexicon />
+      </>
+    );
+    await user.click(screen.getByRole('tab', { name: 'S’entraîner' }));
+    // Ctrl+1 switches browser tabs: it must not answer.
+    await user.keyboard('{Control>}1{/Control}');
+    expect(screen.queryByRole('button', { name: /Suivante/ })).toBeNull();
+    // Focus elsewhere on the page: no answer either.
+    screen.getByRole('link', { name: 'Ailleurs' }).focus();
+    await user.keyboard('1');
+    expect(screen.queryByRole('button', { name: /Suivante/ })).toBeNull();
+    // Back in the block, the key answers.
+    screen.getByRole('tab', { name: 'S’entraîner' }).focus();
+    await user.keyboard('1');
+    expect(screen.getByRole('button', { name: /Suivante|Voir le score/ })).toBeInTheDocument();
+  });
 });
 
 describe('RideChecklist', () => {
@@ -240,7 +272,8 @@ describe('RideChecklist', () => {
     // 23:30 UTC on 7 December is already 8 December in Brussels.
     expect(checklistStorageKey(new Date('2026-12-07T23:30:00Z'))).toBe('blanmont:securite:checklist:2026-12-08');
     expect(parseTicks('not json')).toEqual([]);
-    expect(parseTicks('["a",1,"b"]')).toEqual(['a', 'b']);
+    // Only ids the list still has, once each.
+    expect(parseTicks('["casque",1,"freins","renamed","casque"]')).toEqual(['casque', 'freins']);
   });
 
   it('persists ticks and resets them', async () => {
@@ -255,6 +288,38 @@ describe('RideChecklist', () => {
 
     await user.click(screen.getByRole('button', { name: /Tout décocher/ }));
     expect(screen.getByLabelText(/Casque/)).not.toBeChecked();
+  });
+
+  it('keeps only the list of the day in storage', () => {
+    window.localStorage.setItem('blanmont:securite:checklist:2020-01-01', '["casque"]');
+    window.localStorage.setItem('autre:cle', 'garde');
+    render(<RideChecklist />);
+    expect(screen.getByLabelText(/Casque/)).not.toBeChecked();
+    fireEvent.click(screen.getByLabelText(/Freins/));
+    expect(window.localStorage.getItem('blanmont:securite:checklist:2020-01-01')).toBeNull();
+    expect(window.localStorage.getItem('autre:cle')).toBe('garde');
+  });
+
+  it('starts a blank list after midnight in a tab left open, storage refused', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-07T22:50:00Z')); // 23:50 in Brussels
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+    try {
+      render(<RideChecklist />);
+      fireEvent.click(screen.getByLabelText(/Casque/));
+      expect(screen.getByLabelText(/Casque/)).toBeChecked();
+
+      vi.setSystemTime(new Date('2026-12-07T23:10:00Z')); // 00:10 the next day
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      expect(screen.getByLabelText(/Casque/)).not.toBeChecked();
+    } finally {
+      setItem.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });
 
