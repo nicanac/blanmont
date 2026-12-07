@@ -107,6 +107,12 @@ describe('parseEntry', () => {
       expect(entry.text).not.toMatch(/takeover|xss|secret/i);
     }
     expect(parseEntry('Bump a dependency', 'fixed', 'Security').security).toBe(true);
+    // The safety charter page is not a security fix: its line stays readable.
+    expect(parseEntry('feat(securite): « Voir la démo » under each peloton call (#532)', 'added')).toMatchObject({
+      area: 'Charte de sécurité',
+      text: '« Voir la démo » under each peloton call',
+      security: false,
+    });
     // An ordinary login fix stays readable.
     expect(parseEntry('fix(auth): send the first-login email from the server', 'fixed')).toMatchObject({
       area: 'Connexion',
@@ -201,7 +207,10 @@ describe('CHANGELOG.md of the repository', () => {
   });
 
   it('starts with the version of package.json, so the footer badge shows the deployed version', () => {
-    expect(getCurrentVersion()).toEqual({ version: packageJson.version, date: getReleases()[0].date });
+    expect(getCurrentVersion()).toEqual({
+      version: packageJson.version,
+      date: getReleases()[0].date,
+    });
   });
 
   it('prints no commit prefix, PR number or hash in any entry', () => {

@@ -1,0 +1,54 @@
+{
+  "display": {
+    "width": 480,
+    "height": 240,
+    "dpr": 2.0
+  },
+  "requiredCell": {
+    "width": 960,
+    "height": 480
+  },
+  "frames": 150,
+  "texture": {
+    "maxSize": 4096,
+    "columnsPerSheet": 4,
+    "rowsPerSheet": 8,
+    "framesPerSheet": 32,
+    "sheetCount": 5
+  },
+  "decodedFrameMemoryMiB": 263.7,
+  "sourceCheck": {
+    "width": 960,
+    "height": 480,
+    "required_width": 960,
+    "required_height": 480,
+    "width_ratio": 1.0,
+    "height_ratio": 1.0,
+    "passes": true
+  },
+  "cellCheck": null,
+  "temporalCheck": null,
+  "driver": "state",
+  "parameterSpace": "circular",
+  "timeControl": "autonomous",
+  "access": "sequential",
+  "backgroundOwner": "video",
+  "delivery": {
+    "selected": "baked-video",
+    "reasonCodes": [
+      "background-baked-into-video"
+    ],
+    "atlasWithinBudget": false,
+    "thresholds": {
+      "atlasMaxSheets": 1,
+      "atlasMaxDecodedMemoryMiB": 192.0,
+      "linearVideoMinFrames": 180
+    }
+  },
+  "runtime": {
+    "renderer": "baked-video",
+    "controller": "autonomous-playback"
+  },
+  "failures": [],
+  "passes": true
+}

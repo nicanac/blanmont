@@ -365,7 +365,7 @@ interface Ids {
   wipe: string;
 }
 
-export function RideScene({ pose, reveal, state, theme, shell, idPrefix = 'ride' }: { pose: RidePose; reveal: number; state: OutfitMotionState; theme: 'day' | 'night'; shell: boolean; idPrefix?: string }): React.ReactElement {
+export function RideScene({ pose, reveal, state, theme, shell, idPrefix = 'ride', rings: withRings = true }: { pose: RidePose; reveal: number; state: OutfitMotionState; theme: 'day' | 'night'; shell: boolean; idPrefix?: string; /** Isotherm rings behind the rider (the outfit guide's ground); off for other scenes. */ rings?: boolean }): React.ReactElement {
   const p = palettes[theme];
   const kit = KITS[state];
   const ids: Ids = {
@@ -437,9 +437,11 @@ export function RideScene({ pose, reveal, state, theme, shell, idPrefix = 'ride'
 
       <g clipPath={`url(#${ids.wipe})`}>
         <rect width={150} height={225} fill={p.ground} />
-        <g mask={`url(#${ids.fade})`} opacity={p.ringAlpha}>
-          {rings}
-        </g>
+        {withRings && (
+          <g mask={`url(#${ids.fade})`} opacity={p.ringAlpha}>
+            {rings}
+          </g>
+        )}
 
         {/* Road: the ground line of the video, a dashed centre line running under the wheels. */}
         <g mask={`url(#${ids.road})`}>
