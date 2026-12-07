@@ -68,7 +68,10 @@ export default function RideTraceReviews({
     );
   }
 
-  const markSaved = (traceId: string, review: { rating: number; comment: string }): void => {
+  const markSaved = (
+    traceId: string,
+    review: { rating: number; comment: string; answers: Record<string, string> }
+  ): void => {
     setLoaded(
       (prev) =>
         prev && {
@@ -81,6 +84,7 @@ export default function RideTraceReviews({
                     ...(t.existing ?? { id: `${traceId}-${memberId}`, traceId, memberId }),
                     rating: review.rating,
                     comment: review.comment,
+                    answers: review.answers,
                   } as Feedback,
                 }
               : t

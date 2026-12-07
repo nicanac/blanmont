@@ -173,6 +173,8 @@ export interface Feedback {
   updatedAt?: string;
   /** ID of the member who left the feedback (optional). */
   memberId?: string;
+  /** Optional quick answers (`{ questionId: optionId }`, see trace-review-questions.ts). */
+  answers?: Record<string, string>;
 }
 
 /**

@@ -89,7 +89,8 @@ export const submitFeedback = async (
   rating: number,
   comment: string,
   feedbackId?: string,
-  author?: { memberName?: string; memberPhotoUrl?: string }
+  author?: { memberName?: string; memberPhotoUrl?: string },
+  answers?: Record<string, string>
 ): Promise<void> => {
   const validation = safeValidate(SubmitFeedbackSchema, {
     traceId,
@@ -97,6 +98,7 @@ export const submitFeedback = async (
     rating,
     comment,
     feedbackId,
+    answers,
   });
 
   if (!validation.success) {
@@ -127,11 +129,16 @@ export const submitFeedback = async (
   if (author?.memberName) authorFields.memberName = author.memberName;
   if (author?.memberPhotoUrl) authorFields.memberPhotoUrl = author.memberPhotoUrl;
 
+  // Answers are optional. On an update, an empty set clears the ones saved before (null deletes
+  // the key); callers that do not pass `answers` at all leave them untouched.
+  const answered = Boolean(validData.answers && Object.keys(validData.answers).length > 0);
+
   if (targetId) {
     await updateRecord('feedback', targetId, {
       comment: validData.comment,
       rating: validData.rating,
       ...authorFields,
+      ...(answers === undefined ? {} : { answers: answered ? validData.answers : null }),
       updatedAt: new Date().toISOString(),
     });
   } else {
@@ -142,6 +149,7 @@ export const submitFeedback = async (
       comment: validData.comment,
       rating: validData.rating,
       ...authorFields,
+      ...(answered ? { answers: validData.answers } : {}),
       createdAt: new Date().toISOString(),
     });
   }

@@ -287,10 +287,12 @@ Member reviews, comments, and star ratings for specific routes.
     "memberName": "Laurent Vanbelle",
     "rating": 5,
     "comment": "Superbe tracé, routes calmes et très beau panorama !",
+    "answers": { "surface": "lisse", "traffic": "calme", "effort": "prevu" },
     "createdAt": "2025-12-12T10:47:00.000Z"
   }
 }
 ```
+`answers` is optional (older reviews have none): the quick multiple-choice questions of the review form, `{ questionId: optionId }`. Questions and options are defined in [`trace-review-questions.ts`](app/lib/trace-review-questions.ts) (surface, traffic, felt effort); the server keeps only known ids, so any subset can be present. Saved ids are never renamed.
 
 ### 3.8a. `/settings/admin-access` — Back-office Access Matrix
 Which non-admin role opens which admin section ([admin-rbac.md](admin-rbac.md)); edited on `/admin/acces` (admins only). Absent node = suggested defaults. Unknown roles/sections are ignored on read and refused on save.

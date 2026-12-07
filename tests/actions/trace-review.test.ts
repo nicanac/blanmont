@@ -75,7 +75,7 @@ describe('submitTraceReview (route sheet reviews)', () => {
     expect(submitFeedback).toHaveBeenCalledWith('trace_01', 'm-julie', 4, 'Belle boucle', undefined, {
       memberName: 'Julie Renard',
       memberPhotoUrl: undefined,
-    });
+    }, {});
     expect(syncTraceRatingStats).toHaveBeenCalledWith('trace_01');
     expect(revalidateTag).toHaveBeenCalledWith('traces', { expire: 0 });
     expect(revalidatePath).toHaveBeenCalledWith('/traces/trace_01');
@@ -90,7 +90,7 @@ describe('submitTraceReview (route sheet reviews)', () => {
     expect(submitFeedback).toHaveBeenCalledWith('trace_01', 'm-julie', 5, 'Mieux en été', 'fb_julie', {
       memberName: 'Julie Renard',
       memberPhotoUrl: undefined,
-    });
+    }, {});
   });
 
   it('stores the live member photo from RTDB instead of a stale login cookie photo (#528)', async () => {
@@ -108,7 +108,37 @@ describe('submitTraceReview (route sheet reviews)', () => {
     expect(submitFeedback).toHaveBeenCalledWith('trace_01', 'm-julie', 5, 'Super sortie', undefined, {
       memberName: 'Julie Renard',
       memberPhotoUrl: freshPhoto,
-    });
+    }, {});
+  });
+
+  it('passes the optional quick answers, keeping only known choices', async () => {
+    getSessionUser.mockResolvedValue(member);
+    await submitTraceReview(
+      form({
+        traceId: 'trace_01',
+        rating: '4',
+        comment: 'Belle boucle',
+        q_surface: 'lisse',
+        q_traffic: 'inconnu',
+        q_effort: 'dur',
+      })
+    );
+    expect(submitFeedback).toHaveBeenCalledWith(
+      'trace_01',
+      'm-julie',
+      4,
+      'Belle boucle',
+      undefined,
+      expect.any(Object),
+      { surface: 'lisse', effort: 'dur' }
+    );
+  });
+
+  it('does not require any quick answer', async () => {
+    getSessionUser.mockResolvedValue(member);
+    const result = await submitTraceReview(form({ traceId: 'trace_01', rating: '3', comment: 'Ok' }));
+    expect(result.ok).toBe(true);
+    expect(submitFeedback.mock.calls[0][6]).toEqual({});
   });
 
   it('checks the rating, the comment and the route', async () => {

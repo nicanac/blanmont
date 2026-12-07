@@ -95,6 +95,8 @@ export const SubmitFeedbackSchema = z.object({
   rating: z.number().int().min(1, 'Rating must be at least 1').max(5, 'Rating must be at most 5'),
   comment: z.string().min(1, 'Comment is required').max(1000, 'Comment must be less than 1000 characters'),
   feedbackId: notionIdSchema.optional(),
+  /** Optional quick answers, already filtered to known question and option ids. */
+  answers: z.record(z.string(), z.string()).optional(),
 });
 
 export type SubmitFeedbackInput = z.infer<typeof SubmitFeedbackSchema>;

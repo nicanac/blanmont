@@ -5,6 +5,8 @@ import { toast } from 'sonner';
 import { submitTraceReview } from '@/app/actions/traces';
 import { Button } from '@/app/components/ui/Button';
 import PeekRating from '@/app/components/ui/PeekRating';
+import { ReviewQuickQuestions } from '@/app/components/traces/ReviewQuickQuestions';
+import { sanitizeReviewAnswers, type ReviewAnswers } from '@/app/lib/trace-review-questions';
 import type { Feedback } from '@/app/types';
 
 /** Read on the tip and by screen readers: what each note means for a route. */
@@ -15,7 +17,7 @@ export interface TraceReviewFormProps {
   /** The member's own review of this trace, when there is one: the fields start from it. */
   existing: Feedback | null;
   /** Called once the review is saved, with what was saved. */
-  onSaved?: (review: { rating: number; comment: string }) => void;
+  onSaved?: (review: { rating: number; comment: string; answers: ReviewAnswers }) => void;
   /** Smaller textarea for the compact prompts (home, calendar drawer). */
   compact?: boolean;
   /** Fixed ids for the route sheet, where FeedbackList scrolls to the form and focuses the comment. */
@@ -49,6 +51,9 @@ export function TraceReviewForm({
   const ratingLabelId = `${uid}-note`;
   const [rating, setRating] = useState<number>(existing?.rating ?? 0);
   const [comment, setComment] = useState(existing?.comment ?? '');
+  const [answers, setAnswers] = useState<ReviewAnswers>(() =>
+    sanitizeReviewAnswers(existing?.answers)
+  );
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -60,7 +65,7 @@ export function TraceReviewForm({
         toast.success(
           result.updated ? 'Votre avis est mis à jour.' : 'Merci, votre avis est publié.'
         );
-        onSaved?.({ rating, comment: comment.trim() });
+        onSaved?.({ rating, comment: comment.trim(), answers });
       } else {
         setError(result.message ?? 'Votre avis n’a pas pu être enregistré.');
       }
@@ -128,6 +133,8 @@ export function TraceReviewForm({
               className="w-full rounded-md border border-line bg-white p-3 text-sm text-ink placeholder:text-ink-3 focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand dark:border-night-line dark:bg-night-2 dark:text-snow dark:placeholder:text-snow-3"
             />
           </div>
+
+          <ReviewQuickQuestions value={answers} onChange={setAnswers} />
 
           {existing && (
             <p className="text-xs text-ink-3 dark:text-snow-3">
