@@ -17,12 +17,13 @@ export const TONE_MARK_CLASS: Record<PlannerTone, string> = {
 /** Accessible name of a day: « samedi 14 mars 2027, 1 sortie : Ottignies, Blanmont, 08:30 ». */
 export function dayAccessibleName(day: PlannerDay): string {
   const label = longDayLabel(day.iso);
-  if (day.events.length === 0) return `${label}, aucune sortie${day.isToday ? ", aujourd'hui" : ''}`;
+  const note = `${day.holiday ? `, jour férié : ${day.holiday}` : ''}${day.isToday ? ", aujourd'hui" : ''}`;
+  if (day.events.length === 0) return `${label}, aucune sortie${note}`;
   const rides = day.events
     .map((e) => [e.location || 'Lieu à préciser', e.group || 'Blanmont', e.departure].filter(Boolean).join(', '))
     .join(' ; ');
   const count = day.events.length > 1 ? `${day.events.length} sorties` : '1 sortie';
-  return `${label}, ${count} : ${rides}${day.isToday ? ", aujourd'hui" : ''}`;
+  return `${label}, ${count} : ${rides}${note}`;
 }
 
 interface PlannerDayCellProps {
@@ -58,6 +59,7 @@ export default function PlannerDayCell({
       role="gridcell"
       tabIndex={isActive ? 0 : -1}
       aria-label={dayAccessibleName(day)}
+      title={day.holiday}
       data-iso={day.iso}
       onClick={() => onOpen(day.iso)}
       onFocus={() => onFocusDay(day.iso)}
@@ -66,7 +68,11 @@ export default function PlannerDayCell({
         'group/day relative flex cursor-pointer select-none flex-col justify-between border-line p-0.5 transition-colors duration-150 dark:border-night-line',
         'hover:bg-brand-tint focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand dark:hover:bg-night-line',
         linear ? 'h-12 min-w-0 border-l' : 'min-h-12 rounded-xs border',
-        day.isWeekend ? 'bg-paper-2 dark:bg-night-3' : 'bg-white dark:bg-night-2',
+        day.holiday
+          ? 'bg-ambre/15 dark:bg-ambre/20'
+          : day.isWeekend
+            ? 'bg-paper-2 dark:bg-night-3'
+            : 'bg-white dark:bg-night-2',
       )}
     >
       <span
@@ -75,13 +81,20 @@ export default function PlannerDayCell({
           'self-start px-0.5 font-narrow text-legend font-bold leading-4 tabular-nums',
           day.isToday
             ? 'rounded-xs bg-ink text-white dark:bg-snow dark:text-night'
-            : day.isPast
-              ? 'text-ink-3 dark:text-snow-3'
-              : 'text-ink-2 dark:text-snow-2',
+            : day.holiday
+              ? 'text-ambre-ink dark:text-ambre'
+              : day.isPast
+                ? 'text-ink-3 dark:text-snow-3'
+                : 'text-ink-2 dark:text-snow-2',
         )}
       >
         {day.day}
       </span>
+
+      {day.holiday ? (
+        // Corner tick of the sheet: the holiday's mark; its name is in the accessible name and the list below.
+        <span aria-hidden="true" className="absolute right-0 top-0 size-2 rounded-bl-xs bg-ambre" />
+      ) : null}
 
       {first ? (
         <span

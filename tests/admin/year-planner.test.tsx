@@ -51,6 +51,23 @@ function linearGrid(): HTMLElement {
   return screen.getByRole('grid', { name: /un mois par ligne/ });
 }
 
+describe('YearPlanner holidays', () => {
+  it('names the holiday in the day label and lists every holiday of the year', () => {
+    render(<YearPlanner year={2027} todayIso="2026-12-07" initialEvents={[]} />);
+    const cell = within(linearGrid()).getByRole('gridcell', { name: /29 mars 2027.*jour férié : Lundi de Pâques/ });
+    expect(cell).toHaveAttribute('title', 'Lundi de Pâques');
+    expect(screen.getByRole('heading', { name: 'Jours fériés 2027' })).toBeInTheDocument();
+    expect(screen.getByText('Fête nationale')).toBeInTheDocument();
+  });
+
+  it('opens the day sheet from the holiday list, with the holiday named', async () => {
+    render(<YearPlanner year={2027} todayIso="2026-12-07" initialEvents={[]} />);
+    fireEvent.click(screen.getByRole('button', { name: /21 juil/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/Jour férié · Fête nationale/)).toBeInTheDocument();
+  });
+});
+
 describe('YearPlanner', () => {
   it('shows every day of the year once per layout, with its rides in the accessible name', () => {
     render(

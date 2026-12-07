@@ -6,6 +6,7 @@
  * Dates are plain `YYYY-MM-DD` strings computed in UTC, so the server timezone never shifts a day.
  */
 import { MONTH_NAMES } from '@/app/calendrier/calendar-helpers';
+import { belgianHolidays } from '@/app/lib/belgian-holidays';
 import type { CalendarEvent } from '@/app/types';
 
 /** Columns of the linear planner: 31 days plus up to 6 leading weekdays (a month starting on a Sunday). */
@@ -30,7 +31,20 @@ export interface PlannerDay {
   isWeekend: boolean;
   isToday: boolean;
   isPast: boolean;
+  /** Name of the public holiday on this day (« Lundi de Pâques »), if any. */
+  holiday?: string;
   events: CalendarEvent[];
+}
+
+/** A public holiday of the year, with what the calendar manager needs to know about it. */
+export interface PlannerHoliday {
+  iso: string;
+  name: string;
+  /** 0 = Monday … 6 = Sunday. */
+  weekday: number;
+  isPast: boolean;
+  /** Rides planned that day. */
+  rides: number;
 }
 
 export interface PlannerMonth {
@@ -47,6 +61,8 @@ export interface PlannerMonth {
 export interface PlannerYear {
   year: number;
   months: PlannerMonth[];
+  /** Public holidays of the year, in calendar order. */
+  holidays: PlannerHoliday[];
   /** Rides in the year. */
   rides: number;
   /** Saturdays and Sundays still to come in the year that hold no ride. */
@@ -95,6 +111,8 @@ export function buildPlannerYear(
   // Earliest departure first, so the cell shows the morning ride.
   for (const list of byDate.values()) list.sort((a, b) => (a.departure || '').localeCompare(b.departure || ''));
 
+  const holidayNames = new Map(belgianHolidays(year).map((h) => [h.iso, h.name]));
+
   let rides = 0;
   let openSaturdays = 0;
   let openSundays = 0;
@@ -122,6 +140,7 @@ export function buildPlannerYear(
         isWeekend: weekday >= 5,
         isToday: iso === todayIso,
         isPast,
+        holiday: holidayNames.get(iso),
         events: dayEvents,
       });
     }
@@ -129,7 +148,13 @@ export function buildPlannerYear(
     months.push({ month0, label: MONTH_NAMES[month0], offset, days, rides: monthRides });
   }
 
-  return { year, months, rides, openSaturdays, openSundays };
+  const holidays = months.flatMap((m) =>
+    m.days
+      .filter((d) => d.holiday)
+      .map((d) => ({ iso: d.iso, name: d.holiday as string, weekday: d.weekday, isPast: d.isPast, rides: d.events.length })),
+  );
+
+  return { year, months, holidays, rides, openSaturdays, openSundays };
 }
 
 /** How the grid is drawn: one row per month (desktop) or one 7-column card per month (phone, tablet). */
@@ -272,4 +297,12 @@ export function longDayLabel(iso: string): string {
     month: 'long',
     year: 'numeric',
   }).format(new Date(Date.UTC(year, month0, day)));
+}
+
+/** « lun. 5 avr. », the short label of a day in lists. */
+export function shortDayLabel(iso: string): string {
+  const { year, month0, day } = parse(iso);
+  return new Intl.DateTimeFormat('fr-BE', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).format(
+    new Date(Date.UTC(year, month0, day)),
+  );
 }
