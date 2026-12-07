@@ -8,6 +8,7 @@ import { vapidServerConfig } from './config';
 import { recordPushNotification } from './history';
 import { listSubscriptions, removeSubscription } from './store';
 import type { PushTopic } from './topics';
+import { assertNotSimulating } from '@/app/lib/auth/simulation-guard';
 
 export interface PushMessage {
   title: string;
@@ -33,6 +34,7 @@ const TTL_SECONDS = 24 * 60 * 60;
  * devices whatever their topics (the « envoyez-moi un test » of the back office).
  */
 export async function sendPush(topic: PushTopic, message: PushMessage, onlyMemberId?: string): Promise<SendResult> {
+  await assertNotSimulating(); // « Voir en tant que… »: nothing leaves the site while simulating
   const result: SendResult = { recipients: 0, sent: 0, removed: 0, failed: 0 };
   const config = vapidServerConfig();
   if (!config) return { ...result, skipped: 'not-configured' };

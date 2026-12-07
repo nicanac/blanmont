@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import './globals.css';
 import { Archivo } from 'next/font/google';
 import { AuthProvider } from './context/AuthContext';
+import ViewAsBanner from './components/layout/ViewAsBanner';
 import { ThemeProvider } from './context/ThemeContext';
 import { GroupLabelsProvider } from './context/GroupLabelsContext';
 import { getCachedGroupSettings } from './lib/firebase/group-settings';
@@ -141,6 +142,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <ConditionalFooter>
                 <Footer />
               </ConditionalFooter>
+
+              <ViewAsBanner />
 
               <Toaster
                 position="top-right"

@@ -20,6 +20,7 @@ import { extractKomootOgImage } from '../trace-route';
 import { isKomootUrl } from '../urlUtils';
 import { notifyInBackground } from '../push/send';
 import { traceMessage } from '../push/messages';
+import { assertNotSimulating } from '@/app/lib/auth/simulation-guard';
 
 /** Members who opted in hear about a trace once it is saved; never delays or fails the save. */
 function notifyNewTrace(id: string, record: Record<string, unknown>): void {
@@ -61,6 +62,7 @@ async function uploadTraceGpxToStorage(
   const bucketName = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
   if (!bucketName || !gpxContent.trim()) return undefined;
   try {
+    await assertNotSimulating(); // « Voir en tant que… »: no Storage upload while simulating
     const { getAdminStorage } = await import('./admin');
     const bucket = getAdminStorage().bucket(bucketName);
     const file = bucket.file(`traces/${traceId}/route.gpx`);

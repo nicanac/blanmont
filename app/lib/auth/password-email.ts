@@ -12,6 +12,8 @@
  * Firebase client SDK. Honours FIREBASE_AUTH_EMULATOR_HOST for local tests.
  */
 
+import { assertNotSimulating } from './simulation-guard';
+
 export type PasswordEmailFailure = 'rate_limited' | 'not_configured' | 'failed';
 
 export type PasswordEmailResult =
@@ -43,6 +45,7 @@ async function requestResetEmail(
   email: string,
   continueUrl: string | null
 ): Promise<{ ok: true } | { ok: false; code: string }> {
+  await assertNotSimulating(); // « Voir en tant que… »: no e-mail leaves the site while simulating
   const response = await fetch(`${identityToolkitBase()}/accounts:sendOobCode?key=${encodeURIComponent(apiKey)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
