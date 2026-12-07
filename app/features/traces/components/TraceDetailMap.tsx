@@ -174,7 +174,7 @@ export default function TraceDetailMap({
   const activeLayer = TILE_LAYERS[layer];
 
   return (
-    <div className="relative h-[340px] sm:h-[420px] w-full bg-paper-2 dark:bg-night-3">
+    <div className="relative isolate z-0 h-[340px] sm:h-[420px] w-full bg-paper-2 dark:bg-night-3">
       <div
         className="absolute left-14 right-3 top-3 z-[400] flex flex-wrap items-center justify-end gap-1.5"
         role="group"

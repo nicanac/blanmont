@@ -85,6 +85,7 @@ export async function updateProfilePhotoAction(input: string | FormData, memberI
 
   await updateMemberPhoto(validation.data.memberId, validation.data.photoUrl);
   revalidatePath('/profile');
+  revalidatePath('/traces/[id]', 'page');
   return finalPhotoUrl;
 }
 

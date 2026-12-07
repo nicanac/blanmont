@@ -134,7 +134,7 @@ export default function TraceCatalogueMap({
         }))}
       />
 
-      <div className="relative h-[460px] sm:h-[540px] w-full overflow-hidden rounded-md border border-line bg-paper-2 dark:border-night-line dark:bg-night-3">
+      <div className="relative isolate z-0 h-[460px] sm:h-[540px] w-full overflow-hidden rounded-md border border-line bg-paper-2 dark:border-night-line dark:bg-night-3">
         <div className="absolute right-3 top-3 z-[400]">
           <TileSwitch value={layer} onChange={setLayer} />
         </div>
