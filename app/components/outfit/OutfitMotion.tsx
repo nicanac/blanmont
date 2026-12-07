@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { cn } from '@/app/utils/cn';
 import type { BodyZone, OutfitBand } from '@/app/lib/ride-outfit';
 import { createSegmentPlayer, type MotionTimeline, type SegmentPlayer } from '@/app/lib/motion/segment-player';
 import timelineJson from '@/public/motion/outfit-dress/timeline.json';
 import rider from '@/public/motion/outfit-dress/rider.json';
 import { OutfitFigure, OutfitFigureKey } from './OutfitFigure';
+import { OutfitRide } from './OutfitRide';
 
 /**
  * The rider of the outfit guide as an oil-motion asset: one chained video (base → été → tempéré
@@ -16,6 +17,10 @@ import { OutfitFigure, OutfitFigureKey } from './OutfitFigure';
  * straight to the band's frame. The waterproof shell is a dashed hydro outline drawn over the
  * video with the renderer's own geometry (`rider.json`). When the browser cannot play the video
  * or it fails, the SVG map-legend figure (OutfitFigure) takes its place.
+ *
+ * Once dressed and on screen, the rider rides off (OutfitRide): a plotter wipe to a side view on
+ * the bike, four pedal turns, a foot down. A comfort change wipes back to the front view first,
+ * re-dresses, then rides again. Reduced motion never rides.
  */
 
 export const OUTFIT_TIMELINE = timelineJson as MotionTimeline;
@@ -91,6 +96,8 @@ export function OutfitMotion({ band, coverage, shell, label, className }: Outfit
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const [settledOn, setSettledOn] = useState<OutfitMotionState | null>(null);
+  /** The ride-off on screen, in the outfit it started with; `leaving` while it wipes back. */
+  const [ride, setRide] = useState<{ state: OutfitMotionState; leaving: boolean } | null>(null);
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const playerRef = useRef<SegmentPlayer | null>(null);
@@ -99,7 +106,23 @@ export function OutfitMotion({ band, coverage, shell, label, className }: Outfit
   const targetRef = useRef<OutfitMotionState>(target);
   /** Last state the rider settled on: a theme reload resumes there instead of replaying from base. */
   const settledRef = useRef<OutfitMotionState | null>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const rideRef = useRef<typeof ride>(null);
+  const inViewRef = useRef(false);
+  const reducedRef = useRef(reducedMotion);
+  useEffect(() => {
+    reducedRef.current = reducedMotion;
+  }, [reducedMotion]);
   const src = outfitVideoSrc(theme, dpr);
+
+  /** Rides off when the rider is dressed for the target and visible (called from events only). */
+  const maybeRide = useCallback((): void => {
+    const state = settledRef.current;
+    if (reducedRef.current || rideRef.current || !inViewRef.current) return;
+    if (!state || state === 'base' || state !== targetRef.current) return;
+    rideRef.current = { state, leaving: false };
+    setRide(rideRef.current);
+  }, []);
   const useVideo = playable && !failed;
 
   // One player per source. A theme change is a controlled reload that resumes on the hold.
@@ -120,6 +143,7 @@ export function OutfitMotion({ band, coverage, shell, label, className }: Outfit
             const id = OUTFIT_TIMELINE.states[index].id as OutfitMotionState;
             settledRef.current = id;
             setSettledOn(id);
+            maybeRide();
           },
           onError: () => setFailed(true),
         });
@@ -141,14 +165,45 @@ export function OutfitMotion({ band, coverage, shell, label, className }: Outfit
       player?.destroy();
       playerRef.current = null;
     };
-  }, [useVideo, src, reducedMotion]);
+  }, [useVideo, src, reducedMotion, maybeRide]);
 
-  // Comfort or forecast change: dress or undress from the current frame.
+  // The ride waits until the figure is on screen: nobody should miss it below the fold.
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!useVideo || !box || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        inViewRef.current = entry.isIntersecting;
+        if (entry.isIntersecting) maybeRide();
+      },
+      { threshold: 0.6 }
+    );
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [useVideo, maybeRide]);
+
+  // Comfort or forecast change: on the bike, wipe back to the front view first (onLeft below);
+  // standing, dress or undress from the current frame.
   useEffect(() => {
     if (targetRef.current === target) return;
     targetRef.current = target;
+    const current = rideRef.current;
+    if (current) {
+      if (!current.leaving) {
+        rideRef.current = { ...current, leaving: true };
+        setRide(rideRef.current);
+      }
+      return;
+    }
     playerRef.current?.goTo(target);
   }, [target]);
+
+  const onRideLeft = (): void => {
+    rideRef.current = null;
+    setRide(null);
+    // Settles at once (onStateChange → maybeRide) when the target is the outfit already worn.
+    playerRef.current?.goTo(targetRef.current);
+  };
 
   if (!useVideo) {
     return (
@@ -161,11 +216,12 @@ export function OutfitMotion({ band, coverage, shell, label, className }: Outfit
     );
   }
 
-  const shellOn = shell.length > 0 && settledOn === target;
+  const riding = ride !== null && !reducedMotion;
+  const shellOn = shell.length > 0 && settledOn === target && !riding;
 
   return (
     <>
-      <div role="img" aria-label={label} className={cn('relative aspect-[2/3] w-full', className)}>
+      <div ref={boxRef} role="img" aria-label={label} className={cn('relative aspect-[2/3] w-full', className)}>
         <video
           ref={videoRef}
           src={src}
@@ -201,6 +257,9 @@ export function OutfitMotion({ band, coverage, shell, label, className }: Outfit
             )}
           />
         </svg>
+        {riding && (
+          <OutfitRide state={ride.state} theme={theme} shell={shell.length > 0} leaving={ride.leaving} onLeft={onRideLeft} />
+        )}
       </div>
       {shell.length > 0 && (
         <figcaption className="mt-2 flex justify-center font-narrow text-legend uppercase tracking-[0.08em] text-ink-3 sm:justify-start dark:text-snow-3">

@@ -13,6 +13,13 @@ storyboard:
 keyframes: [base, ete, tempere, frais, froid, hiver]
 clip_chain: "clip i = K(i) → K(i+1), 5 clips, 20 frames each; frame 20·i is K(i) exactly"
 rest_state: base (before open); on open the band's state; reduced motion jumps to it
+ride_off: >-
+  After the hold, once the figure is ≥ 60 % on screen: plotter wipe (right → left, 450 ms) to a
+  side view drawn live in code (OutfitRide.tsx, kinematics ride-pose.ts) in the settled state's
+  outfit; push off, 4 crank turns with a trapezoid cadence (≈ 89 rpm peak), freewheel, near foot
+  down; ≈ 4.7 s, plays once and holds its last frame. A comfort change wipes back (350 ms), the
+  video re-dresses, then the ride runs again. Not baked: one video per outfit would be 5× the
+  bytes, and the pose is a pure function of time. Reduced motion: no ride.
 loop: none
 anchor: fixed-body
 scene_continuity: ground, rings and shadow are one continuous layer across the chain
