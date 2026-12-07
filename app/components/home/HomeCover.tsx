@@ -75,6 +75,11 @@ interface HomeCoverProps {
   titleAs?: 'h1' | 'h2';
   /** The ride's route and elevation line, for members only (#252): drawn on the sheet and in the cartouche. */
   route?: PlateRoute | null;
+  /**
+   * Post-ride review strip (RideReviewStrip) for a signed-in member who rode last weekend.
+   * It takes the foot of the cartouche, where guests see "Première sortie avec nous ?".
+   */
+  reviewSlot?: React.ReactNode;
 }
 
 /** "BLANMONT / Place de la Féchère" lettered beside the departure mark, with the map's halo. */
@@ -119,6 +124,7 @@ export default function HomeCover({
   hasVoted = false,
   titleAs: Title = 'h1',
   route = null,
+  reviewSlot,
 }: HomeCoverProps): React.ReactElement {
   const date = departureDateParts(nextRide.isoDate);
   const forecast = weather?.isAvailable ? weather : null;
@@ -400,24 +406,30 @@ export default function HomeCover({
           </p>
           <CoverGroups traces={traces} counts={pollOpen ? groupCounts : undefined} />
 
-          <div className="corner-ticks mt-8 p-4 dark:[--tick:var(--color-snow-3)] lg:-mx-9 lg:mt-5 lg:flex lg:items-center lg:justify-between lg:gap-6 lg:border-t lg:border-line lg:bg-paper-2 lg:bg-none lg:px-9 lg:pb-6 lg:pt-4 dark:lg:border-night-line dark:lg:bg-night-3">
-            <p className="text-sm text-ink-2 dark:text-snow-2">
-              <strong className="block font-semibold text-ink dark:text-snow">
-                Première sortie avec nous ?
-              </strong>
-              {TRIAL_RIDES_WORD_CAPITAL} sorties d&apos;essai offertes, sans engagement.
-            </p>
-            <Link
-              href="/rejoindre"
-              className="group mt-2 inline-flex shrink-0 items-center gap-1.5 text-sm font-bold text-brand-strong transition-colors hover:text-brand lg:mt-0 dark:text-brand-soft"
-            >
-              Rejoindre le club
-              <ArrowRightIcon
-                className="size-4 transition-transform duration-300 ease-(--ease-plot) group-hover:translate-x-1"
-                aria-hidden="true"
-              />
-            </Link>
-          </div>
+          {reviewSlot ? (
+            <div className="corner-ticks mt-8 p-4 dark:[--tick:var(--color-snow-3)] lg:-mx-9 lg:mt-5 lg:border-t lg:border-line lg:bg-paper-2 lg:bg-none lg:px-9 lg:pb-5 lg:pt-4 dark:lg:border-night-line dark:lg:bg-night-3">
+              {reviewSlot}
+            </div>
+          ) : (
+            <div className="corner-ticks mt-8 p-4 dark:[--tick:var(--color-snow-3)] lg:-mx-9 lg:mt-5 lg:flex lg:items-center lg:justify-between lg:gap-6 lg:border-t lg:border-line lg:bg-paper-2 lg:bg-none lg:px-9 lg:pb-6 lg:pt-4 dark:lg:border-night-line dark:lg:bg-night-3">
+              <p className="text-sm text-ink-2 dark:text-snow-2">
+                <strong className="block font-semibold text-ink dark:text-snow">
+                  Première sortie avec nous ?
+                </strong>
+                {TRIAL_RIDES_WORD_CAPITAL} sorties d&apos;essai offertes, sans engagement.
+              </p>
+              <Link
+                href="/rejoindre"
+                className="group mt-2 inline-flex shrink-0 items-center gap-1.5 text-sm font-bold text-brand-strong transition-colors hover:text-brand lg:mt-0 dark:text-brand-soft"
+              >
+                Rejoindre le club
+                <ArrowRightIcon
+                  className="size-4 transition-transform duration-300 ease-(--ease-plot) group-hover:translate-x-1"
+                  aria-hidden="true"
+                />
+              </Link>
+            </div>
+          )}
         </div>
       </div>
 

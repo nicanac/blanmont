@@ -1,0 +1,232 @@
+import { describe, expect, it } from 'vitest';
+import {
+  RIDE_REVIEW_SKIP_COOKIE,
+  buildRideReviewShareMessage,
+  inRideReviewWindow,
+  memberRodeRide,
+  parseSkippedRides,
+  pendingRideReviews,
+  rideDayLabel,
+  reviewableRideTraces,
+  serializeSkippedRides,
+  type RideReviewRequest,
+  type RideReviewTrace,
+} from '@/app/lib/ride-review';
+
+describe('inRideReviewWindow', () => {
+  it('is false on the day of the ride and before it', () => {
+    expect(inRideReviewWindow('2026-12-05', '2026-12-05')).toBe(false);
+    expect(inRideReviewWindow('2026-12-05', '2026-12-04')).toBe(false);
+  });
+
+  it('is true from the day after the ride', () => {
+    expect(inRideReviewWindow('2026-12-05', '2026-12-06')).toBe(true);
+  });
+
+  it('is true up to 7 days after the ride, false the 8th day', () => {
+    expect(inRideReviewWindow('2026-12-05', '2026-12-12')).toBe(true);
+    expect(inRideReviewWindow('2026-12-05', '2026-12-13')).toBe(false);
+  });
+
+  it('crosses month and year boundaries', () => {
+    expect(inRideReviewWindow('2026-12-29', '2027-01-05')).toBe(true);
+    expect(inRideReviewWindow('2026-12-29', '2027-01-06')).toBe(false);
+  });
+
+  it('is false for empty dates', () => {
+    expect(inRideReviewWindow('', '2026-12-06')).toBe(false);
+    expect(inRideReviewWindow('2026-12-05', '')).toBe(false);
+  });
+});
+
+describe('memberRodeRide', () => {
+  const checkedIn = { members: { 'm-ana': { memberId: 'm-ana' } } };
+
+  it('is false without a member id', () => {
+    expect(memberRodeRide('', checkedIn, ['m-ana'])).toBe(false);
+  });
+
+  it('is true for a checked-in member, even when the poll prefill ran without them', () => {
+    expect(memberRodeRide('m-ana', checkedIn, [])).toBe(true);
+    expect(memberRodeRide('m-ana', { ...checkedIn, pollPrefill: { at: '2026-12-05T10:00:00Z' } }, [])).toBe(true);
+  });
+
+  it('counts a poll respondent while the captain has not run the poll pre-check', () => {
+    expect(memberRodeRide('m-bob', checkedIn, ['m-bob'])).toBe(true);
+    expect(memberRodeRide('m-bob', null, ['m-bob'])).toBe(true);
+    expect(memberRodeRide('m-bob', undefined, ['m-bob'])).toBe(true);
+    expect(memberRodeRide('m-bob', { members: {} }, ['m-bob'])).toBe(true);
+  });
+
+  it('treats the check-in list as final once pollPrefill is set', () => {
+    const attendance = { members: {}, pollPrefill: { at: '2026-12-05T10:00:00Z' } };
+    expect(memberRodeRide('m-bob', attendance, ['m-bob'])).toBe(false);
+    expect(memberRodeRide('m-bob', { pollPrefill: { at: 'x' } }, ['m-bob'])).toBe(false);
+  });
+
+  it('is false for a member neither checked in nor in the poll', () => {
+    expect(memberRodeRide('m-zoe', checkedIn, ['m-bob'])).toBe(false);
+    expect(memberRodeRide('m-zoe', null, [])).toBe(false);
+  });
+});
+
+describe('reviewableRideTraces', () => {
+  it('keeps catalog traces only (a hand-typed link has no route sheet)', () => {
+    expect(reviewableRideTraces({ gpxUrl: 'https://x/a.gpx', traceId: 't1' })).toEqual([{ traceId: 't1' }]);
+    expect(reviewableRideTraces({ gpxUrl: 'https://x/a.gpx' })).toEqual([]);
+    expect(reviewableRideTraces({})).toEqual([]);
+  });
+
+  it('puts the main trace first, with labels, then the extra traces', () => {
+    expect(
+      reviewableRideTraces({
+        gpxUrl: 'https://x/main.gpx',
+        traceId: 't-main',
+        traceLabel: 'GR1',
+        extraTraces: [
+          { gpxUrl: 'https://x/b.gpx', traceId: 't-b', label: 'GR2' },
+          { gpxUrl: 'https://x/c.gpx' }, // not in the catalog
+        ],
+      })
+    ).toEqual([
+      { traceId: 't-main', label: 'GR1' },
+      { traceId: 't-b', label: 'GR2' },
+    ]);
+  });
+
+  it('lists a trace once, the first label winning', () => {
+    expect(
+      reviewableRideTraces({
+        gpxUrl: 'https://x/main.gpx',
+        traceId: 't1',
+        traceLabel: 'GR1',
+        extraTraces: [{ gpxUrl: 'https://x/other.gpx', traceId: 't1', label: 'GR2' }],
+      })
+    ).toEqual([{ traceId: 't1', label: 'GR1' }]);
+  });
+
+  it('omits the label key when a trace has none', () => {
+    const [t] = reviewableRideTraces({ gpxUrl: 'https://x/a.gpx', traceId: 't1' });
+    expect('label' in t).toBe(false);
+  });
+});
+
+describe('skipped rides cookie', () => {
+  it('has a stable cookie name', () => {
+    expect(RIDE_REVIEW_SKIP_COOKIE).toBe('ride-review-skip');
+  });
+
+  it('parses ids, trims, dedupes and drops junk', () => {
+    expect(parseSkippedRides('a1, b-2 ,a1,,c_3')).toEqual(['a1', 'b-2', 'c_3']);
+    expect(parseSkippedRides('ok,<script>,has space,semi;colon,"quoted"')).toEqual(['ok']);
+    expect(parseSkippedRides('x'.repeat(81))).toEqual([]);
+    expect(parseSkippedRides('x'.repeat(80))).toEqual(['x'.repeat(80)]);
+  });
+
+  it('returns [] for empty values', () => {
+    expect(parseSkippedRides(undefined)).toEqual([]);
+    expect(parseSkippedRides(null)).toEqual([]);
+    expect(parseSkippedRides('')).toEqual([]);
+  });
+
+  it('caps at 12 ids, keeping the first (newest) ones', () => {
+    const ids = Array.from({ length: 20 }, (_, i) => `e${i}`);
+    const parsed = parseSkippedRides(ids.join(','));
+    expect(parsed).toHaveLength(12);
+    expect(parsed[0]).toBe('e0');
+    expect(parsed[11]).toBe('e11');
+  });
+
+  it('serializes newest first, deduped and capped, and round-trips', () => {
+    expect(serializeSkippedRides(['new', 'old', 'new'])).toBe('new,old');
+    expect(serializeSkippedRides([])).toBe('');
+    const ids = Array.from({ length: 15 }, (_, i) => `e${i}`);
+    expect(serializeSkippedRides(ids).split(',')).toHaveLength(12);
+    expect(parseSkippedRides(serializeSkippedRides(['a', 'b']))).toEqual(['a', 'b']);
+  });
+});
+
+describe('pendingRideReviews', () => {
+  const trace = (traceId: string, reviewed = false): RideReviewTrace => ({
+    traceId,
+    name: traceId,
+    existing: reviewed ? ({ rating: 4 } as RideReviewTrace['existing']) : null,
+  });
+  const ride = (eventId: string, traces: RideReviewTrace[]): RideReviewRequest => ({
+    eventId,
+    isoDate: '2026-12-05',
+    location: 'Blanmont',
+    traces,
+  });
+
+  it('drops reviewed traces and the rides left with none', () => {
+    const result = pendingRideReviews([
+      ride('e1', [trace('t1', true), trace('t2')]),
+      ride('e2', [trace('t3', true)]),
+      ride('e3', [trace('t4')]),
+    ]);
+    expect(result.map((r) => r.eventId)).toEqual(['e1', 'e3']);
+    expect(result[0].traces.map((t) => t.traceId)).toEqual(['t2']);
+  });
+
+  it('does not mutate its input', () => {
+    const input = [ride('e1', [trace('t1', true), trace('t2')])];
+    pendingRideReviews(input);
+    expect(input[0].traces).toHaveLength(2);
+  });
+
+  it('returns [] for no requests', () => {
+    expect(pendingRideReviews([])).toEqual([]);
+  });
+});
+
+describe('rideDayLabel', () => {
+  it('writes the French weekday, day and month', () => {
+    expect(rideDayLabel('2026-12-05')).toBe('samedi 5 décembre');
+    expect(rideDayLabel('2026-12-06')).toBe('dimanche 6 décembre');
+    expect(rideDayLabel('2027-01-01')).toBe('vendredi 1 janvier');
+  });
+
+  it('gives back an invalid date as is', () => {
+    expect(rideDayLabel('')).toBe('');
+    expect(rideDayLabel('nope')).toBe('nope');
+  });
+});
+
+describe('buildRideReviewShareMessage', () => {
+  it('builds the WhatsApp text for a single trace', () => {
+    const msg = buildRideReviewShareMessage({
+      isoDate: '2026-12-05',
+      location: 'Blanmont',
+      traces: [{ traceId: 'abc', name: 'Boucle de la Hesbaye' }],
+    });
+    expect(msg.split('\n')[0]).toBe('*Sortie du samedi 5 décembre* · Blanmont');
+    expect(msg).toContain('Vous avez roulé ? Notez le parcours, en deux minutes :');
+    expect(msg).toContain('• Boucle de la Hesbaye\nhttps://blanmont.vercel.app/traces/abc#feedback-form');
+    expect(msg).toContain('vos avis aident à choisir les prochains parcours.');
+  });
+
+  it('lists one link per trace, with labels, when the ride has several', () => {
+    const msg = buildRideReviewShareMessage({
+      isoDate: '2026-12-05',
+      location: 'Blanmont',
+      traces: [
+        { traceId: 't1', name: 'Hesbaye', label: 'GR1' },
+        { traceId: 't2', name: 'Dyle' },
+      ],
+    });
+    expect(msg).toContain('Notez le parcours que vous avez suivi, en deux minutes :');
+    expect(msg).toContain('• GR1 · Hesbaye\nhttps://blanmont.vercel.app/traces/t1#feedback-form');
+    expect(msg).toContain('• Dyle\nhttps://blanmont.vercel.app/traces/t2#feedback-form');
+  });
+
+  it('leaves the location out when there is none, and honours a custom origin', () => {
+    const msg = buildRideReviewShareMessage({
+      isoDate: '2026-12-05',
+      traces: [{ traceId: 't1', name: 'Hesbaye' }],
+      origin: 'http://localhost:3000',
+    });
+    expect(msg.split('\n')[0]).toBe('*Sortie du samedi 5 décembre*');
+    expect(msg).toContain('http://localhost:3000/traces/t1#feedback-form');
+  });
+});

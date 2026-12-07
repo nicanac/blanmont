@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useMemo, useRef, useTransition } from 'react';
+import React, { useEffect, useState, useRef, useTransition } from 'react';
 import Link from 'next/link';
 import { CalendarEvent, EventReview } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -52,7 +52,6 @@ export default function CalendarDrawer({
   const { user, isAuthenticated, isAdmin } = useAuth();
   const mounted = useIsMounted();
   const [activeTab, setActiveTab] = useState<'details' | 'debrief'>('details');
-  const [showForm, setShowForm] = useState<boolean>(false);
   const [, startTransition] = useTransition();
   // The sheet scrolls as one (cover, figures, tabs, content) so the content gets the whole
   // phone screen once the cover has scrolled away; only the tab bar stays pinned.
@@ -66,12 +65,6 @@ export default function CalendarDrawer({
     const tabs = tabsRef.current;
     if (scroller && tabs && scroller.scrollTop > tabs.offsetTop) scroller.scrollTop = tabs.offsetTop;
   };
-
-  // Find user's existing review if any
-  const existingReview = useMemo(() => {
-    if (!user?.id || !reviews.length) return null;
-    return reviews.find((r) => r.memberId === user.id) || null;
-  }, [user, reviews]);
 
   // Has this member already answered the weekend poll of the ride? Per-member, so it is read
   // when the sheet opens (the calendar page itself is cached). Keyed so a stale answer for
@@ -212,8 +205,8 @@ export default function CalendarDrawer({
             >
               <ChatBubbleLeftRightIcon className="h-4 w-4 shrink-0" />
               <span>
-                <span className="hidden sm:inline">Débrief du Peloton</span>
-                <span className="sm:hidden">Débriefs</span>
+                <span className="hidden sm:inline">Avis du parcours</span>
+                <span className="sm:hidden">Avis</span>
               </span>
               {reviews.length > 0 && (
                 <span className="rounded-full bg-brand/10 text-brand dark:bg-brand/20 dark:text-brand-soft px-1.5 py-0.5 text-xs font-extrabold tabular-nums">
@@ -240,21 +233,16 @@ export default function CalendarDrawer({
               />
             )}
 
-            {/* TAB 2: DEBRIEF & AVIS DU PELOTON */}
+            {/* TAB 2: AVIS DU PARCOURS */}
             {activeTab === 'debrief' && (
               <DrawerDebrief
                 event={event}
                 reviews={reviews}
-                existingReview={existingReview}
                 userId={user?.id}
                 userName={user?.name}
                 canDebrief={canDebrief}
                 isAuthenticated={isAuthenticated}
                 isAdmin={mounted && isAdmin}
-                showForm={showForm}
-                onToggleForm={() => setShowForm(!showForm)}
-                onCloseForm={() => setShowForm(false)}
-                onReviewsUpdated={onReviewsUpdated}
                 onDeleteReview={handleDeleteReview}
               />
             )}

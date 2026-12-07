@@ -72,7 +72,10 @@ describe('Route sheet: reviews (#309)', () => {
     signIn({ id: 'm-julie', name: 'Julie Renard' });
     render(<FeedbackForm traceId="trace_01" feedbackList={reviews} />);
     expect(screen.getByRole('textbox', { name: 'Votre avis' })).toHaveValue('Superbe parcours.');
-    expect(screen.getByRole('radio', { name: '5 étoiles' })).toBeChecked();
+    // Peek Rating stars: a radiogroup named by the visible "Votre note" label.
+    expect(screen.getByRole('radiogroup', { name: 'Votre note' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: '5 sur 5, À refaire' })).toHaveAttribute('aria-checked', 'true');
+    expect(document.querySelector('input[name="rating"]')).toHaveValue('5');
     expect(screen.getByRole('button', { name: 'Mettre à jour mon avis' })).toBeEnabled();
     // The author comes from the session on the server: the form sends no member id.
     expect(document.querySelector('input[name="memberId"]')).toBeNull();
