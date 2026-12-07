@@ -184,6 +184,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.119.1] - 2026-12-07
+
+### Fixed
+- fix(messages): opening a conversation or sending a private message no longer ends on the « Hors carte » 404 page (#544) (`a474597`)
 ## [0.119.0] - 2026-12-07
 
 ### Added
