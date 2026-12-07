@@ -175,6 +175,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.114.0] - 2026-12-07
+
+### Added
+- feat(reviews): ask riders to review the ride's trace after a club ride (#530) (`f2912e3`)
 ## [0.113.0] - 2026-12-07
 
 ### Added
