@@ -178,6 +178,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.116.0] - 2026-12-07
+
+### Added
+- feat(feedback): the day after a club ride, its riders get a notification « Comment était le parcours de samedi ? » that opens the route's review form (#533) (`898f1f0`)
 ## [0.115.1] - 2026-12-07
 
 ### Fixed
