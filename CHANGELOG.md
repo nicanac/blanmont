@@ -171,6 +171,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.110.0] - 2026-12-07
+
+### Added
+- feat(calendrier): once dressed, the outfit guide's rider takes the bike and rides off, and the winter jacket wears the club kit (#524) (`b9525c5`)
 ## [0.109.0] - 2026-12-07
 
 ### Added
