@@ -174,6 +174,67 @@ export function serializeSkippedRides(ids: readonly string[]): string {
   return parseSkippedRides(ids.join(',')).join(',');
 }
 
+/** One review comment shown on the home: the words, who wrote them, the stars given. */
+export interface RideFeedbackComment {
+  author?: string;
+  rating: number;
+  text: string;
+}
+
+/** What the riders said of one trace of a ride, since the ride. */
+export interface RideFeedbackTrace {
+  traceId: string;
+  name: string;
+  /** Who rode it on that day ("GR1"), when the ride had several traces. */
+  label?: string;
+  count: number;
+  /** Mean of the ratings, one decimal. */
+  average: number;
+  /** Newest first, comments only (a bare rating has no text). */
+  comments: RideFeedbackComment[];
+}
+
+/** The feedback of a ride, for the home during its review window. */
+export interface RideFeedbackSummary {
+  eventId: string;
+  isoDate: string;
+  location: string;
+  traces: RideFeedbackTrace[];
+}
+
+/** Comments kept per trace: the home strip is a glance, the route sheet has the rest. */
+export const RIDE_FEEDBACK_MAX_COMMENTS = 2;
+
+/** Day (ISO) a review was last written: its update, else its creation. */
+function reviewDay(f: Pick<Feedback, 'createdAt' | 'updatedAt'>): string {
+  return (f.updatedAt || f.createdAt || '').slice(0, 10);
+}
+
+/**
+ * The reviews of a trace that answer a ride: those written on the ride's day or after
+ * (a review of an earlier outing of the same trace is not feedback on this one). Count,
+ * mean rating and the newest comments; null when nobody has answered yet.
+ */
+export function summarizeRideFeedback(
+  feedback: readonly Pick<Feedback, 'rating' | 'comment' | 'memberName' | 'createdAt' | 'updatedAt'>[],
+  rideIso: string
+): Pick<RideFeedbackTrace, 'count' | 'average' | 'comments'> | null {
+  const answers = feedback
+    .filter((f) => Number.isFinite(f.rating) && f.rating >= 1 && reviewDay(f) >= rideIso)
+    .sort((a, b) => (b.updatedAt || b.createdAt || '').localeCompare(a.updatedAt || a.createdAt || ''));
+  if (answers.length === 0) return null;
+  const mean = answers.reduce((sum, f) => sum + f.rating, 0) / answers.length;
+  const comments = answers
+    .filter((f) => f.comment?.trim())
+    .slice(0, RIDE_FEEDBACK_MAX_COMMENTS)
+    .map((f): RideFeedbackComment => {
+      const item: RideFeedbackComment = { rating: f.rating, text: f.comment.trim() };
+      if (f.memberName) item.author = f.memberName;
+      return item;
+    });
+  return { count: answers.length, average: Math.round(mean * 10) / 10, comments };
+}
+
 /** Traces of the requests the member has not reviewed yet. */
 export function pendingRideReviews(requests: readonly RideReviewRequest[]): RideReviewRequest[] {
   return requests

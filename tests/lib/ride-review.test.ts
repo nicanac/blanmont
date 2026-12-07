@@ -13,6 +13,7 @@ import {
   rideDayLabel,
   reviewableRideTraces,
   serializeSkippedRides,
+  summarizeRideFeedback,
   type RideReviewRequest,
   type RideReviewTrace,
 } from '@/app/lib/ride-review';
@@ -282,5 +283,54 @@ describe('buildRideReviewShareMessage', () => {
     });
     expect(msg.split('\n')[0]).toBe('*Sortie du samedi 5 décembre*');
     expect(msg).toContain('http://localhost:3000/traces/t1#feedback-form');
+  });
+});
+
+describe('summarizeRideFeedback', () => {
+  const fb = (rating: number, comment: string, createdAt: string, memberName?: string) => ({
+    rating,
+    comment,
+    createdAt,
+    ...(memberName ? { memberName } : {}),
+  });
+
+  it('is null when nobody answered since the ride', () => {
+    expect(summarizeRideFeedback([], '2026-12-05')).toBeNull();
+    expect(summarizeRideFeedback([fb(5, 'Vieux', '2026-11-20T10:00:00Z')], '2026-12-05')).toBeNull();
+  });
+
+  it('counts reviews from the ride day on, with a one-decimal mean', () => {
+    const result = summarizeRideFeedback(
+      [
+        fb(5, '', '2026-12-05T18:00:00Z'),
+        fb(4, '', '2026-12-06T09:00:00Z'),
+        fb(4, '', '2026-12-07T09:00:00Z'),
+        fb(1, 'Avant la sortie', '2026-11-01T09:00:00Z'),
+      ],
+      '2026-12-05'
+    );
+    expect(result?.count).toBe(3);
+    expect(result?.average).toBe(4.3);
+  });
+
+  it('keeps the two newest comments with their author, skipping bare ratings', () => {
+    const result = summarizeRideFeedback(
+      [
+        fb(4, 'Premier', '2026-12-06T08:00:00Z', 'Ana'),
+        fb(3, '   ', '2026-12-06T09:00:00Z', 'Bob'),
+        fb(5, 'Dernier', '2026-12-07T08:00:00Z', 'Cléo'),
+        fb(2, 'Deuxième', '2026-12-06T12:00:00Z'),
+      ],
+      '2026-12-05'
+    );
+    expect(result?.comments).toEqual([
+      { rating: 5, text: 'Dernier', author: 'Cléo' },
+      { rating: 2, text: 'Deuxième' },
+    ]);
+  });
+
+  it('counts a review edited after the ride', () => {
+    const edited = { ...fb(5, 'Revu', '2026-10-01T09:00:00Z'), updatedAt: '2026-12-06T09:00:00Z' };
+    expect(summarizeRideFeedback([edited], '2026-12-05')?.count).toBe(1);
   });
 });
