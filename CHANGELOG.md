@@ -169,6 +169,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.108.1] - 2026-12-07
+
+### Fixed
+- fix(auth): read the navbar photo from the member record, not the session cookie (#522) (`082679e`)
 ## [0.108.0] - 2026-12-07
 
 ### Added
