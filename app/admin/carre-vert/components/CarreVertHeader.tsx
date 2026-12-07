@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { DevicePhoneMobileIcon } from '@heroicons/react/24/outline';
+import { DevicePhoneMobileIcon, DocumentArrowUpIcon } from '@heroicons/react/24/outline';
 import { TrophySquareIcon } from '@/app/components/ui/CyclingIcons';
 import SyncCarreVertButton from './SyncCarreVertButton';
 import CarreVertTutorialModal from './CarreVertTutorialModal';
@@ -54,6 +54,14 @@ export default function CarreVertHeader({
         tutorialLabel="Guide & Règles"
         rightExtra={<SyncCarreVertButton />}
         actions={[
+          {
+            id: 'carre-vert-import-season-link',
+            label: 'Importer une saison',
+            href: '/admin/carre-vert/import',
+            icon: DocumentArrowUpIcon,
+            variant: 'secondary',
+            tooltip: 'Reprendre une ancienne saison depuis le tableau des sorties (CSV)',
+          },
           {
             id: 'carre-vert-express-link',
             label: 'Pointage Express Mobile',

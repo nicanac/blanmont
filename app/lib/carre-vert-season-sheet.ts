@@ -16,6 +16,7 @@
  * Pure: no Firebase import, so it is tested without a database.
  */
 import { calculateMemberCarres } from './carreVert';
+import { belgianHolidays } from './belgian-holidays';
 
 export type SeasonCellCode = '1' | '2' | '3';
 
@@ -41,9 +42,22 @@ export interface SeasonRow {
   rides: { isoDate: string; code: SeasonCellCode }[];
 }
 
+/** Why a header column looks wrong: shown to the admin, who can read it as another date. */
+export type ColumnIssueReason = 'out-of-order' | 'duplicate' | 'weekday';
+
+export interface ColumnIssue {
+  /** The label as typed in the sheet header. */
+  label: string;
+  reasons: ColumnIssueReason[];
+  /** A likely correction, `DD/MM`, when the neighbours tell (the Sunday after a Saturday column). */
+  suggestion?: string;
+}
+
 export interface ParsedSeasonSheet {
   year: number;
   columns: SeasonColumn[];
+  /** Header columns that look mistyped (back in time, twice the same date, a plain weekday). */
+  columnIssues: ColumnIssue[];
   rows: SeasonRow[];
   warnings: string[];
 }
@@ -59,8 +73,16 @@ export interface ParseSeasonOptions {
 
 const DATE_LABEL = /^(\d{1,2})\/(\d{1,2})$/;
 
+/** Excel in a French locale exports with « ; », the rest of the world with « , »: the commoner one wins. */
+export function detectDelimiter(csv: string): ',' | ';' {
+  const sample = csv.split('\n').slice(0, 6).join('\n');
+  const commas = sample.split(',').length - 1;
+  const semicolons = sample.split(';').length - 1;
+  return semicolons > commas ? ';' : ',';
+}
+
 /** Splits one CSV line, keeping quoted cells whole. */
-export function splitCsvLine(line: string): string[] {
+export function splitCsvLine(line: string, delimiter: ',' | ';' = ','): string[] {
   const cells: string[] = [];
   let current = '';
   let quoted = false;
@@ -77,7 +99,7 @@ export function splitCsvLine(line: string): string[] {
       }
     } else if (ch === '"') {
       quoted = true;
-    } else if (ch === ',') {
+    } else if (ch === delimiter) {
       cells.push(current);
       current = '';
     } else {
@@ -106,6 +128,63 @@ function isoOf(label: string, year: number): string | null {
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
+const dayOfWeek = (isoDate: string): number => new Date(`${isoDate}T00:00:00Z`).getUTCDay();
+
+/** `2023-01-22` → `22/01`. */
+const labelOf = (isoDate: string): string => `${isoDate.slice(8, 10)}/${isoDate.slice(5, 7)}`;
+
+/**
+ * Header columns that look mistyped. The club rides on Saturdays, Sundays and public holidays, so a
+ * column on any other weekday is suspect, as is one that goes back in time or repeats a date.
+ * `byDate` holds the dates the header reads, to keep a suggestion off a date already there.
+ */
+function findColumnIssues(
+  columns: readonly SeasonColumn[],
+  year: number,
+  byDate: ReadonlyMap<string, string>
+): ColumnIssue[] {
+  const holidays = new Set(belgianHolidays(year).map((h) => h.iso));
+  const reasons = new Map<number, Set<ColumnIssueReason>>();
+  const flag = (index: number, reason: ColumnIssueReason): void => {
+    if (!reasons.has(index)) reasons.set(index, new Set());
+    reasons.get(index)!.add(reason);
+  };
+
+  const seenAt = new Map<string, number>();
+  columns.forEach((col, i) => {
+    const dow = dayOfWeek(col.isoDate);
+    if (dow !== 0 && dow !== 6 && !holidays.has(col.isoDate)) flag(i, 'weekday');
+    const first = seenAt.get(col.isoDate);
+    if (first !== undefined) {
+      flag(i, 'duplicate');
+      flag(first, 'duplicate');
+    } else {
+      seenAt.set(col.isoDate, i);
+    }
+    if (i > 0 && col.isoDate < columns[i - 1].isoDate) {
+      // The column that broke the order is the one that does not fit its neighbours.
+      const culprit = i < 2 || columns[i - 2].isoDate <= col.isoDate ? i - 1 : i;
+      flag(culprit, 'out-of-order');
+    }
+  });
+
+  return Array.from(reasons.entries())
+    .sort(([a], [b]) => a - b)
+    .map(([index, set]) => {
+      const col = columns[index];
+      const issue: ColumnIssue = { label: col.label, reasons: Array.from(set) };
+      // A flagged column right after a Saturday column is most likely that weekend's Sunday.
+      const previous = columns[index - 1];
+      if (previous && dayOfWeek(previous.isoDate) === 6) {
+        const next = new Date(`${previous.isoDate}T00:00:00Z`);
+        next.setUTCDate(next.getUTCDate() + 1);
+        const nextIso = next.toISOString().slice(0, 10);
+        if (nextIso !== col.isoDate && !byDate.has(nextIso)) issue.suggestion = labelOf(nextIso);
+      }
+      return issue;
+    });
+}
+
 /** Parses the workbook export of one season. Throws when no header row of dates is found. */
 export function parseSeasonSheet(
   csv: string,
@@ -115,13 +194,14 @@ export function parseSeasonSheet(
   const warnings: string[] = [];
   const fixes = options.headerFixes ?? {};
   const lines = csv.split(/\r?\n/).filter((l) => l.trim().length > 0);
+  const delimiter = detectDelimiter(csv);
 
   const headerAt = lines.findIndex(
-    (line) => splitCsvLine(line).filter((cell) => DATE_LABEL.test(cell)).length >= 10
+    (line) => splitCsvLine(line, delimiter).filter((cell) => DATE_LABEL.test(cell)).length >= 10
   );
   if (headerAt === -1) throw new Error('No header row of DD/MM dates found in the CSV.');
 
-  const header = splitCsvLine(lines[headerAt]);
+  const header = splitCsvLine(lines[headerAt], delimiter);
   const columns: SeasonColumn[] = [];
   const seen = new Map<string, string>();
   header.forEach((cell, index) => {
@@ -150,9 +230,11 @@ export function parseSeasonSheet(
     }
   });
 
+  const columnIssues = findColumnIssues(columns, year, seen);
+
   const rows: SeasonRow[] = [];
   for (const line of lines.slice(headerAt + 1)) {
-    const cells = splitCsvLine(line);
+    const cells = splitCsvLine(line, delimiter);
     const rawName = cells[0] ?? '';
     if (/^participation/i.test(rawName)) break;
     if (!rawName) continue;
@@ -183,7 +265,7 @@ export function parseSeasonSheet(
     }
   });
 
-  return { year, columns, rows, warnings };
+  return { year, columns, columnIssues, rows, warnings };
 }
 
 /** Lower case, no accents, no spaces or hyphens: `Van Wynsberghe` → `vanwynsberghe`. */

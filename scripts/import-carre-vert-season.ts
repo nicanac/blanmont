@@ -1,10 +1,10 @@
 /**
  * Load an old Carré Vert season from the club's yearly « SORTIES » workbook (CSV export).
  *
- * What it writes, for the given year only (every other season is left as it is):
+ * The admin does the same from the app, at /admin/carre-vert/import; this is the command-line
+ * twin. It writes, for the given year only (every other season is left as it is):
  *   - `leaderboard/<id>/dates` and `rides`: the member's rides of that year, `DD/MM/YYYY`
  *   - `calendar-events`: one ride per date somebody attended, when the date has none yet
- *     (the leaderboard's « sorties éligibles » counts the year's calendar rides)
  *   - `attendance/<eventId>`: the riders of each ride
  *
  * Dry-run by default: it reads the database and prints the plan. Nothing is written without --apply.
@@ -27,13 +27,7 @@ import { resolve } from 'node:path';
 const envFlag = process.argv.indexOf('--env');
 dotenv.config({ path: resolve(process.cwd(), envFlag !== -1 ? process.argv[envFlag + 1] : '.env.local') });
 
-import {
-  matchLeaderboardEntry,
-  parseSeasonSheet,
-  seasonRideDates,
-  type SeasonRow,
-} from '../app/lib/carre-vert-season-sheet';
-import { calculateMemberCarres } from '../app/lib/carreVert';
+import { parseSeasonSheet } from '../app/lib/carre-vert-season-sheet';
 
 interface Args {
   file: string;
@@ -45,14 +39,7 @@ interface Args {
 }
 
 function parseArgs(argv: string[]): Args {
-  const args: Args = {
-    file: '',
-    year: NaN,
-    fixes: {},
-    apply: false,
-    createMissing: false,
-    datesOnly: false,
-  };
+  const args: Args = { file: '', year: NaN, fixes: {}, apply: false, createMissing: false, datesOnly: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--year') args.year = parseInt(argv[++i], 10);
@@ -74,16 +61,9 @@ function parseArgs(argv: string[]): Args {
   return args;
 }
 
-/** `2023-01-07` → `07/01/2023`, the format of `leaderboard/<id>/dates`. */
-const toLeaderboardDate = (iso: string) => iso.split('-').reverse().join('/');
-
-/** Entry ids and event ids are `<prefix>_<Date.now()>`: two created in the same millisecond collide. */
-const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const csv = readFileSync(args.file, 'utf8');
-  const sheet = parseSeasonSheet(csv, args.year, { headerFixes: args.fixes });
+  const sheet = parseSeasonSheet(readFileSync(args.file, 'utf8'), args.year, { headerFixes: args.fixes });
 
   // Loaded after dotenv so the Firebase modules see the environment.
   const { isMockMode } = await import('../app/lib/firebase/client');
@@ -91,57 +71,33 @@ async function main() {
     console.error('❌ Firebase is not configured (mock mode): nothing would be read or written. Pass --env <file> with the credentials.');
     process.exit(1);
   }
-  const { getCalendarEvents, createCalendarEvent } = await import('../app/lib/firebase/calendar');
-  const { getLeaderboardEntries, createLeaderboardEntry, updateLeaderboardEntry } = await import(
-    '../app/lib/firebase/leaderboard'
+  const { getCalendarEvents } = await import('../app/lib/firebase/calendar');
+  const { getLeaderboardEntries } = await import('../app/lib/firebase/leaderboard');
+  const { getAllAttendance } = await import('../app/lib/firebase/attendance');
+  const { planSeasonImport, applySeasonImport, unresolvedRows, ASSIGN_CREATE } = await import(
+    '../app/lib/carre-vert-season-import'
   );
-  const { getAllAttendance, setEventAttendance } = await import('../app/lib/firebase/attendance');
 
   console.log(`${args.apply ? 'APPLY' : 'DRY-RUN'} · season ${args.year} · ${args.file}`);
   console.log(`${sheet.columns.length} date columns, ${sheet.rows.length} sheet rows`);
   sheet.warnings.forEach((w) => console.log(`  ⚠️  ${w}`));
-
-  const [events, entries, attendance] = await Promise.all([
-    getCalendarEvents(),
-    getLeaderboardEntries(),
-    getAllAttendance(),
-  ]);
-
-  const yearPrefix = `${args.year}-`;
-  const eventsOfYear = events.filter((e) => e.isoDate?.startsWith(yearPrefix));
-  const attendanceOfYear = attendance.filter(
-    (a) => a.isoDate?.startsWith(yearPrefix) && Object.keys(a.members ?? {}).length > 0
+  sheet.columnIssues.forEach((c) =>
+    console.log(`  ⚠️  column « ${c.label} »: ${c.reasons.join(', ')}${c.suggestion ? ` (maybe ${c.suggestion})` : ''}`)
   );
-  const datesOfYearInDb = entries.reduce(
-    (sum, e) => sum + (e.dates ?? []).filter((d) => d.endsWith(`/${args.year}`)).length,
-    0
-  );
+
+  const [events, entries, attendance] = await Promise.all([getCalendarEvents(), getLeaderboardEntries(), getAllAttendance()]);
+  const plan = planSeasonImport({ sheet, events, entries, attendance });
+
   console.log(
-    `In the database already: ${eventsOfYear.length} calendar rides, ${attendanceOfYear.length} rides with attendance, ${datesOfYearInDb} member dates in ${args.year}.`
+    `In the database already: ${plan.existing.rides} calendar rides, ${plan.existing.ridesWithAttendance} rides with attendance, ${plan.existing.memberDates} member dates in ${args.year}.`
   );
-
-  // 1. Match the sheet rows to the leaderboard.
-  const withRides = sheet.rows.filter((r) => r.rides.length > 0);
-  const matched: { row: SeasonRow; entry: (typeof entries)[number] }[] = [];
-  const unmatched: SeasonRow[] = [];
-  for (const row of withRides) {
-    const entry = matchLeaderboardEntry(entries, row);
-    if (entry) matched.push({ row, entry });
-    else unmatched.push(row);
-  }
-  console.log(
-    `\nRows with at least one ride: ${withRides.length} (${sheet.rows.length - withRides.length} empty rows skipped)`
-  );
-  console.log(`  matched to a member: ${matched.length}`);
+  const unmatched = plan.rows.filter((r) => !r.matchedId);
+  console.log(`\nRows with at least one ride: ${plan.rows.length} (${plan.emptyRows} empty rows skipped)`);
+  console.log(`  matched to a member: ${plan.rows.length - unmatched.length}`);
   console.log(`  no member found:     ${unmatched.length}`);
-  unmatched.forEach((r) => console.log(`    - ${r.rawName} (${r.rides.length} rides, ∑ ${r.sheetTotal})`));
-
-  // 2. Rides that need a calendar event.
-  const rideDates = seasonRideDates(sheet);
-  const eventDates = new Set(events.map((e) => e.isoDate));
-  const newRideDates = rideDates.filter((d) => !eventDates.has(d));
+  unmatched.forEach((r) => console.log(`    - ${r.rawName} (${r.rideCount} rides, ∑ ${r.sheetTotal}, app ${r.carres})`));
   console.log(
-    `\nRide dates in the sheet: ${rideDates.length} · calendar rides to create: ${args.datesOnly ? 0 : newRideDates.length}`
+    `\nRide dates in the sheet: ${plan.rideDates.length} · calendar rides to create: ${args.datesOnly ? 0 : plan.newRideDates.length} · possible Carrés: ${plan.possibleCarres}`
   );
 
   if (!args.apply) {
@@ -149,76 +105,23 @@ async function main() {
     return;
   }
 
-  if (unmatched.length > 0 && !args.createMissing) {
-    console.error(
-      `\n❌ ${unmatched.length} sheet rows match no member. Fix the names, or add --create-missing to create them.`
-    );
+  const assignments: Record<string, string> = {};
+  if (args.createMissing) unmatched.forEach((r) => (assignments[r.rawName] = ASSIGN_CREATE));
+  const open = unresolvedRows(sheet, entries, assignments);
+  if (open.length > 0) {
+    console.error(`\n❌ ${open.length} sheet rows match no member. Fix the names, or add --create-missing to create them.`);
     process.exit(1);
   }
 
-  // 3. Members: create the missing ones, then write each member's rides of the year.
-  const members = [...matched];
-  for (const row of unmatched) {
-    const name = `${row.firstName} ${row.lastName}`.trim();
-    const created = await createLeaderboardEntry({ name, group: 'A', rides: 0, dates: [] });
-    if (!created.success || !created.id) throw new Error(`Could not create member ${name}: ${created.error}`);
-    console.log(`  + member ${name}`);
-    members.push({ row, entry: { id: created.id, name, group: 'A', rides: 0, dates: [] } });
-    await pause(3);
-  }
-
-  // 4. Calendar rides, then the attendance of every ride of the sheet.
-  const eventIdByDate = new Map(events.map((e) => [e.isoDate, e.id]));
-  if (!args.datesOnly) {
-    for (const isoDate of newRideDates) {
-      const created = await createCalendarEvent({
-        isoDate,
-        location: 'Sortie Club',
-        distances: '',
-        departure: '09:00',
-        address: '',
-        remarks: `Saison ${args.year}: reprise du tableau des sorties`,
-        alternative: '',
-        group: 'All',
-      });
-      if (!created.success || !created.id) throw new Error(`Could not create the ${isoDate} ride: ${created.error}`);
-      eventIdByDate.set(isoDate, created.id);
-      await pause(3);
-    }
-
-    const markedAt = new Date().toISOString();
-    const byDate = new Map<string, Record<string, { memberId: string; name: string; group: string; markedAt: string }>>();
-    for (const { row, entry } of members) {
-      for (const ride of row.rides) {
-        const day = byDate.get(ride.isoDate) ?? {};
-        day[entry.id] = { memberId: entry.id, name: entry.name, group: entry.group || 'A', markedAt };
-        byDate.set(ride.isoDate, day);
-      }
-    }
-    for (const [isoDate, riders] of byDate) {
-      const eventId = eventIdByDate.get(isoDate);
-      if (!eventId) continue;
-      // The year is loaded from the sheet: its riders replace any earlier tick of that ride.
-      const result = await setEventAttendance(eventId, isoDate, riders);
-      if (!result.success) throw new Error(`Could not write the attendance of ${isoDate}: ${result.error}`);
-    }
-    console.log(`Attendance written for ${byDate.size} rides.`);
-  }
-
-  // 5. Leaderboard dates and rides (all years: same rule as the import route).
-  let updated = 0;
-  for (const { row, entry } of members) {
-    const kept = (entry.dates ?? []).filter((d) => !d.endsWith(`/${args.year}`));
-    const dates = [...kept, ...row.rides.map((r) => toLeaderboardDate(r.isoDate))];
-    const result = await updateLeaderboardEntry(entry.id, {
-      dates,
-      rides: calculateMemberCarres(dates).carres,
-    });
-    if (!result.success) throw new Error(`Could not update ${entry.name}: ${result.error}`);
-    updated++;
-  }
-  console.log(`Leaderboard updated for ${updated} members.`);
-  console.log('\n✅ Done.');
+  const stats = await applySeasonImport({
+    sheet,
+    events,
+    entries,
+    assignments,
+    datesOnly: args.datesOnly,
+    log: (line) => console.log(line),
+  });
+  console.log('\n✅ Done.', stats);
 }
 
 main().catch((error) => {
