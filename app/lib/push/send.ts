@@ -6,7 +6,7 @@ import { sendNotification, setVapidDetails } from 'web-push';
 import { after } from 'next/server';
 import { vapidServerConfig } from './config';
 import { recordPushNotification } from './history';
-import { listSubscriptions, removeSubscription } from './store';
+import { listSubscriptions, removeSubscription, type StoredPushSubscription } from './store';
 import type { PushTopic } from './topics';
 import { assertNotSimulating } from '@/app/lib/auth/simulation-guard';
 
@@ -34,13 +34,27 @@ const TTL_SECONDS = 24 * 60 * 60;
  * devices whatever their topics (the « envoyez-moi un test » of the back office).
  */
 export async function sendPush(topic: PushTopic, message: PushMessage, onlyMemberId?: string): Promise<SendResult> {
+  return deliver(topic, message, onlyMemberId, (s) => Boolean(onlyMemberId) || s.topics.includes(topic));
+}
+
+/** Sends `message` to the devices of one member that receive `topic` (a personal automatic notification). */
+export async function sendPushToMember(topic: PushTopic, message: PushMessage, memberId: string): Promise<SendResult> {
+  return deliver(topic, message, memberId, (s) => s.topics.includes(topic));
+}
+
+async function deliver(
+  topic: PushTopic,
+  message: PushMessage,
+  memberId: string | undefined,
+  receives: (subscription: StoredPushSubscription) => boolean,
+): Promise<SendResult> {
   await assertNotSimulating(); // « Voir en tant que… »: nothing leaves the site while simulating
   const result: SendResult = { recipients: 0, sent: 0, removed: 0, failed: 0 };
   const config = vapidServerConfig();
   if (!config) return { ...result, skipped: 'not-configured' };
   setVapidDetails(config.subject, config.publicKey, config.privateKey);
 
-  const targets = (await listSubscriptions(onlyMemberId)).filter((s) => onlyMemberId || s.topics.includes(topic));
+  const targets = (await listSubscriptions(memberId)).filter(receives);
   result.recipients = targets.length;
   const payload = JSON.stringify({ ...message, tag: topic });
 

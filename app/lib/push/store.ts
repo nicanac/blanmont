@@ -5,7 +5,7 @@
  */
 import { createHash } from 'node:crypto';
 import { getAdminDatabase } from '@/app/lib/firebase/admin';
-import type { PushTopic } from './topics';
+import { effectiveTopics, type PushTopic } from './topics';
 import type { PushSubscriptionInput } from './schema';
 
 const NODE = 'push-subscriptions';
@@ -48,11 +48,12 @@ export async function removeSubscription(memberId: string, endpoint: string): Pr
   await getAdminDatabase().ref(`${NODE}/${memberId}/${subscriptionId(endpoint)}`).remove();
 }
 
-/** Topics chosen on this device, or null when it is not subscribed. */
+/** Topics this device receives (app/lib/push/topics `effectiveTopics`), or null when it is not subscribed. */
 export async function getDeviceTopics(memberId: string, endpoint: string): Promise<PushTopic[] | null> {
   const snap = await getAdminDatabase().ref(`${NODE}/${memberId}/${subscriptionId(endpoint)}`).once('value');
-  const topics = snap.val()?.topics;
-  return Array.isArray(topics) ? (topics as PushTopic[]) : null;
+  const device = snap.val() as { topics?: unknown; updatedAt?: unknown } | null;
+  if (!Array.isArray(device?.topics)) return null;
+  return effectiveTopics(device.topics, typeof device.updatedAt === 'string' ? device.updatedAt : null);
 }
 
 /** Every stored device (optionally one member's), for sending and for the admin counters. */
@@ -72,7 +73,9 @@ export async function listSubscriptions(memberId?: string): Promise<StoredPushSu
           id,
           endpoint: d.endpoint,
           keys: { p256dh: keys.p256dh, auth: keys.auth },
-          topics: Array.isArray(d.topics) ? (d.topics as PushTopic[]) : [],
+          topics: Array.isArray(d.topics)
+            ? effectiveTopics(d.topics, typeof d.updatedAt === 'string' ? d.updatedAt : null)
+            : [],
         },
       ];
     }),

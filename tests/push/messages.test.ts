@@ -24,3 +24,28 @@ describe('push messages', () => {
     expect(traceMessage({ id: 'trace_2', name: 'Sans chiffres' }).body).toBe('Sans chiffres');
   });
 });
+
+describe('rideReviewMessage', () => {
+  it('names the ride’s weekday and opens the review form of its only trace', async () => {
+    const { rideReviewMessage } = await import('@/app/lib/push/messages');
+    expect(rideReviewMessage({ isoDate: '2026-12-05', traces: [{ traceId: 't1', name: 'Boucle de la Hesbaye' }] })).toEqual({
+      title: 'Comment était le parcours de samedi ?',
+      body: 'Notez « Boucle de la Hesbaye » en deux minutes : revêtement, circulation, côtes à connaître.',
+      url: '/traces/t1#feedback-form',
+    });
+  });
+
+  it('opens the home page when several traces are left to review', async () => {
+    const { rideReviewMessage } = await import('@/app/lib/push/messages');
+    const message = rideReviewMessage({
+      isoDate: '2026-12-09',
+      traces: [
+        { traceId: 't1', name: 'GR1' },
+        { traceId: 't2', name: 'GR2' },
+      ],
+    });
+    expect(message.title).toBe('Comment était le parcours de mercredi ?');
+    expect(message.url).toBe('/');
+    expect(message.body).toContain('le parcours que vous avez suivi');
+  });
+});

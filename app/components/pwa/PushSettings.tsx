@@ -12,7 +12,7 @@ type State = 'loading' | 'unsupported' | 'ios' | 'denied' | 'off' | 'on';
 
 /**
  * « Notifications » on /profile (docs/pwa.md): this device opts in, then picks which topics it
- * receives (committee messages, new sondage, new trace). Renders nothing while push is off.
+ * receives (committee messages, new sondage, new trace, post-ride review). Renders nothing while push is off.
  */
 export default function PushSettings(): React.ReactElement | null {
   const headingId = useId();

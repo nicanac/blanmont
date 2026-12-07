@@ -73,7 +73,7 @@ describe('PushSettings', () => {
       expect(m.save).toHaveBeenCalledWith({
         endpoint: subscription.endpoint,
         keys: { p256dh: 'p', auth: 'a' },
-        topics: ['message', 'sondage'],
+        topics: ['message', 'sondage', 'avis'],
       }),
     );
     expect(await screen.findByRole('button', { name: 'Désactiver' })).toBeInTheDocument();

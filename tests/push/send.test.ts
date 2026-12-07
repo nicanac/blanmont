@@ -11,7 +11,7 @@ vi.mock('next/server', () => ({ after: vi.fn(() => { throw new Error('outside a 
 vi.mock('@/app/lib/push/store', () => ({ listSubscriptions: m.listSubscriptions, removeSubscription: m.removeSubscription }));
 const { sendNotification, setVapidDetails, listSubscriptions, removeSubscription } = m;
 
-import { notifyInBackground, sendPush } from '@/app/lib/push/send';
+import { notifyInBackground, sendPush, sendPushToMember } from '@/app/lib/push/send';
 
 const sub = (id: string, topics: string[], memberId = 'm1') => ({
   memberId,
@@ -65,6 +65,21 @@ describe('sendPush', () => {
     const result = await sendPush('message', message, 'me');
     expect(listSubscriptions).toHaveBeenCalledWith('me');
     expect(result.sent).toBe(1);
+  });
+
+  it('sends a personal notification only to the member’s devices that receive the topic', async () => {
+    listSubscriptions.mockResolvedValue([sub('phone', ['avis', 'trace'], 'm7'), sub('laptop', ['trace'], 'm7')]);
+    const result = await sendPushToMember('avis', message, 'm7');
+    expect(listSubscriptions).toHaveBeenCalledWith('m7');
+    expect(result).toEqual({ recipients: 1, sent: 1, removed: 0, failed: 0 });
+    expect(sendNotification.mock.calls[0][0].endpoint).toMatch(/phone$/);
+    expect(JSON.parse(sendNotification.mock.calls[0][1]).tag).toBe('avis');
+  });
+
+  it('sends nothing personal while VAPID keys are missing', async () => {
+    vi.stubEnv('VAPID_PRIVATE_KEY', '');
+    expect(await sendPushToMember('avis', message, 'm7')).toMatchObject({ skipped: 'not-configured' });
+    expect(listSubscriptions).not.toHaveBeenCalled();
   });
 
   it('works through more devices than one chunk', async () => {

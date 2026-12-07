@@ -8,7 +8,7 @@
 import { getAdminDatabase } from '@/app/lib/firebase/admin';
 import { isMockMode } from '@/app/lib/firebase/client';
 import { getActivityLogs, getYearMonthKey } from '@/app/lib/logging/activityLogger';
-import type { PushTopic } from './topics';
+import { isPushTopic, type PushTopic } from './topics';
 
 const NODE = 'push-notifications';
 
@@ -73,10 +73,6 @@ export function buildScheduledNotifications(
       schedule: 'Chaque lundi · 06h00 UTC',
     },
   ];
-}
-
-function isPushTopic(value: unknown): value is PushTopic {
-  return value === 'message' || value === 'sondage' || value === 'trace';
 }
 
 function normalizeRecord(id: string, raw: Record<string, unknown>): PushNotificationRecord | null {
