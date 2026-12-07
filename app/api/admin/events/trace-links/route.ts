@@ -34,6 +34,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         location: e.location || '',
         group: e.group || '',
         ...(e.distances ? { distances: e.distances } : {}),
+        ...(e.departure ? { departure: e.departure } : {}),
         ...(e.traceId ? { traceId: e.traceId } : {}),
         ...(e.gpxUrl ? { gpxUrl: e.gpxUrl } : {}),
         // Only the traces that have a link: the linker adds its own empty row.

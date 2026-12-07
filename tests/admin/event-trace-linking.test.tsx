@@ -9,6 +9,7 @@ import EventTraceLinker from '@/app/admin/traces/components/EventTraceLinker';
 import EventTraceFields, { type EventTraceValue } from '@/app/admin/events/components/EventTraceFields';
 import type { TraceLinksPayload } from '@/app/lib/event-trace';
 import { pick, selectOptions, selectValue } from '@/tests/utils/select';
+import { clearForecastCache } from '@/app/lib/weather';
 
 vi.mock('next/link', () => ({
   default: ({ children, href, ...props }: any) => (
@@ -281,6 +282,108 @@ describe('Linking a catalog trace to a ride (#255)', () => {
 
       await waitFor(() => expect(fetchMock).toHaveBeenCalled());
       await waitFor(() => expect(container).toBeEmptyDOMElement());
+    });
+  });
+
+  describe('Wind advice (trace linker)', () => {
+    /** Hourly forecast for the two rides: `dir` (degrees) at `speed` km/h all day. */
+    const forecast = (dir: number, speed = 25) => {
+      const time = ['2026-11-28', '2026-11-29'].flatMap((d) =>
+        Array.from({ length: 24 }, (_, h) => `${d}T${String(h).padStart(2, '0')}:00`)
+      );
+      const all = (v: number) => time.map(() => v);
+      return {
+        hourly: {
+          time,
+          temperature_2m: all(8),
+          apparent_temperature: all(6),
+          precipitation_probability: all(10),
+          precipitation: all(0),
+          weather_code: all(3),
+          wind_speed_10m: all(speed),
+          wind_direction_10m: all(dir),
+          wind_gusts_10m: all(speed * 1.8),
+          uv_index: all(1),
+          is_day: all(1),
+        },
+      };
+    };
+    const WINDY: TraceLinksPayload = {
+      ...PAYLOAD,
+      traces: [
+        { ...PAYLOAD.traces[0], direction: { code: 'SO', bearing: 225 } },
+        { ...PAYLOAD.traces[1], direction: { code: 'NE', bearing: 45 } },
+      ],
+    };
+
+    /** fetch stub: Open-Meteo answers the forecasts in turn (the last one repeats), the rest the links. */
+    function stubWindFetch(...forecasts: object[]) {
+      let call = 0;
+      const fetchMock = vi.fn((url: string) => {
+        if (String(url).includes('open-meteo')) {
+          const body = forecasts[Math.min(call++, forecasts.length - 1)];
+          return Promise.resolve(Response.json(body));
+        }
+        return Promise.resolve(Response.json(WINDY));
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      return fetchMock;
+    }
+
+    beforeEach(() => clearForecastCache());
+
+    it('advises heading out into the wind and picks a suggested trace on click, saved with « Lier »', async () => {
+      const fetchMock = stubWindFetch(forecast(225));
+      render(<EventTraceLinker />);
+      const [saturday] = within(await screen.findByRole('list')).getAllByRole('form');
+
+      expect(
+        await within(saturday).findByText('Conseil : partir vers le Sud-Ouest, face au vent, pour rentrer vent dans le dos.')
+      ).toBeInTheDocument();
+      expect(within(saturday).getByText(/de Sud-Ouest · 25 km\/h · rafales 45 km\/h/)).toBeInTheDocument();
+
+      const suggestions = within(saturday).getByRole('group', { name: 'Traces qui partent vers le Sud-Ouest' });
+      fireEvent.click(within(suggestions).getByRole('button', { name: /Vallée de la Dyle/ }));
+
+      expect(selectValue(within(saturday).getByLabelText('Trace du catalogue'))).toBe('dyle');
+      expect(within(suggestions).getByRole('button', { name: /Vallée de la Dyle/ })).toBeDisabled();
+      expect(putCalls(fetchMock)).toEqual([]); // nothing stored before « Lier »
+      expect(saveButton(saturday)).toBeEnabled();
+    });
+
+    it('flags a linked trace whose way home is into the wind', async () => {
+      stubWindFetch(forecast(225));
+      render(<EventTraceLinker />);
+      const [, sunday] = within(await screen.findByRole('list')).getAllByRole('form');
+      expect(await within(sunday).findByText('Retour face au vent')).toBeInTheDocument();
+    });
+
+    it('follows the wind when the forecast is read again', async () => {
+      stubWindFetch(forecast(225), forecast(45));
+      render(<EventTraceLinker />);
+      const [saturday] = within(await screen.findByRole('list')).getAllByRole('form');
+      await within(saturday).findByText(/partir vers le Sud-Ouest/);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Actualiser le vent' }));
+
+      expect(await within(saturday).findByText(/partir vers le Nord-Est/)).toBeInTheDocument();
+      expect(within(saturday).getByRole('button', { name: /Abbaye de Villers/ })).toBeInTheDocument();
+    });
+
+    it('says nothing to follow when the wind is light', async () => {
+      stubWindFetch(forecast(225, 6));
+      render(<EventTraceLinker />);
+      const [saturday] = within(await screen.findByRole('list')).getAllByRole('form');
+      expect(await within(saturday).findByText('Vent faible : toutes les directions conviennent.')).toBeInTheDocument();
+      expect(within(saturday).queryByText(/Conseil/)).not.toBeInTheDocument();
+    });
+
+    it('stays usable when the forecast cannot be read', async () => {
+      stubFetch(Response.json(WINDY));
+      render(<EventTraceLinker />);
+      expect(await screen.findByText('Vent : prévision indisponible.')).toBeInTheDocument();
+      const [saturday] = within(screen.getByRole('list')).getAllByRole('form');
+      expect(within(saturday).queryByText(/Conseil/)).not.toBeInTheDocument();
     });
   });
 

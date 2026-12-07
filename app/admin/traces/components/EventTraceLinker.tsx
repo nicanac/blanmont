@@ -25,6 +25,9 @@ import { MAX_RIDE_TRACES, emptyRideTraceRow, type RideTraceRow } from '@/app/lib
 import { traceOptionLabel, useTraceLinks } from '../../events/components/useTraceLinks';
 import { traceLabelOptions, useTraceLabelChoices } from '../../events/components/EventTraceFields';
 import { Select } from '@/app/components/ui/Select';
+import { rideWindFrom, rideWindowHours, type NoWindReason, type RideWind } from '@/app/lib/ride-wind';
+import RideWindAdvice, { TraceWindFit } from './RideWindAdvice';
+import { useRideForecast } from './useRideForecast';
 
 /** Rides listed before "show all": about two months of weekends. */
 const FIRST_ROWS = 8;
@@ -71,13 +74,15 @@ interface RowProps {
   row: EventTraceRow;
   traces: CatalogTraceOption[];
   onSaved: (row: EventTraceRow) => void;
+  /** Forecast wind over the ride; null while the forecast loads or when it cannot be read. */
+  wind: RideWind | { reason: NoWindReason } | null;
 }
 
 /**
  * One upcoming ride: its traces, one per group or distance (like the ride form), picked from the
  * catalogue and saved together with one explicit button.
  */
-function EventTraceRowForm({ row, traces, onSaved }: RowProps): React.ReactElement {
+function EventTraceRowForm({ row, traces, onSaved, wind }: RowProps): React.ReactElement {
   const saved = row.traces;
   const baselineSig = JSON.stringify(toPayload(saved));
   const [rows, setRows] = useState(() => withSpareRow(saved));
@@ -125,6 +130,13 @@ function EventTraceRowForm({ row, traces, onSaved }: RowProps): React.ReactEleme
     setRows([...rows, emptyRideTraceRow()]);
     pendingFocus.current = rows.length;
   };
+  // A trace of the wind advice: it fills the first empty line, else it replaces the main trace.
+  // Nothing is stored before « Lier » / « Enregistrer », as with a trace picked in the list.
+  const takeSuggested = (traceId: string): void => {
+    const empty = rows.findIndex((r) => !r.traceId && !r.gpxUrl);
+    pick(empty === -1 ? 0 : empty, traceId);
+  };
+  const rideWind = wind && !('reason' in wind) ? wind : null;
 
   const submit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
@@ -199,6 +211,10 @@ function EventTraceRowForm({ row, traces, onSaved }: RowProps): React.ReactEleme
               lines.map((line, i) => (
                 <span key={i} className="block font-semibold">
                   {line}
+                  <TraceWindFit
+                    trace={saved[i]?.traceId ? traces.find((t) => t.id === saved[i].traceId) : undefined}
+                    wind={rideWind}
+                  />
                 </span>
               ))
             )}
@@ -206,6 +222,14 @@ function EventTraceRowForm({ row, traces, onSaved }: RowProps): React.ReactEleme
         </div>
 
         <div className="min-w-0 space-y-3">
+          <RideWindAdvice
+            isoDate={row.isoDate}
+            wind={wind}
+            traces={traces}
+            distances={row.distances}
+            picked={rows.map((r) => r.traceId).filter(Boolean)}
+            onUse={takeSuggested}
+          />
           {rows.map((r, index) => {
             const linked = r.traceId ? traces.find((t) => t.id === r.traceId) : undefined;
             const manual = !r.traceId && r.gpxUrl !== '';
@@ -389,6 +413,7 @@ function RideTraceBackfill({ onDone }: { onDone: () => void }): React.ReactEleme
  */
 export default function EventTraceLinker(): React.ReactElement | null {
   const { status, traces, events, reload } = useTraceLinks();
+  const forecast = useRideForecast(status === 'ready' && events.length > 0);
   // Rides saved here since the load, by id: the list shows them over the loaded rows.
   const [saved, setSaved] = useState<Record<string, EventTraceRow>>({});
   const [showAll, setShowAll] = useState(false);
@@ -416,7 +441,27 @@ export default function EventTraceLinker(): React.ReactElement | null {
           </p>
         </div>
         {status === 'ready' && (
-          <span className={cn(adminEyebrowClass, 'tabular-nums')}>{rows.length} sorties à venir</span>
+          <div className="flex flex-col items-start gap-1 sm:items-end">
+            <span className={cn(adminEyebrowClass, 'tabular-nums')}>{rows.length} sorties à venir</span>
+            {rows.length > 0 && (
+              <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-3 dark:text-snow-3" aria-live="polite">
+                {forecast.status === 'loading' && 'Vent : lecture de la prévision…'}
+                {forecast.status === 'error' && 'Vent : prévision indisponible.'}
+                {forecast.status === 'ready' && forecast.fetchedAt && (
+                  <span className="tabular-nums">
+                    Vent : prévision Open-Meteo de{' '}
+                    {forecast.fetchedAt.toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                )}
+                {forecast.status !== 'loading' && (
+                  <button type="button" onClick={forecast.refresh} className={cn(adminTextLinkClass, 'min-h-11')}>
+                    <ArrowPathIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                    Actualiser le vent
+                  </button>
+                )}
+              </p>
+            )}
+          </div>
         )}
       </div>
 
@@ -461,7 +506,17 @@ export default function EventTraceLinker(): React.ReactElement | null {
         <>
           <ul className={adminLedgerClass}>
             {visible.map((row) => (
-              <EventTraceRowForm key={row.id} row={row} traces={traces} onSaved={saveRow} />
+              <EventTraceRowForm
+                key={row.id}
+                row={row}
+                traces={traces}
+                onSaved={saveRow}
+                wind={
+                  forecast.status === 'ready'
+                    ? rideWindFrom(forecast.hourly, row.isoDate, row.departure, rideWindowHours(row.distances))
+                    : null
+                }
+              />
             ))}
           </ul>
           {rows.length > FIRST_ROWS && (

@@ -215,7 +215,7 @@ export async function getRideWeather(
 
 
 /** Raw hourly series of the ride-window request (current Open-Meteo variable names). */
-interface HourlySeries {
+export interface HourlySeries {
   time: string[];
   temperature_2m: number[];
   apparent_temperature: number[];
@@ -223,6 +223,8 @@ interface HourlySeries {
   precipitation: number[];
   weather_code: number[];
   wind_speed_10m: number[];
+  /** Where the wind comes from, degrees (0 = north). Read by the trace linker's wind advice. */
+  wind_direction_10m?: (number | null)[];
   wind_gusts_10m: number[];
   uv_index: (number | null)[];
   is_day: number[];
@@ -250,6 +252,7 @@ export function fetchHourlyForecast(
     'precipitation',
     'weather_code',
     'wind_speed_10m',
+    'wind_direction_10m',
     'wind_gusts_10m',
     'uv_index',
     'is_day',
