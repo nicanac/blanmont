@@ -219,11 +219,14 @@ export interface QuickRide {
   distances: string;
   group: string;
   remarks: string;
+  /** Plan B of the ride, e.g. « Sortie VTT/Gravel si pluie ». */
+  alternative: string;
 }
 
 /**
  * Defaults of a new ride on `iso`: departure, distances and group of the closest ride on the same
- * weekday before it (the club repeats its Saturday and Sunday formats), place and remarks left empty.
+ * weekday before it (the club repeats its Saturday and Sunday formats); place, remarks and
+ * alternative are the day's own and start empty.
  */
 export function suggestRide(iso: string, events: ReadonlyArray<CalendarEvent>): QuickRide {
   const { year, month0, day } = parse(iso);
@@ -242,6 +245,7 @@ export function suggestRide(iso: string, events: ReadonlyArray<CalendarEvent>): 
     distances: model?.distances ?? '',
     group: model?.group || 'Blanmont',
     remarks: '',
+    alternative: '',
   };
 }
 
@@ -254,6 +258,7 @@ export function rideToQuick(event: CalendarEvent): QuickRide {
     distances: event.distances ?? '',
     group: event.group || 'Blanmont',
     remarks: event.remarks ?? '',
+    alternative: event.alternative ?? '',
   };
 }
 

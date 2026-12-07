@@ -79,6 +79,9 @@ describe('YearPlanner', () => {
     fireEvent.keyDown(jan2, { key: 'Enter' });
     const dialog = await screen.findByRole('dialog', { name: 'samedi 2 janvier 2027' });
     fireEvent.change(within(dialog).getByLabelText('Lieu de départ'), { target: { value: 'Ottignies' } });
+    fireEvent.change(within(dialog).getByLabelText('Alternative'), {
+      target: { value: '  Sortie VTT si pluie ' },
+    });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Ajouter' }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
@@ -92,6 +95,7 @@ describe('YearPlanner', () => {
       distances: '',
       group: 'Blanmont',
       remarks: '',
+      alternative: 'Sortie VTT si pluie',
     });
     await waitFor(() =>
       expect(
@@ -99,6 +103,11 @@ describe('YearPlanner', () => {
       ).toBeInTheDocument(),
     );
     expect(screen.getByText('1 en 2027')).toBeInTheDocument();
+
+    // The day sheet lists the ride with its plan B.
+    fireEvent.click(within(linearGrid()).getByRole('gridcell', { name: /samedi 2 janvier 2027/ }));
+    const reopened = await screen.findByRole('dialog', { name: 'samedi 2 janvier 2027' });
+    expect(within(reopened).getByText('Sortie VTT si pluie')).toBeInTheDocument();
   });
 
   it('edits a ride with a partial PUT that leaves its traces alone', async () => {
@@ -107,13 +116,22 @@ describe('YearPlanner', () => {
       <YearPlanner
         year={2027}
         todayIso="2026-12-07"
-        initialEvents={[ride('r1', '2027-03-06', { departure: '09:00', gpxUrl: 'https://x/y.gpx', traceId: 't1' })]}
+        initialEvents={[
+          ride('r1', '2027-03-06', {
+            departure: '09:00',
+            gpxUrl: 'https://x/y.gpx',
+            traceId: 't1',
+            alternative: 'Gravel par Walhain',
+          }),
+        ]}
       />,
     );
     fireEvent.click(within(linearGrid()).getByRole('gridcell', { name: /samedi 6 mars 2027/ }));
     const dialog = await screen.findByRole('dialog', { name: 'samedi 6 mars 2027' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Modifier Lieu r1' }));
+    expect(within(dialog).getByLabelText('Alternative')).toHaveValue('Gravel par Walhain');
     fireEvent.change(within(dialog).getByLabelText('Lieu de départ'), { target: { value: 'Gembloux' } });
+    fireEvent.change(within(dialog).getByLabelText('Alternative'), { target: { value: 'Home trainer si gel' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
@@ -122,6 +140,7 @@ describe('YearPlanner', () => {
     expect(init.method).toBe('PUT');
     const body = JSON.parse(init.body);
     expect(body.location).toBe('Gembloux');
+    expect(body.alternative).toBe('Home trainer si gel');
     expect(body).not.toHaveProperty('traces');
     expect(body).not.toHaveProperty('gpxUrl');
   });
