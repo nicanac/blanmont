@@ -9,41 +9,53 @@ import Badge from '@/app/components/ui/Badge';
 import { cn } from '@/app/utils/cn';
 import { adminEyebrowClass, adminRowClass, adminThClass, adminTheadClass } from '../components/admin-ui';
 import { CLUB_ROLES } from '@/app/constants/roles';
-import type { AdminSection as AdminSectionDef } from '@/app/constants/admin-sections';
+import { newCustomRoleKey, type AdminSection as AdminSectionDef, type MatrixRole } from '@/app/constants/admin-sections';
 import type { AdminAccessMatrix } from '@/app/lib/auth/admin-access';
 import { getAdminAccessAction, resetAdminAccessAction, saveAdminAccessAction } from './actions';
 import { buttonVariants } from '@/app/components/ui/Button';
 import { adminCheckboxClass } from '../components/admin-field-classes';
 import ViewAsPanel from './ViewAsPanel';
+import RolesEditor from './RolesEditor';
 
 type Roles = Record<string, string[]>;
+interface Draft {
+  roleDefs: MatrixRole[];
+  roles: Roles;
+}
 interface Loaded {
   matrix: AdminAccessMatrix;
   sections: readonly AdminSectionDef[];
-  roles: { key: string; label: string }[];
+  builtInRoles: { key: string; label: string }[];
 }
 
 const ADMIN_ROLE_LABELS = CLUB_ROLES.filter((r) => r.isAdmin).map((r) => r.label).join(' · ');
-const sameRoles = (a: Roles, b: Roles): boolean =>
-  Object.keys({ ...a, ...b }).every((k) => [...(a[k] ?? [])].sort().join() === [...(b[k] ?? [])].sort().join());
+const sameDraft = (a: Draft, b: Draft): boolean =>
+  JSON.stringify(a.roleDefs) === JSON.stringify(b.roleDefs) &&
+  a.roleDefs.every(({ key }) => [...(a.roles[key] ?? [])].sort().join() === [...(b.roles[key] ?? [])].sort().join());
+const draftOf = (matrix: AdminAccessMatrix): Draft => ({ roleDefs: matrix.roleDefs, roles: matrix.roles });
 
 /** Admin-only matrix: which club role opens which back-office section (spec: docs/admin-rbac.md). */
 export default function AdminAccesPage(): React.ReactElement {
   const [data, setData] = useState<Loaded | null>(null);
-  const [draft, setDraft] = useState<Roles>({});
+  const [draft, setDraft] = useState<Draft>({ roleDefs: [], roles: {} });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const apply = (loaded: Loaded): void => {
     setData(loaded);
-    setDraft(loaded.matrix.roles);
+    setDraft(draftOf(loaded.matrix));
   };
 
   useEffect(() => {
     getAdminAccessAction().then((res) => (res.success ? apply(res) : setError(res.error)));
   }, []);
 
-  const dirty = useMemo(() => (data ? !sameRoles(draft, data.matrix.roles) : false), [draft, data]);
+  const dirty = useMemo(() => (data ? !sameDraft(draft, draftOf(data.matrix)) : false), [draft, data]);
+  const columns = draft.roleDefs;
+  const removed = useMemo(
+    () => (data?.builtInRoles ?? []).filter((b) => !draft.roleDefs.some((r) => r.key === b.key)),
+    [data, draft.roleDefs]
+  );
 
   // Sidebar groups, in registry order.
   const groups = useMemo(() => {
@@ -54,17 +66,49 @@ export default function AdminAccesPage(): React.ReactElement {
 
   const toggle = (role: string, section: string): void =>
     setDraft((prev) => {
-      const current = prev[role] ?? [];
+      const current = prev.roles[role] ?? [];
       return {
         ...prev,
-        [role]: current.includes(section) ? current.filter((id) => id !== section) : [...current, section],
+        roles: {
+          ...prev.roles,
+          [role]: current.includes(section) ? current.filter((id) => id !== section) : [...current, section],
+        },
       };
+    });
+
+  // Role edits stay in the draft until « Enregistrer ». Built-in roles keep the registry order, created ones follow.
+  const withBuiltInsFirst = (defs: MatrixRole[]): MatrixRole[] => {
+    const order = (data?.builtInRoles ?? []).map((b) => b.key);
+    return [
+      ...order.flatMap((key) => defs.filter((d) => !d.custom && d.key === key)),
+      ...defs.filter((d) => d.custom),
+    ];
+  };
+  const addRole = (label: string): void =>
+    setDraft((prev) => {
+      const key = newCustomRoleKey(label);
+      return { roleDefs: [...prev.roleDefs, { key, label, custom: true }], roles: { ...prev.roles, [key]: [] } };
+    });
+  const renameRole = (key: string, label: string): void =>
+    setDraft((prev) => ({ ...prev, roleDefs: prev.roleDefs.map((r) => (r.key === key ? { ...r, label } : r)) }));
+  const removeRole = (key: string): void =>
+    setDraft((prev) => ({ ...prev, roleDefs: prev.roleDefs.filter((r) => r.key !== key) }));
+  const restoreRole = (key: string): void =>
+    setDraft((prev) => {
+      const builtIn = data?.builtInRoles.find((b) => b.key === key);
+      if (!builtIn) return prev;
+      return { ...prev, roleDefs: withBuiltInsFirst([...prev.roleDefs, { ...builtIn, custom: false }]) };
     });
 
   const save = async (): Promise<void> => {
     if (!data) return;
     setBusy(true);
-    const res = await saveAdminAccessAction({ roles: draft });
+    const shown = new Set(draft.roleDefs.map((r) => r.key));
+    const res = await saveAdminAccessAction({
+      roles: Object.fromEntries(Object.entries(draft.roles).filter(([key]) => shown.has(key))),
+      customRoles: draft.roleDefs.filter((r) => r.custom).map(({ key, label }) => ({ key, label })),
+      hiddenRoles: data.builtInRoles.filter((b) => !shown.has(b.key)).map((b) => b.key),
+    });
     setBusy(false);
     if (!res.success) return void toast.error(res.error);
     apply({ ...data, matrix: res.matrix });
@@ -72,7 +116,13 @@ export default function AdminAccesPage(): React.ReactElement {
   };
 
   const reset = async (): Promise<void> => {
-    if (!data || !window.confirm('Rétablir les accès suggérés pour tous les rôles ?')) return;
+    if (
+      !data ||
+      !window.confirm(
+        'Rétablir les rôles du club et leurs accès suggérés ? Les rôles créés ici sont gardés ; les modifications non enregistrées sont perdues.'
+      )
+    )
+      return;
     setBusy(true);
     const res = await resetAdminAccessAction();
     setBusy(false);
@@ -92,7 +142,7 @@ export default function AdminAccesPage(): React.ReactElement {
           data
             ? [
                 { term: 'Sections', value: data.sections.length },
-                { term: 'Rôles réglables', value: data.roles.length },
+                { term: 'Rôles réglables', value: columns.length },
               ]
             : undefined
         }
@@ -111,7 +161,7 @@ export default function AdminAccesPage(): React.ReactElement {
           tone="band"
           flush
           title="Matrice des accès"
-          description="Cochez les sections que chaque rôle du club peut ouvrir."
+          description="Créez les rôles du club, puis cochez les sections que chacun peut ouvrir."
           aside={
             dirty ? (
               <Badge variant="warning" size="sm">
@@ -120,6 +170,17 @@ export default function AdminAccesPage(): React.ReactElement {
             ) : undefined
           }
         >
+          <RolesEditor
+            roleDefs={columns}
+            roles={draft.roles}
+            removed={removed}
+            busy={busy}
+            onAdd={addRole}
+            onRename={renameRole}
+            onRemove={removeRole}
+            onRestore={restoreRole}
+          />
+
           <div
             tabIndex={0}
             role="region"
@@ -139,7 +200,7 @@ export default function AdminAccesPage(): React.ReactElement {
                     {ADMIN_ROLE_LABELS}
                     <span className="block font-normal normal-case tracking-normal">accès total</span>
                   </th>
-                  {data.roles.map((r) => (
+                  {columns.map((r) => (
                     <th key={r.key} scope="col" className={cn(adminThClass, 'border-b border-line px-3 text-center dark:border-night-line')}>
                       {r.label}
                     </th>
@@ -149,7 +210,7 @@ export default function AdminAccesPage(): React.ReactElement {
               {groups.map(([group, sections]) => (
                 <tbody key={group}>
                   <tr>
-                    <th scope="colgroup" colSpan={data.roles.length + 2} className={cn(adminEyebrowClass, 'px-5 pb-1.5 pt-4 text-left')}>
+                    <th scope="colgroup" colSpan={columns.length + 2} className={cn(adminEyebrowClass, 'px-5 pb-1.5 pt-4 text-left')}>
                       {group}
                     </th>
                   </tr>
@@ -166,12 +227,12 @@ export default function AdminAccesPage(): React.ReactElement {
                           <input type="checkbox" checked disabled aria-label={`${ADMIN_ROLE_LABELS} — ${s.label} (toujours)`} className={adminCheckboxClass} />
                         </span>
                       </td>
-                      {data.roles.map((r) => (
+                      {columns.map((r) => (
                         <td key={r.key} className="border-t border-line px-3 py-1 text-center dark:border-night-line">
                           <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center">
                             <input
                               type="checkbox"
-                              checked={draft[r.key]?.includes(s.id) ?? false}
+                              checked={draft.roles[r.key]?.includes(s.id) ?? false}
                               onChange={() => toggle(r.key, s.id)}
                               disabled={busy}
                               aria-label={`${r.label} — ${s.label}`}
@@ -208,13 +269,13 @@ export default function AdminAccesPage(): React.ReactElement {
                           <input type="checkbox" checked disabled aria-label={`${ADMIN_ROLE_LABELS} — ${s.label} (toujours)`} className="h-5 w-5 shrink-0 accent-brand" />
                         </label>
                       </li>
-                      {data.roles.map((r) => (
+                      {columns.map((r) => (
                         <li key={r.key}>
                           <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 px-4 py-2 text-xs text-ink dark:text-snow">
                             <span>{r.label}</span>
                             <input
                               type="checkbox"
-                              checked={draft[r.key]?.includes(s.id) ?? false}
+                              checked={draft.roles[r.key]?.includes(s.id) ?? false}
                               onChange={() => toggle(r.key, s.id)}
                               disabled={busy}
                               aria-label={`${r.label} — ${s.label}`}
