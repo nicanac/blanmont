@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import React from 'react';
 import { render, screen, cleanup } from '@testing-library/react';
 
@@ -24,6 +24,25 @@ vi.mock('@/app/lib/firebase', () => ({
 }));
 vi.mock('@/app/rejoindre/saturdays', () => ({ loadTrialSaturdays: async () => [] }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+
+// The /securite islands read these browser APIs on mount; jsdom has neither.
+beforeEach(() => {
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+      takeRecords(): IntersectionObserverEntry[] {
+        return [];
+      }
+    }
+  );
+  vi.stubGlobal('matchMedia', (media: string) => ({ matches: true, media, addEventListener() {}, removeEventListener() {} }));
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 import JoinRoute from '@/app/components/home/JoinRoute';
 import LeClubPage from '@/app/le-club/page';
@@ -124,9 +143,9 @@ describe('one red-filled control per view (#326)', () => {
     const { container } = render(<SecuritePage />);
     const red = redFilled(container);
     expect(red).toHaveLength(1);
-    expect(red[0].textContent).toContain("Protocole d'urgence (112)");
-    // The § marks are body ink, not red.
-    expect(screen.getByText('§1').className).not.toContain('text-brand');
+    // The big call button of the crash chapter; the 112 shortcut in the chapter bar is outlined.
+    expect(red[0]).toHaveAttribute('href', 'tel:112');
+    expect(red[0].closest('#chute')).not.toBeNull();
   });
 
   it('article: back link and share are outline / ghost, none red or green', async () => {
@@ -170,7 +189,9 @@ describe('one section headline on /rejoindre, /securite and /confidentialite (#3
           expect(h2.className).toContain(token);
         }
         expect(h2.className).toContain('clamp(1.5rem,3vw,2.25rem)');
-        headlines.add(h2.className.split(/\s+/).filter((c) => !c.startsWith('lg:')).sort().join(' '));
+        // Ink follows the ground (the crash chapter is a night sheet): compare the type, not the colour.
+        const type = h2.className.split(/\s+/).filter((c) => !c.startsWith('lg:') && !/^(dark:)?text-(ink|snow)$/.test(c));
+        headlines.add(type.sort().join(' '));
       }
       cleanup();
     }
@@ -206,10 +227,10 @@ describe('public French copy (#316)', () => {
   it('/securite headings are sentence case, with French numbers and units', () => {
     const { container } = render(<SecuritePage />);
     const text = pageText(container);
-    expect(text).toContain('Signaux vocaux et gestuels');
-    expect(text).toContain('Protocole en cas de chute');
+    expect(text).toContain('Les annonces du peloton');
+    expect(text).toContain('En cas de chute');
     expect(text).toContain('4,5–5,5 bar');
-    expect(text).toContain('100 %');
+    expect(text).toContain('30–50 cm');
     expect(text).not.toMatch(/Half-Wheeling|Signaux Vocaux|4\.5–5\.5/);
   });
 });

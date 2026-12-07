@@ -77,23 +77,26 @@ describe('Sheet choreography is wired on the home page', () => {
   });
 });
 
-describe('/securite peloton diagram is plotted on scroll', () => {
-  const block = choreographyBlock(read('app/globals.css'));
-  const diagram = read('app/securite/SafetyDiagrams.tsx');
+describe('/securite reading progress follows the page scroll', () => {
+  const css = read('app/globals.css');
+  const start = css.indexOf('/* Safety charter: reading progress');
+  const progress = css.slice(start, css.indexOf('/* Legacy cover surfaces'));
 
-  it('lives in the motion-safe, view-timeline block, so reduced motion gets the printed diagram', () => {
-    const supportsAt = block.indexOf('@supports ((animation-timeline: view()) and (animation-range: entry))');
-    expect(block.indexOf('.peloton-draw {')).toBeGreaterThan(supportsAt);
-    expect(block).toContain('view-timeline: --peloton block;');
+  it('is hidden by default and only printed where scroll timelines exist, with motion allowed', () => {
+    expect(start).toBeGreaterThan(-1);
+    const mediaAt = progress.indexOf('@media (prefers-reduced-motion: no-preference)');
+    const supportsAt = progress.indexOf('@supports ((animation-timeline: scroll()) and (animation-range: entry))');
+    expect(progress.slice(0, mediaAt)).toMatch(/\.securite-progress \{\s*display: none;/);
+    expect(supportsAt).toBeGreaterThan(mediaAt);
+    expect(progress.slice(supportsAt)).toContain('animation-timeline: scroll(root);');
   });
 
-  it('plots the pairs from the tail captain to the lead pair, then rules the clearances', () => {
-    expect(diagram).toContain('className="peloton-draw ');
-    expect(diagram.indexOf('draw-pair draw-pair-5')).toBeGreaterThan(-1);
-    expect(diagram).toContain('`draw-pair draw-pair-${4 - i}`');
-    expect(diagram.indexOf('draw-pair draw-pair-1')).toBeGreaterThan(-1);
-    expect(diagram).toMatch(/draw-rule-x/);
-    // Positioned groups keep their transform attribute: the animated wrapper has none.
-    expect(diagram).not.toMatch(/className="draw-pair[^"]*" transform=/);
+  it('only scales (a transform), never the width', () => {
+    expect(progress).toContain('transform: scaleX(0);');
+    expect(progress).not.toMatch(/^\s*width\s*:/m);
+  });
+
+  it('is wired in the chapter bar', () => {
+    expect(read('app/securite/ChapterNav.tsx')).toMatch(/["'\s]securite-progress[\s"']/);
   });
 });
