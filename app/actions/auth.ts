@@ -135,9 +135,25 @@ export async function logoutAction(): Promise<void> {
 
 /**
  * Server Action to fetch the current authenticated session user from HttpOnly cookie.
+ *
+ * The cookie is signed at login and lives 14 days, so the photo it carries goes stale as soon as
+ * the member (or an admin) changes the portrait. The photo is read back from the member record on
+ * every call; the cookie value is only the fallback when the database cannot be reached.
  */
 export async function getCurrentSessionUserAction(): Promise<SessionUser | null> {
-  return await getSessionUser();
+  const session = await getSessionUser();
+  if (!session) return null;
+  try {
+    const { getAdminDatabase } = await import('../lib/firebase/admin');
+    const snapshot = await getAdminDatabase().ref(`members/${session.id}/photoUrl`).once('value');
+    const livePhotoUrl: unknown = snapshot.val();
+    if (typeof livePhotoUrl === 'string' && livePhotoUrl.trim()) {
+      return { ...session, photoUrl: livePhotoUrl };
+    }
+  } catch {
+    // Database unavailable: keep the photo stored in the cookie.
+  }
+  return session;
 }
 
 /** Login page of the site that served this request (continue URL of the email). */
