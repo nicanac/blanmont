@@ -6,8 +6,10 @@ import {
   setSessionCookie,
   clearSessionCookie,
   getSessionUser,
+  getEffectiveIdentity,
   type SessionUser,
 } from '../lib/auth/session';
+import { stopViewAsAction } from './view-as';
 import { LoginSchema, AccountActivationSchema, safeValidate } from '../lib/validation';
 import { recordActivity } from '../lib/logging/activityLogger';
 import type { LoginFailureReason } from '../lib/auth/login-messages';
@@ -111,7 +113,9 @@ export async function loginAction(
  */
 export async function logoutAction(): Promise<void> {
   try {
-    const sessionUser = await getSessionUser();
+    // Logging out ends a « Voir en tant que… » simulation (journal line), then logs the real user out.
+    const { real: sessionUser, simulation } = await getEffectiveIdentity();
+    if (simulation) await stopViewAsAction();
     if (sessionUser) {
       await recordActivity({
         category: 'auth',

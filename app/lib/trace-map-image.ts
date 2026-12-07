@@ -5,6 +5,7 @@ import { getAdminStorage } from './firebase/admin';
 import { decimate } from './polyline';
 import { isWebPageUrl } from './urlUtils';
 import { SITE_URL } from '../constants/site';
+import { assertNotSimulating } from '@/app/lib/auth/simulation-guard';
 
 export const DEFAULT_MAP_IMAGE_WIDTH = 600;
 export const DEFAULT_MAP_IMAGE_HEIGHT = 400;
@@ -363,6 +364,7 @@ export async function uploadTraceMapImage(
   const bucketName = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
   if (bucketName) {
     try {
+      await assertNotSimulating(); // « Voir en tant que… »: no Storage upload while simulating
       const bucket = getAdminStorage().bucket(bucketName);
       const file = bucket.file(`traces/${traceId}/map.webp`);
       await file.save(buffer, {

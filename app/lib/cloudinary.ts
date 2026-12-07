@@ -1,4 +1,5 @@
 import { v2 as cloudinary, UploadApiResponse } from 'cloudinary';
+import { assertNotSimulating } from '@/app/lib/auth/simulation-guard';
 
 let isConfigured = false;
 
@@ -46,6 +47,7 @@ export async function uploadImageToCloudinary(
   if (!isCloudinaryConfigured()) {
     throw new Error('Cloudinary not configured');
   }
+  await assertNotSimulating(); // « Voir en tant que… »: no upload while simulating
 
   let dataURI: string;
   if ('arrayBuffer' in fileOrBuffer) {

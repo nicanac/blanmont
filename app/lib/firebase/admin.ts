@@ -2,6 +2,7 @@ import { initializeApp, getApps, cert, App } from 'firebase-admin/app';
 import { getDatabase, Database } from 'firebase-admin/database';
 import { getAuth, Auth } from 'firebase-admin/auth';
 import { getStorage, Storage } from 'firebase-admin/storage';
+import { installAuthGuard, installReferenceGuard } from '../auth/simulation-guard';
 
 // Firebase Admin configuration
 export const getAdminApp = (): App => {
@@ -55,6 +56,8 @@ export function getAdminDatabase(): Database {
   }
   if (!adminDatabase) {
     adminDatabase = getDatabase(adminApp);
+    // « Voir en tant que… »: every RTDB write of a simulated request is refused (dry-run), see simulation-guard.ts.
+    installReferenceGuard(Object.getPrototypeOf(adminDatabase.ref()));
   }
   return adminDatabase;
 }
@@ -65,6 +68,7 @@ export function getAdminAuth(): Auth {
   }
   if (!adminAuth) {
     adminAuth = getAuth(adminApp);
+    installAuthGuard(adminAuth);
   }
   return adminAuth;
 }
