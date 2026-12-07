@@ -167,6 +167,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.107.1] - 2026-12-07
+
+### Fixed
+- fix(admin): "Par page" dropdown opened off screen on /admin/traces (#514) (`0ac5fac`)
 ## [0.107.0] - 2026-12-07
 
 ### Added
