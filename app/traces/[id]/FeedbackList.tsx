@@ -8,6 +8,7 @@ import { PHOTO_WIDTH } from '@/app/lib/cloudinary-url';
 import { MemberAvatar } from '@/app/components/ui/MemberAvatar';
 import { useAuth } from '@/app/context/AuthContext';
 import { formatShortDate } from '@/app/utils/date';
+import { describeReviewAnswers } from '@/app/lib/trace-review-questions';
 import type { Feedback } from '../../types';
 
 /** What a review shows of its author: never the rest of the member record. */
@@ -88,6 +89,7 @@ export default function FeedbackList({
             ? `/messages/${encodeURIComponent(fb.memberId)}?trace=${encodeURIComponent(fb.traceId)}`
             : null;
         const date = fb.createdAt ? formatShortDate(fb.createdAt) : null;
+        const answerChips = describeReviewAnswers(fb.answers);
 
         return (
           <li key={fb.id} className="flex items-start gap-3.5 p-4 sm:p-5">
@@ -136,6 +138,19 @@ export default function FeedbackList({
               <p className="whitespace-pre-line break-words text-sm leading-relaxed text-ink-2 dark:text-snow-2">
                 {fb.comment}
               </p>
+              {answerChips.length > 0 && (
+                <ul className="flex flex-wrap gap-1.5 pt-1" aria-label="Réponses rapides">
+                  {answerChips.map((chip) => (
+                    <li
+                      key={chip.questionId}
+                      className="rounded-sm border border-line bg-paper px-2 py-0.5 text-xs text-ink-2 dark:border-night-line dark:bg-night-3 dark:text-snow-2"
+                    >
+                      <span className="text-ink-3 dark:text-snow-3">{chip.question} :</span>{' '}
+                      <span className="font-semibold">{chip.answer}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           </li>
         );

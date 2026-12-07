@@ -11,6 +11,7 @@ import {
 import { getSessionUser } from '../lib/auth/session';
 import { requireSectionAccess } from '../lib/auth/admin-access';
 import { isKomootUrl, isWebPageUrl } from '../lib/urlUtils';
+import { parseReviewAnswers } from '../lib/trace-review-questions';
 
 /**
  * Server Action to manually upload a map preview image URL for a trace.
@@ -112,7 +113,8 @@ export interface TraceReviewResult {
  * The author is always the session member: a member id or review id sent by the
  * browser is ignored, so nobody can post or overwrite a review in someone else's name.
  *
- * @param formData - FormData with 'traceId', 'rating' (1–5) and 'comment'.
+ * @param formData - FormData with 'traceId', 'rating' (1–5), 'comment' and the optional
+ *   quick-question fields 'q_<question id>' (see trace-review-questions.ts).
  */
 export async function submitTraceReview(formData: FormData): Promise<TraceReviewResult> {
   const session = await getSessionUser();
@@ -155,10 +157,15 @@ export async function submitTraceReview(formData: FormData): Promise<TraceReview
     }
 
     const existing = (await getFeedbackForTrace(trace.id)).find((f) => f.memberId === session.id);
-    await submitFeedback(trace.id, session.id, rating, comment, existing?.id, {
-      memberName: session.name,
-      memberPhotoUrl: livePhotoUrl,
-    });
+    await submitFeedback(
+      trace.id,
+      session.id,
+      rating,
+      comment,
+      existing?.id,
+      { memberName: session.name, memberPhotoUrl: livePhotoUrl },
+      parseReviewAnswers((field) => formData.get(field))
+    );
     await syncTraceRatingStats?.(trace.id);
     revalidateTag?.('traces', { expire: 0 });
     revalidatePath('/traces');
