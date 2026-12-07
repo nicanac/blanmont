@@ -344,11 +344,7 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
               <FeedbackForm traceId={trace.id} feedbackList={liveFeedback} />
             </section>
 
-            <AdminTraceTools
-              traceId={trace.id}
-              canGenerateFromKomoot={/komoot\./i.test(trace.mapUrl ?? '')}
-              hasPolyline={Boolean(trace.polyline?.trim())}
-            />
+            <AdminTraceTools traceId={trace.id} />
           </aside>
         </div>
       </div>
