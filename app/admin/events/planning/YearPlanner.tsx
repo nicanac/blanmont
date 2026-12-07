@@ -16,6 +16,7 @@ import {
   groupTone,
   isoOf,
   plannerMove,
+  shortDayLabel,
   type PlannerLayout,
   type PlannerMonth,
 } from './year-planner';
@@ -198,6 +199,12 @@ export default function YearPlanner({ year, initialEvents, todayIso }: YearPlann
               <span aria-hidden="true" className="size-5 rounded-xs border border-line bg-paper-2 dark:border-night-line dark:bg-night-3" />
               Week-end
             </li>
+            <li className="flex items-center gap-1.5 text-xs font-semibold text-ink-2 dark:text-snow-2">
+              <span aria-hidden="true" className="relative size-5 rounded-xs border border-line bg-ambre/15 dark:border-night-line dark:bg-ambre/20">
+                <span className="absolute right-0 top-0 size-2 rounded-bl-xs bg-ambre" />
+              </span>
+              Jour férié
+            </li>
           </ul>
         </div>
 
@@ -258,6 +265,33 @@ export default function YearPlanner({ year, initialEvents, todayIso }: YearPlann
               {...cellProps}
             />
           ))}
+        </div>
+
+        <div className="border-t border-line pt-4 dark:border-night-line">
+          <h3 className="font-narrow text-xs font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
+            Jours fériés {year}
+          </h3>
+          <ul className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
+            {planner.holidays.map((holiday) => (
+              <li key={holiday.iso} className="flex items-baseline gap-2 text-sm">
+                <button
+                  type="button"
+                  onClick={() => openDay(holiday.iso)}
+                  className="cursor-pointer text-left font-narrow font-bold tabular-nums text-ambre-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-ambre"
+                >
+                  {shortDayLabel(holiday.iso)}
+                </button>
+                <span className="text-ink-2 dark:text-snow-2">{holiday.name}</span>
+                {holiday.rides > 0 ? (
+                  <span className="ml-auto font-narrow text-xs font-bold tabular-nums text-ink-3 dark:text-snow-3">
+                    {holiday.rides} sortie{holiday.rides > 1 ? 's' : ''}
+                  </span>
+                ) : holiday.isPast ? null : (
+                  <span className="ml-auto font-narrow text-xs text-ink-3 dark:text-snow-3">libre</span>
+                )}
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 

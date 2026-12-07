@@ -77,6 +77,23 @@ describe('buildPlannerYear', () => {
   });
 });
 
+describe('public holidays in the planner', () => {
+  it('flags each holiday on its day and lists them with their rides', () => {
+    const planner = buildPlannerYear([ride('easter', '2027-03-29')], 2027, '2027-03-01');
+    expect(planner.months[2].days[28].holiday).toBe('Lundi de Pâques');
+    expect(planner.months[2].days[29].holiday).toBeUndefined();
+    expect(planner.holidays).toHaveLength(12);
+    expect(planner.holidays[2]).toEqual({
+      iso: '2027-03-29',
+      name: 'Lundi de Pâques',
+      weekday: 0,
+      isPast: false,
+      rides: 1,
+    });
+    expect(planner.holidays[0].isPast).toBe(true);
+  });
+});
+
 describe('plannerMove', () => {
   it('moves by day and stays inside the year', () => {
     expect(plannerMove('2027-03-31', 'ArrowRight', 'linear')).toBe('2027-04-01');
