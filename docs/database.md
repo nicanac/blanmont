@@ -406,6 +406,12 @@ One entry per device, keyed by the member and a hash of the endpoint (`app/lib/p
 ```
 One marker per ride and member asked « Comment était le parcours ? » by web push (topic `avis`, `app/lib/ride-review-push.ts`), so a member is never asked twice about the same ride. Written by the cron `/api/cron/ride-review-push` (17:00 UTC, rides of the day before in Brussels time): claimed in a transaction before the send, given back when every device failed. `devices: 0` = the member has no device receiving the topic. Server only (Admin SDK); a separate node so the leaderboard sheet sync, which rewrites `attendance`, never drops it.
 
+### 3.x. `/ride-review-settings` — Post-ride review settings
+```json
+{ "closeWeekday": 4, "updatedAt": "2026-12-07T10:00:00.000Z", "updatedBy": "member_…" }
+```
+When a ride's review request closes, set by the site owner in `/admin/settings` (« Avis après la sortie », `PUT /api/admin/ride-review-settings`). `closeWeekday` is a weekday, 0 = Sunday, default 4 (Thursday): the request closes at the end of the first such day after the day the push goes out (`rideReviewCloseDate` in `app/lib/ride-review.ts`), so a Saturday ride stays open until the next Thursday and a midweek ride always keeps at least a full day. It closes the « Votre avis » strip on the member home page and sets the TTL of the `avis` push (a phone that is off keeps it until then). Missing or invalid: Thursday. Server only (Admin SDK).
+
 ---
 
 ## 4. 🔌 Code Wiring: Data Access Layers (`app/lib/firebase/`)

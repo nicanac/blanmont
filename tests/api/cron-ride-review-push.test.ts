@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-const { getCalendarEvents, sendRideReviewPushes } = vi.hoisted(() => ({
+const { getCalendarEvents, sendRideReviewPushes, getRideReviewSettings } = vi.hoisted(() => ({
   getCalendarEvents: vi.fn(),
   sendRideReviewPushes: vi.fn(),
+  getRideReviewSettings: vi.fn(),
 }));
 vi.mock('@/app/lib/firebase/calendar', () => ({ getCalendarEvents }));
+vi.mock('@/app/lib/firebase/ride-review-settings', () => ({ getRideReviewSettings }));
 vi.mock('@/app/lib/firebase/admin', () => ({ getAdminDatabase: () => ({}) }));
 vi.mock('@/app/lib/ride-review-push', () => ({ sendRideReviewPushes }));
 
@@ -35,6 +37,7 @@ beforeEach(() => {
     { id: 'friday', isoDate: '2026-12-04' },
   ]);
   sendRideReviewPushes.mockResolvedValue(outcome());
+  getRideReviewSettings.mockResolvedValue({ closeWeekday: 4, updatedAt: '' });
 });
 
 afterEach(() => {
@@ -51,6 +54,12 @@ describe('GET /api/cron/ride-review-push', () => {
     const data = await response.json();
     expect(data).toMatchObject({ success: true, date: '2026-12-05' });
     expect(data.results).toHaveLength(2);
+  });
+
+  it('passes the closing weekday set in the admin to each send', async () => {
+    getRideReviewSettings.mockResolvedValue({ closeWeekday: 6, updatedAt: '' });
+    await GET(request());
+    expect(sendRideReviewPushes.mock.calls.map((c) => c[3])).toEqual([6, 6]);
   });
 
   it('follows Brussels time: just after midnight it is already the next day', async () => {

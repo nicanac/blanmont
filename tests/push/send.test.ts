@@ -112,6 +112,14 @@ describe('sendPush', () => {
     expect(JSON.parse(sendNotification.mock.calls[0][1]).tag).toBe('avis');
   });
 
+  it('keeps a push one day by default, or as long as asked within the 28-day limit', async () => {
+    listSubscriptions.mockResolvedValue([sub('phone', ['avis'], 'm7')]);
+    await sendPushToMember('avis', message, 'm7');
+    await sendPushToMember('avis', message, 'm7', { ttlSeconds: 4 * 86_400 });
+    await sendPushToMember('avis', message, 'm7', { ttlSeconds: 90 * 86_400 });
+    expect(sendNotification.mock.calls.map((c) => c[2].TTL)).toEqual([86_400, 4 * 86_400, 28 * 86_400]);
+  });
+
   it('sends nothing personal while VAPID keys are missing', async () => {
     vi.stubEnv('VAPID_PRIVATE_KEY', '');
     expect(await sendPushToMember('avis', message, 'm7')).toMatchObject({

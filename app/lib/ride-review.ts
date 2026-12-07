@@ -9,8 +9,47 @@ import { rideTraces } from './ride-traces';
 import type { PollPrefillRecord } from './poll-attendance';
 import type { CalendarEvent, Feedback } from '../types';
 
-/** Days a ride stays on the member's home after it, the day of the ride excluded. */
-export const RIDE_REVIEW_WINDOW_DAYS = 7;
+/** Weekday names, JS order (0 = Sunday), for the admin setting and its hint. */
+export const WEEKDAY_NAMES_FR = [
+  'dimanche',
+  'lundi',
+  'mardi',
+  'mercredi',
+  'jeudi',
+  'vendredi',
+  'samedi',
+] as const;
+
+/** Default closing weekday of a ride's review request: Thursday (a Saturday ride is open five days). */
+export const DEFAULT_RIDE_REVIEW_CLOSE_WEEKDAY = 4;
+
+/** Weekday (0 = Sunday) of an ISO date, calendar only. */
+function weekdayOfIso(iso: string): number {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+}
+
+/** A closing weekday the rules accept (0–6), the default otherwise. */
+export function normalizeCloseWeekday(value: unknown): number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 6
+    ? value
+    : DEFAULT_RIDE_REVIEW_CLOSE_WEEKDAY;
+}
+
+/**
+ * Last day (ISO) a ride's review request stays open: the first `closeWeekday` after the day the
+ * push goes out (the day after the ride), so every ride gets at least a full day after it.
+ * Thursday: a Saturday ride closes on the next Thursday, a Wednesday ride on the Thursday of the
+ * week after (never the morning after its push).
+ */
+export function rideReviewCloseDate(
+  isoDate: string,
+  closeWeekday: number = DEFAULT_RIDE_REVIEW_CLOSE_WEEKDAY
+): string {
+  const askedOn = addDaysIso(isoDate, 1);
+  const days = (normalizeCloseWeekday(closeWeekday) - weekdayOfIso(askedOn) + 7) % 7 || 7;
+  return addDaysIso(askedOn, days);
+}
 
 /** Public site origin used in the WhatsApp text (app/constants/site, like every absolute link). */
 export const SITE_ORIGIN = SITE_URL;
@@ -36,13 +75,47 @@ export interface RideReviewRequest {
   traces: RideReviewTrace[];
 }
 
+/** Brussels offset from UTC at `instant`, in minutes (60 in winter, 120 in summer). */
+function brusselsOffsetMinutes(instant: Date): number {
+  const name = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Brussels',
+    timeZoneName: 'shortOffset',
+  })
+    .formatToParts(instant)
+    .find((part) => part.type === 'timeZoneName')?.value;
+  const match = /GMT([+-])(\d{1,2})(?::(\d{2}))?/.exec(name ?? '');
+  if (!match) return 60;
+  const minutes = Number(match[2]) * 60 + Number(match[3] ?? 0);
+  return match[1] === '-' ? -minutes : minutes;
+}
+
 /**
- * True from the day after the ride and for RIDE_REVIEW_WINDOW_DAYS days: a Saturday ride is
- * asked about from Sunday to the next Saturday, when the next weekend takes over.
+ * Seconds a push asking about the ride may wait on a phone that is off: until the end of its
+ * closing day in Brussels (midnight), at least one hour.
  */
-export function inRideReviewWindow(isoDate: string, todayIso: string): boolean {
+export function rideReviewPushTtlSeconds(
+  isoDate: string,
+  now: Date,
+  closeWeekday: number = DEFAULT_RIDE_REVIEW_CLOSE_WEEKDAY
+): number {
+  const [y, m, d] = rideReviewCloseDate(isoDate, closeWeekday).split('-').map(Number);
+  const midnightUtc = Date.UTC(y, m - 1, d + 1);
+  const closesAt = midnightUtc - brusselsOffsetMinutes(new Date(midnightUtc)) * 60_000;
+  return Math.max(3600, Math.floor((closesAt - now.getTime()) / 1000));
+}
+
+/**
+ * True from the day after the ride until its closing day included (rideReviewCloseDate, the
+ * weekday set in /admin/settings): by default a Saturday ride is asked about from Sunday to
+ * the next Thursday.
+ */
+export function inRideReviewWindow(
+  isoDate: string,
+  todayIso: string,
+  closeWeekday: number = DEFAULT_RIDE_REVIEW_CLOSE_WEEKDAY
+): boolean {
   if (!isoDate || !todayIso) return false;
-  return isoDate < todayIso && addDaysIso(isoDate, RIDE_REVIEW_WINDOW_DAYS) >= todayIso;
+  return isoDate < todayIso && rideReviewCloseDate(isoDate, closeWeekday) >= todayIso;
 }
 
 /**

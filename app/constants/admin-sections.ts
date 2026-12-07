@@ -55,7 +55,7 @@ export const ADMIN_ONLY_PATHS = { pages: ['/admin/acces', '/admin/v2'], apis: []
 /** Owner-only (OWNER_EMAILS), not open to other admins: Paramètres and its API. */
 export const OWNER_ONLY_PATHS = {
   pages: ['/admin/settings', '/admin/parametres'],
-  apis: ['/api/admin/feedback-settings', '/api/admin/feedback-token'],
+  apis: ['/api/admin/feedback-settings', '/api/admin/feedback-token', '/api/admin/ride-review-settings'],
 };
 
 export const ADMIN_ONLY = 'admin-only';

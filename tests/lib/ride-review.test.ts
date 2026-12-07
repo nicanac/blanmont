@@ -2,8 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   RIDE_REVIEW_SKIP_COOKIE,
   buildRideReviewShareMessage,
+  DEFAULT_RIDE_REVIEW_CLOSE_WEEKDAY,
   inRideReviewWindow,
   memberRodeRide,
+  normalizeCloseWeekday,
+  rideReviewCloseDate,
+  rideReviewPushTtlSeconds,
   parseSkippedRides,
   pendingRideReviews,
   rideDayLabel,
@@ -23,19 +27,69 @@ describe('inRideReviewWindow', () => {
     expect(inRideReviewWindow('2026-12-05', '2026-12-06')).toBe(true);
   });
 
-  it('is true up to 7 days after the ride, false the 8th day', () => {
-    expect(inRideReviewWindow('2026-12-05', '2026-12-12')).toBe(true);
-    expect(inRideReviewWindow('2026-12-05', '2026-12-13')).toBe(false);
+  it('stays open until the next Thursday by default, closed on Friday', () => {
+    expect(inRideReviewWindow('2026-12-05', '2026-12-10')).toBe(true);
+    expect(inRideReviewWindow('2026-12-05', '2026-12-11')).toBe(false);
+  });
+
+  it('follows the closing weekday set in the admin', () => {
+    // Saturday ride, closing on Saturday: open a full week.
+    expect(inRideReviewWindow('2026-12-05', '2026-12-12', 6)).toBe(true);
+    expect(inRideReviewWindow('2026-12-05', '2026-12-13', 6)).toBe(false);
+    // Closing on Monday: Sunday and Monday only.
+    expect(inRideReviewWindow('2026-12-05', '2026-12-07', 1)).toBe(true);
+    expect(inRideReviewWindow('2026-12-05', '2026-12-08', 1)).toBe(false);
   });
 
   it('crosses month and year boundaries', () => {
-    expect(inRideReviewWindow('2026-12-29', '2027-01-05')).toBe(true);
-    expect(inRideReviewWindow('2026-12-29', '2027-01-06')).toBe(false);
+    // Wednesday 30 December: asked on Thursday 31, closes on Thursday 7 January.
+    expect(inRideReviewWindow('2026-12-30', '2027-01-07')).toBe(true);
+    expect(inRideReviewWindow('2026-12-30', '2027-01-08')).toBe(false);
   });
 
   it('is false for empty dates', () => {
     expect(inRideReviewWindow('', '2026-12-06')).toBe(false);
     expect(inRideReviewWindow('2026-12-05', '')).toBe(false);
+  });
+});
+
+describe('rideReviewCloseDate', () => {
+  it('closes a Saturday ride on the next Thursday by default', () => {
+    expect(DEFAULT_RIDE_REVIEW_CLOSE_WEEKDAY).toBe(4);
+    expect(rideReviewCloseDate('2026-12-05')).toBe('2026-12-10');
+  });
+
+  it('never closes the day the push goes out: a Wednesday ride closes a week later', () => {
+    expect(rideReviewCloseDate('2026-12-09')).toBe('2026-12-17');
+    expect(rideReviewCloseDate('2026-12-10')).toBe('2026-12-17'); // Thursday ride
+    expect(rideReviewCloseDate('2026-12-06')).toBe('2026-12-10'); // Sunday ride
+  });
+
+  it('falls back to Thursday for an invalid weekday', () => {
+    expect(rideReviewCloseDate('2026-12-05', 9)).toBe('2026-12-10');
+    expect(normalizeCloseWeekday('4')).toBe(4);
+    expect(normalizeCloseWeekday(2.5)).toBe(4);
+    expect(normalizeCloseWeekday(0)).toBe(0);
+  });
+});
+
+describe('rideReviewPushTtlSeconds', () => {
+  it('keeps the push until the closing day ends in Brussels (midnight, winter time)', () => {
+    // Pushed on Sunday 6 December at 18:00 Brussels; closes on Thursday 10 December at 24:00
+    // Brussels = 23:00 UTC.
+    const now = new Date('2026-12-06T17:00:00Z');
+    const closesAt = Date.parse('2026-12-10T23:00:00Z');
+    expect(rideReviewPushTtlSeconds('2026-12-05', now)).toBe((closesAt - now.getTime()) / 1000);
+  });
+
+  it('uses summer time in summer', () => {
+    const now = new Date('2026-06-07T16:00:00Z');
+    const closesAt = Date.parse('2026-06-11T22:00:00Z');
+    expect(rideReviewPushTtlSeconds('2026-06-06', now)).toBe((closesAt - now.getTime()) / 1000);
+  });
+
+  it('keeps at least an hour when the request is already closed', () => {
+    expect(rideReviewPushTtlSeconds('2026-12-05', new Date('2026-12-20T10:00:00Z'))).toBe(3600);
   });
 });
 

@@ -100,6 +100,16 @@ describe('rideReviewRequestsFor', () => {
     pollRespondentsForRide.mockResolvedValue([]);
   });
 
+  it('drops a ride once its closing weekday (from the admin) is past', async () => {
+    pollRespondentsForRide.mockResolvedValue([ana]);
+    // Closing on Monday: on Monday 7 December both rides are still open.
+    const monday = await rideReviewRequestsFor('m-ana', [saturday, sunday], [], TODAY, 1);
+    expect(monday.map((r) => r.eventId)).toEqual(['e-sun', 'e-sat']);
+    // On Tuesday 8 December, Saturday's ride (closed on Monday) is gone, Sunday's stays a week.
+    const tuesday = await rideReviewRequestsFor('m-ana', [saturday, sunday], [], '2026-12-08', 1);
+    expect(tuesday.map((r) => r.eventId)).toEqual(['e-sun']);
+  });
+
   it('is empty without a member, reading nothing', async () => {
     expect(await rideReviewRequestsFor('', [saturday], [], TODAY)).toEqual([]);
     expect(pollRespondentsForRide).not.toHaveBeenCalled();
