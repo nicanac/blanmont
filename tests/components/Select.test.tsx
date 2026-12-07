@@ -267,7 +267,7 @@ describe('Select', () => {
     expect(trigger()).toBeDisabled();
   });
 
-  it('opens inside a native dialog (rendered next to the trigger, not in the body)', async () => {
+  it('opens inside a native dialog (portaled to the dialog top layer, not behind its backdrop)', async () => {
     const user = userEvent.setup();
     render(
       <dialog open data-testid="dlg">
@@ -276,5 +276,20 @@ describe('Select', () => {
     );
     await user.click(trigger());
     expect(screen.getByTestId('dlg')).toContainElement(screen.getByRole('listbox'));
+  });
+
+  it('portals outside @container / overflow-hidden wrappers so position:fixed is never clipped (#514)', async () => {
+    const user = userEvent.setup();
+    render(
+      <section data-testid="clipped" className="overflow-hidden">
+        <div className="@container">
+          <Traces />
+        </div>
+      </section>
+    );
+    await user.click(trigger());
+    const listbox = screen.getByRole('listbox');
+    expect(screen.getByTestId('clipped')).not.toContainElement(listbox);
+    expect(document.body).toContainElement(listbox);
   });
 });
