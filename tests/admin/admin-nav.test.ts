@@ -44,6 +44,7 @@ describe('admin navigation config', () => {
     expect(navItemForPath('/admin/add-trace')?.name).toBe('Traces & Parcours GPS');
     expect(navItemForPath('/admin/events/import')?.name).toBe('Événements & Sorties');
     expect(navItemForPath('/admin/events/prefill')?.name).toBe('Événements & Sorties');
+    expect(navItemForPath('/admin/events/planning')?.name).toBe('Événements & Sorties');
   });
 });
 
@@ -100,6 +101,7 @@ describe('admin breadcrumbs', () => {
     expect(labels('/admin/events/new')).toEqual(['Admin', 'Événements & Sorties', 'Nouvelle sortie']);
     expect(labels('/admin/events/import')).toEqual(['Admin', 'Événements & Sorties', 'Import du calendrier']);
     expect(labels('/admin/events/prefill')).toEqual(['Admin', 'Événements & Sorties', 'Préremplir le calendrier']);
+    expect(labels('/admin/events/planning')).toEqual(['Admin', 'Événements & Sorties', 'Planning annuel']);
     expect(labels('/admin/add-trace')).toEqual(['Admin', 'Traces & Parcours GPS', 'Ajouter une trace']);
     expect(labels('/admin/sondages/poll_1')).toEqual(['Admin', 'Sondages week-end', 'Détail']);
   });

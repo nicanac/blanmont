@@ -1,0 +1,107 @@
+'use client';
+
+import React from 'react';
+import { PlusIcon } from '@heroicons/react/24/outline';
+import { cn } from '@/app/utils/cn';
+import { groupInitial, groupTone, longDayLabel, type PlannerDay, type PlannerLayout, type PlannerTone } from './year-planner';
+
+/** Fill of a ride mark per group ink; white letters pass AA on every fill (bistre uses its ink shade). */
+export const TONE_MARK_CLASS: Record<PlannerTone, string> = {
+  brand: 'bg-brand text-white',
+  bistre: 'bg-bistre-ink text-white',
+  vert: 'bg-vert text-white',
+  hydro: 'bg-hydro text-white',
+  ink: 'bg-ink-2 text-white dark:bg-snow-2 dark:text-night',
+};
+
+/** Accessible name of a day: « samedi 14 mars 2027, 1 sortie : Ottignies, Blanmont, 08:30 ». */
+export function dayAccessibleName(day: PlannerDay): string {
+  const label = longDayLabel(day.iso);
+  if (day.events.length === 0) return `${label}, aucune sortie${day.isToday ? ", aujourd'hui" : ''}`;
+  const rides = day.events
+    .map((e) => [e.location || 'Lieu à préciser', e.group || 'Blanmont', e.departure].filter(Boolean).join(', '))
+    .join(' ; ');
+  const count = day.events.length > 1 ? `${day.events.length} sorties` : '1 sortie';
+  return `${label}, ${count} : ${rides}${day.isToday ? ", aujourd'hui" : ''}`;
+}
+
+interface PlannerDayCellProps {
+  day: PlannerDay;
+  layout: PlannerLayout;
+  /** The grid's single tab stop (roving tabindex). */
+  isActive: boolean;
+  cellRef: (node: HTMLDivElement | null) => void;
+  onOpen: (iso: string) => void;
+  onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>, iso: string, layout: PlannerLayout) => void;
+  onFocusDay: (iso: string) => void;
+}
+
+/**
+ * One day of the planner: its number, then a mark per ride carrying the group's letter (and the
+ * count when several rides share the day). A click, Enter or Space opens the day sheet.
+ */
+export default function PlannerDayCell({
+  day,
+  layout,
+  isActive,
+  cellRef,
+  onOpen,
+  onKeyDown,
+  onFocusDay,
+}: PlannerDayCellProps): React.ReactElement {
+  const first = day.events[0];
+  const linear = layout === 'linear';
+
+  return (
+    <div
+      ref={cellRef}
+      role="gridcell"
+      tabIndex={isActive ? 0 : -1}
+      aria-label={dayAccessibleName(day)}
+      data-iso={day.iso}
+      onClick={() => onOpen(day.iso)}
+      onFocus={() => onFocusDay(day.iso)}
+      onKeyDown={(e) => onKeyDown(e, day.iso, layout)}
+      className={cn(
+        'group/day relative flex cursor-pointer select-none flex-col justify-between border-line p-0.5 transition-colors duration-150 dark:border-night-line',
+        'hover:bg-brand-tint focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand dark:hover:bg-night-line',
+        linear ? 'h-12 min-w-0 border-l' : 'min-h-12 rounded-xs border',
+        day.isWeekend ? 'bg-paper-2 dark:bg-night-3' : 'bg-white dark:bg-night-2',
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          'self-start px-0.5 font-narrow text-legend font-bold leading-4 tabular-nums',
+          day.isToday
+            ? 'rounded-xs bg-ink text-white dark:bg-snow dark:text-night'
+            : day.isPast
+              ? 'text-ink-3 dark:text-snow-3'
+              : 'text-ink-2 dark:text-snow-2',
+        )}
+      >
+        {day.day}
+      </span>
+
+      {first ? (
+        <span
+          aria-hidden="true"
+          className={cn(
+            'flex h-5 items-center justify-center gap-px rounded-xs font-narrow text-legend font-bold uppercase leading-none tabular-nums',
+            TONE_MARK_CLASS[groupTone(first.group)],
+            day.isPast && 'opacity-70',
+          )}
+        >
+          {groupInitial(first.group)}
+          {day.events.length > 1 ? <span>{day.events.length}</span> : null}
+        </span>
+      ) : day.isPast ? null : (
+        // Empty day to come: a « + » answers the pointer, so the click target reads as « add ».
+        <PlusIcon
+          aria-hidden="true"
+          className="mx-auto h-4 w-4 text-brand-strong opacity-0 transition-opacity duration-150 group-hover/day:opacity-100 group-focus-visible/day:opacity-100 dark:text-brand-soft"
+        />
+      )}
+    </div>
+  );
+}
