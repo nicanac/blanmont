@@ -19,6 +19,10 @@
     {
       "path": "/api/cron/event-end-mail",
       "schedule": "0 18 * * *"
+    },
+    {
+      "path": "/api/cron/ride-review-push",
+      "schedule": "0 17 * * *"
     }
   ]
 }

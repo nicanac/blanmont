@@ -104,6 +104,7 @@ through the push service of their browser. Off until both VAPID keys are set (`d
 |---|---|---|
 | `sondage` | a poll is created **active** (admin form or the Monday cron; drafts stay silent) | `createWeekendPoll` in `app/lib/firebase/polls.ts` |
 | `trace` | a trace is saved (add-trace, Garmin / Strava import, admin form) | `createTrace`, `createTraceFromAdmin`, `createTraceWithGPX` in `app/lib/firebase/traces.ts` |
+| `avis` | the day after a club ride, to each member who rode it (checked in, or « présent » in the poll before the check-in list) while a trace of it is unreviewed: « Comment était le parcours de samedi ? », opening the trace's review form (one trace left) or the home strip (several). Once per ride and member. | cron `/api/cron/ride-review-push` (17:00 UTC), `app/lib/ride-review-push.ts` |
 | `message` | the committee sends one from `/admin/notifications` (section `notifications`; « M'envoyer un test » sends to oneself only) | `sendAdminPushAction` in `app/actions/push.ts`, logged in the activity log |
 
 | Piece | File |
@@ -122,6 +123,7 @@ through the push service of their browser. Off until both VAPID keys are set (`d
 - **iPhone / iPad:** Safari tabs have no push; the member installs the app first (the card says so).
 - **Android Chrome and desktop** work in a normal tab once the PWA flag is on.
 - One notification per topic is shown at a time (`tag`), so a burst of imported traces does not stack.
+- **Opt-out topics:** a topic added later (`since` in `app/lib/push/topics.ts`) is on for every device saved before it existed, until the member saves their choice again (`effectiveTopics`).
 
 ## Kill switch
 
