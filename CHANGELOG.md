@@ -173,6 +173,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.112.0] - 2026-12-07
+
+### Added
+- feat(admin): « Nouvelle trace » button next to « Lier » in the trace linker (#526) (`dcb721a`)
 ## [0.111.0] - 2026-12-07
 
 ### Added
