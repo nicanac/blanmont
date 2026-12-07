@@ -8,6 +8,7 @@
  */
 import { getAdminDatabase } from './firebase/admin';
 import { RecordIdSchema } from './validation';
+import { computeDirectionFromPolyline, parseDirection } from '../utils/direction';
 import type { Trace } from '../types';
 import type { RideTraceRow } from './ride-traces';
 
@@ -20,6 +21,12 @@ export interface CatalogTraceOption {
   /** Metres of climbing, when known. */
   elevation?: number;
   surface?: string;
+  /**
+   * Where the route heads out (8-point compass, `bearing` in degrees): the stored direction,
+   * else the one read from its track. Absent when neither is known. The wind advice compares it
+   * with the forecast wind.
+   */
+  direction?: { code: string; bearing: number };
   /** What the ride's `gpxUrl` becomes when it takes this trace. */
   link: string;
 }
@@ -32,6 +39,8 @@ export interface EventTraceRow {
   group: string;
   /** Distances announced by the calendar ("70-90"): offered as trace labels. */
   distances?: string;
+  /** Departure time as the calendar writes it ("8h30"): the wind advice reads the forecast from it. */
+  departure?: string;
   /** Main trace (kept for readers of a single trace); the full list is `traces`. */
   traceId?: string;
   gpxUrl?: string;
@@ -65,6 +74,9 @@ export async function listCatalogTraceOptions(): Promise<CatalogTraceOption[]> {
       const link = trace ? traceLink(trace) : null;
       if (!trace || !link) return [];
       const elevation = Number(trace.elevation);
+      const direction =
+        parseDirection(trace.direction) ??
+        computeDirectionFromPolyline(typeof trace.polyline === 'string' ? trace.polyline : null);
       return [
         {
           id,
@@ -72,6 +84,7 @@ export async function listCatalogTraceOptions(): Promise<CatalogTraceOption[]> {
           distance: Math.round(Number(trace.distance) || 0),
           ...(elevation > 0 ? { elevation: Math.round(elevation) } : {}),
           ...(trace.surface ? { surface: String(trace.surface) } : {}),
+          ...(direction ? { direction: { code: direction.code, bearing: direction.bearing } } : {}),
           link,
         },
       ];

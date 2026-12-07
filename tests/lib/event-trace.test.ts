@@ -62,6 +62,22 @@ describe('event-trace (#255)', () => {
       ]);
     });
 
+    it('gives each trace the way it heads out: its stored direction, else its track', async () => {
+      stubDatabase({
+        traces: {
+          a: { name: 'A', direction: '↗ Nord Ouest', gpxUrl: 'https://f.io/a.gpx' },
+          // Track from Blanmont straight south (~10 km), no stored direction.
+          b: { name: 'B', polyline: 'or{sHwqh[nqP?', gpxUrl: 'https://f.io/b.gpx' },
+          c: { name: 'C', gpxUrl: 'https://f.io/c.gpx' },
+        },
+      });
+
+      const [a, b, c] = await listCatalogTraceOptions();
+      expect(a.direction).toEqual({ code: 'NO', bearing: 315 });
+      expect(b.direction).toEqual({ code: 'S', bearing: 180 });
+      expect(c.direction).toBeUndefined();
+    });
+
     it('answers an empty list for an empty catalogue', async () => {
       stubDatabase({});
       expect(await listCatalogTraceOptions()).toEqual([]);
