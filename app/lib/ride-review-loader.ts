@@ -9,6 +9,9 @@ import {
   inRideReviewWindow,
   memberRodeRide,
   reviewableRideTraces,
+  summarizeRideFeedback,
+  type RideFeedbackSummary,
+  type RideFeedbackTrace,
   type RideReviewRequest,
   type RideReviewTrace,
 } from './ride-review';
@@ -81,6 +84,52 @@ export async function rideReviewRequestsFor(
     return requests.filter((r): r is RideReviewRequest => r !== null);
   } catch (error) {
     console.error('Failed to load ride review requests:', error);
+    return [];
+  }
+}
+
+/**
+ * What the riders said of the rides still in their review window (closing weekday set in
+ * /admin/settings, like rideReviewRequestsFor), newest ride first: only rides with at least one answer, only traces that got one. Never throws: the
+ * home page must render without it.
+ */
+export async function rideFeedbackFor(
+  events: readonly CalendarEvent[],
+  todayIso: string,
+  closeWeekday?: number
+): Promise<RideFeedbackSummary[]> {
+  const recent = events
+    .filter(
+      (e) =>
+        inRideReviewWindow(e.isoDate, todayIso, closeWeekday) && reviewableRideTraces(e).length > 0
+    )
+    .sort((a, b) => b.isoDate.localeCompare(a.isoDate));
+  if (recent.length === 0) return [];
+
+  try {
+    const rides = await Promise.all(
+      recent.map(async (event): Promise<RideFeedbackSummary | null> => {
+        const traces = await Promise.all(
+          reviewableRideTraces(event).map(async ({ traceId, label }) => {
+            const [trace, feedback] = await Promise.all([
+              getTrace(traceId),
+              getFeedbackForTrace(traceId),
+            ]);
+            const summary = trace ? summarizeRideFeedback(feedback, event.isoDate) : null;
+            if (!trace || !summary) return null;
+            const item: RideFeedbackTrace = { traceId, name: trace.name, ...summary };
+            if (label) item.label = label;
+            return item;
+          })
+        );
+        const answered = traces.filter((t): t is RideFeedbackTrace => t !== null);
+        if (answered.length === 0) return null;
+        return { eventId: event.id, isoDate: event.isoDate, location: event.location, traces: answered };
+      })
+    );
+    return rides.filter((r): r is RideFeedbackSummary => r !== null);
+  } catch (error) {
+    console.error('Failed to load ride feedback:', error);
     return [];
   }
 }

@@ -31,7 +31,8 @@ import { loadRideRoute } from './lib/ride-route';
 import { seasonWeeks } from './components/home/seasonWeeks';
 import { cookies } from 'next/headers';
 import RideReviewStrip from './components/home/RideReviewStrip';
-import { rideReviewRequestsFor } from './lib/ride-review-loader';
+import RideFeedbackStrip from './components/home/RideFeedbackStrip';
+import { rideFeedbackFor, rideReviewRequestsFor } from './lib/ride-review-loader';
 import { getRideReviewSettings } from './lib/firebase/ride-review-settings';
 import { RIDE_REVIEW_SKIP_COOKIE, parseSkippedRides, pendingRideReviews } from './lib/ride-review';
 
@@ -59,17 +60,28 @@ export default async function Home(): Promise<React.ReactElement> {
   const events = withMemberTraceLinks(rawEvents);
   const nextRide = getNextScheduledRide(events);
   const today = localTodayIso();
-  const [weather, responses, coverRoute, rideReviews] = await Promise.all([
+  // Closing weekday of the review window (/admin/settings), read once for both review strips.
+  const reviewSettings = sessionUser ? await getRideReviewSettings() : null;
+  const [weather, responses, coverRoute, rideReviews, rideFeedback] = await Promise.all([
     getRideWeather(nextRide.isoDate, nextRide.departure).catch(() => null),
     activePoll ? getPollResponses(activePoll.id) : Promise.resolve([]),
     // The route on the cover is for members (#252); resolved from the raw (not member) links.
     isMember ? loadRideRoute(getNextScheduledRide(rawEvents)) : Promise.resolve(null),
     // Members only: rides still open for review (closing weekday in /admin/settings) they rode,
     // with the traces they have not reviewed yet.
-    sessionUser
-      ? getRideReviewSettings().then((settings) =>
-          rideReviewRequestsFor(sessionUser.id, rawEvents, allAttendance, today, settings.closeWeekday)
+    sessionUser && reviewSettings
+      ? rideReviewRequestsFor(
+          sessionUser.id,
+          rawEvents,
+          allAttendance,
+          today,
+          reviewSettings.closeWeekday
         )
+      : Promise.resolve([]),
+    // Members only (traces and their reviews are for members): the riders' answers to the rides
+    // still in that same window.
+    reviewSettings
+      ? rideFeedbackFor(rawEvents, today, reviewSettings.closeWeekday)
       : Promise.resolve([]),
   ]);
   const skippedRides = sessionUser
@@ -107,7 +119,12 @@ export default async function Home(): Promise<React.ReactElement> {
         hasVoted={hasVoted}
         route={coverRoute}
         reviewSlot={
-          pendingReviews.length > 0 ? <RideReviewStrip requests={pendingReviews} /> : undefined
+          pendingReviews.length > 0 ? (
+            <RideReviewStrip requests={pendingReviews} />
+          ) : rideFeedback.length > 0 ? (
+            // Nothing left to review: show what the riders said, for the rest of the window.
+            <RideFeedbackStrip ride={rideFeedback[0]} />
+          ) : undefined
         }
       />
       <HomeSlider heroSettings={heroSettings} />

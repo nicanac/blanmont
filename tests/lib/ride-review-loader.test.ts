@@ -9,7 +9,7 @@ vi.mock('@/app/lib/firebase/feedback', () => ({ getFeedbackForTrace }));
 vi.mock('@/app/lib/firebase/traces', () => ({ getTrace }));
 vi.mock('@/app/lib/poll-attendance-loader', () => ({ pollRespondentsForRide }));
 
-import { rideReviewRequestsFor, rideReviewTraces } from '@/app/lib/ride-review-loader';
+import { rideFeedbackFor, rideReviewRequestsFor, rideReviewTraces } from '@/app/lib/ride-review-loader';
 import type { CalendarEvent } from '@/app/types';
 
 const event = (over: Partial<CalendarEvent> & { id: string; isoDate: string }): CalendarEvent => ({
@@ -178,5 +178,70 @@ describe('rideReviewRequestsFor', () => {
     pollRespondentsForRide.mockRejectedValue(new Error('RTDB down'));
     expect(await rideReviewRequestsFor('m-ana', [saturday], [], TODAY)).toEqual([]);
     expect(console.error).toHaveBeenCalled();
+  });
+});
+
+describe('rideFeedbackFor', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getTrace.mockImplementation(async (id: string) => (TRACES[id] ? { id, ...TRACES[id] } : null));
+  });
+
+  it('summarises the answers to a ride in its window, newest ride first', async () => {
+    getFeedbackForTrace.mockImplementation(async (id: string) =>
+      id === 't1'
+        ? [
+            { id: 'f1', memberId: 'm1', rating: 5, comment: 'Superbe', memberName: 'Ana', createdAt: '2026-12-06T09:00:00Z' },
+            { id: 'f2', memberId: 'm2', rating: 4, comment: '', createdAt: '2026-12-07T09:00:00Z' },
+          ]
+        : []
+    );
+    const result = await rideFeedbackFor(
+      [event({ id: 'e1', isoDate: '2026-12-05' }), event({ id: 'e0', isoDate: '2026-11-01' })],
+      '2026-12-07'
+    );
+    expect(result).toEqual([
+      {
+        eventId: 'e1',
+        isoDate: '2026-12-05',
+        location: 'Blanmont',
+        traces: [
+          {
+            traceId: 't1',
+            name: 'Boucle de la Hesbaye',
+            count: 2,
+            average: 4.5,
+            comments: [{ rating: 5, text: 'Superbe', author: 'Ana' }],
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('leaves out rides and traces nobody answered, and rides outside the window', async () => {
+    getFeedbackForTrace.mockResolvedValue([]);
+    expect(await rideFeedbackFor([event({ id: 'e1', isoDate: '2026-12-05' })], '2026-12-07')).toEqual([]);
+    getFeedbackForTrace.mockResolvedValue([
+      { id: 'f1', memberId: 'm1', rating: 5, comment: '', createdAt: '2026-12-06T09:00:00Z' },
+    ]);
+    expect(await rideFeedbackFor([event({ id: 'e1', isoDate: '2026-12-05' })], '2026-12-13')).toEqual([]);
+  });
+
+  it('follows the closing weekday set by the admins', async () => {
+    getFeedbackForTrace.mockResolvedValue([
+      { id: 'f1', memberId: 'm1', rating: 5, comment: '', createdAt: '2026-12-06T09:00:00Z' },
+    ]);
+    const ride = [event({ id: 'e1', isoDate: '2026-12-05' })];
+    // Default close is the Thursday after a Saturday ride (2026-12-10): Friday is too late.
+    expect(await rideFeedbackFor(ride, '2026-12-11')).toEqual([]);
+    // Closing on Saturday (6) keeps the ride in its window until 2026-12-12.
+    expect(await rideFeedbackFor(ride, '2026-12-11', 6)).toHaveLength(1);
+  });
+
+  it('never throws', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    getTrace.mockRejectedValue(new Error('down'));
+    expect(await rideFeedbackFor([event({ id: 'e1', isoDate: '2026-12-05' })], '2026-12-07')).toEqual([]);
+    spy.mockRestore();
   });
 });

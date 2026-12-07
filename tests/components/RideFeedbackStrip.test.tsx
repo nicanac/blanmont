@@ -1,0 +1,75 @@
+/**
+ * @vitest-environment jsdom
+ */
+import React from 'react';
+import { render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import type { RideFeedbackSummary } from '@/app/lib/ride-review';
+
+vi.mock('next/link', () => ({
+  default: ({ children, href, ...props }: { children: React.ReactNode; href: string }) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
+}));
+vi.mock('@/app/context/AuthContext', () => ({ useAuth: () => ({ user: null }) }));
+
+import RideFeedbackStrip from '@/app/components/home/RideFeedbackStrip';
+
+const one: RideFeedbackSummary = {
+  eventId: 'e1',
+  isoDate: '2026-12-05',
+  location: 'Blanmont',
+  traces: [
+    {
+      traceId: 't1',
+      name: 'Boucle de la Hesbaye',
+      count: 3,
+      average: 4.3,
+      comments: [{ rating: 5, text: 'Superbe parcours', author: 'Ana' }],
+    },
+  ],
+};
+
+describe('RideFeedbackStrip', () => {
+  it('shows the mean, the count and the comment of a single trace', () => {
+    render(<RideFeedbackStrip ride={one} />);
+    expect(screen.getByText(/sortie du samedi 5 décembre/i)).toBeTruthy();
+    expect(screen.getByText('4,3')).toBeTruthy();
+    expect(screen.getByText('3 avis')).toBeTruthy();
+    expect(screen.getByText(/Superbe parcours/)).toBeTruthy();
+    expect(screen.getByText('Ana')).toBeTruthy();
+    const links = screen.getAllByRole('link').map((l) => l.getAttribute('href'));
+    expect(links).toEqual(['/traces/t1', '/traces/t1']);
+  });
+
+  it('lists each trace of a multi-trace ride and names the trace under each comment', () => {
+    const two: RideFeedbackSummary = {
+      ...one,
+      traces: [
+        { ...one.traces[0], label: 'GR1' },
+        {
+          traceId: 't2',
+          name: 'Vallée de la Dyle',
+          label: 'GR2',
+          count: 1,
+          average: 5,
+          comments: [{ rating: 5, text: 'Calme', author: 'Bob' }],
+        },
+      ],
+    };
+    render(<RideFeedbackStrip ride={two} />);
+    const rows = within(screen.getAllByRole('list')[0]).getAllByRole('listitem');
+    expect(rows).toHaveLength(2);
+    expect(screen.getByText(/Bob · Vallée de la Dyle/)).toBeTruthy();
+    // Several traces: each name links to its own sheet, no single "all reviews" link.
+    expect(screen.queryByText(/Tous les avis/)).toBeNull();
+  });
+
+  it('falls back to a neutral author for a comment without a name', () => {
+    const anon = { ...one, traces: [{ ...one.traces[0], comments: [{ rating: 4, text: 'Bien' }] }] };
+    render(<RideFeedbackStrip ride={anon} />);
+    expect(screen.getByText('Un coureur')).toBeTruthy();
+  });
+});
