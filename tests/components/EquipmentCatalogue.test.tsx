@@ -101,14 +101,39 @@ describe('EquipmentCatalogue', () => {
     expect(section.className).toMatch(/dark:bg-night-2/);
   });
 
-  it('filters by category (taken from the catalogue) and by what can be ordered now', () => {
+  it('filters by category chips with counts, search, availability and the phone filter drawer', () => {
     render(<EquipmentCatalogue equipment={equipment} campaign={null} isMember />);
-    fireEvent.click(screen.getByRole('button', { name: 'Cuissard' }));
+    const categoryGroup = screen.getByRole('group', { name: 'Filtrer par catégorie' });
+    fireEvent.click(within(categoryGroup).getByRole('button', { name: 'Cuissard 1' }));
+    expect(within(categoryGroup).getByRole('button', { name: 'Cuissard 1' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getAllByRole('article')).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Tous' }));
+    // Active filter pill lets the user clear the category directly
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer le filtre de catégorie' }));
+    expect(screen.getAllByRole('article')).toHaveLength(3);
+
     fireEvent.click(screen.getByRole('checkbox', { name: /seulement ce que je peux commander/i }));
     expect(screen.getAllByRole('article')).toHaveLength(1);
     expect(screen.getByText('Maillot été')).toBeInTheDocument();
+
+    // Reset via active filters bar, then test accent-insensitive search
+    fireEvent.click(screen.getByRole('button', { name: /tout effacer/i }));
+    expect(screen.getAllByRole('article')).toHaveLength(3);
+    fireEvent.change(screen.getByRole('searchbox', { name: /rechercher un article/i }), {
+      target: { value: 'ete' },
+    });
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(screen.getByText('Maillot été')).toBeInTheDocument();
+  });
+
+  it('opens the phone « Filtres » drawer with wrapped category chips and live result count', () => {
+    render(<EquipmentCatalogue equipment={equipment} campaign={null} isMember />);
+    fireEvent.click(screen.getByRole('button', { name: /^Filtres/ }));
+    const drawer = screen.getByRole('dialog', { name: 'Filtres' });
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Veste 1' }));
+    expect(within(drawer).getByRole('button', { name: 'Voir 1 article' })).toBeInTheDocument();
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Voir 1 article' }));
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Filtres (1 actif)' })).toBeInTheDocument();
   });
 
   it('adds a size and a quantity to the order form and shows the bar with the total', () => {
