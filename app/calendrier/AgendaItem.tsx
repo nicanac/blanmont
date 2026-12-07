@@ -50,15 +50,14 @@ const quietAction =
   'relative z-10 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-sm text-ink-2 transition-colors duration-150 hover:bg-paper-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:min-h-9 dark:text-snow-2 dark:hover:bg-night-3 dark:hover:text-snow';
 
 /**
- * One ride of the agenda. Two columns: the date stamp, then the ride (chips and title, weather
- * top right, facts, shortcut, then a footer with the GPX downloads and the attendees). The title
- * button stretches over the whole card (::after) and opens the drawer; every other control sits
- * above it (relative z-10), so no control is nested in another.
+ * One ride of the agenda. Two columns: the date stamp on the left, then the ride details
+ * (chips, title, facts, shortcut, weather, admin edit), plus an optional footer for GPX
+ * downloads and attendees. The title button stretches over the whole card (::after) and opens
+ * the drawer; every other control sits above it (relative z-10), so no control is nested.
  *
- * On a phone the date column is otherwise empty below the stamp, so it takes the weather (stacked
- * under the stamp) and the admin edit button (bottom left, on the footer row). The wrappers of the
- * desktop layout turn into `display: contents` there, so their children become grid items; the DOM
- * order (title, edit, GPX, attendees) still matches the visual and tab order on both layouts.
+ * Keeping the date column to the stamp alone balances card height on phones: the admin edit
+ * sits top-right beside the title and the compact weather stays on one horizontal line under
+ * the ride facts, eliminating the empty whitespace under short cards (#513).
  */
 export default function AgendaItem({
   event,
@@ -153,7 +152,7 @@ export default function AgendaItem({
   }
   for (const [bucket, count] of groupTallies) {
     chips.push(
-      <Badge key={`signups-${bucket}`} variant="paper" size="sm" className="sm:hidden">
+      <Badge key={`signups-${bucket}`} variant="paper" size="sm" className="whitespace-nowrap sm:hidden">
         {bucket ? groupLabel(bucket) : 'Sans groupe'}
         {count > 0 && (
           <>
@@ -169,13 +168,7 @@ export default function AgendaItem({
     <li>
       <article
         className={cn(
-          'group/ride relative grid gap-x-4 rounded-md border p-4 transition-colors duration-150 sm:gap-x-5 sm:p-5',
-          // Phone: the date column stacks stamp, then weather; the 1fr row takes the height the ride
-          // text adds. The edit button sits on the footer row (row 4), or at the bottom of that free
-          // row when the ride has no footer, so it never adds height of its own.
-          "grid-cols-[3.5rem_minmax(0,1fr)] grid-rows-[auto_auto_1fr_auto] [grid-template-areas:'date_main'_'wx_main'_'._main'_'edit_foot']",
-          // From sm: stamp, then the ride row (text + weather + edit), then the footer under the ride.
-          "sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:grid-rows-none sm:[grid-template-areas:'date_main'_'._foot']",
+          'group/ride relative grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-3.5 rounded-md border p-4 transition-colors duration-150 sm:grid-cols-[4.5rem_minmax(0,1fr)] sm:gap-x-5 sm:p-5',
           isNextRide
             ? 'border-brand/50 bg-white hover:border-brand dark:border-brand/50 dark:bg-night-2 dark:hover:border-brand'
             : isPast
@@ -187,7 +180,7 @@ export default function AgendaItem({
         <div
           aria-hidden="true"
           className={cn(
-            'flex flex-col items-center justify-center self-start rounded-sm border px-1 py-2 text-center [grid-area:date]',
+            'flex flex-col items-center justify-center self-start rounded-sm border px-1 py-2 text-center',
             isNextRide
               ? 'border-brand/30 bg-brand-tint text-ink dark:bg-brand/15 dark:text-snow'
               : isToday
@@ -222,9 +215,9 @@ export default function AgendaItem({
           </span>
         </div>
 
-        {/* Ride row: a wrapping flex row from sm; on a phone its parts are placed by the card grid. */}
-        <div className="contents sm:flex sm:flex-wrap sm:items-start sm:justify-between sm:gap-x-4 sm:gap-y-3 sm:[grid-area:main]">
-          <div className="min-w-0 [grid-area:main] sm:flex-1 sm:basis-56">
+        {/* Ride column: balanced on phones (edit top-right, inline weather below facts) and desktop. */}
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-2 sm:gap-x-4">
+          <div className="col-start-1 row-start-1 min-w-0">
             {chips.length > 0 && <div className="mb-1.5 flex flex-wrap items-center gap-1.5">{chips}</div>}
             <h3 className="text-base font-bold leading-snug text-ink sm:text-lg dark:text-snow">
               <button
@@ -237,8 +230,10 @@ export default function AgendaItem({
                 <span className="sr-only">, {fullDateStr}</span>
               </button>
             </h3>
+          </div>
 
-            <ul className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-ink-2 dark:text-snow-2">
+          <div className="col-span-2 col-start-1 row-start-2 min-w-0 sm:col-span-1">
+            <ul className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-2 sm:mt-2 sm:gap-y-1.5 dark:text-snow-2">
               {event.departure && (
                 <li className="inline-flex items-center gap-1.5">
                   <ClockIcon className="size-4 shrink-0 text-ink-3 dark:text-snow-3" aria-hidden="true" />
@@ -274,21 +269,19 @@ export default function AgendaItem({
             )}
           </div>
 
-          <div className="contents sm:flex sm:shrink-0 sm:items-center sm:gap-2">
+          <div className="contents sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:flex sm:shrink-0 sm:items-start sm:gap-2">
             <RideWeatherBadge
               isoDate={event.isoDate}
               departure={event.departure}
               compact
-              stackOnPhone
-              className="mt-2 [grid-area:wx] sm:mt-0"
+              className="col-span-2 col-start-1 row-start-3 mt-2.5 justify-self-start sm:mt-0"
             />
             {mounted && isAdmin && (
               <Link
                 href={`/admin/events/${event.id}/edit`}
                 className={cn(
                   buttonVariants({ variant: 'admin-secondary', size: 'icon' }),
-                  'relative z-10 mt-3 self-end justify-self-center sm:mt-0 sm:self-auto',
-                  hasPhoneFooter ? '[grid-area:edit]' : '[grid-area:3/1]'
+                  'relative z-10 col-start-2 row-start-1 self-start justify-self-end'
                 )}
                 title="Modifier la sortie"
                 aria-label={`Modifier la sortie ${event.location}`}
@@ -302,7 +295,7 @@ export default function AgendaItem({
         {hasFooter && (
           <footer
             className={cn(
-              'mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line pt-3 [grid-area:foot] dark:border-night-line',
+              'col-span-2 mt-3.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line pt-3 sm:col-span-1 sm:col-start-2 sm:mt-4 dark:border-night-line',
               !hasPhoneFooter && 'max-sm:hidden'
             )}
           >
