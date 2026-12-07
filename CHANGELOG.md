@@ -182,6 +182,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.118.1] - 2026-12-07
+
+### Fixed
+- fix(traces): the route sheet's admin tools no longer show the map-image URL field and the preview button (#542) (`7aae78d`)
 ## [0.118.0] - 2026-12-07
 
 ### Added
