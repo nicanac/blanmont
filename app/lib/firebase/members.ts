@@ -81,9 +81,16 @@ export const getMember = async (id: string): Promise<Member | null> => {
   }
 
   try {
-    const db = getFirebaseDatabase();
-    const memberRef = ref(db, `members/${id}`);
-    const snapshot = await get(memberRef);
+    let snapshot;
+    // Server side goes through the Admin SDK: the RTDB rules deny every client read, so the web
+    // SDK would fail here and every « member not found » page (e.g. /messages/<id>) became a 404.
+    if (typeof window === 'undefined') {
+      const db = getAdminDatabase();
+      snapshot = await db.ref(`members/${id}`).once('value');
+    } else {
+      const db = getFirebaseDatabase();
+      snapshot = await get(ref(db, `members/${id}`));
+    }
 
     return snapshotToObject<Member>(snapshot, id);
   } catch (error) {
