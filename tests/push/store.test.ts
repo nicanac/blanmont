@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as adminModule from '@/app/lib/firebase/admin';
-import { MAX_DEVICES_PER_MEMBER, saveSubscription, subscriptionId } from '@/app/lib/push/store';
+import { getDeviceTopics, listSubscriptions, MAX_DEVICES_PER_MEMBER, saveSubscription, subscriptionId } from '@/app/lib/push/store';
 
 const endpoint = (n: number | string) => `https://fcm.googleapis.com/fcm/send/${n}`;
 const input = (n: number | string) => ({ endpoint: endpoint(n), keys: { p256dh: 'p', auth: 'a' }, topics: ['trace' as const] });
@@ -41,5 +41,32 @@ describe('push subscription store', () => {
     expect(await saveSubscription('m1', input('new'))).toMatchObject({ success: false });
     expect(db.update).not.toHaveBeenCalled();
     expect(await saveSubscription('m1', input(0))).toEqual({ success: true });
+  });
+
+  it('lists devices with the topics they receive, a topic added since their last save included', async () => {
+    const devices = {
+      m1: {
+        old: { endpoint: endpoint('old'), keys: { p256dh: 'p', auth: 'a' }, topics: ['trace'], updatedAt: '2026-12-01T08:00:00.000Z' },
+        chosen: { endpoint: endpoint('chosen'), keys: { p256dh: 'p', auth: 'a' }, topics: ['trace'], updatedAt: '2026-12-08T08:00:00.000Z' },
+        broken: { endpoint: endpoint('broken'), topics: ['trace'] },
+      },
+    };
+    const ref = vi.fn(() => ({ once: vi.fn().mockResolvedValue({ val: () => devices }) }));
+    vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref } as never);
+    const list = await listSubscriptions();
+    expect(list.map((d) => [d.id, d.topics])).toEqual([
+      ['old', ['trace', 'avis', 'prive']],
+      ['chosen', ['trace']],
+    ]);
+  });
+
+  it('shows a device the topics it receives, or null when it is not subscribed', async () => {
+    const once = vi
+      .fn()
+      .mockResolvedValueOnce({ val: () => ({ topics: ['message'], updatedAt: '2026-12-02T08:00:00.000Z' }) })
+      .mockResolvedValueOnce({ val: () => null });
+    vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: vi.fn(() => ({ once })) } as never);
+    expect(await getDeviceTopics('m1', endpoint(1))).toEqual(['message', 'avis', 'prive']);
+    expect(await getDeviceTopics('m1', endpoint(2))).toBeNull();
   });
 });

@@ -142,10 +142,22 @@ export async function submitTraceReview(formData: FormData): Promise<TraceReview
   }
 
   try {
+    let livePhotoUrl = session.photoUrl;
+    try {
+      const { getAdminDatabase } = await import('../lib/firebase/admin');
+      const snapshot = await getAdminDatabase().ref(`members/${session.id}/photoUrl`).once('value');
+      const storedPhoto: unknown = snapshot.val();
+      if (typeof storedPhoto === 'string' && storedPhoto.trim()) {
+        livePhotoUrl = storedPhoto;
+      }
+    } catch {
+      // Keep the session photo when the member record cannot be read.
+    }
+
     const existing = (await getFeedbackForTrace(trace.id)).find((f) => f.memberId === session.id);
     await submitFeedback(trace.id, session.id, rating, comment, existing?.id, {
       memberName: session.name,
-      memberPhotoUrl: session.photoUrl,
+      memberPhotoUrl: livePhotoUrl,
     });
     await syncTraceRatingStats?.(trace.id);
     revalidateTag?.('traces', { expire: 0 });

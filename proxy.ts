@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifySessionToken, isSessionAdmin, isSessionOwner, SESSION_COOKIE_NAME } from './app/lib/auth/session-token';
+import { VIEW_AS_COOKIE_NAME, resolveEffectiveSession, verifyViewAsToken } from './app/lib/auth/view-as-token';
 import { allowedAdminSections } from './app/lib/auth/admin-access';
 import { DASHBOARD, OWNER_ONLY, sectionForPath } from './app/constants/admin-sections';
 
@@ -14,7 +15,11 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     return NextResponse.next();
   }
 
-  const session = await verifySessionToken(request.cookies.get(SESSION_COOKIE_NAME)?.value);
+  // « Voir en tant que… »: an admin's own view-as cookie swaps in the simulated member (or no session for a
+  // simulated visitor), so the gates below answer exactly as they would for that member.
+  const real = await verifySessionToken(request.cookies.get(SESSION_COOKIE_NAME)?.value);
+  const viewAsToken = real ? request.cookies.get(VIEW_AS_COOKIE_NAME)?.value : undefined;
+  const { effective: session } = resolveEffectiveSession(real, viewAsToken ? await verifyViewAsToken(viewAsToken) : null);
   if (!session) {
     if (isApi) {
       return NextResponse.json({ error: 'Non authentifié. Veuillez vous connecter.' }, { status: 401 });

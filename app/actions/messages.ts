@@ -9,9 +9,15 @@ import {
   markConversationRead,
   sendDirectMessage,
 } from '../lib/firebase/messages';
-import { SendMessageSchema, isValidMemberId, previewOf, type DirectMessage } from '../lib/messages/model';
+import {
+  SendMessageSchema,
+  isValidMemberId,
+  previewOf,
+  type DirectMessage,
+} from '../lib/messages/model';
 import { notifyMemberInBackground } from '../lib/push/send';
 import { safeValidate } from '../lib/validation';
+import { SIMULATION_DRY_RUN_MESSAGE, isSimulationDryRunError } from '../lib/auth/simulation-guard';
 
 export type SendMessageResult = { ok: true; message: DirectMessage } | { ok: false; error: string };
 export type ThreadResult = { ok: true; messages: DirectMessage[] } | { ok: false; error: string };
@@ -34,7 +40,8 @@ export async function sendMessageAction(formData: FormData): Promise<SendMessage
     return { ok: false, error: validation.errors[0]?.message ?? 'Message invalide.' };
   }
   const { recipientId, text, traceId } = validation.data;
-  if (recipientId === session.id) return { ok: false, error: 'Vous ne pouvez pas vous écrire à vous-même.' };
+  if (recipientId === session.id)
+    return { ok: false, error: 'Vous ne pouvez pas vous écrire à vous-même.' };
 
   const recipient = await getMember(recipientId);
   if (!recipient) return { ok: false, error: 'Ce membre n’existe plus.' };
@@ -56,6 +63,8 @@ export async function sendMessageAction(formData: FormData): Promise<SendMessage
     revalidatePath('/messages');
     return { ok: true, message };
   } catch (error) {
+    // « Voir en tant que… »: the admin sees the send succeed as the member would, nothing is stored.
+    if (isSimulationDryRunError(error)) return { ok: false, error: SIMULATION_DRY_RUN_MESSAGE };
     console.error('Failed to send a private message:', error);
     return { ok: false, error: 'Votre message n’a pas pu être envoyé. Réessayez dans un instant.' };
   }
@@ -68,10 +77,15 @@ export async function sendMessageAction(formData: FormData): Promise<SendMessage
 export async function getThreadAction(otherId: unknown): Promise<ThreadResult> {
   const session = await getSessionUser();
   if (!session) return { ok: false, error: 'Connectez-vous pour lire vos messages.' };
-  if (!isValidMemberId(otherId) || otherId === session.id) return { ok: false, error: 'Conversation inconnue.' };
+  if (!isValidMemberId(otherId) || otherId === session.id)
+    return { ok: false, error: 'Conversation inconnue.' };
 
   try {
-    const [messages] = await Promise.all([getThread(session.id, otherId), markConversationRead(session.id, otherId)]);
+    // Marking read never stops the reading (it is refused while an admin simulates the member).
+    const [messages] = await Promise.all([
+      getThread(session.id, otherId),
+      markConversationRead(session.id, otherId).catch(() => false),
+    ]);
     return { ok: true, messages };
   } catch (error) {
     console.error('Failed to load a conversation:', error);

@@ -16,6 +16,8 @@ export interface SessionUser {
   isAdmin: boolean;
   /** Login email as verified by Firebase Auth (ID token) at sign-in; never the editable member-record email. */
   verifiedEmail?: string | null;
+  /** Set only on a simulated session (admin « Voir en tant que… »): the real admin behind it. Never signed into ccb_session. */
+  simulatedBy?: { id: string; name: string };
   iat: number;
   exp: number;
 }
@@ -89,38 +91,27 @@ async function getHmacKey(secret: string): Promise<CryptoKey> {
 }
 
 /**
- * Signs a session payload into a tamper-proof HMAC-SHA256 token using Web Crypto API.
+ * HMAC-SHA256 over `<purpose><payloadBase64>`. The session cookie keeps the empty purpose (existing cookies stay
+ * valid); every other signed cookie (e.g. view-as) uses its own purpose, so one token can never pass as another.
  */
-export async function signSessionToken(payload: Omit<SessionUser, 'iat' | 'exp'>): Promise<string> {
+async function signPurpose(purpose: string, payloadBase64: string, secret: string): Promise<string> {
+  const key = await getHmacKey(secret);
+  const signatureBuffer = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(purpose + payloadBase64));
+  return base64UrlEncode(new Uint8Array(signatureBuffer));
+}
+
+/** Signs any JSON payload as `<payloadBase64>.<signature>` for the given purpose. Throws without SESSION_SECRET. */
+export async function signPayload(purpose: string, payload: unknown): Promise<string> {
   const secret = getSessionSecret();
   if (!secret) {
     throw new SessionSecretMissingError();
   }
-  const now = Math.floor(Date.now() / 1000);
-  const fullPayload: SessionUser = {
-    ...payload,
-    iat: now,
-    exp: now + SESSION_MAX_AGE_SECONDS,
-  };
-
-  const payloadJson = JSON.stringify(fullPayload);
-  const payloadBase64 = base64UrlEncode(new TextEncoder().encode(payloadJson));
-
-  const key = await getHmacKey(secret);
-  const signatureBuffer = await crypto.subtle.sign(
-    'HMAC',
-    key,
-    new TextEncoder().encode(payloadBase64)
-  );
-  const signatureBase64 = base64UrlEncode(new Uint8Array(signatureBuffer));
-
-  return `${payloadBase64}.${signatureBase64}`;
+  const payloadBase64 = base64UrlEncode(new TextEncoder().encode(JSON.stringify(payload)));
+  return `${payloadBase64}.${await signPurpose(purpose, payloadBase64, secret)}`;
 }
 
-/**
- * Verifies and decodes a session token. Returns null if invalid or expired.
- */
-export async function verifySessionToken(token: string | undefined | null): Promise<SessionUser | null> {
+/** Verifies a token signed by signPayload for the same purpose. Returns the parsed payload, or null. */
+export async function verifyPayload<T>(purpose: string, token: string | undefined | null): Promise<T | null> {
   if (!token || typeof token !== 'string') return null;
 
   const parts = token.split('.');
@@ -133,30 +124,44 @@ export async function verifySessionToken(token: string | undefined | null): Prom
 
   try {
     const key = await getHmacKey(secret);
-    const signatureBytes = base64UrlDecode(signatureBase64);
-    const dataBytes = new TextEncoder().encode(payloadBase64);
-
     const isValid = await crypto.subtle.verify(
       'HMAC',
       key,
-      signatureBytes as unknown as BufferSource,
-      dataBytes as unknown as BufferSource
+      base64UrlDecode(signatureBase64) as unknown as BufferSource,
+      new TextEncoder().encode(purpose + payloadBase64) as unknown as BufferSource
     );
     if (!isValid) return null;
-
-    const payloadBytes = base64UrlDecode(payloadBase64);
-    const payloadJson = new TextDecoder().decode(payloadBytes as unknown as BufferSource);
-    const session = JSON.parse(payloadJson) as SessionUser;
-
-    const now = Math.floor(Date.now() / 1000);
-    if (session.exp && session.exp < now) {
-      return null;
-    }
-
-    return session;
+    const payloadJson = new TextDecoder().decode(base64UrlDecode(payloadBase64) as unknown as BufferSource);
+    return JSON.parse(payloadJson) as T;
   } catch {
     return null;
   }
+}
+
+/**
+ * Signs a session payload into a tamper-proof HMAC-SHA256 token using Web Crypto API.
+ */
+export async function signSessionToken(payload: Omit<SessionUser, 'iat' | 'exp'>): Promise<string> {
+  const now = Math.floor(Date.now() / 1000);
+  const fullPayload: SessionUser = {
+    ...payload,
+    iat: now,
+    exp: now + SESSION_MAX_AGE_SECONDS,
+  };
+  return signPayload('', fullPayload);
+}
+
+/**
+ * Verifies and decodes a session token. Returns null if invalid or expired.
+ */
+export async function verifySessionToken(token: string | undefined | null): Promise<SessionUser | null> {
+  const session = await verifyPayload<SessionUser>('', token);
+  if (!session) return null;
+  const now = Math.floor(Date.now() / 1000);
+  if (session.exp && session.exp < now) {
+    return null;
+  }
+  return session;
 }
 
 /** True when the email is in the server-only OWNER_EMAILS list (comma-separated). Unset → nobody (fail closed). */

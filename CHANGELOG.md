@@ -172,6 +172,46 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+
+
+
+
+
+
+
+## [0.116.1] - 2026-12-07
+
+### Chores
+- test(test): update logout logging test for view-as session lookup (#534) (`99433c9`)
+## [0.116.0] - 2026-12-07
+
+### Added
+- feat(feedback): the day after a club ride, its riders get a notification « Comment était le parcours de samedi ? » that opens the route's review form (#533) (`898f1f0`)
+## [0.115.1] - 2026-12-07
+
+### Fixed
+- fix(traces): isolate map stacking context and use MemberAvatar with live photos on route reviews (#532) (`9dba08e`)
+## [0.115.0] - 2026-12-07
+
+### Added
+- ✨ [feat] securite: interactive safety charter (#531) (`403af91`)
+## [0.114.0] - 2026-12-07
+
+### Added
+- feat(reviews): ask riders to review the ride's trace after a club ride (#530) (`f2912e3`)
+## [0.113.0] - 2026-12-07
+
+### Added
+- feat(admin): admins can view the site as another member or a visitor (« Voir en tant que… ») to check access rights; saves are simulated (#529) (`6946010`)
+## [0.112.0] - 2026-12-07
+
+### Added
+- feat(admin): « Nouvelle trace » button next to « Lier » in the trace linker (#526) (`dcb721a`)
+## [0.111.0] - 2026-12-07
+
+### Added
+- feat(admin): add the ride's alternative in the year planner's day sheet (#525) (`2ccdcd7`)
 ## [0.110.0] - 2026-12-07
 
 ### Added

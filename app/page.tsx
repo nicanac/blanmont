@@ -29,6 +29,10 @@ import { weekendTimes } from './lib/weekendSchedule';
 import { carreVertSummary, nextRideSchedule } from './lib/home-sections';
 import { loadRideRoute } from './lib/ride-route';
 import { seasonWeeks } from './components/home/seasonWeeks';
+import { cookies } from 'next/headers';
+import RideReviewStrip from './components/home/RideReviewStrip';
+import { rideReviewRequestsFor } from './lib/ride-review-loader';
+import { RIDE_REVIEW_SKIP_COOKIE, parseSkippedRides, pendingRideReviews } from './lib/ride-review';
 
 /**
  * Home — La Feuille de Blanmont: the next departure printed as the title of the
@@ -53,12 +57,23 @@ export default async function Home(): Promise<React.ReactElement> {
   // Traces are for members: the page only carries their member links (#252).
   const events = withMemberTraceLinks(rawEvents);
   const nextRide = getNextScheduledRide(events);
-  const [weather, responses, coverRoute] = await Promise.all([
+  const today = localTodayIso();
+  const [weather, responses, coverRoute, rideReviews] = await Promise.all([
     getRideWeather(nextRide.isoDate, nextRide.departure).catch(() => null),
     activePoll ? getPollResponses(activePoll.id) : Promise.resolve([]),
     // The route on the cover is for members (#252); resolved from the raw (not member) links.
     isMember ? loadRideRoute(getNextScheduledRide(rawEvents)) : Promise.resolve(null),
+    // Members only: last weekend's rides they rode, with the traces they have not reviewed yet.
+    sessionUser
+      ? rideReviewRequestsFor(sessionUser.id, rawEvents, allAttendance, today)
+      : Promise.resolve([]),
   ]);
+  const skippedRides = sessionUser
+    ? parseSkippedRides((await cookies()).get(RIDE_REVIEW_SKIP_COOKIE)?.value)
+    : [];
+  const pendingReviews = pendingRideReviews(rideReviews).filter(
+    (r) => !skippedRides.includes(r.eventId)
+  );
 
   // Saturday calendar time only when the next ride is a Saturday event (summer 8h00 / 8h30).
   const schedule = nextRideSchedule(nextRide);
@@ -66,7 +81,6 @@ export default async function Home(): Promise<React.ReactElement> {
   const tally = tallyPoll(responses);
   // An "absent" answer counts: the member did vote.
   const hasVoted = Boolean(sessionUser) && responses.some((r) => r?.memberId === sessionUser?.id);
-  const today = localTodayIso();
   const year = Number(today.slice(0, 4));
   const upcoming = upcomingEvents(events, today, 6);
   const seasonTotal = events.filter((e) => e.isoDate?.startsWith(String(year))).length;
@@ -88,6 +102,9 @@ export default async function Home(): Promise<React.ReactElement> {
         groupCounts={tally.byGroup}
         hasVoted={hasVoted}
         route={coverRoute}
+        reviewSlot={
+          pendingReviews.length > 0 ? <RideReviewStrip requests={pendingReviews} /> : undefined
+        }
       />
       <HomeSlider heroSettings={heroSettings} />
       <GroupRoads />

@@ -130,16 +130,20 @@ describe('ride helpers', () => {
       distances: '60/80 km',
       group: 'Gravel',
       remarks: '',
+      alternative: '',
     });
     // No earlier Wednesday ride: empty format, club group.
     expect(suggestRide('2027-01-06', events)).toMatchObject({ departure: '', group: 'Blanmont' });
   });
 
   it('reads the quick form of a ride and names days in French', () => {
-    expect(rideToQuick(ride('x', '2027-05-01', { departure: '09:00', group: '' }))).toMatchObject({
+    expect(
+      rideToQuick(ride('x', '2027-05-01', { departure: '09:00', group: '', alternative: 'VTT si pluie' })),
+    ).toMatchObject({
       location: 'Lieu x',
       departure: '09:00',
       group: 'Blanmont',
+      alternative: 'VTT si pluie',
     });
     expect(longDayLabel('2027-03-06')).toBe('samedi 6 mars 2027');
     expect(addDays('2027-02-28', 1)).toBe('2027-03-01');

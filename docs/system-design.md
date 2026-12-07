@@ -173,6 +173,7 @@ equipment ──n:m (items[])── equipment-orders
 | `/api/auth/strava/callback` | GET | OAuth | Strava link |
 | `/api/cron/create-weekend-poll` | GET/POST | `CRON_SECRET` if set | weekly poll |
 | `/api/cron/event-end-mail` | GET/POST | `CRON_SECRET` | evening: mails the admins and road captains the Carré Vert of each ride of the day to check (`docs/database.md` §3.4, SMTP env vars in §2) |
+| `/api/cron/ride-review-push` | GET/POST | `CRON_SECRET` | the day after a ride: pushes « Comment était le parcours ? » (topic `avis`) to its riders with a trace left to review, once per ride and member (`docs/pwa.md` « Notifications », `docs/database.md` `/ride-review-push`) |
 | `/api/cron/sync-elevation` | GET | `CRON_SECRET` if set | **still targets Notion** (see §12) |
 | `/api/cron/sync-leaderboard` | GET | **none** (see §12) | Google Sheet CSV → attendance + leaderboard |
 

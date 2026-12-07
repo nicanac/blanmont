@@ -14,6 +14,7 @@ import {
 import { albumsForSheet, albumsForTrace, ridesForTrace } from '../../lib/trace-links';
 import { getRideWeather } from '../../lib/weather';
 import { decimate } from '../../lib/polyline';
+import { withLivePhotos } from '../../lib/avatar';
 import { SheetHeader, type SheetLegendRow } from '../../components/carte/SheetHeader';
 import { parseDirection } from '../../utils/direction';
 import { formatKm, formatMeters, formatNumber } from '../../utils/format';
@@ -153,25 +154,20 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
   const todayIso = todayBrusselsIso();
   const rides = ridesForTrace(trace.id, events, todayIso);
   const albums = albumsForSheet(albumsForTrace({ trace, rides, albums: galleryAlbums }));
-  // Prefer denormalized author fields on feedback; only fetch members when older reviews lack them.
+  // Overlay the member record's current photo on every review: the copy saved on a review
+  // comes from the login cookie at write time and goes stale after a portrait update (#528).
+  const members = feedbackList.length > 0 ? await getMembers() : [];
+  const liveFeedback = withLivePhotos(feedbackList, members);
+  const membersById = new Map(members.map((m) => [m.id, m]));
   const authors: Record<string, ReviewAuthor> = {};
-  const missingAuthorIds = new Set<string>();
-  for (const fb of feedbackList) {
+  for (const fb of liveFeedback) {
     if (!fb.memberId) continue;
-    if (fb.memberName) {
-      authors[fb.memberId] = fb.memberPhotoUrl
-        ? { name: fb.memberName, photoUrl: fb.memberPhotoUrl }
-        : { name: fb.memberName };
-    } else {
-      missingAuthorIds.add(fb.memberId);
-    }
-  }
-  if (missingAuthorIds.size > 0) {
-    for (const m of await getMembers()) {
-      if (missingAuthorIds.has(m.id)) {
-        authors[m.id] = m.photoUrl ? { name: m.name, photoUrl: m.photoUrl } : { name: m.name };
-      }
-    }
+    const member = membersById.get(fb.memberId);
+    const authorName = member?.name || fb.memberName;
+    if (!authorName) continue;
+    authors[fb.memberId] = fb.memberPhotoUrl
+      ? { name: authorName, photoUrl: fb.memberPhotoUrl }
+      : { name: authorName };
   }
   const average = feedbackList.length
     ? feedbackList.reduce((sum, f) => sum + (Number(f.rating) || 0), 0) / feedbackList.length
@@ -334,8 +330,8 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
                   </p>
                 )}
               </div>
-              <RatingDistribution ratings={feedbackList.map((f) => f.rating)} />
-              <FeedbackList feedbackList={feedbackList} authors={authors} />
+              <RatingDistribution ratings={liveFeedback.map((f) => f.rating)} />
+              <FeedbackList feedbackList={liveFeedback} authors={authors} />
             </section>
           </div>
 
@@ -345,7 +341,7 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
                 Donner votre avis
               </h2>
               <p className="mb-4 text-sm text-ink-3 dark:text-snow-3">Vous avez roulé ce parcours ? Le peloton vous lit.</p>
-              <FeedbackForm traceId={trace.id} feedbackList={feedbackList} />
+              <FeedbackForm traceId={trace.id} feedbackList={liveFeedback} />
             </section>
 
             <AdminTraceTools

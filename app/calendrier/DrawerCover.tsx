@@ -52,7 +52,7 @@ export default function DrawerCover({
                 <span className="inline-flex items-center gap-1 rounded-full bg-vert/20 text-vert-vif border border-vert/30 px-2 sm:px-2.5 py-0.5 text-xs font-semibold">
                   <CheckCircleIcon className="h-3.5 w-3.5 shrink-0" />
                   <span>Terminée</span>
-                  <span className="hidden sm:inline">· Débriefings ouverts</span>
+                  <span className="hidden sm:inline">· Avis ouverts</span>
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 rounded-full bg-white/10 text-white/80 border border-white/10 px-2 sm:px-2.5 py-0.5 text-xs font-medium">

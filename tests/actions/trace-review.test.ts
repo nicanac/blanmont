@@ -9,6 +9,8 @@ const submitMapPreview = vi.fn();
 const revalidatePath = vi.fn();
 const revalidateTag = vi.fn();
 const requireSectionAccess = vi.fn();
+const photoOnce = vi.fn();
+const adminRef = vi.fn(() => ({ once: photoOnce }));
 
 vi.mock('next/cache', () => ({
   unstable_cache: (fn: unknown) => fn,
@@ -22,6 +24,9 @@ vi.mock('@/app/lib/auth/session', () => ({
 }));
 vi.mock('@/app/lib/auth/admin-access', () => ({
   requireSectionAccess: (...args: unknown[]) => requireSectionAccess(...args),
+}));
+vi.mock('@/app/lib/firebase/admin', () => ({
+  getAdminDatabase: () => ({ ref: adminRef }),
 }));
 vi.mock('@/app/lib/firebase', () => ({
   getTrace: (...args: unknown[]) => getTrace(...args),
@@ -48,6 +53,7 @@ describe('submitTraceReview (route sheet reviews)', () => {
     getTrace.mockResolvedValue({ id: 'trace_01', name: 'Boucle' });
     getFeedbackForTrace.mockResolvedValue([]);
     submitFeedback.mockResolvedValue(undefined);
+    photoOnce.mockResolvedValue({ val: () => null });
   });
 
   it('refuses a visitor without writing anything', async () => {
@@ -84,6 +90,24 @@ describe('submitTraceReview (route sheet reviews)', () => {
     expect(submitFeedback).toHaveBeenCalledWith('trace_01', 'm-julie', 5, 'Mieux en été', 'fb_julie', {
       memberName: 'Julie Renard',
       memberPhotoUrl: undefined,
+    });
+  });
+
+  it('stores the live member photo from RTDB instead of a stale login cookie photo (#528)', async () => {
+    getSessionUser.mockResolvedValue({
+      ...member,
+      photoUrl: 'https://res.cloudinary.com/club/image/upload/v1/old.jpg',
+    });
+    const freshPhoto = 'https://res.cloudinary.com/club/image/upload/v2/fresh.jpg';
+    photoOnce.mockResolvedValueOnce({ val: () => freshPhoto });
+
+    const result = await submitTraceReview(form({ traceId: 'trace_01', rating: '5', comment: 'Super sortie' }));
+
+    expect(result).toEqual({ ok: true, updated: false });
+    expect(adminRef).toHaveBeenCalledWith('members/m-julie/photoUrl');
+    expect(submitFeedback).toHaveBeenCalledWith('trace_01', 'm-julie', 5, 'Super sortie', undefined, {
+      memberName: 'Julie Renard',
+      memberPhotoUrl: freshPhoto,
     });
   });
 

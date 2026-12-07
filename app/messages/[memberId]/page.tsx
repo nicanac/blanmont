@@ -54,7 +54,8 @@ export default async function ConversationPage(
   const [messages, trace] = await Promise.all([
     getThread(session.id, memberId),
     isValidRecordId(traceParam) ? getTrace(traceParam).catch(() => null) : Promise.resolve(null),
-    markConversationRead(session.id, memberId),
+    // Marking read never stops the page (it is refused while an admin simulates the member).
+    markConversationRead(session.id, memberId).catch(() => false),
   ]);
   const attached: MessageTraceRef | null = trace ? { id: trace.id, name: trace.name } : null;
 

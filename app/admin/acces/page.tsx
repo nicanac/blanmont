@@ -14,6 +14,7 @@ import type { AdminAccessMatrix } from '@/app/lib/auth/admin-access';
 import { getAdminAccessAction, resetAdminAccessAction, saveAdminAccessAction } from './actions';
 import { buttonVariants } from '@/app/components/ui/Button';
 import { adminCheckboxClass } from '../components/admin-field-classes';
+import ViewAsPanel from './ViewAsPanel';
 
 type Roles = Record<string, string[]>;
 interface Loaded {
@@ -258,6 +259,8 @@ export default function AdminAccesPage(): React.ReactElement {
           </div>
         </AdminSection>
       )}
+
+      <ViewAsPanel />
     </div>
   );
 }

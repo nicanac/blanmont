@@ -11,6 +11,7 @@ import {
   ReviewStatus,
 } from '@/app/types/logging';
 import { anonymizeIp } from './ipAnonymizer';
+import { isSimulationDryRunError } from '../auth/simulation-guard';
 
 // In-memory mock store for tests / local development without Firebase credentials
 const mockLogStore: Map<string, ActivityLog> = new Map();
@@ -90,6 +91,8 @@ export async function recordActivity(input: RecordActivityInput): Promise<string
     await db.ref(`activity-logs/${yearMonth}/${id}`).set(JSON.parse(JSON.stringify(logEntry)));
     return id;
   } catch (error) {
+    // « Voir en tant que… »: a simulated request writes nothing, not even its journal lines (dry-run).
+    if (isSimulationDryRunError(error)) return id;
     console.error(`[activityLogger] Failed to record log to Firebase:`, error);
     // Fallback to in-memory store so execution never breaks
     mockLogStore.set(id, logEntry);

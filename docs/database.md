@@ -396,6 +396,16 @@ Read once per render in the root layout (`getCachedGroupSettings`, `unstable_cac
 ```
 One entry per device, keyed by the member and a hash of the endpoint (`app/lib/push/store.ts`); at most 10 devices a member. Written only by the push server actions for the session member, read only by `sendPush`. The rules deny every client read: the keys let anyone who holds them push to that device. A device the push service reports gone (404 / 410) is deleted on the next send. See [pwa.md](pwa.md) « Notifications ».
 
+### 3.x. `/ride-review-push` — Post-ride review push markers
+```json
+{
+  "<eventId>": {
+    "member_2cd9555c677980aaa529f4985fd6ebf7": { "at": "2026-12-06T17:00:04.120Z", "devices": 2 }
+  }
+}
+```
+One marker per ride and member asked « Comment était le parcours ? » by web push (topic `avis`, `app/lib/ride-review-push.ts`), so a member is never asked twice about the same ride. Written by the cron `/api/cron/ride-review-push` (17:00 UTC, rides of the day before in Brussels time): claimed in a transaction before the send, given back when every device failed. `devices: 0` = the member has no device receiving the topic. Server only (Admin SDK); a separate node so the leaderboard sheet sync, which rewrites `attendance`, never drops it.
+
 ---
 
 ## 4. 🔌 Code Wiring: Data Access Layers (`app/lib/firebase/`)

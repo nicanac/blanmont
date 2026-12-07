@@ -83,7 +83,7 @@ describe('CalendarDrawer · phone layout', () => {
     const tabs = screen.getByRole('button', { name: /Parcours/ }).parentElement as HTMLElement;
     Object.defineProperty(tabs, 'offsetTop', { configurable: true, value: 180 });
     scroller.scrollTop = 900;
-    fireEvent.click(screen.getByRole('button', { name: /Débriefs/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Avis/ }));
     expect(scroller.scrollTop).toBe(180);
   });
 });

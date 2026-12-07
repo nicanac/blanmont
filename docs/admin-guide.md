@@ -142,6 +142,16 @@ La disposition est propre à chaque administrateur et enregistrée automatiqueme
 
 Les autres rôles du club (Capitaine de Route, Trésorier, Secrétaire, Membre) n'ouvrent que les sections cochées pour leur rôle sur **`/admin/acces`** (page réservée aux administrateurs ; spécification : [admin-rbac.md](admin-rbac.md)). Seul un administrateur peut attribuer des rôles. Les **Paramètres** (`/admin/settings`) sont réservés au propriétaire du site (variable serveur `OWNER_EMAILS`, comparée à l'e-mail de connexion vérifié par Firebase).
 
+### Voir le site en tant qu'un membre (simulation)
+
+Sur **`/admin/acces`**, bloc **« Voir en tant que… »** (administrateurs uniquement) : cherchez un membre par nom ou rôle, puis **Voir en tant que**, ou **Voir en visiteur non connecté**.
+
+- Tout le site applique alors **exactement** les droits de ce membre : menus, pages, sections de l'administration, actions. Un refus est un vrai refus.
+- **Rien n'est enregistré** : une action autorisée répond « Simulation : rien n'a été enregistré. » (aucun e-mail, notification ou envoi d'image non plus).
+- Un bandeau en bas de chaque page rappelle qui est simulé ; **Quitter la simulation** vous rend votre compte. La simulation s'arrête aussi à la déconnexion et après 2 heures.
+- Le propriétaire du site ne peut pas être simulé, et les Paramètres restent fermés pendant une simulation.
+- Début et fin de chaque simulation sont notés dans le Journal d'activité (catégorie Administration).
+
 ### Export et import CSV des membres
 
 Sur `/admin/members` (section `members`) : **Exporter CSV** télécharge les membres affichés (recherche et filtre appliqués) en CSV UTF-8 avec BOM, séparateur **« ; »** (celui d'Excel en français/belge), colonnes fixes `ID ; Nom ; Prénom ; Email ; Téléphone ; Groupe ; Cotisation 2026 ; Cotisation payée le ; Licence FFBC ; Strava ID ; Contact ICE ; Téléphone ICE ; Lien ICE ; Bio`. Ni rôles, ni compte de connexion, ni mots de passe, jetons ou photos. Une cellule qui commence par `= + - @`, tabulation ou retour chariot reçoit une apostrophe (anti-injection de formule), retirée à l'import.

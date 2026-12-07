@@ -10,6 +10,7 @@
  * SMTP_PASS (both or neither), MAIL_FROM ("Club <no-reply@example.org>"), MAIL_REPLY_TO (optional).
  */
 import nodemailer from 'nodemailer';
+import { assertNotSimulating } from '@/app/lib/auth/simulation-guard';
 
 export interface MailMessage {
   /** One or several addresses; each one gets its own copy hidden from the others. */
@@ -60,6 +61,7 @@ export function mailConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
  * with the transport's message (it never contains the SMTP password).
  */
 export async function sendMail(message: MailMessage): Promise<MailResult> {
+  await assertNotSimulating(); // « Voir en tant que… »: nothing leaves the site while simulating
   const config = readSmtpConfig();
   if (!config) return { sent: false, reason: 'not-configured' };
 

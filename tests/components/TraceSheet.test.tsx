@@ -7,7 +7,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Feedback } from '@/app/types';
 
 const auth = vi.hoisted(() => ({
-  value: { user: null as null | { id: string; name: string }, isAuthenticated: false, isAdmin: false, isLoading: false },
+  value: {
+    user: null as null | { id: string; name: string; avatarUrl?: string },
+    isAuthenticated: false,
+    isAdmin: false,
+    isLoading: false,
+  },
 }));
 const adminAccess = vi.hoisted(() => ({
   value: null as null | { isAdmin: boolean; isOwner: boolean; sections: string[] },
@@ -38,7 +43,7 @@ const reviews: Feedback[] = [
 ];
 const authors = { 'm-julie': { name: 'Julie Renard' }, 'm-marc': { name: 'Marc Lambert' } };
 
-function signIn(user: { id: string; name: string } | null, isAdmin = false): void {
+function signIn(user: { id: string; name: string; avatarUrl?: string } | null, isAdmin = false): void {
   auth.value = { user, isAuthenticated: Boolean(user), isAdmin, isLoading: false };
   adminAccess.value = null;
 }
@@ -72,10 +77,39 @@ describe('Route sheet: reviews (#309)', () => {
     signIn({ id: 'm-julie', name: 'Julie Renard' });
     render(<FeedbackForm traceId="trace_01" feedbackList={reviews} />);
     expect(screen.getByRole('textbox', { name: 'Votre avis' })).toHaveValue('Superbe parcours.');
-    expect(screen.getByRole('radio', { name: '5 étoiles' })).toBeChecked();
+    // Peek Rating stars: a radiogroup named by the visible "Votre note" label.
+    expect(screen.getByRole('radiogroup', { name: 'Votre note' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: '5 sur 5, À refaire' })).toHaveAttribute('aria-checked', 'true');
+    expect(document.querySelector('input[name="rating"]')).toHaveValue('5');
     expect(screen.getByRole('button', { name: 'Mettre à jour mon avis' })).toBeEnabled();
     // The author comes from the session on the server: the form sends no member id.
     expect(document.querySelector('input[name="memberId"]')).toBeNull();
+  });
+
+  it('renders MemberAvatar frames, ignores default-avatar placeholders, and prefers the signed-in user live photo (#528)', () => {
+    signIn({
+      id: 'm-julie',
+      name: 'Julie Renard',
+      avatarUrl: 'https://res.cloudinary.com/club/image/upload/v2/julie-new.jpg',
+    });
+    render(
+      <FeedbackList
+        feedbackList={reviews}
+        authors={{
+          'm-julie': { name: 'Julie Renard', photoUrl: 'https://res.cloudinary.com/club/image/upload/v1/julie-old.jpg' },
+          'm-marc': { name: 'Marc Lambert', photoUrl: '/images/default-avatar.svg' },
+        }}
+      />
+    );
+
+    const juliePhoto = screen.getByRole('img', { name: 'Julie Renard' });
+    expect(juliePhoto).toHaveAttribute('src', expect.stringContaining('julie-new.jpg'));
+    expect(juliePhoto.parentElement).toHaveClass('rounded-md');
+    expect(juliePhoto.parentElement).not.toHaveClass('rounded-full');
+
+    // Placeholder / default-avatar URLs fall back to initials inside MemberAvatar instead of rendering a broken image.
+    expect(screen.queryByRole('img', { name: 'Marc Lambert' })).not.toBeInTheDocument();
+    expect(screen.getByText('ML')).toBeInTheDocument();
   });
 });
 

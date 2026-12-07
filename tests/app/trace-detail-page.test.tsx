@@ -6,13 +6,16 @@ import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 
 const getTrace = vi.hoisted(() => vi.fn());
+const getMembers = vi.hoisted(() => vi.fn(async (): Promise<unknown[]> => []));
+const getFeedbackForTrace = vi.hoisted(() => vi.fn(async (): Promise<unknown[]> => []));
 const getCalendarEvents = vi.hoisted(() => vi.fn(async (): Promise<unknown[]> => []));
 const getPhotoAlbums = vi.hoisted(() => vi.fn(async (): Promise<unknown[]> => []));
+const feedbackListSpy = vi.hoisted(() => vi.fn());
 vi.mock('@/app/lib/firebase', () => ({
   getTrace,
   getTraces: vi.fn(async () => []),
-  getMembers: vi.fn(async () => []),
-  getFeedbackForTrace: vi.fn(async () => []),
+  getMembers,
+  getFeedbackForTrace,
   getCalendarEvents,
   getPhotoAlbums,
 }));
@@ -34,7 +37,12 @@ vi.mock('@/app/features/traces/components/TraceInteractiveRoute', () => ({ defau
 vi.mock('@/app/features/traces/components/TraceSharePanel', () => ({ default: () => null }));
 vi.mock('@/app/features/traces/components/BackToCatalogue', () => ({ default: () => null }));
 vi.mock('@/app/traces/[id]/FeedbackForm', () => ({ default: () => <form aria-label="Avis" /> }));
-vi.mock('@/app/traces/[id]/FeedbackList', () => ({ default: () => <p>Aucun avis pour l’instant.</p> }));
+vi.mock('@/app/traces/[id]/FeedbackList', () => ({
+  default: (props: unknown) => {
+    feedbackListSpy(props);
+    return <p>Aucun avis pour l’instant.</p>;
+  },
+}));
 vi.mock('@/app/traces/[id]/AdminTraceTools', () => ({ default: () => null }));
 
 import TraceDetailPage from '@/app/traces/[id]/page';
@@ -133,5 +141,53 @@ describe('Route sheet: rides and albums', () => {
       .filter((href) => href?.startsWith('/galerie'));
     expect(albumLinks).toEqual(['/galerie?album=alb_ride', '/galerie?album=alb_orne']);
     expect(screen.getByText('Suggestion')).toBeInTheDocument();
+  });
+
+  it('overlays live member photos onto review authors instead of keeping the stale stored copy (#528)', async () => {
+    feedbackListSpy.mockClear();
+    getFeedbackForTrace.mockResolvedValueOnce([
+      {
+        id: 'fb_1',
+        traceId: 'trace_01',
+        memberId: 'm-nico',
+        memberName: 'Nicolas Bruyere',
+        memberPhotoUrl: 'https://res.cloudinary.com/club/image/upload/v1/old.jpg',
+        rating: 5,
+        comment: 'Trace nickel',
+      },
+      {
+        id: 'fb_2',
+        traceId: 'trace_01',
+        memberId: 'm-former',
+        memberName: 'Ancien Membre',
+        memberPhotoUrl: 'https://res.cloudinary.com/club/image/upload/v1/kept.jpg',
+        rating: 4,
+        comment: 'Bien roulant',
+      },
+    ]);
+    getMembers.mockResolvedValueOnce([
+      {
+        id: 'm-nico',
+        name: 'Nicolas Bruyere',
+        photoUrl: 'https://res.cloudinary.com/club/image/upload/v2/new.jpg',
+      },
+    ]);
+
+    await renderPage();
+
+    expect(feedbackListSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        authors: {
+          'm-nico': {
+            name: 'Nicolas Bruyere',
+            photoUrl: 'https://res.cloudinary.com/club/image/upload/v2/new.jpg',
+          },
+          'm-former': {
+            name: 'Ancien Membre',
+            photoUrl: 'https://res.cloudinary.com/club/image/upload/v1/kept.jpg',
+          },
+        },
+      })
+    );
   });
 });

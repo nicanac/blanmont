@@ -228,7 +228,7 @@ export default function AdminLayout({ children }: AdminLayoutProps): React.React
               onClick={closeMobileSidebar}
               aria-hidden="true"
             />
-            <aside className="fixed inset-y-0 left-0 z-50 w-72 bg-paper dark:bg-night border-r border-line dark:border-night-line flex flex-col shadow-[0_10px_25px_-5px_rgba(22,24,27,0.14)]">
+            <aside className="fixed inset-y-0 left-0 z-50 w-72 [body:has(#ccb-view-as)_&]:bottom-16 bg-paper dark:bg-night border-r border-line dark:border-night-line flex flex-col shadow-[0_10px_25px_-5px_rgba(22,24,27,0.14)]">
               <div className="flex h-16 items-center justify-between px-5 border-b border-line dark:border-night-line">
                 <div className="flex items-center gap-3">
                   <div className="flex h-8 w-8 md:h-8 md:w-8 items-center justify-center rounded-md bg-brand text-white font-extrabold text-xs">
@@ -297,7 +297,8 @@ export default function AdminLayout({ children }: AdminLayoutProps): React.React
             }
           }}
           className={cn(
-            'hidden md:fixed md:inset-y-0 md:left-0 md:z-40 md:flex md:flex-col bg-paper dark:bg-night border-r border-line dark:border-night-line transition-[width] duration-200',
+            // « Voir en tant que… »: the simulation strip is fixed at the bottom, the rail stops above it.
+            'hidden md:fixed md:inset-y-0 md:left-0 md:z-40 md:flex md:flex-col md:[body:has(#ccb-view-as)_&]:bottom-14 bg-paper dark:bg-night border-r border-line dark:border-night-line transition-[width] duration-200',
             collapsed ? 'md:w-[72px]' : 'md:w-64',
             isCollapsed && peek && 'shadow-[0_10px_25px_-5px_rgba(22,24,27,0.25)]'
           )}

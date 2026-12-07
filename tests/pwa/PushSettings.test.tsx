@@ -30,7 +30,10 @@ import PushSettings from '@/app/components/pwa/PushSettings';
 
 const subscription = {
   endpoint: 'https://fcm.googleapis.com/fcm/send/abc',
-  toJSON: () => ({ endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys: { p256dh: 'p', auth: 'a' } }),
+  toJSON: () => ({
+    endpoint: 'https://fcm.googleapis.com/fcm/send/abc',
+    keys: { p256dh: 'p', auth: 'a' },
+  }),
 };
 
 beforeEach(() => {
@@ -73,8 +76,8 @@ describe('PushSettings', () => {
       expect(m.save).toHaveBeenCalledWith({
         endpoint: subscription.endpoint,
         keys: { p256dh: 'p', auth: 'a' },
-        topics: ['message', 'sondage', 'prive'],
-      }),
+        topics: ['message', 'sondage', 'avis', 'prive'],
+      })
     );
     expect(await screen.findByRole('button', { name: 'Désactiver' })).toBeInTheDocument();
   });
@@ -96,6 +99,8 @@ describe('PushSettings', () => {
     expect(screen.getByRole('switch', { name: /Nouveau sondage/ })).not.toBeChecked();
     await userEvent.click(screen.getByRole('button', { name: 'Désactiver' }));
     await waitFor(() => expect(m.remove).toHaveBeenCalledWith(subscription.endpoint));
-    expect(await screen.findByRole('button', { name: 'Activer sur cet appareil' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Activer sur cet appareil' })
+    ).toBeInTheDocument();
   });
 });
