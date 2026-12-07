@@ -9,10 +9,9 @@ import MemberPortrait from './MemberPortrait';
  * How a member is printed on /members:
  * - `feature`: the large plate that opens the bureau (the président);
  * - `bureau`: a horizontal plate beside it (portrait left, caption right);
- * - `plate`: a portrait plate with its caption underneath (road captains);
- * - `row`: one line of the index (the other posts).
+ * - `plate`: a portrait plate with its caption underneath (road captains and the other posts).
  */
-export type MemberCardVariant = 'feature' | 'bureau' | 'plate' | 'row';
+export type MemberCardVariant = 'feature' | 'bureau' | 'plate';
 
 interface MemberCardProps {
   member: Member;
@@ -154,36 +153,6 @@ export default function MemberCard({
             </div>
           )}
         </div>
-      </li>
-    );
-  }
-
-  if (variant === 'row') {
-    return (
-      <li
-        className={cn(
-          'group grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-1 border-b border-line py-4 sm:grid-cols-[4rem_minmax(0,1fr)_auto] dark:border-night-line',
-          className
-        )}
-      >
-        <MemberPortrait
-          member={member}
-          rendition="pass"
-          sizes="4rem"
-          monogram="sm"
-          className="row-span-2 aspect-square w-full sm:row-span-1"
-        />
-        <div className="min-w-0">
-          <h3 className="break-words font-semiwide text-lg font-extrabold uppercase leading-tight text-ink transition-colors duration-150 group-hover:text-brand-strong dark:text-snow dark:group-hover:text-brand-soft">
-            {member.name}
-          </h3>
-          <RoleLine roles={roles} className="mt-1" />
-        </div>
-        {member.stravaId && (
-          <div className="col-start-2 sm:col-start-auto">
-            <StravaLink stravaId={member.stravaId} name={member.name} />
-          </div>
-        )}
       </li>
     );
   }

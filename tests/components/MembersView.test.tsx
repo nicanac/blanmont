@@ -43,6 +43,8 @@ describe('MembersView', () => {
 
     const posts = screen.getByRole('region', { name: /les responsables/i });
     expect(within(posts).getByRole('heading', { level: 3 })).toHaveTextContent('Bruno Bergiers');
+    // The post holders are printed on the same contact sheet as the road captains.
+    expect(within(posts).getByRole('list').className).toBe(within(captains).getByRole('list').className);
 
     // The président is a captain too, but printed only once.
     expect(screen.getAllByText('Michel Reuliaux')).toHaveLength(1);

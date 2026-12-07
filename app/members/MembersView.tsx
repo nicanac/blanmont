@@ -73,7 +73,7 @@ interface MembersViewProps {
 
 /**
  * The directory, laid out like a map sheet: the bureau as one large plate beside three captioned
- * ones, the road captains as a contact sheet, the other posts as an index. Each member is printed
+ * ones, the road captains and the other post holders as contact sheets. Each member is printed
  * once, in the highest section their roles give them.
  */
 export default function MembersView({ directory }: MembersViewProps): React.ReactElement {
@@ -127,14 +127,12 @@ export default function MembersView({ directory }: MembersViewProps): React.Reac
       {directory.responsables.length > 0 && (
         <section id="responsables" aria-labelledby="responsables-title" className="scroll-mt-24">
           <SectionHead {...DIRECTORY_SECTIONS[2]} count={directory.responsables.length} />
-          {/* The index hangs on the right of the sheet, under the legend text, like a gazetteer. */}
-          <div className="mt-6 grid gap-4 lg:grid-cols-12">
-            <ul role="list" className="lg:col-span-7 lg:col-start-6">
-              {directory.responsables.map((member) => (
-                <MemberCard key={member.id} member={member} variant="row" className="reveal" />
-              ))}
-            </ul>
-          </div>
+          {/* Same contact sheet as the road captains: one plate per post holder. */}
+          <ul role="list" className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-3">
+            {directory.responsables.map((member) => (
+              <MemberCard key={member.id} member={member} variant="plate" className="reveal" />
+            ))}
+          </ul>
         </section>
       )}
 
