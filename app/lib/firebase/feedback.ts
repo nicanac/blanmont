@@ -54,6 +54,33 @@ export const getFeedbackForTrace = async (traceId: string): Promise<Feedback[]> 
 };
 
 /**
+ * Every trace review a member left, newest first (the « Mes avis » tab of /messages).
+ * Same indexed-query-then-scan strategy as getFeedbackForTrace.
+ */
+export const getFeedbackByMember = async (memberId: string): Promise<Feedback[]> => {
+  if (isMockMode || !memberId) {
+    return [];
+  }
+
+  if (typeof window === 'undefined') {
+    try {
+      const { getAdminDatabase } = await import('./admin');
+      const snap = await getAdminDatabase()
+        .ref('feedback')
+        .orderByChild('memberId')
+        .equalTo(memberId)
+        .once('value');
+      return snap.exists() ? sortFeedbackNewestFirst(snapshotToArray<Feedback>(snap)) : [];
+    } catch {
+      // Fallback if RTDB .indexOn("memberId") is not configured or in unit test mocks.
+    }
+  }
+
+  const all = await fetchCollection<Feedback>('feedback', { filter: (f) => f.memberId === memberId });
+  return sortFeedbackNewestFirst(all);
+};
+
+/**
  * Submits or updates feedback for a trace.
  */
 export const submitFeedback = async (

@@ -90,6 +90,7 @@ const AREA_LABELS: Record<string, string> = {
   maillots: 'Maillots',
   manuel: 'Manuel',
   members: 'Membres',
+  messages: 'Messages',
   mobile: 'Mobile',
   nav: 'Navigation',
   navbar: 'Navigation',

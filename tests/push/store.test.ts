@@ -55,7 +55,7 @@ describe('push subscription store', () => {
     vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref } as never);
     const list = await listSubscriptions();
     expect(list.map((d) => [d.id, d.topics])).toEqual([
-      ['old', ['trace', 'avis']],
+      ['old', ['trace', 'avis', 'prive']],
       ['chosen', ['trace']],
     ]);
   });
@@ -66,7 +66,7 @@ describe('push subscription store', () => {
       .mockResolvedValueOnce({ val: () => ({ topics: ['message'], updatedAt: '2026-12-02T08:00:00.000Z' }) })
       .mockResolvedValueOnce({ val: () => null });
     vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: vi.fn(() => ({ once })) } as never);
-    expect(await getDeviceTopics('m1', endpoint(1))).toEqual(['message', 'avis']);
+    expect(await getDeviceTopics('m1', endpoint(1))).toEqual(['message', 'avis', 'prive']);
     expect(await getDeviceTopics('m1', endpoint(2))).toBeNull();
   });
 });

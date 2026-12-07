@@ -33,12 +33,25 @@ const TTL_SECONDS = 24 * 60 * 60;
  * Sends `message` to every device subscribed to `topic`, or, with `onlyMemberId`, to that member's
  * devices whatever their topics (the « envoyez-moi un test » of the back office).
  */
-export async function sendPush(topic: PushTopic, message: PushMessage, onlyMemberId?: string): Promise<SendResult> {
-  return deliver(topic, message, onlyMemberId, (s) => Boolean(onlyMemberId) || s.topics.includes(topic));
+export async function sendPush(
+  topic: PushTopic,
+  message: PushMessage,
+  onlyMemberId?: string
+): Promise<SendResult> {
+  return deliver(
+    topic,
+    message,
+    onlyMemberId,
+    (s) => Boolean(onlyMemberId) || s.topics.includes(topic)
+  );
 }
 
 /** Sends `message` to the devices of one member that receive `topic` (a personal automatic notification). */
-export async function sendPushToMember(topic: PushTopic, message: PushMessage, memberId: string): Promise<SendResult> {
+export async function sendPushToMember(
+  topic: PushTopic,
+  message: PushMessage,
+  memberId: string
+): Promise<SendResult> {
   return deliver(topic, message, memberId, (s) => s.topics.includes(topic));
 }
 
@@ -46,7 +59,7 @@ async function deliver(
   topic: PushTopic,
   message: PushMessage,
   memberId: string | undefined,
-  receives: (subscription: StoredPushSubscription) => boolean,
+  receives: (subscription: StoredPushSubscription) => boolean
 ): Promise<SendResult> {
   await assertNotSimulating(); // « Voir en tant que… »: nothing leaves the site while simulating
   const result: SendResult = { recipients: 0, sent: 0, removed: 0, failed: 0 };
@@ -62,7 +75,9 @@ async function deliver(
     await Promise.all(
       targets.slice(i, i + CHUNK).map(async (target) => {
         try {
-          await sendNotification({ endpoint: target.endpoint, keys: target.keys }, payload, { TTL: TTL_SECONDS });
+          await sendNotification({ endpoint: target.endpoint, keys: target.keys }, payload, {
+            TTL: TTL_SECONDS,
+          });
           result.sent += 1;
         } catch (error) {
           const status = (error as { statusCode?: number }).statusCode;
@@ -73,7 +88,7 @@ async function deliver(
             result.failed += 1;
           }
         }
-      }),
+      })
     );
   }
   return result;
@@ -93,7 +108,8 @@ export function notifyInBackground(topic: PushTopic, message: PushMessage): void
           title: message.title,
           body: message.body,
           url: message.url || '/',
-          status: result.recipients > 0 && result.sent === 0 && result.failed > 0 ? 'failed' : 'sent',
+          status:
+            result.recipients > 0 && result.sent === 0 && result.failed > 0 ? 'failed' : 'sent',
           kind: 'auto',
           at: new Date().toISOString(),
           recipients: result.recipients,
@@ -103,7 +119,28 @@ export function notifyInBackground(topic: PushTopic, message: PushMessage): void
           actor: 'Automatique',
         }).then(() => undefined);
       },
-      (error) => console.error(`[push] ${topic} notification failed:`, error),
+      (error) => console.error(`[push] ${topic} notification failed:`, error)
+    );
+  try {
+    after(run);
+  } catch {
+    void run();
+  }
+}
+
+/**
+ * Fire and forget, after the response is sent: tells one member (a private message) without
+ * delaying or failing the action that triggered it. Not recorded in the back-office history.
+ */
+export function notifyMemberInBackground(
+  memberId: string,
+  topic: PushTopic,
+  message: PushMessage
+): void {
+  const run = (): Promise<void> =>
+    sendPushToMember(topic, message, memberId).then(
+      () => undefined,
+      (error) => console.error(`[push] ${topic} notification to one member failed:`, error)
     );
   try {
     after(run);
