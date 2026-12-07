@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { ChatBubbleLeftRightIcon, PencilSquareIcon } from '@heroicons/react/24/outline';
 import { SheetHeader } from '../components/carte/SheetHeader';
 import { MemberAvatar } from '../components/ui/MemberAvatar';
+import Counter from '../components/reactbits/Counter';
 import { buttonVariants } from '../components/ui/Button';
 import { StarRow } from '../traces/[id]/FeedbackList';
 import { getSessionUser } from '../lib/auth/session';
@@ -57,14 +58,17 @@ function TabLink({
       href={href}
       aria-current={current ? 'page' : undefined}
       className={cn(
-        '-mb-px inline-flex min-h-11 items-center gap-2 border-b-2 px-1 font-narrow text-sm font-bold uppercase tracking-[0.07em] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+        'relative -mb-px inline-flex min-h-11 items-center gap-2 px-1 font-narrow text-sm font-bold uppercase tracking-[0.07em] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+        // The current tab's underline plots in from the left (globals.css « Messages motion »).
         current
-          ? 'border-brand text-ink dark:text-snow'
-          : 'border-transparent text-ink-3 hover:text-ink dark:text-snow-3 dark:hover:text-snow'
+          ? 'tab-plot text-ink after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:bg-brand dark:text-snow'
+          : 'text-ink-3 hover:text-ink dark:text-snow-3 dark:hover:text-snow'
       )}
     >
       {children}
-      {count !== undefined && <span className="tabular-nums font-normal text-ink-3 dark:text-snow-3">{count}</span>}
+      {count !== undefined && (
+        <span className="tabular-nums font-normal text-ink-3 dark:text-snow-3">{count}</span>
+      )}
     </Link>
   );
 }
@@ -81,56 +85,95 @@ function ConversationList({
   if (items.length === 0) {
     return (
       <div className="corner-ticks flex items-start gap-3 border border-line bg-white p-5 text-sm text-ink-2 dark:border-night-line dark:bg-night-2 dark:text-snow-2 dark:[--tick:var(--color-snow-3)]">
-        <ChatBubbleLeftRightIcon className="mt-0.5 size-5 shrink-0 text-ink-3 dark:text-snow-3" aria-hidden="true" />
+        <ChatBubbleLeftRightIcon
+          className="mt-0.5 size-5 shrink-0 text-ink-3 dark:text-snow-3"
+          aria-hidden="true"
+        />
         <p>
-          Pas encore de conversation. Écrivez à un membre du peloton, ou répondez en privé à un avis sous un parcours.
+          Pas encore de conversation. Écrivez à un membre du peloton, ou répondez en privé à un avis
+          sous un parcours.
         </p>
       </div>
     );
   }
 
   return (
-    <ul className="divide-y divide-line rounded-md border border-line bg-white dark:divide-night-line dark:border-night-line dark:bg-night-2">
-      {items.map((c) => {
-        const unread = c.unread > 0;
-        const preview = c.lastSenderId === selfId ? `Vous : ${c.lastText}` : c.lastText;
-        return (
-          <li key={c.otherId}>
-            <Link
-              href={`/messages/${c.otherId}`}
-              className="flex items-center gap-3.5 p-4 transition-colors duration-150 hover:bg-paper-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:p-5 dark:hover:bg-night-3"
-            >
-              <MemberAvatar
-                name={c.otherName}
-                photoUrl={c.otherPhotoUrl}
-                width={PHOTO_WIDTH.avatar}
-                sizes="44px"
-                className="size-11 shrink-0 text-xs"
-              />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-3">
-                  <h2 className={cn('truncate text-sm text-ink dark:text-snow', unread ? 'font-bold' : 'font-semibold')}>
-                    {c.otherName}
-                  </h2>
-                  <time dateTime={c.lastAt} className="shrink-0 text-xs tabular-nums text-ink-3 dark:text-snow-3">
-                    {formatMessageStamp(c.lastAt, now)}
-                  </time>
-                </div>
-                <div className="mt-0.5 flex items-center justify-between gap-3">
-                  <p className={cn('truncate text-sm', unread ? 'text-ink dark:text-snow' : 'text-ink-2 dark:text-snow-2')}>{preview}</p>
-                  {unread && (
-                    <span className="inline-flex min-w-6 shrink-0 items-center justify-center rounded-full bg-brand px-1.5 py-0.5 text-xs font-bold tabular-nums text-white">
-                      {c.unread}
-                      <span className="sr-only">{c.unread > 1 ? ' messages non lus' : ' message non lu'}</span>
-                    </span>
+    <div className="relative rounded-md border border-line bg-white dark:border-night-line dark:bg-night-2">
+      {/* A route links the conversations' avatars like stops on the sheet (docs/messaging.md « Motion »). */}
+      {items.length > 1 && (
+        <span
+          aria-hidden="true"
+          className="stops-route pointer-events-none absolute inset-y-[38px] left-[37px] w-0.5 bg-brand/50 sm:inset-y-[42px] sm:left-[41px] dark:bg-brand-soft/50"
+        />
+      )}
+      <ul className="divide-y divide-line dark:divide-night-line">
+        {items.map((c, i) => {
+          const unread = c.unread > 0;
+          const preview = c.lastSenderId === selfId ? `Vous : ${c.lastText}` : c.lastText;
+          return (
+            <li key={c.otherId} className="row-rise" style={{ '--i': i } as React.CSSProperties}>
+              <Link
+                href={`/messages/${c.otherId}`}
+                className="group flex items-center gap-3.5 p-4 transition-colors duration-150 hover:bg-paper-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:p-5 dark:hover:bg-night-3"
+              >
+                {/* The stop: ringed in Route Red while unread; it stamps under the pointer. */}
+                <span
+                  className={cn(
+                    'relative shrink-0 rounded-md transition-transform duration-300 ease-(--ease-stamp) group-hover:scale-110 group-active:scale-100',
+                    unread &&
+                      'ring-2 ring-brand ring-offset-2 ring-offset-white dark:ring-brand-soft dark:ring-offset-night-2'
                   )}
+                >
+                  <MemberAvatar
+                    name={c.otherName}
+                    photoUrl={c.otherPhotoUrl}
+                    width={PHOTO_WIDTH.avatar}
+                    sizes="44px"
+                    className="size-11 text-xs"
+                  />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <h2
+                      className={cn(
+                        'truncate text-sm text-ink dark:text-snow',
+                        unread ? 'font-bold' : 'font-semibold'
+                      )}
+                    >
+                      {c.otherName}
+                    </h2>
+                    <time
+                      dateTime={c.lastAt}
+                      className="shrink-0 text-xs tabular-nums text-ink-3 dark:text-snow-3"
+                    >
+                      {formatMessageStamp(c.lastAt, now)}
+                    </time>
+                  </div>
+                  <div className="mt-0.5 flex items-center justify-between gap-3">
+                    <p
+                      className={cn(
+                        'truncate text-sm',
+                        unread ? 'text-ink dark:text-snow' : 'text-ink-2 dark:text-snow-2'
+                      )}
+                    >
+                      {preview}
+                    </p>
+                    {unread && (
+                      <span className="inline-flex min-w-6 shrink-0 items-center justify-center rounded-full bg-brand px-1.5 py-0.5 text-xs font-bold tabular-nums text-white">
+                        {c.unread}
+                        <span className="sr-only">
+                          {c.unread > 1 ? ' messages non lus' : ' message non lu'}
+                        </span>
+                      </span>
+                    )}
+                  </div>
                 </div>
-              </div>
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
@@ -138,10 +181,16 @@ function ReviewList({ reviews }: { reviews: ReviewWithTrace[] }): React.ReactEle
   if (reviews.length === 0) {
     return (
       <div className="corner-ticks flex items-start gap-3 border border-line bg-white p-5 text-sm text-ink-2 dark:border-night-line dark:bg-night-2 dark:text-snow-2 dark:[--tick:var(--color-snow-3)]">
-        <PencilSquareIcon className="mt-0.5 size-5 shrink-0 text-ink-3 dark:text-snow-3" aria-hidden="true" />
+        <PencilSquareIcon
+          className="mt-0.5 size-5 shrink-0 text-ink-3 dark:text-snow-3"
+          aria-hidden="true"
+        />
         <p>
           Vous n’avez encore laissé aucun avis. Ouvrez un{' '}
-          <Link href="/traces" className="font-semibold text-brand underline-offset-4 hover:underline dark:text-brand-soft">
+          <Link
+            href="/traces"
+            className="font-semibold text-brand underline-offset-4 hover:underline dark:text-brand-soft"
+          >
             parcours du catalogue
           </Link>{' '}
           que vous avez roulé pour en donner un.
@@ -177,7 +226,9 @@ function ReviewList({ reviews }: { reviews: ReviewWithTrace[] }): React.ReactEle
                 <time dateTime={stamp}>{formatMessageStamp(stamp)}</time>
               </p>
             )}
-            <p className="whitespace-pre-line break-words text-sm leading-relaxed text-ink-2 dark:text-snow-2">{r.comment}</p>
+            <p className="whitespace-pre-line break-words text-sm leading-relaxed text-ink-2 dark:text-snow-2">
+              {r.comment}
+            </p>
           </li>
         );
       })}
@@ -214,10 +265,12 @@ export default async function MessagesPage(props: {
         focus={{ x: 50, y: 50 }}
         title="Messages"
         description="Vos conversations privées avec les membres du club, et tous les avis que vous avez laissés sur les parcours."
+        // The tabs already count conversations and reviews: the sheet keeps the one figure to act on.
         legend={[
-          { term: 'Conversations', value: <span className="tabular-nums">{conversations.length}</span> },
-          { term: 'Non lus', value: <span className="tabular-nums">{unread}</span> },
-          { term: 'Mes avis', value: <span className="tabular-nums">{reviews.length}</span> },
+          {
+            term: 'Non lus',
+            value: <Counter value={unread} locale="fr-BE" fontSize="1em" fontWeight="inherit" />,
+          },
         ]}
         actions={
           <Link href="/messages/nouveau" className={buttonVariants({ variant: 'default' })}>
@@ -228,7 +281,10 @@ export default async function MessagesPage(props: {
       />
 
       <section className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
-        <nav aria-label="Messages" className="mb-6 flex gap-6 border-b border-line dark:border-night-line">
+        <nav
+          aria-label="Messages"
+          className="mb-6 flex gap-6 border-b border-line dark:border-night-line"
+        >
           <TabLink href="/messages" current={tab === 'conversations'} count={conversations.length}>
             Conversations
           </TabLink>

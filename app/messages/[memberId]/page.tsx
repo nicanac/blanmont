@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { ArrowLeftIcon } from '@heroicons/react/20/solid';
 import { MemberAvatar } from '../../components/ui/MemberAvatar';
+import { FoldText } from '../../components/reactbits/FoldText';
 import { getSessionUser } from '../../lib/auth/session';
 import { getMember, getTrace } from '../../lib/firebase';
 import { getThread, markConversationRead } from '../../lib/firebase/messages';
@@ -12,20 +13,34 @@ import { isValidMemberId, isValidRecordId, type MessageTraceRef } from '../../li
 import { PHOTO_WIDTH } from '../../lib/cloudinary-url';
 import Thread from './Thread';
 
-export const metadata: Metadata = {
-  title: 'Conversation',
-  robots: { index: false, follow: false },
+type ConversationProps = {
+  params: Promise<{ memberId: string }>;
+  searchParams: Promise<{ trace?: string }>;
 };
+
+/** The tab says who the conversation is with; members only, never indexed. */
+export async function generateMetadata(
+  props: Pick<ConversationProps, 'params'>
+): Promise<Metadata> {
+  const { memberId } = await props.params;
+  const member = isValidMemberId(memberId) ? await getMember(memberId).catch(() => null) : null;
+  return {
+    title: member ? `${toContact({ ...member, id: memberId }).name} · Messages` : 'Messages',
+    robots: { index: false, follow: false },
+  };
+}
 
 /**
  * The conversation between the session member and `memberId`. `?trace=<id>` (« Répondre en
  * privé » under a review) attaches that trace to the next message.
  */
-export default async function ConversationPage(props: {
-  params: Promise<{ memberId: string }>;
-  searchParams: Promise<{ trace?: string }>;
-}): Promise<React.ReactElement> {
-  const [{ memberId }, { trace: traceParam }] = await Promise.all([props.params, props.searchParams]);
+export default async function ConversationPage(
+  props: ConversationProps
+): Promise<React.ReactElement> {
+  const [{ memberId }, { trace: traceParam }] = await Promise.all([
+    props.params,
+    props.searchParams,
+  ]);
   const session = await getSessionUser();
   if (!session) redirect(`/login?redirect=${encodeURIComponent(`/messages/${memberId}`)}`);
   if (!isValidMemberId(memberId)) notFound();
@@ -59,12 +74,19 @@ export default async function ConversationPage(props: {
             photoUrl={other.photoUrl}
             width={PHOTO_WIDTH.avatar}
             sizes="48px"
-            className="size-12 shrink-0 text-sm"
+            className="header-stamp size-12 shrink-0 text-sm"
           />
-          <h1 className="min-w-0 truncate font-semiwide text-xl font-bold text-ink sm:text-2xl dark:text-snow">{other.name}</h1>
+          <h1 className="min-w-0 break-words font-semiwide text-xl font-bold text-ink sm:text-2xl dark:text-snow">
+            <FoldText text={other.name} />
+          </h1>
         </header>
 
-        <Thread selfId={session.id} other={other} initialMessages={messages} initialTrace={attached} />
+        <Thread
+          selfId={session.id}
+          other={other}
+          initialMessages={messages}
+          initialTrace={attached}
+        />
       </div>
     </div>
   );
