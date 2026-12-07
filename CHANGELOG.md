@@ -165,6 +165,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.106.2] - 2026-12-07
+
+### Fixed
+- fix(calendrier): rebalance phone ride cards to remove empty space under ride details (#513) (`9519750`)
+- fix(calendrier): match the gallery filter chips and phone « Filtres » drawer (#512) (`6e14e10`)
+- fix(equipment): open each article on its own page instead of a pop-up (#511) (`2cf040b`)
+- fix(equipment): match the gallery filter bar, category chips with counts, and phone « Filtres » drawer (#510) (`608342e`)
 ## [0.106.1] - 2026-12-05
 
 ### Changed
