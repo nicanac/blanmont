@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { PlusIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { cn } from '@/app/utils/cn';
 import { adminInputClass } from '@/app/admin/components/AdminFields';
@@ -11,7 +11,9 @@ import {
   toggleClubRole,
   extractCustomRoles,
   SUGGESTED_SPECIALTIES,
+  foldRole,
 } from '@/app/constants/roles';
+import { getCreatedRoleNamesAction } from '../actions';
 
 interface MemberRoleSelectorProps {
   roles: string[];
@@ -24,6 +26,20 @@ export default function MemberRoleSelector({
 }: MemberRoleSelectorProps): React.ReactElement {
   const [customInput, setCustomInput] = useState('');
   const customRoles = extractCustomRoles(roles);
+  // Roles created on /admin/acces come first: picking one spells it exactly as the access matrix does.
+  const [createdRoles, setCreatedRoles] = useState<string[]>([]);
+  useEffect(() => {
+    let live = true;
+    getCreatedRoleNamesAction()
+      .then((names) => live && setCreatedRoles(names))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+  const suggestions = [...createdRoles, ...SUGGESTED_SPECIALTIES].filter(
+    (name, i, all) => all.findIndex((n) => foldRole(n) === foldRole(name)) === i
+  );
 
   /** Family of a standard role, printed beside its name. */
   const getRoleCategory = (key: string): string => {
@@ -166,8 +182,8 @@ export default function MemberRoleSelector({
         {/* Quick suggestions, hidden once the member already has them. */}
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-xs text-ink-3 dark:text-snow-3">Suggestions :</span>
-          {SUGGESTED_SPECIALTIES.filter(
-            (suggestion) => !customRoles.some((r) => r.toLowerCase() === suggestion.toLowerCase())
+          {suggestions.filter(
+            (suggestion) => !customRoles.some((r) => foldRole(r) === foldRole(suggestion))
           ).map((suggestion) => (
             <button
               key={suggestion}

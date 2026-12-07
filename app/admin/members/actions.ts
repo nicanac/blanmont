@@ -2,11 +2,25 @@
 
 import { revalidatePath } from 'next/cache';
 import { getAdminDatabase } from '@/app/lib/firebase/admin';
-import { delegatedMemberChangeError, requireSectionAccess } from '@/app/lib/auth/admin-access';
+import { delegatedMemberChangeError, getAdminAccessMatrix, requireSectionAccess } from '@/app/lib/auth/admin-access';
 import { DEFAULT_AVATAR_URL } from '@/app/lib/avatar';
 import { planMembersImport, type MemberImportPlan } from '@/app/lib/members-csv';
 
 type Failure = { success: false; error: string };
+
+/**
+ * Names of the roles created on /admin/acces, offered as specialties in the member form so the name
+ * matches the matrix exactly. Cosmetic: empty when the section is closed or the matrix unreadable.
+ */
+export async function getCreatedRoleNamesAction(): Promise<string[]> {
+  try {
+    await requireSectionAccess('members');
+    const { roleDefs } = await getAdminAccessMatrix();
+    return roleDefs.filter((r) => r.custom).map((r) => r.label);
+  } catch {
+    return [];
+  }
+}
 
 /** Plan from the file and the stored members, re-checked for the session (never the client's preview). */
 async function buildPlan(csv: unknown): Promise<{ plan: MemberImportPlan; ref: ReturnType<ReturnType<typeof getAdminDatabase>['ref']> }> {

@@ -120,6 +120,8 @@ describe('saveAdminAccessMatrix', () => {
     expect(saved.roles.Secrétaire).toEqual([]);
     expect(db.set).toHaveBeenCalledWith(NODE, {
       roles: { 'Capitaine de Route': {}, Trésorier: { commandes: true, logs: true }, Secrétaire: {}, Member: {} },
+      customRoles: {},
+      hiddenRoles: {},
       updatedAt: expect.any(String),
       updatedBy: { id: 'admin-1', name: 'admin-1' },
     });
@@ -142,6 +144,108 @@ describe('saveAdminAccessMatrix', () => {
   it('refuses a non-admin session even if called directly', async () => {
     const db = fakeDb({});
     await expect(saveAdminAccessMatrix({ roles: {} }, asSession(USERS.secretaire))).rejects.toThrow(/Accès refusé/);
+    expect(db.set).not.toHaveBeenCalled();
+  });
+});
+
+describe('created and removed roles', () => {
+  const stored = {
+    roles: {
+      Trésorier: { commandes: true },
+      'custom-traceur-1': { traces: true, events: true },
+      'custom-bogus': { members: true },
+    },
+    customRoles: {
+      'custom-traceur-1': { label: 'Traceur', order: 0 },
+      'custom-resp-maillots-2': { label: 'Resp. maillots', order: 1 },
+      'Not A Key': { label: 'Hacker', order: 2 },
+      'custom-empty': { label: '  ', order: 3 },
+    },
+    hiddenRoles: { Secrétaire: true, Admin: true },
+  };
+
+  it('reads created roles after the built-in ones, drops removed and malformed ones', async () => {
+    fakeDb({ [NODE]: stored });
+    const matrix = await getAdminAccessMatrix();
+    expect(matrix.roleDefs).toEqual([
+      { key: 'Capitaine de Route', label: 'Capitaine de Route', custom: false },
+      { key: 'Trésorier', label: 'Trésorier', custom: false },
+      { key: 'Member', label: 'Membre', custom: false },
+      { key: 'custom-traceur-1', label: 'Traceur', custom: true },
+      { key: 'custom-resp-maillots-2', label: 'Resp. maillots', custom: true },
+    ]);
+    expect(matrix.roles['custom-traceur-1']).toEqual(['events', 'traces']);
+    expect(Object.keys(matrix.roles)).not.toContain('custom-bogus');
+    expect(Object.keys(matrix.roles)).not.toContain('Secrétaire');
+  });
+
+  it('grants a created role to members holding that exact name, case and accents aside', async () => {
+    fakeDb({ [NODE]: stored });
+    expect(await allowedAdminSections(asSession({ ...USERS.member, role: ['Member', 'TRACEUR'] }))).toEqual(['events', 'traces']);
+    expect(await allowedAdminSections(asSession({ ...USERS.member, role: ['Traceur adjoint'] }))).toEqual([]);
+    expect(await allowedAdminSections(asSession({ ...USERS.member, role: ['Traceur', 'Trésorier'] }))).toEqual([
+      'events',
+      'traces',
+      'commandes',
+    ]);
+  });
+
+  it('gives nothing to a removed built-in role', async () => {
+    fakeDb({ [NODE]: { ...stored, roles: { Secrétaire: { members: true } } } });
+    expect(await allowedAdminSections(asSession(USERS.secretaire))).toEqual([]);
+  });
+
+  it('stores created roles in order and removed built-ins, dropping sections sent for a removed role', async () => {
+    const db = fakeDb({});
+    const saved = await saveAdminAccessMatrix(
+      {
+        roles: { Trésorier: ['commandes'], Secrétaire: ['members'], 'custom-traceur-x': ['traces'] },
+        customRoles: [
+          { key: 'custom-traceur-x', label: ' Traceur ' },
+          { key: 'custom-resp-y', label: 'Resp. maillots' },
+        ],
+        hiddenRoles: ['Secrétaire'],
+      },
+      asSession(USERS.admin)
+    );
+    expect(saved.roleDefs.map((r) => r.key)).toEqual(['Capitaine de Route', 'Trésorier', 'Member', 'custom-traceur-x', 'custom-resp-y']);
+    expect(saved.roleDefs[3]).toEqual({ key: 'custom-traceur-x', label: 'Traceur', custom: true });
+    expect(db.set).toHaveBeenCalledWith(NODE, {
+      roles: {
+        'Capitaine de Route': {},
+        Trésorier: { commandes: true },
+        Member: {},
+        'custom-traceur-x': { traces: true },
+        'custom-resp-y': {},
+      },
+      customRoles: {
+        'custom-traceur-x': { label: 'Traceur', order: 0 },
+        'custom-resp-y': { label: 'Resp. maillots', order: 1 },
+      },
+      hiddenRoles: { Secrétaire: true },
+      updatedAt: expect.any(String),
+      updatedBy: { id: 'admin-1', name: 'admin-1' },
+    });
+  });
+
+  it.each([
+    ['a club role name', [{ key: 'custom-a', label: 'Trésorier' }], /déjà un rôle du club/],
+    ['a club role synonym', [{ key: 'custom-a', label: 'captain' }], /déjà un rôle du club/],
+    ['an admin look-alike', [{ key: 'custom-a', label: 'Admin adjoint' }], /droits administrateur/],
+    ['two roles with the same name', [{ key: 'custom-a', label: 'Traceur' }, { key: 'custom-b', label: 'traceur' }], /existe déjà/],
+    ['the same key twice', [{ key: 'custom-a', label: 'Traceur' }, { key: 'custom-a', label: 'Resp.' }], /en double/],
+    ['a malformed key', [{ key: 'Traceur', label: 'Traceur' }], /invalide/],
+    ['a one-letter name', [{ key: 'custom-a', label: 'T' }], /invalide/],
+  ])('rejects %s', async (_label, customRoles, error) => {
+    const db = fakeDb({});
+    await expect(saveAdminAccessMatrix({ roles: {}, customRoles }, asSession(USERS.admin))).rejects.toThrow(error);
+    expect(db.set).not.toHaveBeenCalled();
+  });
+
+  it('rejects sections for an undeclared created role, and removing the Admin role', async () => {
+    const db = fakeDb({});
+    await expect(saveAdminAccessMatrix({ roles: { 'custom-x': ['members'] } }, asSession(USERS.admin))).rejects.toThrow(/invalide/);
+    await expect(saveAdminAccessMatrix({ roles: {}, hiddenRoles: ['Admin'] }, asSession(USERS.admin))).rejects.toThrow(/invalide/);
     expect(db.set).not.toHaveBeenCalled();
   });
 });
@@ -208,6 +312,11 @@ describe('delegated member changes (role assignment stays admin-only)', () => {
     expect(delegatedPasswordResetError(sec, plain)).toBeNull();
     expect(delegatedPasswordResetError(sec, { role: ['Trésorier'] })).toMatch(/administrateur/);
     expect(delegatedPasswordResetError(sec, { role: ['Admin'] })).toMatch(/administrateur/);
+    // A specialty may be a role created on /admin/acces, with back-office sections.
+    expect(delegatedPasswordResetError(sec, { role: ['Member', 'Traceur'] })).toMatch(/administrateur/);
+    // Exact names: containing "membre" does not make a role the Membre role.
+    expect(delegatedPasswordResetError(sec, { role: ['Resp. membres'] })).toMatch(/administrateur/);
+    expect(delegatedPasswordResetError(sec, { role: ['membre', 'Adhérent'] })).toBeNull();
     expect(delegatedPasswordResetError(asSession(USERS.admin), { role: ['Trésorier'] })).toBeNull();
   });
 });

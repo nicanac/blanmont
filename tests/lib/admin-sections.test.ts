@@ -9,6 +9,8 @@ import {
   DASHBOARD,
   DEFAULT_ADMIN_ACCESS,
   MATRIX_ROLES,
+  matrixRoleNameError,
+  newCustomRoleKey,
   OWNER_ONLY,
   OWNER_ONLY_PATHS,
   canOpenAdminPath,
@@ -142,5 +144,27 @@ describe('canOpenAdminPath (sidebar, palette, dashboard)', () => {
     expect(canOpenAdminPath(admin, '/admin/settings')).toBe(false);
     expect(canOpenAdminPath(owner, '/admin/settings')).toBe(true);
     expect(canOpenAdminPath(owner, '/admin/parametres')).toBe(true);
+  });
+});
+
+describe('created role names', () => {
+  it('accepts a new name, refuses club roles, admin look-alikes, duplicates and bad lengths', () => {
+    expect(matrixRoleNameError('Traceur', [])).toBeNull();
+    expect(matrixRoleNameError('Secretaire', [])).toMatch(/déjà un rôle du club/);
+    expect(matrixRoleNameError('Président', [])).toMatch(/déjà un rôle du club/);
+    expect(matrixRoleNameError('Webmaster adjoint', [])).toMatch(/droits administrateur/);
+    // The member form would read these as Capitaine de Route / Membre.
+    expect(matrixRoleNameError('Capitaine adjoint', [])).toMatch(/contient le nom d’un rôle du club/);
+    expect(matrixRoleNameError('Resp. membres', [])).toMatch(/contient le nom d’un rôle du club/);
+    expect(matrixRoleNameError('Resp. adherents', [])).toMatch(/contient le nom d’un rôle du club/);
+    expect(matrixRoleNameError(' traceur ', ['Traceur'])).toMatch(/existe déjà/);
+    expect(matrixRoleNameError('T', [])).toMatch(/2 à 40/);
+    expect(matrixRoleNameError('x'.repeat(41), [])).toMatch(/2 à 40/);
+  });
+
+  it('builds an RTDB-safe key from the name', () => {
+    expect(newCustomRoleKey('Resp. maillots', 0)).toBe('custom-resp-maillots-0');
+    expect(newCustomRoleKey('Équipe #1 / VTT', 36)).toBe('custom-equipe-1-vtt-10');
+    expect(newCustomRoleKey('!!', 1)).toBe('custom-role-1');
   });
 });

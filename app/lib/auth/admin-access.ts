@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getAdminDatabase } from '@/app/lib/firebase/admin';
-import { CLUB_ROLES, checkIsAdmin, normalizeRoles } from '@/app/constants/roles';
+import { CLUB_ROLES, checkIsAdmin, foldRole, normalizeRoles } from '@/app/constants/roles';
 import {
   ADMIN_SECTION_IDS,
   DEFAULT_ADMIN_ACCESS,
   MATRIX_ROLES,
+  matrixRoleNameError,
   sectionForPath,
   type AdminSectionId,
+  type MatrixRole,
 } from '@/app/constants/admin-sections';
 import {
   getSessionUser,
@@ -25,12 +27,24 @@ const MATRIX_NODE = 'settings/admin-access';
 const CACHE_TTL_MS = 60_000;
 const READ_TIMEOUT_MS = 5_000;
 
+export type { MatrixRole };
+
 export interface AdminAccessMatrix {
-  /** Section ids per matrix role key (MATRIX_ROLES). A missing role has no section. */
+  /**
+   * The matrix columns, in display order: the built-in club roles still shown (MATRIX_ROLES minus the
+   * removed ones), then the roles created on /admin/acces (custom: true), in creation order.
+   */
+  roleDefs: MatrixRole[];
+  /** Section ids per role key of roleDefs. A missing role has no section. */
   roles: Record<string, AdminSectionId[]>;
   updatedAt: string | null;
   updatedBy: { id: string; name: string } | null;
 }
+
+/** Key of a created role: stable when the role is renamed, safe as an RTDB key (no `.`, `/`, `#`…). */
+export const CUSTOM_ROLE_KEY = /^custom-[a-z0-9-]{1,60}$/;
+export const CUSTOM_ROLE_LIMIT = 30;
+const BUILTIN_KEYS = MATRIX_ROLES.map((r) => r.key);
 
 // shortcut: per-instance memory cache. proxy.ts and the server actions can run in separate instances,
 // so a save clears only its own instance; the others follow within CACHE_TTL_MS (spec: within a minute).
@@ -40,18 +54,36 @@ export function clearAdminAccessCache(): void {
   cache = null;
 }
 
-/** Keeps known roles and the sections stored as `true`; anything else in the node is ignored. */
+function sectionsOf(stored: Record<string, unknown> | undefined): AdminSectionId[] {
+  return ADMIN_SECTION_IDS.filter((id) => stored?.[id] === true);
+}
+
+/**
+ * Keeps the built-in roles not marked removed, the well-formed created roles and the sections stored as
+ * `true`; anything else in the node is ignored.
+ */
 function fromStored(raw: unknown): AdminAccessMatrix {
   const node = (raw ?? {}) as {
     roles?: Record<string, Record<string, unknown> | undefined>;
+    customRoles?: Record<string, { label?: unknown; order?: unknown } | undefined>;
+    hiddenRoles?: Record<string, unknown>;
     updatedAt?: unknown;
     updatedBy?: { id?: unknown; name?: unknown } | null;
   };
+  const builtins = MATRIX_ROLES.filter(({ key }) => node.hiddenRoles?.[key] !== true).map(
+    ({ key, label }): MatrixRole => ({ key, label, custom: false })
+  );
+  const customs = Object.entries(node.customRoles ?? {})
+    .filter(([key, def]) => CUSTOM_ROLE_KEY.test(key) && typeof def?.label === 'string' && def.label.trim() !== '')
+    .map(([key, def]) => ({ key, label: String(def?.label).trim(), order: typeof def?.order === 'number' ? def.order : 0 }))
+    .sort((a, b) => a.order - b.order || a.key.localeCompare(b.key))
+    .slice(0, CUSTOM_ROLE_LIMIT)
+    .map(({ key, label }): MatrixRole => ({ key, label, custom: true }));
+  const roleDefs = [...builtins, ...customs];
   const by = node.updatedBy;
   return {
-    roles: Object.fromEntries(
-      MATRIX_ROLES.map(({ key }) => [key, ADMIN_SECTION_IDS.filter((id) => node.roles?.[key]?.[id] === true)])
-    ),
+    roleDefs,
+    roles: Object.fromEntries(roleDefs.map(({ key }) => [key, sectionsOf(node.roles?.[key])])),
     updatedAt: typeof node.updatedAt === 'string' ? node.updatedAt : null,
     updatedBy:
       by && typeof by.id === 'string' && typeof by.name === 'string' ? { id: by.id, name: by.name } : null,
@@ -60,6 +92,7 @@ function fromStored(raw: unknown): AdminAccessMatrix {
 
 function defaultMatrix(): AdminAccessMatrix {
   return {
+    roleDefs: MATRIX_ROLES.map(({ key, label }) => ({ key, label, custom: false })),
     roles: Object.fromEntries(
       MATRIX_ROLES.map(({ key }) => [key, ADMIN_SECTION_IDS.filter((id) => DEFAULT_ADMIN_ACCESS[key]?.includes(id))])
     ),
@@ -95,15 +128,23 @@ export function hasMatrixRole(roles: string[] | string | null | undefined, roleK
   return normalizeRoles(roles).some((r) => names.includes(r.toLowerCase()));
 }
 
+/** Whether a member's stored roles hold this matrix column: built-in by key/label/synonym, created by its name. */
+export function holdsMatrixRole(roles: string[] | string | null | undefined, def: MatrixRole): boolean {
+  if (!def.custom) return hasMatrixRole(roles, def.key);
+  const name = foldRole(def.label);
+  return normalizeRoles(roles).some((r) => foldRole(r) === name);
+}
+
 /** Sections the session may open: admin → all; otherwise the union over its roles; none if the matrix is unreadable. */
 export async function allowedAdminSections(session: SessionUser | null): Promise<AdminSectionId[]> {
   if (!session) return [];
   if (isSessionAdmin(session)) return [...ADMIN_SECTION_IDS];
-  const roleKeys = MATRIX_ROLES.map((r) => r.key).filter((key) => hasMatrixRole(session.role, key));
-  if (roleKeys.length === 0) return []; // no matrix role: no database read
+  if (normalizeRoles(session.role).length === 0) return []; // no role at all: no database read
   try {
-    const { roles } = await getAdminAccessMatrix();
-    const granted = new Set(roleKeys.flatMap((key) => roles[key] ?? []));
+    const { roleDefs, roles } = await getAdminAccessMatrix();
+    const granted = new Set(
+      roleDefs.filter((def) => holdsMatrixRole(session.role, def)).flatMap((def) => roles[def.key] ?? [])
+    );
     return ADMIN_SECTION_IDS.filter((id) => granted.has(id));
   } catch (error) {
     console.error('[admin-access] Access matrix unreadable, admins only:', error);
@@ -140,16 +181,26 @@ export async function verifySectionRequest(
   return verifyAdminRequest(request);
 }
 
+const SectionListSchema = z
+  .array(z.enum(ADMIN_SECTION_IDS as [AdminSectionId, ...AdminSectionId[]]))
+  .max(ADMIN_SECTION_IDS.length);
+
 const AdminAccessInputSchema = z.object({
-  roles: z.partialRecord(
-    z.enum(MATRIX_ROLES.map((r) => r.key) as [string, ...string[]]),
-    z.array(z.enum(ADMIN_SECTION_IDS as [AdminSectionId, ...AdminSectionId[]])).max(ADMIN_SECTION_IDS.length)
-  ),
+  /** Sections per role key: a shown built-in role or a role of customRoles. */
+  roles: z.record(z.string(), SectionListSchema),
+  /** Created roles, in display order. Absent = none. */
+  customRoles: z
+    .array(z.object({ key: z.string().regex(CUSTOM_ROLE_KEY), label: z.string().trim().min(2).max(40) }))
+    .max(CUSTOM_ROLE_LIMIT)
+    .optional(),
+  /** Built-in roles removed from the matrix (they then open nothing). Absent = none. */
+  hiddenRoles: z.array(z.enum(BUILTIN_KEYS as [string, ...string[]])).optional(),
 });
 
 /**
- * Validates and stores the matrix ({ roles: { [roleKey]: sectionId[] } }), with updatedAt/updatedBy.
- * Unknown role keys or section ids are rejected. Admin-only (checked again here).
+ * Validates and stores the matrix: `{ roles: { [roleKey]: sectionId[] }, customRoles?: [{ key, label }],
+ * hiddenRoles?: builtInKey[] }`, with updatedAt/updatedBy. Unknown role keys or section ids are rejected,
+ * as are created names that clash with a club role or with each other. Admin-only (checked again here).
  */
 export async function saveAdminAccessMatrix(
   input: unknown,
@@ -162,10 +213,27 @@ export async function saveAdminAccessMatrix(
   if (!parsed.success) {
     throw new Error('Matrice d’accès invalide : rôle ou section inconnu.');
   }
+  const customs = parsed.data.customRoles ?? [];
+  const hidden = new Set(parsed.data.hiddenRoles ?? []);
+  customs.forEach(({ key, label }, i) => {
+    if (customs.findIndex((c) => c.key === key) !== i) throw new Error('Matrice d’accès invalide : rôle en double.');
+    const reason = matrixRoleNameError(label, customs.slice(0, i).map((c) => c.label));
+    if (reason) throw new Error(reason);
+  });
+  const roleDefs: MatrixRole[] = [
+    ...MATRIX_ROLES.filter(({ key }) => !hidden.has(key)).map(({ key, label }) => ({ key, label, custom: false })),
+    ...customs.map(({ key, label }) => ({ key, label, custom: true })),
+  ];
+  const known = new Set(roleDefs.map((r) => r.key));
+  // A removed built-in role may still be sent (it is dropped); any other unknown key is refused.
+  if (Object.keys(parsed.data.roles).some((key) => !known.has(key) && !hidden.has(key))) {
+    throw new Error('Matrice d’accès invalide : rôle ou section inconnu.');
+  }
   const roles = Object.fromEntries(
-    MATRIX_ROLES.map(({ key }) => [key, ADMIN_SECTION_IDS.filter((id) => parsed.data.roles[key]?.includes(id))])
+    roleDefs.map(({ key }) => [key, ADMIN_SECTION_IDS.filter((id) => parsed.data.roles[key]?.includes(id))])
   );
   const matrix: AdminAccessMatrix = {
+    roleDefs,
     roles,
     updatedAt: new Date().toISOString(),
     updatedBy: { id: adminSession.id, name: adminSession.name },
@@ -176,6 +244,8 @@ export async function saveAdminAccessMatrix(
       roles: Object.fromEntries(
         Object.entries(roles).map(([key, ids]) => [key, Object.fromEntries(ids.map((id) => [id, true]))])
       ),
+      customRoles: Object.fromEntries(customs.map(({ key, label }, order) => [key, { label, order }])),
+      hiddenRoles: Object.fromEntries([...hidden].map((key) => [key, true])),
       updatedAt: matrix.updatedAt,
       updatedBy: matrix.updatedBy,
     });
@@ -237,8 +307,13 @@ export function delegatedMemberChangeError(
   return null;
 }
 
+/**
+ * An officer: any role other than Membre. A built-in role (Trésorier…), a created one, or any other
+ * specialty ("Traceur", "Resp. membres"…), since an admin may open back-office sections to it on /admin/acces.
+ * Exact names only: "Resp. membres" is an officer even though it contains "membre".
+ */
 function isOfficer(stored: MemberFields | null): boolean {
-  return MATRIX_ROLES.some(({ key }) => key !== 'Member' && hasMatrixRole(stored?.role as string[] | string | null, key));
+  return normalizeRoles(stored?.role as string[] | string | null).some((r) => !hasMatrixRole(r, 'Member'));
 }
 
 /** Setting a password means logging in as that member: only an admin may do it for an admin or an officer. */

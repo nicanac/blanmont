@@ -1,4 +1,4 @@
-import { CLUB_ROLES } from './roles';
+import { CLUB_ROLES, foldRole, isAdminRole, isStandardClubRole } from './roles';
 
 /**
  * Back-office sections (RBAC registry, spec: docs/admin-rbac.md). Client-safe: no server imports.
@@ -98,8 +98,46 @@ export function canOpenAdminPath(access: MyAdminAccess, href: string): boolean {
   return target !== null && target !== ADMIN_ONLY && access.sections.includes(target);
 }
 
-/** Roles that appear in the matrix: every club role without built-in admin rights (Admin, Président). */
+/**
+ * Built-in roles of the matrix: every club role without built-in admin rights (Admin, Président).
+ * An admin can remove them from the matrix and add roles of their own (spec: docs/admin-rbac.md).
+ */
 export const MATRIX_ROLES = CLUB_ROLES.filter((r) => !r.isAdmin).map(({ key, label }) => ({ key, label }));
+
+/** A column of the access matrix: a built-in club role, or a role created on /admin/acces (custom). */
+export interface MatrixRole {
+  key: string;
+  label: string;
+  custom: boolean;
+}
+
+/** Every spelling of the club's built-in roles (Admin and Président included), folded. */
+const CLUB_ROLE_NAMES = new Set(CLUB_ROLES.flatMap((r) => [r.key, r.label, ...r.synonyms]).map(foldRole));
+
+/**
+ * Why a name cannot be given to a created role, or null. `others`: the names of the other created roles.
+ * Same rule on the page and on the server.
+ */
+export function matrixRoleNameError(label: string, others: readonly string[]): string | null {
+  const name = label.trim();
+  if (name.length < 2 || name.length > 40) return 'Le nom d’un rôle compte de 2 à 40 caractères.';
+  const folded = foldRole(name);
+  if (CLUB_ROLE_NAMES.has(folded)) return `« ${name} » est déjà un rôle du club.`;
+  // isAdminRole also matches look-alikes ("Admin adjoint"): such a name already makes its holders admins.
+  if (isAdminRole(name)) return `« ${name} » donne déjà les droits administrateur : choisissez un autre nom.`;
+  // The member form matches club roles by part of the name: « Capitaine adjoint » would tick Capitaine de Route.
+  if (isStandardClubRole(name) || isStandardClubRole(folded)) {
+    return `« ${name} » contient le nom d’un rôle du club : choisissez un autre nom.`;
+  }
+  if (others.some((o) => foldRole(o) === folded)) return `Le rôle « ${name} » existe déjà.`;
+  return null;
+}
+
+/** Key of a new created role ("custom-resp-maillots-m3x8k2"): stays the same when the role is renamed. */
+export function newCustomRoleKey(label: string, now: number = Date.now()): string {
+  const slug = foldRole(label).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'role';
+  return `custom-${slug}-${now.toString(36)}`;
+}
 
 /** Suggested matrix, used while /settings/admin-access is absent (Président is an admin role: implicit all). */
 export const DEFAULT_ADMIN_ACCESS: Record<string, AdminSectionId[]> = {

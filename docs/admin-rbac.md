@@ -17,7 +17,7 @@ The club payment setup lives on `/admin/commandes/paiements` (section `commandes
 
 ## Storage
 
-RTDB `/settings/admin-access`: `{ roles: { [roleKey]: { [sectionId]: true } }, updatedAt, updatedBy }`. When the node is absent the code uses `DEFAULT_ADMIN_ACCESS`:
+RTDB `/settings/admin-access`: `{ roles: { [roleKey]: { [sectionId]: true } }, customRoles: { [key]: { label, order } }, hiddenRoles: { [builtInKey]: true }, updatedAt, updatedBy }`. When the node is absent the code uses `DEFAULT_ADMIN_ACCESS`:
 
 | Role | Sections |
 | --- | --- |
@@ -33,9 +33,20 @@ RTDB `/settings/admin-access`: `{ roles: { [roleKey]: { [sectionId]: true } }, u
 - `middleware.ts`: no session → login / 401 (unchanged); admin → pass; otherwise resolve the section from the path and check the matrix (60 s cache); denied page → redirect to `/admin?acces=refuse` (or `/` when the user has no section at all); denied API → 403. Check in `node_modules/next/dist/docs` how this Next version lets middleware/proxy read the database (Node runtime) and keep the cache per instance.
 - Every `requireAdminSession()` / `verifyAdminRequest()` in admin actions and `/api/admin` routes becomes the section guard of its folder, except the admin-only operations above, which keep the admin guard.
 
+## Created and removed roles (added 2026-12-07)
+
+Decisions (Nico): an admin creates roles on `/admin/acces` and ticks their sections; the built-in roles are editable too (removed and brought back); a created role applies to members by name.
+
+- **Columns** = the built-in roles (`MATRIX_ROLES`: Capitaine de Route, Trésorier, Secrétaire, Membre) not in `hiddenRoles`, then the created roles in `order`. `getAdminAccessMatrix()` returns them as `roleDefs` (`{ key, label, custom }`).
+- **Created role:** key `custom-<slug>-<base36 time>` (`newCustomRoleKey`, RTDB-safe, unchanged by a rename), label 2–40 characters. It applies to every member whose stored roles hold that exact name, case and accents aside (`foldRole`): no substring match, « Traceur adjoint » is not « Traceur ». Assigning it stays admin-only (the role selector in Membres, « Spécialités », lists the created roles first).
+- **Refused names** (`matrixRoleNameError`, same rule on the page and the server): a built-in role's key, label or synonym (Admin and Président included), a name `isAdminRole` matches (it would already make its holders admins), a name that contains a club role name (`isStandardClubRole`: the member form would tick that role, « Capitaine adjoint », « Resp. membres »), the name of another created role. At most 30 created roles.
+- **Removed built-in role:** its column disappears and it opens nothing; the code that uses the role elsewhere (badges, Carré Vert) is unchanged. Built-in roles are not renamed: their name drives other features.
+- **« Rétablir les valeurs suggérées »** brings back every built-in role with its suggested sections and keeps the created roles and their sections.
+- **Officers:** a member holding any role other than an exact Membre spelling (a built-in role, a created role, any other specialty such as « Resp. membres ») counts as an officer for the delegated email and password rules, like Trésorier or Secrétaire.
+
 ## UI
 
-- `/admin/acces` (admin-only, sidebar group "Configuration"): matrix rows = sections grouped like the sidebar, columns = non-admin roles, plus a locked "Admin — accès total" column; checkboxes; « Enregistrer »; « Rétablir les valeurs suggérées »; last change date and author.
+- `/admin/acces` (admin-only, sidebar group "Configuration"): « Rôles de la matrice » (create, rename or delete a created role, remove or bring back a built-in role), then the matrix: rows = sections grouped like the sidebar, columns = the roles above, plus a locked "Admin — accès total" column; checkboxes; one « Enregistrer » for roles and ticks; « Rétablir les valeurs suggérées »; last change date and author.
 - Sidebar, command palette, dashboard and `AdminGuard` only show what the user may open (from a `getMyAdminAccessAction()` returning `{ isAdmin, sections }`).
 - French copy, Carte IGN design system.
 

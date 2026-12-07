@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { getSessionUser, isSessionAdmin, isSessionOwner, requireAdminSession } from '@/app/lib/auth/session';
 import {
   allowedAdminSections,
+  clearAdminAccessCache,
   getAdminAccessMatrix,
   saveAdminAccessMatrix,
   type AdminAccessMatrix,
@@ -23,26 +24,32 @@ function fail(name: string, error: unknown): { success: false; error: string } {
   return { success: false, error: error instanceof Error ? error.message : 'Erreur' };
 }
 
-/** Admin-only: the matrix plus the registries the /admin/acces page renders (rows = sections, columns = roles). */
+/**
+ * Admin-only: the matrix (its roleDefs are the columns) plus the registries the /admin/acces page renders:
+ * rows = sections, builtInRoles = the club roles an admin can remove and bring back.
+ */
 export async function getAdminAccessAction(): Promise<
   | {
       success: true;
       matrix: AdminAccessMatrix;
       sections: readonly AdminSection[];
-      roles: { key: string; label: string }[];
+      builtInRoles: { key: string; label: string }[];
     }
   | { success: false; error: string }
 > {
   try {
     await requireAdminSession();
     const matrix = await getAdminAccessMatrix();
-    return { success: true, matrix, sections: ADMIN_SECTIONS, roles: MATRIX_ROLES };
+    return { success: true, matrix, sections: ADMIN_SECTIONS, builtInRoles: MATRIX_ROLES };
   } catch (error) {
     return fail('getAdminAccessAction', error);
   }
 }
 
-/** Admin-only. Input: { roles: { [roleKey]: sectionId[] } }; unknown roles or sections are refused. */
+/**
+ * Admin-only. Input: { roles: { [roleKey]: sectionId[] }, customRoles?: [{ key, label }], hiddenRoles?: key[] };
+ * unknown roles or sections and clashing role names are refused.
+ */
 export async function saveAdminAccessAction(input: unknown): Promise<MatrixResult> {
   try {
     const admin = await requireAdminSession();
@@ -54,11 +61,19 @@ export async function saveAdminAccessAction(input: unknown): Promise<MatrixResul
   }
 }
 
-/** Admin-only: stores the suggested defaults (DEFAULT_ADMIN_ACCESS) as the matrix. */
+/**
+ * Admin-only: brings back every built-in role with its suggested sections (DEFAULT_ADMIN_ACCESS).
+ * Created roles are kept, with their sections.
+ */
 export async function resetAdminAccessAction(): Promise<MatrixResult> {
   try {
     const admin = await requireAdminSession();
-    const matrix = await saveAdminAccessMatrix({ roles: DEFAULT_ADMIN_ACCESS }, admin);
+    // Fresh read: this instance's cache may predate a role created elsewhere, and the save overwrites the node.
+    clearAdminAccessCache();
+    const current = await getAdminAccessMatrix();
+    const customRoles = current.roleDefs.filter((r) => r.custom).map(({ key, label }) => ({ key, label }));
+    const roles = { ...DEFAULT_ADMIN_ACCESS, ...Object.fromEntries(customRoles.map(({ key }) => [key, current.roles[key] ?? []])) };
+    const matrix = await saveAdminAccessMatrix({ roles, customRoles }, admin);
     revalidatePath('/admin/acces');
     return { success: true, matrix };
   } catch (error) {

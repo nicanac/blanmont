@@ -48,7 +48,8 @@ describe('/admin/acces actions', () => {
     if (!res.success) return;
     expect(res.matrix.roles.Trésorier).toEqual(['equipements', 'commandes']);
     expect(res.sections.map((s) => s.id)).toEqual(ADMIN_SECTION_IDS);
-    expect(res.roles.map((r) => r.key)).toEqual(['Capitaine de Route', 'Trésorier', 'Secrétaire', 'Member']);
+    expect(res.builtInRoles.map((r) => r.key)).toEqual(['Capitaine de Route', 'Trésorier', 'Secrétaire', 'Member']);
+    expect(res.matrix.roleDefs.every((r) => !r.custom)).toBe(true);
   });
 
   it('save validates and stores; reset stores the suggested defaults', async () => {
@@ -70,6 +71,38 @@ describe('/admin/acces actions', () => {
     });
     expect(reset.success && reset.matrix.updatedBy).toEqual({ id: 'admin-1', name: 'admin-1' });
     expect(db.set).toHaveBeenCalledTimes(2);
+  });
+
+  it('reset reads the stored roles, not a cached copy that predates a created role', async () => {
+    const nodes: Record<string, unknown> = { [NODE]: { roles: {} } };
+    const db = fakeDb(nodes);
+    await loginAs(USERS.admin);
+    expect((await getAdminAccessAction()).success).toBe(true); // caches the matrix without Traceur
+    nodes[NODE] = { roles: {}, customRoles: { 'custom-traceur-1': { label: 'Traceur', order: 0 } } };
+    const reset = await resetAdminAccessAction();
+    expect(reset.success && reset.matrix.roleDefs.map((r) => r.label)).toContain('Traceur');
+    expect(db.set).toHaveBeenCalledWith(
+      NODE,
+      expect.objectContaining({ customRoles: { 'custom-traceur-1': { label: 'Traceur', order: 0 } } })
+    );
+  });
+
+  it('reset brings back removed built-in roles and keeps the created ones with their sections', async () => {
+    const db = fakeDb({
+      [NODE]: {
+        roles: { Trésorier: { logs: true }, 'custom-traceur-1': { traces: true } },
+        customRoles: { 'custom-traceur-1': { label: 'Traceur', order: 0 } },
+        hiddenRoles: { Secrétaire: true },
+      },
+    });
+    await loginAs(USERS.admin);
+    const reset = await resetAdminAccessAction();
+    expect(reset.success).toBe(true);
+    if (!reset.success) return;
+    expect(reset.matrix.roleDefs.map((r) => r.key)).toEqual(['Capitaine de Route', 'Trésorier', 'Secrétaire', 'Member', 'custom-traceur-1']);
+    expect(reset.matrix.roles.Trésorier).toEqual(['equipements', 'commandes']);
+    expect(reset.matrix.roles['custom-traceur-1']).toEqual(['traces']);
+    expect(db.set).toHaveBeenCalledWith(NODE, expect.objectContaining({ hiddenRoles: {} }));
   });
 
   it('getMyAdminAccessAction reports the current session access', async () => {
