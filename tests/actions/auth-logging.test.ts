@@ -106,7 +106,7 @@ describe('Auth Actions Activity Logging', () => {
   });
 
   it('records auth:logout when a member logs out', async () => {
-    vi.spyOn(sessionModule, 'getSessionUser').mockResolvedValue({
+    const memberSession = {
       id: 'member-123',
       name: 'Laurent Vanbelle',
       email: 'laurent@blanmont.be',
@@ -114,6 +114,11 @@ describe('Auth Actions Activity Logging', () => {
       isAdmin: false,
       iat: 1,
       exp: 2,
+    };
+    vi.spyOn(sessionModule, 'getEffectiveIdentity').mockResolvedValue({
+      real: memberSession,
+      effective: memberSession,
+      simulation: null,
     });
     vi.spyOn(sessionModule, 'clearSessionCookie').mockResolvedValue();
     const recordSpy = vi.spyOn(activityLoggerModule, 'recordActivity').mockResolvedValue('log_3');
