@@ -35,11 +35,18 @@ interface PlannerDayCellProps {
   onOpen: (iso: string) => void;
   onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>, iso: string, layout: PlannerLayout) => void;
   onFocusDay: (iso: string) => void;
+  /** Right click, long press, Shift+F10 or the menu key: opens the day's menu (copy, paste). */
+  onContextMenu: (event: React.MouseEvent<HTMLDivElement>, iso: string) => void;
+  /** This day is the one in the clipboard: drawn with a dashed neatline, like a copied spreadsheet cell. */
+  isCopied?: boolean;
+  /** Rides are being pasted on this day. */
+  isBusy?: boolean;
 }
 
 /**
  * One day of the planner: its number, then a mark per ride carrying the group's letter (and the
- * count when several rides share the day). A click, Enter or Space opens the day sheet.
+ * count when several rides share the day). A click, Enter or Space opens the day sheet; a right
+ * click opens its copy/paste menu.
  */
 export default function PlannerDayCell({
   day,
@@ -49,6 +56,9 @@ export default function PlannerDayCell({
   onOpen,
   onKeyDown,
   onFocusDay,
+  onContextMenu,
+  isCopied = false,
+  isBusy = false,
 }: PlannerDayCellProps): React.ReactElement {
   const first = day.events[0];
   const linear = layout === 'linear';
@@ -61,6 +71,9 @@ export default function PlannerDayCell({
       aria-label={dayAccessibleName(day)}
       title={day.holiday}
       data-iso={day.iso}
+      data-copied={isCopied ? '' : undefined}
+      aria-busy={isBusy || undefined}
+      onContextMenu={(e) => onContextMenu(e, day.iso)}
       onClick={() => onOpen(day.iso)}
       onFocus={() => onFocusDay(day.iso)}
       onKeyDown={(e) => onKeyDown(e, day.iso, layout)}
@@ -68,6 +81,8 @@ export default function PlannerDayCell({
         'group/day relative flex cursor-pointer select-none flex-col justify-between border-line p-0.5 transition-colors duration-150 dark:border-night-line',
         'hover:bg-brand-tint focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand dark:hover:bg-night-line',
         linear ? 'h-12 min-w-0 border-l' : 'min-h-12 rounded-xs border',
+        isCopied && 'outline-1 -outline-offset-2 outline-dashed outline-brand dark:outline-brand-soft',
+        isBusy && 'animate-pulse motion-reduce:animate-none',
         day.holiday
           ? 'bg-ambre/15 dark:bg-ambre/20'
           : day.isWeekend

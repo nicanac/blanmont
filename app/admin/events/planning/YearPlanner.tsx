@@ -1,21 +1,39 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarDaysIcon, ChevronLeftIcon, ChevronRightIcon, ListBulletIcon } from '@heroicons/react/24/outline';
+import { toast } from 'sonner';
+import {
+  CalendarDaysIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ClipboardDocumentIcon,
+  DocumentDuplicateIcon,
+  ListBulletIcon,
+  PencilSquareIcon,
+} from '@heroicons/react/24/outline';
 import AdminPageHeader from '@/app/admin/components/AdminPageHeader';
 import { cn } from '@/app/utils/cn';
 import type { CalendarEvent } from '@/app/types';
-import DaySheet from './DaySheet';
+import DaySheet, { type SheetNote } from './DaySheet';
+import PlannerContextMenu, { type PlannerMenuItem } from './PlannerContextMenu';
 import PlannerDayCell, { TONE_MARK_CLASS } from './PlannerDayCell';
+import { usePlannerClip } from './planner-clipboard';
 import {
   PLANNER_COLUMNS,
   PLANNER_GROUPS,
   WEEKDAY_LETTERS,
   buildPlannerYear,
+  clipDay,
+  clipRideLine,
+  clipToBody,
+  clipToEvent,
   groupInitial,
   groupTone,
   isoOf,
+  longDayLabel,
   plannerMove,
+  ridesCount,
+  ridesToPaste,
   shortDayLabel,
   type PlannerLayout,
   type PlannerMonth,
@@ -34,11 +52,25 @@ const COLUMNS = Array.from({ length: PLANNER_COLUMNS }, (_, i) => i);
 /** Linear grid: month name, 37 weekday-aligned days, rides of the month. */
 const LINEAR_TRACK = 'grid-cols-[5.5rem_repeat(37,minmax(1.5rem,1fr))_3.5rem]';
 
+/** A right-click menu on one day: where it opened and the cell it returns the focus to. */
+interface DayMenu {
+  iso: string;
+  x: number;
+  y: number;
+  origin: HTMLElement;
+  fromKeyboard: boolean;
+}
+
 /**
  * The year planner of /admin/events/planning: the twelve months at once, so the calendar manager
  * plans a whole season from one screen. One row per month on wide screens (Saturdays and Sundays
  * line up as columns), one card per month below. Every day opens the day sheet; arrows move
  * through the year (one tab stop, roving tabindex), Enter opens the day.
+ *
+ * A day also copies and pastes: right click (long press on touch, Shift+F10 or the menu key on a
+ * keyboard) opens its menu, Ctrl+C / Ctrl+V work on the focused day, and the day sheet carries the
+ * same two buttons. A paste creates the copied rides (hour, place, distances, group, remarks,
+ * address, traces) on the target day, never twice the same ride.
  */
 export default function YearPlanner({ year, initialEvents, todayIso }: YearPlannerProps): React.ReactElement {
   const [events, setEvents] = useState<CalendarEvent[]>(initialEvents);
@@ -46,6 +78,11 @@ export default function YearPlanner({ year, initialEvents, todayIso }: YearPlann
   const [activeIso, setActiveIso] = useState<string>(() =>
     todayIso.startsWith(`${year}-`) ? todayIso : isoOf(year, 0, 1),
   );
+  const [clip, setClip] = usePlannerClip();
+  const [menu, setMenu] = useState<DayMenu | null>(null);
+  const [pastingIso, setPastingIso] = useState<string | null>(null);
+  // Result of a copy or paste made from the open day sheet: shown inside it, since a toast would sit under the modal.
+  const [sheetNote, setSheetNote] = useState<SheetNote | null>(null);
   const cells = useRef(new Map<string, HTMLDivElement>());
   const pendingFocus = useRef<PlannerLayout | null>(null);
 
@@ -72,11 +109,162 @@ export default function YearPlanner({ year, initialEvents, todayIso }: YearPlann
 
   const openDay = useCallback((iso: string): void => {
     setActiveIso(iso);
+    setSheetNote(null);
     setOpenIso(iso);
   }, []);
 
+  /** A result for the user: inside the day sheet when it is open (under its backdrop a toast is lost), else a toast. */
+  const notify = useCallback((kind: SheetNote['kind'], text: string, inSheet: boolean): void => {
+    if (inSheet) setSheetNote({ kind, text });
+    else toast[kind](text);
+  }, []);
+
+  const handleSaved = useCallback((saved: CalendarEvent): void => {
+    setEvents((prev) => {
+      const exists = prev.some((e) => e.id === saved.id);
+      return exists ? prev.map((e) => (e.id === saved.id ? saved : e)) : [...prev, saved];
+    });
+  }, []);
+
+  const copyDay = useCallback(
+    (iso: string, inSheet = false): void => {
+      const next = clipDay(iso, events);
+      if (!next) {
+        notify('info', `Aucune sortie à copier le ${shortDayLabel(iso)}`, inSheet);
+        return;
+      }
+      setClip(next);
+      const count = next.rides.length;
+      notify('success', `${ridesCount(count)} copiée${count > 1 ? 's' : ''} · ${shortDayLabel(iso)}`, inSheet);
+    },
+    [events, setClip, notify],
+  );
+
+  const pasteDay = useCallback(
+    async (iso: string, inSheet = false): Promise<void> => {
+      if (pastingIso) return;
+      if (!clip) {
+        notify('info', 'Rien à coller : copiez d’abord un jour avec sorties (clic droit › Copier)', inSheet);
+        return;
+      }
+      const rides = ridesToPaste(clip, iso, events);
+      if (rides.length === 0) {
+        notify(
+          'info',
+          `${shortDayLabel(iso)} a déjà ${clip.rides.length > 1 ? 'ces sorties' : 'cette sortie'} : rien à coller`,
+          inSheet,
+        );
+        return;
+      }
+      if (inSheet) setSheetNote(null);
+      setPastingIso(iso);
+      let done = 0;
+      try {
+        for (const ride of rides) {
+          const response = await fetch('/api/admin/events', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(clipToBody(ride, iso)),
+          });
+          const result = (await response.json().catch(() => null)) as { id?: string; error?: string } | null;
+          if (!response.ok || !result?.id) {
+            const progress = done > 0 ? ` (${done} sur ${rides.length} collée${done > 1 ? 's' : ''})` : '';
+            notify('error', `${result?.error || 'Impossible de coller la sortie'}${progress}`, inSheet);
+            return;
+          }
+          handleSaved(clipToEvent(result.id, ride, iso));
+          done++;
+        }
+        notify('success', `${ridesCount(done)} collée${done > 1 ? 's' : ''} · ${longDayLabel(iso)}`, inSheet);
+      } catch {
+        notify('error', 'Connexion perdue : la sortie n’est pas collée', inSheet);
+      } finally {
+        setPastingIso(null);
+      }
+    },
+    [clip, events, handleSaved, pastingIso, notify],
+  );
+
+  const openMenu = useCallback((e: React.MouseEvent<HTMLDivElement>, iso: string): void => {
+    e.preventDefault();
+    const cell = e.currentTarget;
+    let { clientX: x, clientY: y } = e;
+    // Shift+F10 and the menu key send a contextmenu event with no pointer: open under the day.
+    const pointerType = (e.nativeEvent as Partial<PointerEvent>).pointerType;
+    const fromKeyboard = (x === 0 && y === 0) || pointerType === '';
+    if (x === 0 && y === 0) {
+      const box = cell.getBoundingClientRect();
+      x = box.left + box.width / 2;
+      y = box.bottom;
+    }
+    setActiveIso(iso);
+    setMenu({ iso, x, y, origin: cell, fromKeyboard });
+  }, []);
+
+  const closeMenu = useCallback(
+    (restoreFocus: boolean): void => {
+      if (restoreFocus && menu?.origin.isConnected) menu.origin.focus({ preventScroll: true });
+      setMenu(null);
+    },
+    [menu],
+  );
+
+  const menuItems = useMemo<PlannerMenuItem[]>(() => {
+    if (!menu) return [];
+    const { iso } = menu;
+    const own = clipDay(iso, events);
+    const count = own?.rides.length ?? 0;
+    const pasteCount = clip ? ridesToPaste(clip, iso, events).length : 0;
+    return [
+      {
+        id: 'open',
+        label: count > 0 ? 'Modifier le jour' : 'Planifier une sortie',
+        hint: count > 0 ? ridesCount(count) : undefined,
+        icon: PencilSquareIcon,
+        shortcut: 'Entrée',
+        onSelect: () => openDay(iso),
+      },
+      {
+        id: 'copy',
+        label: count > 1 ? `Copier les ${count} sorties` : 'Copier la sortie',
+        hint: own ? clipRideLine(own.rides[0]) : 'Aucune sortie ce jour',
+        icon: DocumentDuplicateIcon,
+        shortcut: 'Ctrl C',
+        disabled: count === 0,
+        onSelect: () => copyDay(iso),
+      },
+      {
+        id: 'paste',
+        label: 'Coller ici',
+        hint: !clip
+          ? 'Copiez d’abord un jour'
+          : pasteCount === 0
+            ? 'Déjà sur ce jour'
+            : `${ridesCount(pasteCount)} de ${shortDayLabel(clip.from)}${count > 0 ? ', en plus de celles du jour' : ''}`,
+        icon: ClipboardDocumentIcon,
+        shortcut: 'Ctrl V',
+        disabled: !clip || pasteCount === 0 || pastingIso !== null,
+        onSelect: () => void pasteDay(iso),
+      },
+    ];
+  }, [menu, events, clip, pastingIso, openDay, copyDay, pasteDay]);
+
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLDivElement>, iso: string, layout: PlannerLayout): void => {
+      // Ctrl/Cmd + C or V on a day copies or pastes its rides (not while text is selected on the page).
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && !e.defaultPrevented) {
+        const key = e.key.toLowerCase();
+        if ((key === 'c' || key === 'v') && !window.getSelection()?.toString()) {
+          // A day without ride has nothing to copy: leave Ctrl+C to the browser instead of swallowing it.
+          if (key === 'c' && !events.some((event) => event.isoDate === iso)) return;
+          e.preventDefault();
+          // Holding the keys down must not copy or paste again and again.
+          if (e.repeat) return;
+          if (key === 'c') copyDay(iso);
+          else void pasteDay(iso);
+          return;
+        }
+      }
       if (e.altKey || e.ctrlKey || e.metaKey || e.defaultPrevented) return;
       if (e.key === 'Enter' || e.key === ' ' || e.key === 'F2') {
         e.preventDefault();
@@ -90,26 +278,31 @@ export default function YearPlanner({ year, initialEvents, todayIso }: YearPlann
       pendingFocus.current = layout;
       setActiveIso(next);
     },
-    [openDay],
+    [openDay, copyDay, pasteDay, events],
   );
-
-  const handleSaved = useCallback((saved: CalendarEvent): void => {
-    setEvents((prev) => {
-      const exists = prev.some((e) => e.id === saved.id);
-      return exists ? prev.map((e) => (e.id === saved.id ? saved : e)) : [...prev, saved];
-    });
-  }, []);
 
   const handleDeleted = useCallback((id: string): void => {
     setEvents((prev) => prev.filter((e) => e.id !== id));
   }, []);
 
-  const closeDay = useCallback((): void => setOpenIso(null), []);
+  const closeDay = useCallback((): void => {
+    setSheetNote(null);
+    setOpenIso(null);
+  }, []);
+
+  // Rides a paste on the open day would create: none when the day already holds what the clipboard has.
+  const sheetPasteCount = useMemo(
+    () => (openIso && clip ? ridesToPaste(clip, openIso, events).length : 0),
+    [openIso, clip, events],
+  );
 
   const cellProps = {
     onOpen: openDay,
     onKeyDown: handleKeyDown,
     onFocusDay: setActiveIso,
+    onContextMenu: openMenu,
+    copiedIso: clip?.from ?? null,
+    busyIso: pastingIso,
   };
 
   return (
@@ -119,7 +312,7 @@ export default function YearPlanner({ year, initialEvents, todayIso }: YearPlann
         title={`Planning ${year}`}
         icon={CalendarDaysIcon}
         sheet="Planning annuel"
-        description="Les douze mois sur une feuille : un clic sur un jour ajoute ou modifie ses sorties, le calendrier du club suit aussitôt."
+        description="Les douze mois sur une feuille : un clic sur un jour ajoute ou modifie ses sorties, un clic droit les copie ou les colle, le calendrier du club suit aussitôt."
         legend={[
           { term: 'Sorties', value: `${planner.rides} en ${year}` },
           {
@@ -176,9 +369,36 @@ export default function YearPlanner({ year, initialEvents, todayIso }: YearPlann
               <span className="pointer-coarse:hidden">
                 {' '}
                 Au clavier : flèches pour parcourir l’année, Entrée pour ouvrir le jour, Page ↑ ou ↓ pour changer de
-                mois.
+                mois, Ctrl C et Ctrl V pour copier et coller, Maj F10 pour le menu.
               </span>
             </p>
+            <p className="mt-1 flex max-w-prose items-start gap-1.5 text-sm font-semibold text-ink-2 dark:text-snow-2">
+              <DocumentDuplicateIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand-strong dark:text-brand-soft" />
+              <span>
+                Deux jours identiques ? Clic droit sur un jour, « Copier », puis clic droit sur un autre, « Coller ici » : heure, lieu,
+                distances, groupe et traces suivent.
+                <span className="hidden pointer-coarse:inline"> Sur mobile : boutons de la fiche du jour, ou appui long sur Android.</span>
+              </span>
+            </p>
+            {clip ? (
+              <div
+                aria-live="polite"
+                className="mt-2 flex max-w-prose items-center gap-2 rounded-xs border border-dashed border-brand/60 px-2 py-1 text-xs text-ink-2 dark:border-brand-soft/60 dark:text-snow-2"
+              >
+                <ClipboardDocumentIcon aria-hidden="true" className="size-4 shrink-0 text-brand-strong dark:text-brand-soft" />
+                <span className="min-w-0 flex-1 truncate">
+                  <strong className="font-narrow font-bold uppercase tracking-wide">Copié</strong> · {shortDayLabel(clip.from)} ·{' '}
+                  {ridesCount(clip.rides.length)} ({clip.rides.map(clipRideLine).join(' ; ')})
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setClip(null)}
+                  className="shrink-0 cursor-pointer font-semibold text-brand-strong underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-brand-soft"
+                >
+                  Vider
+                </button>
+              </div>
+            ) : null}
           </div>
           <ul aria-label="Groupes" className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {PLANNER_GROUPS.map((group) => (
@@ -301,7 +521,26 @@ export default function YearPlanner({ year, initialEvents, todayIso }: YearPlann
         onClose={closeDay}
         onSaved={handleSaved}
         onDeleted={handleDeleted}
+        clip={clip}
+        pasteCount={sheetPasteCount}
+        note={sheetNote}
+        onCopy={() => openIso && copyDay(openIso, true)}
+        onPaste={() => openIso && void pasteDay(openIso, true)}
+        pasting={pastingIso !== null}
       />
+
+      {menu ? (
+        <PlannerContextMenu
+          // A right click elsewhere remounts the menu: fresh position, fresh glide.
+          key={`${menu.iso}:${menu.x}:${menu.y}`}
+          title={longDayLabel(menu.iso)}
+          x={menu.x}
+          y={menu.y}
+          items={menuItems}
+          fromKeyboard={menu.fromKeyboard}
+          onClose={closeMenu}
+        />
+      ) : null}
     </div>
   );
 }
@@ -313,6 +552,11 @@ interface RowProps {
   onOpen: (iso: string) => void;
   onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>, iso: string, layout: PlannerLayout) => void;
   onFocusDay: (iso: string) => void;
+  onContextMenu: (event: React.MouseEvent<HTMLDivElement>, iso: string) => void;
+  /** Day held by the planner clipboard, drawn with a dashed neatline. */
+  copiedIso: string | null;
+  /** Day a paste is writing to. */
+  busyIso: string | null;
 }
 
 /** Empty columns before the 1st and after the last day keep the weekend stripes continuous. */
@@ -333,6 +577,8 @@ function LinearRow({
   activeIso,
   current,
   registerCell,
+  copiedIso,
+  busyIso,
   ...cellProps
 }: RowProps & { current: boolean }): React.ReactElement {
   const trailing = PLANNER_COLUMNS - month.offset - month.days.length;
@@ -355,6 +601,8 @@ function LinearRow({
           key={day.iso}
           day={day}
           layout="linear"
+          isCopied={day.iso === copiedIso}
+          isBusy={day.iso === busyIso}
           isActive={day.iso === activeIso}
           cellRef={registerCell('linear', day.iso)}
           {...cellProps}
@@ -373,7 +621,15 @@ function LinearRow({
   );
 }
 
-function MonthCard({ year, month, activeIso, registerCell, ...cellProps }: RowProps & { year: number }): React.ReactElement {
+function MonthCard({
+  year,
+  month,
+  activeIso,
+  registerCell,
+  copiedIso,
+  busyIso,
+  ...cellProps
+}: RowProps & { year: number }): React.ReactElement {
   const titleId = `planning-month-${year}-${month.month0}`;
   // Weeks of the card: leading blanks, then the days, cut every seven cells.
   const slots: Array<PlannerMonth['days'][number] | null> = [
@@ -414,6 +670,8 @@ function MonthCard({ year, month, activeIso, registerCell, ...cellProps }: RowPr
                   key={day.iso}
                   day={day}
                   layout="months"
+                  isCopied={day.iso === copiedIso}
+                  isBusy={day.iso === busyIso}
                   isActive={day.iso === activeIso}
                   cellRef={registerCell('months', day.iso)}
                   {...cellProps}

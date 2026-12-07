@@ -3,7 +3,14 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { ArrowTopRightOnSquareIcon, PencilSquareIcon, TrashIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import {
+  ArrowTopRightOnSquareIcon,
+  ClipboardDocumentIcon,
+  DocumentDuplicateIcon,
+  PencilSquareIcon,
+  TrashIcon,
+  XMarkIcon,
+} from '@heroicons/react/24/outline';
 import { Button } from '@/app/components/ui/Button';
 import { Select } from '@/app/components/ui/Select';
 import { holidayName } from '@/app/lib/belgian-holidays';
@@ -17,9 +24,18 @@ import {
   groupTone,
   longDayLabel,
   rideToQuick,
+  ridesCount,
+  shortDayLabel,
   suggestRide,
+  type PlannerClip,
   type QuickRide,
 } from './year-planner';
+
+/** Result of a copy or paste made from the sheet, printed in it (a toast would sit under the modal). */
+export interface SheetNote {
+  kind: 'success' | 'error' | 'info';
+  text: string;
+}
 
 interface DaySheetProps {
   /** Day shown, `null` when the sheet is closed. */
@@ -29,6 +45,18 @@ interface DaySheetProps {
   onClose: () => void;
   onSaved: (event: CalendarEvent) => void;
   onDeleted: (id: string) => void;
+  /** Rides in the planner clipboard, if any. */
+  clip: PlannerClip | null;
+  /** How many of the clipboard's rides a paste here would create (0: this day holds them already). */
+  pasteCount: number;
+  /** Outcome of the last copy or paste from this sheet. */
+  note: SheetNote | null;
+  /** Copy this day's rides into the clipboard. */
+  onCopy: () => void;
+  /** Paste the clipboard's rides on this day. */
+  onPaste: () => void;
+  /** Rides are being pasted: the paste button waits. */
+  pasting: boolean;
 }
 
 /** Fields the quick form writes; traces and the meeting address stay on the full ride form. */
@@ -55,7 +83,19 @@ async function errorMessage(response: Response, fallback: string): Promise<strin
  * and a quick form to add one. A new ride takes the departure, distances and group of the last
  * ride on the same weekday, so planning a season is mostly typing the place.
  */
-export default function DaySheet({ iso, events, onClose, onSaved, onDeleted }: DaySheetProps): React.ReactElement {
+export default function DaySheet({
+  iso,
+  events,
+  onClose,
+  onSaved,
+  onDeleted,
+  clip,
+  pasteCount,
+  note,
+  onCopy,
+  onPaste,
+  pasting,
+}: DaySheetProps): React.ReactElement {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const locationRef = useRef<HTMLInputElement>(null);
   const titleId = useId();
@@ -236,6 +276,53 @@ export default function DaySheet({ iso, events, onClose, onSaved, onDeleted }: D
               <XMarkIcon className="size-5" aria-hidden="true" />
             </button>
           </header>
+
+          {/* The visible twin of the grid's right-click menu: touch screens and screen readers reach it too. */}
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-line px-5 py-3 dark:border-night-line">
+            <Button
+              type="button"
+              variant="admin-secondary"
+              size="sm"
+              leftIcon={DocumentDuplicateIcon}
+              disabled={dayEvents.length === 0}
+              title={dayEvents.length === 0 ? 'Ce jour n’a aucune sortie à copier' : undefined}
+              onClick={onCopy}
+            >
+              Copier ce jour
+            </Button>
+            <Button
+              type="button"
+              variant="admin-secondary"
+              size="sm"
+              leftIcon={ClipboardDocumentIcon}
+              disabled={!clip || pasteCount === 0}
+              title={clip && pasteCount === 0 ? 'Ce jour a déjà ces sorties : rien à coller' : undefined}
+              isLoading={pasting}
+              onClick={onPaste}
+            >
+              Coller ici
+            </Button>
+            <p className="min-w-0 flex-1 basis-40 text-xs text-ink-3 dark:text-snow-3">
+              {clip
+                ? `Copié : ${shortDayLabel(clip.from)} · ${ridesCount(clip.rides.length)}`
+                : 'Copiez un jour pour coller ses sorties (heure, lieu, distances) sur un autre.'}
+            </p>
+            {note ? (
+              <p
+                role={note.kind === 'error' ? 'alert' : 'status'}
+                className={cn(
+                  'basis-full text-sm font-semibold',
+                  note.kind === 'error'
+                    ? 'text-brand-strong dark:text-brand-soft'
+                    : note.kind === 'success'
+                      ? 'text-vert dark:text-bois'
+                      : 'text-ink-2 dark:text-snow-2',
+                )}
+              >
+                {note.text}
+              </p>
+            ) : null}
+          </div>
 
           {dayEvents.length > 0 ? (
             <ul className="divide-y divide-line border-b border-line dark:divide-night-line dark:border-night-line">
