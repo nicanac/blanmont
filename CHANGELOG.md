@@ -177,6 +177,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.115.1] - 2026-12-07
+
+### Fixed
+- fix(traces): isolate map stacking context and use MemberAvatar with live photos on route reviews (#532) (`9dba08e`)
 ## [0.115.0] - 2026-12-07
 
 ### Added
