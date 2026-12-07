@@ -26,7 +26,7 @@ export const RIDE_END_MS = DISMOUNT_START + MOUNT_MS;
 
 const TURNS = 4;
 /** Wheel turns per crank turn (a 50×19 gear). */
-const GEAR = 2.6;
+export const GEAR = 2.6;
 
 /* ── Bike geometry ──────────────────────────────────────────────────────────────────────────── */
 
@@ -54,7 +54,7 @@ export const TORSO = 46;
 export const HEAD_R = 8;
 
 /** Far pedal at 2 o'clock: the foot ready to push. */
-const CRANK_START = -Math.PI / 6;
+export const CRANK_START = -Math.PI / 6;
 /** Riding: on the saddle, back at 42°. */
 const RIDE_HIP: Pt = { x: 52.5, y: 111.5 };
 const RIDE_BACK = (-42 * Math.PI) / 180;
@@ -142,6 +142,42 @@ export function pedalProgress(u: number): { s: number; v: number } {
 const pedalAt = (angle: number): Pt => ({ x: BB.x + CRANK * Math.cos(angle), y: BB.y + CRANK * Math.sin(angle) });
 /** The ankle sits behind and above the pedal spindle (ball of the foot on the pedal). */
 const ankleOn = (pedal: Pt): Pt => ({ x: pedal.x - 4, y: pedal.y - 3.5 });
+
+/**
+ * A rider cruising on the saddle, crank at `crank`, both hands on the hoods: the riding pose of
+ * `ridePose` without its start and stop, for scenes that loop (the safety charter's signal demos).
+ * `speed` 0…1 scales the bounce and the speed marks; `travel` drives the road dashes.
+ */
+export function cruisePose(crank: number, speed = 1, travel = 0): RidePose {
+  const bob = 0.5 * Math.sin(2 * crank) * speed;
+  const hip = { x: RIDE_HIP.x, y: RIDE_HIP.y + bob };
+  const back = { x: Math.cos(RIDE_BACK), y: Math.sin(RIDE_BACK) };
+  const shoulder = { x: hip.x + TORSO * back.x, y: hip.y + TORSO * back.y };
+  const head = { x: shoulder.x + 9.5, y: shoulder.y - 8 };
+  const farPedal = pedalAt(crank);
+  const nearPedal = pedalAt(crank + Math.PI);
+  const nearAnkle = ankleOn(nearPedal);
+  const farAnkle = ankleOn(farPedal);
+  const farShoulder = { x: shoulder.x - 1.5, y: shoulder.y - 1 };
+  const farHands = { x: HOODS.x - 1, y: HOODS.y - 1 };
+  return {
+    reveal: 1,
+    crank,
+    wheel: GEAR * (crank - CRANK_START),
+    travel,
+    speed,
+    hip,
+    shoulder,
+    head,
+    back,
+    near: { root: hip, joint: solveJoint(hip, nearAnkle, THIGH, SHIN, -1), end: nearAnkle },
+    far: { root: hip, joint: solveJoint(hip, farAnkle, THIGH, SHIN, -1), end: farAnkle },
+    nearArm: { root: shoulder, joint: solveJoint(shoulder, HOODS, UPPER_ARM, FOREARM, 1), end: HOODS },
+    farArm: { root: farShoulder, joint: solveJoint(farShoulder, farHands, UPPER_ARM, FOREARM, 1), end: farHands },
+    nearPedal,
+    farPedal,
+  };
+}
 
 /** Pose of the ride at `ms` since the wipe started. */
 export function ridePose(ms: number): RidePose {
