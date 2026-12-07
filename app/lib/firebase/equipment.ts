@@ -13,6 +13,7 @@ export const revalidateEquipmentCache = async (): Promise<void> => {
   'use server';
   const { revalidatePath } = await import('next/cache');
   revalidatePath('/boutique');
+  revalidatePath('/le-club/equipement');
   revalidatePath('/admin/equipements');
 };
 
@@ -24,6 +25,8 @@ export const revalidateEquipmentItemCache = async (id: string): Promise<void> =>
   const { revalidatePath } = await import('next/cache');
   revalidatePath(`/admin/equipements/${id}`);
   revalidatePath('/boutique');
+  revalidatePath('/le-club/equipement');
+  revalidatePath(`/le-club/equipement/${id}`);
   revalidatePath('/admin/equipements');
 };
 
