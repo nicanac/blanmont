@@ -170,6 +170,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.109.0] - 2026-12-07
+
+### Added
+- ✨ [feat] admin: year planner to plan the whole season on one sheet (#523) (`d5bc087`)
+
+### Fixed
+- fix(admin): Statistics open on the current season instead of the newest year with planned rides (#521) (`c130c2c`)
 ## [0.108.1] - 2026-12-07
 
 ### Fixed
