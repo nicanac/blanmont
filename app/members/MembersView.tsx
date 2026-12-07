@@ -1,151 +1,169 @@
-'use client';
-
-import React, { useState, useMemo } from 'react';
-import { Member } from '../types';
+import React from 'react';
+import Link from 'next/link';
+import { ArrowRightIcon, UsersIcon } from '@heroicons/react/24/outline';
 import MemberCard from '../features/members/components/MemberCard';
 import EmptyState from '../components/ui/EmptyState';
-import { MagnifyingGlassIcon, UsersIcon } from '@heroicons/react/24/outline';
+import { buttonVariants } from '../components/ui/Button';
+import { SECTION_HEADLINE } from '../components/ui/sectionHeadline';
+import { cn } from '../utils/cn';
+import type { MembersDirectory } from '../features/members/lib/directory';
+import DevelopSpotlight from './DevelopSpotlight';
 
-interface MembersViewProps {
-  members: Member[];
+/** The sections of the sheet, each printed with the map ink of its legend. */
+export const DIRECTORY_SECTIONS = [
+  {
+    id: 'bureau',
+    title: 'Le bureau',
+    legend: 'Bureau',
+    // One sentence per section, from the posts' own definitions (app/constants/roles.ts).
+    intro: 'Ils représentent le club, tiennent ses comptes et ses adhésions, et préparent les assemblées.',
+    ink: 'bg-brand',
+  },
+  {
+    id: 'capitaines',
+    title: 'Les capitaines de route',
+    legend: 'Capitaines de route',
+    intro: 'Ils encadrent les pelotons du week-end, pointent le Carré Vert et veillent à la sécurité des sorties.',
+    ink: 'bg-vert',
+  },
+  {
+    id: 'responsables',
+    title: 'Les responsables',
+    legend: 'Responsables',
+    intro: 'Les autres postes du club, du calendrier à l’équipement, chacun tenu par un bénévole.',
+    ink: 'bg-bistre',
+  },
+] as const satisfies ReadonlyArray<{
+  id: keyof MembersDirectory;
+  title: string;
+  legend: string;
+  intro: string;
+  ink: string;
+}>;
+
+interface SectionHeadProps {
+  id: string;
+  title: string;
+  legend?: string;
+  intro: string;
+  ink: string;
+  count: number;
 }
 
-type RoleFilter = 'all' | 'bureau' | 'capitaines';
-
-export default function MembersView({ members }: MembersViewProps): React.ReactElement {
-  const [search, setSearch] = useState('');
-  const [selectedFilter, setSelectedFilter] = useState<RoleFilter>('all');
-
-  const filteredMembers = useMemo(() => {
-    return members.filter((member) => {
-      // 1. Search query matching name, bio, or role
-      const searchLower = search.toLowerCase().trim();
-      const rolesString = Array.isArray(member.role) ? member.role.join(' ') : String(member.role || '');
-      const matchesSearch =
-        !searchLower ||
-        member.name.toLowerCase().includes(searchLower) ||
-        (member.bio && member.bio.toLowerCase().includes(searchLower)) ||
-        rolesString.toLowerCase().includes(searchLower);
-
-      if (!matchesSearch) return false;
-
-      // 2. Role filter matching
-      if (selectedFilter === 'bureau') {
-        return /président|tresorier|trésorier|secrétaire|secretaire|vice|comité|comite/i.test(rolesString);
-      }
-      if (selectedFilter === 'capitaines') {
-        return /capitaine/i.test(rolesString);
-      }
-
-      return true;
-    });
-  }, [members, search, selectedFilter]);
-
-  const bureauCount = useMemo(() => {
-    return members.filter((m) => {
-      const rolesString = Array.isArray(m.role) ? m.role.join(' ') : String(m.role || '');
-      return /président|tresorier|trésorier|secrétaire|secretaire|vice|comité|comite/i.test(rolesString);
-    }).length;
-  }, [members]);
-
-  const captainsCount = useMemo(() => {
-    return members.filter((m) => {
-      const rolesString = Array.isArray(m.role) ? m.role.join(' ') : String(m.role || '');
-      return /capitaine/i.test(rolesString);
-    }).length;
-  }, [members]);
-
+/** Section title printed like a line of the map legend: ink swatch, name, count, then what they do. */
+function SectionHead({ id, title, intro, ink, count }: SectionHeadProps): React.ReactElement {
   return (
-    <div className="space-y-8">
-      {/* ──── Controls Bar: Search & Role Filter Tabs ──── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 sm:p-5 rounded-lg border border-line bg-white dark:border-night-line dark:bg-night-2 shadow-xs">
-        {/* Search input */}
-        <div className="relative flex-1 max-w-md">
-          <MagnifyingGlassIcon className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-3 dark:text-snow-3" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Rechercher un membre, un rôle..."
-            className="w-full rounded-md border border-line bg-paper dark:border-night-line dark:bg-night pl-10 pr-4 py-2 text-xs sm:text-sm text-ink dark:text-snow placeholder:text-ink-3 dark:placeholder:text-ink-3 focus:border-brand focus:bg-white dark:focus:bg-night focus:outline-none transition-colors"
-          />
-          {search && (
-            <button
-              onClick={() => setSearch('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-ink-3 hover:text-ink dark:text-snow-3 dark:hover:text-white"
-            >
-              Effacer
-            </button>
-          )}
-        </div>
+    <div className="grid gap-4 border-t-2 border-ink pt-5 lg:grid-cols-12 lg:items-end dark:border-snow-2">
+      <h2 id={`${id}-title`} className={cn(SECTION_HEADLINE, 'flex items-baseline gap-4 lg:col-span-7')}>
+        <span aria-hidden="true" className={cn('inline-block h-2.5 w-10 shrink-0 self-center', ink)} />
+        <span>{title}</span>
+        <span className="font-narrow text-lg font-bold tabular-nums text-ink-3 dark:text-snow-3">
+          <span className="sr-only">, </span>
+          {count}
+        </span>
+      </h2>
+      <p className="max-w-[48ch] text-base leading-relaxed text-ink-2 lg:col-span-5 dark:text-snow-2">{intro}</p>
+    </div>
+  );
+}
 
-        {/* Filter Pills */}
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setSelectedFilter('all')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 min-h-[44px] text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-              selectedFilter === 'all'
-                ? 'bg-ink text-white dark:bg-night-line dark:text-white'
-                : 'bg-paper-2 text-ink-3 hover:bg-line hover:text-ink dark:bg-night-3 dark:text-snow-3 dark:hover:bg-night-line dark:hover:text-white'
-            }`}
-          >
-            <span>Tous</span>
-            <span className={`text-xs tabular-nums ${selectedFilter === 'all' ? 'text-snow-3' : 'text-ink-3 dark:text-snow-3'}`}>
-              ({members.length})
-            </span>
-          </button>
+interface MembersViewProps {
+  directory: MembersDirectory;
+}
 
-          <button
-            onClick={() => setSelectedFilter('bureau')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 min-h-[44px] text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-              selectedFilter === 'bureau'
-                ? 'bg-brand text-white'
-                : 'bg-paper-2 text-ink-3 hover:bg-line hover:text-ink dark:bg-night-3 dark:text-snow-3 dark:hover:bg-night-line dark:hover:text-white'
-            }`}
-          >
-            <span>Bureau &amp; Comité</span>
-            <span className={`text-xs tabular-nums ${selectedFilter === 'bureau' ? 'text-white/80' : 'text-ink-3 dark:text-snow-3'}`}>
-              ({bureauCount})
-            </span>
-          </button>
+/**
+ * The directory, laid out like a map sheet: the bureau as one large plate beside three captioned
+ * ones, the road captains as a contact sheet, the other posts as an index. Each member is printed
+ * once, in the highest section their roles give them.
+ */
+export default function MembersView({ directory }: MembersViewProps): React.ReactElement {
+  const total = directory.bureau.length + directory.capitaines.length + directory.responsables.length;
 
-          <button
-            onClick={() => setSelectedFilter('capitaines')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 min-h-[44px] text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-              selectedFilter === 'capitaines'
-                ? 'bg-hydro text-white'
-                : 'bg-paper-2 text-ink-3 hover:bg-line hover:text-ink dark:bg-night-3 dark:text-snow-3 dark:hover:bg-night-line dark:hover:text-white'
-            }`}
-          >
-            <span>Capitaines de route</span>
-            <span className={`text-xs tabular-nums ${selectedFilter === 'capitaines' ? 'text-white/80' : 'text-ink-3 dark:text-snow-3'}`}>
-              ({captainsCount})
-            </span>
-          </button>
-        </div>
-      </div>
-
-      {/* ──── Members Grid ──── */}
-      {filteredMembers.length > 0 ? (
-        <ul role="list" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {filteredMembers.map((member) => (
-            <MemberCard key={member.id} member={member} />
-          ))}
-        </ul>
-      ) : (
+  if (total === 0) {
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <EmptyState
           icon={UsersIcon}
-          title="Aucun membre trouvé"
-          description={`Aucun membre ne correspond à votre recherche « ${search} ». Essayez de réinitialiser vos filtres.`}
-          primaryAction={{
-            label: 'Réinitialiser les filtres',
-            onClick: () => {
-              setSearch('');
-              setSelectedFilter('all');
-            },
-          }}
+          title="Aucun membre encadrant pour l’instant"
+          description="Le bureau et les capitaines de route apparaîtront ici dès que leurs rôles seront enregistrés."
         />
+      </div>
+    );
+  }
+
+  const [lead, ...bureau] = directory.bureau;
+
+  return (
+    <DevelopSpotlight className="mx-auto max-w-7xl space-y-20 px-4 py-14 sm:px-6 sm:py-20 lg:space-y-28 lg:px-8">
+      {lead && (
+        <section id="bureau" aria-labelledby="bureau-title" className="scroll-mt-24">
+          <SectionHead {...DIRECTORY_SECTIONS[0]} count={directory.bureau.length} />
+          <ul role="list" className="mt-10 grid gap-10 lg:grid-cols-12 lg:gap-12">
+            <MemberCard member={lead} variant="feature" className="reveal-plate lg:col-span-5" />
+            {bureau.length > 0 && (
+              <li className="lg:col-span-7">
+                <ul role="list" className="grid gap-6 lg:h-full lg:content-between">
+                  {bureau.map((member) => (
+                    <MemberCard key={member.id} member={member} variant="bureau" className="reveal-slide" />
+                  ))}
+                </ul>
+              </li>
+            )}
+          </ul>
+        </section>
       )}
-    </div>
+
+      {directory.capitaines.length > 0 && (
+        <section id="capitaines" aria-labelledby="capitaines-title" className="scroll-mt-24">
+          <SectionHead {...DIRECTORY_SECTIONS[1]} count={directory.capitaines.length} />
+          <ul role="list" className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-3">
+            {directory.capitaines.map((member) => (
+              <MemberCard key={member.id} member={member} variant="plate" className="reveal" />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {directory.responsables.length > 0 && (
+        <section id="responsables" aria-labelledby="responsables-title" className="scroll-mt-24">
+          <SectionHead {...DIRECTORY_SECTIONS[2]} count={directory.responsables.length} />
+          {/* The index hangs on the right of the sheet, under the legend text, like a gazetteer. */}
+          <div className="mt-6 grid gap-4 lg:grid-cols-12">
+            <ul role="list" className="lg:col-span-7 lg:col-start-6">
+              {directory.responsables.map((member) => (
+                <MemberCard key={member.id} member={member} variant="row" className="reveal" />
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      <section
+        aria-labelledby="rouler-title"
+        className="corner-ticks grid gap-6 bg-paper-2 p-6 sm:p-10 lg:grid-cols-12 lg:items-end dark:bg-night-2"
+      >
+        <div className="lg:col-span-7">
+          <h2 id="rouler-title" className={SECTION_HEADLINE}>
+            Rouler avec eux
+          </h2>
+          <p className="mt-3 max-w-[52ch] text-base leading-relaxed text-ink-2 dark:text-snow-2">
+            Une sortie d’essai, sans engagement, avec l’un des groupes du samedi ou du dimanche. Un capitaine
+            de route vous accueille au départ de la place de Blanmont.
+          </p>
+        </div>
+        <div className="action-row flex flex-wrap gap-3 lg:col-span-5 lg:justify-end">
+          <Link href="/rejoindre" className={cn(buttonVariants({ size: 'lg' }), 'group/cta')}>
+            Réserver une sortie d’essai
+            <ArrowRightIcon
+              className="size-4 transition-transform duration-300 group-hover/cta:translate-x-1"
+              aria-hidden="true"
+            />
+          </Link>
+          <Link href="/contact" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+            Écrire au comité
+          </Link>
+        </div>
+      </section>
+    </DevelopSpotlight>
   );
 }

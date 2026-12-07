@@ -781,6 +781,79 @@ time {
   }
 }
 
+/* ── Member portraits: printed in one ink, developed by the reader ─────────
+   /members lays each photo twice: in colour, and above it a copy printed in one
+   ink (.develop-ink), so selfies taken anywhere read as one series on the sheet.
+   The reader develops them, in the same radial gesture as the cover sheet:
+   - fine pointer: one light follows the pointer across all plates
+     (DevelopSpotlight writes --develop-x/y on .develop-root, each frame its
+     --develop-ox/oy offset); hovering or focusing a card develops it whole;
+   - touch: the plate develops as it reaches the middle of the screen
+     (view timeline), and stays in colour without scroll timelines;
+   - reduced motion: same states, no transitions. */
+@property --develop-r {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+.develop-root {
+  transition: --develop-r 0.45s var(--ease-plot);
+  &[data-lit] {
+    --develop-r: 220px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.develop-ink {
+  pointer-events: none;
+  filter: grayscale(1) contrast(1.08) brightness(1.03);
+  -webkit-mask-image: radial-gradient(
+    circle var(--develop-r) at calc(var(--develop-x, -999px) - var(--develop-ox, 0px))
+      calc(var(--develop-y, -999px) - var(--develop-oy, 0px)),
+    transparent 0%,
+    transparent 45%,
+    #000 100%
+  );
+  mask-image: radial-gradient(
+    circle var(--develop-r) at calc(var(--develop-x, -999px) - var(--develop-ox, 0px))
+      calc(var(--develop-y, -999px) - var(--develop-oy, 0px)),
+    transparent 0%,
+    transparent 45%,
+    #000 100%
+  );
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  transition: opacity 0.6s var(--ease-plot);
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+  /* Touch: no light to hold, the photos are in colour unless the plate can develop on scroll. */
+  @media (hover: none) {
+    opacity: 0;
+  }
+}
+
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes develop-plate {
+      from {
+        opacity: 1;
+      }
+      to {
+        opacity: 0;
+      }
+    }
+    .develop-ink {
+      animation: develop-plate linear both;
+      animation-timeline: view();
+      animation-range: entry 90% cover 55%;
+    }
+  }
+}
+
 /* Safety charter: reading progress under the chapter bar. It fills with the page
    scroll where scroll timelines exist; elsewhere, and under reduced motion, it is
    not printed (the current chapter is still marked in the bar). */
