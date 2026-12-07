@@ -188,12 +188,13 @@ describe('CalendarView · agenda of December', () => {
     expect(screen.queryByRole('link', { name: /Modifier la sortie/ })).toBeNull();
   });
 
-  it('gives admins an edit link per ride', () => {
+  it('gives admins an edit link per ride positioned top-right without inflating the date column (#513)', () => {
     mockIsAdmin = true;
     renderView();
-    expect(screen.getAllByRole('link', { name: 'Modifier la sortie Blanmont' })[0]).toHaveAttribute(
-      'href',
-      '/admin/events/sat-5/edit'
-    );
+    const editLink = screen.getAllByRole('link', { name: 'Modifier la sortie Blanmont' })[0];
+    expect(editLink).toHaveAttribute('href', '/admin/events/sat-5/edit');
+    expect(editLink).toHaveClass('col-start-2', 'row-start-1', 'self-start');
+    const rideCard = editLink.closest('article') as HTMLElement;
+    expect(rideCard.className).not.toContain('grid-rows-[auto_auto_1fr_auto]');
   });
 });
