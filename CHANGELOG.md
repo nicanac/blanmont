@@ -168,6 +168,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.108.0] - 2026-12-07
+
+### Added
+- feat(admin): « Lier une trace à une sortie » shows each ride's forecast wind and suggests catalogue traces that head out into it (#520) (`3fe2996`)
 ## [0.107.1] - 2026-12-07
 
 ### Fixed
