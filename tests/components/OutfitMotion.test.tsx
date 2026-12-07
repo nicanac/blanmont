@@ -161,3 +161,75 @@ describe('OutfitMotion', () => {
     expect(screen.getByRole('img', { name: 'Tenue frais' }).tagName.toLowerCase()).toBe('svg');
   });
 });
+
+describe('OutfitMotion ride-off', () => {
+  let intersect: (visible: boolean) => void = () => {};
+
+  beforeEach(() => {
+    goTo.mockClear();
+    created.length = 0;
+    // Fakes requestAnimationFrame too: one frame every 16 ms on the fake clock.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} }));
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(cb: (entries: Array<{ isIntersecting: boolean }>) => void) {
+          intersect = (visible) => cb([{ isIntersecting: visible }]);
+        }
+        observe() {}
+        disconnect() {}
+      }
+    );
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  const rideScene = (container: HTMLElement) => container.querySelector('clipPath[id$="-wipe"]');
+  const dressed = (index: number) => act(() => (created[0].onStateChange as (i: number) => void)(index));
+
+  it('rides off once the rider is dressed and on screen, the shell then drawn on the side view', () => {
+    stubVideoSupport('maybe');
+    const { container } = render(<OutfitMotion band="frais" coverage={coverage} shell={['torse']} label="Tenue" />);
+    loadVideo(container.querySelector('video') as HTMLVideoElement);
+    dressed(3);
+    expect(rideScene(container)).toBeNull(); // not seen yet: waits
+    act(() => intersect(true));
+    expect(rideScene(container)).not.toBeNull();
+    const frontShell = container.querySelector('path[stroke-dasharray="3 2.4"].stroke-hydro') as SVGPathElement;
+    expect(frontShell.getAttribute('class')).toContain('opacity-0');
+    act(() => vi.advanceTimersByTime(6000));
+    expect(rideScene(container)).not.toBeNull(); // the last frame stays: stopped, foot down
+  });
+
+  it('wipes back to the front view before re-dressing for a comfort change', () => {
+    stubVideoSupport('maybe');
+    const { container, rerender } = render(<OutfitMotion band="frais" coverage={coverage} shell={[]} label="Tenue" />);
+    loadVideo(container.querySelector('video') as HTMLVideoElement);
+    act(() => intersect(true));
+    dressed(3);
+    expect(rideScene(container)).not.toBeNull();
+    goTo.mockClear();
+
+    rerender(<OutfitMotion band="doux" coverage={coverage} shell={[]} label="Tenue" />);
+    expect(goTo).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1000));
+    expect(rideScene(container)).toBeNull();
+    expect(goTo).toHaveBeenLastCalledWith('ete');
+    dressed(1);
+    expect(rideScene(container)).not.toBeNull(); // rides again, in summer kit
+  });
+
+  it('never rides under reduced motion', () => {
+    stubVideoSupport('maybe');
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} }));
+    const { container } = render(<OutfitMotion band="gel" coverage={coverage} shell={[]} label="Tenue" />);
+    loadVideo(container.querySelector('video') as HTMLVideoElement);
+    act(() => intersect(true));
+    dressed(5);
+    expect(rideScene(container)).toBeNull();
+  });
+});

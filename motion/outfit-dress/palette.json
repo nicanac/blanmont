@@ -1,0 +1,92 @@
+{
+  "$comment": "Inks of the outfit-guide rider, day and night: the sheet tokens of app/globals.css. One source for the baked dressing frames (render-frames.mjs) and the live ride scene (app/components/outfit/OutfitRide.tsx). kit* = the club kit: Route Red, ink, white, heart-line logo.",
+  "logo": {
+    "$comment": "Club heart-line mark, viewBox 0 0 24 24 (app/components/brand/HeartLineMark.tsx, variant pulse-heart).",
+    "heart": "M2 9.5a5.5 5.5 0 0 1 9.591-3.676a.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5",
+    "pulse": "M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"
+  },
+  "day": {
+    "ground": "#ffffff",
+    "ink": "#16181b",
+    "ink2": "#3c4047",
+    "ink3": "#5c6069",
+    "skin": "#f0f1eb",
+    "paper": "#fbfbf8",
+    "jersey": "#d63535",
+    "jerseyShade": "#b82b2b",
+    "bistre": "#b0703b",
+    "bistreTint": "rgba(176,112,59,0.22)",
+    "warm": [
+      232,
+      150,
+      42
+    ],
+    "mid": [
+      176,
+      112,
+      59
+    ],
+    "cold": [
+      31,
+      111,
+      191
+    ],
+    "ringAlpha": 0.6,
+    "gilet": "#e8962a",
+    "shell": "#5c6069",
+    "winter": "#16181b",
+    "tights": "#3c4047",
+    "hatchOnDark": "rgba(221,176,136,0.55)",
+    "bib": "#16181b",
+    "helmet": "#16181b",
+    "overshoe": "#16181b",
+    "kitRed": "#d63535",
+    "kitRedShade": "#b82b2b",
+    "kitBlack": "#16181b",
+    "kitWhite": "#fbfbf8",
+    "bike": "#fbfbf8",
+    "hydro": "#1f6fbf"
+  },
+  "night": {
+    "ground": "#151a1f",
+    "ink": "#eef1f4",
+    "ink2": "#c9cfd6",
+    "ink3": "#9aa3ad",
+    "skin": "#1c2228",
+    "paper": "#28303a",
+    "jersey": "#e03e3e",
+    "jerseyShade": "#b82b2b",
+    "bistre": "#ddb088",
+    "bistreTint": "rgba(221,176,136,0.22)",
+    "warm": [
+      232,
+      150,
+      42
+    ],
+    "mid": [
+      221,
+      176,
+      136
+    ],
+    "cold": [
+      156,
+      198,
+      236
+    ],
+    "ringAlpha": 0.55,
+    "gilet": "#e8962a",
+    "shell": "#9aa3ad",
+    "winter": "#3a4450",
+    "tights": "#3a4450",
+    "hatchOnDark": "rgba(221,176,136,0.6)",
+    "bib": "#3a4450",
+    "helmet": "#eef1f4",
+    "overshoe": "#3a4450",
+    "kitRed": "#e03e3e",
+    "kitRedShade": "#b82b2b",
+    "kitBlack": "#3a4450",
+    "kitWhite": "#eef1f4",
+    "bike": "#28303a",
+    "hydro": "#9cc6ec"
+  }
+}

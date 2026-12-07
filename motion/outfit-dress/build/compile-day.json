@@ -1,6 +1,6 @@
 {
   "source": {
-    "path": "/tmp/claude-0/s/535131039917/scratchpad/work/master-day.mp4",
+    "path": "C:\\Users\\bruye\\AppData\\Local\\Temp\\claude\\s\\168912405599\\scratchpad\\build2\\master-day.mp4",
     "width": 528,
     "height": 792,
     "probe": {
@@ -13,18 +13,16 @@
           "codec_type": "video",
           "codec_tag_string": "avc1",
           "codec_tag": "0x31637661",
+          "mime_codec_string": "avc1.f40028",
           "width": 528,
           "height": 792,
           "coded_width": 528,
           "coded_height": 792,
-          "closed_captions": 0,
-          "film_grain": 0,
           "has_b_frames": 0,
           "pix_fmt": "yuv444p",
           "level": 40,
           "chroma_location": "left",
           "field_order": "progressive",
-          "refs": 1,
           "is_avc": "true",
           "nal_length_size": "4",
           "id": "0x1",
@@ -35,7 +33,7 @@
           "start_time": "0.000000",
           "duration_ts": 51712,
           "duration": "3.366667",
-          "bit_rate": "8692997",
+          "bit_rate": "8628449",
           "bits_per_raw_sample": "8",
           "nb_frames": "101",
           "extradata_size": 48,
@@ -57,32 +55,33 @@
             "descriptions": 0,
             "metadata": 0,
             "dependent": 0,
-            "still_image": 0
+            "still_image": 0,
+            "multilayer": 0
           },
           "tags": {
             "language": "und",
             "handler_name": "VideoHandler",
-            "vendor_id": "[0][0][0][0]",
-            "encoder": "Lavc60.31.102 libx264"
+            "encoder": "Lavc62.28.101 libx264"
           }
         }
       ],
       "format": {
-        "filename": "/tmp/claude-0/s/535131039917/scratchpad/work/master-day.mp4",
+        "filename": "C:\\Users\\bruye\\AppData\\Local\\Temp\\claude\\s\\168912405599\\scratchpad\\build2\\master-day.mp4",
         "nb_streams": 1,
         "nb_programs": 0,
+        "nb_stream_groups": 0,
         "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
         "format_long_name": "QuickTime / MOV",
         "start_time": "0.000000",
         "duration": "3.366667",
-        "size": "3659600",
-        "bit_rate": "8696078",
+        "size": "3632436",
+        "bit_rate": "8631530",
         "probe_score": 100,
         "tags": {
           "major_brand": "isom",
           "minor_version": "512",
           "compatible_brands": "isomiso2avc1mp41",
-          "encoder": "Lavf60.16.100"
+          "encoder": "Lavf62.12.101"
         }
       }
     }
@@ -101,12 +100,12 @@
     "cleanup": "none",
     "duplicateThreshold": 0.003,
     "seamWindow": 40,
-    "framePreparationReport": "/tmp/claude-0/s/535131039917/scratchpad/work/build-day/frame-preparation/frame-preparation-report.json",
+    "framePreparationReport": "C:\\Users\\bruye\\AppData\\Local\\Temp\\claude\\s\\168912405599\\scratchpad\\build2\\build-day\\frame-preparation\\frame-preparation-report.json",
     "framePreparationVerdict": {
       "passedAutomaticChecks": true,
       "manualReviewRequired": true
     },
-    "budgetReport": "/home/user/blanmont/motion/outfit-dress/build/motion-budget.json",
+    "budgetReport": "C:\\Users\\bruye\\dev\\blanmont-rider-ride\\motion\\outfit-dress\\build\\motion-budget.json",
     "selection": {
       "selected": "baked-video",
       "reasonCodes": [
@@ -119,7 +118,7 @@
         "linearVideoMinFrames": 180
       }
     },
-    "timeline": "/tmp/claude-0/s/535131039917/scratchpad/work/timeline-day.json",
+    "timeline": "C:\\Users\\bruye\\AppData\\Local\\Temp\\claude\\s\\168912405599\\scratchpad\\build2\\timeline-day.json",
     "postEncodeKeyingReport": null,
     "postEncodeKeyingPassed": null,
     "intermediateFramesRetained": false
@@ -135,21 +134,21 @@
       "poster": "final/poster.png",
       "desktop": "final/motion-baked-desktop.mp4",
       "mobile": "final/motion-baked-mobile.mp4",
-      "timeline": "/tmp/claude-0/s/535131039917/scratchpad/work/timeline-day.json"
+      "timeline": "C:\\Users\\bruye\\AppData\\Local\\Temp\\claude\\s\\168912405599\\scratchpad\\build2\\timeline-day.json"
     }
   },
   "outputs": {
     "poster": {
-      "path": "/tmp/claude-0/s/535131039917/scratchpad/work/build-day/final/poster.png",
+      "path": "C:\\Users\\bruye\\AppData\\Local\\Temp\\claude\\s\\168912405599\\scratchpad\\build2\\build-day\\final\\poster.png",
       "alpha": false,
       "sourceFrame": 0,
       "finalFrame": 0
     },
     "desktop": {
-      "path": "/tmp/claude-0/s/535131039917/scratchpad/work/build-day/final/motion-baked-desktop.mp4",
+      "path": "C:\\Users\\bruye\\AppData\\Local\\Temp\\claude\\s\\168912405599\\scratchpad\\build2\\build-day\\final\\motion-baked-desktop.mp4",
       "width": 528,
       "height": 792,
-      "bytes": 725449,
+      "bytes": 717400,
       "allFramesAreKeyframes": true,
       "probe": {
         "streams": [
@@ -161,12 +160,11 @@
             "codec_type": "video",
             "codec_tag_string": "avc1",
             "codec_tag": "0x31637661",
+            "mime_codec_string": "avc1.64101f",
             "width": 528,
             "height": 792,
             "coded_width": 528,
             "coded_height": 792,
-            "closed_captions": 0,
-            "film_grain": 0,
             "has_b_frames": 0,
             "sample_aspect_ratio": "1:1",
             "display_aspect_ratio": "2:3",
@@ -174,7 +172,6 @@
             "level": 31,
             "chroma_location": "left",
             "field_order": "progressive",
-            "refs": 1,
             "is_avc": "true",
             "nal_length_size": "4",
             "id": "0x1",
@@ -185,7 +182,7 @@
             "start_time": "0.000000",
             "duration_ts": 51712,
             "duration": "3.366667",
-            "bit_rate": "1720890",
+            "bit_rate": "1701763",
             "bits_per_raw_sample": "8",
             "nb_frames": "101",
             "extradata_size": 44,
@@ -207,41 +204,42 @@
               "descriptions": 0,
               "metadata": 0,
               "dependent": 0,
-              "still_image": 0
+              "still_image": 0,
+              "multilayer": 0
             },
             "tags": {
               "language": "und",
               "handler_name": "VideoHandler",
-              "vendor_id": "[0][0][0][0]",
-              "encoder": "Lavc60.31.102 libx264"
+              "encoder": "Lavc62.28.101 libx264"
             }
           }
         ],
         "format": {
-          "filename": "/tmp/claude-0/s/535131039917/scratchpad/work/build-day/final/motion-baked-desktop.mp4",
+          "filename": "C:\\Users\\bruye\\AppData\\Local\\Temp\\claude\\s\\168912405599\\scratchpad\\build2\\build-day\\final\\motion-baked-desktop.mp4",
           "nb_streams": 1,
           "nb_programs": 0,
+          "nb_stream_groups": 0,
           "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
           "format_long_name": "QuickTime / MOV",
           "start_time": "0.000000",
           "duration": "3.366667",
-          "size": "725449",
-          "bit_rate": "1723839",
+          "size": "717400",
+          "bit_rate": "1704712",
           "probe_score": 100,
           "tags": {
             "major_brand": "isom",
             "minor_version": "512",
             "compatible_brands": "isomiso2avc1mp41",
-            "encoder": "Lavf60.16.100"
+            "encoder": "Lavf62.12.101"
           }
         }
       }
     },
     "mobile": {
-      "path": "/tmp/claude-0/s/535131039917/scratchpad/work/build-day/final/motion-baked-mobile.mp4",
+      "path": "C:\\Users\\bruye\\AppData\\Local\\Temp\\claude\\s\\168912405599\\scratchpad\\build2\\build-day\\final\\motion-baked-mobile.mp4",
       "width": 352,
       "height": 528,
-      "bytes": 278999,
+      "bytes": 280527,
       "allFramesAreKeyframes": true,
       "probe": {
         "streams": [
@@ -253,12 +251,11 @@
             "codec_type": "video",
             "codec_tag_string": "avc1",
             "codec_tag": "0x31637661",
+            "mime_codec_string": "avc1.64101e",
             "width": 352,
             "height": 528,
             "coded_width": 352,
             "coded_height": 528,
-            "closed_captions": 0,
-            "film_grain": 0,
             "has_b_frames": 0,
             "sample_aspect_ratio": "1:1",
             "display_aspect_ratio": "2:3",
@@ -266,7 +263,6 @@
             "level": 30,
             "chroma_location": "left",
             "field_order": "progressive",
-            "refs": 1,
             "is_avc": "true",
             "nal_length_size": "4",
             "id": "0x1",
@@ -277,7 +273,7 @@
             "start_time": "0.000000",
             "duration_ts": 51712,
             "duration": "3.366667",
-            "bit_rate": "660023",
+            "bit_rate": "663654",
             "bits_per_raw_sample": "8",
             "nb_frames": "101",
             "extradata_size": 42,
@@ -299,32 +295,33 @@
               "descriptions": 0,
               "metadata": 0,
               "dependent": 0,
-              "still_image": 0
+              "still_image": 0,
+              "multilayer": 0
             },
             "tags": {
               "language": "und",
               "handler_name": "VideoHandler",
-              "vendor_id": "[0][0][0][0]",
-              "encoder": "Lavc60.31.102 libx264"
+              "encoder": "Lavc62.28.101 libx264"
             }
           }
         ],
         "format": {
-          "filename": "/tmp/claude-0/s/535131039917/scratchpad/work/build-day/final/motion-baked-mobile.mp4",
+          "filename": "C:\\Users\\bruye\\AppData\\Local\\Temp\\claude\\s\\168912405599\\scratchpad\\build2\\build-day\\final\\motion-baked-mobile.mp4",
           "nb_streams": 1,
           "nb_programs": 0,
+          "nb_stream_groups": 0,
           "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
           "format_long_name": "QuickTime / MOV",
           "start_time": "0.000000",
           "duration": "3.366667",
-          "size": "278999",
-          "bit_rate": "662967",
+          "size": "280527",
+          "bit_rate": "666598",
           "probe_score": 100,
           "tags": {
             "major_brand": "isom",
             "minor_version": "512",
             "compatible_brands": "isomiso2avc1mp41",
-            "encoder": "Lavf60.16.100"
+            "encoder": "Lavf62.12.101"
           }
         }
       }

@@ -7,6 +7,9 @@
 - Jersey: Route Red (brand by day, brand-vif by night) with a brand-strong side panel and a dashed paper zip.
 - Bib shorts: ink (day) / night-line-strong (night), straps over the base layer.
 - Layers: arm and leg warmers bistre 45° hatching; gilet amber; windproof ink-3 / snow-3;
-  winter jacket ink / night-line-strong with a cross-hatch, a red chest band and a collar;
+  winter jacket in the club kit (Route Red body, ink yoke, side panels, hem, cuffs and collar,
+  white chest band, the white heart-line logo on the wearer's left chest);
   tights ink-2; thermal tights cross-hatched; neck warmer and headband bistre; cap ink-2.
-- Geometry source of truth: `render-frames.mjs` (`G`, `S`).
+- Geometry source of truth: `render-frames.mjs` (`G`, `S`); inks and logo: `palette.json`.
+- Ride-off (side view, `OutfitRide.tsx`): same inks and outfit per state, white bike with a hairline
+  ink outline and the red heart on the down tube; kinematics in `ride-pose.ts`.

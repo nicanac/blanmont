@@ -7,11 +7,14 @@ subjects:
       The rider of the outfit guide, front view, IGN map-legend style: hairline ink outline,
       bare zones as paper, black helmet with three vents, Route Red short/long-sleeve jersey,
       black bib shorts with straps, white shoes; layers drawn with the sheet's inks (bistre
-      hatching for warmers, amber gilet, grey windproof, black winter jacket with a red band).
+      hatching for warmers, amber gilet, grey windproof, club-kit winter jacket: Route Red with
+      ink yoke and panels, white band, Blanmont heart-line logo).
 style: "IGN map-legend rider (La Feuille de Blanmont — Carte IGN)"
 motion_intent: >-
   Dress-up on open: when the guide unfolds, the rider dresses itself for today's band and
   stops on it; changing Frileux / Normal / J'ai chaud dresses or undresses from where it is.
+  Then (Nico, 2026-12-07) the rider takes the bike and starts riding: side view on the bike,
+  pushes off, pedals down the road, stops with a foot down.
 background_owner: video
 scene: >-
   Flat sheet ground in the guide card colour (white by day, night-2 by night), faint isotherm

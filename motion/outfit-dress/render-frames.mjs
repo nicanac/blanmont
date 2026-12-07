@@ -15,9 +15,10 @@
  * Needs Playwright + Chromium (pre-installed in the cloud sessions; `npx playwright install
  * chromium` elsewhere).
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
 
 const require = createRequire(import.meta.url);
 
@@ -31,60 +32,17 @@ export const FRAME_COUNT = SEG * (STATES.length - 1) + 1; // 101: frames 0..100,
 export const WIDTH = 528; // 176 CSS px × DPR 3
 export const HEIGHT = 792; // 2:3
 
-/* ── Palettes: the sheet tokens of app/globals.css, day and night ───────────────────────── */
+/* ── Palettes and club logo: one source with the live ride scene (palette.json) ─────────────── */
 
-const PALETTES = {
-  day: {
-    ground: '#ffffff', // the guide's card is bg-white
-    ink: '#16181b',
-    ink2: '#3c4047',
-    ink3: '#5c6069',
-    skin: '#f0f1eb', // paper-2: bare zones read as paper
-    paper: '#fbfbf8',
-    jersey: '#d63535',
-    jerseyShade: '#b82b2b',
-    bistre: '#b0703b',
-    bistreTint: 'rgba(176,112,59,0.22)',
-    warm: [232, 150, 42], // ambre
-    mid: [176, 112, 59], // bistre
-    cold: [31, 111, 191], // hydro
-    ringAlpha: 0.6,
-    gilet: '#e8962a',
-    shell: '#5c6069',
-    winter: '#16181b',
-    winterBand: '#d63535',
-    tights: '#3c4047',
-    hatchOnDark: 'rgba(221,176,136,0.55)',
-    bib: '#16181b',
-    helmet: '#16181b',
-    overshoe: '#16181b',
-  },
-  night: {
-    ground: '#151a1f', // night-2
-    ink: '#eef1f4', // snow: the outline ink of the night sheet
-    ink2: '#c9cfd6',
-    ink3: '#9aa3ad',
-    skin: '#1c2228', // night-3
-    paper: '#28303a',
-    jersey: '#e03e3e',
-    jerseyShade: '#b82b2b',
-    bistre: '#ddb088',
-    bistreTint: 'rgba(221,176,136,0.22)',
-    warm: [232, 150, 42],
-    mid: [221, 176, 136],
-    cold: [156, 198, 236], // hydro-soft
-    ringAlpha: 0.55,
-    gilet: '#e8962a',
-    shell: '#9aa3ad',
-    winter: '#3a4450',
-    winterBand: '#e03e3e',
-    tights: '#3a4450',
-    hatchOnDark: 'rgba(221,176,136,0.6)',
-    bib: '#3a4450',
-    helmet: '#eef1f4',
-    overshoe: '#3a4450',
-  },
-};
+const SHARED = JSON.parse(readFileSync(new URL('./palette.json', import.meta.url), 'utf8'));
+export const PALETTES = { day: SHARED.day, night: SHARED.night };
+export const LOGO = SHARED.logo;
+
+/** The club heart-line mark, `size` units wide, its top-left corner at (x, y). */
+export function logoSvg(x, y, size, colour) {
+  const k = size / 24;
+  return `<g transform="translate(${x} ${y}) scale(${k.toFixed(4)})" fill="none" stroke="${colour}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${LOGO.heart}"/><path d="${LOGO.pulse}"/></g>`;
+}
 
 /* ── Geometry (viewBox 0 0 150 225, rider centred on x = 75) ───────────────────────────── */
 
@@ -131,6 +89,8 @@ const S = {
   jacketSeams: pair('M57.2 72.4 L54.4 44.6 M52.2 79.6 L49.4 79') + ' M75 40.2 L75 104',
   collar: 'M68.8 33 L81.2 33 L81.8 45.2 L68.2 45.2 Z',
   winterBand: 'M57.6 60 L92.4 60 L92 66.4 L58 66.4 Z',
+  // Club winter jacket: ink side panels under the arms (mirrored), clipped to the jacket.
+  kitPanels: pair('M56 70 Q58.4 86 58.2 104.5 L64 104.5 Q63.8 88 61.6 70 Z'),
   neckWarmer: 'M69.6 33.2 L80.4 33.2 L81 45 L69 45 Z',
   headband: 'M63.6 21.6 L86.4 21.6 L86.6 27.6 L63.4 27.6 Z',
   cap: 'M63.2 21 L86.8 21 L86.4 35 L82 35.6 L81.6 27.8 L68.4 27.8 L68 35.6 L63.6 35 Z',
@@ -270,7 +230,9 @@ function garmentArt(id, p) {
     case 'jacket':
       return `<path d="${S.jacket}" fill="${p.shell}" ${o}/><path d="${S.jacketSeams}" fill="none" stroke="${p.ink}" stroke-width="0.45" stroke-opacity="0.7"/>`;
     case 'winter':
-      return `<path d="${S.collar}" fill="${p.winter}" ${o}/><path d="${S.jacket}" fill="${p.winter}" ${o}/><path d="${S.jacket}" fill="url(#crossLight)"/><path d="${S.winterBand}" fill="${p.winterBand}"/><path d="${S.jacketSeams}" fill="none" stroke="${p.hatchOnDark}" stroke-width="0.45"/>`;
+      // Club kit: Route Red body, ink yoke, side panels, hem and cuffs, white chest band, and
+      // the heart-line logo on the wearer's left chest.
+      return `<path d="${S.collar}" fill="${p.kitBlack}" ${o}/><path d="${S.jacket}" fill="${p.kitRed}" ${o}/><g clip-path="url(#jacketClip)"><rect x="0" y="0" width="150" height="51" fill="${p.kitBlack}"/><path d="${S.kitPanels}" fill="${p.kitBlack}"/><rect x="0" y="100.5" width="150" height="8" fill="${p.kitBlack}"/></g><path d="${S.winterBand}" fill="${p.kitWhite}"/><path d="${S.jacketSeams}" fill="none" stroke="${p.ink}" stroke-width="0.45" stroke-opacity="0.45"/>${logoSvg(79.6, 51.4, 7.6, p.kitWhite)}<path d="${S.jacket}" fill="none" ${o}/>`;
     case 'neckWarmer':
       return `<path d="${S.neckWarmer}" fill="${p.bistre}" ${o}/><path d="M69.4 38 L80.6 38 M69.3 41.4 L80.7 41.4" stroke="${p.ink}" stroke-width="0.35" stroke-opacity="0.6"/>`;
     case 'headband':
@@ -330,6 +292,7 @@ export function frameSvg(theme, f) {
     `<pattern id="crossLight" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="3" stroke="${p.hatchOnDark}" stroke-width="0.35"/><line x1="0" y1="0" x2="3" y2="0" stroke="${p.hatchOnDark}" stroke-width="0.35"/></pattern>`,
     `<pattern id="shadowHatch" width="1.8" height="1.8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="1.8" stroke="${p.bistre}" stroke-width="0.45"/></pattern>`,
     `<clipPath id="headClip"><path d="${G.head}"/></clipPath>`,
+    `<clipPath id="jacketClip"><path d="${S.jacket}"/></clipPath>`,
     `<clipPath id="capClip"><path d="M63 21 L87 21 L87 36 L63 36 Z"/></clipPath>`,
   ];
 
@@ -413,6 +376,7 @@ async function main() {
   console.log(`rendered ${frames.length} ${theme} frame(s) → ${outDir}`);
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// pathToFileURL: a plain `file://${argv[1]}` never matches on Windows (drive letter, backslashes).
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   await main();
 }
