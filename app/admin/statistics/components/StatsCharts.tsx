@@ -103,31 +103,10 @@ export default function StatsCharts({
   feedback = [],
 }: StatsChartsProps): React.ReactElement {
   const { label: groupLabel, key: groupBucket } = useGroupLabels();
-  // 1. Initial year calculation
-  const initialYears = useMemo(() => {
-    const currentYear = new Date().getFullYear();
-    const years = new Set<string>();
-    years.add(currentYear.toString());
-
-    entries.forEach((entry) => {
-      entry.dates?.forEach((date) => {
-        const parts = date.split('/');
-        if (parts.length === 3) years.add(parts[2]);
-      });
-    });
-
-    events.forEach((evt) => {
-      if (evt.isoDate) {
-        const y = evt.isoDate.slice(0, 4);
-        if (y) years.add(y);
-      }
-    });
-
-    return Array.from(years).sort().reverse();
-  }, [entries, events]);
-
-  const [selectedYear, setSelectedYear] = useState<string>(
-    initialYears.length > 0 ? initialYears[0] : new Date().getFullYear().toString()
+  // Open on the current season, not the newest year that has data (future events
+  // such as next season's calendar would otherwise select an empty year).
+  const [selectedYear, setSelectedYear] = useState<string>(() =>
+    new Date().getFullYear().toString()
   );
 
   const [activeTab, setActiveTab] = useState<TabType>('telemetrie');
