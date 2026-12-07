@@ -181,6 +181,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.118.0] - 2026-12-07
+
+### Added
+- feat(leaderboard): season profile of the club's rides and the full ranking as an attendance matrix (#539) (`2243b2f`)
+- ✨ [feat] securite: « Voir la démo » under each peloton call shows the gesture and what the group does (#537) (`693f062`)
+- feat(admin): show Belgian public holidays in the year planner (#538) (`656e3ca`)
 ## [0.117.0] - 2026-12-07
 
 ### Added
