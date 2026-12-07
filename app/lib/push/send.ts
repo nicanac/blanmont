@@ -5,6 +5,7 @@
 import { sendNotification, setVapidDetails } from 'web-push';
 import { after } from 'next/server';
 import { vapidServerConfig } from './config';
+import { recordPushNotification } from './history';
 import { listSubscriptions, removeSubscription } from './store';
 import type { PushTopic } from './topics';
 
@@ -69,7 +70,23 @@ export async function sendPush(topic: PushTopic, message: PushMessage, onlyMembe
 export function notifyInBackground(topic: PushTopic, message: PushMessage): void {
   const run = (): Promise<void> =>
     sendPush(topic, message).then(
-      () => undefined,
+      (result) => {
+        if (result.skipped) return;
+        return recordPushNotification({
+          topic,
+          title: message.title,
+          body: message.body,
+          url: message.url || '/',
+          status: result.recipients > 0 && result.sent === 0 && result.failed > 0 ? 'failed' : 'sent',
+          kind: 'auto',
+          at: new Date().toISOString(),
+          recipients: result.recipients,
+          sent: result.sent,
+          failed: result.failed,
+          removed: result.removed,
+          actor: 'Automatique',
+        }).then(() => undefined);
+      },
       (error) => console.error(`[push] ${topic} notification failed:`, error),
     );
   try {

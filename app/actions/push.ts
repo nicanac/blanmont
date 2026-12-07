@@ -5,6 +5,7 @@ import { requireSectionAccess } from '../lib/auth/admin-access';
 import { recordActivity } from '../lib/logging/activityLogger';
 import { isPushEnabled } from '../lib/push/config';
 import { AdminPushMessageSchema, PushSubscriptionSchema, type AdminPushMessageInput } from '../lib/push/schema';
+import { recordPushNotification, type PushNotificationRecord } from '../lib/push/history';
 import { sendPush, type SendResult } from '../lib/push/send';
 import { getDeviceTopics, removeSubscription, saveSubscription } from '../lib/push/store';
 import type { PushTopic } from '../lib/push/topics';
@@ -38,7 +39,9 @@ export async function getPushTopicsAction(endpoint: unknown): Promise<PushTopic[
 }
 
 /** Back office « Notifications »: a message from the committee to every subscribed member, or a test to oneself. */
-export async function sendAdminPushAction(input: AdminPushMessageInput): Promise<Ok<{ result: SendResult }>> {
+export async function sendAdminPushAction(
+  input: AdminPushMessageInput,
+): Promise<Ok<{ result: SendResult; notification: PushNotificationRecord }>> {
   const session = await requireSectionAccess('notifications');
   const validation = safeValidate(AdminPushMessageSchema, input);
   if (!validation.success) return { success: false, error: validation.errors[0]?.message ?? 'Message invalide.' };
@@ -47,6 +50,21 @@ export async function sendAdminPushAction(input: AdminPushMessageInput): Promise
   const result = await sendPush('message', { title, body, url: url || '/' }, target === 'me' ? session.id : undefined);
   if (result.skipped) return { success: false, error: 'Clés VAPID manquantes : les notifications ne sont pas configurées.' };
 
+  const notification = await recordPushNotification({
+    topic: 'message',
+    title,
+    body,
+    url: url || '/',
+    status: result.recipients > 0 && result.sent === 0 && result.failed > 0 ? 'failed' : 'sent',
+    kind: target === 'me' ? 'test' : 'manual',
+    at: new Date().toISOString(),
+    recipients: result.recipients,
+    sent: result.sent,
+    failed: result.failed,
+    removed: result.removed,
+    actor: session.name,
+  });
+
   await recordActivity({
     category: 'admin',
     action: 'admin:push_message_sent',
@@ -54,6 +72,6 @@ export async function sendAdminPushAction(input: AdminPushMessageInput): Promise
     user: { isAuthenticated: true, userId: session.id, userName: session.name, role: session.role },
     metadata: { title, body, url, target, recipients: result.recipients, sent: result.sent, removed: result.removed, failed: result.failed },
   }).catch((error) => console.error('[push] activity log failed:', error));
-  return { success: true, result };
+  return { success: true, result, notification };
 }
 

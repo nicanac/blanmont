@@ -1,15 +1,30 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { BellAlertIcon } from '@heroicons/react/24/outline';
 import { sendAdminPushAction } from '@/app/actions/push';
+import Badge, { type BadgeVariant } from '@/app/components/ui/Badge';
 import { Button } from '@/app/components/ui/Button';
+import type { PushNotificationRecord } from '@/app/lib/push/history';
+import { PUSH_TOPICS, type PushTopic } from '@/app/lib/push/topics';
+import { cn } from '@/app/utils/cn';
 import AdminPageHeader from '../../components/AdminPageHeader';
 import AdminSection from '../../components/AdminSection';
 import { AdminField, AdminInput, AdminTextarea } from '../../components/AdminFields';
-import { PUSH_TOPICS, type PushTopic } from '@/app/lib/push/topics';
-import { adminTableClass, adminTableFrameClass, adminTbodyClass, adminTdClass, adminTheadClass, adminThClass, adminRowClass } from '../../components/admin-ui';
+import FilterChips from '../../components/FilterChips';
+import TablePagination from '../../components/TablePagination';
+import { paginate } from '../../components/table-pagination';
+import { useTablePaging } from '../../components/useTablePaging';
+import {
+  adminRowClass,
+  adminTableClass,
+  adminTableFrameClass,
+  adminTbodyClass,
+  adminTdClass,
+  adminThClass,
+  adminTheadClass,
+} from '../../components/admin-ui';
 
 export interface Recipient {
   memberId: string;
@@ -26,21 +41,85 @@ interface Props {
   messageDevices: number;
   /** Members with at least one device, with what they receive. */
   recipients: Recipient[];
+  /** Sent and scheduled notifications for the history table (#515). */
+  notifications?: PushNotificationRecord[];
 }
+
+type HistoryFilter = 'all' | 'scheduled' | 'sent' | 'test';
 
 const TITLE_MAX = 60;
 const BODY_MAX = 180;
 
-/** Back office « Notifications »: a committee message to every subscribed device, or a test to oneself. */
-export default function NotificationsAdmin({ configured, devices, members, messageDevices, recipients }: Props): React.ReactElement {
+const TOPIC_LABELS: Record<PushTopic, string> = Object.fromEntries(
+  PUSH_TOPICS.map((t) => [t.id, t.label]),
+) as Record<PushTopic, string>;
+
+const dateFormatter = new Intl.DateTimeFormat('fr-BE', {
+  timeZone: 'Europe/Brussels',
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
+function formatTimestamp(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return dateFormatter.format(date);
+}
+
+function statusBadge(record: PushNotificationRecord): { label: string; variant: BadgeVariant } {
+  if (record.status === 'scheduled') return { label: 'Programmée', variant: 'warning' };
+  if (record.status === 'failed') return { label: 'Échec', variant: 'danger' };
+  if (record.kind === 'test') return { label: 'Test', variant: 'paper' };
+  return { label: 'Envoyée', variant: 'success' };
+}
+
+/** Back office « Notifications »: committee messages, subscribed members, and sent/scheduled history. */
+export default function NotificationsAdmin({
+  configured,
+  devices,
+  members,
+  messageDevices,
+  recipients,
+  notifications: initialNotifications = [],
+}: Props): React.ReactElement {
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [url, setUrl] = useState('');
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [history, setHistory] = useState<PushNotificationRecord[]>(initialNotifications);
+  const [historyFilter, setHistoryFilter] = useState<HistoryFilter>('all');
+  const paging = useTablePaging();
+  const historyBox = useRef<HTMLDivElement>(null);
 
   const ready = configured && title.trim() !== '' && body.trim() !== '';
+
+  const counts = useMemo(() => {
+    let scheduled = 0;
+    let sent = 0;
+    let test = 0;
+    for (const item of history) {
+      if (item.status === 'scheduled') scheduled += 1;
+      else if (item.kind === 'test') test += 1;
+      else sent += 1;
+    }
+    return { all: history.length, scheduled, sent, test };
+  }, [history]);
+
+  const filteredHistory = useMemo(() => {
+    return history.filter((item) => {
+      if (historyFilter === 'all') return true;
+      if (historyFilter === 'scheduled') return item.status === 'scheduled';
+      if (historyFilter === 'test') return item.kind === 'test';
+      return item.status !== 'scheduled' && item.kind !== 'test';
+    });
+  }, [history, historyFilter]);
+
+  const page = useMemo(() => paginate(filteredHistory, paging.state), [filteredHistory, paging.state]);
 
   const send = async (target: 'all' | 'me'): Promise<void> => {
     setBusy(true);
@@ -51,14 +130,21 @@ export default function NotificationsAdmin({ configured, devices, members, messa
         setError(res.error);
         return;
       }
-      const { sent, recipients, removed } = res.result;
+      const { sent, recipients: totalRecipients, removed } = res.result;
       toast.success(
-        recipients === 0
+        totalRecipients === 0
           ? target === 'me'
             ? 'Aucun appareil à vous : activez les notifications sur /profile.'
             : 'Personne n’a activé les messages du club.'
-          : `Envoyé à ${sent} appareil${sent > 1 ? 's' : ''} sur ${recipients}${removed ? ` (${removed} supprimé${removed > 1 ? 's' : ''})` : ''}.`,
+          : `Envoyé à ${sent} appareil${sent > 1 ? 's' : ''} sur ${totalRecipients}${removed ? ` (${removed} supprimé${removed > 1 ? 's' : ''})` : ''}.`,
       );
+      if (res.notification) {
+        setHistory((prev) => {
+          const scheduledRows = prev.filter((item) => item.status === 'scheduled');
+          const sentRows = prev.filter((item) => item.status !== 'scheduled');
+          return [...scheduledRows, res.notification, ...sentRows];
+        });
+      }
       if (target === 'all') {
         setTitle('');
         setBody('');
@@ -179,6 +265,116 @@ export default function NotificationsAdmin({ configured, devices, members, messa
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+      </AdminSection>
+
+      <AdminSection
+        id="notifications-history"
+        tone="band"
+        flush
+        title="Historique et programmations"
+        description="Toutes les notifications envoyées (comité, automatiques, tests) et les prochains envois programmés."
+      >
+        {history.length > 0 && (
+          <div className="border-b border-line px-5 py-3 dark:border-night-line">
+            <FilterChips<HistoryFilter>
+              label="Filtrer les notifications"
+              size="sm"
+              value={historyFilter}
+              onChange={(next) => {
+                setHistoryFilter(next);
+                paging.firstPage();
+              }}
+              options={[
+                { value: 'all', label: 'Toutes', count: counts.all },
+                { value: 'scheduled', label: 'Programmées', count: counts.scheduled },
+                { value: 'sent', label: 'Envoyées', count: counts.sent },
+                { value: 'test', label: 'Tests', count: counts.test },
+              ]}
+            />
+          </div>
+        )}
+
+        {filteredHistory.length === 0 ? (
+          <p className="px-5 py-6 text-xs text-ink-3 dark:text-snow-3">
+            {history.length === 0
+              ? 'Aucune notification envoyée ou programmée pour le moment.'
+              : 'Aucune notification dans cette catégorie.'}
+          </p>
+        ) : (
+          <div ref={historyBox}>
+            <div className={cn(adminTableFrameClass, 'table-stack')}>
+              <table className={adminTableClass}>
+                <caption className="sr-only">Notifications envoyées et programmées</caption>
+                <thead className={adminTheadClass}>
+                  <tr>
+                    <th scope="col" className={adminThClass}>Date</th>
+                    <th scope="col" className={adminThClass}>Statut</th>
+                    <th scope="col" className={adminThClass}>Type</th>
+                    <th scope="col" className={adminThClass}>Notification</th>
+                    <th scope="col" className={cn(adminThClass, 'text-right')}>Destinataires</th>
+                  </tr>
+                </thead>
+                <tbody className={adminTbodyClass}>
+                  {page.rows.map((item) => {
+                    const badge = statusBadge(item);
+                    return (
+                      <tr key={item.id} className={adminRowClass}>
+                        <td data-label="Date" className={cn(adminTdClass, 'whitespace-nowrap tabular-nums text-ink-2 dark:text-snow-2')}>
+                          <div>{formatTimestamp(item.at)}</div>
+                          {item.schedule && (
+                            <div className="mt-0.5 text-xs text-ink-3 dark:text-snow-3">{item.schedule}</div>
+                          )}
+                        </td>
+                        <td data-label="Statut" className={cn(adminTdClass, 'whitespace-nowrap')}>
+                          <Badge variant={badge.variant} size="sm">
+                            {badge.label}
+                          </Badge>
+                        </td>
+                        <td data-label="Type" className={cn(adminTdClass, 'whitespace-nowrap text-ink-2 dark:text-snow-2')}>
+                          {TOPIC_LABELS[item.topic]}
+                        </td>
+                        <td data-label="Notification" className={adminTdClass}>
+                          <p className="font-bold text-ink dark:text-snow">{item.title}</p>
+                          {item.body && (
+                            <p className="mt-0.5 max-w-md text-xs text-ink-2 dark:text-snow-2">{item.body}</p>
+                          )}
+                          <p className="mt-0.5 text-xs text-ink-3 dark:text-snow-3">
+                            {item.actor ? item.actor : 'Comité'}
+                            {item.url && item.url !== '/' ? ` · ${item.url}` : ''}
+                          </p>
+                        </td>
+                        <td data-label="Destinataires" className={cn(adminTdClass, 'whitespace-nowrap text-right tabular-nums')}>
+                          {item.status === 'scheduled' ? (
+                            <span className="text-ink-2 dark:text-snow-2">
+                              {item.recipients} appareil{item.recipients > 1 ? 's' : ''}
+                            </span>
+                          ) : (
+                            <div>
+                              <span className="font-semibold text-ink dark:text-snow">
+                                {item.sent} / {item.recipients}
+                              </span>
+                              {item.failed > 0 && (
+                                <div className="text-xs text-brand-strong dark:text-brand-soft">
+                                  {item.failed} échec{item.failed > 1 ? 's' : ''}
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <TablePagination
+              paging={paging}
+              range={page}
+              label="Pages de l’historique des notifications"
+              scrollTarget={historyBox}
+            />
           </div>
         )}
       </AdminSection>

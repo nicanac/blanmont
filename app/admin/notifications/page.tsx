@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import { vapidServerConfig } from '@/app/lib/push/config';
+import { buildScheduledNotifications, listPushNotifications } from '@/app/lib/push/history';
 import { listSubscriptions } from '@/app/lib/push/store';
 import { getMembers } from '@/app/lib/firebase/members';
 import { PUSH_TOPIC_IDS, type PushTopic } from '@/app/lib/push/topics';
@@ -16,9 +17,14 @@ export const metadata: Metadata = {
 export default async function AdminNotificationsPage(): Promise<React.ReactElement> {
   const configured = vapidServerConfig() !== null;
   // Unreadable (no database in local mock mode): show zero devices rather than failing the page.
-  const subs = configured ? await listSubscriptions().catch(() => []) : [];
+  const [subs, membersList, sentHistory] = await Promise.all([
+    configured ? listSubscriptions().catch(() => []) : Promise.resolve([]),
+    getMembers().catch(() => []),
+    listPushNotifications().catch(() => []),
+  ]);
+
   // One row per member: name, devices and the topics they receive. Unknown ids (deleted members) stay listed.
-  const names = new Map((await getMembers().catch(() => [])).map((m) => [m.id, m.name] as const));
+  const names = new Map(membersList.map((m) => [m.id, m.name] as const));
   const recipients = [...new Set(subs.map((s) => s.memberId))]
     .map((memberId) => {
       const own = subs.filter((s) => s.memberId === memberId);
@@ -33,6 +39,8 @@ export default async function AdminNotificationsPage(): Promise<React.ReactEleme
   const byTopic = Object.fromEntries(
     PUSH_TOPIC_IDS.map((topic) => [topic, subs.filter((s) => s.topics.includes(topic)).length]),
   ) as Record<PushTopic, number>;
+  const scheduled = buildScheduledNotifications(byTopic);
+
   return (
     <NotificationsAdmin
       configured={configured}
@@ -40,6 +48,7 @@ export default async function AdminNotificationsPage(): Promise<React.ReactEleme
       members={new Set(subs.map((s) => s.memberId)).size}
       messageDevices={byTopic.message}
       recipients={recipients}
+      notifications={[...scheduled, ...sentHistory]}
     />
   );
 }
