@@ -32,6 +32,7 @@ import { seasonWeeks } from './components/home/seasonWeeks';
 import { cookies } from 'next/headers';
 import RideReviewStrip from './components/home/RideReviewStrip';
 import { rideReviewRequestsFor } from './lib/ride-review-loader';
+import { getRideReviewSettings } from './lib/firebase/ride-review-settings';
 import { RIDE_REVIEW_SKIP_COOKIE, parseSkippedRides, pendingRideReviews } from './lib/ride-review';
 
 /**
@@ -63,9 +64,12 @@ export default async function Home(): Promise<React.ReactElement> {
     activePoll ? getPollResponses(activePoll.id) : Promise.resolve([]),
     // The route on the cover is for members (#252); resolved from the raw (not member) links.
     isMember ? loadRideRoute(getNextScheduledRide(rawEvents)) : Promise.resolve(null),
-    // Members only: last weekend's rides they rode, with the traces they have not reviewed yet.
+    // Members only: rides still open for review (closing weekday in /admin/settings) they rode,
+    // with the traces they have not reviewed yet.
     sessionUser
-      ? rideReviewRequestsFor(sessionUser.id, rawEvents, allAttendance, today)
+      ? getRideReviewSettings().then((settings) =>
+          rideReviewRequestsFor(sessionUser.id, rawEvents, allAttendance, today, settings.closeWeekday)
+        )
       : Promise.resolve([]),
   ]);
   const skippedRides = sessionUser

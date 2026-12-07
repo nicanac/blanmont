@@ -8,6 +8,7 @@ import AdminSection from '../components/AdminSection';
 import { adminStatTermClass } from '../components/admin-ui';
 import SettingsTutorialModal from './components/SettingsTutorialModal';
 import VisualFeedbackCard from './components/VisualFeedbackCard';
+import RideReviewCard from './components/RideReviewCard';
 import { useAdminTours } from '../components/tours/adminTours';
 
 /** What an officer may need to quote from the settings page; the rest lives in the tutorial. */
@@ -48,7 +49,7 @@ export default function AdminSettingsPage(): React.ReactElement {
         }}
       />
 
-      {/* Dashboard split: the two real settings on the left, the club reference card on the right. */}
+      {/* Dashboard split: the real settings on the left, the club reference card on the right. */}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-8">
           <AdminSection
@@ -59,6 +60,8 @@ export default function AdminSettingsPage(): React.ReactElement {
           >
             <ThemeToggle variant="cards" />
           </AdminSection>
+
+          <RideReviewCard />
 
           <VisualFeedbackCard />
         </div>

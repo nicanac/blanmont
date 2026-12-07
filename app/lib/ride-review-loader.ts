@@ -42,7 +42,7 @@ export async function rideReviewTraces(
 }
 
 /**
- * Rides of the last RIDE_REVIEW_WINDOW_DAYS days the member rode (checked in, or "present" in
+ * Rides still open for review (until their closing weekday, /admin/settings) the member rode (checked in, or "present" in
  * the poll), newest first, each with its reviewable traces. Never throws: the home page must
  * render without it.
  */
@@ -50,11 +50,15 @@ export async function rideReviewRequestsFor(
   memberId: string,
   events: readonly CalendarEvent[],
   attendance: readonly Pick<EventAttendance, 'eventId' | 'members' | 'pollPrefill'>[],
-  todayIso: string
+  todayIso: string,
+  closeWeekday?: number
 ): Promise<RideReviewRequest[]> {
   if (!memberId) return [];
   const recent = events
-    .filter((e) => inRideReviewWindow(e.isoDate, todayIso) && reviewableRideTraces(e).length > 0)
+    .filter(
+      (e) =>
+        inRideReviewWindow(e.isoDate, todayIso, closeWeekday) && reviewableRideTraces(e).length > 0
+    )
     .sort((a, b) => b.isoDate.localeCompare(a.isoDate));
   if (recent.length === 0) return [];
 

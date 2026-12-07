@@ -28,18 +28,30 @@ export interface SendResult {
 
 const CHUNK = 20;
 const TTL_SECONDS = 24 * 60 * 60;
+/** Longest TTL the push services keep a message (FCM: 28 days). */
+export const MAX_TTL_SECONDS = 28 * 24 * 60 * 60;
+
+export interface SendOptions {
+  /** How long a device that is off keeps the push waiting, in seconds (default one day). */
+  ttlSeconds?: number;
+}
 
 /**
  * Sends `message` to every device subscribed to `topic`, or, with `onlyMemberId`, to that member's
  * devices whatever their topics (the « envoyez-moi un test » of the back office).
  */
 export async function sendPush(topic: PushTopic, message: PushMessage, onlyMemberId?: string): Promise<SendResult> {
-  return deliver(topic, message, onlyMemberId, (s) => Boolean(onlyMemberId) || s.topics.includes(topic));
+  return deliver(topic, message, onlyMemberId, (s) => Boolean(onlyMemberId) || s.topics.includes(topic), {});
 }
 
 /** Sends `message` to the devices of one member that receive `topic` (a personal automatic notification). */
-export async function sendPushToMember(topic: PushTopic, message: PushMessage, memberId: string): Promise<SendResult> {
-  return deliver(topic, message, memberId, (s) => s.topics.includes(topic));
+export async function sendPushToMember(
+  topic: PushTopic,
+  message: PushMessage,
+  memberId: string,
+  options: SendOptions = {},
+): Promise<SendResult> {
+  return deliver(topic, message, memberId, (s) => s.topics.includes(topic), options);
 }
 
 async function deliver(
@@ -47,6 +59,7 @@ async function deliver(
   message: PushMessage,
   memberId: string | undefined,
   receives: (subscription: StoredPushSubscription) => boolean,
+  options: SendOptions,
 ): Promise<SendResult> {
   await assertNotSimulating(); // « Voir en tant que… »: nothing leaves the site while simulating
   const result: SendResult = { recipients: 0, sent: 0, removed: 0, failed: 0 };
@@ -57,12 +70,13 @@ async function deliver(
   const targets = (await listSubscriptions(memberId)).filter(receives);
   result.recipients = targets.length;
   const payload = JSON.stringify({ ...message, tag: topic });
+  const ttl = Math.min(MAX_TTL_SECONDS, Math.max(60, Math.round(options.ttlSeconds ?? TTL_SECONDS)));
 
   for (let i = 0; i < targets.length; i += CHUNK) {
     await Promise.all(
       targets.slice(i, i + CHUNK).map(async (target) => {
         try {
-          await sendNotification({ endpoint: target.endpoint, keys: target.keys }, payload, { TTL: TTL_SECONDS });
+          await sendNotification({ endpoint: target.endpoint, keys: target.keys }, payload, { TTL: ttl });
           result.sent += 1;
         } catch (error) {
           const status = (error as { statusCode?: number }).statusCode;

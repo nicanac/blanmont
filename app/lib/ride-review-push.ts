@@ -13,7 +13,13 @@ import { recordPushNotification } from './push/history';
 import { rideReviewMessage } from './push/messages';
 import { sendPushToMember } from './push/send';
 import { pollRespondentsForRide } from './poll-attendance-loader';
-import { memberRodeRide, reviewableRideTraces, rideDayLabel } from './ride-review';
+import {
+  DEFAULT_RIDE_REVIEW_CLOSE_WEEKDAY,
+  memberRodeRide,
+  reviewableRideTraces,
+  rideDayLabel,
+  rideReviewPushTtlSeconds,
+} from './ride-review';
 import { rideReviewTraces } from './ride-review-loader';
 import type { PollPrefillRecord } from './poll-attendance';
 import type { CalendarEvent } from '../types';
@@ -55,7 +61,9 @@ const CHUNK = 10;
 export async function sendRideReviewPushes(
   db: Database,
   event: RideEvent,
-  now: Date = new Date()
+  now: Date = new Date(),
+  /** Weekday the review request closes on (/admin/settings): the push waits until then. */
+  closeWeekday: number = DEFAULT_RIDE_REVIEW_CLOSE_WEEKDAY
 ): Promise<RideReviewPushOutcome> {
   const outcome: RideReviewPushOutcome = {
     status: 'done',
@@ -87,6 +95,7 @@ export async function sendRideReviewPushes(
   outcome.riders = riders.length;
   const devices = { recipients: 0, sent: 0, failed: 0, removed: 0 };
   const at = now.toISOString();
+  const ttlSeconds = rideReviewPushTtlSeconds(event.isoDate, now, closeWeekday);
 
   const askRider = async (memberId: string): Promise<void> => {
     if (markers[memberId]) {
@@ -111,7 +120,8 @@ export async function sendRideReviewPushes(
     const result = await sendPushToMember(
       'avis',
       rideReviewMessage({ isoDate: event.isoDate, traces: pending }),
-      memberId
+      memberId,
+      { ttlSeconds }
     ).catch((error: unknown) => {
       console.error(`[ride-review-push] ${event.id} / ${memberId} failed:`, error);
       return null;

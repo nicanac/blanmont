@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAdminDatabase } from '@/app/lib/firebase/admin';
 import { getCalendarEvents } from '@/app/lib/firebase/calendar';
+import { getRideReviewSettings } from '@/app/lib/firebase/ride-review-settings';
 import { verifyCronRequest } from '@/app/lib/auth/cron';
 import { getBrusselsTodayIso } from '@/app/utils/date';
 import { addDaysIso } from '@/app/lib/poll-selection';
@@ -13,6 +14,7 @@ export const dynamic = 'force-dynamic';
  * pushes « Comment était le parcours ? » to the members who rode it and have a trace of it left to
  * review (app/lib/ride-review-push). A Saturday ride is asked about on Sunday evening. Once per ride
  * and member; a day without a ride, or push not configured, does nothing. 500 when a send failed.
+ * A phone that is off keeps the push until the evening of the closing weekday set in /admin/settings.
  */
 export async function GET(request: Request): Promise<NextResponse> {
   const denied = verifyCronRequest(request);
@@ -20,12 +22,16 @@ export async function GET(request: Request): Promise<NextResponse> {
 
   try {
     const rideDate = addDaysIso(getBrusselsTodayIso(), -1);
-    const events = (await getCalendarEvents()).filter((event) => event.isoDate === rideDate);
+    const [allEvents, settings] = await Promise.all([getCalendarEvents(), getRideReviewSettings()]);
+    const events = allEvents.filter((event) => event.isoDate === rideDate);
     const db = getAdminDatabase();
 
     const results: { eventId: string; outcome: RideReviewPushOutcome }[] = [];
     for (const event of events) {
-      results.push({ eventId: event.id, outcome: await sendRideReviewPushes(db, event) });
+      results.push({
+        eventId: event.id,
+        outcome: await sendRideReviewPushes(db, event, new Date(), settings.closeWeekday),
+      });
     }
 
     const failed = results.some((r) => r.outcome.failed > 0);

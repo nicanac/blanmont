@@ -75,7 +75,9 @@ describe('sendRideReviewPushes', () => {
         body: expect.stringContaining('« Boucle t1 »'),
         url: '/traces/t1#feedback-form',
       },
-      'a'
+      'a',
+      // Waits on a phone that is off until Thursday 10 December, 24:00 in Brussels.
+      { ttlSeconds: (Date.parse('2026-12-10T23:00:00Z') - now.getTime()) / 1000 }
     );
     expect(data.get('ride-review-push/ride-1/a')).toEqual({ at: now.toISOString(), devices: 1 });
   });
