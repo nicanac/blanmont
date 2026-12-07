@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { ShoppingBagIcon } from '@heroicons/react/24/outline';
 import type { Equipment } from '@/app/types/equipment';
 import Badge from '@/app/components/ui/Badge';
@@ -9,7 +10,6 @@ import OrderHowTo from '@/app/components/payments/OrderHowTo';
 import type { PaymentContact } from '@/app/lib/payments/settings';
 import { formatCampaignDeadline, formatEuro } from '@/app/components/payments/format';
 import CartBar from '@/app/components/shop/CartBar';
-import ProductDialog from '@/app/components/shop/ProductDialog';
 import ProductPhoto from '@/app/components/shop/ProductPhoto';
 import { inCampaign, isOrderable, stockOf, type ShopCampaign } from '@/app/lib/shop/availability';
 import { useCart } from '@/app/lib/shop/useCart';
@@ -63,7 +63,6 @@ export default function EquipmentCatalogue({
   const [onlyOrderable, setOnlyOrderable] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [selected, setSelected] = useState<Equipment | null>(null);
   // Read once: the countdown counts whole days, so it does not need to tick.
   const [now] = useState(() => Date.now());
 
@@ -200,13 +199,12 @@ export default function EquipmentCatalogue({
                     <div className="flex flex-1 flex-col justify-between gap-4 p-5">
                       <div className="space-y-1">
                         <h2 className="text-base font-bold leading-snug tracking-tight text-ink dark:text-white">
-                          <button
-                            type="button"
-                            onClick={() => setSelected(item)}
-                            className="cursor-pointer text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
+                          <Link
+                            href={`/le-club/equipement/${encodeURIComponent(item.id)}`}
+                            className="text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
                           >
                             {item.name}
-                          </button>
+                          </Link>
                         </h2>
                         <p className="line-clamp-2 text-xs leading-relaxed text-ink-3 dark:text-snow-3">
                           {cleanDescription(item.description)}
@@ -282,9 +280,6 @@ export default function EquipmentCatalogue({
         </section>
       </div>
 
-      {selected && (
-        <ProductDialog key={selected.id} product={selected} campaign={campaign} onClose={() => setSelected(null)} />
-      )}
       <CartBar equipment={equipment} isMember={isMember} />
     </>
   );

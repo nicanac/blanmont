@@ -45,14 +45,14 @@ test.describe('Interactive User Flows', () => {
   test('Equipement size guide modal toggles between Men and Women charts', async ({ page }) => {
     await page.goto('/le-club/equipement');
 
-    // Click on the first product card to open details
+    // Click on the first product card to open its dedicated detail page
     const itemCards = page.locator('article, div.cursor-pointer').filter({
       hasText: /maillot|veste|cuissard|coupe-vent|gants/i,
     });
     await expect(itemCards.first()).toBeVisible();
     await itemCards.first().click();
 
-    // In modal, find Size Guide button if present
+    // On product page, find Size Guide button if present
     const sizeGuideBtn = page.getByRole('button', { name: /guide des tailles/i });
     if (await sizeGuideBtn.isVisible()) {
       await sizeGuideBtn.click();
