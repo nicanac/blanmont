@@ -72,7 +72,7 @@ export default function PlannerDayCell({
       <span
         aria-hidden="true"
         className={cn(
-          'self-start px-0.5 font-narrow text-[0.6875rem] font-bold leading-4 tabular-nums',
+          'self-start px-0.5 font-narrow text-legend font-bold leading-4 tabular-nums',
           day.isToday
             ? 'rounded-xs bg-ink text-white dark:bg-snow dark:text-night'
             : day.isPast
@@ -87,7 +87,7 @@ export default function PlannerDayCell({
         <span
           aria-hidden="true"
           className={cn(
-            'flex h-5 items-center justify-center gap-px rounded-xs font-narrow text-[0.6875rem] font-bold uppercase leading-none tabular-nums',
+            'flex h-5 items-center justify-center gap-px rounded-xs font-narrow text-legend font-bold uppercase leading-none tabular-nums',
             TONE_MARK_CLASS[groupTone(first.group)],
             day.isPast && 'opacity-70',
           )}

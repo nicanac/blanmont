@@ -185,7 +185,7 @@ export default function YearPlanner({ year, initialEvents, todayIso }: YearPlann
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'flex size-5 items-center justify-center rounded-xs font-narrow text-[0.6875rem] font-bold',
+                    'flex size-5 items-center justify-center rounded-xs font-narrow text-legend font-bold',
                     TONE_MARK_CLASS[groupTone(group)],
                   )}
                 >
@@ -219,7 +219,7 @@ export default function YearPlanner({ year, initialEvents, todayIso }: YearPlann
                   role="columnheader"
                   aria-hidden="true"
                   className={cn(
-                    'pb-1 text-center font-narrow text-[0.6875rem] font-bold uppercase',
+                    'pb-1 text-center font-narrow text-legend font-bold uppercase',
                     col % 7 >= 5 ? 'text-ink-2 dark:text-snow-2' : 'text-ink-3 dark:text-snow-3',
                   )}
                 >
@@ -228,7 +228,7 @@ export default function YearPlanner({ year, initialEvents, todayIso }: YearPlann
               ))}
               <div
                 role="columnheader"
-                className="pb-1 text-right font-narrow text-[0.6875rem] font-bold uppercase text-ink-3 dark:text-snow-3"
+                className="pb-1 text-right font-narrow text-legend font-bold uppercase text-ink-3 dark:text-snow-3"
               >
                 Sorties
               </div>
@@ -366,7 +366,7 @@ function MonthCard({ year, month, activeIso, registerCell, ...cellProps }: RowPr
               key={i}
               role="columnheader"
               aria-hidden="true"
-              className="text-center font-narrow text-[0.6875rem] font-bold uppercase text-ink-3 dark:text-snow-3"
+              className="text-center font-narrow text-legend font-bold uppercase text-ink-3 dark:text-snow-3"
             >
               {letter}
             </div>
