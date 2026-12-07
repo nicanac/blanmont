@@ -84,6 +84,15 @@ describe('Linking a catalog trace to a ride (#255)', () => {
       for (const row of rows) expect(saveButton(row)).toBeDisabled();
     });
 
+    it('offers « Nouvelle trace » on every ride, to add a route missing from the catalogue', async () => {
+      stubFetch(Response.json(PAYLOAD));
+      render(<EventTraceLinker />);
+
+      for (const row of within(await screen.findByRole('list')).getAllByRole('form')) {
+        expect(within(row).getByRole('link', { name: /Nouvelle trace/ })).toHaveAttribute('href', '/admin/add-trace');
+      }
+    });
+
     it('links the picked trace on submit only, then shows it', async () => {
       const fetchMock = stubFetch(Response.json(PAYLOAD));
       render(<EventTraceLinker />);
