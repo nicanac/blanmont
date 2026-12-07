@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
-import { SheetHeader } from '@/app/components/carte/SheetHeader';
+import { SheetHeader, minSheetWidthCqi } from '@/app/components/carte/SheetHeader';
 
 describe('SheetHeader Component (app/components/carte/SheetHeader.tsx)', () => {
   it('renders title, description and sheet name in cartouche', () => {
@@ -142,5 +142,44 @@ describe('SheetHeader Component (app/components/carte/SheetHeader.tsx)', () => {
     const h1 = screen.getByRole('heading', { level: 1 });
     expect(h1.className).toContain('hyphens-auto');
     expect(h1.className).toContain('wrap-anywhere');
+  });
+
+  it('computes a full-bleed minimum sheet width for centered, off-center, and extreme focusX', () => {
+    expect(minSheetWidthCqi(50)).toBe(101);
+    expect(minSheetWidthCqi(62)).toBe(133);
+    expect(minSheetWidthCqi(36)).toBe(140);
+    expect(minSheetWidthCqi(62)).toBe(minSheetWidthCqi(38));
+
+    expect(minSheetWidthCqi(0)).toBe(1001);
+    expect(minSheetWidthCqi(100)).toBe(1001);
+    expect(minSheetWidthCqi(-10)).toBe(1001);
+    expect(minSheetWidthCqi(120)).toBe(1001);
+
+    const bandWidth = 2110;
+    for (const x of [36, 50, 58, 60, 62]) {
+      const sheet = Math.max(2300, (minSheetWidthCqi(x) / 100) * bandWidth);
+      const left = bandWidth / 2 - sheet * (x / 100);
+      const right = bandWidth / 2 + sheet * (1 - x / 100);
+      expect(left).toBeLessThanOrEqual(0);
+      expect(right).toBeGreaterThanOrEqual(bandWidth);
+    }
+  });
+
+  it('configures the map band as an inline-size container with focus-derived --sheet-min', () => {
+    const { container: leaderboardContainer } = render(
+      <SheetHeader sheet="Carré Vert 2025" title="Le Carré Vert 2025" focus={{ x: 62, y: 52 }} />
+    );
+    const band = leaderboardContainer.querySelector('[data-sheet-band]') as HTMLElement;
+    expect(band).not.toBeNull();
+    expect(band.className).toContain('@container');
+    expect(band.className).toContain('[--sheet:max(1500px,var(--sheet-min))]');
+    expect(band.className).toContain('sm:[--sheet:max(2300px,var(--sheet-min))]');
+    expect(band.style.getPropertyValue('--sheet-min')).toBe('133cqi');
+
+    const { container: defaultContainer } = render(
+      <SheetHeader sheet="Contact" title="Contact" />
+    );
+    const defaultBand = defaultContainer.querySelector('[data-sheet-band]') as HTMLElement;
+    expect(defaultBand.style.getPropertyValue('--sheet-min')).toBe('101cqi');
   });
 });

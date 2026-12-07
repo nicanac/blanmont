@@ -48,6 +48,18 @@ function focusCoordinates(x: number, y: number): string {
   return `${formatCoordinate(lat, 'lat')} · ${formatCoordinate(lon, 'lon')}`;
 }
 
+/**
+ * Minimum sheet width in `cqi` so a focus point at `focusX`% reaches both edges of its
+ * inline-size container (`left <= 0` and `left + sheet >= 100cqi`). Clamps the edge margin
+ * away from 0/100 so extreme coordinates stay finite, and adds 1 cqi of bleed against
+ * subpixel rounding on fractional DPR displays.
+ */
+export function minSheetWidthCqi(focusX: number): number {
+  const fx = Math.min(95, Math.max(5, focusX)) / 100;
+  const edge = Math.min(fx, 1 - fx);
+  return Math.ceil(50 / edge) + 1;
+}
+
 const toneStyles = {
   paper: {
     panel: 'bg-white text-ink dark:bg-night-2 dark:text-snow',
@@ -129,9 +141,18 @@ export function SheetHeader({
         className
       )}
     >
+      {/* Inline-size container so --sheet grows via cqi on wide viewports when focus.x is
+          off-center (matching Footer.tsx), while keeping the 1500px / 2300px floor. */}
       <div
-        className="relative h-32 overflow-hidden border-b border-line [--sheet:1500px] sm:h-40 sm:[--sheet:2300px] dark:border-night-line"
-        style={{ '--fx': String(focus.x / 100), '--fy': String(focus.y / 100) } as CSSVars}
+        data-sheet-band
+        className="@container relative h-32 overflow-hidden border-b border-line [--sheet:max(1500px,var(--sheet-min))] sm:h-40 sm:[--sheet:max(2300px,var(--sheet-min))] dark:border-night-line"
+        style={
+          {
+            '--fx': String(focus.x / 100),
+            '--fy': String(focus.y / 100),
+            '--sheet-min': `${minSheetWidthCqi(focus.x)}cqi`,
+          } as CSSVars
+        }
       >
         <TerritoryMap
           labels={2}
