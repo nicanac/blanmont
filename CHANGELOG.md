@@ -179,6 +179,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.116.1] - 2026-12-07
+
+### Chores
+- test(test): update logout logging test for view-as session lookup (#534) (`99433c9`)
 ## [0.116.0] - 2026-12-07
 
 ### Added
