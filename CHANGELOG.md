@@ -188,6 +188,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.123.0] - 2026-12-07
+
+### Added
+- feat(traces): optional quick questions in the route review (surface, traffic, effort) (#549) (`8658d19`)
 ## [0.122.0] - 2026-12-07
 
 ### Added
