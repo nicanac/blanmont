@@ -166,6 +166,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.107.0] - 2026-12-07
+
+### Added
+- feat(admin): list sent and scheduled notifications in a filterable table on /admin/notifications (#515) (`64c7772`)
+
+### Fixed
+- fix(admin): portal dropdown menus out of clipped containers so « Par page » opens on /admin/traces (#514) (`c5d038f`)
 ## [0.106.2] - 2026-12-07
 
 ### Fixed
