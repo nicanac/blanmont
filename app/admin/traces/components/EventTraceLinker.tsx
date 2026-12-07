@@ -316,20 +316,31 @@ function EventTraceRowForm({ row, traces, onSaved, wind }: RowProps): React.Reac
                 ? `${MAX_RIDE_TRACES} traces au plus`
                 : 'Ajouter une trace (autre groupe ou distance)'}
             </button>
-            <button
-              type="submit"
-              disabled={unchanged || saving}
-              className={cn(buttonVariants({ variant: 'admin-primary', size: 'sm' }), 'disabled:cursor-not-allowed disabled:opacity-50')}
-            >
-              <LinkIcon className="h-4 w-4" aria-hidden="true" />
-              {saving
-                ? 'Enregistrement…'
-                : payload.length === 0 && saved.length > 0
-                  ? 'Retirer'
-                  : saved.length === 0
-                    ? 'Lier'
-                    : 'Enregistrer'}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Reminder: a route missing from the catalogue can be added first, then linked here. */}
+              <Link
+                href="/admin/add-trace"
+                title="Le parcours n'est pas dans le catalogue ? Ajoutez-le, puis liez-le ici."
+                className={buttonVariants({ variant: 'admin-secondary', size: 'sm' })}
+              >
+                <PlusIcon className="h-4 w-4" aria-hidden="true" />
+                Nouvelle trace
+              </Link>
+              <button
+                type="submit"
+                disabled={unchanged || saving}
+                className={cn(buttonVariants({ variant: 'admin-primary', size: 'sm' }), 'disabled:cursor-not-allowed disabled:opacity-50')}
+              >
+                <LinkIcon className="h-4 w-4" aria-hidden="true" />
+                {saving
+                  ? 'Enregistrement…'
+                  : payload.length === 0 && saved.length > 0
+                    ? 'Retirer'
+                    : saved.length === 0
+                      ? 'Lier'
+                      : 'Enregistrer'}
+              </button>
+            </div>
           </div>
         </div>
       </form>
