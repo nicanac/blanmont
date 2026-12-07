@@ -187,6 +187,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.122.0] - 2026-12-07
+
+### Added
+- feat(home): members see the riders' reviews of last weekend's ride on the home cover while its review window is open (#547) (`c5c3a04`)
+
+### Fixed
+- fix(carte): extend the page header map across the full width on wide screens (#540) (#548) (`8b2482a`)
 ## [0.121.0] - 2026-12-07
 
 ### Added
