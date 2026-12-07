@@ -116,31 +116,24 @@ describe('Route sheet: reviews (#309)', () => {
 describe('Route sheet: admin tools (#309)', () => {
   it('renders nothing for a visitor or a plain member', () => {
     signIn(null);
-    const { container, rerender } = render(<AdminTraceTools traceId="trace_01" canGenerateFromKomoot />);
+    const { container, rerender } = render(<AdminTraceTools traceId="trace_01" />);
     expect(container).toBeEmptyDOMElement();
     signIn({ id: 'm-julie', name: 'Julie' });
-    rerender(<AdminTraceTools traceId="trace_01" canGenerateFromKomoot />);
+    rerender(<AdminTraceTools traceId="trace_01" />);
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('gives an admin or delegated traces officer the edit link and the picture tools', () => {
+  it('gives an admin or delegated traces officer the edit link only (no map-image forms)', () => {
     signIn({ id: 'm-nicolas', name: 'Nicolas' }, true);
-    render(<AdminTraceTools traceId="trace_01" canGenerateFromKomoot={false} />);
+    render(<AdminTraceTools traceId="trace_01" />);
     expect(screen.getByRole('link', { name: /modifier le parcours/i })).toHaveAttribute('href', '/admin/traces/trace_01/edit');
-    expect(screen.getByLabelText('Image de la carte (URL)')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /komoot/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Image de la carte (URL)')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
 
     signIn({ id: 'm-cap', name: 'Capitaine' }, false);
     adminAccess.value = { isAdmin: false, isOwner: false, sections: ['traces'] };
-    render(<AdminTraceTools traceId="trace_01" canGenerateFromKomoot />);
+    render(<AdminTraceTools traceId="trace_01" />);
     expect(screen.getAllByRole('link', { name: /modifier le parcours/i })).toHaveLength(2);
-    expect(screen.getByRole('button', { name: 'Reprendre l’image Komoot' })).toBeInTheDocument();
-  });
-
-  it('offers map preview generation for non-Komoot routes that have a polyline', () => {
-    signIn({ id: 'm-nicolas', name: 'Nicolas' }, true);
-    render(<AdminTraceTools traceId="trace_02" canGenerateFromKomoot={false} hasPolyline />);
-    expect(screen.getByRole('button', { name: 'Générer l’aperçu carte' })).toBeInTheDocument();
   });
 });
 
