@@ -186,6 +186,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.121.0] - 2026-12-07
+
+### Added
+- feat(admin): create roles on « Accès & Rôles » and choose the back-office sections each role opens (#546) (`05775b7`)
 ## [0.120.0] - 2026-12-07
 
 ### Added
