@@ -78,6 +78,15 @@ const COMMAND_ITEMS: CommandItem[] = [
     keywords: ['evenements', 'sorties', 'calendrier', 'agenda', 'pdf'],
   },
   {
+    id: 'page-events-planning',
+    name: 'Planning annuel',
+    category: 'Pages',
+    description: 'Les douze mois sur une feuille : un clic sur un jour planifie une sortie',
+    href: '/admin/events/planning',
+    icon: CalendarDaysIcon,
+    keywords: ['planning', 'annee', 'annuel', 'saison', 'calendrier', 'planifier'],
+  },
+  {
     id: 'page-traces',
     name: 'Traces & Parcours GPS',
     category: 'Pages',

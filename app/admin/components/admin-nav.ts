@@ -199,6 +199,8 @@ export function getAdminBreadcrumbs(pathname: string): AdminCrumb[] {
     crumbs.push({ label: 'Import du calendrier' });
   } else if (path === '/admin/events/prefill') {
     crumbs.push({ label: 'Préremplir le calendrier' });
+  } else if (path === '/admin/events/planning') {
+    crumbs.push({ label: 'Planning annuel' });
   } else if (path !== item.href && !item.matchExtra?.includes(path)) {
     const rest = path.slice(item.href.length + 1).split('/');
     if (rest[0] === 'new') crumbs.push({ label: item.newLabel ?? 'Nouveau' });
