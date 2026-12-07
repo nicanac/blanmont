@@ -11,7 +11,7 @@ vi.mock('next/server', () => ({ after: vi.fn(() => { throw new Error('outside a 
 vi.mock('@/app/lib/push/store', () => ({ listSubscriptions: m.listSubscriptions, removeSubscription: m.removeSubscription }));
 const { sendNotification, setVapidDetails, listSubscriptions, removeSubscription } = m;
 
-import { notifyInBackground, sendPush } from '@/app/lib/push/send';
+import { notifyInBackground, notifyMemberInBackground, sendPush, sendPushToMember } from '@/app/lib/push/send';
 
 const sub = (id: string, topics: string[], memberId = 'm1') => ({
   memberId,
@@ -80,5 +80,29 @@ describe('notifyInBackground', () => {
     expect(() => notifyInBackground('trace', message)).not.toThrow();
     await vi.waitFor(() => expect(error).toHaveBeenCalled());
     error.mockRestore();
+  });
+});
+
+describe('sendPushToMember (private messages)', () => {
+  it('reaches only that member’s devices that kept the topic on', async () => {
+    listSubscriptions.mockResolvedValue([sub('phone', ['prive', 'sondage'], 'paul'), sub('laptop', ['sondage'], 'paul')]);
+    const result = await sendPushToMember('paul', 'prive', message);
+    expect(listSubscriptions).toHaveBeenCalledWith('paul');
+    expect(result).toEqual({ recipients: 1, sent: 1, removed: 0, failed: 0 });
+    expect(JSON.parse(sendNotification.mock.calls[0][1])).toEqual({ ...message, tag: 'prive' });
+  });
+
+  it('does nothing without VAPID keys', async () => {
+    vi.stubEnv('VAPID_PRIVATE_KEY', '');
+    expect(await sendPushToMember('paul', 'prive', message)).toMatchObject({ skipped: 'not-configured' });
+    expect(listSubscriptions).not.toHaveBeenCalled();
+  });
+
+  it('runs in the background and never throws', async () => {
+    listSubscriptions.mockRejectedValue(new Error('RTDB down'));
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(() => notifyMemberInBackground('paul', 'prive', message)).not.toThrow();
+    await vi.waitFor(() => expect(spy).toHaveBeenCalled());
+    spy.mockRestore();
   });
 });

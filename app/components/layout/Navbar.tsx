@@ -47,6 +47,7 @@ import HeaderCart from '../shop/HeaderCart';
 import InstallAppButton from '../pwa/InstallAppButton';
 import CustomizeDashboardLink from '../app-dashboard/CustomizeDashboardLink';
 import { useIsStandalone } from '@/app/hooks/useIsStandalone';
+import { useUnreadMessages } from '@/app/hooks/useUnreadMessages';
 
 function isCurrentPath(pathname: string | null, href: string): boolean {
   return pathname === href || (href !== '/' && Boolean(pathname?.startsWith(`${href}/`)));
@@ -60,6 +61,17 @@ function LiveDot(): React.ReactElement {
     <span className="relative flex size-2" aria-hidden="true">
       <span className="absolute inline-flex size-full animate-ping rounded-full bg-vert-vif opacity-60" />
       <span className="relative inline-flex size-2 rounded-full bg-vert-vif" />
+    </span>
+  );
+}
+
+/** Unread count after a menu entry; the number is read as « 3 non lus ». */
+function CountBadge({ count }: { count?: number }): React.ReactElement | null {
+  if (!count) return null;
+  return (
+    <span className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-brand px-1.5 py-px text-legend font-bold tabular-nums text-white">
+      {count > 99 ? '99+' : count}
+      <span className="sr-only"> non lu{count > 1 ? 's' : ''}</span>
     </span>
   );
 }
@@ -107,7 +119,10 @@ function MenuItem({
               : 'text-ink group-hover:text-brand dark:text-snow dark:group-hover:text-brand-soft'
           )}
         >
-          {item.name}
+          <span className="flex min-w-0 items-center gap-2">
+            {item.name}
+            <CountBadge count={item.badge} />
+          </span>
           <ArrowRightIcon className="size-3.5 shrink-0 -translate-x-1 opacity-0 transition-all duration-150 group-hover:translate-x-0 group-hover:opacity-100" />
         </span>
         <span className="mt-0.5 block text-xs leading-snug text-ink-3 dark:text-snow-3">
@@ -155,6 +170,10 @@ export default function Navbar(): React.ReactElement {
   const pathname = usePathname();
   const isApp = useIsStandalone();
   const { user, logout, isAuthenticated, isAdmin } = useAuth();
+  const unreadMessages = useUnreadMessages(isAuthenticated);
+  const accountNavigation: NavItem[] = userNavigation.map((item) =>
+    item.href === '/messages' ? { ...item, badge: unreadMessages } : item
+  );
   // Officers get the Admin entry once their role opens a back-office section (same rule as proxy.ts).
   const access = useMyAdminAccess(isAdmin ? null : user?.id);
   const { settings: groupSettings } = useGroupLabels();
@@ -369,6 +388,7 @@ export default function Navbar(): React.ReactElement {
                             <span className="select-none font-narrow text-[0.8125rem] font-semibold uppercase tracking-[0.07em]">
                               Mon compte
                             </span>
+                            <CountBadge count={unreadMessages} />
                             <ChevronDownIcon
                               className={cn(
                                 'size-3.5 transition-transform duration-200',
@@ -401,7 +421,7 @@ export default function Navbar(): React.ReactElement {
                                       {user?.name}
                                     </p>
                                   </div>
-                                  {[...userNavigation, ...feedbackNavigation, ...adminNavigation].map((item) => (
+                                  {[...accountNavigation, ...feedbackNavigation, ...adminNavigation].map((item) => (
                                     <MenuItem
                                       key={item.name}
                                       item={item}
@@ -462,11 +482,18 @@ export default function Navbar(): React.ReactElement {
                   <PopoverButton className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-ink transition-colors hover:bg-paper-2 focus:outline-none focus-visible:outline-2 dark:text-snow dark:hover:bg-night-3">
                     <span className="sr-only">
                       {open ? 'Fermer le menu principal' : 'Ouvrir le menu principal'}
+                      {!open && unreadMessages > 0 && ` (${unreadMessages} message${unreadMessages > 1 ? 's' : ''} non lu${unreadMessages > 1 ? 's' : ''})`}
                     </span>
                     {open ? (
                       <XMarkIcon className="size-6" aria-hidden="true" />
                     ) : (
                       <Bars3Icon className="size-6" aria-hidden="true" />
+                    )}
+                    {!open && unreadMessages > 0 && (
+                      <span
+                        className="absolute right-2 top-2 size-2.5 rounded-full bg-brand ring-2 ring-paper dark:ring-night"
+                        aria-hidden="true"
+                      />
                     )}
                   </PopoverButton>
                 </div>
@@ -705,7 +732,7 @@ export default function Navbar(): React.ReactElement {
                           </div>
                         </div>
                         <div className="divide-y divide-line dark:divide-night-line">
-                          {[...userNavigation, ...feedbackNavigation, ...adminNavigation].map((item) => (
+                          {[...accountNavigation, ...feedbackNavigation, ...adminNavigation].map((item) => (
                             <PopoverButton
                               key={item.name}
                               as={Link}
@@ -714,6 +741,7 @@ export default function Navbar(): React.ReactElement {
                             >
                               <item.icon className="size-4 text-brand" aria-hidden="true" />
                               {item.name}
+                              <CountBadge count={item.badge} />
                             </PopoverButton>
                           ))}
                           <button

@@ -2,7 +2,8 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
-import { PencilSquareIcon, StarIcon } from '@heroicons/react/20/solid';
+import Link from 'next/link';
+import { EnvelopeIcon, PencilSquareIcon, StarIcon } from '@heroicons/react/20/solid';
 import { ChatBubbleLeftRightIcon } from '@heroicons/react/24/outline';
 import { cloudinaryRendition, PHOTO_WIDTH } from '@/app/lib/cloudinary-url';
 import { useAuth } from '@/app/context/AuthContext';
@@ -73,6 +74,11 @@ export default function FeedbackList({ feedbackList, authors }: FeedbackListProp
         const name = author?.name || fb.memberName || 'Membre du club';
         const hasPhoto = Boolean(author?.photoUrl) && !imgErrors[fb.id];
         const isOwn = Boolean(user?.id && fb.memberId === user.id);
+        // A signed-in member can answer another member's review privately (/messages, trace attached).
+        const replyHref =
+          user?.id && fb.memberId && !isOwn
+            ? `/messages/${encodeURIComponent(fb.memberId)}?trace=${encodeURIComponent(fb.traceId)}`
+            : null;
         const date = fb.createdAt ? formatShortDate(fb.createdAt) : null;
 
         return (
@@ -101,6 +107,16 @@ export default function FeedbackList({ feedbackList, authors }: FeedbackListProp
                 </h3>
                 <div className="flex items-center gap-2">
                   <StarRow rating={fb.rating} />
+                  {replyHref && (
+                    <Link
+                      href={replyHref}
+                      aria-label={`Répondre en privé à ${name}`}
+                      title="Répondre en privé"
+                      className="-my-2 inline-flex size-11 items-center justify-center rounded-sm text-ink-3 transition-colors duration-150 hover:bg-paper-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-brand dark:text-snow-3 dark:hover:bg-night-3 dark:hover:text-snow"
+                    >
+                      <EnvelopeIcon className="size-4" aria-hidden="true" />
+                    </Link>
+                  )}
                   {isOwn && (
                     <button
                       type="button"

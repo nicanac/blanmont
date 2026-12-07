@@ -38,6 +38,8 @@ The Blanmont web application operates on a **modern hybrid cloud architecture** 
 │   ├── /blog              (Club news, articles & announcements)                         │
 │   ├── /equipment         (Gobik club apparel catalogue)                                │
 │   ├── /feedback          (Trace reviews and ratings)                                   │
+│   ├── /messages          (Private messages, one thread per pair, docs/messaging.md)    │
+│   ├── /inbox             (Each member's conversations and unread counts)               │
 │   ├── /contact-requests  (Public /contact inquiries & back-office inbox status)        │
 │   ├── /leaderboard       (Member participation statistics & dates)                     │
 │   ├── /galleries         (Photo albums, Google Photos archives & image collections)    │

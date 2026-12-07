@@ -39,6 +39,29 @@ export async function sendPush(topic: PushTopic, message: PushMessage, onlyMembe
   setVapidDetails(config.subject, config.publicKey, config.privateKey);
 
   const targets = (await listSubscriptions(onlyMemberId)).filter((s) => onlyMemberId || s.topics.includes(topic));
+  return deliver(targets, topic, message, result);
+}
+
+/**
+ * Sends `message` to one member's devices subscribed to `topic` (a private message): unlike the
+ * back-office test, a device that turned the topic off gets nothing.
+ */
+export async function sendPushToMember(memberId: string, topic: PushTopic, message: PushMessage): Promise<SendResult> {
+  const result: SendResult = { recipients: 0, sent: 0, removed: 0, failed: 0 };
+  const config = vapidServerConfig();
+  if (!config) return { ...result, skipped: 'not-configured' };
+  setVapidDetails(config.subject, config.publicKey, config.privateKey);
+
+  const targets = (await listSubscriptions(memberId)).filter((s) => s.memberId === memberId && s.topics.includes(topic));
+  return deliver(targets, topic, message, result);
+}
+
+async function deliver(
+  targets: Awaited<ReturnType<typeof listSubscriptions>>,
+  topic: PushTopic,
+  message: PushMessage,
+  result: SendResult,
+): Promise<SendResult> {
   result.recipients = targets.length;
   const payload = JSON.stringify({ ...message, tag: topic });
 
@@ -88,6 +111,23 @@ export function notifyInBackground(topic: PushTopic, message: PushMessage): void
         }).then(() => undefined);
       },
       (error) => console.error(`[push] ${topic} notification failed:`, error),
+    );
+  try {
+    after(run);
+  } catch {
+    void run();
+  }
+}
+
+/**
+ * Fire and forget push to one member (a private message), after the response is sent. Not kept in
+ * the back-office history: a private message is nobody else's business.
+ */
+export function notifyMemberInBackground(memberId: string, topic: PushTopic, message: PushMessage): void {
+  const run = (): Promise<void> =>
+    sendPushToMember(memberId, topic, message).then(
+      () => undefined,
+      (error) => console.error(`[push] ${topic} notification to one member failed:`, error),
     );
   try {
     after(run);
