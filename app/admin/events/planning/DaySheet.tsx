@@ -39,6 +39,7 @@ function quickBody(ride: QuickRide): QuickRide {
     distances: ride.distances.trim(),
     group: ride.group,
     remarks: ride.remarks.trim(),
+    alternative: ride.alternative.trim(),
   };
 }
 
@@ -164,7 +165,7 @@ export default function DaySheet({ iso, events, onClose, onSaved, onDeleted }: D
           toast.error(result?.error || "Impossible d'ajouter la sortie");
           return;
         }
-        onSaved({ id: result.id, address: '', alternative: '', gpxUrl: '', ...body });
+        onSaved({ id: result.id, address: '', gpxUrl: '', ...body });
         toast.success(`Sortie ajoutée · ${longDayLabel(body.isoDate)}`);
       }
       // Back to the grid, on the day just planned: the dialog returns focus to its cell.
@@ -258,6 +259,11 @@ export default function DaySheet({ iso, events, onClose, onSaved, onDeleted }: D
                       <p className="font-narrow text-xs tabular-nums text-ink-3 dark:text-snow-3">
                         {[event.departure, event.group || 'Blanmont', event.distances].filter(Boolean).join(' · ')}
                       </p>
+                      {event.alternative ? (
+                        <p className="truncate text-xs text-ink-2 dark:text-snow-2">
+                          <span className="font-semibold">Alternative :</span> {event.alternative}
+                        </p>
+                      ) : null}
                     </div>
                     {confirming ? (
                       <div className="flex items-center gap-2" role="group" aria-label="Confirmer la suppression">
@@ -391,6 +397,20 @@ export default function DaySheet({ iso, events, onClose, onSaved, onDeleted }: D
                   className={cn(adminInputClass, 'tabular-nums')}
                 />
               </div>
+            </div>
+
+            <div>
+              <label htmlFor={`${fieldId}-alternative`} className={adminLabelClass}>
+                Alternative
+              </label>
+              <input
+                id={`${fieldId}-alternative`}
+                maxLength={300}
+                value={form.alternative}
+                onChange={set('alternative')}
+                placeholder="Sortie VTT/Gravel si pluie"
+                className={adminInputClass}
+              />
             </div>
 
             <div>
