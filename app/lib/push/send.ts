@@ -5,8 +5,8 @@
 import { sendNotification, setVapidDetails } from 'web-push';
 import { after } from 'next/server';
 import { vapidServerConfig } from './config';
+import { recordPushNotification } from './history';
 import { listSubscriptions, removeSubscription } from './store';
-import { pushLogEntry, recordPushSend, type PushSender } from './log';
 import type { PushTopic } from './topics';
 
 export interface PushMessage {
@@ -31,15 +31,8 @@ const TTL_SECONDS = 24 * 60 * 60;
 /**
  * Sends `message` to every device subscribed to `topic`, or, with `onlyMemberId`, to that member's
  * devices whatever their topics (the « envoyez-moi un test » of the back office).
- * Every attempted send is written to the push log (`sender` = the committee member, if any); a
- * failing log write never fails the send.
  */
-export async function sendPush(
-  topic: PushTopic,
-  message: PushMessage,
-  onlyMemberId?: string,
-  sender?: PushSender,
-): Promise<SendResult> {
+export async function sendPush(topic: PushTopic, message: PushMessage, onlyMemberId?: string): Promise<SendResult> {
   const result: SendResult = { recipients: 0, sent: 0, removed: 0, failed: 0 };
   const config = vapidServerConfig();
   if (!config) return { ...result, skipped: 'not-configured' };
@@ -67,9 +60,6 @@ export async function sendPush(
       }),
     );
   }
-  await recordPushSend(pushLogEntry(topic, message, result, { target: onlyMemberId ? 'me' : 'all', sender })).catch((error) =>
-    console.error('[push] log write failed:', error),
-  );
   return result;
 }
 
@@ -80,7 +70,23 @@ export async function sendPush(
 export function notifyInBackground(topic: PushTopic, message: PushMessage): void {
   const run = (): Promise<void> =>
     sendPush(topic, message).then(
-      () => undefined,
+      (result) => {
+        if (result.skipped) return;
+        return recordPushNotification({
+          topic,
+          title: message.title,
+          body: message.body,
+          url: message.url || '/',
+          status: result.recipients > 0 && result.sent === 0 && result.failed > 0 ? 'failed' : 'sent',
+          kind: 'auto',
+          at: new Date().toISOString(),
+          recipients: result.recipients,
+          sent: result.sent,
+          failed: result.failed,
+          removed: result.removed,
+          actor: 'Automatique',
+        }).then(() => undefined);
+      },
       (error) => console.error(`[push] ${topic} notification failed:`, error),
     );
   try {

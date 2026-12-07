@@ -1,21 +1,27 @@
 'use client';
 
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useId, useState } from 'react';
+import Link from 'next/link';
 import { toast } from 'sonner';
-import { MinusIcon, PlusIcon, QuestionMarkCircleIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { ArrowLeftIcon, MinusIcon, PlusIcon, QuestionMarkCircleIcon } from '@heroicons/react/24/outline';
 import type { Equipment } from '@/app/types/equipment';
 import GobikSizeGuide from '@/app/components/equipment/GobikSizeGuide';
+import OrderHowTo from '@/app/components/payments/OrderHowTo';
+import type { PaymentContact } from '@/app/lib/payments/settings';
 import { formatCampaignDeadline, formatEuro } from '@/app/components/payments/format';
-import { maxAddable, sizeAvailability, type ShopCampaign } from '@/app/lib/shop/availability';
+import { inCampaign, isOrderable, maxAddable, sizeAvailability, type ShopCampaign } from '@/app/lib/shop/availability';
 import { useCart } from '@/app/lib/shop/useCart';
 import { cleanDescription, cutLabel } from '@/app/utils/equipment';
+import { cn } from '@/app/utils/cn';
+import CartBar from './CartBar';
 import ProductPhoto from './ProductPhoto';
 
-interface ProductDialogProps {
+interface ProductDetailProps {
   product: Equipment;
+  equipment: Equipment[];
   campaign: ShopCampaign | null;
-  /** Called once the dialog is dismissed (Esc, outside click, close button or after adding). */
-  onClose: () => void;
+  isMember: boolean;
+  paymentContact?: PaymentContact | null;
 }
 
 /** Size to preselect: the usual middle size when it can be ordered, otherwise the first one that can. */
@@ -32,113 +38,75 @@ function stockLabel(state: ReturnType<typeof sizeAvailability>): string {
 }
 
 /**
- * Product sheet of the catalogue: pick a size and a quantity, see whether it comes from the club stock
- * or from the open group order, add it to the order form. A native modal <dialog>: the browser handles
- * focus, Esc and the inert page.
+ * Full-page product sheet (/le-club/equipement/[id]): pick a size and a quantity, see whether it
+ * comes from the club stock or from the open group order, and add it to the order form.
  */
-export default function ProductDialog({ product, campaign, onClose }: ProductDialogProps): React.ReactElement {
-  const titleId = useId();
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const switching = useRef(false);
+export default function ProductDetail({
+  product,
+  equipment,
+  campaign,
+  isMember,
+  paymentContact = null,
+}: ProductDetailProps): React.ReactElement {
+  const qtyLabelId = useId();
   const { cart, add } = useCart();
   const [size, setSize] = useState(() => defaultSize(product, campaign));
   const [quantity, setQuantity] = useState(1);
   const [guideOpen, setGuideOpen] = useState(false);
 
-  // The size guide is a layer of its own: the sheet steps aside while it is open, then comes back.
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (guideOpen && dialog.open) {
-      switching.current = true;
-      dialog.close();
-    } else if (!guideOpen && !dialog.open) {
-      if (typeof dialog.showModal === 'function') dialog.showModal();
-      else dialog.setAttribute('open', '');
-    }
-  }, [guideOpen]);
-
-  // Light dismiss where `closedby` is not supported (Safari): a press and a release outside the box close it.
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
-    const outside = (e: PointerEvent): boolean => {
-      const r = dialog.getBoundingClientRect();
-      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-    };
-    let pressedOutside = false;
-    const down = (e: PointerEvent): void => {
-      pressedOutside = outside(e);
-    };
-    const up = (e: PointerEvent): void => {
-      if (pressedOutside && outside(e)) dialog.close();
-    };
-    dialog.addEventListener('pointerdown', down);
-    dialog.addEventListener('pointerup', up);
-    return () => {
-      dialog.removeEventListener('pointerdown', down);
-      dialog.removeEventListener('pointerup', up);
-    };
-  }, []);
-
   const availability = sizeAvailability(product, size, campaign, cart, quantity);
+  const orderable = isOrderable(product, campaign);
   const anyOrderable = product.sizes.some((s) => sizeAvailability(product, s, campaign, cart).state !== 'out');
   const limit = maxAddable(product, size, campaign, cart);
   const canAdd = availability.state !== 'out' && limit >= 1;
   const unitCents = Math.round(product.price * 100);
   const chosenQuantity = Math.min(quantity, Math.max(1, limit));
+  const viaCampaign = inCampaign(product, campaign);
 
   const handleAdd = (): void => {
     if (!canAdd) return;
     add({ productId: product.id, size, quantity: chosenQuantity });
     toast.success(`${product.name} (${size}) ajouté au bon de commande`);
-    dialogRef.current?.close();
-  };
-
-  const handleClose = (): void => {
-    if (switching.current) {
-      switching.current = false;
-      return;
-    }
-    onClose();
+    setQuantity(1);
   };
 
   return (
     <>
-      <dialog
-        ref={dialogRef}
-        onClose={handleClose}
-        aria-labelledby={titleId}
-        // closedby is not in React's types yet; the pointer fallback above covers Safari.
-        {...({ closedby: 'any' } as Record<string, string>)}
-        className="m-auto max-h-[calc(100dvh-1.5rem)] w-[min(56rem,calc(100vw-1.5rem))] overflow-y-auto overscroll-contain rounded-xl border border-line bg-white p-0 text-ink backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-black/70 dark:border-night-line dark:bg-night-2 dark:text-snow"
+      <div
+        className={cn(
+          'mx-auto max-w-7xl space-y-10 px-4 py-8 sm:px-6 sm:py-12 lg:px-8',
+          cart.length > 0 && 'pb-28'
+        )}
       >
-        <div className="grid md:grid-cols-[2fr_3fr]">
-          <ProductPhoto
-            product={product}
-            sizes="(max-width: 768px) 100vw, 360px"
-            className="aspect-[4/3] w-full md:aspect-auto md:min-h-full"
-          />
+        <div className="grid gap-6 lg:grid-cols-12 lg:items-start lg:gap-8">
+          <div className="relative overflow-hidden rounded-sm border border-line bg-white lg:col-span-5 dark:border-night-line dark:bg-night-2">
+            <ProductPhoto
+              product={product}
+              sizes="(max-width: 1024px) 100vw, 42vw"
+              className="aspect-[4/5] w-full"
+            />
+            <span className="absolute left-3 top-3 inline-flex items-center rounded-full bg-ink px-2.5 py-0.5 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-white">
+              {product.category}
+            </span>
+            {!orderable && (
+              <span className="absolute right-3 top-3 inline-flex rounded-full bg-brand-strong px-2.5 py-0.5 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-white">
+                {product.isAvailable ? 'Épuisé' : 'Indisponible'}
+              </span>
+            )}
+          </div>
 
-          <div className="space-y-6 p-5 sm:p-7">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="font-narrow text-xs font-bold uppercase tracking-[0.08em] text-brand-strong dark:text-brand-soft">
-                  {product.category}
-                </p>
-                <h1 id={titleId} className="mt-1 text-xl font-bold tracking-tight text-ink dark:text-white">
-                  {product.name}
-                </h1>
-                {product.cut && <p className="mt-1 text-xs text-ink-3 dark:text-snow-3">{cutLabel(product.cut)}</p>}
-              </div>
-              <button
-                type="button"
-                onClick={() => dialogRef.current?.close()}
-                aria-label="Fermer"
-                className="-mr-2 -mt-2 inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-md text-ink-3 hover:text-ink dark:text-snow-3 dark:hover:text-white"
-              >
-                <XMarkIcon className="h-5 w-5" aria-hidden="true" />
-              </button>
+          <section
+            aria-label={`Fiche ${product.name}`}
+            className="space-y-6 rounded-sm border border-line bg-white p-5 sm:p-8 lg:col-span-7 dark:border-night-line dark:bg-night-2"
+          >
+            <div className="space-y-1.5">
+              <p className="font-narrow text-xs font-bold uppercase tracking-[0.08em] text-brand-strong dark:text-brand-soft">
+                {product.category}
+              </p>
+              <h2 className="font-semiwide text-xl font-extrabold tracking-tight text-ink sm:text-2xl dark:text-white">
+                {product.name}
+              </h2>
+              {product.cut && <p className="text-xs font-medium text-ink-3 dark:text-snow-3">{cutLabel(product.cut)}</p>}
             </div>
 
             <p className="text-sm leading-relaxed text-ink-2 dark:text-snow-2">{cleanDescription(product.description)}</p>
@@ -147,11 +115,13 @@ export default function ProductDialog({ product, campaign, onClose }: ProductDia
               <span className="font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
                 Prix à la pièce
               </span>
-              <span className="text-2xl font-extrabold tabular-nums tracking-tight">{formatEuro(product.price)}</span>
+              <span className="text-2xl font-extrabold tabular-nums tracking-tight text-ink dark:text-white">
+                {formatEuro(product.price)}
+              </span>
             </div>
 
-            <fieldset className="min-w-0 space-y-2">
-              <div className="flex items-center justify-between gap-3">
+            <fieldset className="min-w-0 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <legend className="font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink dark:text-white">
                   Taille
                 </legend>
@@ -160,7 +130,7 @@ export default function ProductDialog({ product, campaign, onClose }: ProductDia
                   onClick={() => setGuideOpen(true)}
                   className="inline-flex min-h-[44px] cursor-pointer items-center gap-1 text-xs font-semibold text-brand-strong hover:underline dark:text-brand-soft"
                 >
-                  <QuestionMarkCircleIcon className="h-4 w-4" aria-hidden="true" />
+                  <QuestionMarkCircleIcon className="size-4" aria-hidden="true" />
                   <span>Guide des tailles Gobik</span>
                 </button>
               </div>
@@ -178,11 +148,12 @@ export default function ProductDialog({ product, campaign, onClose }: ProductDia
                       }}
                       disabled={state.state === 'out'}
                       aria-pressed={selected}
-                      className={`inline-flex min-h-[44px] min-w-[4.5rem] cursor-pointer flex-col items-center justify-center rounded-md border px-3 py-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                      className={cn(
+                        'inline-flex min-h-[44px] min-w-[4.5rem] cursor-pointer flex-col items-center justify-center rounded-sm border px-3 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-40',
                         selected
                           ? 'border-ink bg-ink text-white dark:border-white dark:bg-white dark:text-ink'
-                          : 'border-line bg-paper text-ink hover:border-ink/40 dark:border-night-line dark:bg-night-2 dark:text-snow dark:hover:border-white/40'
-                      }`}
+                          : 'border-line bg-paper text-ink hover:border-ink/40 dark:border-night-line dark:bg-night-3 dark:text-snow dark:hover:border-white/40'
+                      )}
                     >
                       <span className="font-narrow text-sm font-bold uppercase">{s}</span>
                       <span className="text-legend font-medium tabular-nums">{stockLabel(state)}</span>
@@ -192,15 +163,18 @@ export default function ProductDialog({ product, campaign, onClose }: ProductDia
               </div>
             </fieldset>
 
-            <div className="flex items-end justify-between gap-4">
+            <div className="flex items-end justify-between gap-4 border-t border-line pt-4 dark:border-night-line">
               <div>
-                <div id={`${titleId}-qty`} className="mb-1.5 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink dark:text-white">
+                <div
+                  id={qtyLabelId}
+                  className="mb-1.5 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink dark:text-white"
+                >
                   Quantité
                 </div>
                 <div
                   role="group"
-                  aria-labelledby={`${titleId}-qty`}
-                  className="inline-flex items-center rounded-md border border-line bg-paper dark:border-night-line dark:bg-night-2"
+                  aria-labelledby={qtyLabelId}
+                  className="inline-flex items-center rounded-sm border border-line bg-paper dark:border-night-line dark:bg-night-3"
                 >
                   <button
                     type="button"
@@ -209,7 +183,7 @@ export default function ProductDialog({ product, campaign, onClose }: ProductDia
                     aria-label="Moins"
                     className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center text-ink-3 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 dark:text-snow-3 dark:hover:text-white"
                   >
-                    <MinusIcon className="h-4 w-4" aria-hidden="true" />
+                    <MinusIcon className="size-4" aria-hidden="true" />
                   </button>
                   <output aria-live="polite" className="w-10 text-center text-sm font-bold tabular-nums">
                     {chosenQuantity}
@@ -221,7 +195,7 @@ export default function ProductDialog({ product, campaign, onClose }: ProductDia
                     aria-label="Plus"
                     className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center text-ink-3 hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 dark:text-snow-3 dark:hover:text-white"
                   >
-                    <PlusIcon className="h-4 w-4" aria-hidden="true" />
+                    <PlusIcon className="size-4" aria-hidden="true" />
                   </button>
                 </div>
               </div>
@@ -246,21 +220,34 @@ export default function ProductDialog({ product, campaign, onClose }: ProductDia
               {availability.state === 'out' &&
                 (anyOrderable
                   ? 'Cette taille n’est plus disponible. Choisissez-en une autre.'
-                  : 'Cet article est épuisé pour l’instant. Il redevient commandable à l’ouverture d’une commande groupée.')}
+                  : viaCampaign && campaign
+                    ? `Cet article est disponible dans la commande groupée « ${campaign.title} ».`
+                    : 'Cet article est épuisé pour l’instant. Il redevient commandable à l’ouverture d’une commande groupée.')}
             </p>
 
-            <button
-              type="button"
-              onClick={handleAdd}
-              disabled={!canAdd}
-              className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-brand px-5 py-3 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-white transition-colors hover:bg-brand-strong active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <PlusIcon className="h-4 w-4" aria-hidden="true" />
-              <span>Ajouter au bon de commande</span>
-            </button>
-          </div>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <button
+                type="button"
+                onClick={handleAdd}
+                disabled={!canAdd}
+                className="inline-flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-md bg-brand px-5 py-3 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-white transition-colors hover:bg-brand-strong active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <PlusIcon className="size-4" aria-hidden="true" />
+                <span>Ajouter au bon de commande</span>
+              </button>
+              <Link
+                href="/le-club/equipement"
+                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md border border-line bg-paper px-4 py-2.5 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink transition-colors hover:bg-paper-2 dark:border-night-line dark:bg-night-3 dark:text-snow dark:hover:bg-night-line"
+              >
+                <ArrowLeftIcon className="size-4" aria-hidden="true" />
+                <span>Catalogue</span>
+              </Link>
+            </div>
+          </section>
         </div>
-      </dialog>
+
+        <OrderHowTo contact={paymentContact} />
+      </div>
 
       <GobikSizeGuide
         isOpen={guideOpen}
@@ -272,6 +259,7 @@ export default function ProductDialog({ product, campaign, onClose }: ProductDia
           setQuantity(1);
         }}
       />
+      <CartBar equipment={equipment} isMember={isMember} />
     </>
   );
 }

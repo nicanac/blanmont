@@ -5,27 +5,10 @@ import React from 'react';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const toastSuccess = vi.fn();
-vi.mock('sonner', () => ({ toast: { success: (...a: unknown[]) => toastSuccess(...a), error: vi.fn() } }));
-vi.mock('@/app/components/equipment/GobikSizeGuide', () => ({
-  default: ({ isOpen }: { isOpen: boolean }) => (isOpen ? <div>Guide des tailles ouvert</div> : null),
-}));
-
 import EquipmentCatalogue from '@/app/(public)/le-club/equipement/EquipmentCatalogue';
 import { resetCartStore } from '@/app/lib/shop/useCart';
 
-// jsdom may not implement the modal <dialog> API: a minimal stand-in keeps `open` and the close event.
 beforeEach(() => {
-  const proto = HTMLDialogElement.prototype;
-  proto.showModal = function showModal(this: HTMLDialogElement) {
-    this.setAttribute('open', '');
-  };
-  proto.close = function close(this: HTMLDialogElement) {
-    if (!this.hasAttribute('open')) return;
-    this.removeAttribute('open');
-    this.dispatchEvent(new Event('close'));
-  };
-  toastSuccess.mockReset();
   window.localStorage.clear();
   resetCartStore();
 });
@@ -37,14 +20,11 @@ const vest = { ...base, id: 'v1', name: 'Veste', category: 'Veste', price: 105, 
 const equipment = [jersey, bibs, vest];
 const campaign = { id: 'c1', title: 'Hiver', closesAt: '2026-12-12T19:00:00.000Z', equipmentIds: ['b1'] };
 
-const open = (name: string): void => {
-  fireEvent.click(screen.getByRole('button', { name }));
-};
-
 describe('EquipmentCatalogue', () => {
-  it('shows each article with its price, stock per size and an out-of-stock mark', () => {
+  it('shows each article with its price, stock per size, out-of-stock mark, and links to its own page (#511)', () => {
     render(<EquipmentCatalogue equipment={equipment} campaign={null} isMember />);
     const card = screen.getByRole('heading', { name: 'Maillot été' }).closest('article') as HTMLElement;
+    expect(within(card).getByRole('link', { name: 'Maillot été' })).toHaveAttribute('href', '/le-club/equipement/j1');
     expect(within(card).getByText(/79,50 €/)).toBeInTheDocument();
     expect(within(card).getByText('S–L')).toBeInTheDocument();
     const run = within(card).getByRole('list', { name: 'Tailles' });
@@ -55,11 +35,13 @@ describe('EquipmentCatalogue', () => {
     expect(within(run).getAllByRole('listitem')).toHaveLength(7);
     expect(within(run).getByText('XL : pas fabriqué dans ce modèle')).toBeInTheDocument();
     const out = screen.getByRole('heading', { name: 'Veste' }).closest('article') as HTMLElement;
+    expect(within(out).getByRole('link', { name: 'Veste' })).toHaveAttribute('href', '/le-club/equipement/v1');
     expect(within(out).getByText('Épuisé')).toBeInTheDocument();
     expect(within(out).getByText(/pas de stock/i)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('keeps the supplier reference and the internal code out of the public cards and sheet', () => {
+  it('keeps the supplier reference and the internal code out of the public cards', () => {
     const raw = {
       ...jersey,
       id: 'r1',
@@ -73,11 +55,6 @@ describe('EquipmentCatalogue', () => {
     const card = screen.getByRole('heading', { name: 'Maillot HYDER' }).closest('article') as HTMLElement;
     expect(card).toHaveTextContent('Maillot manche longue HYDER.');
     expect(card).not.toHaveTextContent(/custom|sleeve|MaiManLonHO|code/i);
-
-    open('Maillot HYDER');
-    const dialog = screen.getByRole('dialog', { name: 'Maillot HYDER' });
-    expect(dialog).toHaveTextContent('Coupe ajustée');
-    expect(dialog).not.toHaveTextContent(/custom|sleeve|MaiManLonHO|slim fit/i);
   });
 
   it('draws a placeholder per garment without writing a code over the labels', () => {
@@ -101,81 +78,47 @@ describe('EquipmentCatalogue', () => {
     expect(section.className).toMatch(/dark:bg-night-2/);
   });
 
-  it('filters by category (taken from the catalogue) and by what can be ordered now', () => {
+  it('filters by category chips with counts, search, availability and active filter pills (#510)', () => {
     render(<EquipmentCatalogue equipment={equipment} campaign={null} isMember />);
-    fireEvent.click(screen.getByRole('button', { name: 'Cuissard' }));
+    const categoryGroup = screen.getByRole('group', { name: 'Filtrer par catégorie' });
+    fireEvent.click(within(categoryGroup).getByRole('button', { name: 'Cuissard 1' }));
+    expect(within(categoryGroup).getByRole('button', { name: 'Cuissard 1' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getAllByRole('article')).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Tous' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer le filtre de catégorie' }));
+    expect(screen.getAllByRole('article')).toHaveLength(3);
+
     fireEvent.click(screen.getByRole('checkbox', { name: /seulement ce que je peux commander/i }));
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(screen.getByText('Maillot été')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /tout effacer/i }));
+    expect(screen.getAllByRole('article')).toHaveLength(3);
+    fireEvent.change(screen.getByRole('searchbox', { name: /rechercher un article/i }), {
+      target: { value: 'ete' },
+    });
     expect(screen.getAllByRole('article')).toHaveLength(1);
     expect(screen.getByText('Maillot été')).toBeInTheDocument();
   });
 
-  it('adds a size and a quantity to the order form and shows the bar with the total', () => {
+  it('opens the phone « Filtres » drawer with wrapped category chips and live result count (#510)', () => {
     render(<EquipmentCatalogue equipment={equipment} campaign={null} isMember />);
-    expect(screen.queryByLabelText('Votre bon de commande')).toBeNull();
-
-    open('Maillot été');
-    const dialog = screen.getByRole('dialog', { name: 'Maillot été' });
-    expect(within(dialog).getByRole('button', { name: /^S\s*Épuisé$/ })).toBeDisabled();
-    fireEvent.click(within(dialog).getByRole('button', { name: /^L\s*5 en stock$/ }));
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Plus' }));
-    expect(within(dialog).getByText(/159,00 €/)).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole('button', { name: /ajouter au bon de commande/i }));
-
-    expect(toastSuccess).toHaveBeenCalledWith(expect.stringContaining('Maillot été (L)'));
-    const bar = screen.getByLabelText('Votre bon de commande');
-    expect(bar).toHaveTextContent('2 articles');
-    expect(bar).toHaveTextContent('159,00 €');
-    expect(within(bar).getByRole('link', { name: /voir le bon et payer/i })).toHaveAttribute('href', '/checkout');
-    expect(JSON.parse(window.localStorage.getItem('blanmont-cart-v1') as string)).toEqual([
-      { productId: 'j1', size: 'L', quantity: 2 },
-    ]);
+    fireEvent.click(screen.getByRole('button', { name: /^Filtres/ }));
+    const drawer = screen.getByRole('dialog', { name: 'Filtres' });
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Veste 1' }));
+    expect(within(drawer).getByRole('button', { name: 'Voir 1 article' })).toBeInTheDocument();
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Voir 1 article' }));
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Filtres (1 actif)' })).toBeInTheDocument();
   });
 
-  it('cannot add more than the stock holds, counting what is already in the cart', () => {
-    render(<EquipmentCatalogue equipment={equipment} campaign={null} isMember />);
-    open('Maillot été');
-    let dialog = screen.getByRole('dialog', { name: 'Maillot été' });
-    fireEvent.click(within(dialog).getByRole('button', { name: /^M\s*1 en stock$/ }));
-    expect(within(dialog).getByRole('button', { name: 'Plus' })).toBeDisabled(); // 1 in stock
-    fireEvent.click(within(dialog).getByRole('button', { name: /ajouter au bon de commande/i }));
-
-    open('Maillot été');
-    dialog = screen.getByRole('dialog', { name: 'Maillot été' });
-    expect(within(dialog).getByRole('button', { name: /^M\s*Épuisé$/ })).toBeDisabled(); // the only unit is in the cart
-  });
-
-  it('offers every size through the open group order, including the sold-out ones', () => {
+  it('shows the open group order banner and filters to its articles', () => {
     render(<EquipmentCatalogue equipment={equipment} campaign={campaign} isMember />);
     expect(screen.getByLabelText('Commande groupée ouverte')).toHaveTextContent('Hiver');
     expect(screen.getByLabelText('Commande groupée ouverte')).toHaveTextContent(/12 décembre 2026/);
 
     fireEvent.click(screen.getByRole('button', { name: 'Voir ces articles' }));
     expect(screen.getAllByRole('article')).toHaveLength(1);
-
-    open('Cuissard long');
-    const dialog = screen.getByRole('dialog', { name: 'Cuissard long' });
-    const size = within(dialog).getByRole('button', { name: /^S\s*Commande groupée$/ });
-    expect(size).toBeEnabled();
-    expect(within(dialog).getByText(/part dans la commande groupée « hiver »/i)).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole('button', { name: /ajouter au bon de commande/i }));
-    expect(screen.getByLabelText('Votre bon de commande')).toHaveTextContent('60,00 €');
-  });
-
-  it('tells a visitor that the login comes at payment time and that the cart is kept', () => {
-    render(<EquipmentCatalogue equipment={equipment} campaign={null} isMember={false} />);
-    open('Maillot été');
-    fireEvent.click(within(screen.getByRole('dialog', { name: 'Maillot été' })).getByRole('button', { name: /ajouter au bon de commande/i }));
-    expect(screen.getByLabelText('Votre bon de commande')).toHaveTextContent(/connexion demandée avant le paiement/i);
-  });
-
-  it('steps aside for the size guide and comes back with the same sheet', () => {
-    render(<EquipmentCatalogue equipment={equipment} campaign={null} isMember />);
-    open('Maillot été');
-    fireEvent.click(screen.getByRole('button', { name: /guide des tailles gobik/i }));
-    expect(screen.getByText('Guide des tailles ouvert')).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: 'Maillot été' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Cuissard long' })).toHaveAttribute('href', '/le-club/equipement/b1');
   });
 });
 

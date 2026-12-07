@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { createPortal } from 'react-dom';
 import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui/react-dom';
 import { CheckIcon, ChevronDownIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/20/solid';
 import { cn } from '@/app/utils/cn';
@@ -19,9 +20,9 @@ import { fieldClass } from './Field';
  *   filtered; in the list ↑ ↓ Home End PgUp PgDn move, Enter picks, Esc closes (and never closes a
  *   dialog around it), Tab leaves.
  * - Panel: positioned by Floating UI (flips above near the bottom edge, never wider than the
- *   screen), `position: fixed` so a table or scroll box cannot clip it, rendered next to the
- *   trigger so it also works inside a native `<dialog>`. Paper sheet with a hairline and the menu
- *   shadow, plotted in with the sheet easing (`select-panel-in`, motion opt-in only).
+ *   screen), `position: fixed` portaled to `document.body` (or the enclosing `<dialog>` top layer)
+ *   so `@container`, `overflow: hidden` or transforms cannot trap or clip it. Paper sheet with a
+ *   hairline and the menu shadow, plotted in with the sheet easing (`select-panel-in`, motion opt-in only).
  */
 
 /** From this many options the search field is printed; below, typing still filters. */
@@ -227,6 +228,7 @@ export function Select({
   const selected = all.find((o) => o.value === current);
 
   const [open, setOpen] = React.useState(false);
+  const [portalTarget, setPortalTarget] = React.useState<Element | null>(null);
   const [query, setQuery] = React.useState('');
   const [active, setActive] = React.useState(0);
   const [invalid, setInvalid] = React.useState(false);
@@ -237,6 +239,7 @@ export function Select({
   const listRef = React.useRef<HTMLDivElement | null>(null);
   const hiddenRef = React.useRef<HTMLInputElement | null>(null);
 
+  const showSearch = searchable ?? all.length >= SEARCH_FROM;
   const { refs, floatingStyles, placement } = useFloating({
     open,
     placement: 'bottom-start',
@@ -252,7 +255,7 @@ export function Select({
         padding: 8,
         apply({ rects, availableHeight, elements }) {
           Object.assign(elements.floating.style, {
-            minWidth: `${Math.max(rects.reference.width, 224)}px`,
+            minWidth: `${Math.max(rects.reference.width, showSearch ? 224 : 112)}px`,
             maxWidth: 'min(28rem, calc(100vw - 1rem))',
             maxHeight: `${Math.max(160, Math.min(availableHeight, 400))}px`,
           });
@@ -261,7 +264,6 @@ export function Select({
     ],
   });
 
-  const showSearch = searchable ?? all.length >= SEARCH_FROM;
   const visible = React.useMemo(() => filterOptions(all, query), [all, query]);
   const sections = React.useMemo(() => toSections(visible), [visible]);
 
@@ -287,6 +289,7 @@ export function Select({
       const at = list.findIndex((o) => o.value === current && !o.disabled);
       setQuery(initialQuery);
       setActive(initialQuery ? Math.max(0, list.findIndex((o) => !o.disabled)) : at >= 0 ? at : Math.max(0, list.findIndex((o) => !o.disabled)));
+      setPortalTarget(triggerRef.current?.closest('dialog') ?? document.body);
       setOpen(true);
     },
     [all, current, disabled]
@@ -472,132 +475,135 @@ export function Select({
         />
       )}
 
-      {open && (
-        <div
-          ref={setPanel}
-          style={{ ...floatingStyles, transformOrigin: `${origin} left` }}
-          data-side={placement.split('-')[0]}
-          onKeyDown={onPanelKeyDown}
-          className={cn(
-            'select-panel z-50 flex flex-col overflow-hidden rounded-md border border-line-strong bg-white text-ink shadow-lg dark:border-night-line-strong dark:bg-night-2 dark:text-snow',
-            panelClassName
-          )}
-        >
+      {open &&
+        portalTarget &&
+        createPortal(
           <div
+            ref={setPanel}
+            style={{ ...floatingStyles, transformOrigin: `${origin} left` }}
+            data-side={placement.split('-')[0]}
+            onKeyDown={onPanelKeyDown}
             className={cn(
-              'relative shrink-0 border-b border-line focus-within:border-brand dark:border-night-line dark:focus-within:border-brand-soft',
-              !showSearch && 'sr-only'
+              'select-panel z-50 flex flex-col overflow-hidden rounded-md border border-line-strong bg-white text-ink shadow-lg dark:border-night-line-strong dark:bg-night-2 dark:text-snow',
+              panelClassName
             )}
           >
-            <MagnifyingGlassIcon
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3 dark:text-snow-3"
-            />
-            <input
-              ref={inputRef}
-              type="text"
-              role="combobox"
-              aria-expanded="true"
-              aria-controls={listId}
-              aria-autocomplete="list"
-              aria-activedescendant={visible[active] ? `${triggerId}-opt-${active}` : undefined}
-              aria-label={searchPlaceholder}
-              autoComplete="off"
-              autoCorrect="off"
-              spellCheck={false}
-              enterKeyHint="done"
-              placeholder={searchPlaceholder}
-              value={query}
-              onChange={onSearch}
-              className="h-11 w-full border-0 bg-transparent pl-9 pr-9 text-base text-ink caret-brand shadow-none outline-none! ring-0 focus:border-0 focus:shadow-none focus:ring-0 placeholder:text-ink-3 sm:text-sm dark:text-snow dark:placeholder:text-snow-3"
-            />
-            {query && (
-              <button
-                type="button"
-                tabIndex={-1}
-                aria-label="Effacer la recherche"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  setQuery('');
-                  setActive(Math.max(0, all.findIndex((o) => !o.disabled)));
-                  inputRef.current?.focus();
-                }}
-                className="absolute right-1 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-sm text-ink-3 transition-colors hover:text-ink dark:text-snow-3 dark:hover:text-snow"
-              >
-                <XMarkIcon aria-hidden="true" className="size-4" />
-              </button>
-            )}
-          </div>
+            <div
+              className={cn(
+                'relative shrink-0 border-b border-line focus-within:border-brand dark:border-night-line dark:focus-within:border-brand-soft',
+                !showSearch && 'sr-only'
+              )}
+            >
+              <MagnifyingGlassIcon
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3 dark:text-snow-3"
+              />
+              <input
+                ref={inputRef}
+                type="text"
+                role="combobox"
+                aria-expanded="true"
+                aria-controls={listId}
+                aria-autocomplete="list"
+                aria-activedescendant={visible[active] ? `${triggerId}-opt-${active}` : undefined}
+                aria-label={searchPlaceholder}
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="done"
+                placeholder={searchPlaceholder}
+                value={query}
+                onChange={onSearch}
+                className="h-11 w-full border-0 bg-transparent pl-9 pr-9 text-base text-ink caret-brand shadow-none outline-none! ring-0 focus:border-0 focus:shadow-none focus:ring-0 placeholder:text-ink-3 sm:text-sm dark:text-snow dark:placeholder:text-snow-3"
+              />
+              {query && (
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  aria-label="Effacer la recherche"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => {
+                    setQuery('');
+                    setActive(Math.max(0, all.findIndex((o) => !o.disabled)));
+                    inputRef.current?.focus();
+                  }}
+                  className="absolute right-1 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-sm text-ink-3 transition-colors hover:text-ink dark:text-snow-3 dark:hover:text-snow"
+                >
+                  <XMarkIcon aria-hidden="true" className="size-4" />
+                </button>
+              )}
+            </div>
 
-          <div
-            ref={listRef}
-            id={listId}
-            role="listbox"
-            aria-label={ariaLabel ?? searchPlaceholder}
-            className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1"
-          >
-            {count === 0 && (
-              <p className="px-3 py-6 text-center text-sm text-ink-3 dark:text-snow-3">
-                {all.length === 0 ? 'Aucun choix disponible.' : <>Aucun résultat pour «&nbsp;{query}&nbsp;».</>}
-              </p>
-            )}
-            {sections.map((section, s) => {
-              const rows = section.items.map(({ option, index }) => {
-                const isActive = index === active;
-                const isSelected = option.value === current;
-                return (
-                  <div
-                    key={`${option.value}:${index}`}
-                    id={`${triggerId}-opt-${index}`}
-                    role="option"
-                    aria-selected={isSelected}
-                    aria-disabled={option.disabled || undefined}
-                    data-value={option.value}
-                    data-active={isActive ? '' : undefined}
-                    style={{ '--i': Math.min(index, 8) } as React.CSSProperties}
-                    onMouseDown={(e) => e.preventDefault()}
-                    onMouseMove={() => !option.disabled && !isActive && setActive(index)}
-                    onClick={() => !option.disabled && commit(option.value)}
-                    className={cn(
-                      'select-option flex min-h-10 cursor-pointer items-center gap-2 rounded-sm px-3 py-2 text-sm pointer-coarse:min-h-11',
-                      isActive && 'bg-paper-2 dark:bg-night-3',
-                      isSelected && 'font-semibold',
-                      option.disabled && 'cursor-not-allowed opacity-50'
-                    )}
-                  >
-                    <span className="min-w-0 flex-1 break-words">
-                      <Highlighted text={option.label || ' '} query={query} />
-                      {option.description && (
-                        <span className="mt-0.5 block text-xs font-normal text-ink-3 dark:text-snow-3">
-                          {option.description}
-                        </span>
+            <div
+              ref={listRef}
+              id={listId}
+              role="listbox"
+              aria-label={ariaLabel ?? searchPlaceholder}
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1"
+            >
+              {count === 0 && (
+                <p className="px-3 py-6 text-center text-sm text-ink-3 dark:text-snow-3">
+                  {all.length === 0 ? 'Aucun choix disponible.' : <>Aucun résultat pour «&nbsp;{query}&nbsp;».</>}
+                </p>
+              )}
+              {sections.map((section, s) => {
+                const rows = section.items.map(({ option, index }) => {
+                  const isActive = index === active;
+                  const isSelected = option.value === current;
+                  return (
+                    <div
+                      key={`${option.value}:${index}`}
+                      id={`${triggerId}-opt-${index}`}
+                      role="option"
+                      aria-selected={isSelected}
+                      aria-disabled={option.disabled || undefined}
+                      data-value={option.value}
+                      data-active={isActive ? '' : undefined}
+                      style={{ '--i': Math.min(index, 8) } as React.CSSProperties}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onMouseMove={() => !option.disabled && !isActive && setActive(index)}
+                      onClick={() => !option.disabled && commit(option.value)}
+                      className={cn(
+                        'select-option flex min-h-10 cursor-pointer items-center gap-2 rounded-sm px-3 py-2 text-sm pointer-coarse:min-h-11',
+                        isActive && 'bg-paper-2 dark:bg-night-3',
+                        isSelected && 'font-semibold',
+                        option.disabled && 'cursor-not-allowed opacity-50'
                       )}
-                    </span>
-                    {isSelected && <CheckIcon aria-hidden="true" className="size-4 shrink-0 text-brand-strong dark:text-brand-soft" />}
+                    >
+                      <span className="min-w-0 flex-1 break-words">
+                        <Highlighted text={option.label || ' '} query={query} />
+                        {option.description && (
+                          <span className="mt-0.5 block text-xs font-normal text-ink-3 dark:text-snow-3">
+                            {option.description}
+                          </span>
+                        )}
+                      </span>
+                      {isSelected && <CheckIcon aria-hidden="true" className="size-4 shrink-0 text-brand-strong dark:text-brand-soft" />}
+                    </div>
+                  );
+                });
+                return section.label ? (
+                  <div key={`g${s}`} role="group" aria-label={section.label} className="pb-1">
+                    <div
+                      role="presentation"
+                      className="px-3 pb-1 pt-2 font-narrow text-legend font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3"
+                    >
+                      {section.label}
+                    </div>
+                    {rows}
                   </div>
+                ) : (
+                  <React.Fragment key={`g${s}`}>{rows}</React.Fragment>
                 );
-              });
-              return section.label ? (
-                <div key={`g${s}`} role="group" aria-label={section.label} className="pb-1">
-                  <div
-                    role="presentation"
-                    className="px-3 pb-1 pt-2 font-narrow text-legend font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3"
-                  >
-                    {section.label}
-                  </div>
-                  {rows}
-                </div>
-              ) : (
-                <React.Fragment key={`g${s}`}>{rows}</React.Fragment>
-              );
-            })}
-          </div>
+              })}
+            </div>
 
-          <div role="status" aria-live="polite" className="sr-only">
-            {count === 0 ? 'Aucun résultat' : `${count} résultat${count > 1 ? 's' : ''}`}
-          </div>
-        </div>
-      )}
+            <div role="status" aria-live="polite" className="sr-only">
+              {count === 0 ? 'Aucun résultat' : `${count} résultat${count > 1 ? 's' : ''}`}
+            </div>
+          </div>,
+          portalTarget
+        )}
     </>
   );
 }

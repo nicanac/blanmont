@@ -2,15 +2,71 @@
  * @vitest-environment jsdom
  */
 import React from 'react';
-import { render, screen, within } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import NotificationsAdmin from '@/app/admin/notifications/components/NotificationsAdmin';
+import type { PushNotificationRecord } from '@/app/lib/push/history';
 
-vi.mock('@/app/actions/push', () => ({ sendAdminPushAction: vi.fn() }));
+const mockSendAdminPushAction = vi.fn();
+vi.mock('@/app/actions/push', () => ({
+  sendAdminPushAction: (...args: unknown[]) => mockSendAdminPushAction(...args),
+}));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 const base = { configured: true, devices: 3, members: 2, messageDevices: 3 };
+
+const sampleHistory: PushNotificationRecord[] = [
+  {
+    id: 'scheduled-weekend-poll-2026-12-19',
+    topic: 'sondage',
+    title: 'Nouveau sondage du week-end',
+    body: 'Sondage du week-end du 19 décembre, créé automatiquement.',
+    url: '/sondage',
+    status: 'scheduled',
+    kind: 'scheduled',
+    at: '2026-12-14T06:00:00.000Z',
+    recipients: 5,
+    sent: 0,
+    failed: 0,
+    removed: 0,
+    actor: 'Automatique',
+    schedule: 'Chaque lundi · 06h00 UTC',
+  },
+  {
+    id: 'p-manual',
+    topic: 'message',
+    title: 'Sortie annulée',
+    body: 'Verglas annoncé demain matin.',
+    url: '/calendrier',
+    status: 'sent',
+    kind: 'manual',
+    at: '2026-12-06T18:00:00.000Z',
+    recipients: 3,
+    sent: 3,
+    failed: 0,
+    removed: 0,
+    actor: 'Nicolas',
+  },
+  {
+    id: 'p-test',
+    topic: 'message',
+    title: 'Test appareil',
+    body: 'Vérification push',
+    url: '/',
+    status: 'sent',
+    kind: 'test',
+    at: '2026-12-05T12:00:00.000Z',
+    recipients: 1,
+    sent: 1,
+    failed: 0,
+    removed: 0,
+    actor: 'Nicolas',
+  },
+];
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
 
 describe('NotificationsAdmin recipients (#470)', () => {
   it('lists which members receive notifications, with devices and topics', () => {
@@ -42,42 +98,73 @@ describe('NotificationsAdmin recipients (#470)', () => {
   });
 });
 
-describe('NotificationsAdmin sent and planned notifications (#515)', () => {
-  const recipients = [{ memberId: 'm1', name: 'Julie Martin', devices: 1, topics: ['message' as const] }];
+describe('NotificationsAdmin sent and scheduled table (#515)', () => {
+  it('lists sent, test, and scheduled notifications and filters them by status', () => {
+    render(<NotificationsAdmin {...base} recipients={[]} notifications={sampleHistory} />);
 
-  it('lists the planned automatic push and the logged sends, with status, author and delivery', () => {
-    render(
-      <NotificationsAdmin
-        {...base}
-        recipients={recipients}
-        notifications={[
-          { id: 'p', status: 'planned', at: '2026-12-14T06:00:00Z', when: 'lun. 14 déc. 2026, 07:00', topic: 'sondage', title: 'Nouveau sondage', body: 'Sondage du week-end du 19 décembre, créé automatiquement.', url: '/sondage', by: 'Automatique', recipients: 4 },
-          { id: 'a', status: 'sent', at: '2026-12-05T09:00:00Z', when: 'sam. 5 déc. 2026, 10:00', topic: 'message', title: 'Sortie annulée', body: 'Pluie', url: '/calendrier', by: 'Nico', recipients: 4, sent: 3, failed: 1, removed: 0 },
-          { id: 'b', status: 'test', at: '2026-12-04T09:00:00Z', when: 'ven. 4 déc. 2026, 10:00', topic: 'message', title: 'Essai', body: 'x', url: '/', by: 'Nico', recipients: 1, sent: 1, failed: 0, removed: 0 },
-          { id: 'c', status: 'sent', at: '2026-12-03T09:00:00Z', when: 'jeu. 3 déc. 2026, 10:00', topic: 'trace', title: 'Nouvelle trace', body: 'Boucle', url: '/traces/t1', by: 'Automatique', recipients: 2, sent: 0, failed: 2, removed: 0 },
-        ]}
-      />
-    );
+    const table = screen.getByRole('table', { name: /notifications envoyées et programmées/i });
+    expect(within(table).getAllByRole('row')).toHaveLength(4);
+    expect(within(table).getByText('Nouveau sondage du week-end')).toBeInTheDocument();
+    expect(within(table).getByText('Chaque lundi · 06h00 UTC')).toBeInTheDocument();
+    expect(within(table).getByText('Sortie annulée')).toBeInTheDocument();
+    expect(within(table).getByText('3 / 3')).toBeInTheDocument();
 
-    const table = screen.getByRole('table', { name: 'Notifications envoyées et planifiées' });
-    const planned = within(table).getByRole('row', { name: /14 déc/ });
-    expect(within(planned).getByText('Planifiée')).toBeInTheDocument();
-    expect(within(planned).getByText('Nouveau sondage', { selector: 'td' })).toBeInTheDocument();
-    expect(within(planned).getByText('4 appareils abonnés aujourd’hui')).toBeInTheDocument();
-    expect(within(planned).getByRole('rowheader').querySelector('time')).toHaveAttribute('dateTime', '2026-12-14T06:00:00Z');
+    const filterGroup = screen.getByRole('group', { name: 'Filtrer les notifications' });
+    fireEvent.click(within(filterGroup).getByRole('button', { name: 'Programmées 1' }));
+    expect(within(table).getAllByRole('row')).toHaveLength(2);
+    expect(within(table).getByText('Nouveau sondage du week-end')).toBeInTheDocument();
 
-    const sent = within(table).getByRole('row', { name: /sam. 5 déc/ });
-    expect(within(sent).getByText('Envoyée')).toBeInTheDocument();
-    expect(within(sent).getByText('Nico')).toBeInTheDocument();
-    expect(within(sent).getByText('3 / 4 · 1 en échec')).toBeInTheDocument();
+    fireEvent.click(within(filterGroup).getByRole('button', { name: 'Envoyées 1' }));
+    expect(within(table).getAllByRole('row')).toHaveLength(2);
+    expect(within(table).getByText('Sortie annulée')).toBeInTheDocument();
 
-    expect(within(within(table).getByRole('row', { name: /ven. 4 déc/ })).getByText('Test')).toBeInTheDocument();
-    expect(within(within(table).getByRole('row', { name: /jeu. 3 déc/ })).getByText('Échec')).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Notifications envoyées et planifiées' })).toHaveAttribute('tabindex', '0');
+    fireEvent.click(within(filterGroup).getByRole('button', { name: 'Tests 1' }));
+    expect(within(table).getAllByRole('row')).toHaveLength(2);
+    expect(within(table).getByText('Test appareil')).toBeInTheDocument();
   });
 
-  it('says so when nothing was sent or planned', () => {
-    render(<NotificationsAdmin {...base} recipients={recipients} notifications={[]} />);
-    expect(screen.getByText(/Aucun envoi pour l’instant/)).toBeInTheDocument();
+  it('shows « Sans envoi » when the upcoming weekend poll already exists', () => {
+    const skipped: PushNotificationRecord = {
+      ...sampleHistory[0],
+      status: 'skipped',
+      body: 'Le sondage du week-end du 19 décembre existe déjà : rien ne partira.',
+    };
+    render(<NotificationsAdmin {...base} recipients={[]} notifications={[skipped]} />);
+    const table = screen.getByRole('table', { name: /notifications envoyées et programmées/i });
+    expect(within(table).getByText('Sans envoi')).toBeInTheDocument();
+    expect(within(table).getByText(/existe déjà : rien ne partira/i)).toBeInTheDocument();
+  });
+
+  it('adds a newly sent test notification to the history table immediately', async () => {
+    const newRecord: PushNotificationRecord = {
+      id: 'p-live',
+      topic: 'message',
+      title: 'Nouveau test live',
+      body: 'Message instantané',
+      url: '/calendrier',
+      status: 'sent',
+      kind: 'test',
+      at: '2026-12-07T08:00:00.000Z',
+      recipients: 1,
+      sent: 1,
+      failed: 0,
+      removed: 0,
+      actor: 'Nicolas',
+    };
+    mockSendAdminPushAction.mockResolvedValue({
+      success: true,
+      result: { recipients: 1, sent: 1, removed: 0, failed: 0 },
+      notification: newRecord,
+    });
+
+    render(<NotificationsAdmin {...base} recipients={[]} notifications={[sampleHistory[0]]} />);
+    fireEvent.change(screen.getByLabelText(/titre/i), { target: { value: 'Nouveau test live' } });
+    fireEvent.change(screen.getByLabelText(/message/i), { target: { value: 'Message instantané' } });
+    fireEvent.click(screen.getByRole('button', { name: /m’envoyer un test/i }));
+
+    await waitFor(() => {
+      const table = screen.getByRole('table', { name: /notifications envoyées et programmées/i });
+      expect(within(table).getByText('Nouveau test live')).toBeInTheDocument();
+    });
   });
 });

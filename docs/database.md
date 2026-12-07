@@ -394,22 +394,23 @@ Read once per render in the root layout (`getCachedGroupSettings`, `unstable_cac
 ```
 One entry per device, keyed by the member and a hash of the endpoint (`app/lib/push/store.ts`); at most 10 devices a member. Written only by the push server actions for the session member, read only by `sendPush`. The rules deny every client read: the keys let anyone who holds them push to that device. A device the push service reports gone (404 / 410) is deleted on the next send. See [pwa.md](pwa.md) « Notifications ».
 
-### 3.x. `/push-log` — Web push history
+### 3.x. `/push-notifications` — Web push history
 ```json
 {
-  "-OGx…push key": {
-    "sentAt": "2026-12-05T09:00:00.000Z",
+  "push_1764925200000_ab12c": {
+    "at": "2026-12-05T09:00:00.000Z",
     "topic": "message",
     "title": "Sortie annulée",
     "body": "Pluie : rendez-vous dimanche.",
     "url": "/calendrier",
-    "target": "all",
-    "sender": { "id": "member_…", "name": "Nicolas" },
+    "status": "sent",
+    "kind": "manual",
+    "actor": "Nicolas",
     "recipients": 42, "sent": 40, "removed": 1, "failed": 1
   }
 }
 ```
-One entry per send attempted by `sendPush` (committee message, test to oneself with `target: "me"`, automatic poll and trace pushes, which have no `sender`), written by `app/lib/push/log.ts` after the send; a failed write never fails the send. Push keys sort by time, so the back office (`/admin/notifications`, « Envois ») reads the latest 100 with `orderByKey().limitToLast()` and needs no index. Admin SDK only: the root rules deny every client. Entries are kept; no purge yet.
+One entry per push notification sent (committee message, test to oneself with `kind: "test"`, automatic poll and trace pushes with `kind: "auto"`), written by `app/lib/push/history.ts`; a failed write never fails the send. `/admin/notifications` reads the latest 100 entries (merged with historical `admin:push_message_sent` activity logs) alongside the next planned weekend-poll cron run (`app/lib/push/schedule.ts`). Admin SDK only: the root rules deny every client. Entries are kept; no purge yet.
 
 ---
 

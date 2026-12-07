@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { ShoppingBagIcon } from '@heroicons/react/24/outline';
 import type { Equipment } from '@/app/types/equipment';
 import Badge from '@/app/components/ui/Badge';
@@ -9,12 +10,12 @@ import OrderHowTo from '@/app/components/payments/OrderHowTo';
 import type { PaymentContact } from '@/app/lib/payments/settings';
 import { formatCampaignDeadline, formatEuro } from '@/app/components/payments/format';
 import CartBar from '@/app/components/shop/CartBar';
-import ProductDialog from '@/app/components/shop/ProductDialog';
 import ProductPhoto from '@/app/components/shop/ProductPhoto';
 import { inCampaign, isOrderable, stockOf, type ShopCampaign } from '@/app/lib/shop/availability';
 import { useCart } from '@/app/lib/shop/useCart';
 import { sizeRun } from '@/app/lib/shop/size-run';
 import { CampaignCountdown } from './CampaignCountdown';
+import EquipmentFilterBar, { type CategoryOption } from './EquipmentFilterBar';
 import { SizeRun } from './SizeRun';
 import { cleanDescription } from '@/app/utils/equipment';
 
@@ -44,8 +45,12 @@ const CLUB_KIT_POINTS = [
 const ALL = 'Tous';
 const GROUP_ORDER = 'Commande groupée';
 
-const FILTER_BUTTON =
-  'inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 font-narrow text-xs font-bold uppercase tracking-[0.08em] transition-colors';
+function normalizeSearch(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
+}
 
 export default function EquipmentCatalogue({
   equipment,
@@ -56,26 +61,55 @@ export default function EquipmentCatalogue({
   const { cart } = useCart();
   const [filter, setFilter] = useState(ALL);
   const [onlyOrderable, setOnlyOrderable] = useState(false);
-  const [selected, setSelected] = useState<Equipment | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [drawerOpen, setDrawerOpen] = useState(false);
   // Read once: the countdown counts whole days, so it does not need to tick.
   const [now] = useState(() => Date.now());
 
-  // Filters come from the real catalogue, so no article can hide behind a category that is not listed.
-  const filters = useMemo(() => {
-    const categories = [...new Set(equipment.map((item) => item.category))];
-    return [ALL, ...(campaign ? [GROUP_ORDER] : []), ...categories];
+  // Category chips with live counts from the catalogue (matching /galerie filter chips).
+  const categoryOptions = useMemo<CategoryOption[]>(() => {
+    const counts = new Map<string, number>();
+    for (const item of equipment) {
+      counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
+    }
+    const list: CategoryOption[] = [{ value: ALL, count: equipment.length }];
+    if (campaign) {
+      const campaignCount = equipment.filter((item) => inCampaign(item, campaign)).length;
+      list.push({ value: GROUP_ORDER, count: campaignCount, tone: 'brand' });
+    }
+    for (const [category, count] of counts) {
+      list.push({ value: category, count });
+    }
+    return list;
   }, [equipment, campaign]);
 
-  const visible = equipment.filter((item) => {
-    if (onlyOrderable && !isOrderable(item, campaign)) return false;
-    if (filter === ALL) return true;
-    if (filter === GROUP_ORDER) return inCampaign(item, campaign);
-    return item.category === filter;
-  });
+  const orderableCount = useMemo(
+    () => equipment.filter((item) => isOrderable(item, campaign)).length,
+    [equipment, campaign]
+  );
 
-  const resetFilters = (): void => {
+  const visible = useMemo(() => {
+    const terms = normalizeSearch(searchQuery).trim().split(/\s+/).filter(Boolean);
+    return equipment.filter((item) => {
+      if (onlyOrderable && !isOrderable(item, campaign)) return false;
+      if (filter === GROUP_ORDER && !inCampaign(item, campaign)) return false;
+      if (filter !== ALL && filter !== GROUP_ORDER && item.category !== filter) return false;
+      if (terms.length > 0) {
+        const haystack = normalizeSearch(`${item.name} ${item.category} ${cleanDescription(item.description)}`);
+        if (!terms.every((t) => haystack.includes(t))) return false;
+      }
+      return true;
+    });
+  }, [equipment, campaign, filter, onlyOrderable, searchQuery]);
+
+  const clearFacets = (): void => {
     setFilter(ALL);
     setOnlyOrderable(false);
+  };
+
+  const resetFilters = (): void => {
+    clearFacets();
+    setSearchQuery('');
   };
 
   return (
@@ -110,41 +144,24 @@ export default function EquipmentCatalogue({
           </aside>
         )}
 
-        <div className="flex flex-col gap-4 rounded-lg border border-line bg-white p-4 sm:p-5 dark:border-night-line dark:bg-night-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
-              Catégories
-            </span>
-            {filters.map((name) => (
-              <button
-                key={name}
-                type="button"
-                onClick={() => setFilter(name)}
-                aria-pressed={filter === name}
-                className={`${FILTER_BUTTON} ${
-                  filter === name
-                    ? 'bg-ink text-white dark:bg-white dark:text-ink'
-                    : 'bg-paper-2 text-ink-3 hover:bg-line hover:text-ink dark:bg-night-3 dark:text-snow-3 dark:hover:bg-night-line dark:hover:text-white'
-                }`}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 dark:border-night-line">
-            <label className="flex min-h-[44px] cursor-pointer items-center gap-2.5 text-sm text-ink dark:text-snow">
-              <input
-                type="checkbox"
-                checked={onlyOrderable}
-                onChange={(e) => setOnlyOrderable(e.target.checked)}
-                className="h-4 w-4 accent-brand"
-              />
-              Seulement ce que je peux commander maintenant
-            </label>
-            <p role="status" className="text-xs font-semibold tabular-nums text-ink-3 dark:text-snow-3">
-              {visible.length} article{visible.length > 1 ? 's' : ''}
-            </p>
-          </div>
+        <div className="space-y-4">
+          <EquipmentFilterBar
+            categories={categoryOptions}
+            selectedCategory={filter}
+            allValue={ALL}
+            onSelectCategory={setFilter}
+            onlyOrderable={onlyOrderable}
+            onOnlyOrderableChange={setOnlyOrderable}
+            orderableCount={orderableCount}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            visibleCount={visible.length}
+            totalCount={equipment.length}
+            drawerOpen={drawerOpen}
+            onDrawerOpenChange={setDrawerOpen}
+            onClearFacets={clearFacets}
+            onResetAll={resetFilters}
+          />
         </div>
 
         {visible.length === 0 ? (
@@ -182,13 +199,12 @@ export default function EquipmentCatalogue({
                     <div className="flex flex-1 flex-col justify-between gap-4 p-5">
                       <div className="space-y-1">
                         <h2 className="text-base font-bold leading-snug tracking-tight text-ink dark:text-white">
-                          <button
-                            type="button"
-                            onClick={() => setSelected(item)}
-                            className="cursor-pointer text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
+                          <Link
+                            href={`/le-club/equipement/${encodeURIComponent(item.id)}`}
+                            className="text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
                           >
                             {item.name}
-                          </button>
+                          </Link>
                         </h2>
                         <p className="line-clamp-2 text-xs leading-relaxed text-ink-3 dark:text-snow-3">
                           {cleanDescription(item.description)}
@@ -264,9 +280,6 @@ export default function EquipmentCatalogue({
         </section>
       </div>
 
-      {selected && (
-        <ProductDialog key={selected.id} product={selected} campaign={campaign} onClose={() => setSelected(null)} />
-      )}
       <CartBar equipment={equipment} isMember={isMember} />
     </>
   );

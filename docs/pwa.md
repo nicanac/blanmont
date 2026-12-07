@@ -113,7 +113,7 @@ through the push service of their browser. Off until both VAPID keys are set (`d
 | Member and admin actions | `app/actions/push.ts` |
 | `push` and `notificationclick` handlers (a tap only opens a path of this site) | `public/sw.js` |
 | Back office page | `app/admin/notifications/` |
-| Send history (`push-log`, every attempted send) and the next planned automatic push (weekend poll cron, `WEEKEND_POLL_CRON` kept in step with `vercel.json` by a test) | `app/lib/push/log.ts`, `app/lib/push/schedule.ts`, « Envois » table on `/admin/notifications` |
+| Send history (`push-notifications`, every sent notification) and the next planned automatic push (weekend poll cron, `WEEKEND_POLL_CRON` kept in step with `vercel.json` by a test) | `app/lib/push/history.ts`, `app/lib/push/schedule.ts`, « Historique et programmations » table on `/admin/notifications` |
 
 - **Setup:** `npx web-push generate-vapid-keys`, then `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` in
   Vercel (Production and Preview) and redeploy: the public key is inlined at build time. Never commit the keys.

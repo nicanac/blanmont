@@ -90,13 +90,13 @@ describe('sendAdminPushAction', () => {
   it('sends to everyone on the message topic and logs it', async () => {
     const res = await sendAdminPushAction({ title: 'Sortie annulée', body: 'Pluie', url: '/calendrier' });
     expect(res).toMatchObject({ success: true, result: { sent: 3 } });
-    expect(sendPush).toHaveBeenCalledWith('message', { title: 'Sortie annulée', body: 'Pluie', url: '/calendrier' }, undefined, { id: 'admin1', name: 'Nico' });
+    expect(sendPush).toHaveBeenCalledWith('message', { title: 'Sortie annulée', body: 'Pluie', url: '/calendrier' }, undefined);
     expect(recordActivity).toHaveBeenCalledWith(expect.objectContaining({ category: 'admin', action: 'admin:push_message_sent' }));
   });
 
   it('sends a test only to the admin, and opens the home page when no link is given', async () => {
     await sendAdminPushAction({ title: 'a', body: 'b', target: 'me' });
-    expect(sendPush).toHaveBeenCalledWith('message', { title: 'a', body: 'b', url: '/' }, 'admin1', { id: 'admin1', name: 'Nico' });
+    expect(sendPush).toHaveBeenCalledWith('message', { title: 'a', body: 'b', url: '/' }, 'admin1');
   });
 
   it('rejects an off-site link and reports missing keys', async () => {
