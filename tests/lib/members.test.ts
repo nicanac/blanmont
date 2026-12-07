@@ -78,26 +78,43 @@ describe('Firebase Members Service (app/lib/firebase/members.ts)', () => {
   });
 
   describe('getMember', () => {
-    it('fetches single member by ID', async () => {
+    it('fetches single member by ID on the server through the Admin SDK (client reads are denied by the rules)', async () => {
       const snapshot = {
         exists: () => true,
         val: () => ({ name: 'Alice', email: 'alice@blanmont.be' }),
       };
+      const onceMock = vi.fn().mockResolvedValue(snapshot);
+      const refMock = vi.fn().mockReturnValue({ once: onceMock });
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
+      const clientGet = vi.spyOn(clientModule, 'get');
 
-      vi.spyOn(clientModule, 'get').mockResolvedValue(snapshot as any);
-
-      const member = await getMember('m-123');
+      const member = await getMember('member_2d29555c67798143b873efd52e1ebe57');
+      expect(refMock).toHaveBeenCalledWith('members/member_2d29555c67798143b873efd52e1ebe57');
+      expect(clientGet).not.toHaveBeenCalled();
       expect(member).not.toBeNull();
-      expect(member?.id).toBe('m-123');
+      expect(member?.id).toBe('member_2d29555c67798143b873efd52e1ebe57');
       expect(member?.name).toBe('Alice');
     });
 
-    it('returns null if not found or on error', async () => {
+    it('returns null if not found', async () => {
       const snapshot = { exists: () => false };
-      vi.spyOn(clientModule, 'get').mockResolvedValue(snapshot as any);
+      const onceMock = vi.fn().mockResolvedValue(snapshot);
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({
+        ref: vi.fn().mockReturnValue({ once: onceMock }),
+      } as any);
 
       const member = await getMember('unknown');
       expect(member).toBeNull();
+    });
+
+    it('returns null and logs when the database read fails', async () => {
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(adminModule, 'getAdminDatabase').mockImplementation(() => {
+        throw new Error('Database unreachable');
+      });
+
+      expect(await getMember('m-1')).toBeNull();
+      expect(consoleSpy).toHaveBeenCalled();
     });
   });
 
