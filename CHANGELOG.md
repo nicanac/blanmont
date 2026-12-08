@@ -192,6 +192,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.127.0] - 2026-12-08
+
+### Added
+- feat(galerie): the gallery viewer plays the videos of an album in a video player instead of showing a still (#555) (`38be11a`)
 ## [0.126.0] - 2026-12-08
 
 ### Added
