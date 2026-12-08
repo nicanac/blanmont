@@ -193,6 +193,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.128.0] - 2026-12-08
+
+### Added
+- feat(leaderboard): the Carré Vert podium and full ranking can be shown for one group (GR1, GR2, VTT…) (#556) (`64276c7`)
 ## [0.127.0] - 2026-12-08
 
 ### Added
