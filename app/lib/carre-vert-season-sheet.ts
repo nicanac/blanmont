@@ -60,6 +60,14 @@ export interface ParsedSeasonSheet {
   columnIssues: ColumnIssue[];
   rows: SeasonRow[];
   warnings: string[];
+  /** The season the workbook names on its title line (`SORTIES SAISONS 2023`), or null when it names none. */
+  declaredYear: number | null;
+  /**
+   * Set when the sheet cannot be this season: it names another year, or a large share of its dates
+   * fall on plain weekdays (the weekday pattern of another year). Loading it would write the wrong
+   * season, so the admin screen and the script both refuse it.
+   */
+  yearProblem: string | null;
 }
 
 export interface ParseSeasonOptions {
@@ -185,6 +193,35 @@ function findColumnIssues(
     });
 }
 
+/** A sheet with this share of weekday columns (not holidays) was typed for another year's calendar. */
+const WEEKDAY_SHARE_LIMIT = 0.25;
+
+/** The year of the title line, before the date header: `SORTIES SAISONS 2023,,,` → 2023. */
+function declaredYearOf(lines: readonly string[], headerAt: number): number | null {
+  for (const line of lines.slice(0, headerAt)) {
+    const match = /(?:^|\D)(20\d{2})(?:\D|$)/.exec(line);
+    if (match) return Number(match[1]);
+  }
+  return null;
+}
+
+/** Why this sheet cannot be loaded as `year`, or null. Pure: the same rule for the admin screen and the script. */
+function findYearProblem(
+  year: number,
+  declaredYear: number | null,
+  columns: readonly SeasonColumn[],
+  columnIssues: readonly ColumnIssue[]
+): string | null {
+  if (declaredYear !== null && declaredYear !== year) {
+    return `Ce tableau est celui de la saison ${declaredYear}, pas ${year} : le charger en ${year} écrirait de fausses sorties.`;
+  }
+  const weekdays = columnIssues.filter((c) => c.reasons.includes('weekday')).length;
+  if (columns.length > 0 && weekdays / columns.length >= WEEKDAY_SHARE_LIMIT) {
+    return `${weekdays} colonnes sur ${columns.length} tombent un jour de semaine non férié en ${year} : ce tableau est celui d'une autre saison.`;
+  }
+  return null;
+}
+
 /** Parses the workbook export of one season. Throws when no header row of dates is found. */
 export function parseSeasonSheet(
   csv: string,
@@ -265,7 +302,11 @@ export function parseSeasonSheet(
     }
   });
 
-  return { year, columns, columnIssues, rows, warnings };
+  const declaredYear = declaredYearOf(lines, headerAt);
+  const yearProblem = findYearProblem(year, declaredYear, columns, columnIssues);
+  if (yearProblem) warnings.unshift(yearProblem);
+
+  return { year, columns, columnIssues, rows, warnings, declaredYear, yearProblem };
 }
 
 /** Lower case, no accents, no spaces or hyphens: `Van Wynsberghe` → `vanwynsberghe`. */

@@ -92,6 +92,8 @@ async function readForm(formData: FormData): Promise<ReadInput> {
   } catch {
     throw new Error('Aucune ligne de dates (JJ/MM) trouvée : ce n’est pas un tableau de sorties.');
   }
+  // A sheet that names another season (or follows another year's weekdays) is refused outright.
+  if (sheet.yearProblem) throw new Error(sheet.yearProblem);
   return { csv, fileName: file.name, year, fixes, sheet };
 }
 
