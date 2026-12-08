@@ -155,6 +155,27 @@ export default function StatsCharts({
       }).monthlyData,
     [entries, events, allAttendance, traces, members, saturdayRides, votes, feedback, previousYear]
   );
+  // Season drawn over the selected one on the attendance chart ('' = none).
+  const [compareYear, setCompareYear] = useState<string>('');
+  const comparison = useMemo(() => {
+    if (!compareYear || compareYear === selectedYear) return undefined;
+    const other = computeClubStatistics({
+      entries,
+      events,
+      allAttendance,
+      traces,
+      members,
+      saturdayRides,
+      votes,
+      feedback,
+      selectedYear: compareYear,
+    });
+    return {
+      weeklyDistribution: other.weeklyDistribution,
+      monthlyData: other.monthlyData,
+      telemetryStats: other.telemetry,
+    };
+  }, [entries, events, allAttendance, traces, members, saturdayRides, votes, feedback, compareYear, selectedYear]);
   const lastComparableMonth = comparableMonthIndex(selectedYear);
   const rideDates = useMemo(() => stats.weeklyDistribution.map((w) => w.isoDate), [stats.weeklyDistribution]);
   const hasTraceGeometry = traces.some((t) => Boolean(t.polyline));
@@ -454,6 +475,10 @@ export default function StatsCharts({
                 weeklyDistribution={stats.weeklyDistribution}
                 monthlyData={stats.monthlyData}
                 telemetryStats={stats.telemetry}
+                compareYears={stats.availableYears}
+                compareYear={compareYear}
+                onCompareYearChange={setCompareYear}
+                comparison={comparison}
               />
             </div>
 

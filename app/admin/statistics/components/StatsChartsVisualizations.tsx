@@ -12,6 +12,13 @@ import {
 } from '@/app/lib/inks';
 import { formatLooseDate, formatNumber } from '@/app/utils/format';
 import { CompassRose, MONTHS_SHORT_FR } from './StatsVisuals';
+import { Select } from '@/app/components/ui/Select';
+import {
+  alignTimelinesByDay,
+  cumulativeSeries,
+  seasonSeries,
+  summarizeTimeline,
+} from '@/app/lib/timelineCompare';
 
 import React, { useState, useMemo } from 'react';
 import {
@@ -100,10 +107,12 @@ export function chartSummary(
   const labels = data.labels ?? [];
   const MAX_POINTS = 12;
   const parts = data.datasets.map((set) => {
-    const points = set.data
-      .slice(0, MAX_POINTS)
-      .map((value, i) => `${labels[i] ?? i + 1} ${value}`);
-    const more = set.data.length > MAX_POINTS ? `, et ${set.data.length - MAX_POINTS} autres` : '';
+    // A day the series has no value (a season that did not ride) is left out.
+    const present = set.data
+      .map((value, i) => ({ value, label: labels[i] ?? i + 1 }))
+      .filter((point) => point.value !== null && point.value !== undefined);
+    const points = present.slice(0, MAX_POINTS).map((point) => `${point.label} ${point.value}`);
+    const more = present.length > MAX_POINTS ? `, et ${present.length - MAX_POINTS} autres` : '';
     return `${set.label ? `${set.label} : ` : ''}${points.join(', ')}${more}`;
   });
   return `${title}. ${parts.join(' ; ') || 'Aucune donnée'}`;
@@ -117,23 +126,81 @@ const CHART_SERIES_LABEL = {
   cumul: 'Cumul des présences',
 } as const;
 
+interface TelemetryTotals {
+  totalPelotonKm: number;
+  totalPelotonElevation: number;
+  totalAttendances: number;
+  officialRidesCount: number;
+  avgPelotonSize: number;
+  biggestPelotonEvent: {
+    date: string;
+    location: string;
+    count: number;
+    distance: number;
+  } | null;
+}
+
+/** The season drawn over the selected one, computed like the selected season. */
+export interface TimelineComparison {
+  weeklyDistribution: WeeklyTimelinePoint[];
+  monthlyData: MonthlyTimelinePoint[];
+  telemetryStats?: TelemetryTotals;
+}
+
 interface TelemetryTimelineChartProps {
   selectedYear: string;
   weeklyDistribution: WeeklyTimelinePoint[];
   monthlyData: MonthlyTimelinePoint[];
-  telemetryStats?: {
-    totalPelotonKm: number;
-    totalPelotonElevation: number;
-    totalAttendances: number;
-    officialRidesCount: number;
-    avgPelotonSize: number;
-    biggestPelotonEvent: {
-      date: string;
-      location: string;
-      count: number;
-      distance: number;
-    } | null;
-  };
+  telemetryStats?: TelemetryTotals;
+  /** Seasons the picker « Comparer à » offers; no picker when absent or empty. */
+  compareYears?: string[];
+  /** Season drawn over the selected one ('' = none). */
+  compareYear?: string;
+  onCompareYearChange?: (year: string) => void;
+  /** Figures of `compareYear`; the overlay is drawn only when both are given. */
+  comparison?: TimelineComparison;
+}
+
+/** Opacity of the comparison season: the same ink as the selected one, printed light. */
+const GHOST_ALPHA = 0.4;
+
+/** « 19 avril » from a `MM-DD` day of the shared calendar. */
+function dayMonthFull(key: string): string {
+  const [month, day] = key.split('-').map(Number);
+  if (!month || !day || !MONTHS_FULL_FR[month - 1]) return key;
+  return `${day} ${MONTHS_FULL_FR[month - 1].toLowerCase()}`;
+}
+
+/** One headline figure of the KPI strip, with the comparison season's under it. */
+function KpiFigure({
+  term,
+  value,
+  unit,
+  compareYear,
+  compareValue,
+}: {
+  term: string;
+  value: React.ReactNode;
+  unit: React.ReactNode;
+  compareYear?: string;
+  compareValue?: React.ReactNode;
+}): React.ReactElement {
+  return (
+    <div>
+      <span className="font-narrow uppercase tracking-wider font-bold text-ink-3 dark:text-snow-3 text-micro">
+        {term}
+      </span>
+      <p className="font-extrabold text-ink dark:text-snow text-sm tabular-nums font-narrow">
+        {value}{' '}
+        <span className="text-legend font-normal text-ink-3 dark:text-snow-3 font-sans">{unit}</span>
+      </p>
+      {compareYear && compareValue !== undefined && (
+        <p className="text-legend text-ink-3 dark:text-snow-3 tabular-nums">
+          <span className="font-narrow font-bold">{compareYear}</span> : {compareValue}
+        </p>
+      )}
+    </div>
+  );
 }
 
 export function TelemetryTimelineChart({
@@ -141,135 +208,167 @@ export function TelemetryTimelineChart({
   weeklyDistribution,
   monthlyData,
   telemetryStats,
+  compareYears,
+  compareYear = '',
+  onCompareYearChange,
+  comparison,
 }: TelemetryTimelineChartProps): React.ReactElement {
   const [mode, setMode] = useState<'sortie' | 'mois' | 'cumul' | 'km'>('sortie');
   const [showTrend, setShowTrend] = useState<boolean>(true);
+
+  const comparing = Boolean(compareYear && comparison && compareYear !== selectedYear);
+  const compareWeekly = comparing ? comparison?.weeklyDistribution : undefined;
+  const compareMonthly = useMemo(
+    () => (comparing ? (comparison?.monthlyData ?? []) : []),
+    [comparing, comparison]
+  );
+
+  // Rides of both seasons on one calendar (the selected season's rides alone when not comparing).
+  const rows = useMemo(
+    () => alignTimelinesByDay(weeklyDistribution, compareWeekly),
+    [weeklyDistribution, compareWeekly]
+  );
 
   // Peak ride count for visual badge highlight
   const maxRideCount = useMemo(() => {
     return Math.max(...weeklyDistribution.map((w) => w.count), 0);
   }, [weeklyDistribution]);
 
-  // Telemetry summary computed or retrieved
-  const summary = useMemo(() => {
-    const totalAttendances =
-      telemetryStats?.totalAttendances ?? weeklyDistribution.reduce((s, w) => s + w.count, 0);
-    const totalKm =
-      telemetryStats?.totalPelotonKm ?? weeklyDistribution.reduce((s, w) => s + w.pelotonKm, 0);
-    const ridesCount = telemetryStats?.officialRidesCount ?? weeklyDistribution.length;
-    const avgSize =
-      telemetryStats?.avgPelotonSize ??
-      (ridesCount > 0 ? Math.round((totalAttendances / ridesCount) * 10) / 10 : 0);
+  const summary = useMemo(
+    () => summarizeTimeline(weeklyDistribution, telemetryStats),
+    [weeklyDistribution, telemetryStats]
+  );
+  const compareSummary = useMemo(
+    () =>
+      comparing && comparison
+        ? summarizeTimeline(comparison.weeklyDistribution, comparison.telemetryStats)
+        : null,
+    [comparing, comparison]
+  );
 
-    let peakCount = telemetryStats?.biggestPelotonEvent?.count ?? 0;
-    let peakDate = telemetryStats?.biggestPelotonEvent?.date ?? '';
-
-    if (!peakCount && weeklyDistribution.length > 0) {
-      weeklyDistribution.forEach((w) => {
-        if (w.count > peakCount) {
-          peakCount = w.count;
-          peakDate = formatShortDateFr(w.isoDate, w.week);
-        }
-      });
-    }
-
-    return {
-      totalAttendances,
-      totalKm,
-      ridesCount,
-      avgSize,
-      peakCount,
-      peakDate,
-    };
-  }, [telemetryStats, weeklyDistribution]);
+  const seriesInk: ChartInk = mode === 'km' ? 'hydro' : 'vert';
+  const compareLabel = `${CHART_SERIES_LABEL[mode]} ${compareYear}`;
 
   const chartData = useMemo(() => {
+    const dayLabels = rows.map((row) => {
+      const point = row.current ?? row.compare;
+      return point ? formatShortDateFr(point.isoDate, point.week) : row.key;
+    });
+
+    /** The comparison season as a light dotted line under the selected one. */
+    const ghostLine = (data: (number | null)[]): ChartDataset<'line'> => ({
+      label: compareLabel,
+      data,
+      borderColor: inkColor(seriesInk, GHOST_ALPHA),
+      borderWidth: 2,
+      borderDash: [2, 3],
+      fill: false,
+      tension: 0.32,
+      spanGaps: true,
+      pointRadius: 2,
+      pointHoverRadius: 5,
+      pointBackgroundColor: inkColor(seriesInk, GHOST_ALPHA),
+      pointBorderColor: inkColor('paper'),
+      pointBorderWidth: 1,
+      order: 2,
+    });
+
     if (mode === 'mois') {
+      const current: ChartDataset<'bar'> = {
+        label: CHART_SERIES_LABEL.mois,
+        data: monthlyData.map((m) => m.totalAttendance),
+        backgroundColor: inkColor('vert'),
+        hoverBackgroundColor: inkColor('vert-strong'),
+        borderRadius: 4,
+      };
+      if (!comparing) {
+        return { labels: monthlyData.map((m) => m.monthName), datasets: [current] };
+      }
+      const ghost: ChartDataset<'bar'> = {
+        label: compareLabel,
+        data: monthlyData.map((_, i) => compareMonthly[i]?.totalAttendance ?? 0),
+        backgroundColor: inkColor('vert', GHOST_ALPHA),
+        hoverBackgroundColor: inkColor('vert', GHOST_ALPHA + 0.2),
+        borderRadius: 4,
+      };
+      // Bars of a month side by side in calendar order: the older season on the left.
       return {
         labels: monthlyData.map((m) => m.monthName),
-        datasets: [
-          {
-            label: 'Présences mensuelles',
-            data: monthlyData.map((m) => m.totalAttendance),
-            backgroundColor: inkColor('vert'),
-            hoverBackgroundColor: inkColor('vert-strong'),
-            borderRadius: 4,
-          },
-        ],
+        datasets: compareYear < selectedYear ? [ghost, current] : [current, ghost],
       };
     }
 
     if (mode === 'cumul') {
-      let runSum = 0;
-      const cumulativeCounts = weeklyDistribution.map((w) => {
-        runSum += w.count;
-        return runSum;
-      });
-      return {
-        labels: weeklyDistribution.map((w) => formatShortDateFr(w.isoDate, w.week)),
-        datasets: [
-          {
-            label: 'Cumul des présences',
-            data: cumulativeCounts,
-            borderColor: inkColor('vert'),
-            fill: false,
-            tension: 0.32,
-            pointRadius: 2.5,
-            pointHoverRadius: 5.5,
-            pointBackgroundColor: inkColor('vert'),
-            pointBorderColor: inkColor('paper'),
-            pointBorderWidth: 1.5,
-          },
-        ],
-      };
+      const datasets: ChartDataset<'line'>[] = [
+        {
+          label: CHART_SERIES_LABEL.cumul,
+          data: cumulativeSeries(rows, 'current'),
+          borderColor: inkColor('vert'),
+          fill: false,
+          tension: 0.32,
+          spanGaps: true,
+          pointRadius: 2.5,
+          pointHoverRadius: 5.5,
+          pointBackgroundColor: inkColor('vert'),
+          pointBorderColor: inkColor('paper'),
+          pointBorderWidth: 1.5,
+          order: 0,
+        },
+      ];
+      if (comparing) datasets.push(ghostLine(cumulativeSeries(rows, 'compare')));
+      return { labels: dayLabels, datasets };
     }
 
     if (mode === 'km') {
-      return {
-        labels: weeklyDistribution.map((w) => formatShortDateFr(w.isoDate, w.week)),
-        datasets: [
-          {
-            label: 'Kilomètres-Peloton (km)',
-            data: weeklyDistribution.map((w) => w.pelotonKm),
-            borderColor: inkColor('hydro'),
-            fill: false,
-            tension: 0.32,
-            pointRadius: 2.5,
-            pointHoverRadius: 5.5,
-            pointBackgroundColor: inkColor('hydro'),
-            pointBorderColor: inkColor('paper'),
-            pointBorderWidth: 1.5,
-          },
-        ],
-      };
+      const datasets: ChartDataset<'line'>[] = [
+        {
+          label: 'Kilomètres-Peloton (km)',
+          data: seasonSeries(rows, 'current', (w) => w.pelotonKm),
+          borderColor: inkColor('hydro'),
+          fill: false,
+          tension: 0.32,
+          spanGaps: true,
+          pointRadius: 2.5,
+          pointHoverRadius: 5.5,
+          pointBackgroundColor: inkColor('hydro'),
+          pointBorderColor: inkColor('paper'),
+          pointBorderWidth: 1.5,
+          order: 0,
+        },
+      ];
+      if (comparing) datasets.push(ghostLine(seasonSeries(rows, 'compare', (w) => w.pelotonKm)));
+      return { labels: dayLabels, datasets };
     }
 
     // Default: Par Sortie with optional rolling average trendline
+    const isPeak = (row: (typeof rows)[number]): boolean =>
+      Boolean(row.current && row.current.count === maxRideCount && maxRideCount > 0);
     const datasets: ChartDataset<'line'>[] = [
       {
-        label: 'Cyclistes par sortie',
-        data: weeklyDistribution.map((w) => w.count),
+        label: CHART_SERIES_LABEL.sortie,
+        data: seasonSeries(rows, 'current', (w) => w.count),
         borderColor: inkColor('vert'),
         fill: false,
         tension: 0.34,
-        pointRadius: weeklyDistribution.map((w) =>
-          w.count === maxRideCount && maxRideCount > 0 ? 5.5 : 2.5
-        ),
+        spanGaps: true,
+        pointRadius: rows.map((row) => (isPeak(row) ? 5.5 : 2.5)),
         pointHoverRadius: 6.5,
-        pointBackgroundColor: weeklyDistribution.map((w) =>
-          w.count === maxRideCount && maxRideCount > 0 ? inkColor('ambre') : inkColor('vert')
+        pointBackgroundColor: rows.map((row) =>
+          isPeak(row) ? inkColor('ambre') : inkColor('vert')
         ),
         pointBorderColor: inkColor('paper'),
-        pointBorderWidth: weeklyDistribution.map((w) =>
-          w.count === maxRideCount && maxRideCount > 0 ? 2 : 1
-        ),
+        pointBorderWidth: rows.map((row) => (isPeak(row) ? 2 : 1)),
+        order: 0,
       },
     ];
 
     if (showTrend && weeklyDistribution.length >= 4) {
-      const rollingAvg = weeklyDistribution.map((_, idx) => {
-        const windowStart = Math.max(0, idx - 3);
-        const slice = weeklyDistribution.slice(windowStart, idx + 1);
+      // Moving average over the selected season's own last four rides.
+      let seen = 0;
+      const rollingAvg = rows.map((row) => {
+        if (!row.current) return null;
+        seen += 1;
+        const slice = weeklyDistribution.slice(Math.max(0, seen - 4), seen);
         const avg = slice.reduce((sum, item) => sum + item.count, 0) / slice.length;
         return Math.round(avg * 10) / 10;
       });
@@ -284,14 +383,28 @@ export function TelemetryTimelineChart({
         pointHoverRadius: 0,
         fill: false,
         tension: 0.38,
+        spanGaps: true,
+        order: 1,
       });
     }
 
-    return {
-      labels: weeklyDistribution.map((w) => formatShortDateFr(w.isoDate, w.week)),
-      datasets,
-    };
-  }, [mode, weeklyDistribution, monthlyData, showTrend, maxRideCount]);
+    if (comparing) datasets.push(ghostLine(seasonSeries(rows, 'compare', (w) => w.count)));
+
+    return { labels: dayLabels, datasets };
+  }, [
+    mode,
+    rows,
+    weeklyDistribution,
+    monthlyData,
+    compareMonthly,
+    comparing,
+    compareLabel,
+    compareYear,
+    selectedYear,
+    seriesInk,
+    showTrend,
+    maxRideCount,
+  ]);
 
   const options = {
     responsive: true,
@@ -308,26 +421,59 @@ export function TelemetryTimelineChart({
         boxPadding: 4,
         titleFont: { family: 'Archivo, sans-serif', size: 12, weight: 'bold' as const },
         bodyFont: { family: 'Archivo, sans-serif', size: 12 },
+        // A season that did not ride that day has no line in the tooltip.
+        filter: (item: TooltipItem<'line' | 'bar'>): boolean =>
+          item.parsed.y !== null && item.parsed.y !== undefined,
         callbacks: {
           title: (items: TooltipItem<'line' | 'bar'>[]): string => {
             if (!items || items.length === 0) return '';
             const idx = items[0].dataIndex;
             if (mode === 'mois') {
-              return monthlyData[idx]
-                ? `Mois de ${monthlyData[idx].monthName} ${selectedYear}`
-                : '';
+              const month = monthlyData[idx];
+              if (!month) return '';
+              return comparing
+                ? `${month.monthName} ${selectedYear} et ${compareYear}`
+                : `Mois de ${month.monthName} ${selectedYear}`;
             }
-            const pt = weeklyDistribution[idx];
+            const row = rows[idx];
+            if (!row) return '';
+            if (comparing) return dayMonthFull(row.key);
+            const pt = row.current;
             if (!pt) return '';
             return pt.isoDate ? formatFullDateFr(pt.isoDate, pt.week) : `Sortie du ${pt.week}`;
           },
           label: (context: TooltipItem<'line' | 'bar'>): string | string[] => {
             const idx = context.dataIndex;
-            const pt = weeklyDistribution[idx];
+            const isCompare = comparing && context.dataset.label === compareLabel;
+            const year = isCompare ? compareYear : selectedYear;
             if (context.dataset.label && context.dataset.label.includes('Tendance')) {
               return `  Tendance : ${context.parsed.y} cyclos (moyenne mobile)`;
             }
-            if (mode === 'sortie' && pt) {
+            if (mode === 'mois') {
+              const m = (isCompare ? compareMonthly : monthlyData)[idx];
+              if (!m) return `  ${context.parsed.y} cyclos`;
+              const lines = [
+                `Présences cumulées : ${m.totalAttendance} cyclos`,
+                `Sorties tenues : ${m.eventCount}`,
+                `Kilomètres-peloton : ${m.pelotonKm.toLocaleString('fr-FR')} km`,
+              ];
+              return comparing
+                ? [`  ${year}`, ...lines.map((line) => `    ${line}`)]
+                : lines.map((line) => `  ${line}`);
+            }
+            if (mode === 'cumul') {
+              return comparing
+                ? `  ${year} : ${context.parsed.y} présences cumulées`
+                : `  Cumul de la saison : ${context.parsed.y} présences`;
+            }
+            const row = rows[idx];
+            const pt = isCompare ? row?.compare : row?.current;
+            if (!pt) return '';
+            const rideDay = formatShortDateFr(pt.isoDate, pt.week);
+            if (mode === 'sortie') {
+              if (comparing) {
+                return `  ${year} (${rideDay}) : ${pt.count} cyclistes sur ${pt.distance} km`;
+              }
               const diffAvg =
                 summary.avgSize > 0
                   ? Math.round(((pt.count - summary.avgSize) / summary.avgSize) * 100)
@@ -339,24 +485,14 @@ export function TelemetryTimelineChart({
                 `  Écart saison : ${sign}${diffAvg}% (${summary.avgSize} moy.)`,
               ];
             }
-            if (mode === 'mois') {
-              const m = monthlyData[idx];
-              return m
-                ? [
-                    `  Présences cumulées : ${m.totalAttendance} cyclos`,
-                    `  Sorties tenues : ${m.eventCount}`,
-                    `  Kilomètres-peloton : ${m.pelotonKm.toLocaleString('fr-FR')} km`,
-                  ]
-                : `  ${context.parsed.y} cyclos`;
-            }
-            if (mode === 'km' && pt) {
+            if (mode === 'km') {
+              if (comparing) {
+                return `  ${year} (${rideDay}) : ${pt.pelotonKm.toLocaleString('fr-FR')} km-peloton, ${pt.count} cyclos sur ${pt.distance} km`;
+              }
               return [
                 `  Kilomètres-peloton : ${pt.pelotonKm.toLocaleString('fr-FR')} km`,
                 `  Peloton : ${pt.count} cyclos sur ${pt.distance} km`,
               ];
-            }
-            if (mode === 'cumul') {
-              return `  Cumul de la saison : ${context.parsed.y} présences`;
             }
             return `  ${context.dataset.label || ''} : ${context.parsed.y}`;
           },
@@ -385,18 +521,28 @@ export function TelemetryTimelineChart({
     },
   };
 
+  const chartTitle = comparing
+    ? `${CHART_SERIES_LABEL[mode]} ${selectedYear}, comparé à ${compareYear}`
+    : `${CHART_SERIES_LABEL[mode]} ${selectedYear}`;
+  const otherYears = (compareYears ?? []).filter((year) => year !== selectedYear);
+
   return (
     <div className="rounded-md border border-line dark:border-night-line bg-paper dark:bg-night-2 p-5 sm:p-6">
       {/* Chart Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-line dark:border-night-line pb-4 mb-4">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-semiwide text-sm font-bold uppercase tracking-wider text-ink dark:text-snow">
               Affluence &amp; Volume Kilométrique du Peloton
             </h3>
             <span className="rounded-full bg-brand/10 text-brand-strong dark:text-brand-soft px-2 py-0.5 text-xs font-bold uppercase tracking-wider border border-brand/20 font-narrow tabular-nums">
               Saison {selectedYear}
             </span>
+            {comparing && (
+              <span className="rounded-full border border-line dark:border-night-line px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow tabular-nums">
+                et {compareYear}
+              </span>
+            )}
           </div>
           <p className="text-xs text-ink-3 dark:text-snow-3 mt-0.5">
             Évolution continue de la participation et de l&apos;effort collectif
@@ -405,6 +551,27 @@ export function TelemetryTimelineChart({
 
         {/* View Mode Controls & Trend Toggle */}
         <div className="flex flex-wrap items-center gap-2">
+          {onCompareYearChange && otherYears.length > 0 && (
+            <div className="flex items-center gap-2">
+              <label
+                htmlFor="compare-year-select"
+                className="font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3"
+              >
+                Comparer à
+              </label>
+              <Select
+                id="compare-year-select"
+                value={comparing ? compareYear : ''}
+                onValueChange={onCompareYearChange}
+                options={[
+                  { value: '', label: 'Aucune saison' },
+                  ...otherYears.map((year) => ({ value: year, label: year })),
+                ]}
+                className="min-h-11 cursor-pointer rounded-md border border-line bg-paper px-2.5 text-xs font-bold tabular-nums text-ink focus:border-brand focus:outline-none sm:min-h-8 dark:border-night-line dark:bg-night-3 dark:text-snow"
+              />
+            </div>
+          )}
+
           {mode === 'sortie' && (
             <button
               type="button"
@@ -424,117 +591,85 @@ export function TelemetryTimelineChart({
           )}
 
           <div className="inline-flex items-center rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-3 p-0.5 text-xs">
-            <button
-              type="button"
-              onClick={() => setMode('sortie')}
-              className={`rounded-sm px-2.5 py-1 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer font-narrow ${
-                mode === 'sortie'
-                  ? 'bg-paper dark:bg-night text-ink dark:text-snow shadow-xs border border-line/60 dark:border-night-line'
-                  : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow'
-              }`}
-            >
-              Sortie
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode('mois')}
-              className={`rounded-sm px-2.5 py-1 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer font-narrow ${
-                mode === 'mois'
-                  ? 'bg-paper dark:bg-night text-ink dark:text-snow shadow-xs border border-line/60 dark:border-night-line'
-                  : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow'
-              }`}
-            >
-              Mois
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode('km')}
-              className={`rounded-sm px-2.5 py-1 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer font-narrow ${
-                mode === 'km'
-                  ? 'bg-paper dark:bg-night text-ink dark:text-snow shadow-xs border border-line/60 dark:border-night-line'
-                  : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow'
-              }`}
-            >
-              Km-Peloton
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode('cumul')}
-              className={`rounded-sm px-2.5 py-1 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer font-narrow ${
-                mode === 'cumul'
-                  ? 'bg-paper dark:bg-night text-ink dark:text-snow shadow-xs border border-line/60 dark:border-night-line'
-                  : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow'
-              }`}
-            >
-              Cumul
-            </button>
+            {(
+              [
+                ['sortie', 'Sortie'],
+                ['mois', 'Mois'],
+                ['km', 'Km-Peloton'],
+                ['cumul', 'Cumul'],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setMode(key)}
+                aria-pressed={mode === key}
+                className={`rounded-sm px-2.5 py-1 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer font-narrow ${
+                  mode === key
+                    ? 'bg-paper dark:bg-night text-ink dark:text-snow shadow-xs border border-line/60 dark:border-night-line'
+                    : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
       </div>
 
       {/* Integrated Telemetry KPI strip for instant analytical clarity */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4 p-3 rounded-md bg-paper-2/60 dark:bg-night-3/40 border border-line dark:border-night-line text-xs">
-        <div>
-          <span className="font-narrow uppercase tracking-wider font-bold text-ink-3 dark:text-snow-3 text-micro">
-            Peloton Moyen
-          </span>
-          <p className="font-extrabold text-ink dark:text-snow text-sm tabular-nums font-narrow">
-            {formatNumber(summary.avgSize, 1)}{' '}
-            <span className="text-legend font-normal text-ink-3 dark:text-snow-3 font-sans">
-              cyclos/sortie
-            </span>
-          </p>
-        </div>
-        <div>
-          <span className="font-narrow uppercase tracking-wider font-bold text-ink-3 dark:text-snow-3 text-micro">
-            Pic de la Saison
-          </span>
-          <p className="font-extrabold text-ink dark:text-snow text-sm tabular-nums font-narrow">
-            {summary.peakCount}{' '}
-            <span className="text-legend font-normal text-ink-3 dark:text-snow-3 font-sans">
-              cyclos {summary.peakDate ? `(${formatLooseDate(summary.peakDate)})` : ''}
-            </span>
-          </p>
-        </div>
-        <div>
-          <span className="font-narrow uppercase tracking-wider font-bold text-ink-3 dark:text-snow-3 text-micro">
-            Sorties au Compteur
-          </span>
-          <p className="font-extrabold text-ink dark:text-snow text-sm tabular-nums font-narrow">
-            {summary.ridesCount}{' '}
-            <span className="text-legend font-normal text-ink-3 dark:text-snow-3 font-sans">
-              ({summary.totalAttendances} cyclos)
-            </span>
-          </p>
-        </div>
-        <div>
-          <span className="font-narrow uppercase tracking-wider font-bold text-ink-3 dark:text-snow-3 text-micro">
-            Effort Collectif
-          </span>
-          <p className="font-extrabold text-ink dark:text-snow text-sm tabular-nums font-narrow">
-            {summary.totalKm.toLocaleString('fr-FR')}{' '}
-            <span className="text-legend font-normal text-ink-3 dark:text-snow-3 font-sans">
-              km
-            </span>
-          </p>
-        </div>
+        <KpiFigure
+          term="Peloton Moyen"
+          value={formatNumber(summary.avgSize, 1)}
+          unit="cyclos/sortie"
+          compareYear={compareSummary ? compareYear : undefined}
+          compareValue={compareSummary && `${formatNumber(compareSummary.avgSize, 1)} cyclos/sortie`}
+        />
+        <KpiFigure
+          term="Pic de la Saison"
+          value={summary.peakCount}
+          unit={`cyclos ${summary.peakDate ? `(${formatLooseDate(summary.peakDate)})` : ''}`}
+          compareYear={compareSummary ? compareYear : undefined}
+          compareValue={
+            compareSummary &&
+            `${compareSummary.peakCount} cyclos${compareSummary.peakDate ? ` (${formatLooseDate(compareSummary.peakDate)})` : ''}`
+          }
+        />
+        <KpiFigure
+          term="Sorties au Compteur"
+          value={summary.ridesCount}
+          unit={`(${summary.totalAttendances} cyclos)`}
+          compareYear={compareSummary ? compareYear : undefined}
+          compareValue={
+            compareSummary &&
+            `${compareSummary.ridesCount} (${compareSummary.totalAttendances} cyclos)`
+          }
+        />
+        <KpiFigure
+          term="Effort Collectif"
+          value={summary.totalKm.toLocaleString('fr-FR')}
+          unit="km"
+          compareYear={compareSummary ? compareYear : undefined}
+          compareValue={compareSummary && `${compareSummary.totalKm.toLocaleString('fr-FR')} km`}
+        />
       </div>
 
       {/* Chart Canvas */}
-      {weeklyDistribution.length > 0 ? (
+      {weeklyDistribution.length > 0 || comparing ? (
         <>
           <div className="h-72 sm:h-80 w-full">
             {mode === 'mois' ? (
               <Bar
                 data={chartData as unknown as ChartData<'bar'>}
                 options={options}
-                aria-label={chartSummary(`${CHART_SERIES_LABEL[mode]} ${selectedYear}`, chartData)}
+                aria-label={chartSummary(chartTitle, chartData)}
               />
             ) : (
               <Line
                 data={chartData as unknown as ChartData<'line'>}
                 options={options}
-                aria-label={chartSummary(`${CHART_SERIES_LABEL[mode]} ${selectedYear}`, chartData)}
+                aria-label={chartSummary(chartTitle, chartData)}
               />
             )}
           </div>
@@ -550,7 +685,21 @@ export function TelemetryTimelineChart({
                 aria-hidden="true"
               />
               {CHART_SERIES_LABEL[mode]}
+              {comparing && ` ${selectedYear}`}
             </li>
+            {comparing && (
+              <li className="inline-flex items-center gap-2">
+                <span
+                  className={
+                    mode === 'mois'
+                      ? 'h-2.5 w-2.5 rounded-xs bg-vert/40'
+                      : `w-5 border-b-2 border-dotted ${mode === 'km' ? 'border-hydro/40' : 'border-vert/40'}`
+                  }
+                  aria-hidden="true"
+                />
+                {compareLabel}
+              </li>
+            )}
             {mode === 'sortie' && maxRideCount > 0 && (
               <li className="inline-flex items-center gap-2">
                 <span
