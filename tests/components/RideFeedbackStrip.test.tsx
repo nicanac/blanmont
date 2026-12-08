@@ -44,6 +44,42 @@ describe('RideFeedbackStrip', () => {
     expect(links).toEqual(['/traces/t1', '/traces/t1']);
   });
 
+  it('shows one comment, then up to five behind « Voir plus d’avis », then the trace link', () => {
+    const six: RideFeedbackSummary = {
+      ...one,
+      traces: [
+        {
+          ...one.traces[0],
+          comments: Array.from({ length: 5 }, (_, i) => ({
+            rating: 5,
+            text: `Avis ${i + 1}`,
+            author: `Rider ${i + 1}`,
+          })),
+        },
+      ],
+    };
+    const { container } = render(<RideFeedbackStrip ride={six} />);
+    const details = container.querySelector('details') as HTMLDetailsElement;
+    expect(details.open).toBe(false);
+    expect(screen.getByText(/Voir plus d’avis/)).toBeTruthy();
+    // Four extra comments sit inside the disclosure, the first stays outside it.
+    expect(within(details).getAllByRole('listitem')).toHaveLength(4);
+    expect(within(details).queryByText(/Avis 1/)).toBeNull();
+    // The trace link closes the expanded list.
+    expect(within(details).getByText(/Tous les avis/)).toBeTruthy();
+  });
+
+  it('has no disclosure for a single comment and links to the trace straight away', () => {
+    const { container } = render(<RideFeedbackStrip ride={one} />);
+    expect(container.querySelector('details')).toBeNull();
+    expect(screen.getByText(/Tous les avis/)).toBeTruthy();
+  });
+
+  it('never shows the join-the-club call to action', () => {
+    render(<RideFeedbackStrip ride={one} />);
+    expect(screen.queryByText(/Rejoindre le club/)).toBeNull();
+  });
+
   it('lists each trace of a multi-trace ride and names the trace under each comment', () => {
     const two: RideFeedbackSummary = {
       ...one,

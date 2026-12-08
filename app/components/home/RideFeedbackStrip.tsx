@@ -1,8 +1,12 @@
 import React from 'react';
 import Link from 'next/link';
-import { ArrowRightIcon } from '@heroicons/react/20/solid';
+import { ArrowRightIcon, ChevronDownIcon } from '@heroicons/react/20/solid';
 import { StarRow } from '@/app/traces/[id]/FeedbackList';
-import { rideDayLabel, type RideFeedbackSummary } from '@/app/lib/ride-review';
+import {
+  RIDE_FEEDBACK_MAX_COMMENTS,
+  rideDayLabel,
+  type RideFeedbackSummary,
+} from '@/app/lib/ride-review';
 
 const label =
   'font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3';
@@ -16,7 +20,8 @@ const reviewsWord = (n: number): string => `${n} avis`;
 /**
  * Foot of the home cover, for a signed-in member with no review left to give, during the
  * ride's review window: what the riders thought of last weekend's route, as the stars they
- * gave and their latest words. Server component; the full list stays on /traces/[id].
+ * gave and their latest words. One comment shows at first; a native disclosure opens up to
+ * five, then sends the reader to the trace for the rest. Server component, no client JS.
  */
 export default function RideFeedbackStrip({
   ride,
@@ -25,8 +30,36 @@ export default function RideFeedbackStrip({
 }): React.ReactElement {
   const comments = ride.traces
     .flatMap((t) => t.comments.map((c) => ({ ...c, traceName: t.name })))
-    .slice(0, 2);
+    .slice(0, RIDE_FEEDBACK_MAX_COMMENTS);
+  const [first, ...more] = comments;
   const single = ride.traces.length === 1 ? ride.traces[0] : null;
+
+  const allReviews = single && (
+    <Link
+      href={`/traces/${single.traceId}`}
+      className="group mt-1 inline-flex min-h-11 items-center gap-1.5 text-[13px] font-bold text-brand-strong transition-colors hover:text-brand dark:text-brand-soft"
+    >
+      Tous les avis sur ce parcours
+      <ArrowRightIcon
+        className="size-4 transition-transform duration-300 ease-(--ease-plot) group-hover:translate-x-1 motion-reduce:transition-none"
+        aria-hidden="true"
+      />
+    </Link>
+  );
+
+  const quote = (c: (typeof comments)[number], key: number): React.ReactElement => (
+    <li key={key}>
+      <figure className="border-l border-line-strong pl-3 dark:border-night-line-strong">
+        <blockquote className="line-clamp-3 text-pretty text-ink-2 dark:text-snow-2">
+          « {c.text} »
+        </blockquote>
+        <figcaption className="mt-0.5 text-[13px] text-ink-3 dark:text-snow-3">
+          {c.author ?? 'Un coureur'}
+          {!single && ` · ${c.traceName}`}
+        </figcaption>
+      </figure>
+    </li>
+  );
 
   return (
     <section aria-labelledby="retours-sortie-titre" className="text-sm">
@@ -60,35 +93,23 @@ export default function RideFeedbackStrip({
         ))}
       </ul>
 
-      {comments.length > 0 && (
-        <ul className="mt-3 space-y-2.5">
-          {comments.map((c, i) => (
-            <li key={i}>
-              <figure className="border-l border-line-strong pl-3 dark:border-night-line-strong">
-                <blockquote className="line-clamp-3 text-pretty text-ink-2 dark:text-snow-2">
-                  « {c.text} »
-                </blockquote>
-                <figcaption className="mt-0.5 text-[13px] text-ink-3 dark:text-snow-3">
-                  {c.author ?? 'Un coureur'}
-                  {!single && ` · ${c.traceName}`}
-                </figcaption>
-              </figure>
-            </li>
-          ))}
-        </ul>
-      )}
+      {first && (
+        <>
+          <ul className="mt-3 space-y-2.5">{quote(first, 0)}</ul>
 
-      {single && (
-        <Link
-          href={`/traces/${single.traceId}`}
-          className="group mt-1 inline-flex min-h-11 items-center gap-1.5 text-[13px] font-bold text-brand-strong transition-colors hover:text-brand dark:text-brand-soft"
-        >
-          Tous les avis sur ce parcours
-          <ArrowRightIcon
-            className="size-4 transition-transform duration-300 ease-(--ease-plot) group-hover:translate-x-1 motion-reduce:transition-none"
-            aria-hidden="true"
-          />
-        </Link>
+          {more.length > 0 ? (
+            <details className="group">
+              <summary className="mt-1 inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-[13px] font-bold text-brand-strong transition-colors hover:text-brand group-open:hidden dark:text-brand-soft [&::-webkit-details-marker]:hidden">
+                Voir plus d’avis
+                <ChevronDownIcon className="size-4" aria-hidden="true" />
+              </summary>
+              <ul className="space-y-2.5">{more.map((c, i) => quote(c, i + 1))}</ul>
+              {allReviews}
+            </details>
+          ) : (
+            allReviews
+          )}
+        </>
       )}
     </section>
   );

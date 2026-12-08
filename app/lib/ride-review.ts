@@ -202,8 +202,8 @@ export interface RideFeedbackSummary {
   traces: RideFeedbackTrace[];
 }
 
-/** Comments kept per trace: the home strip is a glance, the route sheet has the rest. */
-export const RIDE_FEEDBACK_MAX_COMMENTS = 2;
+/** Comments kept per trace and shown on the home strip (one, then up to this many); the route sheet has the rest. */
+export const RIDE_FEEDBACK_MAX_COMMENTS = 5;
 
 /** Day (ISO) a review was last written: its update, else its creation. */
 function reviewDay(f: Pick<Feedback, 'createdAt' | 'updatedAt'>): string {
