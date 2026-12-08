@@ -196,6 +196,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.129.0] - 2026-12-08
+
+### Added
+- feat(admin): the attendance chart of the statistics can draw another season over the selected one (« Comparer à ») to compare them (#560) (`39d5d2b`)
 ## [0.128.2] - 2026-12-08
 
 ### Fixed
