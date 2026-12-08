@@ -1,4 +1,4 @@
-import type { EquipmentOrderStatus } from '@/app/types/equipment';
+import type { BankTransactionReason, EquipmentOrderStatus } from '@/app/types/equipment';
 import { formatCents, formatDateShort, formatEuro } from '@/app/utils/format';
 
 export { formatCents, formatEuro };
@@ -12,6 +12,14 @@ export const STATUS_LABELS: Record<EquipmentOrderStatus, string> = {
   confirmed: 'Confirmée (ancienne)',
   delivered: 'Remise',
   cancelled: 'Annulée',
+};
+
+/** Why an imported credit was left unmatched (bank page, treasurer dashboard). */
+export const REASON_LABELS: Record<BankTransactionReason, string> = {
+  'no-reference': 'Sans référence',
+  'unknown-reference': 'Référence inconnue',
+  'not-pending': 'Déjà payée ou annulée',
+  'amount-mismatch': 'Montant différent',
 };
 
 export { toCsv, downloadCsv } from '@/app/lib/csv';

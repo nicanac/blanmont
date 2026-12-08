@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import Badge from '@/app/components/ui/Badge';
 import { Button } from '@/app/components/ui/Button';
 import { formatPaymentReference } from '@/app/lib/payments/ogm';
-import type { BankTransaction, BankTransactionReason } from '@/app/types/equipment';
+import type { BankTransaction } from '@/app/types/equipment';
 import { AdminFileInput } from '@/app/admin/components/AdminFields';
 import AdminSection from '@/app/admin/components/AdminSection';
 import { adminLedgerClass } from '@/app/admin/components/admin-ui';
@@ -17,17 +17,11 @@ import {
   formatEuro,
   INPUT_CLASS,
   LABEL_CLASS,
+  REASON_LABELS,
 } from '../../components/format';
 import { assignTransactionAction, ignoreTransactionAction, importCodaAction } from '../actions';
 import { Select } from '@/app/components/ui/Select';
 import MatchReviewPanel from './MatchReviewPanel';
-
-const REASON_LABELS: Record<BankTransactionReason, string> = {
-  'no-reference': 'Sans référence',
-  'unknown-reference': 'Référence inconnue',
-  'not-pending': 'Déjà payée ou annulée',
-  'amount-mismatch': 'Montant différent',
-};
 
 export interface PendingOrderOption {
   id: string;

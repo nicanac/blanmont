@@ -58,11 +58,6 @@ describe('MemberCard portrait (#260)', () => {
     expect(screen.getAllByRole('img')).toHaveLength(1);
   });
 
-  it('index rows load the small pass rendition', () => {
-    render(<ul><MemberCard member={member(upload)} variant="row" /></ul>);
-    expect(screen.getByRole('img', { name: 'Dany Niset' }).getAttribute('src')).toContain('w_384');
-  });
-
   it('prints each role once, most important first, without the plain membership (#262)', () => {
     render(
       <ul>

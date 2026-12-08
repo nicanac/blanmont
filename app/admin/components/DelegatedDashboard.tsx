@@ -2,35 +2,57 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowRightIcon } from '@heroicons/react/24/outline';
 import { cn } from '@/app/utils/cn';
+import { formatCents } from '@/app/utils/format';
 import AdminPageHeader from './AdminPageHeader';
 import AdminSection from './AdminSection';
 import { adminEyebrowClass, adminLedgerClass } from './admin-ui';
 import { ADMIN_SECTIONS, type AdminSectionId } from '@/app/constants/admin-sections';
+import type { SheetLegendRow } from '@/app/components/carte/SheetHeader';
+import type { DelegatedDashboardData } from '../lib/delegated-dashboard-data';
+import { BankCard, CampaignCard, InboxCard, StockCard, TreasuryBand, UnpaidCard } from './dashboard/TreasuryPanels';
+
+const NO_PANELS: DelegatedDashboardData = { treasury: null, stock: null, inbox: null };
 
 /**
- * Dashboard for a non-admin role (docs/admin-rbac.md): links to its sections only, no club-wide widgets,
- * so no data from other sections (members, prospects…) is read or shown. Cut like the « Index du
- * Back-Office » block of the admin dashboard: one band, the sections grouped as in the sidebar.
- * shortcut: no per-section widgets; add them here if officers ask for figures on the dashboard.
+ * Dashboard for a non-admin role (docs/admin-rbac.md). Each section the role holds brings its own
+ * panel, read on the server for that section only (delegated-dashboard-data.ts): the Trésorier
+ * (commandes, equipements) gets the cash book, the bank queue, the open campaign and the stock; a
+ * role with contacts gets its unread messages. No club-wide figure of another section is read or
+ * shown. The section index closes the page, grouped as in the sidebar.
  */
 export default function DelegatedDashboard({
   sections,
   denied,
+  data = NO_PANELS,
 }: {
   sections: AdminSectionId[];
   denied: boolean;
+  data?: DelegatedDashboardData;
 }): React.ReactElement {
   const mine = ADMIN_SECTIONS.filter((s) => sections.includes(s.id));
   // Sidebar order: ADMIN_SECTIONS is already grouped.
   const groups = [...new Set(mine.map((s) => s.group))];
+  const { treasury, stock, inbox } = data;
+
+  const legend: SheetLegendRow[] = treasury
+    ? [
+        { term: 'À encaisser', value: formatCents(treasury.toCollect.cents) },
+        { term: 'À rapprocher', value: treasury.bank.unmatchedCount },
+        { term: 'À remettre', value: treasury.toHandOver.count },
+      ]
+    : [{ term: 'Sections ouvertes', value: mine.length }];
+
+  const cards = [
+    treasury && <UnpaidCard key="unpaid" t={treasury} />,
+    treasury && <BankCard key="bank" t={treasury} />,
+    treasury && <CampaignCard key="campaign" t={treasury} />,
+    stock && <StockCard key="stock" s={stock} />,
+    inbox && <InboxCard key="inbox" inbox={inbox} />,
+  ].filter(Boolean);
 
   return (
     <div className="space-y-6">
-      <AdminPageHeader
-        sheet="Quartier Général"
-        title="Tableau de bord"
-        legend={[{ term: 'Sections ouvertes', value: mine.length }]}
-      />
+      <AdminPageHeader sheet="Quartier Général" title="Tableau de bord" legend={legend} />
 
       {denied && (
         <p
@@ -40,6 +62,10 @@ export default function DelegatedDashboard({
           Cette page n’est pas ouverte à votre rôle. Un administrateur peut changer cela dans « Accès &amp; rôles ».
         </p>
       )}
+
+      {treasury && <TreasuryBand t={treasury} />}
+
+      {cards.length > 0 && <div className="grid items-start gap-6 lg:grid-cols-2">{cards}</div>}
 
       <AdminSection
         tone="band"
