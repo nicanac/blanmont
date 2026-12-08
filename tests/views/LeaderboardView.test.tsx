@@ -215,8 +215,7 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
       expect(screen.getByText(/Leader \(24 sorties\)/i)).toBeInTheDocument();
 
       // Number of ranked members
-      expect(screen.getByText('5')).toBeInTheDocument();
-      expect(screen.getByText('Membres classés')).toBeInTheDocument();
+      expect(screen.getByText('Membres classés').closest('div')).toHaveTextContent('5');
 
       // Total possible rides
       expect(screen.getByText('30')).toBeInTheDocument();
@@ -259,6 +258,71 @@ describe('LeaderboardView Component (app/leaderboard/LeaderboardView.tsx)', () =
       expect(screen.getByText('Alain D')).toBeInTheDocument();
       expect(screen.getByText('#5')).toBeInTheDocument();
       expect(screen.getByText('Bernard C')).toBeInTheDocument();
+    });
+
+    it('ranks the podium and the table inside the chosen group, the header keeping the club leader', () => {
+      render(
+        <LeaderboardView
+          entries={mockSeasonalEntries}
+          events={mockEvents}
+          totalPossibleRides={30}
+          selectedYear={2026}
+          availableYears={mockAvailableYears}
+          isHallOfFame={false}
+          hallOfFame={mockHallOfFame}
+          isAuthenticated={true}
+        />
+      );
+
+      const filter = screen.getByRole('group', { name: 'Filtrer le classement par groupe' });
+      expect(within(filter).getByRole('button', { name: /Tous/ })).toHaveAttribute('aria-pressed', 'true');
+      // Default settings: A and A- are separate groups, each listed with its riders.
+      expect(within(filter).getAllByRole('button').map((b) => b.textContent)).toEqual(['Tous 5', 'A 2', 'A- 1', 'B 1', 'C 1']);
+
+      fireEvent.click(within(filter).getByRole('button', { name: /^A 2$/ }));
+      expect(within(filter).getByRole('button', { name: /^A 2$/ })).toHaveAttribute('aria-pressed', 'true');
+      expect(screen.getByRole('heading', { name: "Tableau d'honneur · A" })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Michaël Moreaux, 1er$/ })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Ludovic Gustin, 2e$/ })).toBeInTheDocument();
+      expect(screen.queryByText('Alain D')).not.toBeInTheDocument();
+      // The sheet header still names the club leader.
+      expect(screen.getAllByText('Luciano Szustak')).toHaveLength(1);
+      expect(window.location.search).toContain('group=A');
+
+      fireEvent.click(within(filter).getByRole('button', { name: /Tous/ }));
+      expect(screen.getByRole('heading', { name: "Tableau d'honneur" })).toBeInTheDocument();
+      expect(window.location.search).not.toContain('group=');
+    });
+
+    it('opens on the group named in the URL and falls back to every rider for an unknown one', () => {
+      const { unmount } = render(
+        <LeaderboardView
+          entries={mockSeasonalEntries}
+          events={mockEvents}
+          totalPossibleRides={30}
+          selectedYear={2026}
+          availableYears={mockAvailableYears}
+          initialGroup="b"
+          isAuthenticated={true}
+        />
+      );
+      expect(screen.getByRole('button', { name: /Alain D, 1er$/ })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: '2025' })).toHaveAttribute('href', '/leaderboard?year=2025&group=B');
+      unmount();
+
+      render(
+        <LeaderboardView
+          entries={mockSeasonalEntries}
+          events={mockEvents}
+          totalPossibleRides={30}
+          selectedYear={2026}
+          availableYears={mockAvailableYears}
+          initialGroup="Z"
+          isAuthenticated={true}
+        />
+      );
+      expect(screen.getByRole('heading', { name: "Tableau d'honneur" })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Luciano Szustak, 1er$/ })).toBeInTheDocument();
     });
 
     it('names every rider tied for first place and says ex æquo (#305)', () => {
