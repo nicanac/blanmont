@@ -321,6 +321,81 @@ describe('TelemetryTimelineChart component', () => {
     fireEvent.click(cumulBtn);
     expect(screen.getByTestId('line-chart')).toBeInTheDocument();
   });
+
+  describe('comparison with another season', () => {
+    const comparison = {
+      weeklyDistribution: [
+        { week: '05/04/2025', count: 12, isoDate: '2025-04-05', month: 4, distance: 80, elevation: 500, pelotonKm: 960 },
+        { week: '12/04/2025', count: 14, isoDate: '2025-04-12', month: 4, distance: 85, elevation: 550, pelotonKm: 1190 },
+      ],
+      monthlyData: [
+        { monthIndex: 1, monthName: 'Janvier', totalAttendance: 30, eventCount: 3, pelotonKm: 2400, pelotonElevation: 20000 },
+        { monthIndex: 2, monthName: 'Février', totalAttendance: 45, eventCount: 4, pelotonKm: 3600, pelotonElevation: 30000 },
+      ],
+    };
+
+    it('offers the other seasons in « Comparer à » and reports the pick', () => {
+      const onCompareYearChange = vi.fn();
+      render(
+        <TelemetryTimelineChart
+          selectedYear="2026"
+          weeklyDistribution={mockWeeklyData}
+          monthlyData={mockMonthlyData}
+          compareYears={['2026', '2025', '2024']}
+          onCompareYearChange={onCompareYearChange}
+        />
+      );
+
+      const select = screen.getByRole('combobox', { name: /Comparer à/i });
+      fireEvent.click(select);
+      const list = document.getElementById(select.getAttribute('aria-controls')!)!;
+      const options = Array.from(list.querySelectorAll('[role="option"]')).map((o) => o.textContent);
+      // The selected season is not offered against itself.
+      expect(options).toEqual(['Aucune saison', '2025', '2024']);
+
+      fireEvent.click(within(list).getByRole('option', { name: '2025' }));
+      expect(onCompareYearChange).toHaveBeenCalledWith('2025');
+    });
+
+    it('draws the comparison season and prints its figures beside the selected ones', () => {
+      render(
+        <TelemetryTimelineChart
+          selectedYear="2026"
+          weeklyDistribution={mockWeeklyData}
+          monthlyData={mockMonthlyData}
+          compareYears={['2026', '2025']}
+          compareYear="2025"
+          onCompareYearChange={() => {}}
+          comparison={comparison}
+        />
+      );
+
+      expect(screen.getByTestId('line-chart')).toHaveAccessibleName(/Cyclistes par sortie 2026, comparé à 2025/);
+      const legend = screen.getByRole('list', { name: 'Légende du graphique' });
+      expect(within(legend).getByText('Cyclistes par sortie 2025')).toBeInTheDocument();
+      // KPI strip: 2025 had 2 rides, 26 attendances, peak of 14.
+      expect(screen.getByText('13 cyclos/sortie', { exact: false })).toBeInTheDocument();
+      expect(screen.getByText(/2 \(26 cyclos\)/)).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: /^Mois$/i }));
+      expect(screen.getByTestId('bar-chart')).toHaveAccessibleName(/Présences mensuelles 2025 : Janvier 30, Février 45/);
+    });
+
+    it('draws nothing extra when no season is picked', () => {
+      render(
+        <TelemetryTimelineChart
+          selectedYear="2026"
+          weeklyDistribution={mockWeeklyData}
+          monthlyData={mockMonthlyData}
+          compareYears={['2026', '2025']}
+          compareYear=""
+          onCompareYearChange={() => {}}
+        />
+      );
+      expect(screen.getByTestId('line-chart')).not.toHaveAccessibleName(/comparé/);
+      expect(screen.queryByText('Cyclistes par sortie 2025')).not.toBeInTheDocument();
+    });
+  });
 });
 
 describe('chart canvases have an accessible name (#350)', () => {
