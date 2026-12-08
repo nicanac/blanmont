@@ -178,3 +178,15 @@ describe('applySeasonImport', () => {
     ).rejects.toThrow(/impossible : boom/);
   });
 });
+
+describe('applySeasonImport: wrong season', () => {
+  it('writes nothing when the workbook is another season than the one asked', async () => {
+    const wrongYear = parseSeasonSheet(CSV, 2024);
+    await expect(
+      applySeasonImport({ sheet: wrongYear, events, entries: entries(), assignments: { 'Inconnu Zoe': ASSIGN_SKIP } })
+    ).rejects.toThrow(/saison 2023, pas 2024/);
+    expect(createCalendarEvent).not.toHaveBeenCalled();
+    expect(setEventAttendance).not.toHaveBeenCalled();
+    expect(updateLeaderboardEntry).not.toHaveBeenCalled();
+  });
+});

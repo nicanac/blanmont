@@ -174,3 +174,31 @@ describe('matchLeaderboardEntry', () => {
     expect(matchLeaderboardEntry(entries, splitSheetName('Martin Jean'))).toBeNull();
   });
 });
+
+describe('parseSeasonSheet: wrong season guard', () => {
+  it('reads the season named on the title line and finds no problem for that season', () => {
+    const sheet = parseSeasonSheet(CSV, 2023, { headerFixes: FIXES });
+    expect(sheet.declaredYear).toBe(2023);
+    expect(sheet.yearProblem).toBeNull();
+  });
+
+  it('refuses the 2023 workbook loaded as 2024 (it gave a member 78 Carrés Verts)', () => {
+    const sheet = parseSeasonSheet(CSV, 2024, { headerFixes: FIXES });
+    expect(sheet.declaredYear).toBe(2023);
+    expect(sheet.yearProblem).toMatch(/saison 2023, pas 2024/);
+    expect(sheet.warnings[0]).toBe(sheet.yearProblem);
+  });
+
+  it('refuses a sheet without a title when most dates fall on weekdays of that year', () => {
+    const untitled = CSV.split('\n').slice(1).join('\n');
+    // 2023's calendar read as 2024: 07/01 is a Sunday there, but 14/01, 04/02… shift to weekdays.
+    const sheet = parseSeasonSheet(untitled, 2024, { headerFixes: FIXES });
+    expect(sheet.declaredYear).toBeNull();
+    expect(sheet.yearProblem).toMatch(/jour de semaine non férié/);
+  });
+
+  it('accepts an untitled sheet in its own year', () => {
+    const untitled = CSV.split('\n').slice(1).join('\n');
+    expect(parseSeasonSheet(untitled, 2023, { headerFixes: FIXES }).yearProblem).toBeNull();
+  });
+});

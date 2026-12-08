@@ -156,6 +156,9 @@ export async function applySeasonImport(input: ApplySeasonInput): Promise<ApplyS
   const log = input.log ?? (() => {});
   const year = sheet.year;
 
+  // Never write a season the sheet cannot be: 2023's sheet loaded as 2024 gave a member 78 Carrés.
+  if (sheet.yearProblem) throw new Error(sheet.yearProblem);
+
   const open = unresolvedRows(sheet, entries, assignments);
   if (open.length > 0) {
     throw new Error(
