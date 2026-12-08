@@ -78,6 +78,20 @@ describe('YearPlanner holidays', () => {
 });
 
 describe('YearPlanner', () => {
+  it('puts each weekday letter over its own column (2 January 2027 is a Saturday)', () => {
+    render(<YearPlanner year={2027} todayIso="2026-12-07" initialEvents={[]} />);
+    const [head, january] = within(linearGrid()).getAllByRole('row');
+    const headCells = Array.from(head.children) as HTMLElement[];
+    const januaryCells = Array.from(january.children) as HTMLElement[];
+    // An `sr-only` cell is absolutely positioned: it leaves the grid and shifts every letter left.
+    expect(headCells.filter((c) => c.classList.contains('sr-only'))).toEqual([]);
+    expect(headCells).toHaveLength(januaryCells.length);
+    const column = januaryCells.findIndex((c) => c.dataset.iso === '2027-01-02');
+    expect(headCells[column]).toHaveTextContent('S');
+    expect(headCells[column + 1]).toHaveTextContent('D');
+    expect(headCells[column + 2]).toHaveTextContent('L');
+  });
+
   it('shows every day of the year once per layout, with its rides in the accessible name', () => {
     render(
       <YearPlanner year={2027} todayIso="2026-12-07" initialEvents={[ride('a', '2027-03-06', { departure: '09:00' })]} />,

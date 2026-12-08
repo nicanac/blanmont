@@ -437,8 +437,10 @@ export default function YearPlanner({ year, initialEvents, todayIso }: YearPlann
             className={cn('grid min-w-[68rem] border-b border-line dark:border-night-line', LINEAR_TRACK)}
           >
             <div role="row" className="col-span-full grid grid-cols-subgrid">
-              <div role="columnheader" className="sr-only">
-                Mois
+              {/* The cell stays in the grid flow (only its text is hidden): an `sr-only` cell is
+                  absolutely positioned and would pull every weekday letter one column left. */}
+              <div role="columnheader">
+                <span className="sr-only">Mois</span>
               </div>
               {COLUMNS.map((col) => (
                 <div
