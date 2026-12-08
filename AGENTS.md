@@ -41,7 +41,7 @@ Tech stack: Next.js 16 (App Router), React 19, TypeScript (strict), Tailwind CSS
 - **Issue fix → ship and close**: When you fix a GitHub issue (from `nicanac/blanmont`, including reports from the feedback tool), take it all the way to production without asking, then close the issue:
   1. Branch from `master` (`<user>/fix/<name>`), fix the root cause, add or update the tests, run `npm test`, lint and the build.
   2. Commit (`fix(<scope>): <summary> (#<issue>)`, the summary written as a changelog line, see **Changelog lines** below), push, open the PR with `Fixes #<issue>` in the body.
-  3. Merge it once the checks are green: `gh pr merge --squash --delete-branch` for one issue, `gh pr merge --rebase --delete-branch` when the PR fixes several issues with one commit each.
+  3. Merge it once the checks are green, through `node ~/brain/scripts/pr-merge.mjs <pr> --delete-branch` (it waits for `nicode-ci/verify` and refuses red): `--method squash` (default) for one issue, `--method rebase` when the PR fixes several issues with one commit each.
   4. Wait for the Vercel production deploy of the merge commit: the `Vercel` commit status must be `success` (`gh api repos/nicanac/blanmont/commits/<sha>/status`).
   5. Close the issue with a comment: what was wrong, the PR, the released version and the deploy.
   - **Any step fails** (test, build, check, merge conflict, deploy) → stop, leave the issue open and comment what failed and where it stopped. Never close an issue whose fix is not live.
@@ -112,7 +112,7 @@ Board: Backlog · Ready · Building · QA · Review · Blocked · Done. Labels r
 Every change MUST follow this workflow:
 1. **Branch per change**: Never commit feature or fix work directly on `main`/`master`. Create a branch: `feat/<slug>`, `fix/<slug>`, `perf/<slug>`, `refactor/<slug>`, or `chore/<slug>`.
 2. **Conventional Commits**: Format every commit message as `<type>(<scope>): <summary>` (e.g., `feat(ui): add dashboard filter`, `fix(api): handle empty payload`). Breaking changes use `!` or a `BREAKING CHANGE:` footer.
-3. **Merge to default branch**: Open a PR (`nicode-ci` runs verification on the VPS) or merge into `main` once verified.
+3. **Merge to default branch only on green**: Open a PR (`nicode-ci` runs verification on the VPS) and merge it only when `nicode-ci/verify` is `success` on its current head: `node ~/brain/scripts/pr-merge.mjs <pr> --delete-branch` (waits while pending, refuses red, merges the head it checked). Never merge while it is pending or red, and never push code straight to the default branch to skip it (GitHub does not enforce the check here). nicode-ci also verifies the default branch after each merge: an open "… is red" issue means fix the default branch first; a PR failure comment that says the base is red too inherited that failure.
 4. **Zero-Actions Release & Deploy**: GitHub Actions is disabled (`0` Action minutes used; no `.github/workflows/*.yml`). Merging/pushing to the default branch triggers `nicode-ci` on the VPS (`https://ci.nicode.eu/webhook`), which runs `release.mjs` (computes the next SemVer in `VERSION` / `package.json`, updates `CHANGELOG.md`, creates tag `vX.Y.Z` + GitHub Release) and triggers a single Dokploy deploy (`dk application.deploy`). You can also cut a release locally with `node ~/brain/scripts/release.mjs`.
 
 <!-- BEGIN:nextjs-agent-rules -->
