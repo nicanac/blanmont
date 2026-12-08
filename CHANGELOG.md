@@ -199,6 +199,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.130.1] - 2026-12-08
+
+### Chores
+- test(privacy): align PublicRscPrivacy test with SaturdayRidePage props (#562) (`3ddc06b`)
 ## [0.130.0] - 2026-12-08
 
 ### Added
