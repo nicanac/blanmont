@@ -313,7 +313,7 @@ describe('summarizeRideFeedback', () => {
     expect(result?.average).toBe(4.3);
   });
 
-  it('keeps the two newest comments with their author, skipping bare ratings', () => {
+  it('keeps the newest comments (at most five) with their author, skipping bare ratings', () => {
     const result = summarizeRideFeedback(
       [
         fb(4, 'Premier', '2026-12-06T08:00:00Z', 'Ana'),
@@ -326,7 +326,15 @@ describe('summarizeRideFeedback', () => {
     expect(result?.comments).toEqual([
       { rating: 5, text: 'Dernier', author: 'Cléo' },
       { rating: 2, text: 'Deuxième' },
+      { rating: 4, text: 'Premier', author: 'Ana' },
     ]);
+  });
+
+  it('caps the comments at five', () => {
+    const many = Array.from({ length: 8 }, (_, i) =>
+      fb(4, `Avis ${i}`, `2026-12-06T0${i}:00:00Z`)
+    );
+    expect(summarizeRideFeedback(many, '2026-12-05')?.comments).toHaveLength(5);
   });
 
   it('counts a review edited after the ride', () => {
