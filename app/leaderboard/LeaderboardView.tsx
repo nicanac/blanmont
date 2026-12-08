@@ -17,7 +17,7 @@ import { DESKTOP_ORDER, HofPodiumCard, MOBILE_ORDER, SeasonalPodiumCard } from '
 import MemberDrawer from './MemberDrawer';
 import { SeasonProfile } from './SeasonProfile';
 import { SeasonMatrix, type MatrixRow } from './SeasonMatrix';
-import { attendanceRow, rideAttendance } from './season-profile';
+import { rideAttendance } from './season-profile';
 
 /** Heading of a section of the sheet: the title as a legend line, one sentence beside it. */
 function SectionHead({ id, title, children }: { id: string; title: string; children?: React.ReactNode }): React.ReactElement {
@@ -203,8 +203,8 @@ export default function LeaderboardView({
     // Everyone sharing first place: the legend names them all.
     const seasonalLeaders = activeSeasonalEntries.filter((e) => seasonalGlobalRanks[e.id] === 1);
 
-    // Season profile and matrix: riders per ride, one row of ticks per rider, and the chosen
-    // ride (the crosshair both follow). It starts on the latest ride, and on a new season.
+    // Season profile: riders per ride and the chosen ride, which starts on the latest ride
+    // (and on a new season). The ranking rows carry each rider's Carré Vert.
     const rideCounts = useMemo(() => rideAttendance(activeSeasonalEntries, seasonRides), [activeSeasonalEntries, seasonRides]);
     const matrixRows = useMemo<MatrixRow[]>(
         () =>
@@ -212,9 +212,8 @@ export default function LeaderboardView({
                 entry,
                 rank: seasonalGlobalRanks[entry.id],
                 move: movement.moves[entry.id],
-                attended: attendanceRow(entry.dates, seasonRides),
             })),
-        [activeSeasonalEntries, seasonalGlobalRanks, movement, seasonRides]
+        [activeSeasonalEntries, seasonalGlobalRanks, movement]
     );
     const [chosenRide, setChosenRide] = useState<string | null>(null);
     const activeRideIndex = chosenRide && seasonRides.includes(chosenRide) ? seasonRides.indexOf(chosenRide) : seasonRides.length - 1;
@@ -567,11 +566,11 @@ export default function LeaderboardView({
                                 </section>
                             )}
 
-                            {/* Season profile: the club's turnout ride by ride; it picks the ride the matrix brackets */}
+                            {/* Season profile: the club's turnout ride by ride */}
                             {activeSeasonalEntries.length > 0 && seasonRides.length > 0 && (
                                 <section aria-labelledby="profil-title" className="mt-20 sm:mt-24">
                                     <SectionHead id="profil-title" title="Profil de la saison">
-                                        Une barre par sortie du club, haute comme le nombre de présents. Choisissez une sortie sur le profil, du doigt, à la souris ou aux flèches du clavier : elle est encadrée dans le classement.
+                                        Une barre par sortie du club, haute comme le nombre de présents. Choisissez une sortie sur le profil, du doigt, à la souris ou aux flèches du clavier, pour lire sa date, son lieu et le nombre de présents.
                                     </SectionHead>
                                     <SeasonProfile
                                         rideDates={seasonRides}
@@ -583,16 +582,15 @@ export default function LeaderboardView({
                                 </section>
                             )}
 
-                            {/* Full ranking as an attendance matrix (every ranked rider, the podium included) */}
+                            {/* Full ranking (every ranked rider, the podium included), each row with its Carré Vert */}
                             {activeSeasonalEntries.length > 0 && (
                                 <section aria-labelledby="classement-title" className="mt-20 sm:mt-24">
                                     <SectionHead id="classement-title" title="Classement complet">
-                                        Chaque case est une sortie du club, verte quand le cycliste y était. Les lignes du haut forment le bois le plus dense.
+                                        Une case par sortie éligible de la saison, verte pour chaque sortie faite, comme sur le podium.
                                     </SectionHead>
                                     <SeasonMatrix
                                         rows={matrixRows}
-                                        rideCount={seasonRides.length}
-                                        active={activeRideIndex}
+                                        possible={totalPossibleRides}
                                         since={movementSince}
                                         year={selectedYear}
                                         onSelect={handleSelectMember}

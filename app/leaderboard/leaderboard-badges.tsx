@@ -57,7 +57,7 @@ export const CarreStrip = ({ rides, possible, size = 'sm' }: { rides: number; po
     const total = Math.max(possible, rides);
     const dim = size === 'md' ? 'size-[9px]' : 'size-[7px]';
     return (
-        <span className="flex flex-wrap gap-[2px]" role="img" aria-label={`${rides} sorties sur ${possible}`}>
+        <span className="flex flex-wrap gap-[2px]" role="img" aria-label={`${rides} sortie${rides > 1 ? 's' : ''} sur ${possible}`}>
             {Array.from({ length: total }, (_, i) => (
                 <span
                     key={i}
