@@ -67,20 +67,16 @@ describe('season profile and matrix on /leaderboard', () => {
       />
     );
 
-  it('starts on the latest ride and moves the crosshair when another ride is chosen', () => {
-    const { container } = renderView();
+  it('starts on the latest ride and reads another ride when it is chosen', () => {
+    renderView();
     const slider = screen.getByRole('slider', { name: 'Choisir une sortie de la saison' });
-    const matrix = container.querySelector('[style*="--col"]') as HTMLElement;
 
-    // Latest ride (18 April): one rider present, bracketed in column 2 of 3.
+    // Latest ride (18 April): one rider present.
     expect(slider).toHaveValue('2');
     expect(slider).toHaveAttribute('aria-valuetext', 'Sortie du sam. 18 avr. : 1 cycliste');
-    expect(matrix.style.getPropertyValue('--col')).toBe('2');
-    expect(matrix.style.getPropertyValue('--n')).toBe('3');
 
     fireEvent.change(slider, { target: { value: '1' } });
     expect(slider).toHaveAttribute('aria-valuetext', 'Sortie du sam. 11 avr., Villers-la-Ville : 2 cyclistes');
-    expect(matrix.style.getPropertyValue('--col')).toBe('1');
     expect(screen.getByText('Villers-la-Ville', { selector: 'dd' })).toHaveTextContent('Villers-la-Ville · 92 km');
     expect(screen.getByRole('link', { name: 'Ouvrir dans le calendrier' })).toHaveAttribute(
       'href',
@@ -94,7 +90,7 @@ describe('season profile and matrix on /leaderboard', () => {
     expect(screen.getByRole('slider')).toHaveValue('0');
   });
 
-  it('lists every ranked rider in the matrix with a real button and an aligned record', () => {
+  it('lists every ranked rider with a real button and the podium squares on every row', () => {
     renderView();
     const table = screen.getByRole('table', { name: /Classement complet du Carré Vert 2026/ });
     const rows = within(table).getAllByRole('row').slice(1);
@@ -103,7 +99,13 @@ describe('season profile and matrix on /leaderboard', () => {
     expect(rows[0]).not.toHaveAttribute('role', 'button');
     const anne = within(rows[0]).getByRole('button', { name: /Voir les présences de Anne, rang 1/ });
     expect(anne.tagName).toBe('BUTTON');
-    expect(within(rows[1]).getByRole('img', { name: 'Présent à 2 sorties sur 3' })).toBeInTheDocument();
+    // Every row, not only the podium, carries the Carré Vert squares: one per eligible ride.
+    rows.forEach((row, i) => {
+      const strip = within(row).getByRole('img', { name: `${entries[i].rides} sortie${entries[i].rides > 1 ? 's' : ''} sur 3` });
+      const squares = Array.from(strip.children);
+      expect(squares).toHaveLength(3);
+      expect(squares.filter((sq) => sq.className.includes('bg-vert'))).toHaveLength(entries[i].rides);
+    });
 
     fireEvent.click(within(rows[1]).getByRole('button'));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
