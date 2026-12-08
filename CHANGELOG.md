@@ -200,6 +200,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.130.2] - 2026-12-08
+
+### Chores
+- chore(ci): Vercel builds only master, no more preview deployments per branch (#563) (`9100d50`)
 ## [0.130.1] - 2026-12-08
 
 ### Chores
