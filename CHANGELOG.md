@@ -191,6 +191,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.126.0] - 2026-12-08
+
+### Added
+- ✨ [feat] admin: treasurer dashboard with the cash position; members: responsables as plates (#554) (`b5b69d8`)
 ## [0.125.0] - 2026-12-08
 
 ### Added
