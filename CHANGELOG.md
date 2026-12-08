@@ -190,6 +190,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.125.0] - 2026-12-08
+
+### Added
+- feat(home): the riders' reviews on the home cover show one comment, with « Voir plus d'avis » opening up to five and a link to the trace (#552) (`5f9d9d6`)
+
+### Fixed
+- fix(admin): the season import refuses a workbook that names another season, and a --purge mode removes a wrongly loaded one (#553) (`3ff1286`)
+
+### Chores
+- chore(agents): merge pull requests only once nicode-ci/verify is green (#551) (`5690278`)
 ## [0.124.0] - 2026-12-07
 
 ### Added
