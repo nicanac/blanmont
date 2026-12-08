@@ -197,6 +197,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.129.1] - 2026-12-08
+
+### Fixed
+- fix(security): apply quick-win security remediations from 2026-12-07 audit (#559) (`05064f1`)
 ## [0.129.0] - 2026-12-08
 
 ### Added
