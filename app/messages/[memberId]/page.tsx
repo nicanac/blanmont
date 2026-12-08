@@ -22,6 +22,13 @@ type ConversationProps = {
 export async function generateMetadata(
   props: Pick<ConversationProps, 'params'>
 ): Promise<Metadata> {
+  const session = await getSessionUser();
+  if (!session || session.simulatedBy) {
+    return {
+      title: 'Messages',
+      robots: { index: false, follow: false },
+    };
+  }
   const { memberId } = await props.params;
   const member = isValidMemberId(memberId) ? await getMember(memberId).catch(() => null) : null;
   return {
@@ -43,6 +50,29 @@ export default async function ConversationPage(
   ]);
   const session = await getSessionUser();
   if (!session) redirect(`/login?redirect=${encodeURIComponent(`/messages/${memberId}`)}`);
+  if (session.simulatedBy) {
+    return (
+      <div className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night">
+        <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
+          <Link
+            href="/messages"
+            className="mb-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink-2 hover:text-ink dark:text-snow-2 dark:hover:text-snow"
+          >
+            <ArrowLeftIcon className="size-4" aria-hidden="true" />
+            Messages
+          </Link>
+          <div className="corner-ticks space-y-3 border border-line bg-white p-6 text-sm text-ink-2 dark:border-night-line dark:bg-night-2 dark:text-snow-2">
+            <p className="font-semibold text-ink dark:text-snow">
+              Conversation privée masquée en mode simulation
+            </p>
+            <p>
+              Les échanges privés des membres restent confidentiels pendant une simulation « Voir en tant que… ».
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
   if (!isValidMemberId(memberId)) notFound();
   if (memberId === session.id) redirect('/messages');
 

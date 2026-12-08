@@ -1,6 +1,8 @@
 'use server';
 
+import crypto from 'node:crypto';
 import { cookies } from 'next/headers';
+import { SITE_URL, SITE_HOST } from '../../constants/site';
 import { getStravaActivity, getStravaActivityPhotos } from '../../lib/strava';
 import { createTrace, deleteTrace } from '../../lib/firebase';
 import {
@@ -11,17 +13,34 @@ import {
 import { requireAdminSession } from '@/app/lib/auth/session';
 
 export async function getStravaAuthLink() {
-  // Dynamically determine host if possible, or use env var.
-  // simpler: hardcode localhost for dev, or use headers() to get host.
-  const { headers } = await import('next/headers'); // Dynamic import for headers
-  const headersList = await headers();
-  const host = headersList.get('host') || 'localhost:3000';
-  const protocol = host.includes('localhost') ? 'http' : 'https';
-  const redirectUri = `${protocol}://${host}/api/auth/strava/callback`;
+  await requireAdminSession();
 
-  // Circular dependency if I import from lib/strava? No.
+  const state = crypto.randomBytes(24).toString('hex');
+  const cookieStore = await cookies();
+  cookieStore.set('strava_oauth_state', state, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/api/auth/strava/callback',
+    maxAge: 600,
+  });
+
+  const { headers } = await import('next/headers');
+  const headersList = await headers();
+  const host = headersList.get('host') || '';
+  const isLocalHost = /^localhost(?::\d+)?$|^127\.0\.0\.1(?::\d+)?$/i.test(host);
+  const baseOrigin =
+    process.env.NODE_ENV === 'production'
+      ? host === SITE_HOST
+        ? `https://${SITE_HOST}`
+        : SITE_URL
+      : isLocalHost
+        ? `http://${host}`
+        : 'http://localhost:3000';
+  const redirectUri = `${baseOrigin}/api/auth/strava/callback`;
+
   const { getStravaAuthUrl } = await import('../../lib/strava');
-  return getStravaAuthUrl(redirectUri);
+  return getStravaAuthUrl(redirectUri, state);
 }
 
 export async function fetchStravaActivityAction(url: string) {

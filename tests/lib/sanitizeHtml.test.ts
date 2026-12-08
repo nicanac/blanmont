@@ -40,6 +40,15 @@ describe('sanitizeHtml utility', () => {
     expect(clean).toContain('rel="noopener noreferrer"');
   });
 
+  it('strips nested, slash-separated event, svg, data: and srcdoc XSS vectors', () => {
+    expect(sanitizeBlogHtml('<scr<script>ipt>alert(1)</scr</script>ipt>')).not.toContain('alert(1)');
+    expect(sanitizeBlogHtml('<img/src="x"/onerror="alert(1)">')).not.toContain('onerror');
+    expect(sanitizeBlogHtml('<svg onload="alert(1)"><circle/></svg>')).not.toContain('onload');
+    expect(sanitizeBlogHtml('<iframe srcdoc="<script>alert(1)</script>"></iframe>')).not.toContain('srcdoc');
+    expect(sanitizeBlogHtml('<a href="  javascript:alert(1)">x</a>')).not.toContain('javascript:');
+    expect(sanitizeBlogHtml('<a href="data:text/html,<script>alert(1)</script>">x</a>')).not.toContain('data:');
+  });
+
   it('preserves valid editorial formatting', () => {
     const html = '<h2>Titre</h2><p>Paragraphe avec <strong>gras</strong>, <em>italique</em> et <u>souligné</u>.</p><ul><li>Puce 1</li></ul>';
     const clean = sanitizeBlogHtml(html);

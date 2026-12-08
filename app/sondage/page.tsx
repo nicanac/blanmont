@@ -36,9 +36,10 @@ export default async function SondagePage(): Promise<React.ReactElement> {
   const responses = sessionUser ? withLivePhotos(allResponses, members) : anonymizePollResponses(allResponses);
 
   // The view prints the vote inside the page cartouche (SheetHeader), then the stats below.
+  // Never pass full `members` records (emails, phones, ICE, bloodGroup) into client RSC props.
   return (
     <main className="min-h-screen bg-paper dark:bg-night transition-colors duration-200">
-      <WeekendPollView poll={activePoll} responses={responses} members={members} traces={traces} />
+      <WeekendPollView poll={activePoll} responses={responses} members={[]} traces={traces} />
     </main>
   );
 }

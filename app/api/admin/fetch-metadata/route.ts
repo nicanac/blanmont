@@ -3,6 +3,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { FetchMetadataApiSchema, safeValidate } from '@/app/lib/validation';
 import { verifySectionRequest } from '@/app/lib/auth/admin-access';
 import { isWebPageUrl } from '@/app/lib/urlUtils';
+import { isAllowedGpxUrl, readTextCapped } from '@/app/lib/gpx-track';
+
+const MAX_METADATA_HTML_BYTES = 2 * 1024 * 1024;
 
 export async function POST(req: NextRequest) {
   const authCheck = await verifySectionRequest(req, 'traces');
@@ -23,6 +26,9 @@ export async function POST(req: NextRequest) {
     }
 
     const { url } = validation.data;
+    if (!isAllowedGpxUrl(url)) {
+      return NextResponse.json({ error: 'URL non autorisée.' }, { status: 400 });
+    }
 
     // Attempt to fetch with browser-like headers to bypass basic bot protection
     const res = await fetch(url, {
@@ -30,14 +36,22 @@ export async function POST(req: NextRequest) {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
             'Accept-Language': 'en-US,en;q=0.5'
-        }
+        },
+        signal: AbortSignal.timeout(8_000),
     });
+
+    if (res.url && !isAllowedGpxUrl(res.url)) {
+        return NextResponse.json({ error: 'Redirection non autorisée.' }, { status: 400 });
+    }
 
     if (!res.ok) {
         return NextResponse.json({ error: `Failed to fetch URL: ${res.status}` }, { status: res.status });
     }
 
-    const html = await res.text();
+    const html = await readTextCapped(res, MAX_METADATA_HTML_BYTES);
+    if (html === null) {
+        return NextResponse.json({ error: 'Contenu de la page trop volumineux.' }, { status: 413 });
+    }
 
     // Basic Regex Extraction (Cheerio would be better but keeping it dependency-free for now)
     const titleMatch = html.match(/<meta property="og:title" content="([^"]+)"/);
@@ -80,6 +94,6 @@ export async function POST(req: NextRequest) {
 
   } catch (error: unknown) {
     console.error('Metadata fetch error:', error);
-    return NextResponse.json({ error: error instanceof Error ? error.message : String(error) }, { status: 500 });
+    return NextResponse.json({ error: 'Erreur lors de la récupération des métadonnées.' }, { status: 500 });
   }
 }

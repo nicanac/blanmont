@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { deleteEquipment, updateEquipment, getEquipmentById } from '@/app/lib/firebase/equipment';
 import { verifySectionRequest } from '@/app/lib/auth/admin-access';
+import { RecordIdSchema } from '@/app/lib/validation';
 
 interface RouteContext {
     params: Promise<{ id: string }>;
@@ -17,6 +18,9 @@ export async function GET(
 
     try {
         const { id } = await context.params;
+        if (!RecordIdSchema.safeParse(id).success) {
+            return NextResponse.json({ error: 'Identifiant invalide' }, { status: 400 });
+        }
         const item = await getEquipmentById(id);
 
         if (!item) {
@@ -44,6 +48,9 @@ export async function DELETE(
 
     try {
         const { id } = await context.params;
+        if (!RecordIdSchema.safeParse(id).success) {
+            return NextResponse.json({ error: 'Identifiant invalide' }, { status: 400 });
+        }
         await deleteEquipment(id);
         return NextResponse.json({ success: true });
     } catch (error) {
@@ -66,6 +73,9 @@ export async function PUT(
 
     try {
         const { id } = await context.params;
+        if (!RecordIdSchema.safeParse(id).success) {
+            return NextResponse.json({ error: 'Identifiant invalide' }, { status: 400 });
+        }
         const data = await request.json();
         await updateEquipment(id, data);
         return NextResponse.json({ success: true });

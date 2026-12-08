@@ -64,11 +64,14 @@ describe('calendar-ics - generateICalendarFeed', () => {
         date: '10 mai 2026',
         isoDate: '2026-05-10',
         location: 'Place, Blanmont; Belgique',
+        remarks: 'Départ calme,\nVALIDE; ok\r\nACTION:evil',
       },
     ];
 
     const feed = generateICalendarFeed(events);
     expect(feed).toContain('Place\\, Blanmont\\; Belgique');
+    expect(feed).toContain('Départ calme\\,\\nVALIDE\\; ok\\nACTION:evil');
+    expect(feed).not.toContain('\nACTION:evil');
   });
 
   it('skips events that do not have an isoDate', () => {

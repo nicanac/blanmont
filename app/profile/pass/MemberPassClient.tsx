@@ -77,18 +77,24 @@ export default function MemberPassClient(): React.ReactElement {
     }
 
     async function loadData() {
-      // First try to load from local storage cache for instant rendering
+      // First try to load from local storage cache for instant rendering (strictly scoped to the signed-in user).
       let cachedSig: string | undefined;
-      try {
-        const cached = localStorage.getItem(LOCAL_STORAGE_PASS_KEY);
-        if (cached) {
-          const parsed = JSON.parse(cached) as MemberPassData;
-          cachedSig = parsed.pointageSig;
-          setMemberData(parsed);
-          setEditForm(editFormFrom(parsed));
+      if (user) {
+        try {
+          const cached = localStorage.getItem(LOCAL_STORAGE_PASS_KEY);
+          if (cached) {
+            const parsed = JSON.parse(cached) as MemberPassData;
+            if (parsed.id === user.id) {
+              cachedSig = parsed.pointageSig;
+              setMemberData(parsed);
+              setEditForm(editFormFrom(parsed));
+            } else {
+              localStorage.removeItem(LOCAL_STORAGE_PASS_KEY);
+            }
+          }
+        } catch (e) {
+          console.warn('Could not read cached pass:', e);
         }
-      } catch (e) {
-        console.warn('Could not read cached pass:', e);
       }
 
       if (user) {

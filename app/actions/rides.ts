@@ -51,7 +51,10 @@ export async function createRideAction(date: string, traceIds: string[]) {
  */
 export async function submitVoteAction(rideId: string, memberId: string, traceId: string) {
   const session = await getSessionUser();
-  if (session && session.id !== memberId && !session.isAdmin) {
+  if (!session) {
+    throw new Error('Non authentifié. Veuillez vous connecter.');
+  }
+  if (session.id !== memberId && !session.isAdmin) {
     throw new Error('Action non autorisée pour ce membre.');
   }
 

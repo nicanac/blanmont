@@ -1,19 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDatabase } from '@/app/lib/firebase/admin';
 import { delegatedMemberChangeError, verifySectionRequest } from '@/app/lib/auth/admin-access';
-import { isSessionAdmin } from '@/app/lib/auth/session';
 import { uniqueRoles } from '@/app/constants/roles';
 import { composeMemberName } from '@/app/lib/member-name';
+import { RecordIdSchema } from '@/app/lib/validation';
 
-/** Non-admins (members section): refusal for this change, read against the stored record. */
+/** Checks Owner immunity (even against non-owner admins) and delegated section restrictions against stored record. */
 async function delegatedDenial(
   user: Parameters<typeof delegatedMemberChangeError>[0],
   id: string,
-  changes: Record<string, unknown>
+  changes: Record<string, unknown>,
+  options?: { isDelete?: boolean }
 ): Promise<NextResponse | null> {
-  if (isSessionAdmin(user)) return null;
   const stored = (await getAdminDatabase().ref(`members/${id}`).once('value')).val();
-  const denial = delegatedMemberChangeError(user, stored, changes);
+  const denial = delegatedMemberChangeError(user, stored, changes, options);
   return denial ? NextResponse.json({ error: denial }, { status: 403 }) : null;
 }
 
@@ -29,6 +29,9 @@ export async function GET(request: NextRequest, context: RouteContext): Promise<
 
   try {
     const { id } = await context.params;
+    if (!RecordIdSchema.safeParse(id).success) {
+      return NextResponse.json({ error: 'Identifiant membre invalide.' }, { status: 400 });
+    }
     const db = getAdminDatabase();
     const snapshot = await db.ref(`members/${id}`).once('value');
 
@@ -51,6 +54,9 @@ export async function PUT(request: NextRequest, context: RouteContext): Promise<
 
   try {
     const { id } = await context.params;
+    if (!RecordIdSchema.safeParse(id).success) {
+      return NextResponse.json({ error: 'Identifiant membre invalide.' }, { status: 400 });
+    }
     const data = await request.json().catch(() => null);
     // "role/1" would be written by the Admin SDK as a deep path and slip past the key checks below.
     if (!data || typeof data !== 'object' || Array.isArray(data) || Object.keys(data).some((k) => /[/.$#[\]]/.test(k))) {
@@ -89,7 +95,10 @@ export async function DELETE(request: NextRequest, context: RouteContext): Promi
 
   try {
     const { id } = await context.params;
-    const denied = await delegatedDenial(authCheck.user, id, {});
+    if (!RecordIdSchema.safeParse(id).success) {
+      return NextResponse.json({ error: 'Identifiant membre invalide.' }, { status: 400 });
+    }
+    const denied = await delegatedDenial(authCheck.user, id, {}, { isDelete: true });
     if (denied) return denied;
     const db = getAdminDatabase();
 

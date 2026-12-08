@@ -135,7 +135,7 @@ describe('Carré Vert Admin Components', () => {
       fireEvent.click(button);
 
       await waitFor(() => {
-        expect(global.fetch).toHaveBeenCalledWith('/api/admin/import-csv');
+        expect(global.fetch).toHaveBeenCalledWith('/api/admin/import-csv', { method: 'POST' });
         expect(toast.success).toHaveBeenCalledWith(
           expect.stringContaining('12 sorties traitées, 45 membres mis à jour')
         );

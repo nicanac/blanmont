@@ -242,6 +242,32 @@ export default async function MessagesPage(props: {
   const session = await getSessionUser();
   if (!session) redirect(`/login?redirect=${encodeURIComponent('/messages')}`);
 
+  if (session.simulatedBy) {
+    return (
+      <div className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night">
+        <SheetHeader
+          sheet="Messages"
+          focus={{ x: 50, y: 50 }}
+          title="Messages"
+          description="Messagerie privée masquée pendant une simulation « Voir en tant que… »."
+        />
+        <section className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
+          <div className="corner-ticks space-y-3 border border-line bg-white p-6 text-sm text-ink-2 dark:border-night-line dark:bg-night-2 dark:text-snow-2">
+            <p className="font-semibold text-ink dark:text-snow">
+              Messagerie privée inaccessible en mode simulation
+            </p>
+            <p>
+              Par respect pour la vie privée des membres, les conversations privées ne sont pas consultables avec « Voir en tant que… ».
+            </p>
+            <Link href="/admin/acces" className={buttonVariants({ variant: 'default' })}>
+              Retourner à la gestion des accès
+            </Link>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   const { vue } = await props.searchParams;
   const tab: Tab = vue === 'avis' ? 'avis' : 'conversations';
 

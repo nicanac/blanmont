@@ -94,3 +94,6 @@ build*.log
 build_log*.txt
 lint_output.txt
 temp_*.html
+leaderboard.csv
+real_leaderboard.csv
+scraped_albums.json

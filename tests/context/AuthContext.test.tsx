@@ -177,4 +177,27 @@ describe('AuthContext & AuthProvider', () => {
     expect(result.current.user?.name).toBe('New Name');
     expect(result.current.user?.phone).toBe('+32470123456');
   });
+
+  it('clears cached member pass from localStorage on logout', async () => {
+    localStorage.setItem('ccb_member_pass', JSON.stringify({ id: 'member-10', bloodGroup: 'O+' }));
+    vi.mocked(actions.getCurrentSessionUserAction).mockResolvedValue({
+      id: 'member-10',
+      email: 'member@blanmont.be',
+      name: 'Rider',
+      role: ['Member'],
+      isAdmin: false,
+      iat: 12345,
+      exp: 67890,
+    });
+    vi.mocked(actions.logoutAction).mockResolvedValue(undefined as any);
+
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    await waitFor(() => expect(result.current.user?.id).toBe('member-10'));
+
+    await act(async () => {
+      await result.current.logout();
+    });
+    expect(localStorage.getItem('ccb_member_pass')).toBeNull();
+    expect(result.current.user).toBeNull();
+  });
 });

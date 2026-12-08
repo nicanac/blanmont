@@ -10,6 +10,7 @@ import {
   importGpxTraceAction,
 } from '@/app/import/garmin/actions';
 import * as sessionModule from '@/app/lib/auth/session';
+import * as adminAccessModule from '@/app/lib/auth/admin-access';
 import * as stravaLib from '@/app/lib/strava';
 import * as firebaseRoot from '@/app/lib/firebase';
 import { cookies } from 'next/headers';
@@ -207,6 +208,20 @@ describe('Activity Import Server Actions (Strava & Garmin)', () => {
   });
 
   describe('fetchGarminActivityAction', () => {
+    beforeEach(() => {
+      vi.spyOn(adminAccessModule, 'requireSectionAccess').mockResolvedValue({
+        id: 'admin',
+        isAdmin: true,
+      } as any);
+    });
+
+    it('requires traces section access', async () => {
+      vi.spyOn(adminAccessModule, 'requireSectionAccess').mockRejectedValue(new Error('Non authentifié'));
+      await expect(
+        fetchGarminActivityAction('https://connect.garmin.com/modern/activity/123456789')
+      ).rejects.toThrow(/Non authentifié/);
+    });
+
     it('returns error when Garmin URL is invalid', async () => {
       const result = await fetchGarminActivityAction('https://google.com');
       expect(result.error).toBeDefined();
@@ -227,9 +242,25 @@ describe('Activity Import Server Actions (Strava & Garmin)', () => {
   });
 
   describe('fetchKomootTourAction', () => {
-    it('rejects a link that is not a Komoot tour', async () => {
-      const result = await fetchKomootTourAction('https://google.com');
-      expect(result.error).toBeDefined();
+    beforeEach(() => {
+      vi.spyOn(adminAccessModule, 'requireSectionAccess').mockResolvedValue({
+        id: 'admin',
+        isAdmin: true,
+      } as any);
+    });
+
+    it('requires traces section access', async () => {
+      vi.spyOn(adminAccessModule, 'requireSectionAccess').mockRejectedValue(new Error('Non authentifié'));
+      await expect(fetchKomootTourAction('https://www.komoot.com/tour/987654')).rejects.toThrow(
+        /Non authentifié/
+      );
+    });
+
+    it('rejects a link that is not a Komoot tour or uses an untrusted TLD', async () => {
+      const badGoogle = await fetchKomootTourAction('https://google.com');
+      expect(badGoogle.error).toBeDefined();
+      const badTld = await fetchKomootTourAction('https://www.komoot.evil/tour/987654');
+      expect(badTld.error).toBeDefined();
     });
 
     it('reads the tour title from the public page (locale prefix accepted)', async () => {

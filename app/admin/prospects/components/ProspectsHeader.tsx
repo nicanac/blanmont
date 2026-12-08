@@ -8,6 +8,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { TrialRideRequest } from '@/app/types';
 import { memberNameParts } from '@/app/lib/member-name';
+import { csvCell } from '@/app/lib/csv';
 import AdminPageHeader from '@/app/admin/components/AdminPageHeader';
 import ProspectsTutorialModal from './ProspectsTutorialModal';
 import { useAdminTours } from '@/app/admin/components/tours/adminTours';
@@ -61,24 +62,24 @@ export default function ProspectsHeader({ prospects }: ProspectsHeaderProps): Re
     ];
 
     const rows = prospects.map((p) => [
-      p.id,
-      p.createdAt ? new Date(p.createdAt).toLocaleDateString('fr-BE') : '',
-      `"${memberNameParts(p).lastName.replace(/"/g, '""')}"`,
-      `"${memberNameParts(p).firstName.replace(/"/g, '""')}"`,
-      p.email || '',
-      p.phone || '',
-      p.preferredGroup || '',
-      p.bikeType || '',
-      p.experienceLevel || '',
-      p.firstRideDate || '',
-      p.status || '',
-      `"${(p.mentorCaptainName || '').replace(/"/g, '""')}"`,
-      `"${(p.adminNotes || '').replace(/"/g, '""')}"`,
-      `"${(p.message || '').replace(/"/g, '""')}"`,
+      csvCell(p.id),
+      csvCell(p.createdAt ? new Date(p.createdAt).toLocaleDateString('fr-BE') : ''),
+      csvCell(memberNameParts(p).lastName),
+      csvCell(memberNameParts(p).firstName),
+      csvCell(p.email || ''),
+      csvCell(p.phone || ''),
+      csvCell(p.preferredGroup || ''),
+      csvCell(p.bikeType || ''),
+      csvCell(p.experienceLevel || ''),
+      csvCell(p.firstRideDate || ''),
+      csvCell(p.status || ''),
+      csvCell(p.mentorCaptainName || ''),
+      csvCell(p.adminNotes || ''),
+      csvCell(p.message || ''),
     ]);
 
     const csvContent =
-      '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
+      '\uFEFF' + [headers.map(csvCell).join(','), ...rows.map((r) => r.join(','))].join('\r\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');

@@ -348,6 +348,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       );
     }
 
+    if (!RecordIdSchema.safeParse(eventId).success || !RecordIdSchema.safeParse(memberId).success) {
+      return NextResponse.json(
+        { error: 'Identifiant de sortie ou de membre invalide' },
+        { status: 400 }
+      );
+    }
+
     const db = getAdminDatabase();
 
     if (action === 'add') {

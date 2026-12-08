@@ -17,7 +17,7 @@ import { keptPollAttendance, sameDates } from '@/app/lib/attendance-sync-keep';
 import { verifySectionRequest } from '@/app/lib/auth/admin-access';
 import { getLeaderboardSheetCsvUrl, LEADERBOARD_SHEET_MISSING_ERROR } from '@/app/lib/leaderboard-sheet';
 
-export async function GET(request: NextRequest) {
+export async function POST(request: NextRequest) {
     const authCheck = await verifySectionRequest(request, 'carre-vert');
     if (!authCheck.authorized) {
         return authCheck.response;
@@ -264,11 +264,7 @@ export async function GET(request: NextRequest) {
 
     } catch (error) {
         console.error('Import failed:', error);
-        return NextResponse.json({ error: String(error) }, { status: 500 });
+        return NextResponse.json({ error: 'Erreur lors de la synchronisation.' }, { status: 500 });
     }
-}
-
-export async function POST(request: NextRequest) {
-    return GET(request);
 }
 

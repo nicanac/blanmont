@@ -8,7 +8,7 @@ import { vapidServerConfig } from './config';
 import { recordPushNotification } from './history';
 import { listSubscriptions, removeSubscription, type StoredPushSubscription } from './store';
 import type { PushTopic } from './topics';
-import { assertNotSimulating } from '@/app/lib/auth/simulation-guard';
+import { assertNotSimulating, isSimulatingRequest } from '@/app/lib/auth/simulation-guard';
 
 export interface PushMessage {
   title: string;
@@ -113,8 +113,11 @@ async function deliver(
  * delays or fails it). Outside a request (a script) it simply runs.
  */
 export function notifyInBackground(topic: PushTopic, message: PushMessage): void {
-  const run = (): Promise<void> =>
-    sendPush(topic, message).then(
+  // Capture request-scoped View-As state before `after()` leaves the HTTP cookie scope.
+  const simulatingPromise = isSimulatingRequest();
+  const run = async (): Promise<void> => {
+    if (await simulatingPromise) return;
+    await sendPush(topic, message).then(
       (result) => {
         if (result.skipped) return;
         return recordPushNotification({
@@ -135,6 +138,7 @@ export function notifyInBackground(topic: PushTopic, message: PushMessage): void
       },
       (error) => console.error(`[push] ${topic} notification failed:`, error)
     );
+  };
   try {
     after(run);
   } catch {
@@ -151,11 +155,14 @@ export function notifyMemberInBackground(
   topic: PushTopic,
   message: PushMessage
 ): void {
-  const run = (): Promise<void> =>
-    sendPushToMember(topic, message, memberId).then(
+  const simulatingPromise = isSimulatingRequest();
+  const run = async (): Promise<void> => {
+    if (await simulatingPromise) return;
+    await sendPushToMember(topic, message, memberId).then(
       () => undefined,
       (error) => console.error(`[push] ${topic} notification to one member failed:`, error)
     );
+  };
   try {
     after(run);
   } catch {

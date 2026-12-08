@@ -21,6 +21,16 @@ export async function getTagEpoch(memberId: string): Promise<number> {
   return toEpoch(snap.val());
 }
 
+/** Target member role & email for RBAC checks on delegated/admin badge actions. */
+export async function getBadgeTargetMember(
+  memberId: string
+): Promise<{ role?: string[] | string; email?: string | null } | null> {
+  const snap = await getAdminDatabase().ref(`members/${memberId}`).once('value');
+  if (!snap.exists()) return null;
+  const val = snap.val() as { role?: string[] | string; email?: string | null };
+  return { role: val?.role, email: val?.email ?? null };
+}
+
 /** Epoch and issue date of a member, or null when the member does not exist. */
 export async function getBadgeStatus(memberId: string): Promise<BadgeStatus | null> {
   const snap = await getAdminDatabase().ref(`members/${memberId}`).once('value');

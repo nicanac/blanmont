@@ -45,11 +45,22 @@ export async function isSimulatingRequest(): Promise<boolean> {
   let viewAsToken: string | undefined;
   let sessionToken: string | undefined;
   try {
-    const { cookies } = await import('next/headers');
-    const store = await cookies();
+    const nextHeaders = await import('next/headers');
+    const store = await nextHeaders.cookies();
     viewAsToken = store.get(VIEW_AS_COOKIE_NAME)?.value;
     if (!viewAsToken) return false; // fast path: no simulation cookie, nothing to verify
     sessionToken = store.get(SESSION_COOKIE_NAME)?.value;
+    if (!sessionToken && typeof nextHeaders.headers === 'function') {
+      try {
+        const hdrs = await nextHeaders.headers();
+        const authHeader = hdrs.get('Authorization');
+        if (authHeader?.startsWith('Bearer ')) {
+          sessionToken = authHeader.substring(7);
+        }
+      } catch {
+        // headers() unavailable in this request/test mock; keep cookie-only token lookup
+      }
+    }
   } catch {
     return false; // outside a request scope (script, unstable_cache, after()): no simulation
   }

@@ -87,6 +87,16 @@ describe('Server Actions (app/actions.ts)', () => {
   });
 
   describe('submitVoteAction', () => {
+    it('rejects unauthenticated callers', async () => {
+      vi.spyOn(sessionModule, 'getSessionUser').mockResolvedValue(null);
+      const submitVoteSpy = vi.spyOn(firebaseRoot, 'submitVote');
+
+      await expect(
+        submitVoteAction('ride-2026-04-18', 'member-10', 'trace-1')
+      ).rejects.toThrow(/Non authentifié/);
+      expect(submitVoteSpy).not.toHaveBeenCalled();
+    });
+
     it('allows a member to vote for themselves', async () => {
       vi.spyOn(sessionModule, 'getSessionUser').mockResolvedValue({
         id: 'member-10',

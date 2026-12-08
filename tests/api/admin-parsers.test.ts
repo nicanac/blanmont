@@ -40,6 +40,24 @@ describe('Admin Metadata & GPX Parsers API', () => {
       expect(res.status).toBe(400);
     });
 
+    it('rejects private/metadata URLs against SSRF', async () => {
+      vi.spyOn(adminAccessModule, 'verifySectionRequest').mockResolvedValue({
+        authorized: true,
+        user: { id: 'admin-1', isAdmin: true },
+      } as any);
+      const fetchSpy = vi.fn();
+      global.fetch = fetchSpy;
+
+      const req = new NextRequest('http://localhost:3000/api/admin/fetch-metadata', {
+        method: 'POST',
+        body: JSON.stringify({ url: 'http://169.254.169.254/latest/meta-data' }),
+      });
+
+      const res = await fetchMetadataRoute(req);
+      expect(res.status).toBe(400);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
     it('fetches page HTML and extracts OpenGraph metadata and distance/elevation', async () => {
       vi.spyOn(adminAccessModule, 'verifySectionRequest').mockResolvedValue({
         authorized: true,

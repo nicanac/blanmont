@@ -12,7 +12,21 @@ import { APP_WIDGET_IDS, type AppWidgetId } from '@/app/lib/app-dashboard';
 
 const notionIdSchema = z.string().min(1, 'ID is required');
 
-const urlSchema = z.string().url('Must be a valid URL').optional().or(z.literal(''));
+function isSafeHttpUrl(val: string): boolean {
+  try {
+    const parsed = new URL(val);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+const urlSchema = z
+  .string()
+  .url('Must be a valid URL')
+  .refine(isSafeHttpUrl, 'URL must use http or https protocol')
+  .optional()
+  .or(z.literal(''));
 
 const dateSchema = z.string().regex(
   /^\d{4}-\d{2}-\d{2}$/,
@@ -118,7 +132,13 @@ export type AccountActivationInput = z.infer<typeof AccountActivationSchema>;
 
 export const UpdateMemberPhotoSchema = z.object({
   memberId: notionIdSchema,
-  photoUrl: z.string().min(1, 'Photo URL is required'),
+  photoUrl: z
+    .string()
+    .min(1, 'Photo URL is required')
+    .refine(
+      (val) => /^\/(?!\/)/.test(val) || isSafeHttpUrl(val),
+      'Photo URL must be a relative path or an http/https URL'
+    ),
 });
 
 export type UpdateMemberPhotoInput = z.infer<typeof UpdateMemberPhotoSchema>;
@@ -196,7 +216,7 @@ export type FetchGarminActivityInput = z.infer<typeof FetchGarminActivitySchema>
 /** Komoot tour link (`/tour/<id>`, optional locale prefix such as `/fr-fr/`). */
 export const FetchKomootTourSchema = z.object({
   url: z.string().regex(
-    /^https:\/\/(www\.)?komoot\.[a-z]+\/(?:[a-z]{2}-[a-z]{2}\/)?tour\/\d+/,
+    /^https:\/\/(www\.)?komoot\.(com|fr|de|nl|it|es|co\.uk)\/(?:[a-z]{2}-[a-z]{2}\/)?tour\/\d+/,
     'Must be a valid Komoot tour URL'
   ),
 });

@@ -16,6 +16,7 @@ import ReviewAnalyticsTab from './components/ReviewAnalyticsTab';
 import UserJourneyExplorerTab from './components/UserJourneyExplorerTab';
 import AuditReportsTab from './components/AuditReportsTab';
 import { ActivityLog, ActivityStats, ReviewStatus } from '@/app/types/logging';
+import { csvCell } from '@/app/lib/csv';
 
 export type LogReviewTab = 'triage' | 'analytics' | 'journeys' | 'reports';
 
@@ -200,26 +201,26 @@ export default function AdminLogsPage(): React.ReactElement {
       ];
 
       const rows = logs.map((l) => [
-        `"${l.id}"`,
-        `"${l.timestamp}"`,
-        `"${l.category}"`,
-        `"${l.action}"`,
-        `"${(l.title || '').replace(/"/g, '""')}"`,
-        `"${l.severity}"`,
-        `"${l.review?.status || 'unreviewed'}"`,
-        `"${(l.review?.notes || '').replace(/"/g, '""')}"`,
-        `"${(l.review?.reviewedBy || '').replace(/"/g, '""')}"`,
-        l.user.isAuthenticated ? 'Oui' : 'Non',
-        `"${l.user.userId || ''}"`,
-        `"${(l.user.userName || '').replace(/"/g, '""')}"`,
-        `"${l.user.userEmail || ''}"`,
-        `"${(l.user.role || []).join(';')}"`,
-        `"${l.context.ip || ''}"`,
-        `"${l.context.path || ''}"`,
-        `"${l.context.deviceType || ''}"`,
+        csvCell(l.id),
+        csvCell(l.timestamp),
+        csvCell(l.category),
+        csvCell(l.action),
+        csvCell(l.title || ''),
+        csvCell(l.severity),
+        csvCell(l.review?.status || 'unreviewed'),
+        csvCell(l.review?.notes || ''),
+        csvCell(l.review?.reviewedBy || ''),
+        csvCell(l.user.isAuthenticated ? 'Oui' : 'Non'),
+        csvCell(l.user.userId || ''),
+        csvCell(l.user.userName || ''),
+        csvCell(l.user.userEmail || ''),
+        csvCell((l.user.role || []).join(';')),
+        csvCell(l.context.ip || ''),
+        csvCell(l.context.path || ''),
+        csvCell(l.context.deviceType || ''),
       ]);
 
-      const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\r\n');
+      const csvContent = [headers.map(csvCell).join(','), ...rows.map((r) => r.join(','))].join('\r\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');

@@ -1,9 +1,11 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { getSessionUser } from '../lib/auth/session';
+import { getSessionUser, isSessionAdmin } from '../lib/auth/session';
+import { isOwnerEmail, isSessionOwner } from '../lib/auth/session-token';
 import { requireSectionAccess } from '../lib/auth/admin-access';
-import { getBadgeStatus, markBadgeIssued, revokeBadge } from '../lib/badge';
+import { checkIsAdmin } from '../utils/auth';
+import { getBadgeStatus, getBadgeTargetMember, markBadgeIssued, revokeBadge } from '../lib/badge';
 import { signMemberTag } from '../lib/pointage-tag-server';
 import { recordActivity } from '../lib/logging/activityLogger';
 import { RecordIdSchema } from '../lib/validation';
@@ -31,6 +33,24 @@ async function resolveTarget(memberId: unknown): Promise<Ok<{ id: string; admin:
   const id = RecordIdSchema.safeParse(memberId);
   if (!id.success) return { success: false, error: 'Membre inconnu.' };
   const admin = await requireSectionAccess('members');
+  const targetMember = await getBadgeTargetMember(id.data);
+  if (targetMember) {
+    if (isOwnerEmail(targetMember.email) && !isSessionOwner(admin)) {
+      return { success: false, error: 'Seul le propriétaire du site peut gérer le badge de ce compte.' };
+    }
+    if (
+      checkIsAdmin({
+        id: id.data,
+        name: '',
+        username: targetMember.email ?? id.data,
+        role: targetMember.role,
+        email: targetMember.email ?? undefined,
+      }) &&
+      !isSessionAdmin(admin)
+    ) {
+      return { success: false, error: 'Seul un administrateur peut gérer le badge d’un administrateur.' };
+    }
+  }
   return { success: true, id: id.data, admin: { id: admin.id, name: admin.name, role: admin.role } };
 }
 

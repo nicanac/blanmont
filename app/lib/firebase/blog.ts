@@ -9,7 +9,6 @@ import { getAdminDatabase } from './admin';
  * Revalidates the blog posts cache
  */
 export const revalidateBlogCache = async (): Promise<void> => {
-  'use server';
   const { revalidatePath } = await import('next/cache');
   revalidatePath('/blog');
 };
@@ -18,7 +17,6 @@ export const revalidateBlogCache = async (): Promise<void> => {
  * Revalidates a specific blog post cache
  */
 export const revalidateBlogPostCache = async (slug: string): Promise<void> => {
-  'use server';
   const { revalidatePath } = await import('next/cache');
   revalidatePath(`/blog/${slug}`);
   revalidatePath('/blog');

@@ -6,6 +6,7 @@ import {
   calculateLeaderboardFromAttendance,
   getPossibleCarresCount,
 } from './carreVert';
+import { csvCell, escapeCsvFormula } from './csv';
 
 export interface ProcessedMemberRank {
   id: string;
@@ -914,8 +915,8 @@ export function generateCarreVertCsv(stats: ClubAggregatedStatistics): string {
 
   const rows = stats.carreVert.processedEntries.map((e, idx) => [
     (idx + 1).toString(),
-    `"${e.name.replace(/"/g, '""')}"`,
-    `"${(e.group || 'Sans groupe').replace(/"/g, '""')}"`,
+    csvCell(e.name),
+    csvCell(e.group || 'Sans groupe'),
     e.rides.toString(),
     stats.carreVert.totalPossibleCarres.toString(),
     `${e.percent}%`,
@@ -951,7 +952,7 @@ export function generateClubAgSummaryCsv(stats: ClubAggregatedStatistics): strin
   lines.push(`Membres actifs cette saison;${stats.carreVert.activeMembers}`);
   lines.push(`Membres dormants (0 sortie);${stats.carreVert.dormantMembers}`);
   lines.push(`Taux d'activite du club;${stats.carreVert.activityRate}%`);
-  lines.push(`Champion du Carre Vert;${stats.carreVert.topPerformer}`);
+  lines.push(`Champion du Carre Vert;${escapeCsvFormula(stats.carreVert.topPerformer)}`);
   lines.push(`Max carres realises;${stats.carreVert.maxRides} sur ${stats.carreVert.totalPossibleCarres}`);
   lines.push(`Palier Or (>=80% d'assiduite);${stats.carreVert.tiersDistribution.or} cyclos`);
   lines.push(`Palier Argent (60-79%);${stats.carreVert.tiersDistribution.argent} cyclos`);

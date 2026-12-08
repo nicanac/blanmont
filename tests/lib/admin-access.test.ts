@@ -319,4 +319,17 @@ describe('delegated member changes (role assignment stays admin-only)', () => {
     expect(delegatedPasswordResetError(sec, { role: ['membre', 'Adhérent'] })).toBeNull();
     expect(delegatedPasswordResetError(asSession(USERS.admin), { role: ['Trésorier'] })).toBeNull();
   });
+
+  it('protects owner accounts even against non-owner admins and blocks delegated officer deletion', () => {
+    vi.stubEnv('OWNER_EMAILS', 'owner@example.test');
+    const ownerStored = { role: ['Admin'], email: 'owner@example.test' };
+    expect(delegatedMemberChangeError(asSession(USERS.admin), ownerStored, { email: 'other@example.test' })).toMatch(
+      /propriétaire/
+    );
+    expect(delegatedMemberChangeError(asSession(USERS.admin), ownerStored, {}, { isDelete: true })).toMatch(
+      /propriétaire/
+    );
+    expect(delegatedMemberChangeError(asSession(USERS.owner), ownerStored, {}, { isDelete: true })).toBeNull();
+    expect(delegatedMemberChangeError(sec, { role: ['Trésorier'] }, {}, { isDelete: true })).toMatch(/responsable/);
+  });
 });

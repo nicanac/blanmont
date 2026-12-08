@@ -107,9 +107,10 @@ describe('Admin Members API Endpoints', () => {
 
     it('PUT keeps the display name in step with the parts', async () => {
       asAdmin();
+      const onceMock = vi.fn().mockResolvedValue({ val: () => ({ role: ['Membre'], email: 'm@example.test' }) });
       const updateMock = vi.fn().mockResolvedValue(undefined);
       vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({
-        ref: vi.fn().mockReturnValue({ update: updateMock }),
+        ref: vi.fn().mockReturnValue({ once: onceMock, update: updateMock }),
       } as any);
 
       const res = await updateMemberByIdRoute(
@@ -170,8 +171,9 @@ describe('Admin Members API Endpoints', () => {
         user: { id: 'admin-1', isAdmin: true },
       } as any);
 
+      const onceMock = vi.fn().mockResolvedValue({ val: () => ({ role: ['Membre'], email: 'm@example.test' }) });
       const updateMock = vi.fn().mockResolvedValue(undefined);
-      const refMock = vi.fn().mockReturnValue({ update: updateMock });
+      const refMock = vi.fn().mockReturnValue({ once: onceMock, update: updateMock });
       vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
 
       const req = new NextRequest('http://localhost:3000/api/admin/members/mem-123', {
@@ -186,14 +188,46 @@ describe('Admin Members API Endpoints', () => {
       );
     });
 
+    it('PUT & DELETE block non-owner admins from mutating or deleting the site owner', async () => {
+      vi.stubEnv('OWNER_EMAILS', 'owner@example.test');
+      vi.spyOn(adminAccessModule, 'verifySectionRequest').mockResolvedValue({
+        authorized: true,
+        user: { id: 'admin-1', isAdmin: true, verifiedEmail: 'other@example.test' },
+      } as any);
+
+      const onceMock = vi.fn().mockResolvedValue({ val: () => ({ role: ['Admin'], email: 'owner@example.test' }) });
+      const updateMock = vi.fn().mockResolvedValue(undefined);
+      const removeMock = vi.fn().mockResolvedValue(undefined);
+      const refMock = vi.fn().mockReturnValue({ once: onceMock, update: updateMock, remove: removeMock });
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
+
+      const putRes = await updateMemberByIdRoute(
+        new NextRequest('http://localhost:3000/api/admin/members/owner-1', {
+          method: 'PUT',
+          body: JSON.stringify({ email: 'attacker@example.test' }),
+        }),
+        { params: Promise.resolve({ id: 'owner-1' }) }
+      );
+      expect(putRes.status).toBe(403);
+      expect(updateMock).not.toHaveBeenCalled();
+
+      const delRes = await deleteMemberByIdRoute(
+        new NextRequest('http://localhost:3000/api/admin/members/owner-1', { method: 'DELETE' }),
+        { params: Promise.resolve({ id: 'owner-1' }) }
+      );
+      expect(delRes.status).toBe(403);
+      expect(removeMock).not.toHaveBeenCalled();
+    });
+
     it('DELETE removes member record', async () => {
       vi.spyOn(adminAccessModule, 'verifySectionRequest').mockResolvedValue({
         authorized: true,
         user: { id: 'admin-1', isAdmin: true },
       } as any);
 
+      const onceMock = vi.fn().mockResolvedValue({ val: () => ({ role: ['Membre'], email: 'm@example.test' }) });
       const removeMock = vi.fn().mockResolvedValue(undefined);
-      const refMock = vi.fn().mockReturnValue({ remove: removeMock });
+      const refMock = vi.fn().mockReturnValue({ once: onceMock, remove: removeMock });
       vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
 
       const req = new NextRequest('http://localhost:3000/api/admin/members/mem-123', {

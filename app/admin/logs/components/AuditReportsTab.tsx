@@ -10,6 +10,7 @@ import {
   ShieldCheckIcon,
 } from '@heroicons/react/24/outline';
 import { ActivityLog, ActivityStats } from '@/app/types/logging';
+import { csvCell } from '@/app/lib/csv';
 
 interface Props {
   logs: ActivityLog[];
@@ -171,7 +172,7 @@ Sur la période de référence, la plateforme du club a enregistré **${reportMe
       ['Événements signalés', reportMetrics.flaggedCount, periodLabel],
       ['Taux de modération (%)', `${reportMetrics.moderationRate}%`, periodLabel],
     ]
-      .map((row) => row.map((v) => `"${v}"`).join(','))
+      .map((row) => row.map((v) => csvCell(v)).join(','))
       .join('\r\n');
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });

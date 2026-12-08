@@ -18,6 +18,7 @@ import {
   verifyAdminRequest,
   type SessionUser,
 } from './session';
+import { isOwnerEmail, isSessionOwner } from './session-token';
 
 /** Back-office RBAC (spec: docs/admin-rbac.md). The server is the guard; hiding UI is cosmetic. */
 
@@ -269,6 +270,10 @@ function grantsAdmin(member: MemberFields | null | undefined): boolean {
   });
 }
 
+export function isOwnerRecord(member: MemberFields | null | undefined): boolean {
+  return isOwnerEmail(typeof member?.email === 'string' ? member.email : null);
+}
+
 // A repeated role grants nothing more: the stored list and a deduplicated copy sign the same (#262).
 const roleSignature = (roles: unknown): string =>
   [...new Set(normalizeRoles(roles as string[] | string | null).map((r) => r.toLowerCase()))]
@@ -278,15 +283,23 @@ const roleSignature = (roles: unknown): string =>
 /**
  * Role assignment stays admin-only, even for a role that has the members section: a delegated (non-admin)
  * session may not change roles or the login link (authUid), touch an account with admin rights, or create
- * one (e.g. by setting an ADMIN_EMAILS address). Returns the French refusal, or null when allowed.
+ * one (e.g. by setting an ADMIN_EMAILS address). Non-owner admins also cannot mutate or delete owner accounts.
+ * Returns the French refusal, or null when allowed.
  */
 export function delegatedMemberChangeError(
   session: SessionUser,
   stored: MemberFields | null,
-  changes: MemberFields
+  changes: MemberFields,
+  options?: { isDelete?: boolean }
 ): string | null {
+  if (isOwnerRecord(stored) && !isSessionOwner(session)) {
+    return 'Seul le propriétaire du site peut modifier ou supprimer ce compte.';
+  }
   if (isSessionAdmin(session)) return null;
   if (grantsAdmin(stored)) return 'Seul un administrateur peut modifier un compte administrateur.';
+  if (options?.isDelete && isOfficer(stored)) {
+    return 'Seul un administrateur peut supprimer le compte d’un responsable.';
+  }
   if ('role' in changes && roleSignature(changes.role) !== roleSignature(stored?.role)) {
     return 'Seul un administrateur peut attribuer des rôles.';
   }

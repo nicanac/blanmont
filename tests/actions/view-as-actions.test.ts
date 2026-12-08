@@ -12,6 +12,8 @@ import {
   stopViewAsAction,
 } from '@/app/actions/view-as';
 import { recordActivity } from '@/app/lib/logging/activityLogger';
+import * as adminModule from '@/app/lib/firebase/admin';
+import * as membersModule from '@/app/lib/firebase/members';
 import { USERS, fakeDb, type TestUser } from '../lib/rbac-fixtures';
 
 const jar = vi.hoisted(() => ({ cookies: new Map<string, string>() }));
@@ -80,6 +82,22 @@ describe('« Voir en tant que… » actions', () => {
     });
     expect(await startViewAsAction({ kind: 'member', memberId: 'admin-1' })).toMatchObject({ success: false });
     expect(await startViewAsAction({ kind: 'member', memberId: 'nope' })).toMatchObject({ success: false });
+  });
+
+  it('refuses an owner account identified via authUid even when member.email was edited', async () => {
+    await loginAs(USERS.admin);
+    vi.mocked(membersModule.getMembers).mockResolvedValueOnce([
+      { id: 'admin-1', name: 'Admin Un', role: ['Admin'], email: 'admin@example.test' },
+      { id: 'owner-renamed', name: 'Proprio', role: ['Admin'], email: 'alias@example.test', authUid: 'uid-owner' } as any,
+    ]);
+    vi.spyOn(adminModule, 'getAdminAuth').mockReturnValue({
+      getUser: vi.fn(async () => ({ email: 'owner@example.test' })),
+    } as never);
+
+    expect(await startViewAsAction({ kind: 'member', memberId: 'owner-renamed' })).toEqual({
+      success: false,
+      error: expect.stringMatching(/propriétaire/),
+    });
   });
 
   it('admin → Trésorier: the server resolves and enforces the Trésorier’s rights', async () => {

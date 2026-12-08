@@ -2,6 +2,8 @@
 
 import { createTrace } from '../../lib/firebase';
 import { requireAdminSession } from '../../lib/auth/session';
+import { requireSectionAccess } from '../../lib/auth/admin-access';
+import { isAllowedGpxUrl, readTextCapped } from '../../lib/gpx-track';
 import {
     FetchGarminActivitySchema,
     FetchKomootTourSchema,
@@ -47,6 +49,7 @@ export async function importGpxTraceAction(input: unknown): Promise<ImportGpxTra
 }
 
 export async function fetchGarminActivityAction(urlInput: string) {
+    await requireSectionAccess('traces');
     const validation = safeValidate(FetchGarminActivitySchema, { url: urlInput });
     
     if (!validation.success) {
@@ -60,24 +63,25 @@ export async function fetchGarminActivityAction(urlInput: string) {
         }
         const activityId = match[1];
 
-        // 1. Try to fetch the GPX directly (often blocked without cookie)
-        // const gpxUrl = `https://connect.garmin.com/modern/proxy/download-service/files/activity/${activityId}`;
-        
-        // 2. For now, since we cannot easily bypass Garmin Auth on server without a headless browser or cookies,
-        // we will implement a "Metadata Only" fetch if possible, or just acknowledge we need the file.
-        // HOWEVER, the user asked to "put the garmin url".
-        
         const pageRes = await fetch(validation.data.url, {
             headers: {
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
-            }
+            },
+            signal: AbortSignal.timeout(8_000),
         });
+
+        if (pageRes.url && !isAllowedGpxUrl(pageRes.url)) {
+            return { error: 'URL de redirection non autorisée.' };
+        }
 
         if (!pageRes.ok) {
             return { error: `Could not reach Garmin (Status ${pageRes.status}). Activity might be private.` };
         }
 
-        const html = await pageRes.text();
+        const html = await readTextCapped(pageRes, 2 * 1024 * 1024);
+        if (html === null) {
+            return { error: 'Garmin response too large.' };
+        }
         
         // Attempt to find basic metadata (Title, etc.)
         // This is highly specific to Garmin's current DOM implementation
@@ -111,6 +115,7 @@ export async function fetchGarminActivityAction(urlInput: string) {
  * public page. The admin completes distance and elevation in the preview; the link is kept as mapUrl.
  */
 export async function fetchKomootTourAction(urlInput: string) {
+    await requireSectionAccess('traces');
     const validation = safeValidate(FetchKomootTourSchema, { url: urlInput });
     if (!validation.success) {
         return { error: validation.errors.map((e) => e.message).join(', ') };
@@ -121,12 +126,19 @@ export async function fetchKomootTourAction(urlInput: string) {
     try {
         const pageRes = await fetch(validation.data.url, {
             headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36' },
+            signal: AbortSignal.timeout(8_000),
         });
+        if (pageRes.url && !isAllowedGpxUrl(pageRes.url)) {
+            return { error: 'URL de redirection non autorisée.' };
+        }
         if (!pageRes.ok) {
             return { error: `Could not reach Komoot (Status ${pageRes.status}). The tour might be private.` };
         }
 
-        const html = await pageRes.text();
+        const html = await readTextCapped(pageRes, 2 * 1024 * 1024);
+        if (html === null) {
+            return { error: 'Komoot response too large.' };
+        }
         const title = html.match(/<title>([\s\S]*?)<\/title>/)?.[1]?.split('|')[0]?.trim();
 
         return {

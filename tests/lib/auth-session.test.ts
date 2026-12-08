@@ -59,6 +59,12 @@ describe('auth session tokens', () => {
     expect(await verifySessionToken('invalid-token-without-dots')).toBeNull();
     expect(await verifySessionToken('a.b.c.too.many.dots')).toBeNull();
   });
+
+  it('rejects signed payloads missing a numeric exp claim', async () => {
+    const { signPayload } = await import('@/app/lib/auth/session-token');
+    const tokenWithoutExp = await signPayload('', { ...mockUser, iat: Math.floor(Date.now() / 1000) });
+    expect(await verifySessionToken(tokenWithoutExp)).toBeNull();
+  });
 });
 
 import { NextRequest } from 'next/server';
