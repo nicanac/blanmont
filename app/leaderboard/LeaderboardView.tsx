@@ -18,6 +18,9 @@ import MemberDrawer from './MemberDrawer';
 import { SeasonProfile } from './SeasonProfile';
 import { SeasonMatrix, type MatrixRow } from './SeasonMatrix';
 import { attendanceRow, rideAttendance } from './season-profile';
+import { useGroupLabels } from '../context/GroupLabelsContext';
+import { ALL_GROUPS, filterByGroup, groupFilterOptions, resolveGroupKey } from './group-filter';
+import { GroupFilter } from './GroupFilter';
 
 /** Heading of a section of the sheet: the title as a legend line, one sentence beside it. */
 function SectionHead({ id, title, children }: { id: string; title: string; children?: React.ReactNode }): React.ReactElement {
@@ -38,6 +41,8 @@ type Props = {
     selectedYear: number;
     availableYears: number[];
     initialMemberId?: string;
+    /** Group asked in the URL (`?group=A`): the podium and the ranking of that group only. */
+    initialGroup?: string;
     isHallOfFame?: boolean;
     hallOfFame?: HallOfFameMember[];
     isAuthenticated?: boolean;
@@ -50,6 +55,7 @@ export default function LeaderboardView({
     selectedYear,
     availableYears,
     initialMemberId,
+    initialGroup,
     isHallOfFame = false,
     hallOfFame = [],
     isAuthenticated: isAuthenticatedProp,
@@ -160,25 +166,59 @@ export default function LeaderboardView({
         };
     }, [open, handleClose]);
 
-    // Seasonal computations (only members with rides > 0)
+    // Seasonal computations (only members with rides > 0). The club ranking feeds the sheet header
+    // and the member drawer; the podium, the profile and the matrix follow the chosen group.
     const sortedSeasonalEntries = useMemo(() => {
         return [...entries].sort((a, b) => b.rides - a.rides);
     }, [entries]);
 
-    const activeSeasonalEntries = useMemo(() => {
+    const clubSeasonalEntries = useMemo(() => {
         return sortedSeasonalEntries.filter((e) => e.rides > 0);
     }, [sortedSeasonalEntries]);
 
-    // Competition ranking (1, 1, 3, 4...) for active seasonal members
+    // Competition ranking (1, 1, 3, 4...) for active seasonal members of the whole club
     const seasonalGlobalRanks = useMemo(
-        () => competitionRanks(activeSeasonalEntries.map((e) => ({ id: e.id, score: e.rides }))),
-        [activeSeasonalEntries]
+        () => competitionRanks(clubSeasonalEntries.map((e) => ({ id: e.id, score: e.rides }))),
+        [clubSeasonalEntries]
     );
     const seasonalTiedRanks = useMemo(() => tiedRankSet(seasonalGlobalRanks), [seasonalGlobalRanks]);
+
+    // Group filter: « Tous » or one configured group, kept in the URL so the view can be shared.
+    const { settings: groupSettings, label: groupLabel } = useGroupLabels();
+    const groupOptions = useMemo(() => groupFilterOptions(entries, groupSettings), [entries, groupSettings]);
+    const [groupChoice, setGroupChoice] = useState<string>(() => initialGroup ?? ALL_GROUPS);
+    const groupKey = resolveGroupKey(groupChoice, groupOptions);
+    const chooseGroup = useCallback((key: string) => {
+        setGroupChoice(key);
+        if (typeof window !== 'undefined') {
+            const url = new URL(window.location.href);
+            if (key === ALL_GROUPS) url.searchParams.delete('group');
+            else url.searchParams.set('group', key);
+            window.history.replaceState({}, '', url.toString());
+        }
+    }, []);
+    const groupEntries = useMemo(() => filterByGroup(entries, groupKey, groupSettings), [entries, groupKey, groupSettings]);
+    const activeSeasonalEntries = useMemo(
+        () => filterByGroup(clubSeasonalEntries, groupKey, groupSettings),
+        [clubSeasonalEntries, groupKey, groupSettings]
+    );
+    const groupRanks = useMemo(
+        () =>
+            groupKey === ALL_GROUPS
+                ? seasonalGlobalRanks
+                : competitionRanks(activeSeasonalEntries.map((e) => ({ id: e.id, score: e.rides }))),
+        [groupKey, seasonalGlobalRanks, activeSeasonalEntries]
+    );
+    const groupTiedRanks = useMemo(() => tiedRankSet(groupRanks), [groupRanks]);
+    const groupName = groupKey === ALL_GROUPS ? null : groupLabel(groupKey);
 
     // Every club ride of the season (one tick each in the drawer strip) and the rank movement at the latest one.
     const seasonRides = useMemo(() => seasonRideDates(entries.map((e) => e.dates), selectedYear), [entries, selectedYear]);
     const movement = useMemo(() => rankMovements(entries, selectedYear), [entries, selectedYear]);
+    const groupMovement = useMemo(
+        () => (groupKey === ALL_GROUPS ? movement : rankMovements(groupEntries, selectedYear)),
+        [groupKey, movement, groupEntries, selectedYear]
+    );
     const movementSince = movement.lastRide ? ` à la sortie du ${formatFrenchDate(movement.lastRide, selectedYear)}` : '';
 
     // The member's latest ride, opening that ride in the calendar (the drawer no longer lists every date).
@@ -199,9 +239,9 @@ export default function LeaderboardView({
     };
 
     const seasonalTop3 = activeSeasonalEntries.slice(0, 3);
-    const seasonalColumns = podiumColumns(seasonalTop3.map((e) => seasonalGlobalRanks[e.id]));
-    // Everyone sharing first place: the legend names them all.
-    const seasonalLeaders = activeSeasonalEntries.filter((e) => seasonalGlobalRanks[e.id] === 1);
+    const seasonalColumns = podiumColumns(seasonalTop3.map((e) => groupRanks[e.id]));
+    // Everyone sharing first place of the club: the legend names them all.
+    const seasonalLeaders = clubSeasonalEntries.filter((e) => seasonalGlobalRanks[e.id] === 1);
 
     // Season profile and matrix: riders per ride, one row of ticks per rider, and the chosen
     // ride (the crosshair both follow). It starts on the latest ride, and on a new season.
@@ -210,11 +250,11 @@ export default function LeaderboardView({
         () =>
             activeSeasonalEntries.map((entry) => ({
                 entry,
-                rank: seasonalGlobalRanks[entry.id],
-                move: movement.moves[entry.id],
+                rank: groupRanks[entry.id],
+                move: groupMovement.moves[entry.id],
                 attended: attendanceRow(entry.dates, seasonRides),
             })),
-        [activeSeasonalEntries, seasonalGlobalRanks, movement, seasonRides]
+        [activeSeasonalEntries, groupRanks, groupMovement, seasonRides]
     );
     const [chosenRide, setChosenRide] = useState<string | null>(null);
     const activeRideIndex = chosenRide && seasonRides.includes(chosenRide) ? seasonRides.indexOf(chosenRide) : seasonRides.length - 1;
@@ -289,7 +329,7 @@ export default function LeaderboardView({
                                       value: seasonalLeaders.map((e) => e.name).join(', ') || 'En cours',
                                       hint: `${seasonalLeaders.length > 1 ? 'Ex æquo' : 'Leader'} (${seasonalLeaders[0] ? `${seasonalLeaders[0].rides} ${seasonalLeaders[0].rides > 1 ? 'sorties' : 'sortie'}` : '0 sortie'})`,
                                   },
-                                  { term: 'Membres classés', value: String(activeSeasonalEntries.length) },
+                                  { term: 'Membres classés', value: String(clubSeasonalEntries.length) },
                                   { term: 'Sorties éligibles', value: String(totalPossibleRides) },
                               ]
                     }
@@ -303,7 +343,7 @@ export default function LeaderboardView({
                             return (
                                 <Link
                                     key={year}
-                                    href={`/leaderboard?year=${year}`}
+                                    href={`/leaderboard?year=${year}${groupKey !== ALL_GROUPS ? `&group=${encodeURIComponent(groupKey)}` : ''}`}
                                     prefetch={true}
                                     aria-current={isSelected ? 'page' : undefined}
                                     className={`inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-sm px-3.5 font-narrow text-sm font-bold tabular-nums transition-colors duration-150 ${
@@ -505,7 +545,7 @@ export default function LeaderboardView({
                         /* ──── SEASONAL VIEW ──── */
                         <>
                             {/* Empty State when season has no recorded rides */}
-                            {activeSeasonalEntries.length === 0 && (
+                            {clubSeasonalEntries.length === 0 && (
                                 <div className="mx-auto mt-12 max-w-2xl rounded-xl border border-line dark:border-night-line bg-white dark:bg-night-2 p-8 sm:p-12 text-center shadow-2xs">
                                     <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-lg bg-paper dark:bg-night-2 border border-line dark:border-night-line text-vert dark:text-vert-vif mb-5">
                                         <TrophySquareIcon className="h-7 w-7" aria-hidden="true" />
@@ -542,23 +582,30 @@ export default function LeaderboardView({
                                 </div>
                             )}
 
+                            <GroupFilter
+                                options={groupOptions}
+                                value={groupKey}
+                                total={clubSeasonalEntries.length}
+                                onChange={chooseGroup}
+                            />
+
                             {/* Podium: three plates standing like steps */}
                             {seasonalTop3.length > 0 && (
                                 <section aria-labelledby="podium-title">
-                                <SectionHead id="podium-title" title="Tableau d'honneur">
-                                    Les trois cyclistes les plus assidus de la saison {selectedYear}. Le nombre est celui des sorties du club où ils ont roulé.
+                                <SectionHead id="podium-title" title={groupName ? `Tableau d'honneur · ${groupName}` : "Tableau d'honneur"}>
+                                    Les trois cyclistes les plus assidus {groupName ? `du groupe ${groupName} ` : ''}de la saison {selectedYear}. Le nombre est celui des sorties du club où ils ont roulé.
                                 </SectionHead>
                                 <div className="mx-auto grid max-w-2xl grid-cols-1 items-end gap-6 lg:mx-0 lg:max-w-none lg:grid-cols-3">
                                     {seasonalTop3.map((entry, i) => (
                                         <div key={entry.id} className={`${MOBILE_ORDER[i]} ${DESKTOP_ORDER[seasonalColumns[i]]}`}>
                                             <SeasonalPodiumCard
                                                 entry={entry}
-                                                rank={seasonalGlobalRanks[entry.id]}
-                                                tied={seasonalTiedRanks.has(seasonalGlobalRanks[entry.id])}
+                                                rank={groupRanks[entry.id]}
+                                                tied={groupTiedRanks.has(groupRanks[entry.id])}
                                                 onSelect={handleSelectMember}
                                                 totalPossibleRides={totalPossibleRides}
                                                 selectedYear={selectedYear}
-                                                move={movement.moves[entry.id]}
+                                                move={groupMovement.moves[entry.id]}
                                                 since={movementSince}
                                             />
                                         </div>
@@ -586,7 +633,7 @@ export default function LeaderboardView({
                             {/* Full ranking as an attendance matrix (every ranked rider, the podium included) */}
                             {activeSeasonalEntries.length > 0 && (
                                 <section aria-labelledby="classement-title" className="mt-20 sm:mt-24">
-                                    <SectionHead id="classement-title" title="Classement complet">
+                                    <SectionHead id="classement-title" title={groupName ? `Classement · ${groupName}` : 'Classement complet'}>
                                         Chaque case est une sortie du club, verte quand le cycliste y était. Les lignes du haut forment le bois le plus dense.
                                     </SectionHead>
                                     <SeasonMatrix
