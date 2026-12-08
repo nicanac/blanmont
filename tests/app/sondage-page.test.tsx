@@ -1,11 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type React from 'react';
 
-const { getSessionUser, withTraceRoutes } = vi.hoisted(() => ({
+const { getSessionUser, withTraceRoutes, loadSaturdayRideVoteData } = vi.hoisted(() => ({
   getSessionUser: vi.fn(),
   withTraceRoutes: vi.fn(async (traces: unknown[]) =>
     traces.map((t) => ({ ...(t as object), route: null }))
   ),
+  loadSaturdayRideVoteData: vi.fn(async () => ({
+    enabled: true,
+    activeRides: [],
+    traces: [],
+    votes: [],
+    candidateMeta: {},
+  })),
 }));
 
 vi.mock('@/app/lib/firebase', () => ({
@@ -32,14 +39,25 @@ vi.mock('@/app/lib/poll-share', async (importActual) => ({
 }));
 vi.mock('@/app/lib/trace-route', () => ({ withTraceRoutes }));
 vi.mock('@/app/lib/auth/session', () => ({ getSessionUser }));
+vi.mock('@/app/lib/saturday-ride-loader', () => ({ loadSaturdayRideVoteData }));
 vi.mock('@/app/features/sondage/components/WeekendPollView', () => ({ default: () => null }));
 
 import SondagePage from '@/app/sondage/page';
 import { getMembers } from '@/app/lib/firebase';
 
 /** Props the page hands to WeekendPollView. */
-async function viewProps(): Promise<{ traces: unknown[]; responses: Record<string, unknown>[] }> {
-  const page = (await SondagePage()) as React.ReactElement<{ children: React.ReactElement<{ traces: unknown[]; responses: Record<string, unknown>[] }> }>;
+async function viewProps(): Promise<{
+  traces: unknown[];
+  responses: Record<string, unknown>[];
+  saturdayVote: unknown;
+}> {
+  const page = (await SondagePage()) as React.ReactElement<{
+    children: React.ReactElement<{
+      traces: unknown[];
+      responses: Record<string, unknown>[];
+      saturdayVote: unknown;
+    }>;
+  }>;
   return page.props.children.props;
 }
 
@@ -79,5 +97,30 @@ describe('SondagePage participants', () => {
       { id: 'm1', name: 'Laurent Vanbelle', photoUrl: 'https://res.cloudinary.com/x/new.jpg' },
     ] as Awaited<ReturnType<typeof getMembers>>);
     expect((await viewProps()).responses[0]).toMatchObject({ memberPhotoUrl: 'https://res.cloudinary.com/x/new.jpg' });
+  });
+});
+
+describe('SondagePage embedded Saturday route vote', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('passes saturdayVote when enabled with active rides, and null when disabled', async () => {
+    getSessionUser.mockResolvedValue(null);
+    loadSaturdayRideVoteData.mockResolvedValueOnce({
+      enabled: true,
+      activeRides: [{ id: 'r1', date: '2026-11-28', candidateTraceIds: ['t1', 't2'], status: 'Voting' }],
+      traces: [],
+      votes: [],
+      candidateMeta: {},
+    });
+    expect((await viewProps()).saturdayVote).toMatchObject({ enabled: true });
+
+    loadSaturdayRideVoteData.mockResolvedValueOnce({
+      enabled: false,
+      activeRides: [],
+      traces: [],
+      votes: [],
+      candidateMeta: {},
+    });
+    expect((await viewProps()).saturdayVote).toBeNull();
   });
 });

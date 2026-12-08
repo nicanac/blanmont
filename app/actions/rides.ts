@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createRide, submitVote } from '../lib/firebase';
+import { getSaturdayRideSettings } from '../lib/firebase/saturday-ride-settings';
 import { CreateRideSchema, SubmitVoteSchema, safeValidate } from '../lib/validation';
 import { requireAdminSession, getSessionUser } from '../lib/auth/session';
 import { recordActivity } from '../lib/logging/activityLogger';
@@ -40,6 +41,7 @@ export async function createRideAction(date: string, traceIds: string[]) {
   });
 
   revalidatePath('/saturday-ride');
+  revalidatePath('/sondage');
 }
 
 /**
@@ -56,6 +58,11 @@ export async function submitVoteAction(rideId: string, memberId: string, traceId
   }
   if (session.id !== memberId && !session.isAdmin) {
     throw new Error('Action non autorisée pour ce membre.');
+  }
+
+  const settings = await getSaturdayRideSettings();
+  if (!settings.enabled) {
+    throw new Error('Le vote de parcours est actuellement désactivé.');
   }
 
   const validation = safeValidate(SubmitVoteSchema, { rideId, memberId, traceId });
@@ -84,4 +91,5 @@ export async function submitVoteAction(rideId: string, memberId: string, traceId
   });
 
   revalidatePath('/saturday-ride');
+  revalidatePath('/sondage');
 }

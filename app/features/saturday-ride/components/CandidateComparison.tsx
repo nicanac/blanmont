@@ -4,6 +4,7 @@ import { SegmentBar } from '@/app/components/carte/SegmentBar';
 import { formatKm, formatMeters, formatNumber } from '@/app/utils/format';
 import { cn } from '@/app/utils/cn';
 import type { Trace } from '@/app/types';
+import type { SaturdayRideCandidateMeta } from '../lib/derived-ride';
 import { candidateFacts, extremeOf, type CandidateShare } from '../lib/vote-compare';
 
 /**
@@ -17,11 +18,15 @@ export default function CandidateComparison({
   traces,
   shares,
   total,
+  candidateMeta,
+  votedTraceId,
 }: {
   rideLabel: string;
   traces: ReadonlyArray<Trace>;
   shares: ReadonlyArray<CandidateShare>;
   total: number;
+  candidateMeta?: Readonly<Record<string, SaturdayRideCandidateMeta>>;
+  votedTraceId?: string | null;
 }): React.ReactElement | null {
   if (traces.length === 0) return null;
   const facts = candidateFacts(traces);
@@ -57,7 +62,12 @@ export default function CandidateComparison({
         <p className="text-xs text-ink-3 dark:text-snow-3">Aucun vote pour l’instant : soyez le premier à choisir.</p>
       )}
 
-      <div className="overflow-x-auto">
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label={`Tableau comparatif — ${rideLabel}`}
+        className="overflow-x-auto rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      >
         <table className="w-full min-w-[32rem] text-left text-xs">
           <caption className="sr-only">Comparaison des parcours proposés</caption>
           <thead>
@@ -87,16 +97,24 @@ export default function CandidateComparison({
           <tbody className="divide-y divide-line tabular-nums text-ink dark:divide-night-line dark:text-snow">
             {facts.map((f) => {
               const share = shareOf(f.traceId);
+              const meta = candidateMeta?.[f.traceId];
+              const isVoted = votedTraceId === f.traceId;
               const km = formatKm(f.distanceKm);
               const dplus = formatMeters(f.elevationM);
               return (
-                <tr key={f.traceId}>
+                <tr
+                  key={f.traceId}
+                  className={cn(isVoted && 'bg-brand-tint/40 dark:bg-brand/10')}
+                >
                   <th scope="row" className="py-2 pr-3 font-normal">
                     <span className="flex items-center gap-2.5">
                       <span className="flex h-9 w-12 shrink-0 items-center justify-center rounded-xs border border-line bg-paper-2 dark:border-night-line dark:bg-night-3">
                         <RouteThumb polyline={f.polyline} name={f.name} width={120} height={90} decorative className="h-8 w-11" />
                       </span>
-                      <span className="font-semiwide text-sm font-bold">{f.name}</span>
+                      <span className="min-w-0">
+                        <span className="block font-semiwide text-sm font-bold">{f.name}</span>
+                        {meta?.badgeLabel && meta.badgeLabel !== f.name && tag(meta.badgeLabel)}
+                      </span>
                     </span>
                   </th>
                   <td className="px-3 py-2 text-right align-middle">

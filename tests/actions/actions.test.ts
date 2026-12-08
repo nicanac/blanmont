@@ -26,6 +26,7 @@ import * as firebaseRoot from '@/app/lib/firebase';
 import * as pollsModule from '@/app/lib/firebase/polls';
 import * as reviewsModule from '@/app/lib/firebase/event-reviews';
 import * as adminModule from '@/app/lib/firebase/admin';
+import * as saturdayRideSettingsModule from '@/app/lib/firebase/saturday-ride-settings';
 import * as sondageHelpers from '@/app/lib/sondage-helpers';
 import * as sondageAuto from '@/app/lib/sondage-automation';
 import { redirect } from 'next/navigation';
@@ -102,11 +103,34 @@ describe('Server Actions (app/actions.ts)', () => {
         id: 'member-10',
         isAdmin: false,
       } as any);
+      vi.spyOn(saturdayRideSettingsModule, 'getSaturdayRideSettings').mockResolvedValue({
+        enabled: true,
+        updatedAt: '',
+      });
       const submitVoteSpy = vi.spyOn(firebaseRoot, 'submitVote').mockResolvedValue(undefined as any);
 
       await submitVoteAction('ride-2026-04-18', 'member-10', 'trace-1');
 
       expect(submitVoteSpy).toHaveBeenCalledWith('ride-2026-04-18', 'member-10', 'trace-1');
+      expect(revalidatePath).toHaveBeenCalledWith('/saturday-ride');
+      expect(revalidatePath).toHaveBeenCalledWith('/sondage');
+    });
+
+    it('rejects votes when the Saturday ride vote is disabled in back office', async () => {
+      vi.spyOn(sessionModule, 'getSessionUser').mockResolvedValue({
+        id: 'member-10',
+        isAdmin: false,
+      } as any);
+      vi.spyOn(saturdayRideSettingsModule, 'getSaturdayRideSettings').mockResolvedValue({
+        enabled: false,
+        updatedAt: '2026-12-08T10:00:00.000Z',
+      });
+      const submitVoteSpy = vi.spyOn(firebaseRoot, 'submitVote');
+
+      await expect(
+        submitVoteAction('ride-2026-04-18', 'member-10', 'trace-1')
+      ).rejects.toThrow(/désactivé/);
+      expect(submitVoteSpy).not.toHaveBeenCalled();
     });
 
     it('prevents a member from voting on behalf of another member', async () => {
@@ -125,6 +149,10 @@ describe('Server Actions (app/actions.ts)', () => {
         id: 'admin-1',
         isAdmin: true,
       } as any);
+      vi.spyOn(saturdayRideSettingsModule, 'getSaturdayRideSettings').mockResolvedValue({
+        enabled: true,
+        updatedAt: '',
+      });
       const submitVoteSpy = vi.spyOn(firebaseRoot, 'submitVote').mockResolvedValue(undefined as any);
 
       await submitVoteAction('ride-2026-04-18', 'member-other', 'trace-1');

@@ -6,8 +6,13 @@ import { render, screen, within } from '@testing-library/react';
 import React from 'react';
 import type { Member, SaturdayRide, Trace, Vote } from '@/app/types';
 
+const authState = vi.hoisted(() => ({
+  user: { id: 'm1' } as { id: string } | null,
+  isAuthenticated: true,
+}));
+
 vi.mock('@/app/context/AuthContext', () => ({
-  useAuth: () => ({ user: { id: 'm1' }, isAuthenticated: true }),
+  useAuth: () => authState,
 }));
 vi.mock('@/app/actions', () => ({ submitVoteAction: vi.fn() }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -84,5 +89,52 @@ describe('/saturday-ride comparison and vote shares', () => {
     render(<SaturdayRideView traces={TRACES} members={MEMBERS} activeRides={[RIDE]} votes={[]} />);
     expect(screen.getByText('Aucun vote pour l’instant : soyez le premier à choisir.')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Votes : aucun' })).toBeInTheDocument();
+  });
+
+  it('shows read-only comparison, tallies, and login CTA to guests when a vote is open', () => {
+    authState.user = null;
+    authState.isAuthenticated = false;
+    try {
+      render(
+        <SaturdayRideView
+          traces={TRACES}
+          activeRides={[{ ...RIDE, date: '2026-12-12' }]}
+          votes={[vote('', 't1')]}
+        />
+      );
+      expect(screen.getByRole('heading', { level: 2, name: /Samedi 12 décembre/i })).toBeInTheDocument();
+      expect(screen.getByRole('table', { name: 'Comparaison des parcours proposés' })).toBeInTheDocument();
+      expect(screen.getAllByRole('link', { name: 'Se connecter pour voter' })[0]).toHaveAttribute(
+        'href',
+        '/login?redirect=%2Fsaturday-ride'
+      );
+      expect(screen.queryByRole('button', { name: 'Voter' })).toBeNull();
+    } finally {
+      authState.user = { id: 'm1' };
+      authState.isAuthenticated = true;
+    }
+  });
+
+  it('shows a deactivated empty state when the feature is turned off in settings', () => {
+    render(<SaturdayRideView traces={[]} activeRides={[]} votes={[]} enabled={false} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Vote de parcours désactivé' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Voir le sondage du week-end' })).toHaveAttribute('href', '/sondage');
+  });
+
+  it('renders a synthetic alternative card alongside the linked trace', () => {
+    const altTrace = trace('event_alt_1', 'Parcours court 55 km', 55);
+    render(
+      <SaturdayRideView
+        traces={[TRACES[0], altTrace]}
+        activeRides={[{ id: 'event_ride_1', date: '2026-12-12', status: 'Voting', candidateTraceIds: ['t1', 'event_alt_1'] }]}
+        votes={[]}
+        candidateMeta={{
+          t1: { traceId: 't1', origin: 'principal', badgeLabel: 'Parcours principal' },
+          event_alt_1: { traceId: 'event_alt_1', origin: 'alternative', badgeLabel: 'Alternative', isSynthetic: true },
+        }}
+      />
+    );
+    expect(screen.getByRole('heading', { level: 3, name: 'Parcours court 55 km' })).toBeInTheDocument();
+    expect(screen.getByText('55')).toBeInTheDocument();
   });
 });
