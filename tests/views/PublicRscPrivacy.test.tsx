@@ -4,6 +4,7 @@ import * as sessionModule from '@/app/lib/auth/session';
 import * as firebaseModule from '@/app/lib/firebase';
 import * as calendarModule from '@/app/lib/firebase/calendar';
 import * as galleriesModule from '@/app/lib/firebase/galleries';
+import * as saturdayRideSettingsModule from '@/app/lib/firebase/saturday-ride-settings';
 
 const captured = vi.hoisted(() => ({
   sondageProps: null as Record<string, unknown> | null,
@@ -74,6 +75,10 @@ describe('Public RSC routes strip member PII and private gallery links', () => {
 
   it('strips full member records on /sondage, /saturday-ride and /members', async () => {
     vi.spyOn(sessionModule, 'getSessionUser').mockResolvedValue(null);
+    vi.spyOn(saturdayRideSettingsModule, 'getSaturdayRideSettings').mockResolvedValue({
+      enabled: true,
+      updatedAt: '',
+    });
     vi.spyOn(firebaseModule, 'getMembers').mockResolvedValue([SENSITIVE_MEMBER]);
     vi.spyOn(firebaseModule, 'getActiveWeekendPoll').mockResolvedValue(null);
     vi.spyOn(calendarModule, 'getCalendarEvents').mockResolvedValue([]);
@@ -84,7 +89,9 @@ describe('Public RSC routes strip member PII and private gallery links', () => {
     expect(captured.sondageProps?.members).toEqual([]);
 
     renderToStaticMarkup(await SaturdayRidePage());
-    const satSerialized = JSON.stringify(captured.saturdayProps?.members);
+    expect(captured.saturdayProps).not.toBeNull();
+    expect(captured.saturdayProps?.members).toBeUndefined();
+    const satSerialized = JSON.stringify(captured.saturdayProps);
     expect(satSerialized).not.toContain('jean@secret.test');
     expect(satSerialized).not.toContain('O+');
     expect(satSerialized).not.toContain('uid-secret');
@@ -139,5 +146,54 @@ describe('Public RSC routes strip member PII and private gallery links', () => {
     expect(priv?.images).toEqual([]);
     expect(pub?.googlePhotosUrl).toBe('https://photos.app.goo.gl/PUBLIC_URL');
     expect(pub?.images).toEqual(['https://lh3.googleusercontent.com/pw/pub1']);
+  });
+
+  it('strips voter memberId and memberOnlyGpxUrl on /saturday-ride for guests', async () => {
+    vi.spyOn(sessionModule, 'getSessionUser').mockResolvedValue(null);
+    vi.spyOn(saturdayRideSettingsModule, 'getSaturdayRideSettings').mockResolvedValue({
+      enabled: true,
+      updatedAt: '',
+    });
+    vi.spyOn(firebaseModule, 'getActiveRides').mockResolvedValue([]);
+    vi.spyOn(firebaseModule, 'getTraces').mockResolvedValue([]);
+    vi.spyOn(calendarModule, 'getCalendarEvents').mockResolvedValue([
+      {
+        id: 'ev-1',
+        date: '02/05/2099',
+        isoDate: '2099-05-02',
+        location: 'Blanmont',
+        group: 'GR1',
+        gpxUrl: 'https://connect.garmin.com/modern/course/12345',
+        traceLabel: 'Parcours principal 95 km',
+        alternative: 'Parcours alternatif 75 km',
+      } as any,
+    ]);
+    vi.spyOn(firebaseModule, 'getVotes').mockResolvedValue([
+      {
+        id: 'v-1',
+        rideId: 'event_ride_ev-1',
+        memberId: 'member-secret-id',
+        traceId: 'event_trace_ev-1_0',
+      },
+    ]);
+
+    renderToStaticMarkup(await SaturdayRidePage());
+    expect(captured.saturdayProps).not.toBeNull();
+    expect(captured.saturdayProps?.members).toBeUndefined();
+    expect(captured.saturdayProps?.activeRides).toHaveLength(1);
+    expect(captured.saturdayProps?.votes).toEqual([
+      {
+        id: 'v-1',
+        rideId: 'event_ride_ev-1',
+        memberId: '',
+        traceId: 'event_trace_ev-1_0',
+      },
+    ]);
+
+    const serialized = JSON.stringify(captured.saturdayProps);
+    expect(serialized).not.toContain('member-secret-id');
+    expect(serialized).not.toContain('memberOnlyGpxUrl');
+    expect(serialized).not.toContain('/api/trace/');
+    expect(serialized).not.toContain('connect.garmin.com');
   });
 });
