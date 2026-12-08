@@ -76,7 +76,7 @@ describe('POST /api/admin/galerie/link', () => {
 });
 
 describe('POST /api/admin/galerie/dates', () => {
-  it('dates the albums never read, marks a dead link as read, and tells what remains', async () => {
+  it('dates and reads the videos of the albums never read, marks a dead link as read, and tells what remains', async () => {
     authorize();
     const albums = Object.fromEntries(
       Array.from({ length: 8 }, (_, i) => [
@@ -85,21 +85,52 @@ describe('POST /api/admin/galerie/dates', () => {
       ])
     );
     Object.assign(albums, {
-      alb_done: { title: 'Déjà lu', externalAlbumUrl: 'https://photos.app.goo.gl/d', takenCheckedAt: '2026-12-01T00:00:00Z' },
+      alb_done: {
+        title: 'Déjà lu',
+        externalAlbumUrl: 'https://photos.app.goo.gl/d',
+        takenCheckedAt: '2026-12-01T00:00:00Z',
+        videosCheckedAt: '2026-12-01T00:00:00Z',
+      },
       alb_cloud: { title: 'OneDrive', externalAlbumUrl: 'https://onedrive.live.com/x' },
     });
     const updates = stubDatabase({ galleries: albums });
     vi.spyOn(googlePhotosModule, 'resolveGooglePhotosAlbum').mockImplementation(async (link: string) => {
       if (link.endsWith('x1')) throw new Error('Album Google Photos inaccessible');
-      return { coverUrl: 'c', images: ['c'], takenFrom: '2026-05-23', takenTo: '2026-05-24' };
+      return { coverUrl: 'c', images: ['c'], videos: ['c'], takenFrom: '2026-05-23', takenTo: '2026-05-24' };
     });
 
     const res = await datesRoute(post('/api/admin/galerie/dates'));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ checked: 6, dated: 5, remaining: 2 });
-    expect(updates['galleries/alb_0']?.[0]).toMatchObject({ takenFrom: '2026-05-23', takenTo: '2026-05-24' });
-    expect(updates['galleries/alb_1']?.[0]).toEqual({ takenCheckedAt: expect.any(String) });
+    expect(updates['galleries/alb_0']?.[0]).toMatchObject({
+      takenFrom: '2026-05-23',
+      takenTo: '2026-05-24',
+      videos: ['c'],
+      videosCheckedAt: expect.any(String),
+    });
+    expect(updates['galleries/alb_1']?.[0]).toEqual({
+      takenCheckedAt: expect.any(String),
+      videosCheckedAt: expect.any(String),
+    });
     expect(updates['galleries/alb_done']).toBeUndefined();
     expect(updates['galleries/alb_cloud']).toBeUndefined();
+  });
+
+  it('reads the videos of an album that was dated before videos were read', async () => {
+    authorize();
+    const updates = stubDatabase({
+      galleries: {
+        alb_dated: { title: 'Daté', externalAlbumUrl: 'https://photos.app.goo.gl/d', takenCheckedAt: '2026-12-01T00:00:00Z' },
+      },
+    });
+    vi.spyOn(googlePhotosModule, 'resolveGooglePhotosAlbum').mockResolvedValue({
+      coverUrl: 'c',
+      images: ['c', 'v'],
+      videos: ['v'],
+    });
+
+    const res = await datesRoute(post('/api/admin/galerie/dates'));
+    expect(await res.json()).toEqual({ checked: 1, dated: 0, remaining: 0 });
+    expect(updates['galleries/alb_dated']?.[0]).toMatchObject({ videos: ['v'], videosCheckedAt: expect.any(String) });
   });
 });

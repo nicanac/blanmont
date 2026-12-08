@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { verifySectionRequest } from '@/app/lib/auth/admin-access';
 import { createPhotoAlbum, deletePhotoAlbum, getPhotoAlbums, updatePhotoAlbum } from '@/app/lib/firebase/galleries';
-import { isGooglePhotosShareUrl, photoDayFields, resolveGooglePhotosAlbum } from '@/app/lib/googlePhotos';
+import { isGooglePhotosShareUrl, photoDayFields, photoVideoFields, resolveGooglePhotosAlbum } from '@/app/lib/googlePhotos';
 import { readAlbumLink } from '@/app/lib/album-links';
 
 /**
@@ -41,8 +41,8 @@ async function resolveAlbumLink(
   externalAlbumUrl: string;
   images?: string[];
   photoCount?: number;
-  /** The days the photos were taken, when the album page tells them (see `photoDayFields`). */
-  days?: Record<string, string>;
+  /** What the album page tells besides its photos: the days they were taken and the videos (see `photoDayFields`, `photoVideoFields`). */
+  read?: Record<string, string | string[]>;
 }> {
   const link = isGooglePhotosShareUrl(externalAlbumUrl)
     ? externalAlbumUrl
@@ -64,7 +64,7 @@ async function resolveAlbumLink(
     externalAlbumUrl: link,
     images: album.images,
     photoCount: album.images.length,
-    days: photoDayFields(album),
+    read: { ...photoDayFields(album), ...photoVideoFields(album) },
   };
 }
 
@@ -120,7 +120,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       photoCount: linked.photoCount ?? (Number(photoCount) || 1),
       // RTDB refuses undefined values, so images is only set when the link was read.
       ...(linked.images ? { images: linked.images } : {}),
-      ...(linked.days ?? {}),
+      ...(linked.read ?? {}),
       featured: Boolean(featured),
       isPublic: Boolean(isPublic),
       // A new album stores only the links it has (RTDB refuses null in a set).
@@ -179,7 +179,7 @@ export async function PUT(request: NextRequest): Promise<NextResponse> {
       externalAlbumUrl: linked.externalAlbumUrl,
       photoCount: linked.photoCount ?? (Number(photoCount) || 1),
       ...(linked.images ? { images: linked.images } : {}),
-      ...(linked.days ?? {}),
+      ...(linked.read ?? {}),
       featured: Boolean(featured),
       ...(isPublic !== undefined ? { isPublic: Boolean(isPublic) } : {}),
       // null removes a link in the RTDB update.

@@ -2,24 +2,25 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { verifySectionRequest } from '@/app/lib/auth/admin-access';
 import { getAdminDatabase } from '@/app/lib/firebase/admin';
-import { isGooglePhotosShareUrl, photoDayFields, resolveGooglePhotosAlbum } from '@/app/lib/googlePhotos';
+import { albumNeedsRead, photoDayFields, photoVideoFields, resolveGooglePhotosAlbum } from '@/app/lib/googlePhotos';
 import type { PhotoAlbum } from '@/app/types';
 
 /** Albums read per call: each read fetches a Google Photos page (~1 MB, up to 10 s). */
 const BATCH = 6;
 
-/** Albums with a Google Photos link that were never read for their photo days. */
+/** Albums with a Google Photos link that were never read for their photo days or their videos. */
 function albumsToDate(albums: Record<string, Partial<PhotoAlbum> | null>): string[] {
   return Object.entries(albums)
-    .filter(([, a]) => a && !a.takenCheckedAt && isGooglePhotosShareUrl(a.externalAlbumUrl))
+    .filter(([, a]) => a && albumNeedsRead(a))
     .map(([id]) => id)
     .sort();
 }
 
 /**
- * Dates the albums created before photo days were read (one batch per call; the admin page calls
- * again while `remaining` > 0). Each album gets the days its photos were taken, and
- * `takenCheckedAt` either way, so a dead link is not fetched again. Body: none.
+ * Reads the albums created before photo days and videos were read (one batch per call; the admin
+ * page calls again while `remaining` > 0). Each album gets the days its photos were taken and the
+ * videos it holds, and `takenCheckedAt` / `videosCheckedAt` either way, so a dead link is not
+ * fetched again. Body: none.
  */
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const authCheck = await verifySectionRequest(request, 'galerie');
@@ -37,13 +38,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     let dated = 0;
     await Promise.all(
       batch.map(async (id) => {
-        let fields: Record<string, string>;
+        let fields: Record<string, string | string[]>;
         try {
           const album = await resolveGooglePhotosAlbum(String(albums[id]?.externalAlbumUrl));
-          fields = photoDayFields(album);
+          fields = { ...photoDayFields(album), ...photoVideoFields(album) };
           if (fields.takenFrom) dated += 1;
         } catch {
-          fields = photoDayFields({});
+          fields = { ...photoDayFields({}), ...photoVideoFields({}) };
         }
         await db.ref(`galleries/${id}`).update(fields);
       })

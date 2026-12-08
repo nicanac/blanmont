@@ -2,9 +2,12 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   googlePhotoThumbnail,
   isGooglePhotosShareUrl,
+  albumNeedsRead,
   parseGooglePhotosAlbum,
   parsePhotoDays,
+  parsePhotoVideos,
   photoDayFields,
+  photoVideoFields,
   resolveGooglePhotosAlbum,
 } from '@/app/lib/googlePhotos';
 
@@ -36,6 +39,7 @@ describe('googlePhotos', () => {
     expect(parseGooglePhotosAlbum(SHARE_PAGE)).toEqual({
       coverUrl: 'https://lh3.googleusercontent.com/pw/AP1Gcz_cover-1',
       images: ['https://lh3.googleusercontent.com/pw/AP1Gcz_cover-1', 'https://lh3.googleusercontent.com/pw/AP1Gcz_photo-2'],
+      videos: [],
     });
   });
 
@@ -108,5 +112,58 @@ describe('googlePhotoThumbnail', () => {
       takenCheckedAt: expect.any(String),
     });
     expect(Object.keys(photoDayFields({}))).toEqual(['takenCheckedAt']);
+  });
+});
+
+describe('videos of an album', () => {
+  // Shape of the share page data: a video entry ends with the `76647426` extension (duration, size).
+  const entry = (id: string, token: string, extension = '') =>
+    `["AF1Qip${id}",["https://lh3.googleusercontent.com/pw/${token}",720,1280,null,null,null,null,null,[null,null,1],[9802894]],1746890456000,"h4sh",7200000,1746891070261,["AF1QipOwner"],[[2]],2,{"15":78599${extension}}]`;
+  const video = (id: string, token: string) =>
+    entry(id, token, `,"76647426":[20899,null,720,1280,null,4,134,null,[[1,null,720,1280]],0,null,null,null,["https://lh3.googleusercontent.com/pw/${token}"]],"101428965":[0,"vdk1urj1"]`);
+  const PAGE = `data:[${[entry('A', 'AP1Gcz_photo-a'), video('B', 'AP1Gcz_clip-b'), entry('C', 'AP1Gcz_photo-c'), video('D', 'AP1Gcz_clip-d')].join(',')}]`;
+
+  it('finds the entries that carry the video extension, in page order', () => {
+    expect(parsePhotoVideos(PAGE)).toEqual([
+      'https://lh3.googleusercontent.com/pw/AP1Gcz_clip-b',
+      'https://lh3.googleusercontent.com/pw/AP1Gcz_clip-d',
+    ]);
+  });
+
+  it('does not credit a photo with the video extension of the entry after it', () => {
+    const videos = parsePhotoVideos(PAGE);
+    expect(videos).not.toContain('https://lh3.googleusercontent.com/pw/AP1Gcz_photo-a');
+    expect(videos).not.toContain('https://lh3.googleusercontent.com/pw/AP1Gcz_photo-c');
+  });
+
+  it('finds none in an album of photos, or in a page without photo data', () => {
+    expect(parsePhotoVideos(`data:[${entry('A', 'AP1Gcz_photo-a')}]`)).toEqual([]);
+    expect(parsePhotoVideos(SHARE_PAGE)).toEqual([]);
+  });
+
+  it('lists the videos with the album it reads, among its images', () => {
+    const album = parseGooglePhotosAlbum(PAGE);
+    expect(album.videos).toEqual(['https://lh3.googleusercontent.com/pw/AP1Gcz_clip-b', 'https://lh3.googleusercontent.com/pw/AP1Gcz_clip-d']);
+    for (const url of album.videos ?? []) expect(album.images).toContain(url);
+  });
+
+  it('stores the videos and when they were read, the date alone when there is none', () => {
+    expect(photoVideoFields({ videos: ['https://lh3.googleusercontent.com/pw/AP1Gcz_clip-b'] })).toEqual({
+      videos: ['https://lh3.googleusercontent.com/pw/AP1Gcz_clip-b'],
+      videosCheckedAt: expect.any(String),
+    });
+    expect(Object.keys(photoVideoFields({}))).toEqual(['videosCheckedAt']);
+    expect(Object.keys(photoVideoFields({ videos: [] }))).toEqual(['videosCheckedAt']);
+  });
+
+  it('asks for a read while a linked album misses its days or its videos', () => {
+    const link = 'https://photos.app.goo.gl/abc';
+    const done = '2026-12-01T00:00:00Z';
+    expect(albumNeedsRead({ externalAlbumUrl: link })).toBe(true);
+    expect(albumNeedsRead({ externalAlbumUrl: link, takenCheckedAt: done })).toBe(true);
+    expect(albumNeedsRead({ externalAlbumUrl: link, videosCheckedAt: done })).toBe(true);
+    expect(albumNeedsRead({ externalAlbumUrl: link, takenCheckedAt: done, videosCheckedAt: done })).toBe(false);
+    expect(albumNeedsRead({ takenCheckedAt: undefined })).toBe(false);
+    expect(albumNeedsRead({ externalAlbumUrl: 'https://example.com/x' })).toBe(false);
   });
 });
