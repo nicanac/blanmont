@@ -451,6 +451,100 @@ describe('GalleryView Component (app/galerie/GalleryView.tsx)', () => {
     expect(window.location.search).toBe('?album=alb-1');
   });
 
+  describe('Videos', () => {
+    const clip = `${G}clip-2`;
+    const withVideo: PhotoAlbum[] = [{ ...mockAlbums[0], videos: [clip], images: [`${G}photo-1`, clip, `${G}photo-3`] }];
+    const openVideo = (): HTMLElement => {
+      render(<GalleryView initialAlbums={withVideo} isAuthenticated />);
+      openFirstPhoto();
+      fireEvent.click(screen.getByRole('button', { name: /Photo suivante/i }));
+      return screen.getByRole('dialog', { name: /Visionneuse plein écran/i });
+    };
+
+    it('plays a video of the album in the browser’s player, 720p then 360p, over its poster', () => {
+      const viewer = openVideo();
+      const player = viewer.querySelector('video') as HTMLVideoElement;
+      expect(player).not.toBeNull();
+      expect(player.controls).toBe(true);
+      expect(player.getAttribute('preload')).toBe('metadata');
+      expect([...player.querySelectorAll('source')].map((source) => source.getAttribute('src'))).toEqual([
+        `${clip}=m22#t=0.001`,
+        `${clip}=m18#t=0.001`,
+      ]);
+      // The poster of the contact sheet holds the place, no still in full size on top of the video.
+      expect(viewer.querySelector(`img[src="${clip}=w480"]`)).not.toBeNull();
+      expect(viewer.querySelector(`img[src="${clip}=w2048"]`)).toBeNull();
+      expect(within(viewer).getByText(/Chargement de la vidéo/)).toBeDefined();
+      expect(within(viewer).getByText('Vidéo 2 sur 3')).toBeDefined();
+      expect(within(viewer).getByRole('button', { name: 'Aller à la vidéo 2' })).toBeDefined();
+      expect(within(viewer).getByRole('button', { name: 'Aller à la photo 1' })).toBeDefined();
+    });
+
+    it('shows the video once its metadata arrived, at its own ratio', () => {
+      const viewer = openVideo();
+      const player = viewer.querySelector('video') as HTMLVideoElement;
+      expect(player.className).toContain('opacity-0');
+      Object.defineProperty(player, 'videoWidth', { value: 720 });
+      Object.defineProperty(player, 'videoHeight', { value: 1280 });
+      fireEvent.loadedMetadata(player);
+      expect(player.className).toContain('opacity-100');
+      expect(within(viewer).queryByText(/Chargement de la vidéo/)).toBeNull();
+      expect((viewer.querySelector('[data-viewer-photo]') as HTMLElement).style.getPropertyValue('--ratio')).toBe(String(720 / 1280));
+    });
+
+    it('keeps photos as stills with their zoom, and drops the zoom on a video', () => {
+      render(<GalleryView initialAlbums={withVideo} isAuthenticated />);
+      openFirstPhoto();
+      const viewer = screen.getByRole('dialog', { name: /Visionneuse plein écran/i });
+      expect(viewer.querySelector('video')).toBeNull();
+      expect(within(viewer).getByRole('button', { name: 'Zoomer' })).toBeDefined();
+      expect(within(viewer).getByRole('button', { name: 'Partager cette photo' })).toBeDefined();
+
+      fireEvent.click(within(viewer).getByRole('button', { name: /Photo suivante/i }));
+      expect(within(viewer).queryByRole('button', { name: 'Zoomer' })).toBeNull();
+      expect(within(viewer).getByRole('button', { name: 'Partager cette vidéo' })).toBeDefined();
+    });
+
+    it('leaves the arrows to the focused player and still steps with the buttons', () => {
+      const viewer = openVideo();
+      const player = viewer.querySelector('video') as HTMLVideoElement;
+      fireEvent.keyDown(player, { key: 'ArrowRight' });
+      expect(within(viewer).getByText('Vidéo 2 sur 3')).toBeDefined();
+      fireEvent.keyDown(viewer, { key: 'ArrowRight' });
+      expect(within(viewer).getByText('Photo 3 sur 3')).toBeDefined();
+    });
+
+    it('says so, with a way out, when Google serves the video to nobody', () => {
+      const viewer = openVideo();
+      const sources = viewer.querySelectorAll('video source');
+      fireEvent.error(sources[sources.length - 1]);
+      expect(viewer.querySelector('video')).toBeNull();
+      expect(within(viewer).getByText(/Cette vidéo ne se lit pas ici/)).toBeDefined();
+      expect(within(viewer).getAllByRole('link', { name: /Google Photos/ }).length).toBeGreaterThan(0);
+    });
+
+    it('stops the slideshow on a video instead of stepping past it', () => {
+      vi.useFakeTimers();
+      try {
+        render(<GalleryView initialAlbums={withVideo} isAuthenticated />);
+        openFirstAlbum();
+        fireEvent.click(screen.getByRole('button', { name: 'Diaporama' }));
+        act(() => {
+          vi.advanceTimersByTime(SLIDESHOW_SECONDS * 1000);
+        });
+        const viewer = screen.getByRole('dialog', { name: /Visionneuse plein écran/i });
+        expect(within(viewer).getByText('Vidéo 2 sur 3')).toBeDefined();
+        act(() => {
+          vi.advanceTimersByTime(SLIDESHOW_SECONDS * 3000);
+        });
+        expect(within(viewer).getByText('Vidéo 2 sur 3')).toBeDefined();
+        expect(within(viewer).getByRole('button', { name: 'Diaporama' })).toBeDefined();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
   describe('Slideshow', () => {
     afterEach(() => {
       vi.useRealTimers();

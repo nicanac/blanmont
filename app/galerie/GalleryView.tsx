@@ -15,7 +15,7 @@ import FilterDrawer from './FilterDrawer';
 import GalleryFilterBar, { type FacetProps } from './GalleryFilterBar';
 import { MembersOnlyNotice, NoAlbumsFound, SendPhotosCard } from './GalleryNotices';
 import Lightbox from './Lightbox';
-import { albumImages, canSeeAlbum, syncGalleryUrl, transitionName } from './photo';
+import { albumImages, albumVideos, canSeeAlbum, syncGalleryUrl, transitionName } from './photo';
 import { canMorph, morph } from './morph';
 import {
   PAGE_SIZE,
@@ -84,6 +84,7 @@ export default function GalleryView({
 
   const activeAlbum = useMemo(() => initialAlbums.find((a) => a.id === activeId) ?? null, [initialAlbums, activeId]);
   const activeImages = albumImages(activeAlbum);
+  const activeVideos = useMemo(() => albumVideos(activeAlbum), [activeAlbum]);
   const filtersActive = selectedYear !== 'all' || selectedCategory !== 'all' || searchQuery !== '';
 
   // ── Filters ────────────────────────────────────────────────────────────
@@ -407,6 +408,7 @@ export default function GalleryView({
         <Lightbox
           album={activeAlbum}
           images={activeImages}
+          videos={activeVideos}
           index={viewer.index}
           playing={viewer.playing}
           ratios={ratios}

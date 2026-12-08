@@ -23,12 +23,8 @@ export const PHOTO_WIDTH = {
 
 const GOOGLE_PHOTOS_HOST = /(^|\.)googleusercontent\.com$/i;
 
-/**
- * Asks Google Photos for an image `width` pixels wide. Its address carries the size after the last
- * `=` of the path (`…/pw/<token>=w480`); without one it serves a 512 px image, too small for the
- * viewer and too big for a film strip. Any other host is returned as it is.
- */
-export function photoSrc(url: string, width: number): string {
+/** The address with Google Photos' size suffix (the part after the last `=` of the path) replaced. */
+function withSuffix(url: string, suffix: string): string {
   if (!url) return url;
   try {
     const parsed = new URL(url);
@@ -36,11 +32,33 @@ export function photoSrc(url: string, width: number): string {
     const { pathname } = parsed;
     const eq = pathname.lastIndexOf('=');
     const base = eq > pathname.lastIndexOf('/') ? pathname.slice(0, eq) : pathname;
-    parsed.pathname = `${base}=w${Math.max(1, Math.round(width))}`;
+    parsed.pathname = `${base}=${suffix}`;
     return parsed.toString();
   } catch {
     return url;
   }
+}
+
+/**
+ * Asks Google Photos for an image `width` pixels wide. Its address carries the size after the last
+ * `=` of the path (`…/pw/<token>=w480`); without one it serves a 512 px image, too small for the
+ * viewer and too big for a film strip. Any other host is returned as it is.
+ */
+export function photoSrc(url: string, width: number): string {
+  return withSuffix(url, `w${Math.max(1, Math.round(width))}`);
+}
+
+/**
+ * The playable file of a Google Photos video: the poster's address with `=m22` (720p) or `=m18`
+ * (360p), both MP4 that Google redirects to its video servers. Any other host is returned as it is.
+ */
+export function videoSrc(url: string, quality: 'hd' | 'sd'): string {
+  return withSuffix(url, quality === 'hd' ? 'm22' : 'm18');
+}
+
+/** The addresses of an album that are videos (the viewer plays these). */
+export function albumVideos(album: PhotoAlbum | null | undefined): ReadonlySet<string> {
+  return new Set(album?.videos ?? []);
 }
 
 /** The images of an album, the cover alone when it has no other. */

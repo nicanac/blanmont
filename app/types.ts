@@ -502,6 +502,10 @@ export interface PhotoAlbum {
   takenTo?: string;
   /** When the Google Photos album was last read for those days (ISO), found or not. */
   takenCheckedAt?: string;
+  /** The entries of `images` that are videos (same addresses): the viewer plays them instead of showing a still. */
+  videos?: string[];
+  /** When the Google Photos album was last read for its videos (ISO), found or not. */
+  videosCheckedAt?: string;
 }
 
 export * from './types/logging';

@@ -16,7 +16,7 @@ import {
 import { toast } from 'sonner';
 import AlbumWizard from './components/AlbumWizard';
 import type { AlbumRideOption, AlbumTraceOption } from '@/app/lib/album-links';
-import { isGooglePhotosShareUrl } from '@/app/lib/googlePhotos';
+import { albumNeedsRead } from '@/app/lib/googlePhotos';
 import AdminPageHeader from '../components/AdminPageHeader';
 import AdminSection from '../components/AdminSection';
 import { AdminRowActions, adminRowActionClass } from '../components/AdminRowActions';
@@ -102,8 +102,8 @@ export default function AdminGalerieClient({
   const [wizard, setWizard] = useState<{ album: PhotoAlbum | null; eventId?: string } | null>(
     initialEventId ? { album: null, eventId: initialEventId } : null
   );
-  // Albums never read for the days their photos were taken (created before that was read).
-  const undatedCount = albums.filter((a) => !a.takenCheckedAt && isGooglePhotosShareUrl(a.externalAlbumUrl)).length;
+  // Albums never read for the days their photos were taken or for their videos (created before that was read).
+  const undatedCount = albums.filter(albumNeedsRead).length;
   const [dating, setDating] = useState(false);
 
   // Reads the photo days of the undated albums, a batch per call, until none is left.
@@ -213,7 +213,7 @@ export default function AdminGalerieClient({
                   },
                   icon: CalendarDaysIcon,
                   variant: 'secondary' as const,
-                  tooltip: 'Lit dans Google Photos le jour où les photos ont été prises, pour proposer chaque album sur la sortie de ce jour.',
+                  tooltip: 'Lit dans Google Photos le jour où les photos ont été prises (pour proposer chaque album sur la sortie de ce jour) et repère les vidéos, lues dans la visionneuse.',
                 },
               ]
             : []),

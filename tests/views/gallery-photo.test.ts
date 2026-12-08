@@ -1,5 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { albumImages, canSeeAlbum, galleryHref, photoLabel, photoSrc, transitionName } from '@/app/galerie/photo';
+import {
+  albumImages,
+  albumVideos,
+  canSeeAlbum,
+  galleryHref,
+  photoLabel,
+  photoSrc,
+  transitionName,
+  videoSrc,
+} from '@/app/galerie/photo';
 import type { PhotoAlbum } from '@/app/types';
 
 const G = 'https://lh3.googleusercontent.com/pw/AP1GczOAUj4R16xPOhkrMyhLSNBBZgMyVLjr';
@@ -82,5 +91,32 @@ describe('galleryHref', () => {
 describe('transitionName', () => {
   it('turns any id into a CSS identifier', () => {
     expect(transitionName('album', 'album_17.2/x y')).toBe('album-album_17_2_x_y');
+  });
+});
+
+describe('videoSrc (Google Photos video files)', () => {
+  it('asks for the 720p MP4 or the 360p one', () => {
+    expect(videoSrc(G, 'hd')).toBe(`${G}=m22`);
+    expect(videoSrc(G, 'sd')).toBe(`${G}=m18`);
+  });
+
+  it('replaces the size the poster address carries', () => {
+    expect(videoSrc(`${G}=w480`, 'hd')).toBe(`${G}=m22`);
+  });
+
+  it('leaves other hosts and empty addresses alone', () => {
+    expect(videoSrc('/videos/ride.mp4', 'hd')).toBe('/videos/ride.mp4');
+    expect(videoSrc('', 'sd')).toBe('');
+  });
+});
+
+describe('albumVideos', () => {
+  it('is the set of addresses the album marks as videos', () => {
+    expect([...albumVideos(album({ videos: [`${G}clip`] }))]).toEqual([`${G}clip`]);
+  });
+
+  it('is empty for an album without videos, or none', () => {
+    expect(albumVideos(album()).size).toBe(0);
+    expect(albumVideos(null).size).toBe(0);
   });
 });

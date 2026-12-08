@@ -13,6 +13,32 @@ export interface GooglePhotosAlbum {
   takenFrom?: string;
   /** Day the last photo was taken. */
   takenTo?: string;
+  /** The addresses (among `images`) of the album's videos, in page order. */
+  videos?: string[];
+}
+
+/** Start of one photo or video of the page's data: its id, then its poster address and size. */
+const MEDIA_START = /\["AF1Qip[\w-]+",\["(https:\/\/lh3\.googleusercontent\.com\/pw\/[\w-]+)",\d+,\d+/g;
+
+/** Only a video carries this extension: `"76647426":[<duration ms>,null,<width>,<height>,…]`. */
+const VIDEO_MARK = /"76647426":\[\d/;
+
+/** Longest stretch of page data read for one entry when no later entry bounds it. */
+const ENTRY_SPAN = 4000;
+
+/**
+ * The photo addresses of the page that are videos: their entry carries the video extension. The
+ * address is the poster's, the same one `images` lists, so the viewer matches a slide to its video.
+ */
+export function parsePhotoVideos(html: string): string[] {
+  const starts = [...html.matchAll(MEDIA_START)];
+  const videos: string[] = [];
+  starts.forEach((start, i) => {
+    const from = start.index ?? 0;
+    const to = Math.min(starts[i + 1]?.index ?? html.length, from + ENTRY_SPAN);
+    if (VIDEO_MARK.test(html.slice(from, to)) && !videos.includes(start[1])) videos.push(start[1]);
+  });
+  return videos;
 }
 
 /**
@@ -57,7 +83,24 @@ export function parseGooglePhotosAlbum(html: string): GooglePhotosAlbum {
   const images = [...new Set(html.match(PHOTO_URL) ?? [])];
   const ogImage = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1];
   const cover = ogImage?.match(PHOTO_URL)?.[0];
-  return { coverUrl: cover ?? images[0] ?? '', images, ...parsePhotoDays(html) };
+  return { coverUrl: cover ?? images[0] ?? '', images, videos: parsePhotoVideos(html), ...parsePhotoDays(html) };
+}
+
+/** What an album stores of its videos after its link was read (RTDB refuses undefined). */
+export function photoVideoFields(album: { videos?: string[] }): Record<string, string | string[]> {
+  return {
+    ...(album.videos && album.videos.length > 0 ? { videos: album.videos } : {}),
+    videosCheckedAt: new Date().toISOString(),
+  };
+}
+
+/** An album with a Google Photos link that was never read for its photo days or its videos. */
+export function albumNeedsRead(album: {
+  externalAlbumUrl?: string;
+  takenCheckedAt?: string;
+  videosCheckedAt?: string;
+}): boolean {
+  return isGooglePhotosShareUrl(album.externalAlbumUrl) && (!album.takenCheckedAt || !album.videosCheckedAt);
 }
 
 /** What an album stores of its photo days after its link was read (RTDB refuses undefined). */

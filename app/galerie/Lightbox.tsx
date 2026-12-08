@@ -15,7 +15,7 @@ import {
 } from '@heroicons/react/24/outline';
 import type { PhotoAlbum } from '../types';
 import Counter from '../components/reactbits/Counter';
-import { PHOTO_WIDTH, galleryHref, photoSrc } from './photo';
+import { PHOTO_WIDTH, galleryHref, photoSrc, videoSrc } from './photo';
 
 /** Seconds a photo stays on screen during the slideshow. */
 export const SLIDESHOW_SECONDS = 5;
@@ -29,6 +29,8 @@ interface LightboxProps {
   playing: boolean;
   /** Aspect ratios (width / height) already measured by the contact sheet, by image address. */
   ratios: Map<string, number>;
+  /** The addresses of `images` that are videos: the viewer plays them in place of a still. */
+  videos?: ReadonlySet<string>;
   onIndexChange: (index: number) => void;
   onPlayingChange: (playing: boolean) => void;
   /** The close button: the gallery carries the photo back to its print, then unmounts the viewer. */
@@ -63,7 +65,8 @@ const reducedMotion = (): boolean =>
  * gives focus containment, the inert page, Esc and the back gesture). Photos come in full size from
  * Google Photos over the print already loaded by the contact sheet; arrows, keys, a swipe or the film
  * strip move through them; a double click or a double tap zooms in and a drag then pans; the
- * slideshow runs on a timer the reader starts and pauses.
+ * slideshow runs on a timer the reader starts and pauses. A video of the album is played by the
+ * browser's own player (no zoom, no drag on it); the slideshow stops on it.
  */
 export default function Lightbox({
   album,
@@ -71,6 +74,7 @@ export default function Lightbox({
   index,
   playing,
   ratios,
+  videos,
   onIndexChange,
   onPlayingChange,
   onRequestClose,
@@ -89,11 +93,15 @@ export default function Lightbox({
   const [loaded, setLoaded] = useState<Set<number>>(() => new Set());
   const [measured, setMeasured] = useState<Record<number, number>>({});
   const [copied, setCopied] = useState(false);
+  // Videos Google Photos would not serve to this browser, by index: the stage then says so.
+  const [failed, setFailed] = useState<Set<number>>(() => new Set());
 
   const count = images.length;
   const zoomed = zoomedIndex === index;
   const setZoomed = (on: boolean): void => setZoomedIndex(on ? index : null);
   const src = images[index];
+  const isVideo = videos?.has(src) ?? false;
+  const videoFailed = isVideo && failed.has(index);
   const ratio = measured[index] ?? ratios.get(src) ?? 4 / 3;
 
   // Open as a modal on mount; closing before unmount hands focus back to the print that opened it.
@@ -155,6 +163,11 @@ export default function Lightbox({
     frame?.scrollIntoView?.({ inline: 'center', block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
   }, [index]);
 
+  // The slideshow does not talk over a video: it stops when one comes up, the reader plays it.
+  useEffect(() => {
+    if (isVideo && playing) onPlayingChange(false);
+  }, [isVideo, playing, onPlayingChange]);
+
   // Slideshow: one step every few seconds, paused while the tab is hidden.
   useEffect(() => {
     if (!playing || count < 2) return undefined;
@@ -172,7 +185,7 @@ export default function Lightbox({
 
   const zoomAt = (clientX: number, clientY: number): void => {
     const el = surfaceRef.current?.parentElement;
-    if (!el) return;
+    if (!el || isVideo) return;
     if (view.current.scale > 1) {
       paint(REST, true);
       setZoomed(false);
@@ -194,7 +207,8 @@ export default function Lightbox({
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>): void => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if ((e.target as HTMLElement).closest('button, a')) return;
+    // Pointer capture would swallow the clicks of the video's own controls.
+    if ((e.target as HTMLElement).closest('button, a, video')) return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
     drag.current = { id: e.pointerId, type: e.pointerType, x: e.clientX, y: e.clientY, time: performance.now(), from: view.current, moved: false };
   };
@@ -245,7 +259,10 @@ export default function Lightbox({
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLDialogElement>): void => {
-    const onControl = (e.target as HTMLElement).closest('button, a, input, select');
+    const onControl = (e.target as HTMLElement).closest('button, a, input, select, video');
+    // A focused video keeps its arrows (seek) and Home / End: the buttons and the strip step through the album.
+    const onVideo = (e.target as HTMLElement).closest('video') !== null;
+    if (onVideo && ['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
     if (e.key === 'ArrowRight') {
       e.preventDefault();
       go(1);
@@ -270,7 +287,7 @@ export default function Lightbox({
     const url = new URL(galleryHref(album.id, index), window.location.origin).toString();
     if (typeof navigator.share === 'function') {
       try {
-        await navigator.share({ title: album.title, text: `${album.title} · photo ${index + 1}`, url });
+        await navigator.share({ title: album.title, text: `${album.title} · ${isVideo ? 'vidéo' : 'photo'} ${index + 1}`, url });
       } catch {
         /* the reader closed the share sheet */
       }
@@ -288,9 +305,11 @@ export default function Lightbox({
   const markLoaded = (i: number): void =>
     setLoaded((previous) => (previous.has(i) ? previous : new Set(previous).add(i)));
 
-  const measure = (i: number, img: HTMLImageElement): void => {
-    if (!img.naturalWidth || !img.naturalHeight) return;
-    const r = img.naturalWidth / img.naturalHeight;
+  const measure = (i: number, img: HTMLImageElement | HTMLVideoElement): void => {
+    const width = img instanceof HTMLVideoElement ? img.videoWidth : img.naturalWidth;
+    const height = img instanceof HTMLVideoElement ? img.videoHeight : img.naturalHeight;
+    if (!width || !height) return;
+    const r = width / height;
     setMeasured((previous) => (previous[i] === r ? previous : { ...previous, [i]: r }));
   };
 
@@ -316,8 +335,11 @@ export default function Lightbox({
                 <span className="text-snow-3">/</span>
                 <span className="tabular-nums text-snow-3">{String(count).padStart(2, '0')}</span>
               </span>
+              {isVideo && (
+                <span className="ml-1.5 rounded-sm border border-night-line px-1.5 py-px text-snow">Vidéo</span>
+              )}
               <span className="sr-only" aria-live={playing ? 'off' : 'polite'}>
-                Photo {index + 1} sur {count}
+                {isVideo ? 'Vidéo' : 'Photo'} {index + 1} sur {count}
               </span>
             </p>
           </div>
@@ -333,19 +355,26 @@ export default function Lightbox({
                 <span className="sr-only sm:not-sr-only">{playing ? 'Pause' : 'Diaporama'}</span>
               </button>
             )}
+            {!isVideo && (
+              <button
+                type="button"
+                onClick={toggleZoom}
+                aria-label={zoomed ? 'Dézoomer' : 'Zoomer'}
+                className={`${controlClass} hidden sm:inline-flex`}
+              >
+                {zoomed ? (
+                  <MagnifyingGlassMinusIcon className="size-5" aria-hidden="true" />
+                ) : (
+                  <MagnifyingGlassPlusIcon className="size-5" aria-hidden="true" />
+                )}
+              </button>
+            )}
             <button
               type="button"
-              onClick={toggleZoom}
-              aria-label={zoomed ? 'Dézoomer' : 'Zoomer'}
-              className={`${controlClass} hidden sm:inline-flex`}
+              onClick={share}
+              aria-label={copied ? 'Lien copié' : isVideo ? 'Partager cette vidéo' : 'Partager cette photo'}
+              className={controlClass}
             >
-              {zoomed ? (
-                <MagnifyingGlassMinusIcon className="size-5" aria-hidden="true" />
-              ) : (
-                <MagnifyingGlassPlusIcon className="size-5" aria-hidden="true" />
-              )}
-            </button>
-            <button type="button" onClick={share} aria-label={copied ? 'Lien copié' : 'Partager cette photo'} className={controlClass}>
               {copied ? <CheckIcon className="size-5 text-vert-vif" aria-hidden="true" /> : <ShareIcon className="size-5" aria-hidden="true" />}
             </button>
             {album.externalAlbumUrl && (
@@ -362,7 +391,7 @@ export default function Lightbox({
 
         {/* Stage */}
         <div
-          className={`relative flex-1 touch-none overflow-hidden ${zoomed ? 'cursor-grab active:cursor-grabbing' : 'cursor-zoom-in'}`}
+          className={`relative flex-1 touch-none overflow-hidden ${isVideo ? '' : zoomed ? 'cursor-grab active:cursor-grabbing' : 'cursor-zoom-in'}`}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -392,29 +421,69 @@ export default function Lightbox({
                   onLoad={(e) => measure(index, e.currentTarget)}
                   className="absolute inset-0 size-full object-contain"
                 />
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={photoSrc(src, PHOTO_WIDTH.full)}
-                  alt={`${album.title} - Photo ${index + 1}`}
-                  draggable={false}
-                  decoding="async"
-                  fetchPriority="high"
-                  onLoad={(e) => {
-                    measure(index, e.currentTarget);
-                    markLoaded(index);
-                  }}
-                  className={`absolute inset-0 size-full object-contain transition-opacity duration-300 ${
-                    loaded.has(index) ? 'opacity-100' : 'opacity-0'
-                  }`}
-                />
+                {isVideo ? (
+                  !videoFailed && (
+                    <video
+                      controls
+                      playsInline
+                      preload="metadata"
+                      aria-label={`${album.title} - Vidéo ${index + 1}`}
+                      onLoadedMetadata={(e) => {
+                        measure(index, e.currentTarget);
+                        markLoaded(index);
+                      }}
+                      className={`absolute inset-0 size-full bg-night object-contain transition-opacity duration-300 ${
+                        loaded.has(index) ? 'opacity-100' : 'opacity-0'
+                      }`}
+                    >
+                      {/* 720p first, 360p when Google serves no HD copy; #t shows the first frame before play (Safari) */}
+                      <source src={`${videoSrc(src, 'hd')}#t=0.001`} type="video/mp4" />
+                      <source
+                        src={`${videoSrc(src, 'sd')}#t=0.001`}
+                        type="video/mp4"
+                        onError={() => setFailed((previous) => new Set(previous).add(index))}
+                      />
+                    </video>
+                  )
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={photoSrc(src, PHOTO_WIDTH.full)}
+                    alt={`${album.title} - Photo ${index + 1}`}
+                    draggable={false}
+                    decoding="async"
+                    fetchPriority="high"
+                    onLoad={(e) => {
+                      measure(index, e.currentTarget);
+                      markLoaded(index);
+                    }}
+                    className={`absolute inset-0 size-full object-contain transition-opacity duration-300 ${
+                      loaded.has(index) ? 'opacity-100' : 'opacity-0'
+                    }`}
+                  />
+                )}
               </div>
             </div>
           </div>
 
-          {!loaded.has(index) && (
-            <p role="status" className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-sm bg-night-2/90 px-2 py-1 font-narrow text-legend font-bold uppercase tracking-[0.08em] text-snow-3">
-              Développement de la photo…
+          {videoFailed ? (
+            <p role="status" className="absolute inset-x-3 bottom-3 z-20 mx-auto max-w-md rounded-sm border border-night-line bg-night-2 px-3 py-2 text-center font-narrow text-xs font-bold uppercase tracking-[0.06em] text-snow">
+              Cette vidéo ne se lit pas ici.
+              {album.externalAlbumUrl && (
+                <>
+                  {' '}
+                  <a href={album.externalAlbumUrl} target="_blank" rel="noopener noreferrer" className="text-brand-soft underline underline-offset-2">
+                    Ouvrir dans Google Photos
+                  </a>
+                </>
+              )}
             </p>
+          ) : (
+            !loaded.has(index) && (
+              <p role="status" className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2 rounded-sm bg-night-2/90 px-2 py-1 font-narrow text-legend font-bold uppercase tracking-[0.08em] text-snow-3">
+                {isVideo ? 'Chargement de la vidéo…' : 'Développement de la photo…'}
+              </p>
+            )
           )}
 
           {count > 1 && (
@@ -458,7 +527,7 @@ export default function Lightbox({
                     onPlayingChange(false);
                     jump(i);
                   }}
-                  aria-label={`Aller à la photo ${i + 1}`}
+                  aria-label={`Aller ${videos?.has(img) ? 'à la vidéo' : 'à la photo'} ${i + 1}`}
                   aria-current={i === index ? 'true' : undefined}
                   className={`relative h-10 w-14 shrink-0 cursor-pointer overflow-hidden rounded-sm transition-[opacity,outline-color] duration-200 sm:h-12 sm:w-16 ${
                     i === index
