@@ -11,15 +11,17 @@ import {
 } from '@/app/lib/auth/simulation-guard';
 import { USERS, type TestUser } from './rbac-fixtures';
 
-const jar = vi.hoisted(() => ({ cookies: new Map<string, string>() }));
+const jar = vi.hoisted(() => ({ cookies: new Map<string, string>(), headers: new Map<string, string>() }));
 vi.mock('next/headers', () => ({
   cookies: async () => ({
     get: (name: string) => (jar.cookies.has(name) ? { value: jar.cookies.get(name) } : undefined),
   }),
+  headers: async () => new Headers(jar.headers),
 }));
 
 async function as(real: TestUser | null, viewAsFor?: string): Promise<void> {
   jar.cookies.clear();
+  jar.headers.clear();
   if (real) jar.cookies.set('ccb_session', await signSessionToken(real));
   if (viewAsFor) {
     jar.cookies.set(
@@ -67,7 +69,22 @@ function makeReferenceClass() {
 }
 
 describe('simulation dry-run guard', () => {
-  beforeEach(() => jar.cookies.clear());
+  beforeEach(() => {
+    jar.cookies.clear();
+    jar.headers.clear();
+  });
+
+  it('detects simulation when the admin session arrives via Authorization: Bearer alongside ccb_view_as', async () => {
+    jar.cookies.set(
+      VIEW_AS_COOKIE_NAME,
+      await signViewAsToken({ by: USERS.admin.id, target: { kind: 'visitor' }, startedAt: Math.floor(Date.now() / 1000) })
+    );
+    jar.headers.set('Authorization', `Bearer ${await signSessionToken(USERS.admin)}`);
+    expect(await isSimulatingRequest()).toBe(true);
+    const { Ref, store } = makeReferenceClass();
+    await expect(new Ref('members/x').set(1)).rejects.toBeInstanceOf(SimulationDryRunError);
+    expect(store.set).not.toHaveBeenCalled();
+  });
 
   it('is off without a view-as cookie, for a non-admin, and for a cookie issued to someone else', async () => {
     await as(null);

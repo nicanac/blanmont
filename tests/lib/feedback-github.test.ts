@@ -56,6 +56,22 @@ describe('feedback GitHub bridge', () => {
     expect(body).toContain('![REV-1](https://x/y.jpg)');
     expect(body).toContain('> ligne 2');
     expect(body).not.toContain('@someone');
+
+    const withContextPings = buildIssueBody({
+      id: 'REV-2',
+      report: {
+        ...report,
+        context: {
+          ...report.context,
+          routePath: '/page/@attacker #999',
+          url: 'https://example.test/@evil',
+          userAgent: 'UA @admin #12',
+          consoleErrors: ['Err @bot #45'],
+        },
+      },
+      author: 'Nico',
+    });
+    expect(withContextPings).not.toMatch(/@attacker|@evil|@admin|@bot|#999|#12|#45/);
   });
 
   it('refuses to run without a token', async () => {

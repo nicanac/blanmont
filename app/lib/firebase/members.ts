@@ -165,7 +165,7 @@ export const authenticateMember = async (email: string, password: string): Promi
         const data = child.val() as Partial<Member> & { email?: string; authUid?: string };
         const candidate = { id: child.key, ...data } as Member & { authUid?: string };
         if (data.authUid === user.uid) byUid = candidate;
-        else if (emailTrusted && normalizeEmail(data.email) === accountEmail) byEmail = candidate;
+        else if ((!data.authUid || user.emailVerified === true) && emailTrusted && normalizeEmail(data.email) === accountEmail) byEmail = candidate;
       });
     }
 

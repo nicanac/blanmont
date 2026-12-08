@@ -38,6 +38,8 @@ export function isAllowedGpxUrl(urlString: string): boolean {
         parts[0] === 10 ||
         parts[0] === 127 ||
         parts[0] === 0 ||
+        parts[0] >= 224 ||
+        (parts[0] === 100 && parts[1] >= 64 && parts[1] <= 127) ||
         (parts[0] === 169 && parts[1] === 254) ||
         (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) ||
         (parts[0] === 192 && parts[1] === 168)
@@ -47,10 +49,9 @@ export function isAllowedGpxUrl(urlString: string): boolean {
     }
     if (net.isIPv6(hostname)) {
       if (
-        hostname.startsWith('fc') ||
-        hostname.startsWith('fd') ||
-        hostname.startsWith('fe80') ||
-        hostname.includes('::ffff:127.') ||
+        /^f[cd]/i.test(hostname) ||
+        /^fe[89ab]/i.test(hostname) ||
+        /^::ffff:/i.test(hostname) ||
         hostname === '::1'
       ) {
         return false;

@@ -25,6 +25,11 @@ export default async function GaleriePage({
     getSessionUser(),
   ]);
   const isAuthenticated = Boolean(sessionUser);
+  const publicAlbums = isAuthenticated
+    ? albums
+    : albums.map((album) =>
+        album.isPublic ? album : { ...album, googlePhotosUrl: '', images: [] }
+      );
   const photoTotal = albums.reduce((sum, album) => sum + (album.photoCount || 0), 0);
   const seasons = new Set(albums.map((album) => album.year).filter(Boolean)).size;
   const featured = albums.filter((album) => album.featured).length;
@@ -46,7 +51,7 @@ export default async function GaleriePage({
 
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
         <GalleryView
-          initialAlbums={albums}
+          initialAlbums={publicAlbums}
           isAuthenticated={isAuthenticated}
           initialAlbumId={albumId}
           initialPhoto={Number.isFinite(photoNumber) ? photoNumber : undefined}

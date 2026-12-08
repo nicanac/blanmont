@@ -10,7 +10,6 @@ import { EQUIPMENT_DATA } from '../../data/equipment';
  * Revalidates the equipment cache
  */
 export const revalidateEquipmentCache = async (): Promise<void> => {
-  'use server';
   const { revalidatePath } = await import('next/cache');
   revalidatePath('/boutique');
   revalidatePath('/le-club/equipement');
@@ -21,7 +20,6 @@ export const revalidateEquipmentCache = async (): Promise<void> => {
  * Revalidates a specific equipment item cache
  */
 export const revalidateEquipmentItemCache = async (id: string): Promise<void> => {
-  'use server';
   const { revalidatePath } = await import('next/cache');
   revalidatePath(`/admin/equipements/${id}`);
   revalidatePath('/boutique');

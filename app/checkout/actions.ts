@@ -14,7 +14,7 @@ import { EQUIPMENT_DATA } from '@/app/data/equipment';
 import type { EquipmentOrder } from '@/app/types/equipment';
 
 const OrderLineSchema = z.object({
-  productId: z.string().min(1).max(100),
+  productId: RecordIdSchema,
   size: z.string().min(1).max(20),
   quantity: z.number().int().min(1).max(20),
 });

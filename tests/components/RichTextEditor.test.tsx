@@ -59,6 +59,19 @@ describe('RichTextEditor component', () => {
     expect(document.execCommand).toHaveBeenCalledWith('formatBlock', false, '<h2>');
   });
 
+  it('sanitizes dangerous incoming HTML values before assigning innerHTML', () => {
+    render(
+      <RichTextEditor
+        value={'<p>Safe</p><img src="x" onerror="alert(1)"><script>alert(2)</script>'}
+        onChange={vi.fn()}
+      />
+    );
+    const editorArea = document.querySelector('.prose-editor');
+    expect(editorArea?.innerHTML).toContain('<p>Safe</p>');
+    expect(editorArea?.innerHTML).not.toContain('onerror');
+    expect(editorArea?.innerHTML).not.toContain('<script');
+  });
+
   it('opens Cloudinary image modal when image button is clicked', () => {
     const handleChange = vi.fn();
     render(<RichTextEditor value="" onChange={handleChange} />);

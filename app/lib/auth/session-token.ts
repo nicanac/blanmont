@@ -158,7 +158,7 @@ export async function verifySessionToken(token: string | undefined | null): Prom
   const session = await verifyPayload<SessionUser>('', token);
   if (!session) return null;
   const now = Math.floor(Date.now() / 1000);
-  if (session.exp && session.exp < now) {
+  if (typeof session.exp !== 'number' || !Number.isFinite(session.exp) || session.exp < now) {
     return null;
   }
   return session;

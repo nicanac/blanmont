@@ -3,26 +3,53 @@
  * ensuring XSS protection while allowing rich editorial formatting.
  */
 
-const DANGEROUS_TAGS_REGEX = /<\/?(script|style|iframe|object|embed|applet|form|input|button|svg|math)[^>]*>/gi;
-const EVENT_HANDLERS_REGEX = /\s+on[a-zA-Z]+\s*=\s*(?:'[^']*'|"[^"]*"|[^\s>]+)/gi;
-const JAVASCRIPT_URL_REGEX = /\s+(?:href|src)\s*=\s*(?:"javascript:[^"]*"|'javascript:[^']*'|javascript:[^\s>]*)/gi;
+const BLOCK_TAGS_REGEX =
+  /<(script|style|iframe|object|svg|math|template|noscript)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
+const DANGEROUS_TAGS_REGEX =
+  /<\/?(script|style|iframe|object|embed|applet|form|input|button|textarea|select|svg|math|template|meta|base|link)\b[^>]*>/gi;
+const EVENT_HANDLERS_REGEX =
+  /(?:^|[\s/])on[a-zA-Z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi;
+const SRCDOC_ATTR_REGEX = /(?:^|[\s/])srcdoc\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi;
+const UNSAFE_URL_ATTR_REGEX =
+  /(\s+(?:href|src|action|formaction|xlink:href)\s*=\s*)(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
+
+function isUnsafeUri(raw: string): boolean {
+  // Decode simple numeric entities and remove ASCII whitespace/control chars before scheme check
+  const collapsed = raw
+    .replace(/&#x([0-9a-f]+);?/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/&#(\d+);?/g, (_, dec) => String.fromCharCode(parseInt(dec, 10)))
+    .replace(/[\s\u0000-\u001f]+/g, '')
+    .toLowerCase();
+  return (
+    collapsed.startsWith('javascript:') ||
+    collapsed.startsWith('vbscript:') ||
+    collapsed.startsWith('data:')
+  );
+}
 
 /**
- * Sanitizes an HTML string by removing dangerous tags, script injections,
- * inline event handlers, and javascript: pseudo-protocols.
+ * Sanitizes an HTML string by removing dangerous tags (and their inner payloads),
+ * inline event handlers, srcdoc attributes, and javascript:/vbscript:/data: pseudo-protocols.
  */
 export function sanitizeBlogHtml(html: string): string {
   if (!html || typeof html !== 'string') return '';
 
-  let sanitized = html
-    // 1. Remove dangerous executable or framing tags
-    .replace(DANGEROUS_TAGS_REGEX, '')
-    // 2. Remove all inline DOM event handlers (onclick, onerror, onload, etc.)
-    .replace(EVENT_HANDLERS_REGEX, '')
-    // 3. Remove javascript: pseudo-protocols in href or src attributes
-    .replace(JAVASCRIPT_URL_REGEX, '');
+  let sanitized = html;
+  for (let pass = 0; pass < 5; pass++) {
+    const next = sanitized
+      .replace(BLOCK_TAGS_REGEX, '')
+      .replace(DANGEROUS_TAGS_REGEX, '')
+      .replace(EVENT_HANDLERS_REGEX, '')
+      .replace(SRCDOC_ATTR_REGEX, '')
+      .replace(UNSAFE_URL_ATTR_REGEX, (full, prefix: string, dq?: string, sq?: string, uq?: string) => {
+        const val = dq ?? sq ?? uq ?? '';
+        return isUnsafeUri(val) ? `${prefix}"#"` : full;
+      });
+    if (next === sanitized) break;
+    sanitized = next;
+  }
 
-  // 4. Ensure target="_blank" links include rel="noopener noreferrer" for security
+  // Ensure target="_blank" links include rel="noopener noreferrer" for security
   sanitized = sanitized.replace(
     /<a\s+(?=[^>]*target="_blank")(?!.*rel=)[^>]*>/gi,
     (match) => match.replace('<a', '<a rel="noopener noreferrer"')

@@ -42,11 +42,20 @@ export default async function SaturdayRidePage(): Promise<React.ReactElement> {
     })
   );
 
+  // Project to minimal role/identity DTO so public ISR HTML never exposes member emails, phones, ICE or bloodGroup.
+  const publicMembers = members.map((m) => ({
+    id: m.id,
+    name: m.name,
+    role: m.role,
+    bio: '',
+    photoUrl: '',
+  }));
+
   return (
     <Suspense fallback={<SaturdayRideLoading />}>
       <SaturdayRideView
         traces={traces}
-        members={members}
+        members={publicMembers}
         activeRides={activeRides}
         votes={allVotes}
       />

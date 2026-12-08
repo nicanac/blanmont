@@ -13,6 +13,7 @@ import {
 } from '../lib/auth/view-as-token';
 import { withSimulationWritesAllowed } from '../lib/auth/simulation-guard';
 import { getMembers } from '../lib/firebase/members';
+import { getAdminAuth } from '../lib/firebase/admin';
 import { recordActivity, type RecordActivityInput } from '../lib/logging/activityLogger';
 import { extractClientIp } from '../lib/logging/ipAnonymizer';
 import { rolesLabel } from '../constants/roles';
@@ -121,6 +122,17 @@ export async function startViewAsAction(
     if (!member) return { success: false, error: 'Membre introuvable.' };
     if (isOwnerEmail(member.email)) {
       return { success: false, error: 'Le compte du propriétaire du site ne peut pas être simulé.' };
+    }
+    const authUid = (member as { authUid?: string }).authUid;
+    if (authUid) {
+      try {
+        const authUser = await getAdminAuth().getUser(authUid);
+        if (isOwnerEmail(authUser.email)) {
+          return { success: false, error: 'Le compte du propriétaire du site ne peut pas être simulé.' };
+        }
+      } catch {
+        // Auth lookup unavailable or unlinked UID; email check above already ran
+      }
     }
     target = { kind: 'member', identity: sessionIdentityFor(member) };
   } else {

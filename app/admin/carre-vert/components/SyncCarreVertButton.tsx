@@ -17,7 +17,7 @@ export default function SyncCarreVertButton(): React.ReactElement {
     setIsSyncing(true);
 
     try {
-      const response = await fetch('/api/admin/import-csv');
+      const response = await fetch('/api/admin/import-csv', { method: 'POST' });
       const data = await response.json();
 
       if (response.ok && data.success) {

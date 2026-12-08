@@ -20,6 +20,10 @@ describe('gpx-track SSRF & URL guards', () => {
     expect(isAllowedGpxUrl('https://10.0.0.5/internal.gpx')).toBe(false);
     expect(isAllowedGpxUrl('https://172.16.0.1/internal.gpx')).toBe(false);
     expect(isAllowedGpxUrl('https://192.168.1.10/internal.gpx')).toBe(false);
+    expect(isAllowedGpxUrl('https://100.64.0.1/internal.gpx')).toBe(false);
+    expect(isAllowedGpxUrl('https://[fe80::1]/internal.gpx')).toBe(false);
+    expect(isAllowedGpxUrl('https://[fd00::1]/internal.gpx')).toBe(false);
+    expect(isAllowedGpxUrl('https://[::ffff:169.254.169.254]/latest')).toBe(false);
   });
 
   it('distinguishes Komoot tour URLs and detects HTML tour web pages', () => {

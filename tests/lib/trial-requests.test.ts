@@ -345,6 +345,50 @@ describe('Firebase Trial Requests Service (app/lib/firebase/trial-requests.ts)',
       expect(result.success).toBe(false);
       expect(result.error).toMatch(/introuvable/i);
     });
+
+    it('rejects conversion when email matches an existing member or an owner/admin email', async () => {
+      const prospect = {
+        id: 'tr-dup',
+        name: 'Dup User',
+        email: 'existing@example.be',
+        phone: '+32475000000',
+        preferredGroup: 'B',
+        bikeType: 'Route',
+        experienceLevel: 'Confirmé',
+        status: 'ride_3',
+        createdAt: '2026-09-01T10:00:00.000Z',
+      };
+      const setMock = vi.fn();
+      const refMock = vi.fn((path: string) => {
+        if (path === 'trial-requests/tr-dup') {
+          return { once: vi.fn().mockResolvedValue({ exists: () => true, val: () => prospect }) };
+        }
+        if (path === 'members') {
+          return {
+            once: vi.fn().mockResolvedValue({
+              exists: () => true,
+              forEach: (cb: (child: { val: () => Record<string, unknown> }) => void) => {
+                cb({ val: () => ({ email: ' EXISTING@example.be ' }) });
+              },
+            }),
+          };
+        }
+        return { set: setMock };
+      });
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
+
+      const { convertTrialRequestToMember } = await import('@/app/lib/firebase/trial-requests');
+      const dupRes = await convertTrialRequestToMember('tr-dup');
+      expect(dupRes.success).toBe(false);
+      expect(dupRes.error).toMatch(/déjà cette adresse email/i);
+      expect(setMock).not.toHaveBeenCalled();
+
+      vi.stubEnv('OWNER_EMAILS', 'owner@example.test');
+      const ownerRes = await convertTrialRequestToMember('tr-dup', { email: 'owner@example.test' });
+      expect(ownerRes.success).toBe(false);
+      expect(ownerRes.error).toMatch(/administrateur/i);
+      expect(setMock).not.toHaveBeenCalled();
+    });
   });
 });
 

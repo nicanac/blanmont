@@ -41,19 +41,13 @@ import {
 } from '../actions';
 import ContactDetailDialog from './ContactDetailDialog';
 import { Select } from '@/app/components/ui/Select';
+import { csvCell } from '@/app/lib/csv';
 
 interface ContactsManagerProps {
   initialContacts: ContactRequest[];
 }
 
 type StatusFilter = 'all' | ContactRequestStatus;
-
-const CSV_FORMULA_PREFIX = /^[=+\-@\t\r]/;
-
-function csvCell(raw: string): string {
-  const safe = CSV_FORMULA_PREFIX.test(raw) ? `'${raw}` : raw;
-  return `"${safe.replace(/"/g, '""')}"`;
-}
 
 function formatDate(iso: string): string {
   try {

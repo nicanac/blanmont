@@ -36,7 +36,6 @@ function notifyNewTrace(id: string, record: Record<string, unknown>): void {
  * Revalidates the traces cache (both route paths and `unstable_cache` tag).
  */
 export const revalidateTracesCache = async () => {
-  'use server';
   const cache = await import('next/cache');
   cache.revalidateTag?.('traces', { expire: 0 });
   cache.revalidatePath('/traces');
@@ -46,7 +45,6 @@ export const revalidateTracesCache = async () => {
  * Revalidates a specific trace cache and the catalogue listing.
  */
 export const revalidateTraceCache = async (traceId: string) => {
-  'use server';
   const cache = await import('next/cache');
   cache.revalidateTag?.('traces', { expire: 0 });
   cache.revalidatePath(`/traces/${traceId}`);

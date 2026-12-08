@@ -27,7 +27,7 @@ export interface StravaActivity {
 const CLIENT_ID = process.env.STRAVA_CLIENT_ID;
 const CLIENT_SECRET = process.env.STRAVA_CLIENT_SECRET;
 
-export function getStravaAuthUrl(redirectUri: string) {
+export function getStravaAuthUrl(redirectUri: string, state?: string) {
     const params = new URLSearchParams({
         client_id: CLIENT_ID!,
         redirect_uri: redirectUri,
@@ -35,6 +35,9 @@ export function getStravaAuthUrl(redirectUri: string) {
         approval_prompt: 'auto',
         scope: 'activity:read,activity:read_all', // Read permission
     });
+    if (state) {
+        params.set('state', state);
+    }
     return `https://www.strava.com/oauth/authorize?${params.toString()}`;
 }
 

@@ -86,13 +86,13 @@ export function buildIssueBody({ id, report, author, imageUrl }: IssueBodyInput)
     '- Review ID: `' + id + '`',
     '- Category / Priority: ' + report.category + ' / ' + report.priority,
     '- Author: ' + neutralize(author),
-    '- Route: `' + context.routePath.replace(/`/g, '') + '`',
-    '- URL: ' + context.url.replace(/[\s<>]/g, ''),
+    '- Route: `' + neutralize(context.routePath.replace(/`/g, '')) + '`',
+    '- URL: ' + neutralize(context.url.replace(/[\s<>]/g, '')),
     '- Viewport: ' + context.viewport.width + 'x' + context.viewport.height + ' @' + context.viewport.devicePixelRatio + 'x',
     '- Capture: ' + context.captureMode,
-    '- User agent: ' + context.userAgent.replace(/`/g, ''),
+    '- User agent: ' + neutralize(context.userAgent.replace(/`/g, '')),
     ...(context.consoleErrors.length
-      ? ['- Console errors:', ...context.consoleErrors.map((e) => '  - `' + e.replace(/`/g, "'") + '`')]
+      ? ['- Console errors:', ...context.consoleErrors.map((e) => '  - `' + neutralize(e.replace(/`/g, "'")) + '`')]
       : []),
     '',
     '## Visual Proof',

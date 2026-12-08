@@ -5,14 +5,23 @@ const m = vi.hoisted(() => ({
   requireSectionAccess: vi.fn(),
   recordActivity: vi.fn(),
   getBadgeStatus: vi.fn(),
+  getBadgeTargetMember: vi.fn(),
   markBadgeIssued: vi.fn(),
   revokeBadge: vi.fn(),
 }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
-vi.mock('@/app/lib/auth/session', () => ({ getSessionUser: m.getSessionUser }));
+vi.mock('@/app/lib/auth/session', async () => {
+  const actual = await vi.importActual<typeof import('@/app/lib/auth/session')>('@/app/lib/auth/session');
+  return { ...actual, getSessionUser: m.getSessionUser };
+});
 vi.mock('@/app/lib/auth/admin-access', () => ({ requireSectionAccess: m.requireSectionAccess }));
 vi.mock('@/app/lib/logging/activityLogger', () => ({ recordActivity: m.recordActivity }));
-vi.mock('@/app/lib/badge', () => ({ getBadgeStatus: m.getBadgeStatus, markBadgeIssued: m.markBadgeIssued, revokeBadge: m.revokeBadge }));
+vi.mock('@/app/lib/badge', () => ({
+  getBadgeStatus: m.getBadgeStatus,
+  getBadgeTargetMember: m.getBadgeTargetMember,
+  markBadgeIssued: m.markBadgeIssued,
+  revokeBadge: m.revokeBadge,
+}));
 
 import { getBadgeInfoAction, markBadgeIssuedAction, revokeBadgeAction } from '@/app/actions/badge';
 import { signMemberTag } from '@/app/lib/pointage-tag-server';
@@ -26,6 +35,7 @@ beforeEach(() => {
   m.requireSectionAccess.mockResolvedValue({ id: 'cap1', name: 'Capitaine', role: ['Capitaine de Route'] });
   m.recordActivity.mockResolvedValue('log');
   m.getBadgeStatus.mockResolvedValue({ epoch: 1, issuedAt: null });
+  m.getBadgeTargetMember.mockResolvedValue({ role: ['Member'], email: 'm2@example.test' });
   m.markBadgeIssued.mockResolvedValue(true);
   m.revokeBadge.mockResolvedValue(2);
 });
@@ -102,5 +112,18 @@ describe("another member's badge", () => {
   it('rejects an id that is not a record id before any guard or write', async () => {
     expect(await getBadgeInfoAction('a/b')).toMatchObject({ success: false });
     expect(m.requireSectionAccess).not.toHaveBeenCalled();
+  });
+
+  it('prevents officers from reading/revoking admin badges and non-owners from managing owner badges', async () => {
+    m.getBadgeTargetMember.mockResolvedValue({ role: ['Admin'], email: 'admin@example.test' });
+    expect(await getBadgeInfoAction('adm1')).toMatchObject({ success: false, error: expect.stringMatching(/administrateur/) });
+    expect(await revokeBadgeAction('adm1')).toMatchObject({ success: false });
+    expect(m.revokeBadge).not.toHaveBeenCalled();
+
+    vi.stubEnv('OWNER_EMAILS', 'owner@example.test');
+    m.requireSectionAccess.mockResolvedValue({ id: 'adm2', name: 'Admin', role: ['Admin'], isAdmin: true, verifiedEmail: 'adm2@example.test' });
+    m.getBadgeTargetMember.mockResolvedValue({ role: ['Admin'], email: 'owner@example.test' });
+    expect(await revokeBadgeAction('own1')).toMatchObject({ success: false, error: expect.stringMatching(/propriétaire/) });
+    expect(m.revokeBadge).not.toHaveBeenCalled();
   });
 });

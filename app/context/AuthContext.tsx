@@ -101,6 +101,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch (err) {
             console.error('Logout error on server:', err);
         } finally {
+            try {
+                localStorage.removeItem('ccb_member_pass');
+            } catch {
+                // Ignore storage errors outside browser or in private mode.
+            }
             setUser(null);
         }
     };

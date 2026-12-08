@@ -279,6 +279,20 @@ describe('Firebase Members Service (app/lib/firebase/members.ts)', () => {
       expect(refMock).toHaveBeenCalledWith('members/m1');
       expect(update).toHaveBeenCalledWith({ authUid: 'u-new' });
     });
+
+    it('refuses an unverified grandfathered account when the member is already linked to another authUid', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      signedIn({
+        uid: 'u-attacker-legacy',
+        email: 'julien@blanmont.be',
+        emailVerified: false,
+        metadata: { creationTime: 'Wed, 25 Nov 2026 10:00:00 GMT' },
+      });
+      const { update } = membersDb({ m1: { name: 'J', email: 'julien@blanmont.be', authUid: 'u-real-owner' } });
+
+      expect(await authenticateMember('julien@blanmont.be', 'pw')).toEqual({ ok: false, reason: 'not_linked' });
+      expect(update).not.toHaveBeenCalled();
+    });
   });
 
   describe('updateMemberPhoto', () => {

@@ -24,12 +24,30 @@ describe('Strava OAuth Callback API (/api/auth/strava/callback)', () => {
     expect(res.headers.get('Location')).toContain('/import/strava?error=no_code');
   });
 
+  it('rejects missing or mismatched OAuth state against CSRF', async () => {
+    const missingStateReq = new NextRequest('http://localhost:3000/api/auth/strava/callback?code=auth-code-xyz');
+    const res1 = await stravaCallbackRoute(missingStateReq);
+    expect(res1.status).toBe(307);
+    expect(res1.headers.get('Location')).toContain('/import/strava?error=invalid_state');
+
+    const mismatchReq = new NextRequest(
+      'http://localhost:3000/api/auth/strava/callback?code=auth-code-xyz&state=attacker-state',
+      { headers: { cookie: 'strava_oauth_state=victim-state' } }
+    );
+    const res2 = await stravaCallbackRoute(mismatchReq);
+    expect(res2.status).toBe(307);
+    expect(res2.headers.get('Location')).toContain('/import/strava?error=invalid_state');
+  });
+
   it('exchanges code for token and sets secure httpOnly cookie before redirecting', async () => {
     vi.spyOn(stravaLib, 'exchangeToken').mockResolvedValue({
       access_token: 'strava-access-token-123',
     } as any);
 
-    const req = new NextRequest('http://localhost:3000/api/auth/strava/callback?code=auth-code-xyz');
+    const req = new NextRequest(
+      'http://localhost:3000/api/auth/strava/callback?code=auth-code-xyz&state=valid-state',
+      { headers: { cookie: 'strava_oauth_state=valid-state' } }
+    );
     const res = await stravaCallbackRoute(req);
 
     expect(res.status).toBe(307);
@@ -39,12 +57,16 @@ describe('Strava OAuth Callback API (/api/auth/strava/callback)', () => {
     expect(cookieHeader).toContain('strava_access_token=strava-access-token-123');
     expect(cookieHeader).toContain('Path=/');
     expect(cookieHeader).toContain('HttpOnly');
+    expect(cookieHeader?.toLowerCase()).toContain('samesite=lax');
   });
 
   it('redirects with token_exchange_failed when exchangeToken throws', async () => {
     vi.spyOn(stravaLib, 'exchangeToken').mockRejectedValue(new Error('Invalid grant'));
 
-    const req = new NextRequest('http://localhost:3000/api/auth/strava/callback?code=bad-code');
+    const req = new NextRequest(
+      'http://localhost:3000/api/auth/strava/callback?code=bad-code&state=valid-state',
+      { headers: { cookie: 'strava_oauth_state=valid-state' } }
+    );
     const res = await stravaCallbackRoute(req);
 
     expect(res.status).toBe(307);

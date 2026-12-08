@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
-import { GET } from '@/app/api/admin/import-csv/route';
+import * as importCsvRoute from '@/app/api/admin/import-csv/route';
 import * as adminAccessModule from '@/app/lib/auth/admin-access';
 import * as firebaseRoot from '@/app/lib/firebase';
 
 const tick = (memberId: string, name: string) => ({ memberId, name, group: 'A', markedAt: '2026-12-05T12:00:00Z' });
 
-describe('GET /api/admin/import-csv keeps the riders the weekend poll pre-checked', () => {
+describe('POST /api/admin/import-csv keeps the riders the weekend poll pre-checked', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllEnvs();
@@ -40,7 +40,10 @@ describe('GET /api/admin/import-csv keeps the riders the weekend poll pre-checke
     const setAttendance = vi.spyOn(firebaseRoot, 'setEventAttendance').mockResolvedValue({ success: true } as any);
     const updateLeaderboard = vi.spyOn(firebaseRoot, 'updateLeaderboardEntry').mockResolvedValue({ success: true } as any);
 
-    const res = await GET(new NextRequest('http://localhost:3000/api/admin/import-csv'));
+    expect((importCsvRoute as Record<string, unknown>).GET).toBeUndefined();
+    const res = await importCsvRoute.POST(
+      new NextRequest('http://localhost:3000/api/admin/import-csv', { method: 'POST' })
+    );
     expect(res.status).toBe(200);
 
     const [clearCall, writeCall] = setAttendance.mock.calls;

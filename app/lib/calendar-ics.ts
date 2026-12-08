@@ -98,17 +98,20 @@ export function generateICalendarFeed(events: CalendarEvent[], siteUrl = SITE_UR
     const { dtStart, dtEnd, isAllDay } = formatIcsDateTime(event.isoDate, event.departure);
     const summary = `Sortie Blanmont : ${event.location || 'Place de Blanmont'}${event.distances ? ` (${event.distances})` : ''}`;
 
-    let description = `Sortie du Club de Blanmont\\n`;
-    description += `Lieu de rendez-vous: ${event.location || 'Place de Blanmont'}\\n`;
-    if (event.departure) description += `Heure de départ: ${event.departure}\\n`;
-    if (event.distances) description += `Distances prévues: ${event.distances}\\n`;
-    if (event.group) description += `Groupes: ${event.group}\\n`;
-    if (event.remarks) description += `Remarques: ${event.remarks}\\n`;
-    // Member links (#252): the feed is public, so it never carries a trace's source URL.
-    for (const trace of rideTraceLinks(event)) {
-      description += `Trace GPX${trace.title ? ` (${trace.title})` : ''}: ${siteUrl}${memberTraceHref(event.id, trace.index)}\\n`;
-    }
-    description += `Plus d'infos: ${siteUrl}/calendrier`;
+    const descriptionLines = [
+      'Sortie du Club de Blanmont',
+      `Lieu de rendez-vous: ${event.location || 'Place de Blanmont'}`,
+      ...(event.departure ? [`Heure de départ: ${event.departure}`] : []),
+      ...(event.distances ? [`Distances prévues: ${event.distances}`] : []),
+      ...(event.group ? [`Groupes: ${event.group}`] : []),
+      ...(event.remarks ? [`Remarques: ${event.remarks}`] : []),
+      // Member links (#252): the feed is public, so it never carries a trace's source URL.
+      ...rideTraceLinks(event).map(
+        (trace) => `Trace GPX${trace.title ? ` (${trace.title})` : ''}: ${siteUrl}${memberTraceHref(event.id, trace.index)}`
+      ),
+      `Plus d'infos: ${siteUrl}/calendrier`,
+    ];
+    const description = descriptionLines.join('\n');
 
     const locationStr = event.address
       ? `${event.location || 'Blanmont'}, ${event.address}`
@@ -127,7 +130,7 @@ export function generateICalendarFeed(events: CalendarEvent[], siteUrl = SITE_UR
     }
 
     lines.push(`SUMMARY:${escapeIcsText(summary)}`);
-    lines.push(`DESCRIPTION:${description}`);
+    lines.push(`DESCRIPTION:${escapeIcsText(description)}`);
     lines.push(`LOCATION:${escapeIcsText(locationStr)}`);
     lines.push(`URL:${siteUrl}/calendrier`);
     lines.push('STATUS:CONFIRMED');

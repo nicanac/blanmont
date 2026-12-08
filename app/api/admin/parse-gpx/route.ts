@@ -48,6 +48,10 @@ export async function POST(req: NextRequest) {
       signal: AbortSignal.timeout(8000),
     });
 
+    if (res.url && !isAllowedGpxUrl(res.url)) {
+      return NextResponse.json({ error: 'Redirection non autorisée.' }, { status: 400 });
+    }
+
     if (!res.ok) {
       return NextResponse.json({ error: `Failed to fetch GPX: ${res.status}` }, { status: res.status });
     }
@@ -95,7 +99,7 @@ export async function POST(req: NextRequest) {
   } catch (error: unknown) {
     console.error('GPX parse error:', error);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : String(error) },
+      { error: 'Erreur lors de l’analyse du fichier GPX.' },
       { status: 500 }
     );
   }

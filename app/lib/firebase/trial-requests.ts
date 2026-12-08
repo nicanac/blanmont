@@ -4,6 +4,8 @@ import { getAdminDatabase } from './admin';
 import type { Database as AdminDatabase } from 'firebase-admin/database';
 import type { Database as ClientDatabase } from 'firebase/database';
 import { memberNameParts } from '../member-name';
+import { isOwnerEmail } from '../auth/session-token';
+import { checkIsAdmin } from '../../utils/auth';
 
 export const MOCK_TRIAL_REQUESTS: TrialRideRequest[] = [
   {
@@ -268,6 +270,27 @@ export async function convertTrialRequestToMember(
     }
 
     const db = typeof window === 'undefined' ? getAdminDatabase() : getFirebaseDatabase();
+
+    // Prevent prospect conversion from overwriting/colliding with existing or privileged emails.
+    if (typeof window === 'undefined') {
+      const targetEmail = (newMemberData.email ?? '').trim().toLowerCase();
+      if (targetEmail) {
+        if (isOwnerEmail(targetEmail) || checkIsAdmin({ id: newMemberId, name: newMemberData.name, username: targetEmail, email: targetEmail, role: ['Membre'] })) {
+          return { success: false, error: 'Cette adresse email est réservée à un compte administrateur.' };
+        }
+        const membersSnap = await (db as AdminDatabase).ref('members').once('value');
+        let duplicate = false;
+        if (membersSnap?.exists?.() && typeof membersSnap.forEach === 'function') {
+          membersSnap.forEach((child: { val: () => Record<string, unknown> }) => {
+            const existingEmail = String(child.val()?.email ?? '').trim().toLowerCase();
+            if (existingEmail && existingEmail === targetEmail) duplicate = true;
+          });
+        }
+        if (duplicate) {
+          return { success: false, error: 'Un membre possède déjà cette adresse email.' };
+        }
+      }
+    }
 
     // Create member record in /members
     if (typeof window === 'undefined') {

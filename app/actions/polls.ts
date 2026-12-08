@@ -17,6 +17,37 @@ import { POLL_SLOT_IDS } from '../lib/poll-slots';
 import { CYCLING_GROUP_CHOICES } from '../constants/cycling';
 import { recordActivity } from '../lib/logging/activityLogger';
 import { memberAnsweredPollForRide } from '../lib/poll-attendance-loader';
+import { RecordIdSchema } from '../lib/validation';
+
+function sanitizeCustomAnswers(
+  raw: Record<string, string | string[]> | undefined
+): Record<string, string | string[]> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const entries = Object.entries(raw).slice(0, 20);
+  if (entries.length === 0) return undefined;
+  const result: Record<string, string | string[]> = {};
+  for (const [k, v] of entries) {
+    const key = String(k).slice(0, 100);
+    if (Array.isArray(v)) {
+      result[key] = v.slice(0, 20).map((item) => String(item).slice(0, 500));
+    } else if (v !== undefined && v !== null) {
+      result[key] = String(v).slice(0, 500);
+    }
+  }
+  return Object.keys(result).length > 0 ? result : undefined;
+}
+
+function safePollPhotoUrl(raw: string | undefined): string | undefined {
+  if (!raw || typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (/^\/(?!\/)/.test(trimmed)) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? trimmed : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 /** Pages that print poll answers: the poll itself, and the calendar's "Peloton au départ". */
 function revalidatePollPages(): void {
@@ -41,6 +72,9 @@ export async function submitWeekendPollResponseAction(payload: {
 }) {
   const session = await getSessionUser();
   if (!session) throw new Error('Connectez-vous pour répondre au sondage.');
+  if (!RecordIdSchema.safeParse(payload.pollId).success || !RecordIdSchema.safeParse(payload.memberId).success) {
+    throw new Error('Identifiant invalide.');
+  }
   if (session.id !== payload.memberId && !(await canAccessSection(session, 'sondages'))) {
     throw new Error('Action non autorisée pour ce membre.');
   }
@@ -56,20 +90,29 @@ export async function submitWeekendPollResponseAction(payload: {
   if (slots.length > 0 && !groupChoice) {
     throw new Error('Choisissez votre groupe.');
   }
+
+  const effectiveName =
+    session.id === payload.memberId && !session.isAdmin
+      ? (session.name || payload.memberName || 'Membre').trim().slice(0, 120)
+      : (payload.memberName || 'Membre').trim().slice(0, 120);
+  const effectivePhotoUrl =
+    session.id === payload.memberId && !session.isAdmin
+      ? safePollPhotoUrl(session.photoUrl || payload.memberPhotoUrl)
+      : safePollPhotoUrl(payload.memberPhotoUrl);
+  const sanitizedCustomAnswers = sanitizeCustomAnswers(payload.customAnswers);
+
   // RTDB rejects undefined values: only set what is present.
   const response: Omit<PollResponse, 'id' | 'updatedAt'> = {
     pollId: payload.pollId,
     memberId: payload.memberId,
-    memberName: payload.memberName,
+    memberName: effectiveName,
     slots,
-    ...(payload.memberPhotoUrl ? { memberPhotoUrl: payload.memberPhotoUrl } : {}),
+    ...(effectivePhotoUrl ? { memberPhotoUrl: effectivePhotoUrl } : {}),
     ...(groupChoice ? { groupChoice } : {}),
     ...(groupChoice === 'Groupe B' && (payload.groupVariant === 'plus' || payload.groupVariant === 'moins')
       ? { groupVariant: payload.groupVariant }
       : {}),
-    ...(payload.customAnswers && Object.keys(payload.customAnswers).length > 0
-      ? { customAnswers: payload.customAnswers }
-      : {}),
+    ...(sanitizedCustomAnswers ? { customAnswers: sanitizedCustomAnswers } : {}),
     ...(payload.comment?.trim() ? { comment: payload.comment.trim().slice(0, 500) } : {}),
   };
 
@@ -109,6 +152,9 @@ export async function submitWeekendPollResponseAction(payload: {
 export async function deleteWeekendPollResponseAction(pollId: string, memberId: string) {
   const session = await getSessionUser();
   if (!session) throw new Error('Connectez-vous pour modifier votre réponse.');
+  if (!RecordIdSchema.safeParse(pollId).success || !RecordIdSchema.safeParse(memberId).success) {
+    throw new Error('Identifiant invalide.');
+  }
   // A member deletes only their own answer; the sondages section (admin page) may delete any.
   if (session.id !== memberId && !(await canAccessSection(session, 'sondages'))) {
     throw new Error('Action non autorisée.');

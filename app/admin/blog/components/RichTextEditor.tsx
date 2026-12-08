@@ -3,6 +3,7 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import Image from 'next/image';
 import { useImageUpload } from '@/app/hooks/useImageUpload';
+import { sanitizeBlogHtml } from '@/app/lib/sanitizeHtml';
 import { toast } from 'sonner';
 import {
   PhotoIcon,
@@ -45,10 +46,11 @@ export default function RichTextEditor({
 
   // Synchronize incoming value with editor content without resetting cursor unnecessarily
   useEffect(() => {
-    if (editorRef.current && editorRef.current.innerHTML !== value) {
+    const safeValue = sanitizeBlogHtml(value || '');
+    if (editorRef.current && editorRef.current.innerHTML !== safeValue) {
       // Only update if actually different to prevent focus jumping
       if (document.activeElement !== editorRef.current) {
-        editorRef.current.innerHTML = value || '';
+        editorRef.current.innerHTML = safeValue;
       }
     }
   }, [value]);
@@ -91,13 +93,35 @@ export default function RichTextEditor({
     handleInput();
   };
 
+  const isAllowedImageSrc = (raw: string): boolean => {
+    const trimmed = raw.trim();
+    if (/^\/(?!\/)/.test(trimmed)) return true;
+    try {
+      const parsed = new URL(trimmed);
+      return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+    } catch {
+      return false;
+    }
+  };
+
+  const escapeAttr = (raw: string): string =>
+    raw
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
   const insertImageHtml = (src: string, altText: string = ''): void => {
     if (!editorRef.current) return;
+    if (!isAllowedImageSrc(src)) {
+      toast.error('URL d’image non autorisée (http, https ou chemin relatif uniquement).');
+      return;
+    }
     editorRef.current.focus();
     restoreSelection();
 
-    const cleanSrc = src.trim();
-    const cleanAlt = (altText || 'Photo de l\'article').replace(/"/g, '&quot;');
+    const cleanSrc = escapeAttr(src.trim());
+    const cleanAlt = escapeAttr(altText || 'Photo de l\'article');
     const htmlSnippet = `<p><img src="${cleanSrc}" alt="${cleanAlt}" class="rounded-lg border border-line shadow-xs my-4 max-w-full h-auto" /></p><p><br></p>`;
 
     const sel = window.getSelection();
@@ -168,11 +192,16 @@ export default function RichTextEditor({
   };
 
   const handleInsertUrl = (): void => {
-    if (!imageUrl.trim()) {
+    const trimmedUrl = imageUrl.trim();
+    if (!trimmedUrl) {
       toast.error('Veuillez saisir une URL d\'image.');
       return;
     }
-    insertImageHtml(imageUrl.trim(), imageAlt);
+    if (!isAllowedImageSrc(trimmedUrl)) {
+      toast.error('URL d’image non autorisée (http, https ou chemin relatif uniquement).');
+      return;
+    }
+    insertImageHtml(trimmedUrl, imageAlt);
     toast.success('Image insérée dans l\'article.');
     setIsImageModalOpen(false);
     setImageUrl('');

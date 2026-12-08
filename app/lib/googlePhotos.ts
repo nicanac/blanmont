@@ -3,7 +3,34 @@
  * These helpers read the album's photo URLs from that page so an album can be created from its link.
  */
 
-const SHARE_HOSTS = ['photos.app.goo.gl', 'photos.google.com', 'goo.gl'];
+const SHARE_HOSTS = ['photos.app.goo.gl', 'photos.google.com'];
+const MAX_ALBUM_HTML_BYTES = 5 * 1024 * 1024;
+
+async function readAlbumHtmlCapped(res: Response, maxBytes = MAX_ALBUM_HTML_BYTES): Promise<string | null> {
+  const contentLength = res.headers?.get?.('content-length');
+  if (contentLength && parseInt(contentLength, 10) > maxBytes) return null;
+
+  const reader = res.body?.getReader();
+  if (!reader) {
+    const text = await res.text();
+    return text.length > maxBytes ? null : text;
+  }
+
+  let html = '';
+  let loaded = 0;
+  const decoder = new TextDecoder();
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    loaded += value.length;
+    if (loaded > maxBytes) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    html += decoder.decode(value, { stream: true });
+  }
+  return html + decoder.decode();
+}
 const PHOTO_URL = /https:\/\/lh3\.googleusercontent\.com\/pw\/[\w-]+/g;
 
 export interface GooglePhotosAlbum {
@@ -106,7 +133,12 @@ export async function resolveGooglePhotosAlbum(link: string): Promise<GooglePhot
     );
   }
 
-  const album = parseGooglePhotosAlbum(await res.text());
+  const html = await readAlbumHtmlCapped(res);
+  if (html === null) {
+    throw new Error('Album Google Photos trop volumineux pour être analysé.');
+  }
+
+  const album = parseGooglePhotosAlbum(html);
   if (album.images.length === 0) {
     throw new Error('Aucune photo trouvée dans cet album Google Photos : il est vide ou n’est pas partagé par lien.');
   }

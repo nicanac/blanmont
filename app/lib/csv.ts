@@ -1,12 +1,26 @@
 export type CsvCell = string | number | undefined;
 
+const CSV_FORMULA_PREFIX = /^[=+\-@\t\r]/;
+
+/** Prefixes dangerous leading formula characters with a single quote so Excel/Calc treat them as literal text. */
+export function escapeCsvFormula(raw: string): string {
+  return CSV_FORMULA_PREFIX.test(raw) ? `'${raw}` : raw;
+}
+
+/** Encodes and formula-neutralizes one CSV cell wrapped in double quotes. Numeric values stay numeric (e.g. -2). */
+export function csvCell(raw: string | number | boolean | null | undefined): string {
+  const safe =
+    typeof raw === 'string'
+      ? escapeCsvFormula(raw)
+      : raw === null || raw === undefined
+        ? ''
+        : String(raw);
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
 /** Quoted CSV. A text cell that a spreadsheet would run as a formula gets a leading quote. */
 export function toCsv(rows: CsvCell[][], sep = ','): string {
-  const esc = (v: CsvCell): string => {
-    const text = typeof v === 'string' && /^[=+\-@\t\r]/.test(v) ? `'${v}` : String(v ?? '');
-    return `"${text.replace(/"/g, '""')}"`;
-  };
-  return rows.map((r) => r.map(esc).join(sep)).join('\n');
+  return rows.map((r) => r.map((v) => csvCell(v)).join(sep)).join('\n');
 }
 
 /** Excel-friendly CSV download (BOM so accents survive). */

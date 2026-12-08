@@ -5,6 +5,7 @@ import { revalidateCalendarPages } from '@/app/lib/revalidate-calendar';
 import { resolveEventTraceId } from '@/app/lib/event-trace';
 import { linkRideToCatalog, resolveRideTraces } from '@/app/lib/event-trace-catalog';
 import { rideTraceFields } from '@/app/lib/ride-traces';
+import { RecordIdSchema } from '@/app/lib/validation';
 import type { CalendarEvent } from '@/app/types';
 
 interface RouteContext {
@@ -32,6 +33,9 @@ export async function GET(request: NextRequest, context: RouteContext): Promise<
 
   try {
     const { id } = await context.params;
+    if (!RecordIdSchema.safeParse(id).success) {
+      return NextResponse.json({ error: 'Identifiant invalide' }, { status: 400 });
+    }
     const db = getAdminDatabase();
     const snapshot = await db.ref(`calendar-events/${id}`).once('value');
 
@@ -54,6 +58,9 @@ export async function PUT(request: NextRequest, context: RouteContext): Promise<
 
   try {
     const { id } = await context.params;
+    if (!RecordIdSchema.safeParse(id).success) {
+      return NextResponse.json({ error: 'Identifiant invalide' }, { status: 400 });
+    }
     const data = await request.json();
     if (!data || typeof data !== 'object' || Array.isArray(data)) {
       return NextResponse.json({ error: 'Données invalides' }, { status: 400 });
@@ -113,6 +120,9 @@ export async function DELETE(request: NextRequest, context: RouteContext): Promi
 
   try {
     const { id } = await context.params;
+    if (!RecordIdSchema.safeParse(id).success) {
+      return NextResponse.json({ error: 'Identifiant invalide' }, { status: 400 });
+    }
     const db = getAdminDatabase();
 
     await db.ref(`calendar-events/${id}`).remove();

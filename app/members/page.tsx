@@ -16,7 +16,17 @@ export const metadata: Metadata = {
 
 export default async function MembersPage(): Promise<React.ReactElement> {
   // Members who hold a role (bureau, capitaines, responsables), most important posts first.
-  const directory = groupDirectory(sortMembersByRole(await getMembers()));
+  // Strip private PII (email, phone, ICE, bloodGroup, FFBC, authUid, tagEpoch) before RSC serialization.
+  const publicMembers = (await getMembers()).map((m) => ({
+    id: m.id,
+    name: m.name,
+    role: m.role,
+    bio: m.bio ?? '',
+    photoUrl: m.photoUrl ?? '',
+    ...(m.photoPosition ? { photoPosition: m.photoPosition } : {}),
+    ...(m.stravaId ? { stravaId: m.stravaId } : {}),
+  }));
+  const directory = groupDirectory(sortMembersByRole(publicMembers));
 
   return (
     <main className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night">
