@@ -194,6 +194,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.128.1] - 2026-12-08
+
+### Fixed
+- fix(leaderboard): every rider of the Carré Vert ranking shows their squares again, like the podium plates (#557) (`377b0e9`)
 ## [0.128.0] - 2026-12-08
 
 ### Added
