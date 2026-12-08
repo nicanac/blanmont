@@ -201,6 +201,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.130.3] - 2026-12-08
+
+### Changed
+- perf(app): pages answer faster: the site's server now runs in Paris, next to the club database in Belgium (#564) (`4e33da4`)
 ## [0.130.2] - 2026-12-08
 
 ### Chores
