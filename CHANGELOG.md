@@ -198,6 +198,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.130.0] - 2026-12-08
+
+### Added
+- feat(sondage): restore the Saturday route vote at the end of the weekend poll, derived from the next ride trace and alternative, with a back-office toggle (#561) (`f064b2a`)
 ## [0.129.1] - 2026-12-08
 
 ### Fixed
