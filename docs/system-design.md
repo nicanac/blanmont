@@ -15,7 +15,7 @@ The platform is the digital hub of the **CC Saint-Martin Blanmont** road-cycling
 | Item | Value |
 |---|---|
 | Live URL | `https://blanmont.vercel.app` (legacy domain `cyclo-blanmont.be` — DNS cut-over pending) |
-| Hosting | Vercel (Node runtime, incl. `proxy.ts` + Vercel Cron) |
+| Hosting | Vercel (Node runtime, incl. `proxy.ts` + Vercel Cron), functions in `cdg1` (Paris) next to the RTDB; only `master` deploys (`vercel.json`) |
 | Data | Firebase Realtime Database, `europe-west1` |
 | Team | 1 developer, a handful of club admins |
 | UI language | French only; code/commits in English |
@@ -275,7 +275,7 @@ Reads fetch **whole nodes** (`ref('x').once('value')`) and filter in memory. Fin
 | Database | Firebase RTDB | Postgres (nicode starter), Firestore | Already migrated from Notion, free tier, realtime, zero ops | No joins/constraints, whole-node reads, schema lives in code |
 | Writes | Server Actions + Admin SDK | Client SDK + rules | Validation and secrets stay server-side; rules stay simple | Every write is a function invocation |
 | Session | Custom HMAC cookie | Firebase ID tokens / session cookies, Auth.js | Edge-verifiable without Firebase in middleware bundle | Own crypto code; role change needs re-login; no server-side revocation |
-| Hosting | Vercel | nicode VPS (Dokploy) | Edge middleware, cron, previews for free | Vendor features (cron, `unstable_cache`) tie code to Vercel |
+| Hosting | Vercel | nicode VPS (Dokploy) | Edge middleware, cron for free | Vendor features (cron, `unstable_cache`) tie code to Vercel |
 | Attendance source | Google Sheet + live toggles | App-only | Committee already works in the sheet | Two writers on one node, sync ordering |
 | Media | Cloudinary | Firebase Storage only | Transformations, free CDN | Third vendor |
 | Caching | 60 s tagged cache | Realtime listeners everywhere | Cheap, SSR-friendly | Up to 60 s staleness outside revalidated paths |
