@@ -14,7 +14,7 @@ import LeaderboardView from './LeaderboardView';
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(
-    { searchParams }: { searchParams: Promise<{ year?: string; member?: string }> }
+    { searchParams }: { searchParams: Promise<{ year?: string; member?: string; group?: string }> }
 ): Promise<Metadata> {
     const params = await searchParams;
     const isHallOfFame = params.year === 'all' || params.year === 'hall-of-fame';
@@ -45,7 +45,7 @@ export async function generateMetadata(
 }
 
 export default async function LeaderboardPage(
-    { searchParams }: { searchParams: Promise<{ year?: string; member?: string }> }
+    { searchParams }: { searchParams: Promise<{ year?: string; member?: string; group?: string }> }
 ): Promise<React.ReactElement> {
     const params = await searchParams;
     const currentYear = new Date().getFullYear();
@@ -86,6 +86,7 @@ export default async function LeaderboardPage(
             selectedYear={selectedYear}
             availableYears={availableYears}
             initialMemberId={params.member}
+            initialGroup={params.group}
             isHallOfFame={isHallOfFame}
             hallOfFame={hallOfFame}
             isAuthenticated={isAuthenticated}
