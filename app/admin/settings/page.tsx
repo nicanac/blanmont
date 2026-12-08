@@ -9,6 +9,7 @@ import { adminStatTermClass } from '../components/admin-ui';
 import SettingsTutorialModal from './components/SettingsTutorialModal';
 import VisualFeedbackCard from './components/VisualFeedbackCard';
 import RideReviewCard from './components/RideReviewCard';
+import SaturdayRideVoteCard from './components/SaturdayRideVoteCard';
 import { useAdminTours } from '../components/tours/adminTours';
 
 /** What an officer may need to quote from the settings page; the rest lives in the tutorial. */
@@ -62,6 +63,8 @@ export default function AdminSettingsPage(): React.ReactElement {
           </AdminSection>
 
           <RideReviewCard />
+
+          <SaturdayRideVoteCard />
 
           <VisualFeedbackCard />
         </div>

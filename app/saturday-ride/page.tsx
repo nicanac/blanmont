@@ -1,64 +1,38 @@
 import React, { Suspense } from 'react';
-import { getMembers, getTraces, getActiveRides, getVotes } from '../lib/firebase';
+import type { Metadata } from 'next';
+import HeartbeatLoader from '../components/brand/HeartbeatLoader';
+import { getSessionUser } from '../lib/auth/session';
+import { loadSaturdayRideVoteData } from '../lib/saturday-ride-loader';
 import SaturdayRideView from '../features/saturday-ride/components/SaturdayRideView';
-import { Vote } from '../types';
-import { Spinner } from '../components/ui/Spinner';
 
-// Revalidate every minute to show fresh votes
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
-function SaturdayRideLoading(): React.ReactElement {
-  return (
-    <div className="min-h-[60vh] flex items-center justify-center p-8 text-center bg-paper dark:bg-night">
-      <div className="space-y-4">
-        <Spinner size="lg" />
-        <p className="text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-          Chargement des parcours et votes du samedi...
-        </p>
-      </div>
-    </div>
-  );
-}
+export const metadata: Metadata = {
+  title: 'Vote de la sortie du samedi | CC Saint-Martin Blanmont',
+  description:
+    'Comparez le parcours prévu et son alternative pour la prochaine sortie du samedi au départ de Blanmont.',
+};
 
 /**
  * Saturday Ride Voting Page.
- * Aggregates all data needed for the voting interface: members, all traces, active rides, and current votes.
- * Wraps the interactive `SaturdayRideView` client component.
- * Revalidates every 60 seconds.
+ * Loads the next Saturday ride candidates (linked trace + alternative) or active RTDB rides,
+ * strips member identifiers for unauthenticated visitors, and renders `SaturdayRideView`.
  */
 export default async function SaturdayRidePage(): Promise<React.ReactElement> {
-  const [traces, members, activeRides] = await Promise.all([
-    getTraces(),
-    getMembers(),
-    getActiveRides(),
-  ]);
-
-  // Fetch votes for all active rides
-  const allVotes: Vote[] = [];
-  await Promise.all(
-    activeRides.map(async (ride) => {
-      const rideVotes = await getVotes(ride.id);
-      allVotes.push(...rideVotes);
-    })
-  );
-
-  // Project to minimal role/identity DTO so public ISR HTML never exposes member emails, phones, ICE or bloodGroup.
-  const publicMembers = members.map((m) => ({
-    id: m.id,
-    name: m.name,
-    role: m.role,
-    bio: '',
-    photoUrl: '',
-  }));
+  const sessionUser = await getSessionUser();
+  const data = await loadSaturdayRideVoteData({ sessionUser });
 
   return (
-    <Suspense fallback={<SaturdayRideLoading />}>
-      <SaturdayRideView
-        traces={traces}
-        members={publicMembers}
-        activeRides={activeRides}
-        votes={allVotes}
-      />
-    </Suspense>
+    <main className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night">
+      <Suspense fallback={<HeartbeatLoader label="Chargement des parcours et votes du samedi…" />}>
+        <SaturdayRideView
+          traces={data.traces}
+          activeRides={data.activeRides}
+          votes={data.votes}
+          enabled={data.enabled}
+          candidateMeta={data.candidateMeta}
+        />
+      </Suspense>
+    </main>
   );
 }

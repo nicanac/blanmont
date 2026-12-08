@@ -18,6 +18,8 @@ import { SHEET_NAME, SHEET_TITLE, ctaClass, plural } from './poll-ui';
 import SlotGroupHeatGrid from './SlotGroupHeatGrid';
 import type { CyclingGroup } from '@/app/constants/cycling';
 import type { WeekendPoll, PollResponse, Member, PollSlot } from '@/app/types';
+import type { SaturdayRideEmbedData } from '@/app/lib/saturday-ride-loader';
+import SaturdayRideSession from '@/app/features/saturday-ride/components/SaturdayRideSession';
 import {
   POLL_GROUP_OPTIONS,
   offeredPollSlots,
@@ -34,6 +36,8 @@ interface WeekendPollViewProps {
   members: Member[];
   /** GPS traces the calendar lists for the poll's weekend (with their resolved map, if any). */
   traces?: WeekendTrace[];
+  /** Active Saturday route vote (when enabled in back office and >= 2 options exist). */
+  saturdayVote?: SaturdayRideEmbedData | null;
 }
 
 export default function WeekendPollView({
@@ -41,6 +45,7 @@ export default function WeekendPollView({
   responses,
   members: _members,
   traces = [],
+  saturdayVote = null,
 }: WeekendPollViewProps): React.ReactElement {
   const { label, fullName, compare, key: groupOf } = useGroupLabels();
   const { user, isAuthenticated } = useAuth();
@@ -49,19 +54,45 @@ export default function WeekendPollView({
   /** Participant card opened to its full detail (one at a time). */
   const [openResponseId, setOpenResponseId] = useState<string | null>(null);
 
+  const saturdayVoteSection =
+    saturdayVote && saturdayVote.enabled && saturdayVote.activeRides.length > 0 ? (
+      <section
+        aria-label="Vote du parcours du samedi"
+        className="mx-auto max-w-7xl px-4 pb-10 sm:px-6 lg:px-8"
+      >
+        <div className="space-y-10 rounded-md border border-line bg-white p-5 sm:p-8 dark:border-night-line dark:bg-night-2">
+          {saturdayVote.activeRides.map((ride) => (
+            <SaturdayRideSession
+              key={ride.id}
+              ride={ride}
+              traces={saturdayVote.traces}
+              votes={saturdayVote.votes}
+              candidateMeta={saturdayVote.candidateMeta}
+              returnPath="/sondage"
+              headingLevel={2}
+              showDedicatedLink
+            />
+          ))}
+        </div>
+      </section>
+    ) : null;
+
   if (!poll) {
     return (
-      <SheetHeader
-        sheet={SHEET_NAME}
-        title={SHEET_TITLE}
-        description="Aucun sondage actif pour le moment. Le prochain sondage des sorties du week-end sera ouvert par les capitaines de route."
-        actions={
-          <Link href="/calendrier" className={ctaClass}>
-            <span>Consulter le calendrier des sorties</span>
-            <ArrowRightIcon className="size-4" aria-hidden="true" />
-          </Link>
-        }
-      />
+      <>
+        <SheetHeader
+          sheet={SHEET_NAME}
+          title={SHEET_TITLE}
+          description="Aucun sondage actif pour le moment. Le prochain sondage des sorties du week-end sera ouvert par les capitaines de route."
+          actions={
+            <Link href="/calendrier" className={ctaClass}>
+              <span>Consulter le calendrier des sorties</span>
+              <ArrowRightIcon className="size-4" aria-hidden="true" />
+            </Link>
+          }
+        />
+        {saturdayVoteSection && <div className="pt-8">{saturdayVoteSection}</div>}
+      </>
     );
   }
 
@@ -290,6 +321,8 @@ export default function WeekendPollView({
           message={buildPollShareMessage({ poll, responses, traces, groupName: label })}
         />
       </section>
+
+      {saturdayVoteSection}
     </>
   );
 }

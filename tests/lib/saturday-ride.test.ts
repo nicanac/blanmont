@@ -144,42 +144,52 @@ describe('Firebase Saturday Ride Service (app/lib/firebase/saturday-ride.ts)', (
   });
 
   describe('createRide', () => {
-    it('saves a new ride with status "Voting"', async () => {
-      const setMock = vi.spyOn(clientModule, 'set').mockResolvedValue(undefined as any);
+    it('saves a new ride with status "Voting" via Admin SDK on server', async () => {
+      const setMock = vi.fn().mockResolvedValue(undefined);
+      const refMock = vi.fn().mockReturnValue({ set: setMock });
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
 
       await createRide('2026-06-06', ['trace-1', 'trace-2']);
-      expect(setMock).toHaveBeenCalled();
-      const callArgs = setMock.mock.calls[0];
-      expect(callArgs[1]).toMatchObject({
-        date: '2026-06-06',
-        candidateTraceIds: ['trace-1', 'trace-2'],
-        status: 'Voting',
-      });
+      expect(refMock).toHaveBeenCalledWith(expect.stringMatching(/^saturday-rides\/ride_/));
+      expect(setMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          date: '2026-06-06',
+          candidateTraceIds: ['trace-1', 'trace-2'],
+          status: 'Voting',
+        })
+      );
     });
 
     it('throws error when database write fails', async () => {
-      vi.spyOn(clientModule, 'set').mockRejectedValue(new Error('Write failed'));
+      const setMock = vi.fn().mockRejectedValue(new Error('Write failed'));
+      const refMock = vi.fn().mockReturnValue({ set: setMock });
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+
       await expect(createRide('2026-06-06', [])).rejects.toThrow('Write failed');
     });
   });
 
   describe('updateRide', () => {
-    it('updates ride status and selectedTraceId', async () => {
-      const updateMock = vi.spyOn(clientModule, 'update').mockResolvedValue(undefined as any);
+    it('updates ride status and selectedTraceId via Admin SDK on server', async () => {
+      const updateMock = vi.fn().mockResolvedValue(undefined);
+      const refMock = vi.fn().mockReturnValue({ update: updateMock });
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
 
       await updateRide('ride-123', { status: 'Completed', selectedTraceId: 'trace-1' });
-      expect(updateMock).toHaveBeenCalled();
-      const callArgs = updateMock.mock.calls[0];
-      expect(callArgs[1]).toMatchObject({
-        status: 'Completed',
-        selectedTraceId: 'trace-1',
-      });
-      expect(callArgs[1].updatedAt).toBeDefined();
+      expect(refMock).toHaveBeenCalledWith('saturday-rides/ride-123');
+      expect(updateMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          status: 'Completed',
+          selectedTraceId: 'trace-1',
+          updatedAt: expect.any(String),
+        })
+      );
     });
   });
 
   describe('getVotes', () => {
-    it('fetches votes and filters by rideId', async () => {
+    it('fetches votes via Admin SDK on server and filters by rideId', async () => {
       const mockVotes = [
         { key: 'v1', val: () => ({ rideId: 'ride-1', memberId: 'm1', traceId: 't1' }) },
         { key: 'v2', val: () => ({ rideId: 'ride-2', memberId: 'm2', traceId: 't2' }) },
@@ -190,16 +200,21 @@ describe('Firebase Saturday Ride Service (app/lib/firebase/saturday-ride.ts)', (
         forEach: (cb: (item: any) => void) => mockVotes.forEach(cb),
       };
 
-      vi.spyOn(clientModule, 'get').mockResolvedValue(snapshot as any);
+      const onceMock = vi.fn().mockResolvedValue(snapshot);
+      const refMock = vi.fn().mockReturnValue({ once: onceMock });
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
 
       const votes = await getVotes('ride-1');
+      expect(refMock).toHaveBeenCalledWith('votes');
       expect(votes).toHaveLength(2);
       expect(votes.every((v) => v.rideId === 'ride-1')).toBe(true);
     });
 
     it('returns empty array if no votes exist', async () => {
       const snapshot = { exists: () => false };
-      vi.spyOn(clientModule, 'get').mockResolvedValue(snapshot as any);
+      const onceMock = vi.fn().mockResolvedValue(snapshot);
+      const refMock = vi.fn().mockReturnValue({ once: onceMock });
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
 
       const votes = await getVotes('ride-empty');
       expect(votes).toEqual([]);
@@ -209,17 +224,21 @@ describe('Firebase Saturday Ride Service (app/lib/firebase/saturday-ride.ts)', (
   describe('submitVote', () => {
     it('creates a new vote if member has not voted yet', async () => {
       const emptySnapshot = { exists: () => false };
-      vi.spyOn(clientModule, 'get').mockResolvedValue(emptySnapshot as any);
-      const setMock = vi.spyOn(clientModule, 'set').mockResolvedValue(undefined as any);
+      const onceMock = vi.fn().mockResolvedValue(emptySnapshot);
+      const setMock = vi.fn().mockResolvedValue(undefined);
+      const refMock = vi.fn((path: string) =>
+        path === 'votes' ? { once: onceMock } : { set: setMock }
+      );
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
 
       await submitVote('ride-1', 'member-10', 'trace-A');
-      expect(setMock).toHaveBeenCalled();
-      const callArgs = setMock.mock.calls[0];
-      expect(callArgs[1]).toMatchObject({
-        rideId: 'ride-1',
-        memberId: 'member-10',
-        traceId: 'trace-A',
-      });
+      expect(setMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          rideId: 'ride-1',
+          memberId: 'member-10',
+          traceId: 'trace-A',
+        })
+      );
     });
 
     it('updates existing vote if member already voted', async () => {
@@ -230,25 +249,32 @@ describe('Firebase Saturday Ride Service (app/lib/firebase/saturday-ride.ts)', (
         exists: () => true,
         forEach: (cb: (item: any) => void) => existingVote.forEach(cb),
       };
-      vi.spyOn(clientModule, 'get').mockResolvedValue(snapshot as any);
-      const updateMock = vi.spyOn(clientModule, 'update').mockResolvedValue(undefined as any);
+      const onceMock = vi.fn().mockResolvedValue(snapshot);
+      const updateMock = vi.fn().mockResolvedValue(undefined);
+      const refMock = vi.fn((path: string) =>
+        path === 'votes' ? { once: onceMock } : { update: updateMock }
+      );
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
 
       await submitVote('ride-1', 'member-10', 'trace-New');
-      expect(updateMock).toHaveBeenCalled();
-      const callArgs = updateMock.mock.calls[0];
-      expect(callArgs[1]).toMatchObject({
-        traceId: 'trace-New',
-      });
+      expect(refMock).toHaveBeenCalledWith('votes/v-existing');
+      expect(updateMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          traceId: 'trace-New',
+        })
+      );
     });
   });
 
   describe('deleteVote', () => {
-    it('sets the vote reference to null', async () => {
-      const setMock = vi.spyOn(clientModule, 'set').mockResolvedValue(undefined as any);
+    it('sets the vote reference to null via Admin SDK on server', async () => {
+      const setMock = vi.fn().mockResolvedValue(undefined);
+      const refMock = vi.fn().mockReturnValue({ set: setMock });
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
+
       await deleteVote('vote-to-delete');
-      expect(setMock).toHaveBeenCalled();
-      const callArgs = setMock.mock.calls[0];
-      expect(callArgs[1]).toBeNull();
+      expect(refMock).toHaveBeenCalledWith('votes/vote-to-delete');
+      expect(setMock).toHaveBeenCalledWith(null);
     });
   });
 });

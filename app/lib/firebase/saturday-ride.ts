@@ -84,16 +84,21 @@ export const createRide = async (date: string, traceIds: string[]): Promise<void
   }
 
   try {
-    const db = getFirebaseDatabase();
     const newId = `ride_${Date.now()}`;
-    const rideRef = ref(db, `saturday-rides/${newId}`);
-
-    await set(rideRef, {
+    const payload = {
       date,
       candidateTraceIds: traceIds,
       status: 'Voting',
       createdAt: new Date().toISOString(),
-    });
+    };
+    if (typeof window === 'undefined') {
+      const { getAdminDatabase } = await import('./admin');
+      await getAdminDatabase().ref(`saturday-rides/${newId}`).set(payload);
+    } else {
+      const db = getFirebaseDatabase();
+      const rideRef = ref(db, `saturday-rides/${newId}`);
+      await set(rideRef, payload);
+    }
   } catch (error) {
     console.error('Failed to create ride:', error);
     throw error;
@@ -113,12 +118,18 @@ export const updateRide = async (
   }
 
   try {
-    const db = getFirebaseDatabase();
-    const rideRef = ref(db, `saturday-rides/${rideId}`);
-    await update(rideRef, {
+    const payload = {
       ...data,
       updatedAt: new Date().toISOString(),
-    });
+    };
+    if (typeof window === 'undefined') {
+      const { getAdminDatabase } = await import('./admin');
+      await getAdminDatabase().ref(`saturday-rides/${rideId}`).update(payload);
+    } else {
+      const db = getFirebaseDatabase();
+      const rideRef = ref(db, `saturday-rides/${rideId}`);
+      await update(rideRef, payload);
+    }
   } catch (error) {
     console.error('Failed to update ride:', error);
     throw error;
@@ -134,11 +145,18 @@ export const getVotes = async (rideId: string): Promise<Vote[]> => {
   }
 
   try {
-    const db = getFirebaseDatabase();
-    const votesRef = ref(db, 'votes');
-    const snapshot = await get(votesRef);
+    let snapshot;
+    if (typeof window === 'undefined') {
+      const { getAdminDatabase } = await import('./admin');
+      const db = getAdminDatabase();
+      snapshot = await db.ref('votes').once('value');
+    } else {
+      const db = getFirebaseDatabase();
+      const votesRef = ref(db, 'votes');
+      snapshot = await get(votesRef);
+    }
 
-    if (!snapshot.exists()) return [];
+    if (!snapshot || !snapshot.exists()) return [];
 
     const allVotes = snapshotToArray<Vote>(snapshot);
 
@@ -192,29 +210,39 @@ export const submitVote = async (
   }
 
   try {
-    const db = getFirebaseDatabase();
-
     // Check for existing vote
     const votes = await getVotes(rideId);
     const existingVote = votes.find((v) => v.memberId === memberId);
 
     if (existingVote) {
-      // Update existing vote
-      const voteRef = ref(db, `votes/${existingVote.id}`);
-      await update(voteRef, {
+      const payload = {
         traceId,
         updatedAt: new Date().toISOString(),
-      });
+      };
+      if (typeof window === 'undefined') {
+        const { getAdminDatabase } = await import('./admin');
+        await getAdminDatabase().ref(`votes/${existingVote.id}`).update(payload);
+      } else {
+        const db = getFirebaseDatabase();
+        const voteRef = ref(db, `votes/${existingVote.id}`);
+        await update(voteRef, payload);
+      }
     } else {
-      // Create new vote
       const newId = `vote_${Date.now()}`;
-      const voteRef = ref(db, `votes/${newId}`);
-      await set(voteRef, {
+      const payload = {
         rideId,
         memberId,
         traceId,
         createdAt: new Date().toISOString(),
-      });
+      };
+      if (typeof window === 'undefined') {
+        const { getAdminDatabase } = await import('./admin');
+        await getAdminDatabase().ref(`votes/${newId}`).set(payload);
+      } else {
+        const db = getFirebaseDatabase();
+        const voteRef = ref(db, `votes/${newId}`);
+        await set(voteRef, payload);
+      }
     }
   } catch (error) {
     console.error('Failed to submit vote:', error);
@@ -232,9 +260,14 @@ export const deleteVote = async (voteId: string): Promise<void> => {
   }
 
   try {
-    const db = getFirebaseDatabase();
-    const voteRef = ref(db, `votes/${voteId}`);
-    await set(voteRef, null);
+    if (typeof window === 'undefined') {
+      const { getAdminDatabase } = await import('./admin');
+      await getAdminDatabase().ref(`votes/${voteId}`).set(null);
+    } else {
+      const db = getFirebaseDatabase();
+      const voteRef = ref(db, `votes/${voteId}`);
+      await set(voteRef, null);
+    }
   } catch (error) {
     console.error('Failed to delete vote:', error);
     throw error;
