@@ -195,6 +195,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.128.2] - 2026-12-08
+
+### Fixed
+- fix(admin): the weekday letters of the annual planning sit over their own day again (2 January 2027 under « S ») (#558) (`e419f68`)
 ## [0.128.1] - 2026-12-08
 
 ### Fixed
