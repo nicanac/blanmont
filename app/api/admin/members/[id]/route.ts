@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDatabase } from '@/app/lib/firebase/admin';
-import { delegatedMemberChangeError, verifySectionRequest } from '@/app/lib/auth/admin-access';
+import {
+  delegatedCotisationOnly,
+  delegatedMemberChangeError,
+  verifySectionRequest,
+} from '@/app/lib/auth/admin-access';
 import { uniqueRoles } from '@/app/constants/roles';
 import { composeMemberName } from '@/app/lib/member-name';
 import { RecordIdSchema } from '@/app/lib/validation';
@@ -62,9 +66,18 @@ export async function PUT(request: NextRequest, context: RouteContext): Promise<
     if (!data || typeof data !== 'object' || Array.isArray(data) || Object.keys(data).some((k) => /[/.$#[\]]/.test(k))) {
       return NextResponse.json({ error: 'Données invalides.' }, { status: 400 });
     }
-    const denied = await delegatedDenial(authCheck.user, id, data);
-    if (denied) return denied;
     const db = getAdminDatabase();
+    const stored = (await db.ref(`members/${id}`).once('value')).val();
+    const denial = delegatedMemberChangeError(authCheck.user, stored, data);
+    if (denial) {
+      // An owner or admin account stays shielded from a delegate, except for its cotisation (the Secrétaire
+      // records payments for everyone): write those fields alone and drop the rest of the form.
+      const cotisation = delegatedCotisationOnly(authCheck.user, stored, data);
+      if (!cotisation) return NextResponse.json({ error: denial }, { status: 403 });
+      if (!cotisation.ok) return NextResponse.json({ error: cotisation.error }, { status: 400 });
+      await db.ref(`members/${id}`).update({ ...cotisation.changes, updatedAt: new Date().toISOString() });
+      return NextResponse.json({ success: true, cotisationOnly: true });
+    }
 
     // `name` is the display name "Prénom Nom": keep it in step with the parts when the form sends them (#362).
     const nameFromParts =

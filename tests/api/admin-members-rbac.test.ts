@@ -99,6 +99,58 @@ describe('members API: role assignment stays admin-only (Secrétaire has the mem
     expect(db.remove).not.toHaveBeenCalled();
   });
 
+  it("lets the Secrétaire record an admin's or the owner's cotisation, and nothing else of the form", async () => {
+    vi.stubEnv('OWNER_EMAILS', 'owner@example.test');
+    const db = fakeDb({ ...members, 'members/owner': { name: 'Owner', role: ['Admin'], email: 'owner@example.test' } });
+    for (const id of ['boss', 'owner']) {
+      // The edit form posts every field: only the cotisation is written.
+      const res = await updateMember(
+        await requestAs(`/api/admin/members/${id}`, USERS.secretaire, {
+          method: 'PUT',
+          body: {
+            cotisation2026Status: 'paid',
+            cotisation2026PaidAt: '2026-12-09',
+            bio: 'changed',
+            email: 'attacker@example.test',
+            role: ['Admin', 'Webmaster'],
+          },
+        }),
+        ctx(id)
+      );
+      expect(res.status).toBe(200);
+      expect((await res.json()).cotisationOnly).toBe(true);
+      const [, written] = db.update.mock.calls.at(-1) as [string, Record<string, unknown>];
+      expect(Object.keys(written).sort()).toEqual(['cotisation2026PaidAt', 'cotisation2026Status', 'updatedAt']);
+    }
+  });
+
+  it('keeps refusing the Secrétaire on an admin account without a cotisation field, or with a bad one', async () => {
+    const db = fakeDb(members);
+    const noCotisation = await updateMember(
+      await requestAs('/api/admin/members/boss', USERS.secretaire, { method: 'PUT', body: { bio: 'x', role: ['Admin'] } }),
+      ctx('boss')
+    );
+    expect(noCotisation.status).toBe(403);
+    for (const body of [{ cotisation2026Status: 'free' }, { cotisation2026Status: 'paid', cotisation2026PaidAt: 'yesterday' }]) {
+      const res = await updateMember(await requestAs('/api/admin/members/boss', USERS.secretaire, { method: 'PUT', body }), ctx('boss'));
+      expect(res.status).toBe(400);
+    }
+    expect(db.update).not.toHaveBeenCalled();
+  });
+
+  it('does not let the cotisation path bypass other rules (plain member, role change)', async () => {
+    const db = fakeDb(members);
+    const res = await updateMember(
+      await requestAs('/api/admin/members/plain', USERS.secretaire, {
+        method: 'PUT',
+        body: { cotisation2026Status: 'paid', role: ['Admin'] },
+      }),
+      ctx('plain')
+    );
+    expect(res.status).toBe(403);
+    expect(db.update).not.toHaveBeenCalled();
+  });
+
   it('lets the Secrétaire create a plain member but not one with a role', async () => {
     fakeDb(members);
     const push = vi.fn(() => ({ key: 'new-1', set: vi.fn() }));
