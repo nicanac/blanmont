@@ -78,4 +78,22 @@ describe('poll respondents of the rides (server)', () => {
     expect(getAllWeekendPolls).toHaveBeenCalledTimes(1);
     expect(getPollResponses.mock.calls.map(([id]) => id).sort()).toEqual(['p-dec', 'p-nov']);
   });
+
+  it('reads the voters of the poll /sondage shows when a weekend poll was re-created', async () => {
+    // The replaced poll is listed first and keeps its old votes; the new one holds the real ones.
+    getAllWeekendPolls.mockResolvedValue([
+      { id: 'p-replaced', weekendIsoDate: '2026-12-12', status: 'closed', createdAt: '2026-12-07T06:00:00.000Z' },
+      { id: 'p-current', weekendIsoDate: '2026-12-12', status: 'active', createdAt: '2026-12-08T06:00:00.000Z' },
+    ]);
+    getPollResponses.mockImplementation(async (id: string) =>
+      id === 'p-current'
+        ? ['ana', 'bob', 'dan', 'eva'].map((m) => answer(m, ['samedi-apres-midi']))
+        : [answer('ana', ['samedi-apres-midi']), answer('bob', ['samedi-apres-midi'])]
+    );
+
+    expect((await pollRespondentsForRide('2026-12-12')).map((r) => r.memberId)).toEqual(['ana', 'bob', 'dan', 'eva']);
+    const byEvent = await pollRespondentsByEvent([{ id: 'sat', isoDate: '2026-12-12' }], '2026-12-09');
+    expect(byEvent.sat.map((r) => r.memberId)).toEqual(['ana', 'bob', 'dan', 'eva']);
+    expect(getPollResponses).not.toHaveBeenCalledWith('p-replaced');
+  });
 });

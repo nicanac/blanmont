@@ -7,6 +7,7 @@ import {
   nextPollAdminHref,
   pickActivePoll,
   pickNextAvailablePoll,
+  pickWeekendPoll,
   pollsReplacedBy,
 } from '@/app/lib/poll-selection';
 
@@ -131,5 +132,34 @@ describe('pickNextAvailablePoll & nextPollAdminHref', () => {
   it('builds the direct poll admin href or falls back to /admin/sondages', () => {
     expect(nextPollAdminHref(poll('p-42', '2026-12-05'))).toBe('/admin/sondages/p-42');
     expect(nextPollAdminHref(null)).toBe('/admin/sondages');
+  });
+});
+
+describe('pickWeekendPoll', () => {
+  it('reads the open poll of a weekend, not an older replaced one listed first', () => {
+    const polls = [
+      poll('old', '2026-12-12', { status: 'closed', createdAt: '2026-12-07T06:00:00.000Z' }),
+      poll('new', '2026-12-12', { createdAt: '2026-12-08T18:00:00.000Z' }),
+      poll('other', '2026-12-05'),
+    ];
+    expect(pickWeekendPoll(polls, '2026-12-12')?.id).toBe('new');
+  });
+
+  it('keeps the newest poll once the weekend is over and every poll is closed', () => {
+    const polls = [
+      poll('first', '2026-11-28', { status: 'closed', createdAt: '2026-11-23T06:00:00.000Z' }),
+      poll('second', '2026-11-28', { status: 'closed', createdAt: '2026-11-24T06:00:00.000Z' }),
+    ];
+    expect(pickWeekendPoll(polls, '2026-11-28')?.id).toBe('second');
+  });
+
+  it('skips drafts and answers null for a weekend without a poll', () => {
+    const polls = [
+      poll('live', '2026-12-12', { createdAt: '2026-12-07T06:00:00.000Z' }),
+      poll('draft', '2026-12-12', { status: 'draft', createdAt: '2026-12-09T06:00:00.000Z' }),
+    ];
+    expect(pickWeekendPoll(polls, '2026-12-12')?.id).toBe('live');
+    expect(pickWeekendPoll([poll('d', '2026-12-19', { status: 'draft' })], '2026-12-19')).toBeNull();
+    expect(pickWeekendPoll(polls, '2026-12-19')).toBeNull();
   });
 });
