@@ -79,7 +79,15 @@ export default function EditMemberPage({ params }: EditMemberPageProps): React.R
       });
 
       if (response.ok) {
-        toast.success('Membre mis à jour avec succès !');
+        const result = await response.json().catch(() => ({}));
+        if (result.cotisationOnly) {
+          // The rest of the form was not saved: say so instead of a full success.
+          toast.success(
+            'Cotisation mise à jour. Les autres champs de ce compte ne sont modifiables que par un administrateur.'
+          );
+        } else {
+          toast.success('Membre mis à jour avec succès !');
+        }
         router.push('/admin/members');
         router.refresh();
       } else {

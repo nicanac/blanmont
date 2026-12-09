@@ -320,6 +320,50 @@ export function delegatedMemberChangeError(
   return null;
 }
 
+const COTISATION_STATUSES = ['paid', 'pending', 'exempt', 'honorary'] as const;
+
+/**
+ * The only fields a delegate may still write on an account that `delegatedMemberChangeError` shields (an
+ * owner or admin record): the cotisation. They grant nothing and decide no login, so the Secrétaire who
+ * records payments can keep an admin's cotisation up to date without being able to touch roles, email or
+ * password (the takeover paths the shield exists for).
+ */
+export const COTISATION_FIELDS = ['cotisation2026Status', 'cotisation2026PaidAt'] as const;
+
+export type CotisationOnlyResult =
+  | { ok: true; changes: Record<string, string> }
+  | { ok: false; error: string };
+
+/**
+ * For a session the shield refuses: the cotisation fields of `changes`, validated, to write instead of the
+ * whole payload. Null when the shield is not the reason for the refusal (another rule applies, keep its
+ * message) or when `changes` carries no cotisation field (nothing the shield may let through).
+ */
+export function delegatedCotisationOnly(
+  session: SessionUser,
+  stored: MemberFields | null,
+  changes: Record<string, unknown>
+): CotisationOnlyResult | null {
+  const shielded =
+    (isOwnerRecord(stored) && !isSessionOwner(session)) || (!isSessionAdmin(session) && grantsAdmin(stored));
+  if (!shielded || !COTISATION_FIELDS.some((key) => key in changes)) return null;
+
+  const status = changes.cotisation2026Status;
+  const paidAt = changes.cotisation2026PaidAt;
+  if (status !== undefined && !(COTISATION_STATUSES as readonly unknown[]).includes(status)) {
+    return { ok: false, error: 'Statut de cotisation invalide.' };
+  }
+  if (paidAt !== undefined && (typeof paidAt !== 'string' || !/^(\d{4}-\d{2}-\d{2})?$/.test(paidAt))) {
+    return { ok: false, error: 'Date de règlement invalide.' };
+  }
+  return {
+    ok: true,
+    changes: Object.fromEntries(
+      COTISATION_FIELDS.filter((key) => key in changes).map((key) => [key, changes[key] as string])
+    ),
+  };
+}
+
 /**
  * An officer: any role other than Membre. A built-in role (Trésorier…), a created one, or any other
  * specialty ("Traceur", "Resp. membres"…), since an admin may open back-office sections to it on /admin/acces.

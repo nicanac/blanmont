@@ -3,6 +3,7 @@ import {
   allowedAdminSections,
   canAccessSection,
   clearAdminAccessCache,
+  delegatedCotisationOnly,
   delegatedMemberChangeError,
   delegatedPasswordResetError,
   getAdminAccessMatrix,
@@ -318,6 +319,34 @@ describe('delegated member changes (role assignment stays admin-only)', () => {
     expect(delegatedPasswordResetError(sec, { role: ['Resp. membres'] })).toMatch(/administrateur/);
     expect(delegatedPasswordResetError(sec, { role: ['membre', 'Adhérent'] })).toBeNull();
     expect(delegatedPasswordResetError(asSession(USERS.admin), { role: ['Trésorier'] })).toBeNull();
+  });
+
+  it('keeps only the validated cotisation fields when the shield on an admin or owner account refuses', () => {
+    vi.stubEnv('OWNER_EMAILS', 'owner@example.test');
+    const boss = { role: ['Admin'], email: 'boss@example.test' };
+    const owner = { role: ['Admin'], email: 'owner@example.test' };
+    const form = { cotisation2026Status: 'paid', cotisation2026PaidAt: '2026-12-09', bio: 'x', role: ['Admin'] };
+    const only = { ok: true, changes: { cotisation2026Status: 'paid', cotisation2026PaidAt: '2026-12-09' } };
+    expect(delegatedCotisationOnly(sec, boss, form)).toEqual(only);
+    expect(delegatedCotisationOnly(sec, owner, form)).toEqual(only);
+    // A non-owner admin is shielded from the owner record too.
+    expect(delegatedCotisationOnly(asSession(USERS.admin), owner, form)).toEqual(only);
+    expect(delegatedCotisationOnly(sec, boss, { cotisation2026PaidAt: '' })).toEqual({
+      ok: true,
+      changes: { cotisation2026PaidAt: '' },
+    });
+    expect(delegatedCotisationOnly(sec, boss, { cotisation2026Status: 'free' })).toMatchObject({ ok: false });
+    expect(delegatedCotisationOnly(sec, boss, { cotisation2026PaidAt: '09/12/2026' })).toMatchObject({ ok: false });
+  });
+
+  it('has no cotisation-only path when the shield is not the reason, or no cotisation field is sent', () => {
+    vi.stubEnv('OWNER_EMAILS', 'owner@example.test');
+    const form = { cotisation2026Status: 'paid' };
+    // A plain member, an admin session and the owner on their own record are not shielded.
+    expect(delegatedCotisationOnly(sec, plain, form)).toBeNull();
+    expect(delegatedCotisationOnly(asSession(USERS.admin), { role: ['Admin'] }, form)).toBeNull();
+    expect(delegatedCotisationOnly(asSession(USERS.owner), { email: 'owner@example.test' }, form)).toBeNull();
+    expect(delegatedCotisationOnly(sec, { role: ['Admin'] }, { bio: 'x' })).toBeNull();
   });
 
   it('protects owner accounts even against non-owner admins and blocks delegated officer deletion', () => {
