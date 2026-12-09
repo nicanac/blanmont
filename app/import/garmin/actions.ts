@@ -4,6 +4,8 @@ import { createTrace } from '../../lib/firebase';
 import { requireAdminSession } from '../../lib/auth/session';
 import { requireSectionAccess } from '../../lib/auth/admin-access';
 import { isAllowedGpxUrl, readTextCapped } from '../../lib/gpx-track';
+import { encodeTrackPolyline } from '../../lib/polyline';
+import { fetchGarminCourseDetails, garminCourseId } from '../../lib/trace-route';
 import {
     FetchGarminActivitySchema,
     FetchKomootTourSchema,
@@ -46,6 +48,38 @@ export async function importGpxTraceAction(input: unknown): Promise<ImportGpxTra
     }
 
     return { success: true, traceId: result.id };
+}
+
+/**
+ * Fetches a public Garmin Connect course (`/course/<id>`) with full polyline, distance and climb.
+ */
+export async function fetchGarminCourseAction(urlInput: string) {
+    await requireSectionAccess('traces');
+    const courseId = garminCourseId(urlInput.trim());
+    if (!courseId) {
+        return {
+            error: 'Lien Garmin Connect invalide. Partagez un lien de parcours (/course/…), ou importez le fichier .gpx.',
+        };
+    }
+
+    const details = await fetchGarminCourseDetails(courseId);
+    if (!details || details.points.length < 2) {
+        return {
+            error: 'Garmin Connect n’a pas renvoyé ce parcours. Vérifiez qu’il est visible par « Tout le monde », ou importez le fichier .gpx.',
+        };
+    }
+
+    const latLngs = details.points.map((p) => [p[1], p[0]] as [number, number]);
+    return {
+        course: {
+            id: courseId,
+            name: details.name || `Parcours Garmin ${courseId}`,
+            distanceM: typeof details.distanceKm === 'number' ? Math.round(details.distanceKm * 1000) : 0,
+            elevationM: details.elevationM ?? 0,
+            polyline: encodeTrackPolyline(latLngs),
+            description: details.description,
+        },
+    };
 }
 
 export async function fetchGarminActivityAction(urlInput: string) {

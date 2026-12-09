@@ -608,5 +608,52 @@ describe('Linking a catalog trace to a ride (#255)', () => {
       expect(screen.getByRole('button', { name: /Ajouter une trace/ })).toBeDisabled();
       expect(screen.getByText('6 traces au plus par sortie.')).toBeInTheDocument();
     });
+
+    it('shows a blocking alert on blur for activity links, warning for Strava routes, and verified stats after live probe', async () => {
+      const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+        if (url === '/api/traces/validate-link' && init?.method === 'POST') {
+          return Promise.resolve(
+            Response.json({
+              severity: 'ok',
+              code: 'verified-garmin',
+              message: 'Parcours Garmin Connect vérifié · GPX disponible',
+              route: { distanceKm: 104.7, elevationM: 523 },
+            })
+          );
+        }
+        return Promise.resolve(Response.json(PAYLOAD));
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      render(<Form initial={[row()]} />);
+      await waitFor(() => expect(screen.getByLabelText('Trace du catalogue')).toBeEnabled());
+
+      const input = screen.getByLabelText(/Lien de la trace/);
+
+      // 1. Garmin activity -> immediate client block on blur (no live fetch needed)
+      fireEvent.change(input, { target: { value: 'https://connect.garmin.com/modern/activity/12345' } });
+      fireEvent.blur(input);
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent(/Lien d’activité Garmin Connect/);
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+
+      // 2. Typing clears the stale error immediately (validate-input-after-interaction)
+      fireEvent.change(input, { target: { value: 'https://www.strava.com/routes/42' } });
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(input).toHaveAttribute('aria-invalid', 'false');
+
+      // 3. Strava route -> non-blocking warning
+      fireEvent.blur(input);
+      expect(await screen.findByText(/Parcours Strava/)).toBeInTheDocument();
+      expect(input).toHaveAttribute('aria-invalid', 'false');
+
+      // 4. Garmin course -> live probe verifies GPX and prints distance & D+
+      fireEvent.change(input, { target: { value: 'https://connect.garmin.com/app/course/532374522' } });
+      fireEvent.blur(input);
+      await waitFor(() =>
+        expect(screen.getByText(/Parcours Garmin Connect vérifié · GPX disponible/)).toBeInTheDocument()
+      );
+      expect(screen.getByText('(104,7 km · 523 m D+)')).toBeInTheDocument();
+    });
   });
 });

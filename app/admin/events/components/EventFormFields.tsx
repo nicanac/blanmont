@@ -38,6 +38,7 @@ interface EventFormFieldsProps {
   onChange: (next: EventFormData) => void;
   traces: EventTraceValue[];
   onTracesChange: (next: EventTraceValue[]) => void;
+  onLiveBlockedChange?: (blocked: Record<number, string>) => void;
 }
 
 /**
@@ -49,6 +50,7 @@ export default function EventFormFields({
   onChange,
   traces,
   onTracesChange,
+  onLiveBlockedChange,
 }: EventFormFieldsProps): React.ReactElement {
   const set =
     (key: keyof EventFormData) =>
@@ -180,7 +182,12 @@ export default function EventFormFields({
       {/* Traces: one per group or distance, each a catalog trace (#255) or a link typed by hand */}
       <AdminSection tone="card" title="Traces GPX">
         <div className="grid gap-5 md:grid-cols-2">
-          <EventTraceFields value={traces} onChange={onTracesChange} distances={value.distances} />
+          <EventTraceFields
+            value={traces}
+            onChange={onTracesChange}
+            distances={value.distances}
+            onLiveBlockedChange={onLiveBlockedChange}
+          />
         </div>
       </AdminSection>
     </>

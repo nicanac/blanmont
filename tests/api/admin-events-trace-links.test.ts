@@ -225,13 +225,14 @@ describe('Linking catalog traces to calendar rides (#255)', () => {
       expect(update).toHaveBeenCalledWith(expect.objectContaining({ traceId: null, gpxUrl: 'https://f.io/new.gpx' }));
     });
 
-    it('adds nothing for a link that is not a web link', async () => {
+    it('refuses a link that is not a web link and adds nothing', async () => {
       authorize();
       const { update, setAt } = stubDatabase({});
 
-      await put({ gpxUrl: 'javascript:alert(1)', location: 'x', isoDate: '2026-11-28' });
+      const res = await put({ gpxUrl: 'javascript:alert(1)', location: 'x', isoDate: '2026-11-28' });
+      expect(res.status).toBe(400);
       expect(setAt).not.toHaveBeenCalled();
-      expect(update).toHaveBeenCalledWith(expect.objectContaining({ traceId: null }));
+      expect(update).not.toHaveBeenCalled();
     });
 
     it('leaves the link alone on an edit that touches neither', async () => {

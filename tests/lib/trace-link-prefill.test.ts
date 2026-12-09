@@ -307,10 +307,27 @@ describe('prefillTraceFromLink — GPX link and refusals', () => {
     const fetchMock = stubFetch({});
 
     expect(await prefillTraceFromLink('https://127.0.0.1/a.gpx')).toMatchObject({ ok: false, reason: 'unsupported' });
-    expect(await prefillTraceFromLink('https://www.strava.com/routes/1')).toMatchObject({ ok: false, reason: 'unsupported' });
+    expect(await prefillTraceFromLink('https://www.strava.com/routes/1')).toMatchObject({ ok: false, reason: 'strava-route' });
+    expect(await prefillTraceFromLink('https://drive.google.com/file/d/abc/view')).toMatchObject({ ok: false, reason: 'blocked-link' });
     expect(await prefillTraceFromLink('http://example.org/a.gpx')).toMatchObject({ ok: false, reason: 'invalid' });
     expect(await prefillTraceFromLink('pas un lien')).toMatchObject({ ok: false, reason: 'invalid' });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('resolves strava.app.link short links before routing', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(null, {
+          status: 302,
+          headers: { location: 'https://www.strava.com/routes/1' },
+        })
+      )
+    );
+    expect(await prefillTraceFromLink('https://strava.app.link/abc')).toMatchObject({
+      ok: false,
+      reason: 'strava-route',
+    });
   });
 });
 

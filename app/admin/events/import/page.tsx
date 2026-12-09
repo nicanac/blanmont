@@ -28,6 +28,7 @@ import {
   adminTheadClass,
 } from '../../components/admin-ui';
 import { toast } from 'sonner';
+import { classifyTraceLink, isBlockingTraceLink } from '@/app/lib/trace-link-validation';
 
 /** Compact cells: the preview edits eight fields a row. */
 const previewThClass = cn(adminThClass, 'px-3');
@@ -45,6 +46,7 @@ export default function ImportEventsPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [fileName, setFileName] = useState<string>('');
   const [events, setEvents] = useState<PreviewEventItem[]>([]);
+  const [gpxBlurred, setGpxBlurred] = useState<Record<string, boolean>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successCount, setSuccessCount] = useState<number>(0);
 
@@ -63,13 +65,17 @@ export default function ImportEventsPage() {
     try {
       const response = await parsePdfForPreviewAction(formData);
       if (response.success && response.events && response.events.length > 0) {
-        setEvents(
-          response.events.map((ev, index) => ({
-            ...ev,
-            id: ev.id || `temp-${index + 1}`,
-            selected: true,
-          }))
-        );
+        const mapped = response.events.map((ev, index) => ({
+          ...ev,
+          id: ev.id || `temp-${index + 1}`,
+          selected: true,
+        }));
+        const initialBlurred: Record<string, boolean> = {};
+        for (const ev of mapped) {
+          if (ev.gpxUrl?.trim()) initialBlurred[ev.id] = true;
+        }
+        setGpxBlurred(initialBlurred);
+        setEvents(mapped);
         setStep('preview');
       } else {
         setErrorMessage(response.message || 'Aucun événement détecté dans le PDF.');
@@ -98,6 +104,9 @@ export default function ImportEventsPage() {
 
   // Field change
   const handleFieldChange = (id: string, field: keyof CalendarEvent, value: string) => {
+    if (field === 'gpxUrl') {
+      setGpxBlurred((prev) => ({ ...prev, [id]: false }));
+    }
     setEvents((prev) =>
       prev.map((e) => (e.id === id ? { ...e, [field]: value } : e))
     );
@@ -132,6 +141,25 @@ export default function ImportEventsPage() {
     const selectedEvents = events.filter((e) => e.selected);
     if (selectedEvents.length === 0) {
       toast.error('Veuillez sélectionner au moins un événement à importer.');
+      return;
+    }
+
+    const nextBlurred: Record<string, boolean> = { ...gpxBlurred };
+    let firstInvalid: { id: string; message: string } | null = null;
+    for (const ev of selectedEvents) {
+      if (ev.gpxUrl?.trim()) {
+        nextBlurred[ev.id] = true;
+        const check = classifyTraceLink(ev.gpxUrl, { context: 'event' });
+        if (isBlockingTraceLink(check) && !firstInvalid) {
+          firstInvalid = { id: ev.id, message: check!.message };
+        }
+      }
+    }
+    if (firstInvalid) {
+      setGpxBlurred(nextBlurred);
+      setErrorMessage(firstInvalid.message);
+      toast.error(firstInvalid.message);
+      document.getElementById(`event-gpx-${firstInvalid.id}`)?.focus();
       return;
     }
 
@@ -398,15 +426,55 @@ export default function ImportEventsPage() {
 
                       {/* GPX Url */}
                       <td data-label="Trace GPX (Lien)" className={previewTdClass}>
-                        <input
-                          id={`event-gpx-${event.id}`}
-                          type="text"
-                          aria-label={`Lien GPX pour ${event.location || 'l\'événement'}`}
-                          value={event.gpxUrl || ''}
-                          placeholder="Lien Strava / Garmin / GPX"
-                          onChange={(e) => handleFieldChange(event.id, 'gpxUrl', e.target.value)}
-                          className={cellInputClass}
-                        />
+                        {(() => {
+                          const gpxCheck =
+                            gpxBlurred[event.id] && event.gpxUrl?.trim()
+                              ? classifyTraceLink(event.gpxUrl, { context: 'event' })
+                              : null;
+                          const isGpxError = isBlockingTraceLink(gpxCheck);
+                          const isGpxWarning = gpxCheck?.severity === 'warning' && gpxCheck.code !== 'short-link';
+                          const feedbackId = `event-gpx-${event.id}-feedback`;
+                          return (
+                            <>
+                              <input
+                                id={`event-gpx-${event.id}`}
+                                type="url"
+                                inputMode="url"
+                                autoCorrect="off"
+                                autoCapitalize="none"
+                                spellCheck={false}
+                                aria-label={`Lien GPX pour ${event.location || 'l\'événement'}`}
+                                aria-invalid={isGpxError ? 'true' : 'false'}
+                                aria-describedby={isGpxError || isGpxWarning ? feedbackId : undefined}
+                                value={event.gpxUrl || ''}
+                                placeholder="Lien Garmin / Komoot / GPX"
+                                onChange={(e) => handleFieldChange(event.id, 'gpxUrl', e.target.value)}
+                                onBlur={() => setGpxBlurred((prev) => ({ ...prev, [event.id]: true }))}
+                                className={cn(
+                                  cellInputClass,
+                                  isGpxError && 'border-brand focus:border-brand focus:ring-brand'
+                                )}
+                              />
+                              {isGpxError && (
+                                <p
+                                  id={feedbackId}
+                                  role="alert"
+                                  className="mt-1 text-xs font-medium leading-snug text-brand-strong dark:text-brand-soft"
+                                >
+                                  {gpxCheck!.message}
+                                </p>
+                              )}
+                              {isGpxWarning && (
+                                <p
+                                  id={feedbackId}
+                                  className="mt-1 text-xs leading-snug text-ink-2 dark:text-snow-2"
+                                >
+                                  {gpxCheck!.message}
+                                </p>
+                              )}
+                            </>
+                          );
+                        })()}
                       </td>
 
                       {/* Delete */}

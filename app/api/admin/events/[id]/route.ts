@@ -3,7 +3,11 @@ import { getAdminDatabase } from '@/app/lib/firebase/admin';
 import { verifySectionRequest } from '@/app/lib/auth/admin-access';
 import { revalidateCalendarPages } from '@/app/lib/revalidate-calendar';
 import { resolveEventTraceId } from '@/app/lib/event-trace';
-import { linkRideToCatalog, resolveRideTraces } from '@/app/lib/event-trace-catalog';
+import {
+  linkRideToCatalog,
+  resolveRideTraces,
+  validateManualRideTraceUrl,
+} from '@/app/lib/event-trace-catalog';
 import { rideTraceFields } from '@/app/lib/ride-traces';
 import { RecordIdSchema } from '@/app/lib/validation';
 import type { CalendarEvent } from '@/app/types';
@@ -94,6 +98,10 @@ export async function PUT(request: NextRequest, context: RouteContext): Promise<
     }
 
     if (!('traces' in data) && !fields.traceId && typeof fields.gpxUrl === 'string' && fields.gpxUrl.trim()) {
+      const linkError = await validateManualRideTraceUrl(fields.gpxUrl);
+      if (linkError) {
+        return NextResponse.json({ error: linkError }, { status: 400 });
+      }
       // A link typed by hand joins the club catalogue and the ride follows that trace (#263).
       const linked = await linkRideToCatalog({ ...(await storedRide(id, fields)), ...fields });
       if (linked) Object.assign(fields, { traceId: linked.traceId, gpxUrl: linked.gpxUrl });

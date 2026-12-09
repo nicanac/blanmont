@@ -23,6 +23,7 @@ vi.mock('@/app/features/import/components/TracePreviewForm', () => ({ default: (
 vi.mock('@/app/import/garmin/actions', () => ({
   importGpxTraceAction: vi.fn(),
   fetchGarminActivityAction: vi.fn(),
+  fetchGarminCourseAction: vi.fn(),
 }));
 vi.mock('@/app/import/strava/actions', () => ({
   deleteTraceAction: vi.fn(),
@@ -57,7 +58,7 @@ describe('tool pages share one head (#302)', () => {
     expect(second).toHaveAccessibleName('Fichier GPX');
     expect(first).toHaveAttribute('aria-pressed', 'true');
     expect(first.className).not.toMatch(/bg-brand/);
-    expect(screen.getByLabelText('Lien de l’activité')).toBeInTheDocument();
+    expect(screen.getByLabelText('Lien du parcours ou de l’activité')).toBeInTheDocument();
 
     // Switching shows the GPX drop zone, size written « Mo ».
     fireEvent.click(second);

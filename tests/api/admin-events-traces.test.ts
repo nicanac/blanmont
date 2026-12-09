@@ -145,4 +145,45 @@ describe('Ride traces: one per group or distance (event API)', () => {
     expect(fields).not.toHaveProperty('extraTraces');
     expect(fields).not.toHaveProperty('traceLabel');
   });
+
+  it('rejects activity and Google Drive viewer links with 400 while allowing Strava routes', async () => {
+    const { setMock, updateMock } = stubDb();
+
+    const garminAct = await createEvent(
+      json('POST', '/api/admin/events', {
+        isoDate: '2026-11-28',
+        traces: [{ label: 'GR1', gpxUrl: 'https://connect.garmin.com/modern/activity/12345' }],
+      })
+    );
+    expect(garminAct.status).toBe(400);
+    expect((await garminAct.json()).error).toMatch(/activité Garmin Connect/i);
+
+    const stravaAct = await updateEvent(
+      json('PUT', '/api/admin/events/ride-1', {
+        traces: [{ label: 'GR1', gpxUrl: 'https://www.strava.com/activities/999' }],
+      }),
+      ctx
+    );
+    expect(stravaAct.status).toBe(400);
+    expect((await stravaAct.json()).error).toMatch(/activité Strava/i);
+
+    const driveView = await createEvent(
+      json('POST', '/api/admin/events', {
+        isoDate: '2026-11-28',
+        gpxUrl: 'https://drive.google.com/file/d/abc/view?usp=sharing',
+      })
+    );
+    expect(driveView.status).toBe(400);
+    expect((await driveView.json()).error).toMatch(/Google Drive/i);
+    expect(setMock).not.toHaveBeenCalled();
+    expect(updateMock).not.toHaveBeenCalled();
+
+    const stravaRoute = await createEvent(
+      json('POST', '/api/admin/events', {
+        isoDate: '2026-11-28',
+        traces: [{ label: 'GR1', gpxUrl: 'https://www.strava.com/routes/42' }],
+      })
+    );
+    expect(stravaRoute.status).toBe(200);
+  });
 });

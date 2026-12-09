@@ -51,7 +51,14 @@ export interface TraceLinkPrefill {
 }
 
 /** Why a link gave nothing; the page offers the matching way out. */
-export type TraceLinkFailure = 'invalid' | 'unsupported' | 'garmin-activity' | 'unreadable' | 'strava-auth';
+export type TraceLinkFailure =
+  | 'invalid'
+  | 'unsupported'
+  | 'garmin-activity'
+  | 'strava-route'
+  | 'blocked-link'
+  | 'unreadable'
+  | 'strava-auth';
 
 export type TraceLinkPrefillResult =
   | { ok: true; prefill: TraceLinkPrefill }

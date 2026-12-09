@@ -22,6 +22,7 @@ import {
     importStravaTraceAction,
 } from '@/app/import/strava/actions';
 import type { StravaActivity } from '@/app/lib/strava';
+import { classifyTraceLink, isBlockingTraceLink } from '@/app/lib/trace-link-validation';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { Button, buttonVariants } from '@/app/components/ui/Button';
@@ -77,11 +78,26 @@ export default function AdminTraceImportPage(): React.ReactElement {
         });
     };
 
-    const loadPageLink = async (link: string, provider: 'Garmin' | 'Komoot') => {
-        const { fetchGarminActivityAction, fetchKomootTourAction } = await import('@/app/import/garmin/actions');
-        const result = provider === 'Komoot'
-            ? await fetchKomootTourAction(link)
-            : await fetchGarminActivityAction(link);
+    const loadGarminCourseLink = async (link: string) => {
+        const { fetchGarminCourseAction } = await import('@/app/import/garmin/actions');
+        const result = await fetchGarminCourseAction(link);
+        if (result.error || !result.course) {
+            setError(result.error || 'Impossible de charger ce parcours Garmin Connect.');
+            return;
+        }
+        setPreview({
+            name: result.course.name,
+            distance: result.course.distanceM,
+            total_elevation_gain: result.course.elevationM,
+            map: { summary_polyline: result.course.polyline },
+            total_photo_count: 0,
+            mapUrl: link,
+        });
+    };
+
+    const loadKomootLink = async (link: string) => {
+        const { fetchKomootTourAction } = await import('@/app/import/garmin/actions');
+        const result = await fetchKomootTourAction(link);
 
         if (result.error) {
             setError(result.error);
@@ -89,7 +105,7 @@ export default function AdminTraceImportPage(): React.ReactElement {
         }
         if (result.activity) {
             setPreview({
-                name: result.activity.name || `Parcours ${provider} importé`,
+                name: result.activity.name || 'Parcours Komoot importé',
                 distance: result.activity.distance || 0,
                 total_elevation_gain: result.activity.elevation || 0,
                 map: { summary_polyline: '' }, // the public page gives no track
@@ -98,7 +114,7 @@ export default function AdminTraceImportPage(): React.ReactElement {
                 mapUrl: link,
             });
             if (!result.activity.hasGpx) {
-                setSuccessMessage(`Lien chargé. ${provider} ne fournit pas le tracé depuis un lien : vérifiez la distance et le dénivelé ci-dessous. Le lien sera enregistré avec le parcours.`);
+                setSuccessMessage('Lien chargé. Komoot ne fournit pas le tracé depuis un lien : vérifiez la distance et le dénivelé ci-dessous. Le lien sera enregistré avec le parcours.');
             }
         }
     };
@@ -106,19 +122,37 @@ export default function AdminTraceImportPage(): React.ReactElement {
     const handleUrlSubmit = async () => {
         setLoading(true);
         setError(null);
+        setSuccessMessage(null);
         setStravaAuthLink(null);
         setStravaActivity(null);
         const link = url.trim();
         try {
-            if (/^https:\/\/(www\.)?strava\.com\/activities\//.test(link)) {
+            if (/^https:\/\/(www\.)?strava\.com\/activities\/\d+/i.test(link)) {
                 await loadStravaLink(link);
-            } else if (/^https:\/\/(www\.)?komoot\./.test(link)) {
-                await loadPageLink(link, 'Komoot');
-            } else if (/^https:\/\/connect\.garmin\.com\//.test(link)) {
-                await loadPageLink(link, 'Garmin');
-            } else {
-                setError('Lien non reconnu. Collez un lien Strava, Komoot ou Garmin Connect, ou utilisez un fichier GPX.');
+                return;
             }
+            const check = classifyTraceLink(link, { context: 'event' });
+            if (isBlockingTraceLink(check)) {
+                setError(check!.message);
+                return;
+            }
+            if (check?.code === 'verified-garmin') {
+                await loadGarminCourseLink(link);
+                return;
+            }
+            if (check?.code === 'verified-komoot' || check?.code === 'komoot-no-share-token') {
+                await loadKomootLink(link);
+                return;
+            }
+            if (check?.code === 'short-link') {
+                setError('Lien raccourci Strava : ouvrez-le dans votre navigateur puis collez l’URL complète (strava.com/activities/…).');
+                return;
+            }
+            if (check?.severity === 'warning') {
+                setError(check.message);
+                return;
+            }
+            setError('Lien non reconnu. Collez un parcours Garmin Connect (/course/…), Komoot (/tour/…), une activité Strava, ou utilisez un fichier .gpx.');
         } catch {
             setError('Impossible de charger ce lien.');
         } finally {
@@ -374,11 +408,18 @@ export default function AdminTraceImportPage(): React.ReactElement {
                         <div className="flex flex-wrap items-end gap-4">
                             <div className="min-w-0 flex-1">
                                 <Field
-                                    label="Lien de l’activité"
+                                    label="Lien du parcours ou de l’activité"
                                     type="url"
+                                    inputMode="url"
+                                    autoCorrect="off"
+                                    autoCapitalize="none"
+                                    spellCheck={false}
                                     value={url}
-                                    onChange={(e) => setUrl(e.target.value)}
-                                    placeholder="https://www.strava.com/activities/… · komoot.com/tour/… · connect.garmin.com/…"
+                                    onChange={(e) => {
+                                        setUrl(e.target.value);
+                                        if (error) setError(null);
+                                    }}
+                                    placeholder="https://connect.garmin.com/app/course/… · komoot.com/tour/… · strava.com/activities/…"
                                 />
                             </div>
                             <Button type="button" variant="admin-primary" onClick={handleUrlSubmit} disabled={loading || !url}>

@@ -140,6 +140,53 @@ describe('Trace API Endpoints (/api/traces/[id])', () => {
       const res = await PATCH(req, mockContext);
       expect(res.status).toBe(400);
     });
+
+    it('rejects Garmin/Strava activity links without track data and allows Strava activity mapUrl when track data exists', async () => {
+      vi.spyOn(sessionModule, 'verifyAdminRequest').mockResolvedValue({
+        authorized: true,
+        user: { id: 'admin-1', isAdmin: true },
+      } as any);
+      vi.spyOn(firebaseRoot, 'getTrace').mockResolvedValue({
+        id: 'trace-123',
+        name: 'Sans tracé',
+      } as any);
+      const updateSpy = vi.spyOn(firebaseRoot, 'updateTrace').mockResolvedValue({ success: true } as any);
+
+      const garminAct = await PATCH(
+        new NextRequest('http://localhost:3000/api/traces/trace-123', {
+          method: 'PATCH',
+          body: JSON.stringify({ mapUrl: 'https://connect.garmin.com/modern/activity/12345' }),
+        }),
+        mockContext
+      );
+      expect(garminAct.status).toBe(400);
+
+      const stravaNoTrack = await PATCH(
+        new NextRequest('http://localhost:3000/api/traces/trace-123', {
+          method: 'PATCH',
+          body: JSON.stringify({ mapUrl: 'https://www.strava.com/activities/999' }),
+        }),
+        mockContext
+      );
+      expect(stravaNoTrack.status).toBe(400);
+      expect(updateSpy).not.toHaveBeenCalled();
+
+      // When track data is stored on the trace, keeping a Strava activity mapUrl is allowed.
+      vi.spyOn(firebaseRoot, 'getTrace').mockResolvedValue({
+        id: 'trace-123',
+        name: 'Avec tracé',
+        polyline: '_p~iF~ps|U_ulLnnqC',
+      } as any);
+      const stravaWithTrack = await PATCH(
+        new NextRequest('http://localhost:3000/api/traces/trace-123', {
+          method: 'PATCH',
+          body: JSON.stringify({ mapUrl: 'https://www.strava.com/activities/999' }),
+        }),
+        mockContext
+      );
+      expect(stravaWithTrack.status).toBe(200);
+      expect(updateSpy).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('DELETE /api/traces/[id]', () => {

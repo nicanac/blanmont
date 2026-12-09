@@ -79,8 +79,9 @@ export default function AddTraceLinkStep({
     }
   };
 
-  // An unreadable link is still worth keeping as the trace's map link; a malformed one is not.
-  const keepLink = error && error.reason !== 'invalid' && pastedLink ? pastedLink : undefined;
+  // An unreadable or redirect-only link can be kept as the trace's map link; known-wrong links are blocked.
+  const BLOCKED_REASONS = new Set<LinkError['reason']>(['invalid', 'garmin-activity', 'blocked-link']);
+  const keepLink = error && !BLOCKED_REASONS.has(error.reason) && pastedLink ? pastedLink : undefined;
 
   return (
     <section className={adminBandClass} aria-labelledby={titleId}>

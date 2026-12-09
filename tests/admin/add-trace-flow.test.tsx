@@ -214,6 +214,31 @@ describe('AddTraceFlow', () => {
     expect(screen.queryByRole('button', { name: /Continuer à la main/ })).toBeNull();
   });
 
+  it('does not offer manual continuation for garmin-activity or blocked-link errors', async () => {
+    const user = userEvent.setup();
+    prefillAction.mockResolvedValueOnce({
+      ok: false,
+      reason: 'garmin-activity',
+      error: 'Garmin Connect ne partage pas le tracé d’une activité.',
+    });
+    render(<AddTraceFlow />);
+
+    await pasteAndRead(user, 'https://connect.garmin.com/modern/activity/123');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Garmin Connect ne partage pas/);
+    expect(screen.queryByRole('button', { name: /Continuer à la main/ })).toBeNull();
+
+    prefillAction.mockResolvedValueOnce({
+      ok: false,
+      reason: 'blocked-link',
+      error: 'Lien de prévisualisation Google Drive.',
+    });
+    const input = screen.getByLabelText(/Lien Garmin Connect, Komoot, Strava/);
+    await user.clear(input);
+    await pasteAndRead(user, 'https://drive.google.com/file/d/abc/view');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Google Drive/);
+    expect(screen.queryByRole('button', { name: /Continuer à la main/ })).toBeNull();
+  });
+
   it('opens an empty form for manual entry, with the way back to a link', async () => {
     const user = userEvent.setup();
     render(<AddTraceFlow />);
