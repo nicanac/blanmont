@@ -202,6 +202,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.130.4] - 2026-12-09
+
+### Fixed
+- fix(calendrier): « Peloton au départ » in the ride sheet lists every member who voted in the weekend poll, like /sondage, even after the poll was re-created (#566) (`920fddf`)
 ## [0.130.3] - 2026-12-08
 
 ### Changed
