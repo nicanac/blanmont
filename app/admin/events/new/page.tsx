@@ -3,7 +3,11 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { type EventTraceValue } from '../components/EventTraceFields';
+import {
+  firstInvalidEventTrace,
+  focusEventTraceField,
+  type EventTraceValue,
+} from '../components/EventTraceFields';
 import EventFormFields, { EMPTY_EVENT_FORM, type EventFormData } from '../components/EventFormFields';
 import { emptyRideTraceRow } from '@/app/lib/ride-traces';
 import AdminPageHeader from '../../components/AdminPageHeader';
@@ -15,9 +19,16 @@ export default function NewEventPage(): React.ReactElement {
   const [formData, setFormData] = useState<EventFormData>(EMPTY_EVENT_FORM);
   // One trace per group or distance; the first is the ride's main trace.
   const [traces, setTraces] = useState<EventTraceValue[]>(() => [emptyRideTraceRow()]);
+  const [liveBlocked, setLiveBlocked] = useState<Record<number, string>>({});
 
   const handleSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
+    const invalidTrace = firstInvalidEventTrace(traces, liveBlocked);
+    if (invalidTrace) {
+      toast.error(invalidTrace.message);
+      focusEventTraceField(invalidTrace.index);
+      return;
+    }
     setIsSubmitting(true);
 
     try {
@@ -56,7 +67,13 @@ export default function NewEventPage(): React.ReactElement {
       />
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <EventFormFields value={formData} onChange={setFormData} traces={traces} onTracesChange={setTraces} />
+        <EventFormFields
+          value={formData}
+          onChange={setFormData}
+          traces={traces}
+          onTracesChange={setTraces}
+          onLiveBlockedChange={setLiveBlocked}
+        />
 
         <AdminFormActions
           cancelHref="/admin/events"

@@ -24,6 +24,8 @@ import {
   AdminSelect,
   AdminTextarea,
 } from '@/app/admin/components/AdminFields';
+import { TraceLinkFeedback, useTraceLinkCheck } from '@/app/admin/components/TraceLinkValidator';
+import { classifyTraceLink, isBlockingTraceLink } from '@/app/lib/trace-link-validation';
 import { suggestTraceName } from '@/app/features/import/traceName';
 import { extractElevationProfile, parseGpx } from '@/app/lib/gpx-parse';
 import ElevationProfile from '@/app/features/traces/components/ElevationProfile';
@@ -209,6 +211,17 @@ export default function AddTraceForm({
   const [mapKey, setMapKey] = useState(0);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const preview = useMemo(() => trackPreview(gpxContent, polyline), [gpxContent, polyline]);
+  const hasTrackData = Boolean(gpxContent || polyline);
+
+  const mapLinkCheck = useTraceLinkCheck({
+    url: formData.komootLink,
+    context: 'map',
+    hasTrackData,
+  });
+  const gpxLinkCheck = useTraceLinkCheck({
+    url: formData.gpxLink,
+    context: 'gpx',
+  });
 
   // Coming from the link step: focus moves to this step so keyboard and screen-reader users land on it.
   useEffect(() => {
@@ -223,6 +236,23 @@ export default function AddTraceForm({
 
   const handleSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
+    const mapStatic = classifyTraceLink(formData.komootLink, { context: 'map', hasTrackData });
+    if (mapLinkCheck.isBlocked || isBlockingTraceLink(mapStatic)) {
+      const msg = mapLinkCheck.result?.message || mapStatic?.message || 'Lien du parcours invalide.';
+      setStatus('error');
+      setMessage(msg);
+      document.getElementById('trace-komoot-link')?.focus();
+      return;
+    }
+    const gpxStatic = classifyTraceLink(formData.gpxLink, { context: 'gpx' });
+    if (gpxLinkCheck.isBlocked || isBlockingTraceLink(gpxStatic)) {
+      const msg = gpxLinkCheck.result?.message || gpxStatic?.message || 'Lien GPX invalide.';
+      setStatus('error');
+      setMessage(msg);
+      document.getElementById('trace-gpx-link')?.focus();
+      return;
+    }
+
     setStatus('loading');
     setMessage('');
 
@@ -308,12 +338,12 @@ export default function AddTraceForm({
 
   const embedUrl = track ? null : komootEmbedUrl(formData.komootLink);
   const filled = prefill ? prefilledFieldLabels(prefill) : [];
-  const isKomootWithoutToken =
-    /\/tour\/\d+/i.test(formData.komootLink) &&
-    /komoot\.[a-z]+/i.test(formData.komootLink) &&
-    !/share_token=/i.test(formData.komootLink) &&
-    !gpxContent &&
-    !polyline;
+  const mapHasFeedback =
+    mapLinkCheck.status === 'checking' ||
+    Boolean(mapLinkCheck.result && (mapLinkCheck.result.severity !== 'ok' || mapLinkCheck.result.message));
+  const gpxHasFeedback =
+    gpxLinkCheck.status === 'checking' ||
+    Boolean(gpxLinkCheck.result && (gpxLinkCheck.result.severity !== 'ok' || gpxLinkCheck.result.message));
 
   return (
     <section className={cn(adminBandClass, 'overflow-hidden')} aria-labelledby="add-trace-details-title">
@@ -559,16 +589,7 @@ export default function AddTraceForm({
               className="col-span-full"
               label="Lien du parcours en ligne"
               htmlFor="trace-komoot-link"
-              hint={
-                isKomootWithoutToken ? (
-                  <>
-                    Ce lien Komoot n’a pas de <span className="font-semibold">share_token</span> : si le tour est
-                    privé, prenez le lien du bouton « Partager » de Komoot ou importez le fichier GPX.
-                  </>
-                ) : (
-                  'Garmin Connect, Komoot ou Strava : affiché sur la fiche du parcours.'
-                )
-              }
+              hint="Garmin Connect, Komoot ou Strava : affiché sur la fiche du parcours."
             >
               <AdminInput
                 id="trace-komoot-link"
@@ -578,6 +599,21 @@ export default function AddTraceForm({
                 placeholder="https://connect.garmin.com/app/course/…"
                 value={formData.komootLink}
                 onChange={handleChange}
+                onBlur={() => void mapLinkCheck.checkUrl()}
+                onPaste={(e) => {
+                  const pasted = e.clipboardData?.getData('text')?.trim();
+                  if (pasted && /^https?:\/\//i.test(pasted)) {
+                    void mapLinkCheck.checkUrl(pasted);
+                  }
+                }}
+                aria-invalid={mapLinkCheck.isBlocked ? 'true' : 'false'}
+                aria-describedby={mapHasFeedback ? 'trace-komoot-link-feedback' : undefined}
+                className={mapLinkCheck.isBlocked ? 'border-brand focus:border-brand focus:ring-brand' : undefined}
+              />
+              <TraceLinkFeedback
+                id="trace-komoot-link-feedback"
+                status={mapLinkCheck.status}
+                result={mapLinkCheck.result}
               />
             </AdminField>
             <AdminField
@@ -593,6 +629,21 @@ export default function AddTraceForm({
                 {...linkInputProps}
                 value={formData.gpxLink}
                 onChange={handleChange}
+                onBlur={() => void gpxLinkCheck.checkUrl()}
+                onPaste={(e) => {
+                  const pasted = e.clipboardData?.getData('text')?.trim();
+                  if (pasted && /^https?:\/\//i.test(pasted)) {
+                    void gpxLinkCheck.checkUrl(pasted);
+                  }
+                }}
+                aria-invalid={gpxLinkCheck.isBlocked ? 'true' : 'false'}
+                aria-describedby={gpxHasFeedback ? 'trace-gpx-link-feedback' : undefined}
+                className={gpxLinkCheck.isBlocked ? 'border-brand focus:border-brand focus:ring-brand' : undefined}
+              />
+              <TraceLinkFeedback
+                id="trace-gpx-link-feedback"
+                status={gpxLinkCheck.status}
+                result={gpxLinkCheck.result}
               />
             </AdminField>
             <AdminField

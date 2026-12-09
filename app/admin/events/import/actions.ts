@@ -4,7 +4,7 @@ import { CalendarEvent } from '@/app/types';
 import { getAdminDatabase } from '@/app/lib/firebase/admin';
 import { requireSectionAccess } from '@/app/lib/auth/admin-access';
 import { revalidateCalendarPages } from '@/app/lib/revalidate-calendar';
-import { linkRideToCatalog } from '@/app/lib/event-trace-catalog';
+import { linkRideToCatalog, validateManualRideTraceUrl } from '@/app/lib/event-trace-catalog';
 
 const MONTHS: { [key: string]: string } = {
   janvier: '01',
@@ -88,6 +88,19 @@ export async function saveImportedEventsAction(
   }
 
   try {
+    for (const event of events) {
+      if (!event.isoDate || !event.location) continue;
+      if (event.gpxUrl && !event.traceId) {
+        const linkError = await validateManualRideTraceUrl(event.gpxUrl);
+        if (linkError) {
+          return {
+            success: false,
+            message: `${event.location} (${event.isoDate}) : ${linkError}`,
+          };
+        }
+      }
+    }
+
     const db = getAdminDatabase();
     const ref = db.ref('calendar-events');
 

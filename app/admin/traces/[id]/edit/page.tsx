@@ -25,6 +25,8 @@ import {
 } from '../../../components/admin-ui';
 import { cn } from '@/app/utils/cn';
 import { AdminField, AdminFileInput, AdminInput, AdminSelect, AdminTextarea } from '../../../components/AdminFields';
+import { TraceLinkFeedback, useTraceLinkCheck } from '../../../components/TraceLinkValidator';
+import { classifyTraceLink, isBlockingTraceLink } from '@/app/lib/trace-link-validation';
 
 // Leaflet needs the browser.
 const MapPreview = dynamic(() => import('@/app/components/ui/MapPreview'), { ssr: false });
@@ -94,10 +96,13 @@ function computeGeoStats(geoJson: ReturnType<typeof parseGpxToGeoJson>): {
   };
 }
 
-/** Komoot tour link without its share token: private tours give no track through it. */
-function isKomootLinkWithoutToken(url: string): boolean {
-  return /komoot\.[a-z]+/i.test(url) && /\/tour\/\d+/i.test(url) && !/share_token=/i.test(url);
-}
+/** Common link input attributes: disable autocorrect/autocapitalize/spellcheck on URLs. */
+const linkInputProps = {
+  inputMode: 'url' as const,
+  autoCapitalize: 'none',
+  autoCorrect: 'off',
+  spellCheck: false,
+};
 
 /**
  * Back-office editor of a route sheet (`/admin/traces/[id]/edit`, section Traces & Parcours).
@@ -141,6 +146,17 @@ export default function AdminTraceEditPage({
   const [description, setDescription] = useState('');
   const [polyline, setPolyline] = useState('');
   const [gpxContent, setGpxContent] = useState('');
+
+  const hasTrackData = Boolean(gpxContent || polyline || trace?.gpxStorageUrl);
+  const mapLinkCheck = useTraceLinkCheck({
+    url: mapUrl,
+    context: 'map',
+    hasTrackData,
+  });
+  const gpxLinkCheck = useTraceLinkCheck({
+    url: gpxUrl,
+    context: 'gpx',
+  });
 
   useEffect(() => {
     let live = true;
@@ -220,6 +236,21 @@ export default function AdminTraceEditPage({
   const handleSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
     if (!trace) return;
+
+    const mapStatic = classifyTraceLink(mapUrl, { context: 'map', hasTrackData });
+    if (mapLinkCheck.isBlocked || isBlockingTraceLink(mapStatic)) {
+      const msg = mapLinkCheck.result?.message || mapStatic?.message || 'Lien carte externe invalide.';
+      setError(msg);
+      document.getElementById('edit-map-url')?.focus();
+      return;
+    }
+    const gpxStatic = classifyTraceLink(gpxUrl, { context: 'gpx' });
+    if (gpxLinkCheck.isBlocked || isBlockingTraceLink(gpxStatic)) {
+      const msg = gpxLinkCheck.result?.message || gpxStatic?.message || 'Lien GPX externe invalide.';
+      setError(msg);
+      document.getElementById('edit-gpx-url')?.focus();
+      return;
+    }
 
     setSaving(true);
     setError(null);
@@ -551,18 +582,35 @@ export default function AdminTraceEditPage({
                   <AdminField
                     label="Lien carte externe (Komoot, Strava, Garmin…)"
                     htmlFor="edit-map-url"
-                    hint={
-                      isKomootLinkWithoutToken(mapUrl) && !polyline
-                        ? 'Ce lien Komoot n’a pas de share_token : si la sortie est privée, collez son lien de partage complet ou importez le fichier GPX.'
-                        : undefined
-                    }
+                    hint="Garmin Connect, Komoot ou Strava : affiché sur la fiche du parcours."
                   >
                     <AdminInput
                       id="edit-map-url"
                       type="url"
+                      {...linkInputProps}
                       value={mapUrl}
                       onChange={(e) => setMapUrl(e.target.value)}
+                      onBlur={() => void mapLinkCheck.checkUrl()}
+                      onPaste={(e) => {
+                        const pasted = e.clipboardData?.getData('text')?.trim();
+                        if (pasted && /^https?:\/\//i.test(pasted)) {
+                          void mapLinkCheck.checkUrl(pasted);
+                        }
+                      }}
+                      aria-invalid={mapLinkCheck.isBlocked ? 'true' : 'false'}
+                      aria-describedby={
+                        mapLinkCheck.status === 'checking' ||
+                        Boolean(mapLinkCheck.result && (mapLinkCheck.result.severity !== 'ok' || mapLinkCheck.result.message))
+                          ? 'edit-map-url-feedback'
+                          : undefined
+                      }
                       placeholder="https://www.komoot.com/tour/…"
+                      className={mapLinkCheck.isBlocked ? 'border-brand focus:border-brand focus:ring-brand' : undefined}
+                    />
+                    <TraceLinkFeedback
+                      id="edit-map-url-feedback"
+                      status={mapLinkCheck.status}
+                      result={mapLinkCheck.result}
                     />
                   </AdminField>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -570,15 +618,37 @@ export default function AdminTraceEditPage({
                       <AdminInput
                         id="edit-gpx-url"
                         type="url"
+                        {...linkInputProps}
                         value={gpxUrl}
                         onChange={(e) => setGpxUrl(e.target.value)}
+                        onBlur={() => void gpxLinkCheck.checkUrl()}
+                        onPaste={(e) => {
+                          const pasted = e.clipboardData?.getData('text')?.trim();
+                          if (pasted && /^https?:\/\//i.test(pasted)) {
+                            void gpxLinkCheck.checkUrl(pasted);
+                          }
+                        }}
+                        aria-invalid={gpxLinkCheck.isBlocked ? 'true' : 'false'}
+                        aria-describedby={
+                          gpxLinkCheck.status === 'checking' ||
+                          Boolean(gpxLinkCheck.result && (gpxLinkCheck.result.severity !== 'ok' || gpxLinkCheck.result.message))
+                            ? 'edit-gpx-url-feedback'
+                            : undefined
+                        }
                         placeholder="https://…"
+                        className={gpxLinkCheck.isBlocked ? 'border-brand focus:border-brand focus:ring-brand' : undefined}
+                      />
+                      <TraceLinkFeedback
+                        id="edit-gpx-url-feedback"
+                        status={gpxLinkCheck.status}
+                        result={gpxLinkCheck.result}
                       />
                     </AdminField>
                     <AdminField label="Image de couverture (URL)" htmlFor="edit-photo-url">
                       <AdminInput
                         id="edit-photo-url"
                         type="url"
+                        {...linkInputProps}
                         value={photoUrl}
                         onChange={(e) => setPhotoUrl(e.target.value)}
                         placeholder="https://…"

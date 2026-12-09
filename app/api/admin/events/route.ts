@@ -4,7 +4,11 @@ import { CalendarEvent } from '@/app/types';
 import { verifySectionRequest } from '@/app/lib/auth/admin-access';
 import { revalidateCalendarPages } from '@/app/lib/revalidate-calendar';
 import { resolveEventTraceId } from '@/app/lib/event-trace';
-import { linkRideToCatalog, resolveRideTraces } from '@/app/lib/event-trace-catalog';
+import {
+  linkRideToCatalog,
+  resolveRideTraces,
+  validateManualRideTraceUrl,
+} from '@/app/lib/event-trace-catalog';
 import { rideTraceFields } from '@/app/lib/ride-traces';
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
@@ -52,6 +56,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       }
       Object.assign(eventData, resolved.fields);
     } else if (eventData.gpxUrl) {
+      const linkError = await validateManualRideTraceUrl(eventData.gpxUrl);
+      if (linkError) {
+        return NextResponse.json({ error: linkError }, { status: 400 });
+      }
       // A link typed on the ride joins the club catalogue and the ride follows that trace (#263).
       const linked = await linkRideToCatalog(eventData);
       if (linked) Object.assign(eventData, { traceId: linked.traceId, gpxUrl: linked.gpxUrl });

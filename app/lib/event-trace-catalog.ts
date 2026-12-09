@@ -19,6 +19,8 @@ import { MAX_RIDE_TRACES, RIDE_TRACE_LABEL_MAX } from './ride-traces';
 import { enrichTraceFromSources } from './trace-enrichment';
 import { ensureTraceMapPhoto } from './trace-map-image';
 import { garminCourseId, resolveTraceRoute, type TraceRoute } from './trace-route';
+import { resolveShortTraceLink } from './trace-link-probe';
+import { classifyTraceLink } from './trace-link-validation';
 import { isWebUiLink } from './urlUtils';
 import { formatFrenchDate } from '../utils/date';
 import type { CalendarEvent, RideTrace, Trace } from '../types';
@@ -227,6 +229,27 @@ export type RideTracesResolution =
 const WEB_LINK = /^https?:\/\/\S+$/i;
 
 /**
+ * Checks a manually entered ride trace URL (`gpxUrl`) on the server.
+ * Returns a French error message when the URL is known to have no GPX behind it
+ * (e.g. Garmin/Strava activity, Google Drive /view, non-https), or `null` when allowed.
+ */
+export async function validateManualRideTraceUrl(rawUrl: string): Promise<string | null> {
+  const url = rawUrl.trim();
+  if (!url) return null;
+  const result = classifyTraceLink(url, { context: 'event' });
+  if (!result) return null;
+  if (result.severity === 'error') return result.message;
+  if (result.code === 'short-link') {
+    const resolved = await resolveShortTraceLink(url);
+    if (resolved) {
+      const resolvedCheck = classifyTraceLink(resolved, { context: 'event' });
+      if (resolvedCheck?.severity === 'error') return resolvedCheck.message;
+    }
+  }
+  return null;
+}
+
+/**
  * The traces a ride stores for the list an event form sent (one per group or distance):
  * - a row with a catalog `traceId` takes that trace's link (#255);
  * - a row with a link typed by hand joins the catalogue like the single trace did (#263);
@@ -275,6 +298,10 @@ export async function resolveRideTraces(
       // Admin input: only web links, never a javascript: or data: URL.
       if (!WEB_LINK.test(url)) {
         return { ok: false, status: 400, error: `Lien de trace invalide : ${url.slice(0, 80)}` };
+      }
+      const linkError = await validateManualRideTraceUrl(url);
+      if (linkError) {
+        return { ok: false, status: 400, error: linkError };
       }
       const linked = await linkRideToCatalog({ ...ride, gpxUrl: url, ...(label ? { label } : {}) });
       trace = linked ? { traceId: linked.traceId, gpxUrl: linked.gpxUrl } : { gpxUrl: url };

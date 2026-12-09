@@ -30,6 +30,8 @@ import {
   garminCourseId,
   komootTourId,
 } from './trace-route';
+import { resolveShortTraceLink } from './trace-link-probe';
+import { classifyTraceLink } from './trace-link-validation';
 import { isWebUiLink } from './urlUtils';
 
 const FETCH_TIMEOUT_MS = 10_000;
@@ -255,17 +257,30 @@ export async function prefillTraceFromLink(
   pasted: string,
   { stravaToken }: { stravaToken?: string } = {}
 ): Promise<TraceLinkPrefillResult> {
-  const url = extractFirstUrl(pasted.trim());
-  if (!url) return fail('invalid', 'Collez un lien complet, qui commence par https://');
+  const initialUrl = extractFirstUrl(pasted.trim());
+  if (!initialUrl) return fail('invalid', 'Collez un lien complet, qui commence par https://');
 
   let parsed: URL;
   try {
-    parsed = new URL(url);
+    parsed = new URL(initialUrl);
   } catch {
     return fail('invalid', 'Collez un lien complet, qui commence par https://');
   }
   if (parsed.protocol !== 'https:') {
     return fail('invalid', 'Ce lien n’est pas sécurisé (http). Collez la version https:// du lien.');
+  }
+
+  let url = initialUrl;
+  if (parsed.hostname.toLowerCase() === 'strava.app.link') {
+    const resolved = await resolveShortTraceLink(url);
+    if (!resolved) {
+      return fail(
+        'unreadable',
+        'Impossible de résoudre ce lien raccourci Strava. Ouvrez-le dans votre navigateur puis collez l’adresse complète.'
+      );
+    }
+    url = resolved;
+    parsed = new URL(url);
   }
 
   const courseId = garminCourseId(url);
@@ -301,6 +316,18 @@ export async function prefillTraceFromLink(
     ? parsed.pathname.match(/^\/activities\/(\d+)/)?.[1]
     : undefined;
   if (stravaActivity) return fromStrava(url, stravaActivity, stravaToken);
+
+  const linkCheck = classifyTraceLink(url, { context: 'event' });
+  if (linkCheck?.code === 'strava-route') {
+    return fail('strava-route', linkCheck.message);
+  }
+  if (
+    linkCheck?.severity === 'error' &&
+    linkCheck.code !== 'strava-activity' &&
+    linkCheck.code !== 'garmin-activity'
+  ) {
+    return fail('blocked-link', linkCheck.message);
+  }
 
   if (isWebUiLink(url) || !isAllowedGpxUrl(url)) {
     return fail(

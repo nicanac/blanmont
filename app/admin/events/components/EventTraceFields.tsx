@@ -11,6 +11,9 @@ import {
   type RideTraceRow,
 } from '@/app/lib/ride-traces';
 import { adminInputClass, adminLabelClass } from '@/app/admin/components/admin-field-classes';
+import { TraceLinkFeedback, useTraceLinkCheck } from '@/app/admin/components/TraceLinkValidator';
+import { classifyTraceLink, isBlockingTraceLink } from '@/app/lib/trace-link-validation';
+import { cn } from '@/app/utils/cn';
 import { traceOptionLabel, useTraceLinks, type TraceLinksStatus } from './useTraceLinks';
 import { Select, type SelectOption } from '@/app/components/ui/Select';
 
@@ -23,6 +26,35 @@ interface EventTraceFieldsProps {
   onChange: (next: EventTraceValue[]) => void;
   /** The ride's announced distances ("65-85-105"): offered as trace labels. */
   distances?: string;
+  /** Optional map of row index -> live-resolved blocking error message (e.g. short links). */
+  onLiveBlockedChange?: (blocked: Record<number, string>) => void;
+}
+
+/**
+ * Returns the first manually entered trace row that fails validation, or `null` when all are valid.
+ * Combines instant static URL checks with any live-resolved blocking messages (such as `strava.app.link`).
+ */
+export function firstInvalidEventTrace(
+  rows: readonly EventTraceValue[],
+  liveBlocked?: Readonly<Record<number, string>>
+): { index: number; message: string } | null {
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    if (row.traceId) continue;
+    const liveMsg = liveBlocked?.[i];
+    if (liveMsg) return { index: i, message: liveMsg };
+    const check = classifyTraceLink(row.gpxUrl, { context: 'event' });
+    if (isBlockingTraceLink(check)) {
+      return { index: i, message: check!.message };
+    }
+  }
+  return null;
+}
+
+/** Moves keyboard focus to the `gpxUrl` field of the given trace row index. */
+export function focusEventTraceField(index: number): void {
+  const suffix = index === 0 ? '' : `-${index}`;
+  document.getElementById(`gpxUrl${suffix}`)?.focus();
 }
 
 /** The shared admin field: same height, fill and focus ring as every other admin input. */
@@ -70,6 +102,7 @@ interface TraceRowProps {
   distanceNames: string[];
   onChange: (row: EventTraceValue) => void;
   onRemove: () => void;
+  onLiveErrorChange?: (index: number, message: string | null) => void;
 }
 
 /**
@@ -86,10 +119,32 @@ function TraceRow({
   distanceNames,
   onChange,
   onRemove,
+  onLiveErrorChange,
 }: TraceRowProps): React.ReactElement {
   const suffix = index === 0 ? '' : `-${index}`;
   const linked = row.traceId ? traces.find((t) => t.id === row.traceId) : undefined;
   const showLabel = several || row.label !== '';
+  const {
+    status: checkStatus,
+    result: checkResult,
+    isBlocked,
+    checkUrl,
+  } = useTraceLinkCheck({
+    url: row.gpxUrl,
+    context: 'event',
+    disabled: Boolean(row.traceId),
+  });
+
+  useEffect(() => {
+    if (!onLiveErrorChange) return;
+    onLiveErrorChange(index, isBlocked && checkResult ? checkResult.message : null);
+  }, [index, isBlocked, checkResult, onLiveErrorChange]);
+
+  const feedbackId = `gpxUrl${suffix}-feedback`;
+  const hintId = `gpxUrl${suffix}-hint`;
+  const hasFeedback =
+    checkStatus === 'checking' ||
+    Boolean(checkResult && (checkResult.severity !== 'ok' || checkResult.message));
 
   const pickTrace = (traceId: string): void => {
     const trace = traces.find((t) => t.id === traceId);
@@ -163,24 +218,38 @@ function TraceRow({
         </label>
         <input
           type="url"
+          inputMode="url"
           id={`gpxUrl${suffix}`}
           name={`traces[${index}][gpxUrl]`}
           value={row.gpxUrl}
           // Unlocked when the catalogue cannot load, so a linked ride can still be fixed by hand.
           readOnly={Boolean(row.traceId) && status !== 'error'}
           onChange={(e) => onChange({ ...row, traceId: '', gpxUrl: e.target.value })}
-          aria-describedby={`gpxUrl${suffix}-hint`}
+          onBlur={() => void checkUrl()}
+          onPaste={(e) => {
+            const pasted = e.clipboardData?.getData('text')?.trim();
+            if (pasted && /^https?:\/\//i.test(pasted)) {
+              void checkUrl(pasted);
+            }
+          }}
+          aria-invalid={isBlocked ? 'true' : 'false'}
+          aria-describedby={hasFeedback ? `${hintId} ${feedbackId}` : hintId}
           autoCorrect="off"
           autoCapitalize="none"
           spellCheck={false}
-          className={`${fieldClass} font-narrow tabular-nums read-only:text-ink-3 dark:read-only:text-snow-3`}
+          className={cn(
+            fieldClass,
+            'font-narrow tabular-nums read-only:text-ink-3 dark:read-only:text-snow-3',
+            isBlocked && 'border-brand focus:border-brand focus:ring-brand'
+          )}
           placeholder="https://connect.garmin.com/modern/course/... ou https://www.strava.com/routes/..."
         />
-        <p id={`gpxUrl${suffix}-hint`} className="mt-1 text-xs text-ink-3 dark:text-snow-3">
+        <p id={hintId} className="mt-1 text-xs text-ink-3 dark:text-snow-3">
           {row.traceId
             ? 'Lien repris de la trace du catalogue. Choisissez « Aucune » pour le modifier.'
             : 'Ce lien sera accessible aux membres sur le calendrier, le sondage et le bloc « Prochain Rendez-vous » pour télécharger ou visualiser la trace.'}
         </p>
+        <TraceLinkFeedback id={feedbackId} status={checkStatus} result={checkResult} />
       </div>
     </>
   );
@@ -212,11 +281,31 @@ function TraceRow({
  * Traces of a ride in the event forms: one per group or distance, like FFBC rides (the first
  * one is the main trace every single-trace reader shows). A ride with one trace looks as before.
  */
-export default function EventTraceFields({ value, onChange, distances }: EventTraceFieldsProps): React.ReactElement {
+export default function EventTraceFields({
+  value,
+  onChange,
+  distances,
+  onLiveBlockedChange,
+}: EventTraceFieldsProps): React.ReactElement {
   const { status, traces } = useTraceLinks();
   const { groupNames, distanceNames } = useTraceLabelChoices(distances);
   const rows = value.length > 0 ? value : [emptyRideTraceRow()];
   const several = rows.length > 1;
+  const liveBlockedRef = useRef<Record<number, string>>({});
+
+  const handleLiveErrorChange = React.useCallback(
+    (index: number, message: string | null): void => {
+      if (!onLiveBlockedChange) return;
+      const prev = liveBlockedRef.current[index] ?? null;
+      if (prev === message) return;
+      const next = { ...liveBlockedRef.current };
+      if (message) next[index] = message;
+      else delete next[index];
+      liveBlockedRef.current = next;
+      onLiveBlockedChange(next);
+    },
+    [onLiveBlockedChange]
+  );
 
   // Keyboard focus follows the list: a new row's first field, or "Ajouter" after a removal.
   // Set by add/remove, applied once the parent has rendered the new list.
@@ -256,6 +345,7 @@ export default function EventTraceFields({ value, onChange, distances }: EventTr
           distanceNames={distanceNames}
           onChange={(next) => update(index, next)}
           onRemove={() => remove(index)}
+          onLiveErrorChange={onLiveBlockedChange ? handleLiveErrorChange : undefined}
         />
       ))}
 

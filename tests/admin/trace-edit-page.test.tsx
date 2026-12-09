@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const nav = vi.hoisted(() => ({
@@ -77,5 +77,36 @@ describe('Route sheet editor in the back office', () => {
   it('sends the old /traces/[id]/edit address to the back office', async () => {
     await expect(TraceEditRedirect({ params: Promise.resolve({ id: 'trace_01' }) })).rejects.toThrow(/NEXT_REDIRECT/);
     expect(nav.redirect).toHaveBeenCalledWith('/admin/traces/trace_01/edit');
+  });
+
+  it('warns and blocks saving when an activity or Google Drive viewer link is entered on edit', async () => {
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === '/api/traces/trace_01' && (!init?.method || init.method === 'GET')) {
+        return { ok: true, json: async () => trace };
+      }
+      return { ok: true, json: async () => ({ success: true }) };
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    render(<AdminTraceEditPage params={resolvedParams('trace_01')} />);
+    await screen.findByRole('heading', { level: 1, name: 'Modifier le parcours' });
+
+    const gpxInput = screen.getByLabelText('Lien GPX externe');
+    fireEvent.change(gpxInput, { target: { value: 'https://www.strava.com/activities/12345' } });
+    fireEvent.blur(gpxInput);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Lien d’activité Strava/);
+    expect(gpxInput).toHaveAttribute('aria-invalid', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les modifications' }));
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.filter(([, init]) => init?.method === 'PATCH')).toHaveLength(0)
+    );
+
+    const mapInput = screen.getByLabelText(/Lien carte externe/);
+    fireEvent.change(gpxInput, { target: { value: '' } });
+    fireEvent.change(mapInput, { target: { value: 'https://www.strava.com/routes/42' } });
+    fireEvent.blur(mapInput);
+    expect(await screen.findByText(/Parcours Strava/)).toBeInTheDocument();
   });
 });
