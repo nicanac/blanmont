@@ -204,6 +204,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.130.6] - 2026-12-09
+
+### Fixed
+- fix(admin): the Secrétaire can record the cotisation of an administrator or owner account, the rest of that account stays admin-only (#568) (`ada144f1`)
 ## [0.130.5] - 2026-12-09
 
 ### Fixed
