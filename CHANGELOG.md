@@ -205,6 +205,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.131.0] - 2026-12-09
+
+### Added
+- feat(traces): validate trace links and probe GPX availability (#569) (`d6879f8`)
 ## [0.130.6] - 2026-12-09
 
 ### Fixed
