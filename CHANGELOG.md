@@ -203,6 +203,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.130.5] - 2026-12-09
+
+### Fixed
+- fix(calendrier): « Peloton au départ » in the ride sheet keeps adding members who vote after Pointage Express was opened for the ride (#567) (`a194fbe`)
 ## [0.130.4] - 2026-12-09
 
 ### Fixed
