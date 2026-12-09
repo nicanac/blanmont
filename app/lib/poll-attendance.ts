@@ -139,10 +139,13 @@ export interface CalendarAttendee {
 /**
  * Riders of a ride as the public calendar lists them.
  *
- * - Once the captain has run the poll pre-check (`pollPrefill` is set) the check-in list is the
- *   final word: a no-show he unticked must not come back from the poll.
- * - Before that, the check-in list (often empty) is completed with the poll respondents, so the
- *   calendar shows who signed up as soon as they vote.
+ * - The check-in list (often empty) is completed with the poll respondents, so the calendar shows
+ *   who signed up as soon as they vote.
+ * - A respondent the poll pre-check already ticked and the captain unticked (a no-show) never
+ *   comes back from the poll: `pollPrefill.memberIds` keeps his id.
+ * - Once the ride is over (`rideOver`) and the pre-check ran, the check-in list is the final word.
+ *   Before that, members who vote after the pre-check still show: opening Pointage Express on an
+ *   upcoming ride runs the pre-check with the few early voters, and the drawer stopped at them.
  * - `photoById` (member id → photo) adds each rider's photo.
  */
 export function calendarAttendees(
@@ -151,7 +154,8 @@ export function calendarAttendees(
     pollPrefill?: PollPrefillRecord;
   } | null | undefined,
   respondents: readonly Pick<PollRespondent, 'memberId' | 'name' | 'group'>[] = [],
-  photoById: ReadonlyMap<string, string | undefined> = new Map()
+  photoById: ReadonlyMap<string, string | undefined> = new Map(),
+  rideOver = false
 ): CalendarAttendee[] {
   const withPhoto = (memberId: string): { photoUrl?: string } => {
     const photoUrl = photoById.get(memberId);
@@ -159,9 +163,9 @@ export function calendarAttendees(
   };
   const checkedIn = Object.values(attendance?.members ?? {});
   const result: CalendarAttendee[] = checkedIn.map((m) => ({ name: m.name, group: m.group, ...withPhoto(m.memberId) }));
-  if (attendance?.pollPrefill) return result;
+  if (attendance?.pollPrefill && rideOver) return result;
 
-  const known = new Set(checkedIn.map((m) => m.memberId));
+  const known = new Set([...checkedIn.map((m) => m.memberId), ...prefilledMemberIds(attendance?.pollPrefill)]);
   for (const r of respondents) {
     if (known.has(r.memberId)) continue;
     known.add(r.memberId);

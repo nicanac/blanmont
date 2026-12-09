@@ -59,8 +59,13 @@ export default async function CalendarPage() {
   // Build attendance map: eventId -> { name, group, photoUrl }[] (check-in list completed by the poll).
   const attendanceMap: Record<string, CalendarAttendee[]> = {};
   const attendanceByEvent = new Map(allAttendance.map((att) => [att.eventId, att]));
+  // A ride is over the day after it: until then, late poll voters still join the list.
+  const todayIso = getTodayIso();
+  const isoDateById = new Map(events.map((e) => [e.id, e.isoDate]));
   for (const eventId of new Set([...attendanceByEvent.keys(), ...Object.keys(pollRespondents)])) {
-    const attendees = calendarAttendees(attendanceByEvent.get(eventId), pollRespondents[eventId], photoById);
+    const isoDate = isoDateById.get(eventId);
+    const rideOver = !isoDate || isoDate < todayIso;
+    const attendees = calendarAttendees(attendanceByEvent.get(eventId), pollRespondents[eventId], photoById, rideOver);
     if (attendees.length > 0) attendanceMap[eventId] = attendees;
   }
 

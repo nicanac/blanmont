@@ -119,8 +119,8 @@ export function inRideReviewWindow(
 }
 
 /**
- * Did the member ride it? Same rule as the calendar's "Peloton au départ" list
- * (calendarAttendees): once the captain ran the poll pre-check the check-in list is final,
+ * Did the member ride it? Same rule as the calendar's "Peloton au départ" list of a finished
+ * ride (calendarAttendees): once the captain ran the poll pre-check the check-in list is final,
  * before that a "present" poll answer counts too.
  */
 export function memberRodeRide(
