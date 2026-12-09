@@ -9,13 +9,19 @@ import {
   pollWeekendFor,
   type PollRespondent,
 } from './poll-attendance';
+import { pickWeekendPoll } from './poll-selection';
 import type { CalendarEvent, WeekendPoll } from '../types';
 
-/** The poll of each weekend; the first one listed wins, like `getWeekendPollByDate`. */
+/**
+ * The poll of each weekend (`pickWeekendPoll`: the open one, else the newest). Not the first
+ * one listed: when a poll is re-created for a weekend, the replaced one is closed with its old
+ * votes, and the calendar showed those riders while /sondage showed the new poll's.
+ */
 function pollsByWeekend(polls: readonly WeekendPoll[]): Map<string, WeekendPoll> {
   const byWeekend = new Map<string, WeekendPoll>();
-  for (const poll of polls) {
-    if (poll.weekendIsoDate && !byWeekend.has(poll.weekendIsoDate)) byWeekend.set(poll.weekendIsoDate, poll);
+  for (const weekend of new Set(polls.map((p) => p.weekendIsoDate).filter(Boolean))) {
+    const poll = pickWeekendPoll(polls, weekend);
+    if (poll) byWeekend.set(weekend, poll);
   }
   return byWeekend;
 }

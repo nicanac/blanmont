@@ -49,6 +49,26 @@ export function pickActivePoll(polls: readonly WeekendPoll[], todayIso: string):
 }
 
 /**
+ * The poll that holds a weekend's votes, whatever today is (the calendar's riders, the
+ * Pointage Express pre-check, ride reviews read it before, during and after the weekend).
+ * Creating an active poll closes the other polls of its weekend (`pollsReplacedBy`), so the
+ * replaced ones keep their old votes: the poll the club voted on is the open one, else the
+ * newest. Drafts never held votes and are skipped. Null when the weekend has no such poll.
+ */
+export function pickWeekendPoll(
+  polls: readonly WeekendPoll[],
+  weekendIsoDate: string
+): WeekendPoll | null {
+  const rank = (p: WeekendPoll): number => (p.status === 'active' ? 0 : 1);
+  return (
+    polls
+      .filter((p) => p.weekendIsoDate === weekendIsoDate && p.status !== 'draft')
+      .sort((a, b) => rank(a) - rank(b) || (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))[0] ??
+    null
+  );
+}
+
+/**
  * The next available weekend poll for admin management:
  * 1. The active current poll (`pickActivePoll`), if one exists.
  * 2. Otherwise the nearest upcoming `draft` poll whose weekend is not yet over
