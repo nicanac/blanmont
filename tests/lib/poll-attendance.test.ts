@@ -125,10 +125,34 @@ describe('riders shown in the public calendar drawer', () => {
     ]);
   });
 
-  it('keeps the captain list as is once the poll pre-check ran (an unticked no-show stays out)', () => {
+  it('keeps the captain list as is once the ride is over and the pre-check ran', () => {
     const attendance = { members: { ana: member('ana') }, pollPrefill: { at: '2026-11-28T08:00:00Z' } };
-    expect(calendarAttendees(attendance, [respondent('ana'), respondent('bob')])).toEqual([
+    expect(calendarAttendees(attendance, [respondent('ana'), respondent('bob')], new Map(), true)).toEqual([
       { name: 'ANA', group: 'A' },
+    ]);
+  });
+
+  it('still adds members who voted after an early pre-check of an upcoming ride', () => {
+    // Pointage Express opened on Wednesday ticked the only voter so far; five more voted since.
+    const attendance = {
+      members: { ana: member('ana') },
+      pollPrefill: { at: '2026-12-09T08:00:00Z', memberIds: { ana: true as const } },
+    };
+    expect(calendarAttendees(attendance, [respondent('ana'), respondent('bob'), respondent('cid')])).toEqual([
+      { name: 'ANA', group: 'A' },
+      { name: 'BOB', group: 'A' },
+      { name: 'CID', group: 'A' },
+    ]);
+  });
+
+  it('never brings back a respondent the pre-check ticked and the captain unticked', () => {
+    const attendance = {
+      members: { ana: member('ana') },
+      pollPrefill: { at: '2026-12-12T12:30:00Z', memberIds: { ana: true as const, bob: true as const } },
+    };
+    expect(calendarAttendees(attendance, [respondent('ana'), respondent('bob'), respondent('cid')])).toEqual([
+      { name: 'ANA', group: 'A' },
+      { name: 'CID', group: 'A' },
     ]);
   });
 });
