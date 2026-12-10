@@ -153,10 +153,9 @@ describe('created role names', () => {
     expect(matrixRoleNameError('Secretaire', [])).toMatch(/déjà un rôle du club/);
     expect(matrixRoleNameError('Président', [])).toMatch(/déjà un rôle du club/);
     expect(matrixRoleNameError('Webmaster adjoint', [])).toMatch(/droits administrateur/);
-    // The member form would read these as Capitaine de Route / Membre.
-    expect(matrixRoleNameError('Capitaine adjoint', [])).toMatch(/contient le nom d’un rôle du club/);
-    expect(matrixRoleNameError('Resp. membres', [])).toMatch(/contient le nom d’un rôle du club/);
-    expect(matrixRoleNameError('Resp. adherents', [])).toMatch(/contient le nom d’un rôle du club/);
+    // The member form matches whole names only, so a name that merely contains a club role name is fine.
+    expect(matrixRoleNameError('Capitaine adjoint', [])).toBeNull();
+    expect(matrixRoleNameError('Membre du comité', [])).toBeNull();
     expect(matrixRoleNameError(' traceur ', ['Traceur'])).toMatch(/existe déjà/);
     expect(matrixRoleNameError('T', [])).toMatch(/2 à 40/);
     expect(matrixRoleNameError('x'.repeat(41), [])).toMatch(/2 à 40/);

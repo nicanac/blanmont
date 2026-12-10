@@ -1,4 +1,4 @@
-import { CLUB_ROLES, foldRole, isAdminRole, isStandardClubRole } from './roles';
+import { CLUB_ROLES, foldRole, isAdminRole } from './roles';
 
 /**
  * Back-office sections (RBAC registry, spec: docs/admin-rbac.md). Client-safe: no server imports.
@@ -130,10 +130,6 @@ export function matrixRoleNameError(label: string, others: readonly string[]): s
   if (CLUB_ROLE_NAMES.has(folded)) return `« ${name} » est déjà un rôle du club.`;
   // isAdminRole also matches look-alikes ("Admin adjoint"): such a name already makes its holders admins.
   if (isAdminRole(name)) return `« ${name} » donne déjà les droits administrateur : choisissez un autre nom.`;
-  // The member form matches club roles by part of the name: « Capitaine adjoint » would tick Capitaine de Route.
-  if (isStandardClubRole(name) || isStandardClubRole(folded)) {
-    return `« ${name} » contient le nom d’un rôle du club : choisissez un autre nom.`;
-  }
   if (others.some((o) => foldRole(o) === folded)) return `Le rôle « ${name} » existe déjà.`;
   return null;
 }
