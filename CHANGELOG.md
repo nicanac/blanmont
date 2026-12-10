@@ -207,6 +207,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.132.0] - 2026-12-10
+
+### Added
+- feat(ui): show picture and trace upload status and animate page navigation (#572) (`de07eaa`)
 ## [0.131.1] - 2026-12-10
 
 ### Fixed
