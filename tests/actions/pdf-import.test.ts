@@ -13,14 +13,24 @@ vi.mock('next/cache', () => ({
   revalidatePath: vi.fn(),
 }));
 
-// Mock pdf-parse v2: mockPdf stands in for PDFParse#getText
+// mockPdf stands in for the PDF reader: it returns the text runs of each page.
 const mockPdf = vi.hoisted(() => vi.fn());
-vi.mock('pdf-parse', () => ({
-  PDFParse: class {
-    getText = mockPdf;
-    destroy = vi.fn().mockResolvedValue(undefined);
-  },
+vi.mock('@/app/lib/calendar-pdf', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/app/lib/calendar-pdf')>()),
+  readPdfTextItems: mockPdf,
 }));
+
+const run = (str: string, x: number, y: number, width = 20) => ({ str, x, y, width });
+const header = [run('Lieu', 259, 552, 7), run('Distances', 292, 552, 15), run('Départ', 319, 552, 10), run('Adresse du rendez-vous', 378, 552, 40)];
+/** One table row: date, ride name, place, distances, departure, meeting point. */
+const row = (y: number, date: string, name: string, place: string, distances: string, departure: string, address: string) => [
+  run(date, 153, y, 22),
+  run(name, 200, y, 20),
+  run(place, 255, y, 15),
+  run(distances, 294, y, 11),
+  run(departure, 321, y, 8),
+  run(address, 390, y, 17),
+];
 
 describe('PDF Calendar Ingestion Actions', () => {
   beforeEach(() => {
@@ -48,9 +58,13 @@ describe('PDF Calendar Ingestion Actions', () => {
         isAdmin: true,
       } as any);
 
-      mockPdf.mockResolvedValue({
-        text: 'Samedi 16 mai 2026 Club Blanmont 70-90 8h30 FECHERE\nDimanche 24 mai 2026 Sortie Wavre 80-100 9h00 Place Communale',
-      });
+      mockPdf.mockResolvedValue([
+        [
+          ...header,
+          ...row(540, '16 mai 2026', 'Club', 'Blanmont', '70-90', '8h30', 'FECHERE'),
+          ...row(530, '24 mai 2026', 'Sortie', 'Wavre', '80-100', '9h00', 'Place Communale'),
+        ],
+      ]);
 
       const formData = new FormData();
       const fakeFile = new File(['fake-pdf'], 'programme.pdf', { type: 'application/pdf' });
@@ -65,7 +79,8 @@ describe('PDF Calendar Ingestion Actions', () => {
       expect(result.events?.[0].location).toBe('Blanmont');
       expect(result.events?.[0].address).toBe('Place de Féchère');
       expect(result.events?.[1].isoDate).toBe('2026-05-24');
-      expect(result.events?.[1].location).toBe('Sortie Wavre');
+      expect(result.events?.[1].location).toBe('Wavre');
+      expect(result.events?.[1].remarks).toBe('Sortie');
     });
 
     it('returns error when PDF text has no recognizable events', async () => {
@@ -74,9 +89,7 @@ describe('PDF Calendar Ingestion Actions', () => {
         isAdmin: true,
       } as any);
 
-      mockPdf.mockResolvedValue({
-        text: 'Document sans aucune date de sortie valide.',
-      });
+      mockPdf.mockResolvedValue([[run('Document sans aucune date de sortie valide.', 100, 500)]]);
 
       const formData = new FormData();
       const fakeFile = new File(['fake-pdf'], 'empty.pdf', { type: 'application/pdf' });
@@ -184,6 +197,50 @@ describe('PDF Calendar Ingestion Actions', () => {
       expect(setMock.mock.calls[2][0]).toMatchObject({ traceId: 'dyle' });
     });
 
+    it('replaces the rides still to come on the imported dates, never a past one', async () => {
+      vi.spyOn(adminAccessModule, 'requireSectionAccess').mockResolvedValue({ id: 'admin-1', isAdmin: true } as any);
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-12-10T12:00:00Z'));
+      const removed: string[] = [];
+      const setMock = vi.fn().mockResolvedValue(undefined);
+      const child = vi.fn((id: string) => ({ set: setMock, remove: vi.fn(async () => void removed.push(id)) }));
+      const once = vi.fn().mockResolvedValue({
+        val: () => ({
+          '-Nprefill1': { isoDate: '2027-01-02', location: 'Blanmont' }, // prefilled, same date: replaced
+          '20270102-Blanmont': { isoDate: '2027-01-02', location: 'Blanmont' }, // overwritten by the import
+          '-Nprefill2': { isoDate: '2027-01-16', location: 'Blanmont' }, // date not in the import: kept
+          'event_old': { isoDate: '2026-12-05', location: 'Blanmont' }, // past ride: kept
+        }),
+      });
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: vi.fn().mockReturnValue({ child, once }) } as any);
+
+      const result = await saveImportedEventsAction(
+        [
+          { isoDate: '2027-01-02', location: 'Blanmont' },
+          { isoDate: '2026-12-05', location: 'Blanmont' },
+        ] as any[],
+        { replaceDates: true }
+      );
+      vi.useRealTimers();
+
+      expect(result).toMatchObject({ success: true, count: 2, removed: 1 });
+      expect(removed).toEqual(['-Nprefill1']);
+      expect(result.message).toMatch(/1 ancienne sortie remplacée/);
+    });
+
+    it('leaves the other rides of those dates alone without the replace option', async () => {
+      vi.spyOn(adminAccessModule, 'requireSectionAccess').mockResolvedValue({ id: 'admin-1', isAdmin: true } as any);
+      const once = vi.fn();
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({
+        ref: vi.fn().mockReturnValue({ child: vi.fn().mockReturnValue({ set: vi.fn() }), once }),
+      } as any);
+
+      const result = await saveImportedEventsAction([{ isoDate: '2027-01-02', location: 'Blanmont' }] as any[]);
+
+      expect(result).toMatchObject({ success: true, count: 1, removed: 0 });
+      expect(once).not.toHaveBeenCalled();
+    });
+
     it('handles database errors during save', async () => {
       vi.spyOn(adminAccessModule, 'requireSectionAccess').mockResolvedValue({
         id: 'admin-1',
@@ -216,9 +273,7 @@ describe('PDF Calendar Ingestion Actions', () => {
         isAdmin: true,
       } as any);
 
-      mockPdf.mockResolvedValue({
-        text: 'Samedi 16 mai 2026 Club Blanmont 70-90 8h30 FECHERE',
-      });
+      mockPdf.mockResolvedValue([[...header, ...row(540, '16 mai 2026', 'Club', 'Blanmont', '70-90', '8h30', 'FECHERE')]]);
 
       const setMock = vi.fn().mockResolvedValue(undefined);
       const childMock = vi.fn().mockReturnValue({ set: setMock });

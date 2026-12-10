@@ -49,6 +49,9 @@ export default function ImportEventsPage() {
   const [gpxBlurred, setGpxBlurred] = useState<Record<string, boolean>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successCount, setSuccessCount] = useState<number>(0);
+  const [removedCount, setRemovedCount] = useState<number>(0);
+  // A new programme replaces what is planned on its dates (prefilled rides, an earlier version).
+  const [replaceDates, setReplaceDates] = useState(true);
 
   // Step 1: Upload and Parse PDF
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -180,9 +183,10 @@ export default function ImportEventsPage() {
         gpxUrl: e.gpxUrl || '',
       }));
 
-      const res = await saveImportedEventsAction(cleanEventsToSave);
+      const res = await saveImportedEventsAction(cleanEventsToSave, { replaceDates });
       if (res.success) {
         setSuccessCount(res.count || selectedEvents.length);
+        setRemovedCount(res.removed ?? 0);
         setStep('success');
       } else {
         setErrorMessage(res.message || 'Échec de l’importation.');
@@ -327,6 +331,7 @@ export default function ImportEventsPage() {
                     <th scope="col" className={cn(previewThClass, 'min-w-[90px]')}>Départ</th>
                     <th scope="col" className={cn(previewThClass, 'min-w-[150px]')}>Lieu RDV / Adresse</th>
                     <th scope="col" className={cn(previewThClass, 'min-w-[160px]')}>Remarques</th>
+                    <th scope="col" className={cn(previewThClass, 'min-w-[160px]')}>Alternative</th>
                     <th scope="col" className={cn(previewThClass, 'min-w-[160px]')}>Trace GPX (Lien)</th>
                     <th scope="col" className={cn(previewThClass, 'w-12 text-center')}>
                       <span className="sr-only">Actions</span>
@@ -424,6 +429,19 @@ export default function ImportEventsPage() {
                         />
                       </td>
 
+                      {/* Alternative (shown as « Raccourci » on the calendar) */}
+                      <td data-label="Alternative" className={previewTdClass}>
+                        <input
+                          id={`event-alternative-${event.id}`}
+                          type="text"
+                          aria-label={`Alternative pour ${event.location || 'l\'événement'}`}
+                          value={event.alternative || ''}
+                          placeholder="Optionnel"
+                          onChange={(e) => handleFieldChange(event.id, 'alternative', e.target.value)}
+                          className={cellInputClass}
+                        />
+                      </td>
+
                       {/* GPX Url */}
                       <td data-label="Trace GPX (Lien)" className={previewTdClass}>
                         {(() => {
@@ -498,9 +516,21 @@ export default function ImportEventsPage() {
 
           {/* Confirmation bar: stays in view while the table scrolls. */}
           <div className={cn(adminBandClass, 'sticky bottom-4 z-20 flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between')}>
-            <p className="text-xs text-ink-2 dark:text-snow-2">
-              <strong className="font-semiwide tabular-nums text-ink dark:text-snow">{selectedCount}</strong> sortie{plural(selectedCount)} prête{plural(selectedCount)} à être ajoutée{plural(selectedCount)} au calendrier.
-            </p>
+            <div className="space-y-1.5">
+              <p className="text-xs text-ink-2 dark:text-snow-2">
+                <strong className="font-semiwide tabular-nums text-ink dark:text-snow">{selectedCount}</strong> sortie{plural(selectedCount)} prête{plural(selectedCount)} à être ajoutée{plural(selectedCount)} au calendrier.
+              </p>
+              <label htmlFor="import-replace-dates" className="flex items-center gap-2 text-xs text-ink-2 dark:text-snow-2">
+                <input
+                  id="import-replace-dates"
+                  type="checkbox"
+                  checked={replaceDates}
+                  onChange={(e) => setReplaceDates(e.target.checked)}
+                  className={adminCheckboxClass}
+                />
+                <span>Remplacer les sorties à venir déjà prévues à ces dates</span>
+              </label>
+            </div>
 
             <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center">
               <button type="button" onClick={() => setStep('upload')} className={buttonVariants({ variant: 'admin-secondary' })}>
@@ -526,6 +556,12 @@ export default function ImportEventsPage() {
           <p role="status" className="text-sm text-ink-2 dark:text-snow-2">
             <strong className="font-semiwide tabular-nums text-ink dark:text-snow">{successCount} événements</strong> ont été
             enregistrés et sont désormais visibles sur le calendrier public.
+            {removedCount > 0 && (
+              <>
+                {' '}
+                <strong className="font-semiwide tabular-nums text-ink dark:text-snow">{removedCount}</strong> ancienne{plural(removedCount)} sortie{plural(removedCount)} prévue{plural(removedCount)} à ces dates {removedCount > 1 ? 'ont' : 'a'} été supprimée{plural(removedCount)}.
+              </>
+            )}
           </p>
           <div className="action-row mt-5 flex flex-wrap gap-3">
             <Link href="/admin/events" className={buttonVariants({ variant: 'admin-primary' })}>
