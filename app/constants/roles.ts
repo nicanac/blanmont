@@ -156,21 +156,21 @@ export function primaryRoleLabel(roles: string[] | string | undefined | null): s
   return first ? roleLabel(first) : 'Membre';
 }
 
+/** Whole-name match of a stored role against a standard role (key, label or synonym): "Membre du comité" is not "Membre". */
+function namesStandardRole(role: string, def: RoleDefinition): boolean {
+  const folded = foldRole(role);
+  return [def.key, def.label, ...def.synonyms].some((s) => foldRole(s) === folded);
+}
+
 /**
- * Checks if a member has a specific role by key or synonym (case and accent insensitive).
+ * Checks if a member has a specific role by key or synonym (case and accent insensitive, whole names only).
  */
 export function hasClubRole(roles: string[] | string | undefined | null, roleKey: string): boolean {
   const normalized = normalizeRoles(roles);
   const def = CLUB_ROLES.find((r) => r.key === roleKey);
 
   if (def) {
-    return normalized.some((r) => {
-      const lower = r.toLowerCase();
-      return (
-        lower === def.key.toLowerCase() ||
-        def.synonyms.some((syn) => lower.includes(syn) || syn.includes(lower))
-      );
-    });
+    return normalized.some((r) => namesStandardRole(r, def));
   }
 
   // Fallback direct check
@@ -234,12 +234,7 @@ export function checkIsAdmin(
  * Checks if a role matches any of the standard club roles.
  */
 export function isStandardClubRole(role: string): boolean {
-  const lower = role.toLowerCase().trim();
-  return CLUB_ROLES.some(
-    (def) =>
-      lower === def.key.toLowerCase() ||
-      def.synonyms.some((syn) => lower === syn || lower.includes(syn))
-  );
+  return CLUB_ROLES.some((def) => namesStandardRole(role, def));
 }
 
 /**
@@ -255,13 +250,7 @@ export function toggleClubRole(
   if (!def) return normalized;
 
   // Filter out this role and any of its synonyms
-  const filtered = normalized.filter((r) => {
-    const lower = r.toLowerCase();
-    return (
-      lower !== def.key.toLowerCase() &&
-      !def.synonyms.some((syn) => lower.includes(syn) || syn.includes(lower))
-    );
-  });
+  const filtered = normalized.filter((r) => !namesStandardRole(r, def));
 
   if (enable) {
     return [...filtered, def.key];
@@ -323,6 +312,7 @@ export const SUGGESTED_SPECIALTIES = [
   'Resp. Calendrier',
   'Resp. maillots',
   'Vice-Président',
+  'Effectif Comité',
   'Resp. section VTT',
   'Sécurité',
 ];

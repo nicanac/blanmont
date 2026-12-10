@@ -80,6 +80,16 @@ describe('roles constants & utils', () => {
     expect(isStandardClubRole('Resp. maillots')).toBe(false);
   });
 
+  it('keeps a specialty that contains a standard name as a custom role (Membre du comité is not Membre)', () => {
+    expect(isStandardClubRole('Membre du comité')).toBe(false);
+    expect(isStandardClubRole('Vice-Président')).toBe(false);
+    expect(isStandardClubRole('Membre')).toBe(true);
+    expect(extractCustomRoles(['Member', 'Membre du comité', 'Vice-Président'])).toEqual(['Membre du comité', 'Vice-Président']);
+    // The Member card is not lit by the specialty, and switching Member off keeps it.
+    expect(hasClubRole(['Membre du comité'], 'Member')).toBe(false);
+    expect(toggleClubRole(['Member', 'Membre du comité'], 'Member', false)).toEqual(['Membre du comité']);
+  });
+
   it('extracts custom roles correctly from mixed array', () => {
     const roles = ['Member', 'Admin', 'Traceur', 'Resp. Calendrier'];
     const custom = extractCustomRoles(roles);
