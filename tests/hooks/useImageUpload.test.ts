@@ -1,147 +1,141 @@
-/**
- * @vitest-environment jsdom
- */
+/** @vitest-environment jsdom */
 import { renderHook, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useImageUpload } from '@/app/hooks/useImageUpload';
 
+class UploadRequest {
+  static latest: UploadRequest;
+  upload = {
+    onprogress: null as ((event: ProgressEvent) => void) | null,
+    onload: null as (() => void) | null,
+  };
+  onload: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  ontimeout: (() => void) | null = null;
+  onabort: (() => void) | null = null;
+  status = 200;
+  response: unknown = { url: 'https://example.com/image.jpg' };
+  responseType = '';
+  timeout = 0;
+  open = vi.fn();
+  send = vi.fn<(body: FormData) => void>();
+  abort = vi.fn(() => this.onabort?.());
+
+  constructor() {
+    UploadRequest.latest = this;
+  }
+}
+
 describe('useImageUpload', () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    global.fetch = vi.fn();
-  });
+  beforeEach(() => vi.stubGlobal('XMLHttpRequest', UploadRequest));
+  afterEach(() => vi.unstubAllGlobals());
 
-  afterEach(() => {
-    vi.restoreAllMocks();
-    vi.useRealTimers();
-  });
+  const file = new File(['picture'], 'test.png', { type: 'image/png' });
 
-  it('should initialize with correct default state', () => {
+  it('reports measured bytes, then processing, and only succeeds after the server responds', async () => {
     const { result } = renderHook(() => useImageUpload());
-
-    expect(result.current.progress).toBe(0);
-    expect(result.current.error).toBeNull();
-    expect(result.current.isUploading).toBe(false);
-    expect(typeof result.current.uploadImage).toBe('function');
-  });
-
-  it('should handle successful upload and update progress', async () => {
-    const mockUrl = 'https://example.com/image.jpg';
-    (global.fetch as any).mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ url: mockUrl }),
-    });
-
-    const { result } = renderHook(() => useImageUpload());
-    const file = new File(['dummy content'], 'test.png', { type: 'image/png' });
-
-    let uploadPromise: Promise<string>;
-
+    let pending!: Promise<string>;
     act(() => {
-      uploadPromise = result.current.uploadImage(file, 'test-path');
+      pending = result.current.uploadImage(file, 'members/test');
     });
-
-    // Check immediate state change
+    const xhr = UploadRequest.latest;
+    expect(xhr.open).toHaveBeenCalledWith('POST', '/api/upload');
+    const body = xhr.send.mock.calls[0][0];
+    expect(body.get('file')).toBe(file);
+    expect(body.get('path')).toBe('members/test');
     expect(result.current.isUploading).toBe(true);
-    expect(result.current.error).toBeNull();
     expect(result.current.progress).toBe(0);
 
-    // Fast-forward time to simulate progress
-    act(() => {
-      vi.advanceTimersByTime(100);
+    act(() =>
+      xhr.upload.onprogress?.(
+        new ProgressEvent('progress', { lengthComputable: true, loaded: 25, total: 100 })
+      )
+    );
+    expect(result.current.progress).toBe(25);
+    act(() => xhr.upload.onload?.());
+    expect(result.current.progress).toBeNull();
+    expect(result.current.isUploading).toBe(true);
+    await act(async () => {
+      xhr.onload?.();
+      expect(await pending).toBe('https://example.com/image.jpg');
     });
-    expect(result.current.progress).toBe(10);
-
-    act(() => {
-      vi.advanceTimersByTime(200);
-    });
-    expect(result.current.progress).toBe(30);
-
-    // Resolve the fetch promise
-    const url = await act(async () => {
-      return await uploadPromise;
-    });
-
-    expect(url).toBe(mockUrl);
-    expect(result.current.isUploading).toBe(false);
     expect(result.current.progress).toBe(100);
-
-    // Verify fetch was called correctly
-    expect(global.fetch).toHaveBeenCalledTimes(1);
-    expect(global.fetch).toHaveBeenCalledWith('/api/upload', expect.objectContaining({
-      method: 'POST',
-      body: expect.any(FormData),
-    }));
-  });
-
-  it('should handle API error gracefully', async () => {
-    const errorMessage = 'Custom upload error';
-    (global.fetch as any).mockResolvedValueOnce({
-      ok: false,
-      json: async () => ({ error: errorMessage }),
-    });
-
-    const { result } = renderHook(() => useImageUpload());
-    const file = new File(['dummy content'], 'test.png', { type: 'image/png' });
-
-    let uploadPromise: Promise<string>;
-
-    act(() => {
-      uploadPromise = result.current.uploadImage(file, 'test-path');
-    });
-
-    expect(result.current.isUploading).toBe(true);
-
-    await act(async () => {
-      await expect(uploadPromise).rejects.toThrow(errorMessage);
-    });
-
     expect(result.current.isUploading).toBe(false);
-    expect(result.current.error).toBe(errorMessage);
   });
 
-  it('should handle default API error message when none is provided', async () => {
-    (global.fetch as any).mockResolvedValueOnce({
-      ok: false,
-      json: async () => ({}),
-    });
-
+  it('does not make up percentages when the total length is unavailable', async () => {
     const { result } = renderHook(() => useImageUpload());
-    const file = new File(['dummy content'], 'test.png', { type: 'image/png' });
-
-    let uploadPromise: Promise<string>;
-
+    let pending!: Promise<string>;
     act(() => {
-      uploadPromise = result.current.uploadImage(file, 'test-path');
+      pending = result.current.uploadImage(file, 'test');
     });
-
+    act(() =>
+      UploadRequest.latest.upload.onprogress?.(new ProgressEvent('progress', { loaded: 25 }))
+    );
+    expect(result.current.progress).toBeNull();
     await act(async () => {
-      await expect(uploadPromise).rejects.toThrow('Upload failed');
+      UploadRequest.latest.onload?.();
+      await pending;
     });
-
-    expect(result.current.error).toBe('Upload failed');
   });
 
-  it('should handle network error gracefully', async () => {
-    const networkError = new Error('Network error');
-    (global.fetch as any).mockRejectedValueOnce(networkError);
-
+  it.each([
+    ['server error', 403, { error: 'Accès refusé' }, 'Accès refusé'],
+    ['non-JSON error', 502, null, 'Échec du téléversement'],
+    ['missing URL', 200, {}, 'Réponse de téléversement invalide'],
+    ['invalid response', 200, null, 'Réponse de téléversement invalide'],
+  ])('clears busy state on %s and permits retry', async (_name, status, response, message) => {
     const { result } = renderHook(() => useImageUpload());
-    const file = new File(['dummy content'], 'test.png', { type: 'image/png' });
-
-    let uploadPromise: Promise<string>;
-
+    let pending!: Promise<string>;
     act(() => {
-      uploadPromise = result.current.uploadImage(file, 'test-path');
+      pending = result.current.uploadImage(file, 'test');
     });
-
-    expect(result.current.isUploading).toBe(true);
-
+    const xhr = UploadRequest.latest;
+    xhr.status = status;
+    xhr.response = response;
     await act(async () => {
-      await expect(uploadPromise).rejects.toThrow('Network error');
+      xhr.onload?.();
+      await expect(pending).rejects.toThrow(message);
     });
-
+    expect(result.current.error).toContain(message);
     expect(result.current.isUploading).toBe(false);
-    expect(result.current.error).toBe('Network error');
+    act(() => {
+      pending = result.current.uploadImage(file, 'test');
+    });
+    expect(result.current.error).toBeNull();
+    expect(result.current.progress).toBe(0);
+    await act(async () => {
+      UploadRequest.latest.onload?.();
+      await pending;
+    });
+  });
+
+  it.each(['onerror', 'ontimeout', 'onabort'] as const)(
+    'handles %s without leaving a running upload',
+    async (event) => {
+      const { result } = renderHook(() => useImageUpload());
+      let pending!: Promise<string>;
+      act(() => {
+        pending = result.current.uploadImage(file, 'test');
+      });
+      await act(async () => {
+        UploadRequest.latest[event]?.();
+        await expect(pending).rejects.toThrow();
+      });
+      expect(result.current.isUploading).toBe(false);
+      expect(result.current.error).toBeTruthy();
+    }
+  );
+
+  it('aborts an in-flight request on unmount', async () => {
+    const { result, unmount } = renderHook(() => useImageUpload());
+    let pending!: Promise<string>;
+    act(() => {
+      pending = result.current.uploadImage(file, 'test');
+    });
+    const rejection = expect(pending).rejects.toThrow('annulé');
+    unmount();
+    await rejection;
+    expect(UploadRequest.latest.abort).toHaveBeenCalledOnce();
   });
 });

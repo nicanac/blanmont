@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { TraceLinkPrefill, TraceLinkPrefillResult } from '@/app/features/admin/trace-link';
@@ -63,6 +63,20 @@ async function pasteAndRead(user: ReturnType<typeof userEvent.setup>, text: stri
 }
 
 describe('AddTraceFlow', () => {
+  it('shows indeterminate progress while reading a link, then removes it on failure', async () => {
+    const user = userEvent.setup();
+    let finish!: (value: TraceLinkPrefillResult) => void;
+    prefillAction.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    render(<AddTraceFlow />);
+    await pasteAndRead(user, LINK);
+    expect(screen.getByRole('progressbar', { name: /Lecture du lien Garmin Connect/ })).not.toHaveAttribute('aria-valuenow');
+    expect(screen.getByRole('button', { name: 'Saisir à la main' })).toBeDisabled();
+    await act(async () => finish({ ok: false, reason: 'unreadable', error: 'Parcours indisponible.' }));
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Parcours indisponible.');
+    expect(screen.getByRole('button', { name: 'Saisir à la main' })).toBeEnabled();
+  });
+
   it('asks for the link first, with manual entry one click away', () => {
     render(<AddTraceFlow />);
     expect(screen.getByRole('heading', { name: 'Lien du parcours' })).toBeInTheDocument();
@@ -279,6 +293,26 @@ const CLIMB_GPX =
   '</trkseg></trk></gpx>';
 
 describe('AddTraceForm preview before saving', () => {
+  it('shows GPX processing and releases the form when the file cannot be read', async () => {
+    const user = userEvent.setup();
+    let failRead!: () => void;
+    const read = vi.spyOn(FileReader.prototype, 'readAsText').mockImplementation(function (this: FileReader) {
+      failRead = () => { this.dispatchEvent(new ProgressEvent('error')); };
+    });
+    try {
+      render(<AddTraceForm />);
+      await user.upload(screen.getByLabelText('Importer un fichier GPX'), new File(['gpx'], 'route.gpx'));
+      expect(screen.getByRole('progressbar', { name: 'Lecture et analyse du fichier GPX…' })).not.toHaveAttribute('aria-valuenow');
+      expect(screen.getByRole('button', { name: 'Ajouter le parcours' })).toBeDisabled();
+      act(() => failRead());
+      expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+      expect(screen.getByRole('alert')).toHaveTextContent('Impossible de lire le fichier GPX.');
+      expect(screen.getByRole('button', { name: 'Ajouter le parcours' })).toBeEnabled();
+    } finally {
+      read.mockRestore();
+    }
+  });
+
   it('reads the elevation profile and the departure from the GPX', () => {
     const preview = trackPreview(CLIMB_GPX, '');
     expect(preview.start).toEqual([50.6231, 4.6422]);

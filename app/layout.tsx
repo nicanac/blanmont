@@ -18,6 +18,7 @@ import FeedbackGate from './components/feedback/FeedbackGate';
 import PwaRegistrar from './components/pwa/PwaRegistrar';
 import { pwaMetadata, pwaViewport } from './lib/pwa/config';
 import { SITE_URL } from './constants/site';
+import { PageTransition } from './components/animate-ui/components/page-transition';
 
 import LocalClubJsonLd from './components/seo/LocalClubJsonLd';
 
@@ -136,7 +137,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <Navbar />
 
               <main id="contenu" className="min-h-[80vh] flex-grow">
-                {children}
+                <PageTransition effect="slide">{children}</PageTransition>
               </main>
 
               <ConditionalFooter>

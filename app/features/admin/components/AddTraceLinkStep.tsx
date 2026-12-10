@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react';
 import { Button, buttonVariants } from '@/app/components/ui/Button';
+import { UploadProgress } from '@/app/components/ui/UploadProgress';
 import { AdminInput, adminLabelClass } from '@/app/admin/components/AdminFields';
 import {
   adminBandClass,
@@ -132,10 +133,9 @@ export default function AddTraceLinkStep({
           Le parcours doit être visible par tous, ou partagé avec son lien. Strava : compte du club connecté.
         </p>
 
-        {/* Stable live region: announces which source is being read while the button spins. */}
-        <p role="status" className="sr-only">
-          {loading ? `Lecture du lien ${source ? TRACE_LINK_SOURCE_LABELS[source] : ''}…` : ''}
-        </p>
+        {loading && (
+          <UploadProgress className="mt-4" value={null} label={`Lecture du lien ${source ? TRACE_LINK_SOURCE_LABELS[source] : ''}…`} />
+        )}
 
         {error && (
           <div
@@ -162,7 +162,7 @@ export default function AddTraceLinkStep({
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line px-5 py-4 text-xs text-ink-3 dark:border-night-line dark:text-snow-3 sm:px-6">
         <span>Pas de lien ?</span>
-        <Button type="button" variant="admin-secondary" size="sm" onClick={() => onSkip()}>
+        <Button type="button" variant="admin-secondary" size="sm" disabled={loading} onClick={() => onSkip()}>
           Saisir à la main
         </Button>
         <span>Vous pourrez y importer un fichier GPX.</span>

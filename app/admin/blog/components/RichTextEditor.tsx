@@ -3,6 +3,7 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import Image from 'next/image';
 import { useImageUpload } from '@/app/hooks/useImageUpload';
+import { UploadProgress } from '@/app/components/ui/UploadProgress';
 import { sanitizeBlogHtml } from '@/app/lib/sanitizeHtml';
 import { toast } from 'sonner';
 import {
@@ -429,17 +430,8 @@ export default function RichTextEditor({
 
       {/* Uploading Banner */}
       {isUploading && (
-        <div className="bg-brand-tint border-b border-brand/20 px-4 py-2 text-xs flex items-center justify-between text-brand">
-          <div className="flex items-center gap-2">
-            <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-brand border-t-transparent" />
-            <span className="font-semibold">Téléversement de l&apos;image vers Cloudinary... ({progress}%)</span>
-          </div>
-          <div className="h-1.5 w-28 rounded-full bg-white overflow-hidden dark:bg-night-2">
-            <div
-              className="h-full bg-brand transition-all duration-200"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
+        <div className="border-b border-line px-4 py-3 dark:border-night-line">
+          <UploadProgress value={progress} label={progress === null ? 'Traitement de l’image…' : 'Téléversement de l’image…'} />
         </div>
       )}
 
@@ -610,18 +602,7 @@ export default function RichTextEditor({
 
                   {/* Progress */}
                   {isUploading && (
-                    <div className="space-y-1.5">
-                      <div className="flex justify-between text-xs text-ink font-semibold dark:text-snow">
-                        <span>Émission vers Cloudinary...</span>
-                        <span>{progress}%</span>
-                      </div>
-                      <div className="h-2 w-full rounded-full bg-paper-2 overflow-hidden dark:bg-night-3">
-                        <div
-                          className="h-full bg-brand transition-all duration-300"
-                          style={{ width: `${progress}%` }}
-                        />
-                      </div>
-                    </div>
+                    <UploadProgress value={progress} label={progress === null ? 'Traitement de l’image…' : 'Téléversement de l’image…'} />
                   )}
                 </div>
               ) : (

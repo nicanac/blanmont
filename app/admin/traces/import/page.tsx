@@ -26,6 +26,7 @@ import { classifyTraceLink, isBlockingTraceLink } from '@/app/lib/trace-link-val
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { Button, buttonVariants } from '@/app/components/ui/Button';
+import { UploadProgress } from '@/app/components/ui/UploadProgress';
 import { Field } from '@/app/components/ui/Field';
 import AdminPageHeader from '../../components/AdminPageHeader';
 import AdminSection from '../../components/AdminSection';
@@ -39,6 +40,7 @@ export default function AdminTraceImportPage(): React.ReactElement {
     const [, setFile] = useState<File | null>(null);
     const [preview, setPreview] = useState<TraceImportData | null>(null);
     const [loading, setLoading] = useState(false);
+    const [stage, setStage] = useState('');
     const [error, setError] = useState<string | null>(null);
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
     const [createdTraceId, setCreatedTraceId] = useState<string | null>(null);
@@ -121,6 +123,7 @@ export default function AdminTraceImportPage(): React.ReactElement {
 
     const handleUrlSubmit = async () => {
         setLoading(true);
+        setStage('Lecture du lien du parcours…');
         setError(null);
         setSuccessMessage(null);
         setStravaAuthLink(null);
@@ -162,6 +165,7 @@ export default function AdminTraceImportPage(): React.ReactElement {
 
     const parseGPX = async (file: File) => {
         setLoading(true);
+        setStage('Lecture et analyse du fichier GPX…');
         setError(null);
         try {
             const text = await file.text();
@@ -255,6 +259,7 @@ export default function AdminTraceImportPage(): React.ReactElement {
     }) => {
         if (!preview) return;
         setLoading(true);
+        setStage('Enregistrement du parcours…');
         setError(null);
 
         try {
@@ -393,7 +398,7 @@ export default function AdminTraceImportPage(): React.ReactElement {
                                         className="relative cursor-pointer rounded-md font-narrow font-bold uppercase tracking-wider text-brand-strong focus-within:outline-none focus-within:ring-2 focus-within:ring-brand focus-within:ring-offset-2 hover:underline dark:text-brand-soft"
                                     >
                                         <span>Téléverser un fichier GPX</span>
-                                        <input id="file-upload" name="file-upload" type="file" className="sr-only" accept=".gpx" onChange={handleFileChange} />
+                                        <input id="file-upload" name="file-upload" type="file" className="sr-only" accept=".gpx" onChange={handleFileChange} disabled={loading} />
                                     </label>
                                     <p className="pl-1">ou glisser-déposer</p>
                                 </div>
@@ -433,10 +438,7 @@ export default function AdminTraceImportPage(): React.ReactElement {
                 )}
 
                 {loading && (
-                    <p className="flex items-center justify-center gap-2 px-5 py-6 text-xs text-ink-2 dark:text-snow-3" role="status">
-                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-brand border-t-transparent" aria-hidden="true" />
-                        <span>Traitement en cours…</span>
-                    </p>
+                    <UploadProgress value={null} label={stage} className="px-5 py-6" />
                 )}
 
                 {error && (

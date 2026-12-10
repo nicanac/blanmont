@@ -31,6 +31,7 @@ import { HeroSettings, HeroSlide, HeroTelemetryCard, HeroIconType } from '@/app/
 import { DEFAULT_HERO_SETTINGS } from '@/app/constants/hero';
 import { sanitizeUrl } from '@/app/lib/urlUtils';
 import { useImageUpload } from '@/app/hooks/useImageUpload';
+import { UploadProgress } from '@/app/components/ui/UploadProgress';
 import HeroTelemetryFrame from '@/app/components/HeroTelemetryFrame';
 import HeroInfoStrip from '@/app/components/home/HeroInfoStrip';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
@@ -714,7 +715,7 @@ export default function AdminHeroPage(): React.ReactElement {
                       className="h-4 w-4 animate-spin motion-reduce:animate-none"
                       aria-hidden="true"
                     />
-                    <span>Téléversement ({progress} %)…</span>
+                    <span>Téléversement en cours…</span>
                   </>
                 ) : (
                   <>
@@ -723,6 +724,9 @@ export default function AdminHeroPage(): React.ReactElement {
                   </>
                 )}
               </label>
+              {isUploading && (
+                <UploadProgress value={progress} label={progress === null ? 'Traitement de la photo…' : 'Téléversement de la photo…'} />
+              )}
               <p className="text-xs text-ink-3 dark:text-snow-3">
                 Le recadrage 21:9 s’ouvre avant l’envoi.
               </p>
@@ -993,10 +997,17 @@ export default function AdminHeroPage(): React.ReactElement {
                     disabled={isProcessingCrop}
                     className="inline-flex items-center gap-2 px-6 py-2 bg-brand hover:bg-brand-strong text-white text-xs font-bold uppercase tracking-wider rounded-md transition-colors disabled:opacity-50 min-h-[40px]"
                   >
-                    {isProcessingCrop && <ArrowPathIcon className="h-4 w-4 animate-spin" />}
+                    {isProcessingCrop && <ArrowPathIcon className="h-4 w-4 animate-spin motion-reduce:animate-none" />}
                     <span>{isProcessingCrop ? 'Envoi...' : 'Valider ce cadrage & Importer'}</span>
                   </button>
                 </div>
+                {isProcessingCrop && (
+                  <UploadProgress
+                    value={isUploading ? progress : null}
+                    label={!isUploading ? 'Préparation de la photo…' : progress === null ? 'Traitement de la photo…' : 'Téléversement de la photo…'}
+                    className="dark"
+                  />
+                )}
               </div>
             </div>
           </div>
