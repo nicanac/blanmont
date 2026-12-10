@@ -8,6 +8,16 @@ import { planMembersImport, type MemberImportPlan } from '@/app/lib/members-csv'
 
 type Failure = { success: false; error: string };
 
+/** Command-palette search: id + name only (no contact or ICE data), for sessions that may open the members section. */
+export async function listMemberNamesAction(): Promise<{ id: string; name: string }[]> {
+  await requireSectionAccess('members');
+  const stored = ((await getAdminDatabase().ref('members').once('value')).val() ?? {}) as Record<string, { name?: unknown }>;
+  return Object.entries(stored)
+    .filter((entry): entry is [string, { name: string }] => typeof entry[1]?.name === 'string' && entry[1].name.trim() !== '')
+    .map(([id, m]) => ({ id, name: m.name.trim() }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+}
+
 /**
  * Names of the roles created on /admin/acces, offered as specialties in the member form so the name
  * matches the matrix exactly. Cosmetic: empty when the section is closed or the matrix unreadable.

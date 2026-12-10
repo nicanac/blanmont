@@ -28,11 +28,12 @@ import {
 } from '@heroicons/react/24/outline';
 import { JerseyIcon, TrophySquareIcon } from '@/app/components/ui/CyclingIcons';
 import { canOpenAdminPath, type MyAdminAccess } from '@/app/constants/admin-sections';
+import { listMemberNamesAction } from '../members/actions';
 
 export interface CommandItem {
   id: string;
   name: string;
-  category: 'Pages' | 'Actions Rapides';
+  category: 'Pages' | 'Actions Rapides' | 'Membres';
   description: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -305,6 +306,11 @@ const COMMAND_ITEMS: CommandItem[] = [
   },
 ];
 
+/** Lower-case without accents, so "chavee" finds "Chavée" and "evenements" finds "Événements". */
+const fold = (s: string): string => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+
+const MAX_MEMBER_RESULTS = 8;
+
 interface AdminCommandPaletteProps {
   isOpen: boolean;
   onClose: () => void;
@@ -325,16 +331,39 @@ function CommandPaletteModal({ onClose, access }: Omit<AdminCommandPaletteProps,
 
   const items = useMemo(() => COMMAND_ITEMS.filter((item) => access && canOpenAdminPath(access, item.href)), [access]);
 
+  // Members are searchable only for sessions that may open the members section; the server action re-checks it.
+  const canSearchMembers = !!access && canOpenAdminPath(access, '/admin/members');
+  const [members, setMembers] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    if (!canSearchMembers) return;
+    let live = true;
+    listMemberNamesAction().then(
+      (list) => live && setMembers(list),
+      () => {} // palette still works for pages and actions
+    );
+    return () => {
+      live = false;
+    };
+  }, [canSearchMembers]);
+
   const filteredItems = useMemo(() => {
     if (!query.trim()) return items;
-    const q = query.toLowerCase().trim();
-    return items.filter((item) => {
-      const matchName = item.name.toLowerCase().includes(q);
-      const matchDesc = item.description.toLowerCase().includes(q);
-      const matchKeywords = item.keywords.some((kw) => kw.toLowerCase().includes(q));
-      return matchName || matchDesc || matchKeywords;
-    });
-  }, [query, items]);
+    const q = fold(query.trim());
+    const pages = items.filter((item) => fold(item.name).includes(q) || fold(item.description).includes(q) || item.keywords.some((kw) => fold(kw).includes(q)));
+    const people: CommandItem[] = members
+      .filter((m) => fold(m.name).includes(q))
+      .slice(0, MAX_MEMBER_RESULTS)
+      .map((m) => ({
+        id: `member-${m.id}`,
+        name: m.name,
+        category: 'Membres',
+        description: 'Ouvrir la fiche du membre',
+        href: `/admin/members/${m.id}/edit`,
+        icon: UserCircleIcon,
+        keywords: [],
+      }));
+    return [...people, ...pages];
+  }, [query, items, members]);
 
   const handleSelect = useCallback(
     (item: CommandItem) => {
@@ -391,13 +420,13 @@ function CommandPaletteModal({ onClose, access }: Omit<AdminCommandPaletteProps,
             id="admin-command-palette-input"
             ref={inputRef}
             type="text"
-            aria-label="Rechercher une section, une action ou un module"
+            aria-label="Rechercher un membre, une section, une action ou un module"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
               setSelectedIndex(0);
             }}
-            placeholder="Rechercher une section, une action, un module... (ou taper 'sondage', 'trace')"
+            placeholder="Rechercher un membre, une section, une action... (ou taper 'sondage', 'trace')"
             className="w-full bg-transparent border-none text-sm font-medium text-ink dark:text-snow placeholder-ink-3 dark:placeholder-snow-3 focus:outline-hidden focus:ring-0"
           />
           <button
@@ -418,7 +447,7 @@ function CommandPaletteModal({ onClose, access }: Omit<AdminCommandPaletteProps,
                 Aucun résultat pour &ldquo;{query}&rdquo;
               </p>
               <p className="mt-1 text-xs text-ink-3 dark:text-snow-3">
-                Essayez des mots-clés comme &ldquo;sondage&rdquo;, &ldquo;membres&rdquo;, &ldquo;parcours&rdquo; ou &ldquo;sortie&rdquo;.
+                Essayez un nom de membre ou des mots-clés comme &ldquo;sondage&rdquo;, &ldquo;parcours&rdquo; ou &ldquo;sortie&rdquo;.
               </p>
             </div>
           ) : (
