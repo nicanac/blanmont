@@ -84,10 +84,22 @@ const radii = new Map<string, string>();
 // switch) keep theirs.
 let marks = 0;
 
-function markRoot(): void {
+const seconds = (target: TargetAndTransition): number =>
+  (target.transition as { duration?: number } | undefined)?.duration ?? 0;
+
+function markRoot(hold: number): void {
   const root = document.documentElement;
   const mark = ++marks;
   root.setAttribute('data-page-transition', '');
+  // Motion cancels the browser's own fades and plays its own, and the browser then ends the
+  // transition ~130 ms in, cutting the slide short. A silent animation on the root pseudo-element
+  // keeps the transition open until the page animations are done.
+  if (hold > 0) {
+    root.animate([{ opacity: 1 }, { opacity: 1 }], {
+      duration: hold * 1000,
+      pseudoElement: '::view-transition',
+    });
+  }
   const transition = (document as Document & { activeViewTransition?: ViewTransition | null })
     .activeViewTransition;
   const done = transition
@@ -376,17 +388,21 @@ function PageTransition({
   }, []);
 
   const animation = (types: string[]): EffectAnimation => {
-    markRoot();
     // The club's reduced-motion policy disables motion, rather than substituting a blurred fade.
-    if (reduce) return { enter: still(0), exit: still(0) };
+    if (reduce) {
+      markRoot(0);
+      return { enter: still(0), exit: still(0) };
+    }
     refreshStyle();
     const named = types.find((type): type is Effect => type in EFFECTS);
     const enter = frameOf(localRef.current!, pointRef.current);
-    return EFFECTS[named ?? effectRef.current](
+    const result = EFFECTS[named ?? effectRef.current](
       types.includes('nav-back'),
       enter,
       exitRef.current ?? enter
     );
+    markRoot(Math.max(seconds(result.enter), seconds(result.exit)));
+    return result;
   };
 
   return (
