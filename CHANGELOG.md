@@ -206,6 +206,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.131.1] - 2026-12-10
+
+### Fixed
+- fix(members): show custom roles that contain a standard role name (#573) (`5323c7e`)
 ## [0.131.0] - 2026-12-09
 
 ### Added
