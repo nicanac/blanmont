@@ -30,7 +30,40 @@ test('slides route content while leaving navigation outside the transition', asy
   expect(errors).toEqual([]);
 });
 
-test('keeps navigation usable without view transitions and with reduced motion', async ({ page }) => {
+test('lets every page animation run to its end instead of cutting it short', async ({ page }) => {
+  await page.goto('/nouveautes');
+  await expect(page.locator('[data-slot="page-transition"]')).toBeVisible();
+  await page.evaluate(() => {
+    const original = Element.prototype.animate;
+    const runs: { name: string; finished: boolean }[] = [];
+    (window as unknown as { __runs: typeof runs }).__runs = runs;
+    Element.prototype.animate = function (frames, options) {
+      const animation = original.call(this, frames, options);
+      if (
+        typeof options === 'object' &&
+        options.pseudoElement?.includes('page-') &&
+        Number(options.duration) > 0
+      ) {
+        const run = { name: options.pseudoElement, finished: false };
+        runs.push(run);
+        animation.addEventListener('finish', () => (run.finished = true));
+      }
+      return animation;
+    };
+  });
+  await page.locator('a[href="/calendrier"]').first().click();
+  await expect(page).toHaveURL(/\/calendrier$/);
+  await expect.poll(() => page.locator('html').getAttribute('data-page-transition')).toBeNull();
+  const runs = await page.evaluate(
+    () => (window as unknown as { __runs: { name: string; finished: boolean }[] }).__runs
+  );
+  expect(runs.length).toBeGreaterThan(0);
+  expect(runs.filter((run) => !run.finished)).toEqual([]);
+});
+
+test('keeps navigation usable without view transitions and with reduced motion', async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
     Object.defineProperty(document, 'startViewTransition', {
