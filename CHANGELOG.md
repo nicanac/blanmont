@@ -208,6 +208,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.132.1] - 2026-12-10
+
+### Fixed
+- fix(admin): search in Ctrl+K finds members by name, ignoring accents (#576) (`edd7b3f`)
+- fix(ui): keep the page view transition open until its animations finish (#575) (`e51ddc0`)
+- fix(admin): the calendar PDF import reads the file again instead of failing with "DOMMatrix is not defined" (#577) (`fb0d529`)
 ## [0.132.0] - 2026-12-10
 
 ### Added
