@@ -13,26 +13,14 @@ vi.mock('next/cache', () => ({
   revalidatePath: vi.fn(),
 }));
 
-// Mock pdf-parse
-const mockPdf = vi.fn();
-try {
-  const resolved = require.resolve('pdf-parse');
-  require.cache[resolved] = {
-    id: resolved,
-    filename: resolved,
-    loaded: true,
-    exports: mockPdf,
-  } as any;
-} catch {
-  // Ignore if resolve fails
-}
-
-vi.mock('pdf-parse', () => {
-  return {
-    default: mockPdf,
-    __esModule: true,
-  };
-});
+// Mock pdf-parse v2: mockPdf stands in for PDFParse#getText
+const mockPdf = vi.hoisted(() => vi.fn());
+vi.mock('pdf-parse', () => ({
+  PDFParse: class {
+    getText = mockPdf;
+    destroy = vi.fn().mockResolvedValue(undefined);
+  },
+}));
 
 describe('PDF Calendar Ingestion Actions', () => {
   beforeEach(() => {

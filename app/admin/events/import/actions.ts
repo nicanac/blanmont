@@ -4,6 +4,7 @@ import { CalendarEvent } from '@/app/types';
 import { getAdminDatabase } from '@/app/lib/firebase/admin';
 import { requireSectionAccess } from '@/app/lib/auth/admin-access';
 import { revalidateCalendarPages } from '@/app/lib/revalidate-calendar';
+import { PDFParse } from 'pdf-parse';
 import { linkRideToCatalog, validateManualRideTraceUrl } from '@/app/lib/event-trace-catalog';
 
 const MONTHS: { [key: string]: string } = {
@@ -39,17 +40,15 @@ export async function parsePdfForPreviewAction(formData: FormData): Promise<Pars
   }
 
   try {
-    type PdfParseFn = (buf: Buffer) => Promise<{ text: string }>;
-    // Kept as require on purpose: pdf-parse v1 misbehaves under ESM import and breaks Next.js server bundling.
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const pdfPackage = require('pdf-parse') as PdfParseFn & { default?: PdfParseFn };
-    const pdf: PdfParseFn = pdfPackage.default || pdfPackage;
-
-    const arrayBuffer = await file.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
-
-    const data = await pdf(buffer);
-    const text = data.text;
+    // pdf-parse v2 API. It must stay in serverExternalPackages (next.config.ts): bundled, pdf.js cannot load
+    // @napi-rs/canvas and fails with "DOMMatrix is not defined".
+    const parser = new PDFParse({ data: new Uint8Array(await file.arrayBuffer()) });
+    let text: string;
+    try {
+      text = (await parser.getText()).text;
+    } finally {
+      await parser.destroy();
+    }
 
     const events = parsePdfText(text);
 
