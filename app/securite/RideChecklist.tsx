@@ -114,17 +114,19 @@ export default function RideChecklist(): React.ReactElement {
         ))}
       </div>
 
-      <div className="grid gap-8 md:grid-cols-3">
+      <div className="grid gap-y-8 md:grid-cols-3 md:grid-rows-[auto_repeat(4,auto)] md:gap-x-8 md:gap-y-0">
         {CHECKLIST.map((group) => (
-          <fieldset key={group.id} className="min-w-0">
-            <legend className="mb-3 font-semiwide text-lg font-bold text-ink dark:text-snow">{group.title}</legend>
-            <ul className="divide-y divide-line border-y border-line dark:divide-night-line dark:border-night-line">
+          <div key={group.id} role="group" aria-labelledby={`check-${group.id}`} className="min-w-0 md:row-span-5 md:grid md:grid-rows-subgrid">
+            <h3 id={`check-${group.id}`} className="mb-3 font-semiwide text-lg font-bold text-ink dark:text-snow">
+              {group.title}
+            </h3>
+            <ul className="divide-y divide-line border-y border-line md:row-span-4 md:grid md:grid-rows-subgrid dark:divide-night-line dark:border-night-line">
               {group.items.map((item) => {
                 const on = ticked.includes(item.id);
                 const inputId = `check-${group.id}-${item.id}`;
                 return (
                   <li key={item.id}>
-                    <label htmlFor={inputId} className="group flex cursor-pointer gap-3 py-3 transition-colors hover:bg-paper-2/60 dark:hover:bg-night-3/50">
+                    <label htmlFor={inputId} className="group flex h-full cursor-pointer gap-3 py-3 transition-colors hover:bg-paper-2/60 dark:hover:bg-night-3/50">
                       <input id={inputId} type="checkbox" checked={on} onChange={() => toggle(item.id)} className="peer sr-only" />
                       <span
                         aria-hidden="true"
@@ -146,7 +148,7 @@ export default function RideChecklist(): React.ReactElement {
                 );
               })}
             </ul>
-          </fieldset>
+          </div>
         ))}
       </div>
     </div>
