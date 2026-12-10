@@ -30,6 +30,12 @@ const nextConfig: NextConfig = {
     },
   },
   devIndicators: false,
+  // pdf.js inside pdf-parse loads @napi-rs/canvas (DOMMatrix polyfill) at runtime; bundling breaks that.
+  serverExternalPackages: ['pdf-parse'],
+  // pdf.js loads @napi-rs/canvas via createRequire, which file tracing misses: ship it with the import page (Vercel).
+  outputFileTracingIncludes: {
+    '/admin/events/import': ['./node_modules/@napi-rs/canvas*/**'],
+  },
   images: {
     remotePatterns: [
       {
