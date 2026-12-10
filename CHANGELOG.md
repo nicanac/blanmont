@@ -209,6 +209,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.132.2] - 2026-12-10
+
+### Fixed
+- fix(admin): the calendar PDF import works on the live site (PDF reader file was missing from the deploy) (#579) (`737140e`)
 ## [0.132.1] - 2026-12-10
 
 ### Fixed
