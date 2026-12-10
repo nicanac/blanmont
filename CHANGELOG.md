@@ -210,6 +210,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.132.3] - 2026-12-10
+
+### Fixed
+- fix(securite): align checklist rows across the three columns (#578) (`ede53c9`)
 ## [0.132.2] - 2026-12-10
 
 ### Fixed
