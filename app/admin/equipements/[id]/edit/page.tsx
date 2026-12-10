@@ -15,6 +15,7 @@ import { JerseyIcon } from '@/app/components/ui/CyclingIcons';
 import { Equipment } from '../../../../types/equipment';
 import { EQUIPMENT_DATA, EQUIPMENT_CATEGORIES } from '../../../../data/equipment';
 import { useImageUpload } from '@/app/hooks/useImageUpload';
+import { UploadProgress } from '@/app/components/ui/UploadProgress';
 import { Spinner } from '@/app/components/ui/Spinner';
 import AdminPageHeader from '../../../components/AdminPageHeader';
 import AdminFormActions from '../../../components/AdminFormActions';
@@ -305,7 +306,7 @@ export default function EditEquipmentPage() {
 
                                 {/* Image Preview / Upload Zone */}
                                 <div
-                                    onClick={() => !formData.imageUrl && fileInputRef.current?.click()}
+                                    onClick={() => !isUploading && !formData.imageUrl && fileInputRef.current?.click()}
                                     onDrop={handleDrop}
                                     onDragOver={handleDragOver}
                                     onDragLeave={handleDragLeave}
@@ -344,15 +345,7 @@ export default function EditEquipmentPage() {
                                         </>
                                     ) : isUploading ? (
                                         <div className="flex flex-col items-center justify-center h-full p-6">
-                                            <div className="w-12 h-12 rounded-full border-2 border-brand/20 border-t-brand animate-spin mb-4"></div>
-                                            <p className="text-sm font-medium text-ink-3 dark:text-snow-3">Upload en cours...</p>
-                                            <div className="w-full max-w-[200px] mt-3 h-1.5 bg-line dark:bg-night-line rounded-full overflow-hidden">
-                                                <div
-                                                    className="h-full bg-brand transition-all duration-200"
-                                                    style={{ width: `${progress}%` }}
-                                                ></div>
-                                            </div>
-                                            <p className="mt-2 text-xs text-ink-3 dark:text-snow-3 dark:text-ink-3">{progress}%</p>
+                                            <span className="text-sm text-ink-3 dark:text-snow-3">Téléversement en cours…</span>
                                         </div>
                                     ) : (
                                         <div className="flex flex-col items-center justify-center h-full p-6 text-center">
@@ -368,6 +361,10 @@ export default function EditEquipmentPage() {
                                         </div>
                                     )}
                                 </div>
+
+                                {isUploading && (
+                                    <UploadProgress className="mt-3" value={progress} label={progress === null ? 'Traitement de l’image…' : 'Téléversement de l’image…'} />
+                                )}
 
                                 {/* Change Image Button (when image exists) */}
                                 {formData.imageUrl && !isUploading && (

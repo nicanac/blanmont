@@ -11,6 +11,7 @@ import {
   ArrowPathIcon,
 } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
+import { UploadProgress } from '@/app/components/ui/UploadProgress';
 
 import { useFocusTrap } from '@/app/hooks/useFocusTrap';
 
@@ -21,6 +22,7 @@ interface MemberCropModalProps {
   aspectRatio?: number;
   onClose: () => void;
   onCropConfirmed: (croppedBlob: Blob) => Promise<void> | void;
+  uploadProgress?: number | null;
 }
 
 export default function MemberCropModal({
@@ -30,6 +32,7 @@ export default function MemberCropModal({
   aspectRatio = 4 / 5,
   onClose,
   onCropConfirmed,
+  uploadProgress,
 }: MemberCropModalProps): React.ReactElement | null {
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
@@ -168,6 +171,14 @@ export default function MemberCropModal({
               {zoom.toFixed(1)}x
             </span>
           </div>
+
+          {isProcessing && (
+            <UploadProgress
+              value={uploadProgress ?? null}
+              label={uploadProgress === undefined ? 'Préparation de la photo…' : uploadProgress === null ? 'Traitement de la photo…' : 'Téléversement de la photo…'}
+              className="dark"
+            />
+          )}
 
           {/* Action Buttons */}
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-night-line">

@@ -4,6 +4,7 @@ import React from 'react';
 import Image from 'next/image';
 import { toast } from 'sonner';
 import { useImageUpload } from '@/app/hooks/useImageUpload';
+import { UploadProgress } from '@/app/components/ui/UploadProgress';
 import { AdminFileInput, adminInputClass } from '@/app/admin/components/AdminFields';
 import { adminEyebrowClass } from '@/app/admin/components/admin-ui';
 import { cn } from '@/app/utils/cn';
@@ -82,16 +83,7 @@ export default function MemberPhotoField({
       />
 
       {isUploading && (
-        <div
-          role="progressbar"
-          aria-label="Téléversement de la photo"
-          aria-valuenow={Math.round(progress)}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          className="h-1.5 w-full overflow-hidden rounded-full bg-paper-2 dark:bg-night-3"
-        >
-          <div className="h-full bg-brand transition-all duration-300" style={{ width: `${progress}%` }} />
-        </div>
+        <UploadProgress value={progress} label={progress === null ? 'Traitement de la photo…' : 'Téléversement de la photo…'} />
       )}
 
       <input

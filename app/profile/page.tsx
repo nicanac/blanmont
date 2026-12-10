@@ -28,6 +28,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 import { Spinner } from '../components/ui/Spinner';
+import { UploadProgress } from '../components/ui/UploadProgress';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { useIsStandalone } from '@/app/hooks/useIsStandalone';
 import AppDashboardSettings from '@/app/components/app-dashboard/AppDashboardSettings';
@@ -54,6 +55,7 @@ export default function ProfilePage(): React.ReactElement | null {
   const isApp = useIsStandalone();
   const [isEditingPhoto, setIsEditingPhoto] = useState(false);
   const [isSavingPhoto, setIsSavingPhoto] = useState(false);
+  const [photoStage, setPhotoStage] = useState('Préparation de la photo…');
 
   // Cropper State
   const [imageSrc, setImageSrc] = useState<string | null>(null);
@@ -87,6 +89,7 @@ export default function ProfilePage(): React.ReactElement | null {
     if (!imageSrc || !croppedAreaPixels || !user) return;
 
     setIsSavingPhoto(true);
+    setPhotoStage('Préparation de la photo…');
     const toastId = toast.loading('Recadrage et téléversement de votre photo...');
 
     try {
@@ -105,6 +108,7 @@ export default function ProfilePage(): React.ReactElement | null {
       formData.append('file', croppedBlob, 'profile.jpg');
       formData.append('memberId', user.id);
 
+      setPhotoStage('Téléversement et enregistrement de la photo…');
       const newUrl = await updateProfilePhotoAction(formData);
 
       if (newUrl) {
@@ -402,6 +406,7 @@ export default function ProfilePage(): React.ReactElement | null {
                   />
                 </div>
 
+                {isSavingPhoto && <UploadProgress value={null} label={photoStage} />}
                 <div className="flex justify-end gap-2.5 pt-2 border-t border-paper-2 dark:border-night-line">
                   <button
                     type="button"

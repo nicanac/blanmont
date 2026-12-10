@@ -7,6 +7,7 @@ import type { ComponentType } from 'react';
 import { TrashIcon } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 import { useImageUpload } from '@/app/hooks/useImageUpload';
+import { UploadProgress } from '@/app/components/ui/UploadProgress';
 import { buttonVariants } from '@/app/components/ui/Button';
 import { cn } from '@/app/utils/cn';
 import AdminFormActions from '@/app/admin/components/AdminFormActions';
@@ -189,19 +190,7 @@ export default function BlogPostForm({
                 </div>
 
                 {isUploading && (
-                  <div
-                    role="progressbar"
-                    aria-label="Téléversement de l’image"
-                    aria-valuenow={Math.round(progress)}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    className="h-1.5 w-full overflow-hidden rounded-full bg-paper-2 dark:bg-night-line"
-                  >
-                    <div
-                      className="h-full bg-brand transition-all duration-300"
-                      style={{ width: `${progress}%` }}
-                    />
-                  </div>
+                  <UploadProgress value={progress} label={progress === null ? 'Traitement de l’image…' : 'Téléversement de l’image…'} />
                 )}
 
                 {value.coverImage && (

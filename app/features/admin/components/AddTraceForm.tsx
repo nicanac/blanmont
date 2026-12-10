@@ -16,6 +16,7 @@ import {
 } from '@/app/admin/components/admin-ui';
 import { cn } from '@/app/utils/cn';
 import { Button } from '@/app/components/ui/Button';
+import { UploadProgress } from '@/app/components/ui/UploadProgress';
 import AdminFormActions from '@/app/admin/components/AdminFormActions';
 import {
   AdminField,
@@ -300,10 +301,18 @@ export default function AddTraceForm({
     setIsParsingGpx(true);
     setFileError('');
     const reader = new FileReader();
+    reader.onerror = () => {
+      setFileError('Impossible de lire le fichier GPX. Réessayez.');
+      setIsParsingGpx(false);
+    };
+    reader.onabort = () => {
+      setFileError('Lecture du fichier GPX annulée.');
+      setIsParsingGpx(false);
+    };
     reader.onload = (event) => {
       try {
         const text = event.target?.result as string;
-        if (!text) return;
+        if (!text) throw new Error('empty GPX');
         const geoJson = gpx(new DOMParser().parseFromString(text, 'text/xml'));
         const { totalDistance, totalElevation, latLngs } = gpxStats(geoJson);
         if (latLngs.length < 2) throw new Error('no track');
@@ -473,7 +482,8 @@ export default function AddTraceForm({
                 }
                 error={fileError || undefined}
               >
-                <AdminFileInput id="trace-gpx-upload" accept=".gpx" onChange={handleFileUpload} />
+                <AdminFileInput id="trace-gpx-upload" accept=".gpx" onChange={handleFileUpload} disabled={isParsingGpx || status === 'loading'} />
+                {isParsingGpx && <UploadProgress className="mt-3" value={null} label="Lecture et analyse du fichier GPX…" />}
               </AdminField>
             </div>
 
@@ -665,11 +675,13 @@ export default function AddTraceForm({
         </fieldset>
 
         <div className="space-y-3">
+          {status === 'loading' && <UploadProgress value={null} label="Envoi et enregistrement du parcours…" />}
           <AdminFormActions
             cancelHref="/admin/traces"
             submitLabel="Ajouter le parcours"
             submittingLabel="Enregistrement…"
             isSubmitting={status === 'loading'}
+            submitDisabled={isParsingGpx}
           />
           <p role="status" className="text-center text-sm font-semibold text-vert-strong dark:text-vert-vif">
             {status === 'success' ? message : ''}

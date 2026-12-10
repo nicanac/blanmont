@@ -137,7 +137,7 @@ export default function MemberPhotosManager({
   const { startMemberPhotosTour } = useAdminTours();
 
   // Image Upload Hook
-  const { uploadImage, isUploading } = useImageUpload();
+  const { uploadImage, isUploading, progress } = useImageUpload();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadTargetMemberId, setUploadTargetMemberId] = useState<string | null>(null);
 
@@ -839,6 +839,7 @@ export default function MemberPhotosManager({
           setCropModalMemberId(null);
         }}
         onCropConfirmed={handleCropConfirmed}
+        uploadProgress={isUploading ? progress : undefined}
       />
 
       {/* Save bar pinned to the viewport while changes wait, the header button being out of sight in a long grid. */}
