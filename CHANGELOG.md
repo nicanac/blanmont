@@ -211,6 +211,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.132.4] - 2026-12-11
+
+### Fixed
+- fix(tooling): guard hooks find their scripts from the worktree, not from CLAUDE_PROJECT_DIR (#581) (`d8d870d`)
 ## [0.132.3] - 2026-12-10
 
 ### Fixed
