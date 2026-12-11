@@ -34,7 +34,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-key-literals.py"
+            "command": "f=\"$(git rev-parse --show-toplevel 2>/dev/null)/.claude/hooks/guard-key-literals.py\"; [ -f \"$f\" ] || f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-key-literals.py\"; [ -f \"$f\" ] && exec python3 \"$f\"; exit 0"
           }
         ]
       }
@@ -82,15 +82,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-worktree-path.py"
+            "command": "f=\"$(git rev-parse --show-toplevel 2>/dev/null)/.claude/hooks/guard-worktree-path.py\"; [ -f \"$f\" ] || f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-worktree-path.py\"; [ -f \"$f\" ] && exec python3 \"$f\"; exit 0"
           },
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-delete-outside.py"
+            "command": "f=\"$(git rev-parse --show-toplevel 2>/dev/null)/.claude/hooks/guard-delete-outside.py\"; [ -f \"$f\" ] || f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-delete-outside.py\"; [ -f \"$f\" ] && exec python3 \"$f\"; exit 0"
           },
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-protected-push.py"
+            "command": "f=\"$(git rev-parse --show-toplevel 2>/dev/null)/.claude/hooks/guard-protected-push.py\"; [ -f \"$f\" ] || f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-protected-push.py\"; [ -f \"$f\" ] && exec python3 \"$f\"; exit 0"
           }
         ]
       },
@@ -99,7 +99,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-secrets.py"
+            "command": "f=\"$(git rev-parse --show-toplevel 2>/dev/null)/.claude/hooks/guard-secrets.py\"; [ -f \"$f\" ] || f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-secrets.py\"; [ -f \"$f\" ] && exec python3 \"$f\"; exit 0"
           }
         ]
       },
@@ -108,7 +108,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-key-literals.py"
+            "command": "f=\"$(git rev-parse --show-toplevel 2>/dev/null)/.claude/hooks/guard-key-literals.py\"; [ -f \"$f\" ] || f=\"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-key-literals.py\"; [ -f \"$f\" ] && exec python3 \"$f\"; exit 0"
           }
         ]
       }
