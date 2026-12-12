@@ -15,8 +15,11 @@ export const CALM_KMH = 10;
 export const TURN_DEG = 45;
 /** Under this steadiness (0–1) the wind blows from everywhere over the window: no heading. */
 const STEADY_MIN = 0.5;
-/** Pace used to size the window from the longest announced distance (km/h). */
-const WINDOW_PACE_KMH = 26;
+/**
+ * Pace used to size the window from the longest announced distance (km/h); also the pace the
+ * route sheet's wind arrows count the arrival time at each mark with (`wind-along.ts`).
+ */
+export const WINDOW_PACE_KMH = 26;
 
 /** Forecast wind over a ride window. */
 export interface RideWind {

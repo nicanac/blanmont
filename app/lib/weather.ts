@@ -211,6 +211,57 @@ export async function getRideWeather(
   }
 }
 
+/* ── Wind along a route (route sheet arrows) ──────────────────────────────────────────── */
+
+/** Most points asked in one request (a mark every 10 km: a 300 km route). */
+export const MAX_WIND_POINTS = 30;
+
+/** A point of a route and the hour (0–23) the riders reach it. */
+export interface WindAlongPoint {
+  lat: number;
+  lon: number;
+  hour: number;
+}
+
+/**
+ * Wind at each point of a route on `isoDate`, at the hour the riders get there, in ONE Open-Meteo
+ * request (comma-separated coordinates). One entry per point, in order: null for a point the
+ * answer does not cover. Null as a whole when the request fails, so the caller falls back to the
+ * day's wind at Blanmont.
+ */
+export async function fetchWindAlong(
+  points: readonly WindAlongPoint[],
+  isoDate: string
+): Promise<({ fromDeg: number; speedKmh: number } | null)[] | null> {
+  const asked = points.slice(0, MAX_WIND_POINTS);
+  if (asked.length === 0 || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return null;
+  // Two decimals (about 1 km): the forecast grid is coarser, and the URL stays cacheable.
+  const lats = asked.map((p) => p.lat.toFixed(2)).join(',');
+  const lons = asked.map((p) => p.lon.toFixed(2)).join(',');
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&hourly=wind_speed_10m,wind_direction_10m&timezone=Europe%2FBrussels&start_date=${isoDate}&end_date=${isoDate}`;
+  try {
+    const res = await fetch(url, { next: { revalidate: 1800 }, signal: AbortSignal.timeout(4000) });
+    if (!res.ok) return null;
+    const body: unknown = await res.json();
+    // One location answers an object, several an array of them.
+    const answers = (Array.isArray(body) ? body : [body]) as {
+      hourly?: { time?: string[]; wind_speed_10m?: (number | null)[]; wind_direction_10m?: (number | null)[] };
+    }[];
+    return asked.map((p, i) => {
+      const hourly = answers[i]?.hourly;
+      const idx = hourly?.time?.indexOf(`${isoDate}T${String(p.hour).padStart(2, '0')}:00`) ?? -1;
+      if (idx < 0) return null;
+      const speed = hourly?.wind_speed_10m?.[idx];
+      const dir = hourly?.wind_direction_10m?.[idx];
+      return typeof speed === 'number' && typeof dir === 'number' && Number.isFinite(speed) && Number.isFinite(dir)
+        ? { fromDeg: dir, speedKmh: speed }
+        : null;
+    });
+  } catch {
+    return null;
+  }
+}
+
 /* ── Ride window forecast (outfit guide) ──────────────────────────────────────────────── */
 
 
