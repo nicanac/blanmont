@@ -213,6 +213,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.134.0] - 2026-12-12
+
+### Added
+- feat(feedback): after a ride, the riders vote for the rider of the day, the teammate who made the ride, with a reason and a short note (#583) (`83ccc6e`)
 ## [0.133.0] - 2026-12-12
 
 ### Added
