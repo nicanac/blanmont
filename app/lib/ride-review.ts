@@ -7,6 +7,7 @@ import { SITE_URL } from '../constants/site';
 import { addDaysIso } from './poll-selection';
 import { rideTraces } from './ride-traces';
 import type { PollPrefillRecord } from './poll-attendance';
+import type { RideKudosBallot, RideKudosResult } from './ride-kudos';
 import type { CalendarEvent, Feedback } from '../types';
 
 /** Weekday names, JS order (0 = Sunday), for the admin setting and its hint. */
@@ -72,7 +73,10 @@ export interface RideReviewRequest {
   eventId: string;
   isoDate: string;
   location: string;
+  /** Catalog traces of the ride ([] when it has none: the request is then the vote alone). */
   traces: RideReviewTrace[];
+  /** « Coureur du jour » ballot (app/lib/ride-kudos), when other members rode it too. */
+  kudos?: RideKudosBallot;
 }
 
 /** Brussels offset from UTC at `instant`, in minutes (60 in winter, 120 in summer). */
@@ -199,7 +203,10 @@ export interface RideFeedbackSummary {
   eventId: string;
   isoDate: string;
   location: string;
+  /** Traces that got at least one review ([] when only the vote has answers). */
   traces: RideFeedbackTrace[];
+  /** « Coureur du jour » so far, once somebody voted. */
+  riderOfTheDay?: RideKudosResult;
 }
 
 /** Comments kept per trace and shown on the home strip (one, then up to this many); the route sheet has the rest. */
@@ -235,11 +242,19 @@ export function summarizeRideFeedback(
   return { count: answers.length, average: Math.round(mean * 10) / 10, comments };
 }
 
-/** Traces of the requests the member has not reviewed yet. */
+/**
+ * What the member still has to answer: the traces not reviewed yet and the « Coureur du jour »
+ * vote not cast yet. Rides with nothing left are dropped.
+ */
 export function pendingRideReviews(requests: readonly RideReviewRequest[]): RideReviewRequest[] {
   return requests
-    .map((r) => ({ ...r, traces: r.traces.filter((t) => !t.existing) }))
-    .filter((r) => r.traces.length > 0);
+    .map((r) => {
+      const { kudos, ...rest } = r;
+      const pending: RideReviewRequest = { ...rest, traces: r.traces.filter((t) => !t.existing) };
+      if (kudos && !kudos.mine) pending.kudos = kudos;
+      return pending;
+    })
+    .filter((r) => r.traces.length > 0 || r.kudos);
 }
 
 const DAY_FORMAT = new Intl.DateTimeFormat('fr-BE', {
@@ -285,6 +300,8 @@ export function buildRideReviewShareMessage({
     ),
     '',
     'Revêtement, circulation, côtes à connaître : vos avis aident à choisir les prochains parcours.',
+    '',
+    `Et votez pour le *coureur du jour* : l’équipier qui a fait la sortie. Sur ${origin}`,
   ];
   return lines.join('\n');
 }

@@ -108,4 +108,29 @@ describe('RideFeedbackStrip', () => {
     render(<RideFeedbackStrip ride={anon} />);
     expect(screen.getByText('Un coureur')).toBeTruthy();
   });
+
+  it('shows the rider of the day, ex æquo on a tie, and a ride with votes only', () => {
+    const winner = (memberId: string, name: string) => ({
+      memberId,
+      name,
+      votes: 2,
+      reasons: [{ id: 'equipier' as const, label: 'Super équipier', count: 2 }],
+      notes: [],
+    });
+    render(
+      <RideFeedbackStrip
+        ride={{
+          ...one,
+          traces: [],
+          riderOfTheDay: { voters: 4, winners: [winner('m-ana', 'Ana'), winner('m-bob', 'Bob')] },
+        }}
+      />
+    );
+    expect(screen.getByText(/Coureurs du jour · ex æquo/)).toBeTruthy();
+    expect(screen.getByText(/4 votants/)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Ana' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Bob' })).toBeTruthy();
+    expect(screen.queryByText('3 avis')).toBeNull();
+  });
 });
+

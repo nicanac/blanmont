@@ -5,11 +5,13 @@ import Link from 'next/link';
 import { ClockIcon, ChatBubbleLeftRightIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
 import type { CalendarEvent, EventReview } from '../types';
 import RideTraceReviews from './RideTraceReviews';
+import RideKudos from './RideKudos';
 import ReviewCard from './ReviewCard';
 
 /**
  * « Avis du parcours » tab of the ride sheet: once the ride is over, the route-sheet review
- * of each of its traces (stars + comment, saved on /traces/[id], same form everywhere).
+ * of each of its traces (stars + comment, saved on /traces/[id], same form everywhere) and the
+ * « Coureur du jour » vote.
  * Débriefs written before the trace reviews replaced them stay readable below.
  */
 export default function DrawerDebrief({
@@ -71,6 +73,9 @@ export default function DrawerDebrief({
       {canDebrief && isAuthenticated && userId && (
         <RideTraceReviews event={event} memberId={userId} memberName={userName} isAdmin={isAdmin} />
       )}
+
+      {/* « Coureur du jour »: the vote of the riders, then its count. */}
+      {canDebrief && isAuthenticated && userId && <RideKudos eventId={event.id} />}
 
       {/* Débriefs written before the route-sheet reviews replaced them: read-only. */}
       {reviews.length > 0 && (

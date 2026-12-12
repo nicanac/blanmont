@@ -7,14 +7,16 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RideReviewRequest } from '@/app/lib/ride-review';
 
-const { submitTraceReview, skipRideReviewAction, toast } = vi.hoisted(() => ({
+const { submitTraceReview, skipRideReviewAction, submitRideKudosAction, toast } = vi.hoisted(() => ({
   submitTraceReview: vi.fn(),
   skipRideReviewAction: vi.fn(),
+  submitRideKudosAction: vi.fn(),
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
 vi.mock('@/app/actions/traces', () => ({ submitTraceReview }));
 vi.mock('@/app/actions/ride-review', () => ({ skipRideReviewAction }));
+vi.mock('@/app/actions/ride-kudos', () => ({ submitRideKudosAction }));
 vi.mock('sonner', () => ({ toast }));
 vi.mock('next/link', () => ({
   default: ({ children, href, ...props }: { children: React.ReactNode; href: string }) => (
@@ -167,7 +169,7 @@ describe('RideReviewStrip (home, post-ride review)', () => {
     it('shows the first trace with its label and the 1/2 counter', () => {
       render(<RideReviewStrip requests={twoTraces} />);
       expect(screen.getByText('1/2')).toBeInTheDocument();
-      expect(screen.getByLabelText('Parcours 1 sur 2')).toBeInTheDocument();
+      expect(screen.getByLabelText('Étape 1 sur 2')).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: /Boucle de la Hesbaye/ })).toBeInTheDocument();
       expect(screen.getByText(/GR1 · 96 km/)).toBeInTheDocument();
     });
@@ -219,5 +221,47 @@ describe('RideReviewStrip (home, post-ride review)', () => {
     first.focus();
     fireEvent.keyDown(first, { key: 'ArrowRight' });
     expect(screen.getByRole('textbox', { name: /votre avis/i })).toBeInTheDocument();
+  });
+
+  describe('« Coureur du jour » step', () => {
+    const ballot = {
+      riders: [
+        { memberId: 'm-bob', name: 'Bob', group: 'B' },
+        { memberId: 'm-zoe', name: 'Zoé', group: 'A' },
+      ],
+      mine: null,
+    };
+
+    it('comes after the trace of the ride, and thanks for the vote', async () => {
+      const user = userEvent.setup();
+      submitRideKudosAction.mockResolvedValue({ ok: true, updated: false, view: {} });
+      render(<RideReviewStrip requests={[{ ...oneTrace[0], kudos: ballot }]} />);
+      expect(screen.getByLabelText('Étape 1 sur 2')).toBeInTheDocument();
+
+      await review(user, 'Belle route.');
+      expect(
+        await screen.findByRole('heading', { name: 'Qui a été le coureur du jour ?' })
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /Voir la fiche du parcours/ })).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('radio', { name: /Zoé/ }));
+      await user.click(screen.getByRole('checkbox', { name: 'Super équipier' }));
+      await user.click(screen.getByRole('button', { name: 'Voter' }));
+
+      await waitFor(() =>
+        expect(submitRideKudosAction).toHaveBeenCalledWith({
+          eventId: 'e-sat',
+          nomineeId: 'm-zoe',
+          reasons: ['equipier'],
+        })
+      );
+      expect(await screen.findByRole('status')).toHaveTextContent(/coureur du jour/);
+    });
+
+    it('asks for the vote alone on a ride without a catalog trace', () => {
+      render(<RideReviewStrip requests={[{ ...oneTrace[0], traces: [], kudos: ballot }]} />);
+      expect(screen.getByRole('heading', { name: 'Qui a été le coureur du jour ?' })).toBeInTheDocument();
+      expect(screen.queryByText('1/1')).not.toBeInTheDocument();
+    });
   });
 });

@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { ArrowRightIcon, ChevronDownIcon } from '@heroicons/react/20/solid';
 import { StarRow } from '@/app/traces/[id]/FeedbackList';
+import { RideKudosResult } from '@/app/components/ride-kudos/RideKudosResult';
 import {
   RIDE_FEEDBACK_MAX_COMMENTS,
   rideDayLabel,
@@ -19,8 +20,8 @@ const reviewsWord = (n: number): string => `${n} avis`;
 
 /**
  * Foot of the home cover, for a signed-in member with no review left to give, during the
- * ride's review window: what the riders thought of last weekend's route, as the stars they
- * gave and their latest words. One comment shows at first; a native disclosure opens up to
+ * ride's review window: the rider(s) of the day so far, then what the riders thought of last
+ * weekend's route, as the stars they gave and their latest words. One comment shows at first; a native disclosure opens up to
  * five, then sends the reader to the trace for the rest. Server component, no client JS.
  */
 export default function RideFeedbackStrip({
@@ -71,27 +72,39 @@ export default function RideFeedbackStrip({
         Ce que le peloton en a pensé
       </h2>
 
-      <ul className="mt-3 divide-y divide-line border-y border-line dark:divide-night-line dark:border-night-line">
-        {ride.traces.map((t) => (
-          <li
-            key={t.traceId}
-            className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2"
-          >
-            <Link
-              href={`/traces/${t.traceId}`}
-              className="min-w-0 font-semibold text-ink underline decoration-line-strong decoration-1 underline-offset-4 transition-colors hover:decoration-brand dark:text-snow dark:decoration-night-line-strong"
+      {ride.riderOfTheDay && (
+        <div className="mt-3">
+          <RideKudosResult result={ride.riderOfTheDay} />
+        </div>
+      )}
+
+      {ride.traces.length > 0 && (
+        <ul className="mt-3 divide-y divide-line border-y border-line dark:divide-night-line dark:border-night-line">
+          {ride.traces.map((t) => (
+            <li
+              key={t.traceId}
+              className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2"
             >
-              {t.label ? `${t.label} · ` : ''}
-              {t.name}
-            </Link>
-            <span className="inline-flex items-center gap-2 tabular-nums">
-              <StarRow rating={Math.round(t.average)} className="size-3.5" />
-              <span className="font-bold text-ink dark:text-snow">{formatAverage(t.average)}</span>
-              <span className="text-[13px] text-ink-3 dark:text-snow-3">{reviewsWord(t.count)}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
+              <Link
+                href={`/traces/${t.traceId}`}
+                className="min-w-0 font-semibold text-ink underline decoration-line-strong decoration-1 underline-offset-4 transition-colors hover:decoration-brand dark:text-snow dark:decoration-night-line-strong"
+              >
+                {t.label ? `${t.label} · ` : ''}
+                {t.name}
+              </Link>
+              <span className="inline-flex items-center gap-2 tabular-nums">
+                <StarRow rating={Math.round(t.average)} className="size-3.5" />
+                <span className="font-bold text-ink dark:text-snow">
+                  {formatAverage(t.average)}
+                </span>
+                <span className="text-[13px] text-ink-3 dark:text-snow-3">
+                  {reviewsWord(t.count)}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
 
       {first && (
         <>

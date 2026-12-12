@@ -4,8 +4,10 @@ import React, { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { ArrowRightIcon } from '@heroicons/react/20/solid';
 import { TraceReviewForm } from '@/app/components/traces/TraceReviewForm';
+import { RideKudosForm } from '@/app/components/ride-kudos/RideKudosForm';
 import { skipRideReviewAction } from '@/app/actions/ride-review';
-import { rideDayLabel, type RideReviewRequest } from '@/app/lib/ride-review';
+import { rideDayLabel, type RideReviewRequest, type RideReviewTrace } from '@/app/lib/ride-review';
+import type { RideKudosBallot } from '@/app/lib/ride-kudos';
 
 const label =
   'font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3';
@@ -18,10 +20,16 @@ function traceFigures(distanceKm?: number, elevationM?: number): string | null {
   return parts.length ? parts.join(' · ') : null;
 }
 
+/** One question of the strip: a trace to rate, or the ride's « Coureur du jour » vote. */
+type Step =
+  | { id: string; ride: RideReviewRequest; kind: 'trace'; trace: RideReviewTrace }
+  | { id: string; ride: RideReviewRequest; kind: 'kudos'; ballot: RideKudosBallot };
+
 /**
  * Foot of the home cover for a signed-in member who rode last weekend: "how was the route?"
- * with the route-sheet stars right there. One tap on a star opens the comment in place; the
- * review is the same as on /traces/[id]. Several traces (or rides) come one after the other.
+ * with the route-sheet stars right there, then "who was the rider of the day?". One tap on a
+ * star opens the comment in place; the review is the same as on /traces/[id]. Several traces
+ * (or rides) come one after the other, each ride closing with its vote.
  * "Pas cette fois" hides the ride for good (cookie read by the home page).
  */
 export default function RideReviewStrip({
@@ -29,16 +37,19 @@ export default function RideReviewStrip({
 }: {
   requests: RideReviewRequest[];
 }): React.ReactElement | null {
-  // Flatten to one step per trace, newest ride first (the loader's order).
-  const steps = requests.flatMap((ride) => ride.traces.map((trace) => ({ ride, trace })));
+  // Flatten to one step per trace, then the vote, newest ride first (the loader's order).
+  const steps: Step[] = requests.flatMap((ride): Step[] => [
+    ...ride.traces.map((trace): Step => ({ id: trace.traceId, ride, kind: 'trace', trace })),
+    ...(ride.kudos
+      ? [{ id: `kudos:${ride.eventId}`, ride, kind: 'kudos', ballot: ride.kudos } as Step]
+      : []),
+  ]);
   const [done, setDone] = useState<string[]>([]);
   const [skipped, setSkipped] = useState<string[]>([]);
-  const [thanked, setThanked] = useState(false);
+  const [thanked, setThanked] = useState<Step['kind'] | null>(null);
   const [, startTransition] = useTransition();
 
-  const remaining = steps.filter(
-    (s) => !done.includes(s.trace.traceId) && !skipped.includes(s.ride.eventId)
-  );
+  const remaining = steps.filter((s) => !done.includes(s.id) && !skipped.includes(s.ride.eventId));
   const current = remaining[0];
   const position = steps.length - remaining.length + 1;
 
@@ -47,17 +58,23 @@ export default function RideReviewStrip({
     return (
       <p role="status" className="text-sm text-ink-2 dark:text-snow-2">
         <strong className="block font-semibold text-ink dark:text-snow">Merci, c’est noté.</strong>
-        Votre avis est publié sur la fiche du parcours.
+        {thanked === 'kudos'
+          ? 'Votre vote compte pour le coureur du jour.'
+          : 'Votre avis est publié sur la fiche du parcours.'}
       </p>
     );
   }
 
-  const { ride, trace } = current;
-  const figures = traceFigures(trace.distanceKm, trace.elevationM);
+  const { ride } = current;
 
   const skip = (): void => {
     setSkipped((s) => [...s, ride.eventId]);
     startTransition(() => skipRideReviewAction(ride.eventId));
+  };
+
+  const finish = (step: Step): void => {
+    setDone((d) => [...d, step.id]);
+    setThanked(step.kind);
   };
 
   return (
@@ -67,13 +84,70 @@ export default function RideReviewStrip({
         {steps.length > 1 && (
           <p
             className={`${label} shrink-0 tabular-nums`}
-            aria-label={`Parcours ${position} sur ${steps.length}`}
+            aria-label={`Étape ${position} sur ${steps.length}`}
           >
             {position}/{steps.length}
           </p>
         )}
       </div>
 
+      {current.kind === 'trace' ? (
+        <TraceStep trace={current.trace} onSaved={() => finish(current)} />
+      ) : (
+        <>
+          <h2
+            id="avis-sortie-titre"
+            className="mt-1.5 text-pretty font-semiwide text-base font-extrabold leading-tight text-ink dark:text-snow"
+          >
+            Qui a été le coureur du jour ?
+          </h2>
+          <div className="mt-3">
+            <RideKudosForm
+              key={current.id}
+              eventId={ride.eventId}
+              ballot={current.ballot}
+              onSaved={() => finish(current)}
+            />
+          </div>
+        </>
+      )}
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <button
+          type="button"
+          onClick={skip}
+          className="-ml-1 min-h-11 px-1 text-[13px] font-semibold text-ink-3 underline-offset-4 transition-colors hover:text-ink hover:underline dark:text-snow-3 dark:hover:text-snow"
+        >
+          Pas cette fois
+        </button>
+        {current.kind === 'trace' && (
+          <Link
+            href={`/traces/${current.trace.traceId}`}
+            className="group inline-flex min-h-11 items-center gap-1.5 text-[13px] font-bold text-brand-strong transition-colors hover:text-brand dark:text-brand-soft"
+          >
+            Voir la fiche du parcours
+            <ArrowRightIcon
+              className="size-4 transition-transform duration-300 ease-(--ease-plot) group-hover:translate-x-1 motion-reduce:transition-none"
+              aria-hidden="true"
+            />
+          </Link>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** A trace step: "how was <trace>?" with its figures and the route-sheet review form. */
+function TraceStep({
+  trace,
+  onSaved,
+}: {
+  trace: RideReviewTrace;
+  onSaved: () => void;
+}): React.ReactElement {
+  const figures = traceFigures(trace.distanceKm, trace.elevationM);
+  return (
+    <>
       <h2
         id="avis-sortie-titre"
         className="mt-1.5 text-pretty font-semiwide text-base font-extrabold leading-tight text-ink dark:text-snow"
@@ -102,32 +176,9 @@ export default function RideReviewStrip({
           compact
           revealOnRate
           ratingLabel="Votre note"
-          onSaved={() => {
-            setDone((d) => [...d, trace.traceId]);
-            setThanked(true);
-          }}
+          onSaved={onSaved}
         />
       </div>
-
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <button
-          type="button"
-          onClick={skip}
-          className="-ml-1 min-h-11 px-1 text-[13px] font-semibold text-ink-3 underline-offset-4 transition-colors hover:text-ink hover:underline dark:text-snow-3 dark:hover:text-snow"
-        >
-          Pas cette fois
-        </button>
-        <Link
-          href={`/traces/${trace.traceId}`}
-          className="group inline-flex min-h-11 items-center gap-1.5 text-[13px] font-bold text-brand-strong transition-colors hover:text-brand dark:text-brand-soft"
-        >
-          Voir la fiche du parcours
-          <ArrowRightIcon
-            className="size-4 transition-transform duration-300 ease-(--ease-plot) group-hover:translate-x-1 motion-reduce:transition-none"
-            aria-hidden="true"
-          />
-        </Link>
-      </div>
-    </section>
+    </>
   );
 }

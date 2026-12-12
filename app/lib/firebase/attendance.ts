@@ -56,11 +56,14 @@ export const getEventAttendance = async (eventId: string): Promise<EventAttendan
     if (!snapshot.exists()) return null;
 
     const data = snapshot.val();
+    // Same shape as getAllAttendance: the pre-check marker decides who rode (memberRodeRide).
     return {
       eventId,
       isoDate: data.isoDate || '',
       members: data.members || {},
       updatedAt: data.updatedAt,
+      ...(data.pollPrefill ? { pollPrefill: data.pollPrefill as PollPrefillRecord } : {}),
+      ...(data.endMail ? { endMail: data.endMail as EndMailRecord } : {}),
     };
   } catch (error) {
     console.error('Failed to fetch event attendance:', error);
