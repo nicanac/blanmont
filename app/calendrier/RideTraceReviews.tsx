@@ -63,7 +63,7 @@ export default function RideTraceReviews({
   if (traces.length === 0) {
     return (
       <p className="rounded-md border border-line bg-paper p-4 text-sm text-ink-2 dark:border-night-line dark:bg-night-3 dark:text-snow-2">
-        Cette sortie n’a pas de parcours dans le catalogue du club : il n’y a rien à noter.
+        Cette sortie n’a pas de parcours dans le catalogue du club : pas de parcours à noter.
       </p>
     );
   }

@@ -3,8 +3,10 @@
  * member rode and their traces, with the member's own review of each. Admin SDK reads.
  */
 import { getFeedbackForTrace } from './firebase/feedback';
+import { getRideKudos } from './firebase/ride-kudos';
 import { getTrace } from './firebase/traces';
 import { pollRespondentsForRide } from './poll-attendance-loader';
+import { rideKudosBallot, rideRiders, tallyRideKudos } from './ride-kudos';
 import {
   inRideReviewWindow,
   memberRodeRide,
@@ -45,9 +47,10 @@ export async function rideReviewTraces(
 }
 
 /**
- * Rides still open for review (until their closing weekday, /admin/settings) the member rode (checked in, or "present" in
- * the poll), newest first, each with its reviewable traces. Never throws: the home page must
- * render without it.
+ * Rides still open for review (until their closing weekday, /admin/settings) the member rode
+ * (checked in, or "present" in the poll), newest first, each with its reviewable traces and the
+ * « Coureur du jour » ballot (app/lib/ride-kudos). A ride with no catalog trace still comes
+ * for the vote when other members rode it. Never throws: the home page must render without it.
  */
 export async function rideReviewRequestsFor(
   memberId: string,
@@ -58,10 +61,7 @@ export async function rideReviewRequestsFor(
 ): Promise<RideReviewRequest[]> {
   if (!memberId) return [];
   const recent = events
-    .filter(
-      (e) =>
-        inRideReviewWindow(e.isoDate, todayIso, closeWeekday) && reviewableRideTraces(e).length > 0
-    )
+    .filter((e) => inRideReviewWindow(e.isoDate, todayIso, closeWeekday))
     .sort((a, b) => b.isoDate.localeCompare(a.isoDate));
   if (recent.length === 0) return [];
 
@@ -69,16 +69,28 @@ export async function rideReviewRequestsFor(
     const byEvent = new Map(attendance.map((a) => [a.eventId, a]));
     const requests = await Promise.all(
       recent.map(async (event): Promise<RideReviewRequest | null> => {
+        const record = byEvent.get(event.id);
         const respondents = await pollRespondentsForRide(event.isoDate);
         const rode = memberRodeRide(
           memberId,
-          byEvent.get(event.id),
+          record,
           respondents.map((r) => r.memberId)
         );
         if (!rode) return null;
-        const traces = await rideReviewTraces(event, memberId);
-        if (traces.length === 0) return null;
-        return { eventId: event.id, isoDate: event.isoDate, location: event.location, traces };
+        const [traces, votes] = await Promise.all([
+          rideReviewTraces(event, memberId),
+          getRideKudos(event.id),
+        ]);
+        const kudos = rideKudosBallot(memberId, rideRiders(record, respondents), votes);
+        if (traces.length === 0 && !kudos) return null;
+        const request: RideReviewRequest = {
+          eventId: event.id,
+          isoDate: event.isoDate,
+          location: event.location,
+          traces,
+        };
+        if (kudos) request.kudos = kudos;
+        return request;
       })
     );
     return requests.filter((r): r is RideReviewRequest => r !== null);
@@ -90,7 +102,8 @@ export async function rideReviewRequestsFor(
 
 /**
  * What the riders said of the rides still in their review window (closing weekday set in
- * /admin/settings, like rideReviewRequestsFor), newest ride first: only rides with at least one answer, only traces that got one. Never throws: the
+ * /admin/settings, like rideReviewRequestsFor), newest ride first: the traces that got a review
+ * and the « Coureur du jour » so far; only rides with at least one answer. Never throws: the
  * home page must render without it.
  */
 export async function rideFeedbackFor(
@@ -99,32 +112,40 @@ export async function rideFeedbackFor(
   closeWeekday?: number
 ): Promise<RideFeedbackSummary[]> {
   const recent = events
-    .filter(
-      (e) =>
-        inRideReviewWindow(e.isoDate, todayIso, closeWeekday) && reviewableRideTraces(e).length > 0
-    )
+    .filter((e) => inRideReviewWindow(e.isoDate, todayIso, closeWeekday))
     .sort((a, b) => b.isoDate.localeCompare(a.isoDate));
   if (recent.length === 0) return [];
 
   try {
     const rides = await Promise.all(
       recent.map(async (event): Promise<RideFeedbackSummary | null> => {
-        const traces = await Promise.all(
-          reviewableRideTraces(event).map(async ({ traceId, label }) => {
-            const [trace, feedback] = await Promise.all([
-              getTrace(traceId),
-              getFeedbackForTrace(traceId),
-            ]);
-            const summary = trace ? summarizeRideFeedback(feedback, event.isoDate) : null;
-            if (!trace || !summary) return null;
-            const item: RideFeedbackTrace = { traceId, name: trace.name, ...summary };
-            if (label) item.label = label;
-            return item;
-          })
-        );
+        const [traces, votes] = await Promise.all([
+          Promise.all(
+            reviewableRideTraces(event).map(async ({ traceId, label }) => {
+              const [trace, feedback] = await Promise.all([
+                getTrace(traceId),
+                getFeedbackForTrace(traceId),
+              ]);
+              const summary = trace ? summarizeRideFeedback(feedback, event.isoDate) : null;
+              if (!trace || !summary) return null;
+              const item: RideFeedbackTrace = { traceId, name: trace.name, ...summary };
+              if (label) item.label = label;
+              return item;
+            })
+          ),
+          getRideKudos(event.id),
+        ]);
         const answered = traces.filter((t): t is RideFeedbackTrace => t !== null);
-        if (answered.length === 0) return null;
-        return { eventId: event.id, isoDate: event.isoDate, location: event.location, traces: answered };
+        const riderOfTheDay = tallyRideKudos(votes);
+        if (answered.length === 0 && !riderOfTheDay) return null;
+        const ride: RideFeedbackSummary = {
+          eventId: event.id,
+          isoDate: event.isoDate,
+          location: event.location,
+          traces: answered,
+        };
+        if (riderOfTheDay) ride.riderOfTheDay = riderOfTheDay;
+        return ride;
       })
     );
     return rides.filter((r): r is RideFeedbackSummary => r !== null);

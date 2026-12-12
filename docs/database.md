@@ -408,6 +408,24 @@ One entry per device, keyed by the member and a hash of the endpoint (`app/lib/p
 ```
 One marker per ride and member asked « Comment était le parcours ? » by web push (topic `avis`, `app/lib/ride-review-push.ts`), so a member is never asked twice about the same ride. Written by the cron `/api/cron/ride-review-push` (17:00 UTC, rides of the day before in Brussels time): claimed in a transaction before the send, given back when every device failed. `devices: 0` = the member has no device receiving the topic. Server only (Admin SDK); a separate node so the leaderboard sheet sync, which rewrites `attendance`, never drops it.
 
+### 3.x. `/ride-kudos` — « Coureur du jour » votes
+```json
+{
+  "<eventId>": {
+    "member_2cd9555c677980aaa529f4985fd6ebf7": {
+      "voterId": "member_2cd9555c677980aaa529f4985fd6ebf7",
+      "nomineeId": "member_9a1…",
+      "nomineeName": "Antoine Gallo",
+      "reasons": ["relais", "allure"],
+      "note": "Une locomotive dans le vent de face",
+      "createdAt": "2026-12-06T09:12:00.000Z",
+      "updatedAt": "2026-12-06T09:15:00.000Z"
+    }
+  }
+}
+```
+One vote per ride and member, keyed by the voter: after a ride, each member who rode it names one other rider of that ride as « coureur du jour », with up to three reasons (`equipier`, `relais`, `allure`, `entraide`, `securite`, `ambiance`; labels in `RIDE_KUDOS_REASONS`, `app/lib/ride-kudos.ts`) and an optional note (140 characters). Riders = the check-in list, completed by the « présent » poll answers until the poll pre-check ran (same rule as `memberRodeRide`). Open during the ride's review window (`/ride-review-settings`), changeable until it closes. Written only by `submitRideKudosAction` (`app/actions/ride-kudos.ts`), which checks the session, the window, that the voter and the nominee rode it and that they differ. Shown on the home review strip (last step of a ride) and in the calendar drawer; the count (most voted rider, ties shared, reasons and notes, never the voters' names) shows on the home feedback strip and, in the drawer, once the member voted, to non-riders, and after the window. Server only (Admin SDK).
+
 ### 3.x. `/ride-review-settings` — Post-ride review settings
 ```json
 { "closeWeekday": 4, "updatedAt": "2026-12-07T10:00:00.000Z", "updatedBy": "member_…" }

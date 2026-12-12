@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { getFeedbackForTrace, getTrace, pollRespondentsForRide } = vi.hoisted(() => ({
+const { getFeedbackForTrace, getTrace, pollRespondentsForRide, getRideKudos } = vi.hoisted(() => ({
   getFeedbackForTrace: vi.fn(),
   getTrace: vi.fn(),
   pollRespondentsForRide: vi.fn(),
+  getRideKudos: vi.fn(),
 }));
 vi.mock('@/app/lib/firebase/feedback', () => ({ getFeedbackForTrace }));
+vi.mock('@/app/lib/firebase/ride-kudos', () => ({ getRideKudos }));
 vi.mock('@/app/lib/firebase/traces', () => ({ getTrace }));
 vi.mock('@/app/lib/poll-attendance-loader', () => ({ pollRespondentsForRide }));
 
@@ -98,6 +100,7 @@ describe('rideReviewRequestsFor', () => {
     getTrace.mockImplementation(async (id: string) => (TRACES[id] ? { id, ...TRACES[id] } : null));
     getFeedbackForTrace.mockResolvedValue([]);
     pollRespondentsForRide.mockResolvedValue([]);
+    getRideKudos.mockResolvedValue([]);
   });
 
   it('drops a ride once its closing weekday (from the admin) is past', async () => {
@@ -115,15 +118,43 @@ describe('rideReviewRequestsFor', () => {
     expect(pollRespondentsForRide).not.toHaveBeenCalled();
   });
 
-  it('only looks at rides in the window with a catalog trace', async () => {
+  it('only looks at rides in the window', async () => {
     const events = [
       event({ id: 'today', isoDate: TODAY }),
       event({ id: 'future', isoDate: '2026-12-12' }),
       event({ id: 'old', isoDate: '2026-11-28' }),
-      event({ id: 'no-trace', isoDate: '2026-12-05', traceId: undefined }),
     ];
     expect(await rideReviewRequestsFor('m-ana', events, [], TODAY)).toEqual([]);
     expect(pollRespondentsForRide).not.toHaveBeenCalled();
+  });
+
+  it('asks about a ride without a catalog trace for the vote alone, when others rode it', async () => {
+    const noTrace = event({ id: 'no-trace', isoDate: '2026-12-05', traceId: undefined, gpxUrl: undefined });
+    pollRespondentsForRide.mockResolvedValue([ana]);
+    // Alone on the ride: nobody to name, nothing to ask.
+    expect(await rideReviewRequestsFor('m-ana', [noTrace], [], TODAY)).toEqual([]);
+
+    pollRespondentsForRide.mockResolvedValue([ana, { memberId: 'm-bob', name: 'Bob', group: 'B' }]);
+    expect(await rideReviewRequestsFor('m-ana', [noTrace], [], TODAY)).toEqual([
+      {
+        eventId: 'no-trace',
+        isoDate: '2026-12-05',
+        location: 'Blanmont',
+        traces: [],
+        kudos: { riders: [{ memberId: 'm-bob', name: 'Bob', group: 'B' }], mine: null },
+      },
+    ]);
+    expect(getRideKudos).toHaveBeenCalledWith('no-trace');
+  });
+
+  it("attaches the member's own vote to the ballot", async () => {
+    pollRespondentsForRide.mockResolvedValue([ana, { memberId: 'm-bob', name: 'Bob', group: 'B' }]);
+    getRideKudos.mockResolvedValue([
+      { voterId: 'm-ana', nomineeId: 'm-bob', nomineeName: 'Bob', reasons: ['relais'], createdAt: 'x' },
+      { voterId: 'm-bob', nomineeId: 'm-ana', nomineeName: 'Ana', reasons: [], createdAt: 'x' },
+    ]);
+    const [req] = await rideReviewRequestsFor('m-ana', [saturday], [], TODAY);
+    expect(req.kudos?.mine).toEqual({ nomineeId: 'm-bob', reasons: ['relais'] });
   });
 
   it('asks a checked-in member about the ride, with its traces', async () => {
@@ -185,6 +216,36 @@ describe('rideFeedbackFor', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getTrace.mockImplementation(async (id: string) => (TRACES[id] ? { id, ...TRACES[id] } : null));
+    getRideKudos.mockResolvedValue([]);
+  });
+
+  it('adds the rider of the day, and keeps a ride whose only answers are votes', async () => {
+    getFeedbackForTrace.mockResolvedValue([]);
+    getRideKudos.mockResolvedValue([
+      { voterId: 'm1', nomineeId: 'm-bob', nomineeName: 'Bob', reasons: ['allure'], note: 'Métronome', createdAt: '2026-12-06T09:00:00Z' },
+      { voterId: 'm2', nomineeId: 'm-bob', nomineeName: 'Bob', reasons: ['allure', 'relais'], createdAt: '2026-12-06T10:00:00Z' },
+      { voterId: 'm3', nomineeId: 'm-ana', nomineeName: 'Ana', reasons: [], createdAt: '2026-12-06T11:00:00Z' },
+    ]);
+    const [ride] = await rideFeedbackFor(
+      [event({ id: 'e1', isoDate: '2026-12-05', traceId: undefined, gpxUrl: undefined })],
+      '2026-12-07'
+    );
+    expect(ride.traces).toEqual([]);
+    expect(ride.riderOfTheDay).toEqual({
+      voters: 3,
+      winners: [
+        {
+          memberId: 'm-bob',
+          name: 'Bob',
+          votes: 2,
+          reasons: [
+            { id: 'allure', label: 'A tenu l’allure', count: 2 },
+            { id: 'relais', label: 'A pris les relais', count: 1 },
+          ],
+          notes: ['Métronome'],
+        },
+      ],
+    });
   });
 
   it('summarises the answers to a ride in its window, newest ride first', async () => {

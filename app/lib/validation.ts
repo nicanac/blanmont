@@ -7,6 +7,11 @@ import {
 } from '@/app/constants/groups';
 import { CONTACT_STATUS_IDS, CONTACT_TOPIC_IDS } from '@/app/constants/contact';
 import { APP_WIDGET_IDS, type AppWidgetId } from '@/app/lib/app-dashboard';
+import {
+  RIDE_KUDOS_MAX_REASONS,
+  RIDE_KUDOS_NOTE_MAX,
+  RIDE_KUDOS_REASON_IDS,
+} from '@/app/lib/ride-kudos';
 
 // === Common validators ===
 
@@ -370,6 +375,24 @@ export const SubmitEventReviewSchema = z.object({
 });
 
 export type SubmitEventReviewInput = z.infer<typeof SubmitEventReviewSchema>;
+
+// === « Coureur du jour » vote (app/lib/ride-kudos) ===
+
+export const SubmitRideKudosSchema = z.object({
+  eventId: z.string().trim().min(1, 'L’identifiant de la sortie est requis').max(80),
+  nomineeId: z.string().trim().min(1, 'Choisissez le coureur du jour').max(120),
+  reasons: z
+    .array(z.enum(RIDE_KUDOS_REASON_IDS))
+    .max(RIDE_KUDOS_MAX_REASONS, `${RIDE_KUDOS_MAX_REASONS} raisons au plus`)
+    .default([]),
+  note: z
+    .string()
+    .trim()
+    .max(RIDE_KUDOS_NOTE_MAX, `Le petit mot ne peut pas dépasser ${RIDE_KUDOS_NOTE_MAX} caractères`)
+    .optional(),
+});
+
+export type SubmitRideKudosInput = z.input<typeof SubmitRideKudosSchema>;
 
 // === Group Naming Settings Validation ===
 

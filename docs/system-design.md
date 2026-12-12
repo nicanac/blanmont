@@ -120,6 +120,7 @@ Single JSON tree; every collection is a top-level node keyed by a string id (`tr
 | `weekend-poll-responses` | per poll | Day, speed group, answers, notes | member |
 | `feedback` | `feedback_<id>` | Route rating 1–5 + comment | member |
 | `event-reviews` | `<eventId>/…` | Reviews per calendar event | member |
+| `ride-kudos` | `<eventId>/<voterId>` | « Coureur du jour » votes: one per rider and ride (`app/lib/ride-kudos.ts`) | member (server action) |
 | `blog` | push id | Markdown articles, slug, cover | admin |
 | `galleries` | album slug | Google Photos albums, cover, images | admin |
 | `equipment` | code | Gobik kit catalogue, price, availability | admin |

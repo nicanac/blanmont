@@ -79,7 +79,7 @@ describe('Calendar drawer: route-sheet reviews of a past ride', () => {
   it('says so when the ride has no catalog trace', async () => {
     traces.value = [];
     render(<RideTraceReviews event={event} memberId="m-julie" isAdmin />);
-    expect(await screen.findByText(/rien à noter/)).toBeInTheDocument();
+    expect(await screen.findByText(/pas de parcours à noter/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /whatsapp/i })).not.toBeInTheDocument();
   });
 });
