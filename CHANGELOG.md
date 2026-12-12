@@ -212,6 +212,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.133.0] - 2026-12-12
+
+### Added
+- feat(traces): the route map shows today's wind every 10 km, an arrow in red when it is in your face, amber from the side, green in your back (#582) (`b03f281`)
 ## [0.132.4] - 2026-12-11
 
 ### Fixed
