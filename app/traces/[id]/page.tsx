@@ -12,7 +12,7 @@ import {
   getPhotoAlbums,
 } from '../../lib/firebase';
 import { albumsForSheet, albumsForTrace, ridesForTrace } from '../../lib/trace-links';
-import { getRideWeather } from '../../lib/weather';
+import { fetchWindAlong, getRideWeather } from '../../lib/weather';
 import { decimate } from '../../lib/polyline';
 import { withLivePhotos } from '../../lib/avatar';
 import { SheetHeader, type SheetLegendRow } from '../../components/carte/SheetHeader';
@@ -27,6 +27,7 @@ import {
   traceEndpoints,
   tracePhoto,
 } from '../../features/traces/lib/catalogue';
+import { arrivalHour, windArrows, windMarks, windShares } from '../../features/traces/lib/wind-along';
 import TraceActions from '../../features/traces/components/TraceActions';
 import TraceInteractiveRoute from '../../features/traces/components/TraceInteractiveRoute';
 import BackToCatalogue from '../../features/traces/components/BackToCatalogue';
@@ -113,6 +114,17 @@ async function routeWind(): Promise<{ speed: number; direction: number; cardinal
   }
 }
 
+function decodeRoute(encoded?: string): [number, number][] {
+  if (!encoded) return [];
+  try {
+    return (polylineCodec.decode(encoded) as [number, number][]).filter(
+      ([lat, lon]) => Number.isFinite(lat) && Number.isFinite(lon)
+    );
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Route sheet (/traces/[id]): the cartouche carries the facts and the two actions
  * (GPX, online map), the body shows the route, the calendar rides that follow it, its photos and
@@ -144,14 +156,28 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
   const hasGpx = Boolean(trace.gpxStorageUrl || trace.gpxContent || trace.gpxUrl || trace.polyline);
   const groupDurations = estimateGroupDurations(trace.distance, trace.elevation);
 
-  const [feedbackList, wind, events, galleryAlbums] = await Promise.all([
+  const todayIso = todayBrusselsIso();
+  // Today's wind along the route: a mark every 10 km, read against the forecast at that place and
+  // at the hour the riders get there (9:00 start, club pace); the day's wind at Blanmont stands
+  // in where the along-route forecast is missing.
+  const routePoints = decodeRoute(trace.polyline);
+  const marks = windMarks(routePoints);
+  const [feedbackList, wind, events, galleryAlbums, perMarkWind] = await Promise.all([
     getFeedbackForTrace(trace.id),
     routeWind(),
     getCalendarEvents(),
     getPhotoAlbums(),
+    marks.length
+      ? fetchWindAlong(marks.map((m) => ({ lat: m.lat, lon: m.lon, hour: arrivalHour(m.km) })), todayIso)
+      : Promise.resolve(null),
   ]);
+  const arrows = windArrows(
+    marks,
+    perMarkWind,
+    wind ? { fromDeg: wind.direction, speedKmh: wind.speed } : null
+  );
+  const shares = arrows.length ? windShares(routePoints, arrows) : null;
   // Rides that follow this trace and the albums of those rides (linked, then suggested).
-  const todayIso = todayBrusselsIso();
   const rides = ridesForTrace(trace.id, events, todayIso);
   const albums = albumsForSheet(albumsForTrace({ trace, rides, albums: galleryAlbums }));
   // Overlay the member record's current photo on every review: the copy saved on a review
@@ -237,6 +263,8 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
               endpoints={endpoints}
               routeBearing={direction?.bearing ?? null}
               wind={wind}
+              windArrows={arrows}
+              windShares={shares}
             />
 
             {groupDurations.length > 0 && (

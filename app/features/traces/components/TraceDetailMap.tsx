@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip, useMap } from 'react-leaflet';
+import { CircleMarker, MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import polylineCodec from '@mapbox/polyline';
@@ -10,7 +10,8 @@ import WindField from '@/app/components/carte/WindField';
 import { decimate } from '@/app/lib/polyline';
 import { cn } from '@/app/utils/cn';
 import { formatNumber } from '@/app/utils/format';
-import { windFrom, windHint } from '../lib/wind-reading';
+import { windArrowLabel, windFrom, windHint } from '../lib/wind-reading';
+import { WIND_SIDES, type WindArrow, type WindSide } from '../lib/wind-along';
 import { inkColor, sheetInk } from '@/app/lib/inks';
 import { useDarkSheet } from '@/app/hooks/useDarkSheet';
 import { gradeColor, gradeSegments } from '../lib/route-charts';
@@ -27,6 +28,54 @@ export interface TraceDetailMapProps {
   wind?: { speed: number; direction: number; cardinal: string } | null;
   /** Outbound bearing of the route, to say whether the wind helps going out or coming home. */
   routeBearing?: number | null;
+  /** Today's wind every 10 km, read against the riders' heading there. */
+  windArrows?: WindArrow[];
+  /** Kilometres with the wind in the face, from the side and in the back. */
+  windShares?: Record<WindSide, number> | null;
+}
+
+/** Wind arrow drawn in a 24 px disc: up = north before the rotation. */
+const ARROW_PATH = 'M12 5.2 16.6 12.6h-3.1v6.2h-3v-6.2H7.4Z';
+
+/**
+ * Leaflet icon of one wind arrow: a disc in the colour of the side the wind comes from (paper
+ * rim, so it reads over a route of the same ink), the arrow pointing where the wind blows.
+ */
+function windIcon(arrow: WindArrow): L.DivIcon {
+  const side = WIND_SIDES.find((s) => s.id === arrow.side) ?? WIND_SIDES[1];
+  const towards = (arrow.fromDeg + 180) % 360;
+  return L.divIcon({
+    className: 'trace-wind-mark',
+    iconSize: [24, 24],
+    iconAnchor: [12, 12],
+    html:
+      `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">` +
+      `<circle cx="12" cy="12" r="10.25" stroke-width="1.75" class="${side.disc} stroke-paper dark:stroke-night"/>` +
+      `<path d="${ARROW_PATH}" transform="rotate(${towards} 12 12)" class="${side.arrow}"/>` +
+      `</svg>`,
+  });
+}
+
+/** The wind arrows along the route, each with its reading on hover or tap. */
+function WindArrows({ arrows }: { arrows: WindArrow[] }): React.ReactElement {
+  const icons = useMemo(() => arrows.map(windIcon), [arrows]);
+  return (
+    <>
+      {arrows.map((arrow, i) => (
+        <Marker
+          key={`${arrow.km}-${arrow.side}`}
+          position={[arrow.lat, arrow.lon]}
+          icon={icons[i]}
+          keyboard={false}
+          zIndexOffset={-100}
+        >
+          <Tooltip direction="top" offset={[0, -12]}>
+            {windArrowLabel(arrow)}
+          </Tooltip>
+        </Marker>
+      ))}
+    </>
+  );
 }
 
 /** Class every route stroke carries, so the draw-in can find the SVG paths in order. */
@@ -136,6 +185,8 @@ export default function TraceDetailMap({
   elevationProfile,
   wind = null,
   routeBearing = null,
+  windArrows = [],
+  windShares = null,
 }: TraceDetailMapProps): React.ReactElement {
   const [layer, setLayer] = useState<BaseLayer>('osm');
   const [resetSignal, setResetSignal] = useState(0);
@@ -167,7 +218,15 @@ export default function TraceDetailMap({
     [positions, elevationProfile]
   );
   const hasWind = Boolean(wind && wind.speed > 0);
-  const hint = wind ? windHint(routeBearing, wind.direction) : null;
+  const hasArrows = windArrows.length > 0;
+  // The legend's headline: the day's wind at Blanmont, else the first arrow's.
+  const headline = wind && wind.speed > 0
+    ? { direction: wind.direction, speed: wind.speed }
+    : hasArrows
+      ? { direction: windArrows[0].fromDeg, speed: windArrows[0].speedKmh }
+      : null;
+  // Arrows read the wind kilometre by kilometre; without them, the one-line outbound hint.
+  const hint = wind && !hasArrows ? windHint(routeBearing, wind.direction) : null;
 
   const start = positions[0] ?? [50.6231, 4.6422];
   const finish = positions.length > 1 ? positions[positions.length - 1] : null;
@@ -182,7 +241,7 @@ export default function TraceDetailMap({
       >
         <TileSwitch value={layer} onChange={setLayer} />
 
-        {hasWind && (
+        {(hasWind || hasArrows) && (
           <button
             type="button"
             onClick={() => setShowWind((v) => !v)}
@@ -299,6 +358,8 @@ export default function TraceDetailMap({
           />
         )}
 
+        {hasArrows && showWind && <WindArrows arrows={windArrows} />}
+
         <BoundsController
           positions={positions}
           bounds={bounds}
@@ -316,13 +377,28 @@ export default function TraceDetailMap({
         />
       )}
 
-      {hasWind && wind && (
-        <p className="absolute bottom-7 left-3 z-[400] max-w-[calc(100%-1.5rem)] rounded-md border border-line bg-paper/95 px-2.5 py-1.5 text-xs text-ink-2 shadow-sm dark:border-night-line dark:bg-night-2/95 dark:text-snow-2">
-          <span className="font-narrow font-bold uppercase tracking-[0.08em] text-hydro dark:text-hydro-soft">
-            Vent {windFrom(wind.direction)} · {formatNumber(wind.speed)}&nbsp;km/h
-          </span>
-          {hint && <span> · {hint}</span>}
-        </p>
+      {headline && (
+        <div className="absolute bottom-7 left-3 z-[400] max-w-[calc(100%-1.5rem)] rounded-md border border-line bg-paper/95 px-2.5 py-1.5 text-xs text-ink-2 shadow-sm dark:border-night-line dark:bg-night-2/95 dark:text-snow-2">
+          <p>
+            <span className="font-narrow font-bold uppercase tracking-[0.08em] text-hydro dark:text-hydro-soft">
+              Vent {windFrom(headline.direction)} · {formatNumber(headline.speed)}&nbsp;km/h
+            </span>
+            {hint && <span> · {hint}</span>}
+          </p>
+          {hasArrows && showWind && windShares && (
+            <ul
+              className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-narrow tabular-nums"
+              aria-label="Vent sur le parcours, départ 9 h"
+            >
+              {WIND_SIDES.map((side) => (
+                <li key={side.id} className="inline-flex items-center gap-1">
+                  <span className={cn('size-2.5 rounded-full', side.swatch)} aria-hidden="true" />
+                  {side.label}&nbsp;: {formatNumber(windShares[side.id])}&nbsp;km
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
     </div>
   );

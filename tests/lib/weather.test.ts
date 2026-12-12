@@ -4,6 +4,7 @@ import {
   getWeatherConditionInfo,
   parseHour,
   getRideWeather,
+  fetchWindAlong,
 } from '@/app/lib/weather';
 
 describe('weather utils', () => {
@@ -221,5 +222,59 @@ describe('ride window forecast', () => {
     expect(b?.tempStart).toBe(6.5);
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     expect(String(fetchSpy.mock.calls[1][0])).toContain('apparent_temperature');
+  });
+});
+
+describe('fetchWindAlong (route sheet wind arrows)', () => {
+  const day = '2026-12-12';
+  const hourly = (speed: number, dir: number) => ({
+    hourly: {
+      time: Array.from({ length: 24 }, (_, h) => `${day}T${String(h).padStart(2, '0')}:00`),
+      wind_speed_10m: Array.from({ length: 24 }, (_, h) => speed + h),
+      wind_direction_10m: Array.from({ length: 24 }, () => dir),
+    },
+  });
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('asks every point in one request and reads each at its own hour', async () => {
+    const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => [hourly(10, 225), hourly(20, 270)],
+    } as Response);
+    const winds = await fetchWindAlong(
+      [
+        { lat: 50.6092, lon: 4.6366, hour: 9 },
+        { lat: 50.7123, lon: 4.8, hour: 11 },
+      ],
+      day
+    );
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const url = String(fetchSpy.mock.calls[0][0]);
+    expect(url).toContain('latitude=50.61,50.71');
+    expect(url).toContain('longitude=4.64,4.80');
+    expect(url).toContain(`start_date=${day}&end_date=${day}`);
+    expect(winds).toEqual([
+      { fromDeg: 225, speedKmh: 19 },
+      { fromDeg: 270, speedKmh: 31 },
+    ]);
+  });
+
+  it('reads a single point answered as an object, and leaves out hours it lacks', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValue({ ok: true, json: async () => hourly(5, 90) } as Response);
+    expect(await fetchWindAlong([{ lat: 50.6, lon: 4.6, hour: 10 }], day)).toEqual([{ fromDeg: 90, speedKmh: 15 }]);
+    vi.spyOn(global, 'fetch').mockResolvedValue({ ok: true, json: async () => ({ hourly: { time: [] } }) } as Response);
+    expect(await fetchWindAlong([{ lat: 50.6, lon: 4.6, hour: 10 }], day)).toEqual([null]);
+  });
+
+  it('answers null on a failed request, a bad date or no point, so the day’s wind stands in', async () => {
+    vi.spyOn(global, 'fetch').mockResolvedValue({ ok: false } as Response);
+    expect(await fetchWindAlong([{ lat: 50.6, lon: 4.6, hour: 9 }], day)).toBeNull();
+    vi.spyOn(global, 'fetch').mockRejectedValue(new Error('offline'));
+    expect(await fetchWindAlong([{ lat: 50.6, lon: 4.6, hour: 9 }], day)).toBeNull();
+    expect(await fetchWindAlong([], day)).toBeNull();
+    expect(await fetchWindAlong([{ lat: 50.6, lon: 4.6, hour: 9 }], 'demain')).toBeNull();
   });
 });

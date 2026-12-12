@@ -19,7 +19,10 @@ vi.mock('@/app/lib/firebase', () => ({
   getCalendarEvents,
   getPhotoAlbums,
 }));
-vi.mock('@/app/lib/weather', () => ({ getRideWeather: vi.fn(async () => null) }));
+vi.mock('@/app/lib/weather', () => ({
+  getRideWeather: vi.fn(async () => null),
+  fetchWindAlong: vi.fn(async () => null),
+}));
 // React Bits only animates: the sections under them are what is under test.
 vi.mock('@/app/components/reactbits/AnimatedContent', () => ({
   default: ({ children, distance: _d, duration: _du, stagger: _s, threshold: _t, direction: _di, reverse: _r, ...props }: any) => (

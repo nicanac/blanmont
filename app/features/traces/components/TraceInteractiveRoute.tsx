@@ -33,6 +33,10 @@ export interface TraceInteractiveRouteProps {
   routeBearing?: number | null;
   /** Wind at Blanmont today, streamed over the map. */
   wind?: TraceDetailMapProps['wind'];
+  /** Today's wind every 10 km, read against the riders' heading there. */
+  windArrows?: TraceDetailMapProps['windArrows'];
+  /** Kilometres with the wind in the face, from the side and in the back. */
+  windShares?: TraceDetailMapProps['windShares'];
 }
 
 /**
@@ -53,6 +57,8 @@ export default function TraceInteractiveRoute({
   endpoints,
   routeBearing = null,
   wind = null,
+  windArrows,
+  windShares = null,
 }: TraceInteractiveRouteProps): React.ReactElement {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [viewMode, setViewMode] = useState<'map' | 'photo'>(encoded ? 'map' : 'photo');
@@ -140,6 +146,8 @@ export default function TraceInteractiveRoute({
           elevationProfile={hasElevation ? elevationProfile : undefined}
           wind={wind}
           routeBearing={routeBearing}
+          windArrows={windArrows}
+          windShares={windShares}
         />
       ) : (hasPhoto || hasPolyline) ? (
         <TraceArtwork
