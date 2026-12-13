@@ -220,6 +220,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.137.0] - 2026-12-13
+
+### Added
+- feat(carte): « L'année du club » turns into a season clock on the relief: one column per ride, as tall as its peloton, and the day's course from a member's Garmin ride when the ride has no trace (#593) (`ce3b75dc`)
 ## [0.136.0] - 2026-12-13
 
 ### Added
