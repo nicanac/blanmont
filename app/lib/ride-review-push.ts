@@ -21,6 +21,7 @@ import {
   rideReviewPushTtlSeconds,
 } from './ride-review';
 import { rideReviewTraces } from './ride-review-loader';
+import { withMemberIds, type MemberIdentity } from './ride-members';
 import type { PollPrefillRecord } from './poll-attendance';
 import type { CalendarEvent } from '../types';
 
@@ -77,15 +78,23 @@ export async function sendRideReviewPushes(
   if (reviewableRideTraces(event).length === 0) return { ...outcome, status: 'no-trace' };
   if (!vapidServerConfig()) return { ...outcome, status: 'not-configured' };
 
-  const [attendanceSnap, respondents, markersSnap] = await Promise.all([
+  const [attendanceSnap, respondents, markersSnap, membersSnap] = await Promise.all([
     db.ref(`attendance/${event.id}`).once('value'),
     pollRespondentsForRide(event.isoDate),
     db.ref(`${RIDE_REVIEW_PUSH_NODE}/${event.id}`).once('value'),
+    db.ref('members').once('value'),
   ]);
-  const attendance = attendanceSnap.val() as {
-    members?: Record<string, unknown>;
-    pollPrefill?: PollPrefillRecord;
-  } | null;
+  const members = Object.entries(
+    (membersSnap.val() ?? {}) as Record<string, Partial<MemberIdentity> | null>
+  ).map(([id, m]): MemberIdentity => ({ ...m, id: m?.id || id, name: m?.name || '' }));
+  // Sheet check-ins carry /leaderboard ids: re-keyed to the member's id, where the devices are.
+  const attendance = withMemberIds(
+    attendanceSnap.val() as {
+      members?: Record<string, unknown>;
+      pollPrefill?: PollPrefillRecord;
+    } | null,
+    members
+  );
   const respondentIds = respondents.map((r) => r.memberId);
   const markers = (markersSnap.val() ?? {}) as Record<string, RideReviewPushRecord>;
 

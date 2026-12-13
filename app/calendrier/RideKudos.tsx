@@ -22,7 +22,7 @@ export default function RideKudos({ eventId }: { eventId: string }): React.React
         if (!cancelled) setLoaded({ eventId, view });
       })
       .catch(() => {
-        if (!cancelled) setLoaded({ eventId, view: { open: false, ballot: null, result: null } });
+        if (!cancelled) setLoaded({ eventId, view: { open: false, ballot: null, result: null, rider: false } });
       });
     return () => {
       cancelled = true;
@@ -41,7 +41,9 @@ export default function RideKudos({ eventId }: { eventId: string }): React.React
 
   const { ballot, result } = view;
   const showForm = ballot && (!ballot.mine || editing);
-  if (!showForm && !result) return null;
+  // During the vote, a member the ride does not list as a rider is told why there is no ballot.
+  const notListed = view.open && !view.rider;
+  if (!showForm && !result && !notListed) return null;
 
   return (
     <section
@@ -66,6 +68,15 @@ export default function RideKudos({ eventId }: { eventId: string }): React.React
         />
       ) : (
         result && <RideKudosResult result={result} headingLevel={4} />
+      )}
+
+      {notListed && (
+        <p
+          className={`${result ? 'mt-3 ' : ''}text-[13px] leading-relaxed text-ink-3 dark:text-snow-3`}
+        >
+          Le vote est réservé aux coureurs de la sortie. Vous avez roulé ? Demandez à un
+          capitaine de route de vous pointer : le vote apparaîtra ici.
+        </p>
       )}
 
       {!showForm && ballot?.mine && (

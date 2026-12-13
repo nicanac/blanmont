@@ -11,7 +11,7 @@ import { loadRideRiders, rideKudosView, type RideKudosView } from '../lib/ride-k
 import { SubmitRideKudosSchema, safeValidate, type SubmitRideKudosInput } from '../lib/validation';
 import { getBrusselsTodayIso } from '../utils/date';
 
-const CLOSED_VIEW: RideKudosView = { open: false, ballot: null, result: null };
+const CLOSED_VIEW: RideKudosView = { open: false, ballot: null, result: null, rider: false };
 
 /** Is the ride's vote still open today (its review window, closing weekday in /admin/settings)? */
 async function voteOpen(isoDate: string): Promise<boolean> {
