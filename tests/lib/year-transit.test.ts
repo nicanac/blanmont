@@ -108,6 +108,29 @@ describe('transit network', () => {
     expect(stopReached(net.stops[0], lines, 0)).toBe(true);
   });
 
+  it('never cuts a course at the edge of the 32 km sheet', () => {
+    const far = { ...review(), routes: { ...review().routes } } as YearReview;
+    far.routes.east = { ...far.routes.east, path: [HUB.x, HUB.y, 180, HUB.y, 180, 70, HUB.x, HUB.y] } as never;
+    const line = buildNetwork(far, places).lines[0];
+    expect(Math.max(...Array.from(line.path).filter((_, i) => i % 2 === 0))).toBeGreaterThan(179);
+  });
+
+  it('calls at a city off the sheet that a course passes, the biggest first', () => {
+    const far = { ...review(), routes: { ...review().routes } } as YearReview;
+    far.routes.east = { ...far.routes.east, path: [HUB.x, HUB.y, 180, HUB.y, 180, 70, HUB.x, HUB.y] } as never;
+    const cities = [
+      { name: 'Ville', x: 150, y: HUB.y + 1, population: 50000 },
+      { name: 'Loin', x: 150, y: 20, population: 90000 },
+      { name: 'Dedans', x: 60, y: HUB.y, population: 30000 },
+    ];
+    const net = buildNetwork(far, places, cities);
+    const ville = net.stops.find((s) => s.name === 'Ville');
+    expect(ville).toMatchObject({ city: true, kind: 'stop' });
+    expect(net.stops.some((s) => s.name === 'Loin')).toBe(false);
+    // Cities on the 32 km sheet are left to its villages.
+    expect(net.stops.some((s) => s.name === 'Dedans')).toBe(false);
+  });
+
   it('measures the nearest point of a path', () => {
     const near = nearestOnPath([0, 0, 10, 0], [0, 10], 5, 2);
     expect(near.distance).toBeCloseTo(2, 5);
@@ -118,8 +141,8 @@ describe('transit network', () => {
 describe('stop labels', () => {
   it('puts a label right of its stop when free, and on another side when that would cover a stop', () => {
     const stops = [
-      { name: 'A', kind: 'stop' as const, x: 50, y: 50, calls: [] },
-      { name: 'B', kind: 'stop' as const, x: 53, y: 50, calls: [] },
+      { name: 'A', kind: 'stop' as const, city: false, x: 50, y: 50, calls: [] },
+      { name: 'B', kind: 'stop' as const, city: false, x: 53, y: 50, calls: [] },
     ];
     const spots = placeLabels(stops, [{ width: 4, height: 1 }, { width: 4, height: 1 }], 0.3);
     // Right of A would cover stop B: A's name goes left; B's right side is free.
@@ -130,9 +153,12 @@ describe('stop labels', () => {
     expect(alone[0]!.x).toBeGreaterThan(50);
   });
 
-  it('places the hub first and drops a label with no free side', () => {
-    const crowd = [{ name: 'Hub', kind: 'hub' as const, x: 1, y: 1, calls: [] }];
-    const spots = placeLabels(crowd, [{ width: 120, height: 1 }], 0.3);
-    expect(spots[0]).toBeNull();
+  it('drops a label with no free side', () => {
+    // A stop boxed in by eight neighbours one unit away: every side of it touches one of their discs.
+    const ring = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => ({ kind: 'stop' as const, x: 50 + dx, y: 50 + dy })));
+    const centre = ring.findIndex((s) => s.x === 50 && s.y === 50);
+    const spots = placeLabels(ring, ring.map(() => ({ width: 3, height: 1 })), 0.3);
+    expect(spots[centre]).toBeNull();
   });
+
 });

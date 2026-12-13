@@ -1,4 +1,5 @@
-import { pathCentre, type YearReview } from './year-review';
+import { projectToSheet } from '@/app/components/carte/territory';
+import type { YearReview } from './year-review';
 
 /**
  * The chapters of the year-in-review page and what the 3D sheet shows for each one.
@@ -161,12 +162,12 @@ export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (t:
  * Camera choreography, after the Lemo Opuscar transit-map camera moves and the video-shotcraft
  * flight curve. North stays up and the tilt never passes 65°:
  * - intro: close on Blanmont, the hub, slightly tilted;
- * - months: aimed between Blanmont and the month's new courses, scaling out month after month
- *   from Blanmont to the whole sheet (the courses leave the sheet early, so the scale-out follows
- *   the calendar, not the reach of the lines);
+ * - months: the frame always holds every course inked so far and the one being inked, so the
+ *   camera scales out as the lines grow and no trace ever leaves the frame;
  * - records: a push-in on the course (tilt 4° → 0° in the guide, kept a little higher so the
  *   riders read);
- * - Carré Vert: the locked overview; favourites: a low sweep; end: the pull-back.
+ * - Carré Vert: the locked overview of the whole of Belgium; favourites: a low sweep over them;
+ *   end: the pull-back from the country.
  * Every chapter opens on a flight from where the last one ended (asymmetric in-out curve), the
  * tilt rising mid-move as the guide's "glide to another panel".
  */
@@ -187,17 +188,30 @@ function fit(reach: number): number {
   return Math.max(3.6, (reach / 10) * 3.9);
 }
 
+/** A box on the map, sheet %. */
+export interface MapBox {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+/** Belgium from its westernmost point (De Panne) to its easternmost, its north to its south. */
+const BELGIUM: MapBox = (() => {
+  const nw = projectToSheet(51.5051, 2.545);
+  const se = projectToSheet(49.4969, 6.4083);
+  return { x0: nw.x, y0: nw.y, x1: se.x, y1: se.y };
+})();
+
 interface CourseFrame {
   /** First ride on the course, index in `review.rides`: its line draws while that ride is told. */
   firstRide: number;
-  centre: { x: number; y: number };
-  /** Farthest point from its own centre, sheet %. */
-  radius: number;
+  box: MapBox;
 }
 
 const framesCache = new WeakMap<YearReview, Map<string, CourseFrame>>();
 
-/** Each ridden course with what the camera needs to frame it (computed once per review). */
+/** Each ridden course with the box the camera frames it by (computed once per review). */
 export function courseFrames(review: YearReview): Map<string, CourseFrame> {
   const cached = framesCache.get(review);
   if (cached) return cached;
@@ -206,15 +220,32 @@ export function courseFrames(review: YearReview): Map<string, CourseFrame> {
   review.rides.forEach((ride, i) => {
     const route = ride.routeId ? review.routes[ride.routeId] : undefined;
     if (!route || frames.has(route.id)) return;
-    const centre = pathCentre(route.path);
-    let radius = 0;
+    const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
     for (let k = 0; k + 1 < route.path.length; k += 2) {
-      radius = Math.max(radius, Math.hypot(route.path[k] - centre.x, route.path[k + 1] - centre.y));
+      box.x0 = Math.min(box.x0, route.path[k]);
+      box.x1 = Math.max(box.x1, route.path[k]);
+      box.y0 = Math.min(box.y0, route.path[k + 1]);
+      box.y1 = Math.max(box.y1, route.path[k + 1]);
     }
-    frames.set(route.id, { firstRide: i, centre, radius: Math.min(radius, 50) });
+    frames.set(route.id, { firstRide: i, box });
   });
   return frames;
 }
+
+/** Camera aim and distance holding every box (and the hub, if asked) with a margin. */
+export function frameBoxes(boxes: MapBox[], withHub: boolean, margin = 1.12): { focus: { x: number; y: number }; distance: number } {
+  const all = withHub ? [...boxes, { x0: HUB.x, y0: HUB.y, x1: HUB.x, y1: HUB.y }] : boxes;
+  if (all.length === 0) return { focus: HUB, distance: fit(12) };
+  const x0 = Math.min(...all.map((b) => b.x0));
+  const x1 = Math.max(...all.map((b) => b.x1));
+  const y0 = Math.min(...all.map((b) => b.y0));
+  const y1 = Math.max(...all.map((b) => b.y1));
+  const half = Math.max(12, (x1 - x0) / 2, (y1 - y0) / 2);
+  return { focus: { x: (x0 + x1) / 2, y: (y0 + y1) / 2 }, distance: fit(half * margin) };
+}
+
+/** The whole of Belgium in frame. */
+export const COUNTRY = frameBoxes([BELGIUM], false, 1.04);
 
 interface Pose {
   focus: { x: number; y: number };
@@ -223,52 +254,41 @@ interface Pose {
   azimuth: number;
 }
 
-/** The whole sheet in frame: where the network ends up. */
-const WHOLE = { focus: { x: 50, y: 50 }, distance: fit(52) };
-/** First month's frame: Blanmont and its nearest villages. */
-const NEAR = fit(15);
-
-/** Pose of a chapter at hold progress `h` (0–1), flights left out. */
-function chapterPose(review: YearReview, frames: Map<string, CourseFrame>, step: StoryStep, h: number): Pose {
-  const whole = WHOLE;
+/** Pose of a chapter at hold progress `h` (0–1) with `revealed` rides told, flights left out. */
+function chapterPose(review: YearReview, frames: Map<string, CourseFrame>, step: StoryStep, h: number, revealed: number): Pose {
   switch (step.kind) {
     case 'intro':
       // Close on the hub, then the first breath out.
       return { focus: HUB, distance: mix(3.4, 4.4, FLIGHT(h)), polar: mix(0.55, 0.45, FLIGHT(h)), azimuth: mix(0.22, 0.05, h) };
     case 'month': {
-      const fresh = [...frames.values()].filter((c) => c.firstRide >= step.from && c.firstRide < step.to);
-      const aim = fresh.length
-        ? { x: fresh.reduce((sum, c) => sum + c.centre.x, 0) / fresh.length, y: fresh.reduce((sum, c) => sum + c.centre.y, 0) / fresh.length }
-        : HUB;
-      const progress = step.of > 1 ? step.order / (step.of - 1) : 1;
-      // Slow at first, so the opening months stay close to the hub.
-      const out = Math.pow(progress, 1.3);
-      const pull = 0.3 * (1 - out);
-      return {
-        focus: { x: mix(mix(HUB.x, aim.x, pull), whole.focus.x, out), y: mix(mix(HUB.y, aim.y, pull), whole.focus.y, out) },
-        distance: mix(NEAR, whole.distance, out) * (1 - PUSH_IN * h),
-        polar: 0.42,
-        azimuth: mix(0.05, -0.05, h),
-      };
+      // Every course inked so far, and the one being inked: the frame grows with the network.
+      const drawing = Math.max(step.from + 1, Math.ceil(revealed));
+      const shown = [...frames.values()].filter((c) => c.firstRide < drawing).map((c) => c.box);
+      const frame = frameBoxes(shown, true);
+      return { focus: frame.focus, distance: frame.distance * (1 - PUSH_IN * h), polar: 0.42, azimuth: mix(0.05, -0.05, h) };
     }
     case 'record': {
       const ride = review.rides[step.ride];
-      const frame = ride?.routeId ? frames.get(ride.routeId) : undefined;
-      if (!frame) return { focus: HUB, distance: 4.2, polar: 0.4, azimuth: mix(0.1, -0.1, h) };
-      // Push-in on the course.
-      return { focus: frame.centre, distance: fit(frame.radius * 1.1) * (1 - 0.12 * h), polar: mix(0.32, 0.22, h), azimuth: mix(0.04, 0, h) };
+      const course = ride?.routeId ? frames.get(ride.routeId) : undefined;
+      if (!course) return { focus: HUB, distance: 4.2, polar: 0.4, azimuth: mix(0.1, -0.1, h) };
+      // Push-in on the course, the whole of it still in frame.
+      const frame = frameBoxes([course.box], true, 1.18);
+      return { focus: frame.focus, distance: frame.distance * (1 - 0.08 * h), polar: mix(0.32, 0.22, h), azimuth: mix(0.04, 0, h) };
     }
     case 'carre-vert':
-      // Locked overview: the whole network at once.
-      return { focus: whole.focus, distance: whole.distance, polar: mix(0.12, 0, h), azimuth: 0 };
-    case 'routes':
+      // Locked overview: the season's network in the whole country.
+      return { focus: COUNTRY.focus, distance: COUNTRY.distance, polar: mix(0.12, 0, h), azimuth: 0 };
+    case 'routes': {
       // Low sweep across the favourites.
-      return { focus: whole.focus, distance: whole.distance * 0.8, polar: 1, azimuth: mix(-0.35, 0.35, smooth(h)) };
+      const favourites = review.favouriteRoutes.map((id) => frames.get(id)?.box).filter((b): b is MapBox => !!b);
+      const frame = frameBoxes(favourites, true, 1.2);
+      return { focus: frame.focus, distance: frame.distance, polar: 0.9, azimuth: mix(-0.3, 0.3, smooth(h)) };
+    }
     case 'end':
-      // Pull-back: the season becomes a map on the table.
+      // Pull-back: the season becomes a map of the country on the table.
       return {
-        focus: whole.focus,
-        distance: mix(whole.distance, whole.distance * 1.35, outCubic(h)),
+        focus: COUNTRY.focus,
+        distance: mix(COUNTRY.distance, COUNTRY.distance * 1.25, outCubic(h)),
         polar: mix(0.21, 0, outCubic(h)),
         azimuth: mix(0.35, 0, h),
       };
@@ -304,16 +324,17 @@ export function sceneShot(review: YearReview, steps: StoryStep[], index: number,
   let pose: Pose;
   if (step.kind === 'intro' || i === 0 || t >= FLIGHT_SHARE) {
     const h = step.kind === 'intro' ? t : clamp01((t - FLIGHT_SHARE) / (1 - FLIGHT_SHARE));
-    pose = chapterPose(review, frames, step, h);
+    pose = chapterPose(review, frames, step, h, shared.revealed);
   } else {
     // Flight from where the previous chapter ended to where this one starts.
-    const from = chapterPose(review, frames, steps[i - 1], 1);
-    const to = chapterPose(review, frames, step, 0);
+    const from = chapterPose(review, frames, steps[i - 1], 1, revealedAt(review, steps[i - 1], 1));
+    const to = chapterPose(review, frames, step, 0, shared.revealed);
     const p = FLIGHT(t / FLIGHT_SHARE);
     const lift = Math.sin(Math.PI * p);
     pose = {
       focus: { x: mix(from.focus.x, to.focus.x, p), y: mix(from.focus.y, to.focus.y, p) },
-      distance: mix(from.distance, to.distance, p) * (1 + HOP * lift),
+      // Distances span close-up to country: blend them on a log scale, so the zoom reads evenly.
+      distance: Math.exp(mix(Math.log(from.distance), Math.log(to.distance), p)) * (1 + HOP * lift),
       polar: mix(from.polar, to.polar, p) + GLIDE_TILT * lift,
       azimuth: mix(from.azimuth, nearestTurn(to.azimuth, from.azimuth), p),
     };

@@ -436,7 +436,7 @@ export default function YearReviewView({ review }: { review: YearReview }): Reac
             </div>
           )}
           <p className="pointer-events-none absolute bottom-3 left-4 right-4 flex flex-wrap justify-between gap-x-4 gap-y-1 font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 sm:left-6 sm:right-6 lg:left-0 lg:right-0 dark:text-snow-3">
-            <span>Feuille de Blanmont · 32 × 32 km</span>
+            <span>Belgique · détail : feuille de Blanmont, 32 × 32 km · © OpenStreetMap</span>
             <span>1 ligne = 1 parcours · cyclistes = sorties</span>
           </p>
         </div>
