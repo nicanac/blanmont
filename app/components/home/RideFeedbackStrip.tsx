@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { ArrowRightIcon, ChevronDownIcon } from '@heroicons/react/20/solid';
 import { StarRow } from '@/app/traces/[id]/FeedbackList';
 import { RideKudosResult } from '@/app/components/ride-kudos/RideKudosResult';
+import { RideKudosAction } from '@/app/components/ride-kudos/RideKudosAction';
+import type { RideKudosBallot } from '@/app/lib/ride-kudos';
 import {
   RIDE_FEEDBACK_MAX_COMMENTS,
   rideDayLabel,
@@ -20,14 +22,18 @@ const reviewsWord = (n: number): string => `${n} avis`;
 
 /**
  * Foot of the home cover, for a signed-in member with no review left to give, during the
- * ride's review window: the rider(s) of the day so far, then what the riders thought of last
+ * ride's review window: the rider(s) of the day so far (with the vote, or « Changer mon vote »,
+ * for a member who rode it), then what the riders thought of last
  * weekend's route, as the stars they gave and their latest words. One comment shows at first; a native disclosure opens up to
  * five, then sends the reader to the trace for the rest. Server component, no client JS.
  */
 export default function RideFeedbackStrip({
   ride,
+  ballot,
 }: {
   ride: RideFeedbackSummary;
+  /** The member's ballot for this ride (home-ride-review): vote, or « Changer mon vote ». */
+  ballot?: RideKudosBallot;
 }): React.ReactElement {
   const comments = ride.traces
     .flatMap((t) => t.comments.map((c) => ({ ...c, traceName: t.name })))
@@ -75,6 +81,12 @@ export default function RideFeedbackStrip({
       {ride.riderOfTheDay && (
         <div className="mt-3">
           <RideKudosResult result={ride.riderOfTheDay} />
+        </div>
+      )}
+
+      {ballot && (
+        <div className={ride.riderOfTheDay ? 'mt-1' : 'mt-3'}>
+          <RideKudosAction eventId={ride.eventId} ballot={ballot} />
         </div>
       )}
 

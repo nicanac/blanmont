@@ -15,6 +15,7 @@ import {
   type RideFeedbackSummary,
   type RideReviewRequest,
 } from './ride-review';
+import type { RideKudosBallot } from './ride-kudos';
 import type { EventAttendance } from './firebase/attendance';
 import type { CalendarEvent } from '../types';
 
@@ -23,6 +24,12 @@ export interface HomeRideReview {
   pending: RideReviewRequest[];
   /** What the riders said of the newest ride still in its window (shown once nothing is left). */
   feedback: RideFeedbackSummary | null;
+  /**
+   * The member's « Coureur du jour » ballot for the `feedback` ride, voted or not (« Pas cette
+   * fois » included): the « Retours » card offers the vote, or « Changer mon vote ». Absent when
+   * they did not ride it or rode alone.
+   */
+  ballot?: RideKudosBallot;
 }
 
 const NOTHING: HomeRideReview = { pending: [], feedback: null };
@@ -42,8 +49,12 @@ export async function loadHomeRideReview(
     cookies(),
   ]);
   const skipped = parseSkippedQuestions(jar.get(RIDE_REVIEW_SKIP_COOKIE)?.value);
-  return {
+  const newest = feedback[0] ?? null;
+  const review: HomeRideReview = {
     pending: withoutSkippedQuestions(pendingRideReviews(requests), skipped),
-    feedback: feedback[0] ?? null,
+    feedback: newest,
   };
+  const ballot = newest ? requests.find((r) => r.eventId === newest.eventId)?.kudos : undefined;
+  if (ballot) review.ballot = ballot;
+  return review;
 }
