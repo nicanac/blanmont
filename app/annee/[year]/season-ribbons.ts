@@ -34,6 +34,30 @@ function densify(path: number[]): number[] {
   return out;
 }
 
+/** Inset from the sheet edge, in %: a course leaving the sheet stops at the cut face of the relief. */
+const EDGE = 0.3;
+const inside = (x: number, y: number): boolean => x >= EDGE && x <= 100 - EDGE && y >= EDGE && y <= 100 - EDGE;
+
+/** The pieces of a course that lie on the sheet (a loop that leaves it and comes back gives two). */
+export function onSheet(path: number[]): number[][] {
+  const runs: number[][] = [];
+  let run: number[] = [];
+  for (let i = 0; i < path.length; i += 2) {
+    if (inside(path[i], path[i + 1])) {
+      run.push(path[i], path[i + 1]);
+    } else {
+      if (run.length >= 4) runs.push(run);
+      run = [];
+    }
+  }
+  if (run.length >= 4) runs.push(run);
+  return runs;
+}
+
+function pushCourse(path: number[], width: number, surface: RibbonSurface, positions: number[], indices: number[]): void {
+  for (const run of onSheet(path)) pushStrip(run, width, surface, positions, indices);
+}
+
 function pushStrip(path: number[], width: number, surface: RibbonSurface, positions: number[], indices: number[]): void {
   const n = path.length / 2;
   const first = positions.length / 3;
@@ -68,7 +92,7 @@ function geometryOf(positions: number[], indices: number[]): THREE.BufferGeometr
 export interface SeasonRibbons {
   /** Every ride, in order, at the given width. */
   geometry: THREE.BufferGeometry;
-  /** First index of each ride in `geometry` (rides without a course take no indices). */
+  /** First index of each ride in `geometry` (rides without a course, or off the sheet, take no indices). */
   starts: number[];
   /** End index of each ride. */
   ends: number[];
@@ -85,7 +109,7 @@ export function buildSeasonRibbons(review: YearReview, surface: RibbonSurface, w
     const route = ride.routeId ? review.routes[ride.routeId] : undefined;
     if (route) {
       if (!dense.has(route.id)) dense.set(route.id, densify(route.path));
-      pushStrip(dense.get(route.id)!, width, surface, positions, indices);
+      pushCourse(dense.get(route.id)!, width, surface, positions, indices);
     }
     ends.push(indices.length);
   }
@@ -106,6 +130,6 @@ export function drawCount(ribbons: Pick<SeasonRibbons, 'starts' | 'ends'>, revea
 export function buildRouteRibbon(path: number[], surface: RibbonSurface, width: number): THREE.BufferGeometry {
   const positions: number[] = [];
   const indices: number[] = [];
-  pushStrip(densify(path), width, surface, positions, indices);
+  pushCourse(densify(path), width, surface, positions, indices);
   return geometryOf(positions, indices);
 }

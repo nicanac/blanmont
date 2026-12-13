@@ -1,11 +1,14 @@
 import React from 'react';
 import TerritoryMap from '@/app/components/carte/TerritoryMap';
 import type { YearReview } from '@/app/lib/year-review';
+import { CLOCK_RADIUS, clockPoint, monthSpan, rideClock } from '@/app/lib/year-review-story';
 
 /**
- * The season printed flat on the territory sheet: every ride of the year as a stroke of route
- * red, so the roads ridden most come out darkest. It is the poster painted before the 3D sheet
- * loads, and the whole picture where there is no WebGL or the reader asked for reduced motion.
+ * The season printed flat on the territory sheet: every course of the year as a stroke of route
+ * red, so the roads ridden most come out darkest, and the season clock of the 3D sheet seen from
+ * above (one tick per ride at its day of the year, as long as its peloton). It is the poster
+ * painted before the 3D sheet loads, and the whole picture where there is no WebGL or the reader
+ * asked for reduced motion.
  */
 export function seasonPaths(review: YearReview): Array<{ id: string; d: string; rides: number }> {
   return Object.values(review.routes).map((route) => {
@@ -15,6 +18,45 @@ export function seasonPaths(review: YearReview): Array<{ id: string; d: string; 
     }
     return { id: route.id, d, rides: route.rides };
   });
+}
+
+const MONTHS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+
+function SeasonClock({ review }: { review: YearReview }): React.ReactElement {
+  const marks = rideClock(review);
+  return (
+    <g>
+      <circle cx={50} cy={50} r={CLOCK_RADIUS} className="fill-none stroke-(--map-label)" strokeOpacity={0.6} strokeWidth={0.18} />
+      {MONTHS.map((label, i) => {
+        const [start, end] = monthSpan(i + 1, review.year);
+        const a = clockPoint(start, CLOCK_RADIUS - 1.6);
+        const b = clockPoint(start, CLOCK_RADIUS + 1.6);
+        const t = clockPoint((start + end) / 2, CLOCK_RADIUS - 3.4);
+        return (
+          <g key={i}>
+            <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="stroke-(--map-label)" strokeOpacity={0.6} strokeWidth={0.18} />
+            <text
+              x={t.x}
+              y={t.y}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize={2.1}
+              fontWeight={700}
+              className={review.peakMonth === i + 1 ? 'fill-brand-vif font-narrow' : 'fill-(--map-label) font-narrow'}
+            >
+              {label}
+            </text>
+          </g>
+        );
+      })}
+      <g className="stroke-brand-vif" strokeWidth={0.45} strokeLinecap="round">
+        {marks.map((m, i) => {
+          const outer = clockPoint(m.angle, CLOCK_RADIUS + 0.6 + m.height * 5);
+          return <line key={i} x1={m.x} y1={m.y} x2={outer.x} y2={outer.y} />;
+        })}
+      </g>
+    </g>
+  );
 }
 
 export default function SeasonSheet({ review }: { review: YearReview }): React.ReactElement {
@@ -47,6 +89,7 @@ export default function SeasonSheet({ review }: { review: YearReview }): React.R
                   />
                 ))}
               </g>
+              <SeasonClock review={review} />
             </svg>
           }
         />

@@ -37,6 +37,8 @@ export interface YearReviewRoute {
   rides: number;
   /** Flat [x0, y0, x1, y1, …] in % of the 32 km sheet edge (Blanmont = 50/50), one decimal. */
   path: number[];
+  /** `catalog` = a trace of the library; `gps` = the club part of a member's GPS ride that day (no catalog trace). */
+  source: 'catalog' | 'gps';
 }
 
 export interface YearReviewMonth {
@@ -118,6 +120,11 @@ export function sheetPath(encoded: string | undefined, max = MAX_PATH_POINTS): n
   } catch {
     return null;
   }
+  return sheetPathOf(points, max);
+}
+
+/** [lat, lon] points → flat sheet coordinates, thinned like `sheetPath`. */
+export function sheetPathOf(points: Array<[number, number]>, max = MAX_PATH_POINTS): number[] | null {
   const kept = points.filter(([lat, lon]) => Number.isFinite(lat) && Number.isFinite(lon));
   if (kept.length < 2) return null;
   const stride = Math.max(1, (kept.length - 1) / (Math.max(2, max) - 1));
@@ -135,6 +142,25 @@ export function sheetPath(encoded: string | undefined, max = MAX_PATH_POINTS): n
     out.push(Math.round(x * 10) / 10, Math.round(y * 10) / 10);
   }
   return out;
+}
+
+/**
+ * Rides without a catalog trace that a member's GPS ride covers (ISO day → club part of the ride,
+ * see garmin-ride-tracks.ts) get that course, drawn like the others. They stay out of the course
+ * counts and the favourites, which are about the catalog.
+ */
+export function withGpsCourses(review: YearReview, tracks: Map<string, Array<[number, number]>>): YearReview {
+  if (tracks.size === 0) return review;
+  const routes = { ...review.routes };
+  const rides = review.rides.map((ride) => {
+    const points = ride.routeId ? undefined : tracks.get(ride.isoDate);
+    const path = points ? sheetPathOf(points) : null;
+    if (!path) return ride;
+    const id = `gps-${ride.isoDate}`;
+    routes[id] = { id, name: ride.location, distance: ride.distance, elevation: ride.elevation, rides: 1, path, source: 'gps' };
+    return { ...ride, routeId: id };
+  });
+  return { ...review, rides, routes };
 }
 
 /** Centre of a course's bounding box in sheet %, clamped to the sheet. */
@@ -193,6 +219,7 @@ export function buildYearReview(params: {
             elevation: Math.round(trace.elevation || pt.elevation),
             rides: 0,
             path,
+            source: 'catalog',
           };
         } else {
           undrawable.add(trace.id);

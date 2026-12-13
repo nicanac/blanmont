@@ -13,7 +13,8 @@ import {
 } from '@/app/lib/firebase';
 import { getAllAttendance } from '@/app/lib/firebase/attendance';
 import { getAllRides, getAllVotes } from '@/app/lib/firebase/saturday-ride';
-import { buildYearReview, isReviewYear } from '@/app/lib/year-review';
+import { buildYearReview, isReviewYear, withGpsCourses } from '@/app/lib/year-review';
+import { garminRideTracks } from '@/app/lib/garmin-ride-tracks';
 import YearReviewView from './YearReviewView';
 
 /** The season changes at most once a weekend: rebuilt hourly, like the other club pages. */
@@ -52,7 +53,7 @@ export default async function YearReviewPage({ params }: Props): Promise<React.R
     safe(getAllFeedback()),
   ]);
 
-  const review = buildYearReview({
+  const base = buildYearReview({
     year: Number(year),
     entries,
     events,
@@ -63,6 +64,9 @@ export default async function YearReviewPage({ params }: Props): Promise<React.R
     votes,
     feedback,
   });
+  // Rides with no catalog trace: the course of a member's own GPS ride that day, when there is one.
+  const untraced = base.rides.filter((r) => !r.routeId).map((r) => ({ isoDate: r.isoDate, distance: r.distance }));
+  const review = withGpsCourses(base, await garminRideTracks(Number(year), untraced));
   const { totals } = review;
   const hasRides = totals.rides > 0;
 
