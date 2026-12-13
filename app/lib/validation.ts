@@ -45,6 +45,12 @@ export const RecordIdSchema = z.string().regex(/^[\w-]{1,128}$/, 'Identifiant in
 
 // === Trace validation ===
 
+/** Elevation along a trace: [km from the start, metres], as the route sheet draws it. */
+const elevationProfileSchema = z
+  .array(z.tuple([z.number().min(0).max(1000), z.number().min(-500).max(9000)]))
+  .min(2)
+  .max(600, 'Profil d’altitude trop long.');
+
 export const CreateTraceSchema = z.object({
   name: z.string().min(1, 'Name is required').max(100, 'Name must be less than 100 characters'),
   distance: z.number().positive('Distance must be positive').max(1000, 'Distance must be less than 1000km'),
@@ -77,6 +83,7 @@ export const CreateTraceSchema = z.object({
   rating: z.enum(['⭐', '⭐⭐', '⭐⭐⭐', '⭐⭐⭐⭐', '⭐⭐⭐⭐⭐']).optional(),
   photos: z.array(urlSchema).max(10, 'Maximum 10 photos allowed').optional(),
   polyline: z.string().max(100000, 'Polyline too long').optional(),
+  elevationProfile: elevationProfileSchema.optional(),
   start: z.string().max(100).optional(),
   end: z.string().max(100).optional(),
 });
@@ -254,6 +261,7 @@ export const ImportGpxTraceSchema = z.object({
   rating: CreateTraceSchema.shape.rating,
   description: z.string().max(2000, 'La description doit faire moins de 2000 caractères.').optional(),
   polyline: z.string().max(100000, 'Le tracé est trop long.').optional(),
+  elevationProfile: elevationProfileSchema.optional(),
   mapUrl: z.string().url('Le lien du parcours est invalide.').optional().or(z.literal('')),
 });
 

@@ -97,6 +97,15 @@ const COMMAND_ITEMS: CommandItem[] = [
     keywords: ['traces', 'parcours', 'gpx', 'strava', 'garmin', 'gps'],
   },
   {
+    id: 'page-route-planner',
+    name: 'Planificateur de parcours',
+    category: 'Pages',
+    description: 'Tracer un parcours et lire le vent au départ : face, côtés, dos, meilleure heure',
+    href: '/admin/traces/planificateur',
+    icon: MapIcon,
+    keywords: ['planificateur', 'vent', 'meteo', 'itineraire', 'brouter', 'parcours', 'tracer', 'sens'],
+  },
+  {
     id: 'page-pointage-express',
     name: 'Pointage Express',
     category: 'Pages',

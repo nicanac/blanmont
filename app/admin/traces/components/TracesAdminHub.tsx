@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { DocumentArrowUpIcon, MapIcon, PlusIcon } from '@heroicons/react/24/outline';
+import { DocumentArrowUpIcon, MapIcon, MapPinIcon, PlusIcon } from '@heroicons/react/24/outline';
 import type { SheetLegendRow } from '@/app/components/carte/SheetHeader';
 import TracesTutorialModal from './TracesTutorialModal';
 import EventTraceLinker from './EventTraceLinker';
@@ -47,6 +47,13 @@ export default function TracesAdminHub({
                   icon: MapIcon,
                   variant: 'secondary',
                   tooltip: 'Reprendre un parcours déjà publié sur la plateforme',
+                },
+                {
+                  label: 'Planificateur',
+                  href: '/admin/traces/planificateur',
+                  icon: MapPinIcon,
+                  variant: 'secondary',
+                  tooltip: 'Tracer un parcours et lire le vent au départ choisi',
                 },
                 {
                   label: 'Importer un parcours',
