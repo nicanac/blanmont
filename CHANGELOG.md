@@ -214,6 +214,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.134.1] - 2026-12-13
+
+### Fixed
+- fix(feedback): riders ticked from the Carré Vert sheet now get the rider-of-the-day vote and the route review, and the ride sheet says why when you cannot vote (#584) (`72a5855`)
 ## [0.134.0] - 2026-12-12
 
 ### Added
