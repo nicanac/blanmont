@@ -17,7 +17,9 @@ import {
   adminLedgerClass,
 } from '@/app/admin/components/admin-ui';
 
-type AttendanceInfo = { name: string; group: string; markedAt: string };
+import type { CarreVertAttendee } from '@/app/lib/carre-vert-attendance';
+
+type AttendanceInfo = Omit<CarreVertAttendee, 'storedIds'> & { storedIds?: string[] };
 
 interface CarreVertViewProps {
   events: CalendarEvent[];

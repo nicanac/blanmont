@@ -194,6 +194,35 @@ describe('Carré Vert Admin Components', () => {
       expect(panel().getByText('Pascal Jacquemin')).toBeInTheDocument();
     });
 
+    it('shows a rider checked in under his member id (poll pre-check) as ticked, and removes every copy', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true }) });
+      vi.stubGlobal('fetch', fetchMock);
+      render(
+        <CarreVertView
+          events={mockEvents}
+          members={mockMembers}
+          attendanceMap={{
+            'evt-1': {
+              'mem-2': { name: 'Pascal Jacquemin', group: 'V', markedAt: '2026-09-20T08:00:00Z', storedIds: ['member_pascal'] },
+              member_new: { name: 'Nouveau Membre', group: 'B', markedAt: '2026-09-20T08:00:00Z', storedIds: ['member_new'] },
+            },
+          }}
+        />
+      );
+      fireEvent.click(rideList().getByText('Tous'));
+      fireEvent.click(rideList().getByRole('button', { name: /gembloux/i }));
+
+      expect(panel().getByRole('button', { name: 'Retirer Pascal Jacquemin' })).toHaveAttribute('aria-pressed', 'true');
+      // A rider with no Carré Vert entry is listed too, ticked.
+      expect(panel().getByRole('button', { name: 'Retirer Nouveau Membre' })).toHaveAttribute('aria-pressed', 'true');
+
+      fireEvent.click(panel().getByRole('button', { name: 'Retirer Pascal Jacquemin' }));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+      const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+      expect(body).toMatchObject({ eventId: 'evt-1', memberId: 'mem-2', action: 'remove', storedIds: ['member_pascal'] });
+      vi.unstubAllGlobals();
+    });
+
     it('filters events by search query', () => {
       render(
         <CarreVertView

@@ -20,7 +20,8 @@ import {
   adminPanelSubtitleClass,
 } from '@/app/admin/components/admin-ui';
 
-type AttendanceInfo = { name: string; group: string; markedAt: string };
+/** A rider of the ride; `storedIds` are the keys under `attendance/<eventId>/members` holding him (app/lib/carre-vert-attendance). */
+type AttendanceInfo = { name: string; group: string; markedAt: string; storedIds?: string[] };
 
 interface EventAttendancePanelProps {
   event: CalendarEvent;
@@ -40,16 +41,26 @@ export default function EventAttendancePanel({
   const [groupFilter, setGroupFilter] = useState<string>('all');
   const { label: groupLabel, compare: compareGroups, key: groupBucket } = useGroupLabels();
 
+  // The Carré Vert ranking, plus the riders checked in on this ride who match no ranking entry
+  // (a new member not on the sheet yet): they are listed too, so they can be seen and removed.
+  const rows = useMemo<LeaderboardEntry[]>(() => {
+    const listed = new Set(members.map((m) => m.id));
+    const extra = Object.entries(initialAttendees)
+      .filter(([id]) => !listed.has(id))
+      .map(([id, info]) => ({ id, name: info.name || id, group: info.group, rides: 0 }) as LeaderboardEntry);
+    return [...members, ...extra];
+  }, [members, initialAttendees]);
+
   // Get unique groups from members
   const groups = useMemo(() => {
     // Merged codes (A, A-) collapse into one filter.
-    const g = new Set(members.map((m) => groupBucket(m.group)));
+    const g = new Set(rows.map((m) => groupBucket(m.group)));
     return Array.from(g).sort(compareGroups);
-  }, [members, compareGroups, groupBucket]);
+  }, [rows, compareGroups, groupBucket]);
 
   // Filter members
   const filteredMembers = useMemo(() => {
-    let filtered = members;
+    let filtered = rows;
 
     if (groupFilter !== 'all') {
       filtered = filtered.filter((m) => groupBucket(m.group) === groupFilter);
@@ -67,7 +78,7 @@ export default function EventAttendancePanel({
       if (aPresent !== bPresent) return aPresent ? -1 : 1;
       return a.name.localeCompare(b.name);
     });
-  }, [members, groupFilter, searchQuery, attendees, groupBucket]);
+  }, [rows, groupFilter, searchQuery, attendees, groupBucket]);
 
   const presentCount = Object.keys(attendees).length;
 
@@ -106,6 +117,8 @@ export default function EventAttendancePanel({
             name: member.name,
             group: member.group,
             action,
+            // Every stored copy of the rider (a poll or Pointage Express tick is kept under his member id).
+            ...(isPresent ? { storedIds: attendees[memberId]?.storedIds ?? [] } : {}),
           }),
         });
 
@@ -119,6 +132,7 @@ export default function EventAttendancePanel({
                 name: member.name,
                 group: member.group,
                 markedAt: new Date().toISOString(),
+                storedIds: [memberId],
               },
             };
           } else {
@@ -193,12 +207,12 @@ export default function EventAttendancePanel({
         />
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrer par groupe">
           <button type="button" onClick={() => setGroupFilter('all')} aria-pressed={groupFilter === 'all'} className={chipClass(groupFilter === 'all')}>
-            Tous <span className="tabular-nums opacity-70">{members.length}</span>
+            Tous <span className="tabular-nums opacity-70">{rows.length}</span>
           </button>
           {groups.map((g) => (
             <button key={g} type="button" onClick={() => setGroupFilter(g)} aria-pressed={groupFilter === g} className={chipClass(groupFilter === g)}>
               {groupLabel(g)}{' '}
-              <span className="tabular-nums opacity-70">{members.filter((m) => groupBucket(m.group) === g).length}</span>
+              <span className="tabular-nums opacity-70">{rows.filter((m) => groupBucket(m.group) === g).length}</span>
             </button>
           ))}
         </div>
