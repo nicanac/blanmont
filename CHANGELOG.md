@@ -215,6 +215,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.134.2] - 2026-12-13
+
+### Fixed
+- fix(admin): « Carré Vert » shows the riders the weekend poll pre-checked (and those ticked in Pointage Express) as present, and « Retirer » takes them off (#586) (`2d4a705`)
 ## [0.134.1] - 2026-12-13
 
 ### Fixed
