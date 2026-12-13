@@ -35,6 +35,8 @@ export interface SceneShot {
   polar: number;
   /** Turn around the target, radians (0 = north up). */
   azimuth: number;
+  /** Day of the season on screen, as a fraction of the year (0 = 1 January): light, fog and trees follow it. */
+  season: number;
 }
 
 /** Vertical exaggeration of the 3D relief: the Brabant's 164 m of relief would be flat at true scale. */
@@ -120,42 +122,112 @@ function nearestTurn(angle: number, near: number): number {
 const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 const smooth = (t: number): number => t * t * (3 - 2 * t);
+const outCubic = (t: number): number => 1 - Math.pow(1 - t, 3);
+/** Shortest way round a cycle of length 1 (the year as a fraction), so a flight never crosses the seasons backwards. */
+function mixCyclic(a: number, b: number, t: number): number {
+  const d = ((((b - a) % 1) + 1.5) % 1) - 0.5;
+  return (((a + d * t) % 1) + 1) % 1;
+}
 
-export function sceneShot(review: YearReview, steps: StoryStep[], index: number, rawT: number): SceneShot {
-  const step = steps[Math.min(Math.max(index, 0), steps.length - 1)] ?? { kind: 'intro' };
-  const t = clamp01(rawT);
-  const all = review.rides.length;
+/**
+ * CSS-style cubic Bézier easing (P0 = 0,0 and P3 = 1,1), solved for x by Newton steps with a
+ * bisection fallback, as browsers do.
+ */
+export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (t: number) => number {
+  const ax = 3 * x1 - 3 * x2 + 1;
+  const bx = 3 * x2 - 6 * x1;
+  const cx = 3 * x1;
+  const ay = 3 * y1 - 3 * y2 + 1;
+  const by = 3 * y2 - 6 * y1;
+  const cy = 3 * y1;
+  const sampleX = (u: number): number => ((ax * u + bx) * u + cx) * u;
+  const sampleY = (u: number): number => ((ay * u + by) * u + cy) * u;
+  const slopeX = (u: number): number => (3 * ax * u + 2 * bx) * u + cx;
+  return (x: number): number => {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    let u = x;
+    for (let i = 0; i < 6; i++) {
+      const err = sampleX(u) - x;
+      if (Math.abs(err) < 1e-6) return sampleY(u);
+      const d = slopeX(u);
+      if (Math.abs(d) < 1e-6) break;
+      u -= err / d;
+    }
+    let lo = 0;
+    let hi = 1;
+    u = x;
+    for (let i = 0; i < 30; i++) {
+      const v = sampleX(u);
+      if (Math.abs(v - x) < 1e-6) break;
+      if (v < x) lo = u;
+      else hi = u;
+      u = (lo + hi) / 2;
+    }
+    return sampleY(u);
+  };
+}
+
+/**
+ * Camera choreography, after the video-shotcraft camera cards:
+ * - every chapter opens on a flight from where the last one ended, on the asymmetric in-out
+ *   curve of the stop-to-stop recipe, with a 30 % pull-back hop at mid-flight so the reader sees
+ *   the neighbouring months go by (0 % reads as sliding, over 50 % as an overview);
+ * - then a hold: a near-static drift along the month with a slow push-in;
+ * - one "freeze orbit" (52°) on the first record and one pull-back on the last chapter: at most
+ *   two tension moves in the whole piece.
+ */
+const FLIGHT = cubicBezier(0.62, 0, 0.16, 1);
+/** Share of a chapter spent flying in from the previous one. */
+export const FLIGHT_SHARE = 0.3;
+const HOP = 0.3;
+const PUSH_IN = 0.03;
+/** Freeze orbit of the first record: 52°, held a moment at the apex, then back two thirds. */
+const ORBIT = (52 * Math.PI) / 180;
+
+interface Pose {
+  focus: { x: number; y: number };
+  distance: number;
+  polar: number;
+  azimuth: number;
+  /** Day of the season shown, as a fraction of the year (0 = 1 January): drives light, fog and trees. */
+  season: number;
+}
+
+function orbitShape(h: number): number {
+  if (h < 0.45) return smooth(h / 0.45);
+  if (h < 0.62) return 1;
+  return mix(1, 0.35, smooth((h - 0.62) / 0.38));
+}
+
+/** Pose of a chapter at hold progress `h` (0–1), flights left out. */
+function chapterPose(review: YearReview, steps: StoryStep[], step: StoryStep, h: number): Pose {
   const { year } = review;
-  // The camera stands across the clock from the day it looks at (azimuth = −angle), so the
-  // month in view is upright at the back of the sheet and the year turns clockwise.
-  const firstMonth = steps.find((s) => s.kind === 'month');
-  const opening = firstMonth?.kind === 'month' ? -monthSpan(firstMonth.month, year)[0] : 0;
   const yearEnd = -TAU;
-
+  const firstMonth = steps.find((s) => s.kind === 'month');
+  const firstSpan = firstMonth?.kind === 'month' ? monthSpan(firstMonth.month, year) : [0, TAU / 12];
+  const opening = -firstSpan[0] + 0.55;
   switch (step.kind) {
     case 'intro':
+      // Crane down: straight above the sheet, then tipping into a high three-quarter view.
       return {
-        revealed: 0,
-        highlight: null,
-        spot: null,
         focus: CENTRE,
-        distance: mix(21, 18, smooth(t)),
-        polar: mix(0.18, 0.82, smooth(t)),
-        azimuth: mix(0.3, opening, smooth(t)),
+        distance: mix(24, 19, FLIGHT(h)),
+        polar: mix(0.12, 0.8, FLIGHT(h)),
+        azimuth: mix(opening + 0.35, opening, FLIGHT(h)),
+        season: firstSpan[0] / TAU,
       };
     case 'month': {
       const [start, end] = monthSpan(step.month, year);
-      const angle = mix(start, end, t);
+      const angle = mix(start, end, mix(0.2, 0.8, h));
       const sector = clockPoint(angle);
       return {
-        // A month is fully inked by 80 % of its chapter, so the reader sees it complete.
-        revealed: step.from + (step.to - step.from) * clamp01(t / 0.8),
-        highlight: null,
-        spot: null,
-        focus: { x: mix(CENTRE.x, sector.x, 0.55), y: mix(CENTRE.y, sector.y, 0.55) },
-        distance: 16.5,
-        polar: 0.86,
+        // Aimed short of the month, so the far edge of the sheet stays in frame, not the sky.
+        focus: { x: mix(CENTRE.x, sector.x, 0.3), y: mix(CENTRE.y, sector.y, 0.3) },
+        distance: 16 * (1 - PUSH_IN * h),
+        polar: 0.8,
         azimuth: -angle,
+        season: angle / TAU,
       };
     }
     case 'record': {
@@ -164,46 +236,79 @@ export function sceneShot(review: YearReview, steps: StoryStep[], index: number,
       const angle = ride ? dayAngle(ride.isoDate, year) : 0;
       const mark = clockPoint(angle);
       // No course: the camera comes to the column itself.
-      const focus = route ? pathCentre(route.path) : { x: mix(CENTRE.x, mark.x, 0.6), y: mix(CENTRE.y, mark.y, 0.6) };
+      // Pulled a third of the way back to Blanmont, so the far edge of the sheet stays in frame.
+      const target = route ? pathCentre(route.path) : mark;
+      const focus = { x: mix(CENTRE.x, target.x, route ? 0.65 : 0.4), y: mix(CENTRE.y, target.y, route ? 0.65 : 0.4) };
+      const base = nearestTurn(-angle, yearEnd) + 0.25;
+      const orbit = step.order === 0 ? orbitShape(h) : 0;
       return {
-        revealed: all,
-        highlight: route ? [route.id] : [],
-        spot: step.ride,
         focus,
-        distance: route ? 14 : 12,
-        polar: 0.86,
-        azimuth: nearestTurn(-angle, yearEnd) + 0.25 + t * 0.15,
+        distance: (route ? 14 : 12) * (1 - 0.1 * orbit),
+        polar: 0.74 + 0.08 * orbit,
+        azimuth: base + (step.order === 0 ? ORBIT * orbit : 0.15 * h),
+        season: angle / TAU,
       };
     }
     case 'carre-vert':
-      return {
-        revealed: all,
-        highlight: null,
-        spot: null,
-        focus: CENTRE,
-        distance: 21,
-        polar: 0.72,
-        azimuth: mix(yearEnd - 0.2, yearEnd - 0.45, t),
-      };
+      // Top-down, a slow high push: the whole season at once.
+      return { focus: CENTRE, distance: mix(22, 19.5, h), polar: mix(0.42, 0.34, h), azimuth: mix(yearEnd - 0.2, yearEnd - 0.35, h), season: 0.62 };
     case 'routes':
-      return {
-        revealed: all,
-        highlight: review.favouriteRoutes,
-        spot: null,
-        focus: CENTRE,
-        distance: 18.5,
-        polar: 0.82,
-        azimuth: mix(yearEnd - 0.45, yearEnd - 0.7, t),
-      };
+      // Half orbit around the favourites.
+      return { focus: CENTRE, distance: 18.5, polar: 0.8, azimuth: mix(yearEnd - 0.35, yearEnd - 1.25, smooth(h)), season: 0.7 };
     case 'end':
+      // Pull-back: out-cubic, the season shrinks to a model on the table and turns to winter.
       return {
-        revealed: all,
-        highlight: null,
-        spot: null,
         focus: CENTRE,
-        distance: mix(21, 25, smooth(t)),
-        polar: mix(0.72, 0.16, smooth(t)),
-        azimuth: mix(yearEnd - 0.7, yearEnd - 0.9, smooth(t)),
+        distance: mix(14, 32, outCubic(h)),
+        polar: mix(0.8, 0.2, outCubic(h)),
+        azimuth: mix(yearEnd - 1.25, yearEnd - 1.45, h),
+        season: mixCyclic(0.8, 0.97, h),
       };
   }
+}
+
+function revealedAt(review: YearReview, step: StoryStep, t: number): number {
+  if (step.kind === 'intro') return 0;
+  // A month's columns rise one after the other once the camera has landed, and are all up by 85 %.
+  if (step.kind === 'month') return step.from + (step.to - step.from) * clamp01((t - 0.2) / 0.65);
+  return review.rides.length;
+}
+
+export function sceneShot(review: YearReview, steps: StoryStep[], index: number, rawT: number): SceneShot {
+  const i = Math.min(Math.max(index, 0), steps.length - 1);
+  const step = steps[i] ?? { kind: 'intro' };
+  const t = clamp01(rawT);
+  const shared = {
+    revealed: revealedAt(review, step, t),
+    highlight:
+      step.kind === 'record'
+        ? (() => {
+            const ride = review.rides[step.ride];
+            return ride?.routeId && review.routes[ride.routeId] ? [ride.routeId] : [];
+          })()
+        : step.kind === 'routes'
+          ? review.favouriteRoutes
+          : null,
+    spot: step.kind === 'record' ? step.ride : null,
+  };
+
+  let pose: Pose;
+  if (step.kind === 'intro' || i === 0 || t >= FLIGHT_SHARE) {
+    const h = step.kind === 'intro' ? t : clamp01((t - FLIGHT_SHARE) / (1 - FLIGHT_SHARE));
+    pose = chapterPose(review, steps, step, h);
+  } else {
+    // Flight from where the previous chapter ended to where this one starts.
+    const from = chapterPose(review, steps, steps[i - 1], 1);
+    const to = chapterPose(review, steps, step, 0);
+    const p = FLIGHT(t / FLIGHT_SHARE);
+    const hop = 1 + HOP * Math.sin(Math.PI * p);
+    pose = {
+      focus: { x: mix(from.focus.x, to.focus.x, p), y: mix(from.focus.y, to.focus.y, p) },
+      distance: mix(from.distance, to.distance, p) * hop,
+      polar: mix(from.polar, to.polar, p),
+      azimuth: mix(from.azimuth, nearestTurn(to.azimuth, from.azimuth), p),
+      season: mixCyclic(from.season, to.season, p),
+    };
+  }
+  return { ...shared, ...pose };
 }
