@@ -290,6 +290,29 @@ export function pendingRideReviews(requests: readonly RideReviewRequest[]): Ride
     .filter((r) => r.traces.length > 0 || r.kudos);
 }
 
+/** The rider(s) of the day shown above the questions left, with the day of their ride. */
+export interface RiderOfTheDayLead {
+  eventId: string;
+  isoDate: string;
+  result: RideKudosResult;
+}
+
+/**
+ * The rider of the day to show on the home card while trace reviews are still asked: the newest
+ * ride's vote count (RideFeedbackSummary.riderOfTheDay), else it waited behind every question.
+ * Null while that ride's vote is itself still among the member's questions, so the early leader
+ * does not steer their vote (same rule as rideKudosView), and while nobody has voted. Pure.
+ */
+export function riderOfTheDayLead(
+  pending: readonly RideReviewRequest[],
+  feedback: RideFeedbackSummary | null | undefined
+): RiderOfTheDayLead | null {
+  const result = feedback?.riderOfTheDay;
+  if (!feedback || !result || result.winners.length === 0) return null;
+  if (pending.some((r) => r.eventId === feedback.eventId && r.kudos)) return null;
+  return { eventId: feedback.eventId, isoDate: feedback.isoDate, result };
+}
+
 const DAY_FORMAT = new Intl.DateTimeFormat('fr-BE', {
   weekday: 'long',
   day: 'numeric',

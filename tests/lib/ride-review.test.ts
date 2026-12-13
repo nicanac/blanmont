@@ -19,6 +19,7 @@ import {
   summarizeRideFeedback,
   type RideReviewRequest,
   type RideReviewTrace,
+  riderOfTheDayLead,
 } from '@/app/lib/ride-review';
 
 describe('inRideReviewWindow', () => {
@@ -362,5 +363,31 @@ describe('summarizeRideFeedback', () => {
   it('counts a review edited after the ride', () => {
     const edited = { ...fb(5, 'Revu', '2026-10-01T09:00:00Z'), updatedAt: '2026-12-06T09:00:00Z' };
     expect(summarizeRideFeedback([edited], '2026-12-05')?.count).toBe(1);
+  });
+});
+
+describe('riderOfTheDayLead', () => {
+  const result = {
+    voters: 2,
+    winners: [{ memberId: 'm-seb', name: 'Sébastien', votes: 2, reasons: [], notes: [] }],
+  };
+  const feedback = { eventId: 'e-sat', isoDate: '2026-12-12', location: 'B', traces: [], riderOfTheDay: result };
+  const trace = { traceId: 't1', name: 'GR 53', existing: null };
+
+  it('leads the trace questions once the member voted', () => {
+    const pending = [{ eventId: 'e-sat', isoDate: '2026-12-12', location: 'B', traces: [trace] }];
+    expect(riderOfTheDayLead(pending, feedback)).toEqual({ eventId: 'e-sat', isoDate: '2026-12-12', result });
+  });
+
+  it('stays hidden while the vote of that ride is still asked', () => {
+    const ballot = { riders: [{ memberId: 'm-seb', name: 'Sébastien', group: 'A' }], mine: null };
+    const pending = [{ eventId: 'e-sat', isoDate: '2026-12-12', location: 'B', traces: [trace], kudos: ballot }];
+    expect(riderOfTheDayLead(pending, feedback)).toBeNull();
+  });
+
+  it('is null without a vote or without feedback', () => {
+    const { riderOfTheDay: _none, ...noVote } = feedback;
+    expect(riderOfTheDayLead([], noVote)).toBeNull();
+    expect(riderOfTheDayLead([], null)).toBeNull();
   });
 });
