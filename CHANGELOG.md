@@ -224,6 +224,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.139.2] - 2026-12-13
+
+### Fixed
+- fix(accueil): in « Ce que le peloton en a pensé », the route most riders reviewed comes first, its words leading the quotes (#597) (`f0e28e14`)
 ## [0.139.1] - 2026-12-13
 
 ### Fixed
