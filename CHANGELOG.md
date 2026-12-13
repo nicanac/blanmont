@@ -228,6 +228,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.143.0] - 2026-12-13
+
+### Added
+- feat(traces): back-office route planner reads the forecast wind on the route (sides, best daylight hour, kit, GPX, save as trace) (#601) (`b0fc5228`)
 ## [0.142.0] - 2026-12-13
 
 ### Added
