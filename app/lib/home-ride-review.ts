@@ -9,8 +9,9 @@ import { getRideReviewSettings } from './firebase/ride-review-settings';
 import { rideFeedbackFor, rideReviewRequestsFor } from './ride-review-loader';
 import {
   RIDE_REVIEW_SKIP_COOKIE,
-  parseSkippedRides,
+  parseSkippedQuestions,
   pendingRideReviews,
+  withoutSkippedQuestions,
   type RideFeedbackSummary,
   type RideReviewRequest,
 } from './ride-review';
@@ -18,7 +19,7 @@ import type { EventAttendance } from './firebase/attendance';
 import type { CalendarEvent } from '../types';
 
 export interface HomeRideReview {
-  /** Questions left, newest ride first, without the rides closed with « Pas cette fois ». */
+  /** Questions left, newest ride first, without those passed with « Pas cette fois ». */
   pending: RideReviewRequest[];
   /** What the riders said of the newest ride still in its window (shown once nothing is left). */
   feedback: RideFeedbackSummary | null;
@@ -40,9 +41,9 @@ export async function loadHomeRideReview(
     rideFeedbackFor(events, todayIso, closeWeekday),
     cookies(),
   ]);
-  const skipped = parseSkippedRides(jar.get(RIDE_REVIEW_SKIP_COOKIE)?.value);
+  const skipped = parseSkippedQuestions(jar.get(RIDE_REVIEW_SKIP_COOKIE)?.value);
   return {
-    pending: pendingRideReviews(requests).filter((r) => !skipped.includes(r.eventId)),
+    pending: withoutSkippedQuestions(pendingRideReviews(requests), skipped),
     feedback: feedback[0] ?? null,
   };
 }

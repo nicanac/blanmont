@@ -6,7 +6,13 @@ import { ArrowRightIcon } from '@heroicons/react/20/solid';
 import { TraceReviewForm } from '@/app/components/traces/TraceReviewForm';
 import { RideKudosForm } from '@/app/components/ride-kudos/RideKudosForm';
 import { skipRideReviewAction } from '@/app/actions/ride-review';
-import { rideDayLabel, type RideReviewRequest, type RideReviewTrace } from '@/app/lib/ride-review';
+import {
+  kudosQuestionKey,
+  rideDayLabel,
+  traceQuestionKey,
+  type RideReviewRequest,
+  type RideReviewTrace,
+} from '@/app/lib/ride-review';
 import type { RideKudosBallot } from '@/app/lib/ride-kudos';
 
 const label =
@@ -30,8 +36,8 @@ type Step =
  * "who was the rider of the day?" first (one tap, open only this week), then "how was the
  * route?" with the route-sheet stars right there. One tap on a star opens the comment in place;
  * the review is the same as on /traces/[id]. Several traces (or rides) come one after the other.
- * "Pas cette fois" passes the current question; once every question of a ride is passed, the
- * ride is hidden for good (cookie read by the home page).
+ * "Pas cette fois" passes the current question for good (cookie read by the home page); the
+ * other questions still come.
  */
 export default function RideReviewStrip({
   requests,
@@ -42,9 +48,11 @@ export default function RideReviewStrip({
   // vote leads: behind a trace review it was never seen by a member who did not rate the route.
   const steps: Step[] = requests.flatMap((ride): Step[] => [
     ...(ride.kudos
-      ? [{ id: `kudos:${ride.eventId}`, ride, kind: 'kudos', ballot: ride.kudos } as Step]
+      ? [{ id: kudosQuestionKey(ride.eventId), ride, kind: 'kudos', ballot: ride.kudos } as Step]
       : []),
-    ...ride.traces.map((trace): Step => ({ id: trace.traceId, ride, kind: 'trace', trace })),
+    ...ride.traces.map(
+      (trace): Step => ({ id: traceQuestionKey(ride.eventId, trace.traceId), ride, kind: 'trace', trace })
+    ),
   ]);
   const [done, setDone] = useState<string[]>([]);
   const [passed, setPassed] = useState<string[]>([]);
@@ -69,11 +77,10 @@ export default function RideReviewStrip({
 
   const { ride } = current;
 
-  // Passes this question only; the last question of the ride passed hides the ride for good.
+  // Passes this question only, for good (the cookie keeps it passed on the next visits).
   const skip = (): void => {
     setPassed((p) => [...p, current.id]);
-    const left = remaining.filter((s) => s.ride.eventId === ride.eventId && s.id !== current.id);
-    if (left.length === 0) startTransition(() => skipRideReviewAction(ride.eventId));
+    startTransition(() => skipRideReviewAction(current.id));
   };
 
   const finish = (step: Step): void => {

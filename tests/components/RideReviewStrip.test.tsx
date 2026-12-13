@@ -147,26 +147,26 @@ describe('RideReviewStrip (home, post-ride review)', () => {
     expect(screen.getByRole('radiogroup')).toBeInTheDocument();
   });
 
-  it('"Pas cette fois" skips the ride on the server and hides the strip', async () => {
+  it('"Pas cette fois" passes the question on the server and hides the strip', async () => {
     const user = userEvent.setup();
     const { container } = render(<RideReviewStrip requests={oneTrace} />);
     await user.click(screen.getByRole('button', { name: 'Pas cette fois' }));
 
-    expect(skipRideReviewAction).toHaveBeenCalledWith('e-sat');
+    expect(skipRideReviewAction).toHaveBeenCalledWith('trace:e-sat:t1');
     await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 
-  it('"Pas cette fois" passes one question; the ride is hidden for good after its last one', async () => {
+  it('"Pas cette fois" passes one question at a time, each remembered on the server', async () => {
     const user = userEvent.setup();
     const { container } = render(<RideReviewStrip requests={twoTraces} />);
     await user.click(screen.getByRole('button', { name: 'Pas cette fois' }));
 
-    expect(skipRideReviewAction).not.toHaveBeenCalled();
+    expect(skipRideReviewAction).toHaveBeenLastCalledWith('trace:e-sat:t1');
     expect(await screen.findByRole('heading', { name: /Vallée de la Dyle/ })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Pas cette fois' }));
-    expect(skipRideReviewAction).toHaveBeenCalledTimes(1);
-    expect(skipRideReviewAction).toHaveBeenCalledWith('e-sat');
+    expect(skipRideReviewAction).toHaveBeenCalledTimes(2);
+    expect(skipRideReviewAction).toHaveBeenLastCalledWith('trace:e-sat:t2');
     await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 
@@ -214,7 +214,7 @@ describe('RideReviewStrip (home, post-ride review)', () => {
 
       await user.click(screen.getByRole('button', { name: 'Pas cette fois' }));
 
-      expect(skipRideReviewAction).toHaveBeenCalledWith('e-sun');
+      expect(skipRideReviewAction).toHaveBeenCalledWith('trace:e-sun:t9');
       expect(await screen.findByText(/sortie du samedi 5 décembre/)).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: /Boucle de la Hesbaye/ })).toBeInTheDocument();
     });
@@ -265,12 +265,12 @@ describe('RideReviewStrip (home, post-ride review)', () => {
       expect(await screen.findByRole('status')).toHaveTextContent(/fiche du parcours/);
     });
 
-    it('passing the vote moves on to the route review, without hiding the ride', async () => {
+    it('passing the vote moves on to the route review, passing the vote alone', async () => {
       const user = userEvent.setup();
       render(<RideReviewStrip requests={[{ ...oneTrace[0], kudos: ballot }]} />);
       await user.click(screen.getByRole('button', { name: 'Pas cette fois' }));
 
-      expect(skipRideReviewAction).not.toHaveBeenCalled();
+      expect(skipRideReviewAction).toHaveBeenCalledWith('kudos:e-sat');
       expect(
         await screen.findByRole('heading', { name: /Comment était Boucle de la Hesbaye \?/ })
       ).toBeInTheDocument();

@@ -67,22 +67,22 @@ describe('skipRideReviewAction ("Pas cette fois")', () => {
     cookieGet.mockReturnValue(undefined);
   });
 
-  it('does nothing for a visitor or an empty id', async () => {
+  it('does nothing for a visitor or an empty key', async () => {
     getSessionUser.mockResolvedValue(null);
-    await skipRideReviewAction('e1');
+    await skipRideReviewAction('kudos:e1');
     getSessionUser.mockResolvedValue({ id: 'm-ana' });
     await skipRideReviewAction('');
     expect(cookieSet).not.toHaveBeenCalled();
   });
 
-  it('writes the skip cookie with the ride', async () => {
+  it('writes the skip cookie with the question passed', async () => {
     getSessionUser.mockResolvedValue({ id: 'm-ana' });
-    await skipRideReviewAction('e1');
+    await skipRideReviewAction('kudos:e1');
     expect(cookieGet).toHaveBeenCalledWith(RIDE_REVIEW_SKIP_COOKIE);
     expect(cookieSet).toHaveBeenCalledTimes(1);
     const [name, value, options] = cookieSet.mock.calls[0];
     expect(name).toBe(RIDE_REVIEW_SKIP_COOKIE);
-    expect(value).toBe('e1');
+    expect(value).toBe('kudos:e1');
     expect(options).toMatchObject({
       httpOnly: true,
       sameSite: 'lax',
@@ -91,28 +91,31 @@ describe('skipRideReviewAction ("Pas cette fois")', () => {
     });
   });
 
-  it('puts the new ride first, keeps the previous ones, without duplicates', async () => {
+  it('puts the new question first, keeps the previous ones, without duplicates', async () => {
     getSessionUser.mockResolvedValue({ id: 'm-ana' });
-    cookieGet.mockReturnValue({ value: 'e-old,e1,e-older' });
-    await skipRideReviewAction('e1');
-    expect(cookieSet.mock.calls[0][1]).toBe('e1,e-old,e-older');
+    cookieGet.mockReturnValue({ value: 'trace:e1:t1,kudos:e1,kudos:e-old' });
+    await skipRideReviewAction('kudos:e1');
+    expect(cookieSet.mock.calls[0][1]).toBe('kudos:e1,trace:e1:t1,kudos:e-old');
   });
 
-  it('drops junk from the existing cookie and caps the list at 12', async () => {
+  it('drops junk from the existing cookie and caps the list at 20', async () => {
     getSessionUser.mockResolvedValue({ id: 'm-ana' });
-    const old = Array.from({ length: 14 }, (_, i) => `e${i}`);
-    cookieGet.mockReturnValue({ value: `<bad>,${old.join(',')}` });
-    await skipRideReviewAction('new');
-    const ids = (cookieSet.mock.calls[0][1] as string).split(',');
-    expect(ids).toHaveLength(12);
-    expect(ids[0]).toBe('new');
-    expect(ids).not.toContain('<bad>');
+    const old = Array.from({ length: 24 }, (_, i) => `kudos:e${i}`);
+    cookieGet.mockReturnValue({ value: `<bad>,e-old-ride,${old.join(',')}` });
+    await skipRideReviewAction('kudos:new');
+    const keys = (cookieSet.mock.calls[0][1] as string).split(',');
+    expect(keys).toHaveLength(20);
+    expect(keys[0]).toBe('kudos:new');
+    expect(keys).not.toContain('<bad>');
+    expect(keys).not.toContain('e-old-ride');
   });
 
-  it('never writes a non-plain id into the cookie', async () => {
+  it('never writes a key that is not a question key into the cookie', async () => {
     getSessionUser.mockResolvedValue({ id: 'm-ana' });
-    await skipRideReviewAction('a,b;c');
+    await skipRideReviewAction('kudos:a,b;c');
     const value = (cookieSet.mock.calls[0]?.[1] as string | undefined) ?? '';
     expect(value).not.toMatch(/[;<>]/);
+    // Split on the comma: only the well-formed part survives.
+    expect(value).toBe('kudos:a');
   });
 });

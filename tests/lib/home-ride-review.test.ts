@@ -48,8 +48,17 @@ describe('loadHomeRideReview', () => {
     expect(m.rideFeedbackFor).toHaveBeenCalledWith([], '2026-12-13', 4);
   });
 
-  it('drops the rides closed with « Pas cette fois » and the questions already answered', async () => {
-    m.cookieValue = 'e-old';
+  it('keeps the vote of a ride whose route review was passed, and ignores the old ride-level cookie', async () => {
+    m.cookieValue = 'trace:e-sat:t1';
+    m.rideReviewRequestsFor.mockResolvedValue([
+      ride('e-sat', { traces: [{ traceId: 't1', name: 'Boucle', existing: null }] }),
+    ]);
+    const result = await loadHomeRideReview('m-ana', [], [], '2026-12-13');
+    expect(result.pending).toEqual([ride('e-sat')]);
+  });
+
+  it('drops the questions passed with « Pas cette fois » and those already answered', async () => {
+    m.cookieValue = 'kudos:e-old';
     m.rideReviewRequestsFor.mockResolvedValue([
       ride('e-sat', { kudos: { ...ballot, mine: { nomineeId: 'm-bob', reasons: [] } } }),
       ride('e-old'),

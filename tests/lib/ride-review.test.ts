@@ -8,11 +8,14 @@ import {
   normalizeCloseWeekday,
   rideReviewCloseDate,
   rideReviewPushTtlSeconds,
-  parseSkippedRides,
+  kudosQuestionKey,
+  parseSkippedQuestions,
   pendingRideReviews,
   rideDayLabel,
   reviewableRideTraces,
-  serializeSkippedRides,
+  serializeSkippedQuestions,
+  traceQuestionKey,
+  withoutSkippedQuestions,
   summarizeRideFeedback,
   type RideReviewRequest,
   type RideReviewTrace,
@@ -166,38 +169,57 @@ describe('reviewableRideTraces', () => {
   });
 });
 
-describe('skipped rides cookie', () => {
-  it('has a stable cookie name', () => {
-    expect(RIDE_REVIEW_SKIP_COOKIE).toBe('ride-review-skip');
+describe('skipped questions cookie', () => {
+  it('has a v2 name: the old cookie held whole rides and is no longer read', () => {
+    expect(RIDE_REVIEW_SKIP_COOKIE).toBe('ride-review-skip-v2');
   });
 
-  it('parses ids, trims, dedupes and drops junk', () => {
-    expect(parseSkippedRides('a1, b-2 ,a1,,c_3')).toEqual(['a1', 'b-2', 'c_3']);
-    expect(parseSkippedRides('ok,<script>,has space,semi;colon,"quoted"')).toEqual(['ok']);
-    expect(parseSkippedRides('x'.repeat(81))).toEqual([]);
-    expect(parseSkippedRides('x'.repeat(80))).toEqual(['x'.repeat(80)]);
+  it('builds the keys of a vote and of a trace review', () => {
+    expect(kudosQuestionKey('e1')).toBe('kudos:e1');
+    expect(traceQuestionKey('e1', '-Nt1')).toBe('trace:e1:-Nt1');
+  });
+
+  it('parses question keys, trims, dedupes and drops junk (old ride ids included)', () => {
+    expect(parseSkippedQuestions('kudos:e1, trace:e1:t_2 ,kudos:e1,,e-old')).toEqual(['kudos:e1', 'trace:e1:t_2']);
+    expect(parseSkippedQuestions('kudos:<script>,trace:e1,kudos:a b,kudos:a;b')).toEqual([]);
+    expect(parseSkippedQuestions(`kudos:${'x'.repeat(81)}`)).toEqual([]);
+    expect(parseSkippedQuestions(`kudos:${'x'.repeat(80)}`)).toEqual([`kudos:${'x'.repeat(80)}`]);
   });
 
   it('returns [] for empty values', () => {
-    expect(parseSkippedRides(undefined)).toEqual([]);
-    expect(parseSkippedRides(null)).toEqual([]);
-    expect(parseSkippedRides('')).toEqual([]);
+    expect(parseSkippedQuestions(undefined)).toEqual([]);
+    expect(parseSkippedQuestions(null)).toEqual([]);
+    expect(parseSkippedQuestions('')).toEqual([]);
   });
 
-  it('caps at 12 ids, keeping the first (newest) ones', () => {
-    const ids = Array.from({ length: 20 }, (_, i) => `e${i}`);
-    const parsed = parseSkippedRides(ids.join(','));
-    expect(parsed).toHaveLength(12);
-    expect(parsed[0]).toBe('e0');
-    expect(parsed[11]).toBe('e11');
+  it('caps at 20 keys, keeping the first (newest) ones', () => {
+    const keys = Array.from({ length: 25 }, (_, i) => `kudos:e${i}`);
+    const parsed = parseSkippedQuestions(keys.join(','));
+    expect(parsed).toHaveLength(20);
+    expect(parsed[0]).toBe('kudos:e0');
   });
 
   it('serializes newest first, deduped and capped, and round-trips', () => {
-    expect(serializeSkippedRides(['new', 'old', 'new'])).toBe('new,old');
-    expect(serializeSkippedRides([])).toBe('');
-    const ids = Array.from({ length: 15 }, (_, i) => `e${i}`);
-    expect(serializeSkippedRides(ids).split(',')).toHaveLength(12);
-    expect(parseSkippedRides(serializeSkippedRides(['a', 'b']))).toEqual(['a', 'b']);
+    expect(serializeSkippedQuestions(['kudos:new', 'kudos:old', 'kudos:new'])).toBe('kudos:new,kudos:old');
+    expect(serializeSkippedQuestions([])).toBe('');
+    expect(parseSkippedQuestions(serializeSkippedQuestions(['kudos:a', 'trace:a:b']))).toEqual(['kudos:a', 'trace:a:b']);
+  });
+
+  it('drops only the questions passed, and the rides left with nothing', () => {
+    const ballot = { riders: [{ memberId: 'm-bob', name: 'Bob', group: 'B' }], mine: null };
+    const t = (traceId: string): RideReviewTrace => ({ traceId, name: traceId, existing: null });
+    const rides: RideReviewRequest[] = [
+      { eventId: 'e1', isoDate: '2026-12-12', location: 'B', traces: [t('t1')], kudos: ballot },
+      { eventId: 'e2', isoDate: '2026-12-09', location: 'B', traces: [t('t2')] },
+    ];
+    // The route review of e1 passed: its vote still comes.
+    expect(withoutSkippedQuestions(rides, ['trace:e1:t1'])).toEqual([
+      { eventId: 'e1', isoDate: '2026-12-12', location: 'B', traces: [], kudos: ballot },
+      rides[1],
+    ]);
+    // Every question of e1 passed, plus e2's only one: nothing left.
+    expect(withoutSkippedQuestions(rides, ['trace:e1:t1', 'kudos:e1', 'trace:e2:t2'])).toEqual([]);
+    expect(withoutSkippedQuestions(rides, [])).toEqual(rides);
   });
 });
 

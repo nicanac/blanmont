@@ -6,8 +6,8 @@ import { getCalendarEvents } from '../lib/firebase/calendar';
 import { rideReviewTraces } from '../lib/ride-review-loader';
 import {
   RIDE_REVIEW_SKIP_COOKIE,
-  parseSkippedRides,
-  serializeSkippedRides,
+  parseSkippedQuestions,
+  serializeSkippedQuestions,
   type RideReviewTrace,
 } from '../lib/ride-review';
 
@@ -29,15 +29,16 @@ export async function getRideTraceReviewsAction(eventId: string): Promise<RideRe
 }
 
 /**
- * Server Action: "Pas cette fois" on the home review strip. Remembered in a cookie so the
- * strip stays hidden for that ride on the next visits, with no flash before hydration.
+ * Server Action: "Pas cette fois" on the post-ride card, for one question (`kudos:<eventId>` or
+ * `trace:<eventId>:<traceId>`, app/lib/ride-review). Remembered in a cookie so that question
+ * stays passed on the next visits, with no flash before hydration; the others still come.
  */
-export async function skipRideReviewAction(eventId: string): Promise<void> {
+export async function skipRideReviewAction(questionKey: string): Promise<void> {
   const session = await getSessionUser();
-  if (!session || !eventId) return;
+  if (!session || !questionKey) return;
   const store = await cookies();
-  const skipped = parseSkippedRides(store.get(RIDE_REVIEW_SKIP_COOKIE)?.value);
-  store.set(RIDE_REVIEW_SKIP_COOKIE, serializeSkippedRides([eventId, ...skipped]), {
+  const skipped = parseSkippedQuestions(store.get(RIDE_REVIEW_SKIP_COOKIE)?.value);
+  store.set(RIDE_REVIEW_SKIP_COOKIE, serializeSkippedQuestions([questionKey, ...skipped]), {
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
