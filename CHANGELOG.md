@@ -216,6 +216,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.135.0] - 2026-12-13
+
+### Added
+- feat(feedback): the rider-of-the-day vote comes first on the home after a ride, « Pas cette fois » skips one question, and the phone app shows the same card (#588) (`caa645a`)
 ## [0.134.2] - 2026-12-13
 
 ### Fixed
