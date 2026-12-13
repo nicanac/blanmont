@@ -179,6 +179,26 @@ describe('Activity Import Server Actions (Strava & Garmin)', () => {
       );
     });
 
+    it('keeps the elevation profile the route planner sends with the line', async () => {
+      vi.spyOn(sessionModule, 'requireAdminSession').mockResolvedValue({ id: 'admin-1', isAdmin: true } as any);
+      const create = vi.spyOn(firebaseRoot, 'createTrace').mockResolvedValue({ success: true, id: 'trace_3' } as any);
+      const elevationProfile: [number, number][] = [[0, 120], [52.4, 135], [104.5, 118]];
+
+      await importGpxTraceAction({ ...gpxTrace, elevationProfile });
+
+      expect(create).toHaveBeenCalledWith(expect.objectContaining({ elevationProfile }));
+    });
+
+    it('refuses an elevation profile of a single point', async () => {
+      vi.spyOn(sessionModule, 'requireAdminSession').mockResolvedValue({ id: 'admin-1', isAdmin: true } as any);
+      const create = vi.spyOn(firebaseRoot, 'createTrace');
+
+      const result = await importGpxTraceAction({ ...gpxTrace, elevationProfile: [[0, 120]] });
+
+      expect(result.success).toBe(false);
+      expect(create).not.toHaveBeenCalled();
+    });
+
     it('refuses an invalid trace with a French message and writes nothing', async () => {
       vi.spyOn(sessionModule, 'requireAdminSession').mockResolvedValue({ id: 'admin-1', isAdmin: true } as any);
       const create = vi.spyOn(firebaseRoot, 'createTrace');

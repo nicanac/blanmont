@@ -374,6 +374,8 @@ export const createTrace = async (traceData: Partial<Trace> & {
       polyline: validData.polyline || '',
       createdAt: new Date().toISOString(),
     };
+    // A profile sent with the line (the route planner has the elevations) spares the lookup.
+    if (validData.elevationProfile) traceRecord.elevationProfile = validData.elevationProfile;
 
     // Handle photos array
     if (traceData.photos && traceData.photos.length > 0) {
@@ -388,6 +390,7 @@ export const createTrace = async (traceData: Partial<Trace> & {
         elevation: validData.elevation,
         direction: validData.direction,
         polyline: validData.polyline,
+        elevationProfile: validData.elevationProfile,
         mapUrl: validData.mapUrl,
         gpxUrl: validData.gpxUrl,
         photoUrl: traceData.photoUrl,

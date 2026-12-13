@@ -28,13 +28,13 @@ vi.mock('@/app/lib/firebase/traces', async (importOriginal) => ({
 }));
 
 describe('Admin traces page', () => {
-  it('keeps the three tools in the command bar: the platform catalogue, import (GPX or link) and a manual add', async () => {
+  it('keeps the four tools in the command bar: the platform catalogue, the route planner, import (GPX or link) and a manual add', async () => {
     const { container } = render(await AdminTracesPage());
 
     // The tools are header actions now (no tool cards), still grouped for the guided tour.
     const tools = container.querySelector('#traces-action-grid') as HTMLElement;
     expect(container.querySelector('header')?.contains(tools)).toBe(true);
-    expect(tools.querySelectorAll('a')).toHaveLength(3);
+    expect(tools.querySelectorAll('a')).toHaveLength(4);
 
     const add = screen.getByRole('link', { name: /Ajouter une trace/i });
     expect(add.getAttribute('href')).toBe('/admin/add-trace');
@@ -44,6 +44,10 @@ describe('Admin traces page', () => {
     const imports = screen.getByRole('link', { name: /Importer un parcours/i });
     expect(imports.getAttribute('href')).toBe('/admin/traces/import');
     expect(tools.contains(imports)).toBe(true);
+
+    const planner = screen.getByRole('link', { name: /Planificateur/i });
+    expect(planner.getAttribute('href')).toBe('/admin/traces/planificateur');
+    expect(tools.contains(planner)).toBe(true);
 
     const catalogue = screen.getByRole('link', { name: /^Catalogue$/i });
     expect(catalogue.getAttribute('href')).toBe('/traces');

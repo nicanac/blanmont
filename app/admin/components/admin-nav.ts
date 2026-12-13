@@ -195,6 +195,8 @@ export function getAdminBreadcrumbs(pathname: string): AdminCrumb[] {
     crumbs.push({ label: 'Ajouter une trace' });
   } else if (path === '/admin/traces/import') {
     crumbs.push({ label: 'Importer un parcours' });
+  } else if (path === '/admin/traces/planificateur') {
+    crumbs.push({ label: 'Planificateur' });
   } else if (path === '/admin/events/import') {
     crumbs.push({ label: 'Import du calendrier' });
   } else if (path === '/admin/events/prefill') {
