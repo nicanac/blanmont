@@ -57,6 +57,22 @@ describe('loadHomeRideReview', () => {
     expect(result.pending).toEqual([ride('e-sat')]);
   });
 
+  it('hands the « Retours » card the ballot of its ride, voted or passed', async () => {
+    const mine = { nomineeId: 'm-bob', reasons: [] };
+    m.cookieValue = 'kudos:e-sat';
+    m.rideReviewRequestsFor.mockResolvedValue([ride('e-sat', { kudos: { ...ballot, mine } })]);
+    m.rideFeedbackFor.mockResolvedValue([{ eventId: 'e-sat', isoDate: '2026-12-12', location: 'B', traces: [] }]);
+    const result = await loadHomeRideReview('m-ana', [], [], '2026-12-13');
+    expect(result.pending).toEqual([]);
+    expect(result.ballot).toEqual({ ...ballot, mine });
+  });
+
+  it('gives no ballot when the member did not ride the ride of the « Retours » card', async () => {
+    m.rideFeedbackFor.mockResolvedValue([{ eventId: 'e-sun', isoDate: '2026-12-13', location: 'B', traces: [] }]);
+    const result = await loadHomeRideReview('m-ana', [], [], '2026-12-14');
+    expect(result).not.toHaveProperty('ballot');
+  });
+
   it('drops the questions passed with « Pas cette fois » and those already answered', async () => {
     m.cookieValue = 'kudos:e-old';
     m.rideReviewRequestsFor.mockResolvedValue([

@@ -21,6 +21,6 @@ export function rideReviewSlot(review: HomeRideReview): React.ReactNode {
     );
   }
   // Nothing left to answer: what the riders said, for the rest of the window.
-  if (review.feedback) return <RideFeedbackStrip ride={review.feedback} />;
+  if (review.feedback) return <RideFeedbackStrip ride={review.feedback} ballot={review.ballot} />;
   return null;
 }

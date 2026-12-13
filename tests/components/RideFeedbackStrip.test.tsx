@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 import React from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { RideFeedbackSummary } from '@/app/lib/ride-review';
 
@@ -14,6 +14,12 @@ vi.mock('next/link', () => ({
   ),
 }));
 vi.mock('@/app/context/AuthContext', () => ({ useAuth: () => ({ user: null }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock('@/app/components/ride-kudos/RideKudosForm', () => ({
+  RideKudosForm: ({ ballot }: { ballot: { riders: { name: string }[] } }) => (
+    <p>form {ballot.riders.map((r) => r.name).join(',')}</p>
+  ),
+}));
 
 import RideFeedbackStrip from '@/app/components/home/RideFeedbackStrip';
 
@@ -132,5 +138,33 @@ describe('RideFeedbackStrip', () => {
     expect(screen.getByRole('heading', { name: 'Bob' })).toBeTruthy();
     expect(screen.queryByText('3 avis')).toBeNull();
   });
-});
 
+  describe('rider-of-the-day vote', () => {
+    const riders = [{ memberId: 'm-seb', name: 'Sébastien', group: 'A' }];
+
+    it('offers « Changer mon vote » to a member who voted, opening the form in place', () => {
+      render(
+        <RideFeedbackStrip
+          ride={one}
+          ballot={{ riders, mine: { nomineeId: 'm-seb', reasons: ['equipier'] } }}
+        />
+      );
+      expect(screen.queryByText(/form/)).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Changer mon vote' }));
+      expect(screen.getByText('form Sébastien')).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+      expect(screen.queryByText(/form/)).toBeNull();
+    });
+
+    it('offers the vote to a rider who has not voted', () => {
+      render(<RideFeedbackStrip ride={one} ballot={{ riders, mine: null }} />);
+      fireEvent.click(screen.getByRole('button', { name: /Voter pour le coureur du jour/ }));
+      expect(screen.getByText('form Sébastien')).toBeTruthy();
+    });
+
+    it('shows no button without a ballot (did not ride it)', () => {
+      render(<RideFeedbackStrip ride={one} />);
+      expect(screen.queryByRole('button', { name: /vote/i })).toBeNull();
+    });
+  });
+});
