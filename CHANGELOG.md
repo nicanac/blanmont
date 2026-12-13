@@ -218,6 +218,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.135.2] - 2026-12-13
+
+### Fixed
+- fix(feedback): « Pas cette fois » after a ride passes one question only, so a route review passed earlier no longer hides the rider-of-the-day vote (#590) (`796e310d`)
 ## [0.135.1] - 2026-12-13
 
 ### Fixed
