@@ -5,9 +5,9 @@ import { pathCentre, type YearReview } from './year-review';
  * Pure: the view measures which chapter is on screen and how far it has scrolled (`t`, 0–1),
  * and `sceneShot` turns that into the camera, the rides inked so far and the courses in focus.
  *
- * The sheet carries the season as a clock: a ring around Blanmont, January at the top and the
- * months clockwise, one column per ride standing at its day of the year, as tall as its peloton.
- * Every ride is on the clock, with or without a course; the camera turns with the year.
+ * The 3D sheet draws the season as a transit map: each course ridden is a line out of Blanmont,
+ * inked while its first ride is told, and little riders run on the finished lines. The season
+ * clock below (one mark per ride at its day of the year) is what the flat poster prints.
  */
 
 export type RecordKey = 'biggestPeloton' | 'longest' | 'toughest';
@@ -25,9 +25,9 @@ export interface SceneShot {
   revealed: number;
   /** Courses printed in full red; the other rides fade back. Null = every ride alike. */
   highlight: string[] | null;
-  /** Ride whose column stands out (a record), index in `review.rides`; null = none. */
+  /** Ride in focus (a record), index in `review.rides`; null = none. */
   spot: number | null;
-  /** Camera target in sheet % (Blanmont = 50/50). */
+  /** Camera target in sheet % (Blanmont ≈ 50/50). */
   focus: { x: number; y: number };
   /** Camera distance, in sheet units (the sheet is 10 units across). */
   distance: number;
@@ -36,9 +36,6 @@ export interface SceneShot {
   /** Turn around the target, radians (0 = north up). */
   azimuth: number;
 }
-
-/** Vertical exaggeration of the 3D relief: the Brabant's 164 m of relief would be flat at true scale. */
-export const RELIEF_EXAGGERATION = 6;
 
 export const RECORD_ORDER: RecordKey[] = ['biggestPeloton', 'longest', 'toughest'];
 
@@ -61,7 +58,6 @@ export function buildStorySteps(review: YearReview): StoryStep[] {
   return steps;
 }
 
-const CENTRE = { x: 50, y: 50 };
 const TAU = Math.PI * 2;
 
 /** Radius of the season clock, in % of the sheet edge (about 11.8 km from Blanmont). */
@@ -162,23 +158,63 @@ export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (t:
 }
 
 /**
- * Camera choreography, after the video-shotcraft camera cards:
- * - every chapter opens on a flight from where the last one ended, on the asymmetric in-out
- *   curve of the stop-to-stop recipe, with a 30 % pull-back hop at mid-flight so the reader sees
- *   the neighbouring months go by (0 % reads as sliding, over 50 % as an overview);
- * - then a hold: a near-static drift along the month with a slow push-in;
- * - one "freeze orbit" (52°) on the first record and one pull-back on the last chapter: at most
- *   two tension moves in the whole piece.
+ * Camera choreography, after the Lemo Opuscar transit-map camera moves and the video-shotcraft
+ * flight curve. North stays up and the tilt never passes 65°:
+ * - intro: close on Blanmont, the hub, slightly tilted;
+ * - months: aimed between Blanmont and the month's new courses, scaling out month after month
+ *   from Blanmont to the whole sheet (the courses leave the sheet early, so the scale-out follows
+ *   the calendar, not the reach of the lines);
+ * - records: a push-in on the course (tilt 4° → 0° in the guide, kept a little higher so the
+ *   riders read);
+ * - Carré Vert: the locked overview; favourites: a low sweep; end: the pull-back.
+ * Every chapter opens on a flight from where the last one ended (asymmetric in-out curve), the
+ * tilt rising mid-move as the guide's "glide to another panel".
  */
 const FLIGHT = cubicBezier(0.62, 0, 0.16, 1);
 /** Share of a chapter spent flying in from the previous one. */
 export const FLIGHT_SHARE = 0.3;
-const HOP = 0.3;
-const PUSH_IN = 0.03;
-/** Half a turn: the camera looks in from the month's side of the clock, not across the sheet. */
-const VIEW_SIDE = Math.PI;
-/** Freeze orbit of the first record: 52°, held a moment at the apex, then back two thirds. */
-const ORBIT = (52 * Math.PI) / 180;
+const HOP = 0.12;
+const GLIDE_TILT = 0.2;
+const PUSH_IN = 0.04;
+/** Steepest tilt allowed, radians from straight down (the guide's 65°). */
+export const MAX_TILT = (65 * Math.PI) / 180;
+
+/** The Place de la Féchère in Blanmont, where every course starts: the hub of the network. */
+export const HUB = { x: 49.5, y: 50.36 };
+
+/** Distance that frames a radius of `reach` sheet % (fov 32°, a little margin). */
+function fit(reach: number): number {
+  return Math.max(3.6, (reach / 10) * 3.9);
+}
+
+interface CourseFrame {
+  /** First ride on the course, index in `review.rides`: its line draws while that ride is told. */
+  firstRide: number;
+  centre: { x: number; y: number };
+  /** Farthest point from its own centre, sheet %. */
+  radius: number;
+}
+
+const framesCache = new WeakMap<YearReview, Map<string, CourseFrame>>();
+
+/** Each ridden course with what the camera needs to frame it (computed once per review). */
+export function courseFrames(review: YearReview): Map<string, CourseFrame> {
+  const cached = framesCache.get(review);
+  if (cached) return cached;
+  const frames = new Map<string, CourseFrame>();
+  framesCache.set(review, frames);
+  review.rides.forEach((ride, i) => {
+    const route = ride.routeId ? review.routes[ride.routeId] : undefined;
+    if (!route || frames.has(route.id)) return;
+    const centre = pathCentre(route.path);
+    let radius = 0;
+    for (let k = 0; k + 1 < route.path.length; k += 2) {
+      radius = Math.max(radius, Math.hypot(route.path[k] - centre.x, route.path[k + 1] - centre.y));
+    }
+    frames.set(route.id, { firstRide: i, centre, radius: Math.min(radius, 50) });
+  });
+  return frames;
+}
 
 interface Pose {
   focus: { x: number; y: number };
@@ -187,78 +223,61 @@ interface Pose {
   azimuth: number;
 }
 
-function orbitShape(h: number): number {
-  if (h < 0.45) return smooth(h / 0.45);
-  if (h < 0.62) return 1;
-  return mix(1, 0.35, smooth((h - 0.62) / 0.38));
-}
+/** The whole sheet in frame: where the network ends up. */
+const WHOLE = { focus: { x: 50, y: 50 }, distance: fit(52) };
+/** First month's frame: Blanmont and its nearest villages. */
+const NEAR = fit(15);
 
 /** Pose of a chapter at hold progress `h` (0–1), flights left out. */
-function chapterPose(review: YearReview, steps: StoryStep[], step: StoryStep, h: number): Pose {
-  const { year } = review;
-  const yearEnd = -TAU;
-  const firstMonth = steps.find((s) => s.kind === 'month');
-  const firstSpan = firstMonth?.kind === 'month' ? monthSpan(firstMonth.month, year) : [0, TAU / 12];
-  const opening = -firstSpan[0] + 0.55;
+function chapterPose(review: YearReview, frames: Map<string, CourseFrame>, step: StoryStep, h: number): Pose {
+  const whole = WHOLE;
   switch (step.kind) {
     case 'intro':
-      // Crane down: straight above the sheet, then tipping into a high three-quarter view.
-      return {
-        focus: CENTRE,
-        distance: mix(24, 19, FLIGHT(h)),
-        polar: mix(0.12, 0.8, FLIGHT(h)),
-        azimuth: mix(opening + 0.35, opening, FLIGHT(h)),
-      };
+      // Close on the hub, then the first breath out.
+      return { focus: HUB, distance: mix(3.4, 4.4, FLIGHT(h)), polar: mix(0.55, 0.45, FLIGHT(h)), azimuth: mix(0.22, 0.05, h) };
     case 'month': {
-      const [start, end] = monthSpan(step.month, year);
-      const angle = mix(start, end, mix(0.2, 0.8, h));
-      const sector = clockPoint(angle);
+      const fresh = [...frames.values()].filter((c) => c.firstRide >= step.from && c.firstRide < step.to);
+      const aim = fresh.length
+        ? { x: fresh.reduce((sum, c) => sum + c.centre.x, 0) / fresh.length, y: fresh.reduce((sum, c) => sum + c.centre.y, 0) / fresh.length }
+        : HUB;
+      const progress = step.of > 1 ? step.order / (step.of - 1) : 1;
+      // Slow at first, so the opening months stay close to the hub.
+      const out = Math.pow(progress, 1.3);
+      const pull = 0.3 * (1 - out);
       return {
-        // Close on the month's arc of the clock, where its pelotons ride, Blanmont behind it.
-        focus: { x: mix(CENTRE.x, sector.x, 0.78), y: mix(CENTRE.y, sector.y, 0.78) },
-        distance: 9.5 * (1 - PUSH_IN * h),
-        polar: 0.9,
-        azimuth: -angle,
+        focus: { x: mix(mix(HUB.x, aim.x, pull), whole.focus.x, out), y: mix(mix(HUB.y, aim.y, pull), whole.focus.y, out) },
+        distance: mix(NEAR, whole.distance, out) * (1 - PUSH_IN * h),
+        polar: 0.42,
+        azimuth: mix(0.05, -0.05, h),
       };
     }
     case 'record': {
       const ride = review.rides[step.ride];
-      const route = ride?.routeId ? review.routes[ride.routeId] : undefined;
-      const angle = ride ? dayAngle(ride.isoDate, year) : 0;
-      const mark = clockPoint(angle);
-      // No course: the camera comes close to the column, where its peloton circles.
-      // A course: framed on the course, pulled a third of the way back to Blanmont.
-      const target = route ? pathCentre(route.path) : mark;
-      const focus = { x: mix(CENTRE.x, target.x, route ? 0.65 : 0.7), y: mix(CENTRE.y, target.y, route ? 0.65 : 0.7) };
-      const base = nearestTurn(-angle, yearEnd) + 0.25;
-      const orbit = step.order === 0 ? orbitShape(h) : 0;
-      return {
-        focus,
-        distance: (route ? 13 : 8.5) * (1 - 0.1 * orbit),
-        polar: 0.74 + 0.08 * orbit,
-        azimuth: base + (step.order === 0 ? ORBIT * orbit : 0.15 * h),
-      };
+      const frame = ride?.routeId ? frames.get(ride.routeId) : undefined;
+      if (!frame) return { focus: HUB, distance: 4.2, polar: 0.4, azimuth: mix(0.1, -0.1, h) };
+      // Push-in on the course.
+      return { focus: frame.centre, distance: fit(frame.radius * 1.1) * (1 - 0.12 * h), polar: mix(0.32, 0.22, h), azimuth: mix(0.04, 0, h) };
     }
     case 'carre-vert':
-      // Top-down, a slow high push: the whole season at once.
-      return { focus: CENTRE, distance: mix(22, 19.5, h), polar: mix(0.42, 0.34, h), azimuth: mix(yearEnd - 0.2, yearEnd - 0.35, h) };
+      // Locked overview: the whole network at once.
+      return { focus: whole.focus, distance: whole.distance, polar: mix(0.12, 0, h), azimuth: 0 };
     case 'routes':
-      // Half orbit around the favourites.
-      return { focus: CENTRE, distance: 16, polar: 0.8, azimuth: mix(yearEnd - 0.35, yearEnd - 1.25, smooth(h)) };
+      // Low sweep across the favourites.
+      return { focus: whole.focus, distance: whole.distance * 0.8, polar: 1, azimuth: mix(-0.35, 0.35, smooth(h)) };
     case 'end':
-      // Pull-back: out-cubic, the season shrinks to a model on the table.
+      // Pull-back: the season becomes a map on the table.
       return {
-        focus: CENTRE,
-        distance: mix(14, 32, outCubic(h)),
-        polar: mix(0.8, 0.2, outCubic(h)),
-        azimuth: mix(yearEnd - 1.25, yearEnd - 1.45, h),
+        focus: whole.focus,
+        distance: mix(whole.distance, whole.distance * 1.35, outCubic(h)),
+        polar: mix(0.21, 0, outCubic(h)),
+        azimuth: mix(0.35, 0, h),
       };
   }
 }
 
 function revealedAt(review: YearReview, step: StoryStep, t: number): number {
   if (step.kind === 'intro') return 0;
-  // A month's columns rise one after the other once the camera has landed, and are all up by 85 %.
+  // A month's rides are told one after the other once the camera has landed, and all by 85 %.
   if (step.kind === 'month') return step.from + (step.to - step.from) * clamp01((t - 0.2) / 0.65);
   return review.rides.length;
 }
@@ -267,6 +286,7 @@ export function sceneShot(review: YearReview, steps: StoryStep[], index: number,
   const i = Math.min(Math.max(index, 0), steps.length - 1);
   const step = steps[i] ?? { kind: 'intro' };
   const t = clamp01(rawT);
+  const frames = courseFrames(review);
   const shared = {
     revealed: revealedAt(review, step, t),
     highlight:
@@ -284,21 +304,19 @@ export function sceneShot(review: YearReview, steps: StoryStep[], index: number,
   let pose: Pose;
   if (step.kind === 'intro' || i === 0 || t >= FLIGHT_SHARE) {
     const h = step.kind === 'intro' ? t : clamp01((t - FLIGHT_SHARE) / (1 - FLIGHT_SHARE));
-    pose = chapterPose(review, steps, step, h);
+    pose = chapterPose(review, frames, step, h);
   } else {
     // Flight from where the previous chapter ended to where this one starts.
-    const from = chapterPose(review, steps, steps[i - 1], 1);
-    const to = chapterPose(review, steps, step, 0);
+    const from = chapterPose(review, frames, steps[i - 1], 1);
+    const to = chapterPose(review, frames, step, 0);
     const p = FLIGHT(t / FLIGHT_SHARE);
-    const hop = 1 + HOP * Math.sin(Math.PI * p);
+    const lift = Math.sin(Math.PI * p);
     pose = {
       focus: { x: mix(from.focus.x, to.focus.x, p), y: mix(from.focus.y, to.focus.y, p) },
-      distance: mix(from.distance, to.distance, p) * hop,
-      polar: mix(from.polar, to.polar, p),
+      distance: mix(from.distance, to.distance, p) * (1 + HOP * lift),
+      polar: mix(from.polar, to.polar, p) + GLIDE_TILT * lift,
       azimuth: mix(from.azimuth, nearestTurn(to.azimuth, from.azimuth), p),
     };
   }
-  // Every pose is written as if seen across Blanmont; the camera stands on the near side instead,
-  // at the month's own arc of the clock, so its columns and pelotons are in front of it.
-  return { ...shared, ...pose, azimuth: pose.azimuth + VIEW_SIDE };
+  return { ...shared, ...pose, polar: Math.min(MAX_TILT, Math.max(0, pose.polar)) };
 }
