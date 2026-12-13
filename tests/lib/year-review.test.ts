@@ -8,8 +8,9 @@ import {
   isReviewYear,
   pathCentre,
   sheetPath,
+  withGpsCourses,
 } from '@/app/lib/year-review';
-import { buildStorySteps, sceneShot } from '@/app/lib/year-review-story';
+import { CLOCK_RADIUS, buildStorySteps, dayAngle, monthSpan, rideClock, sceneShot } from '@/app/lib/year-review-story';
 import { computeClubStatistics } from '@/app/lib/clubStatistics';
 import { loopCourse, seasonFixture } from './year-review-fixture';
 
@@ -189,5 +190,78 @@ describe('season ribbons', async () => {
     expect(half).toBeGreaterThan(ribbons.ends[1]);
     expect(half).toBeLessThan(ribbons.ends[2]);
     expect(drawCount(ribbons, review.rides.length + 3)).toBe(ribbons.ends.at(-1));
+  });
+});
+
+describe('season clock', () => {
+  const review = buildYearReview(seasonFixture(2026));
+
+  it('starts January at the top and turns clockwise through the year', () => {
+    expect(dayAngle('2026-01-01', 2026)).toBeCloseTo((0.5 / 365) * Math.PI * 2, 5);
+    expect(monthSpan(1, 2026)[0]).toBe(0);
+    expect(monthSpan(12, 2026)[1]).toBeCloseTo(Math.PI * 2, 6);
+    expect(dayAngle('2026-07-02', 2026)).toBeCloseTo(Math.PI, 1);
+  });
+
+  it('stands one column per ride on the ring, as tall as its peloton', () => {
+    const marks = rideClock(review);
+    expect(marks).toHaveLength(review.rides.length);
+    const most = Math.max(...review.rides.map((r) => r.riders));
+    marks.forEach((m, i) => {
+      expect(Math.hypot(m.x - 50, m.y - 50)).toBeGreaterThanOrEqual(CLOCK_RADIUS - 1e-6);
+      expect(m.height).toBeCloseTo(review.rides[i].riders / most, 6);
+      if (i > 0) expect(m.angle).toBeGreaterThanOrEqual(marks[i - 1].angle);
+    });
+  });
+
+  it('turns the camera with the months, the long way never', () => {
+    const steps = buildStorySteps(review);
+    const months = steps.map((s, i) => [s, i] as const).filter(([s]) => s.kind === 'month');
+    let last = Infinity;
+    for (const [, i] of months) {
+      const az = sceneShot(review, steps, i, 0.5).azimuth;
+      expect(az).toBeLessThan(last);
+      last = az;
+    }
+    const record = steps.findIndex((s) => s.kind === 'record');
+    expect(sceneShot(review, steps, record, 0).spot).not.toBeNull();
+    expect(Math.abs(sceneShot(review, steps, record, 0).azimuth - last)).toBeLessThan(Math.PI * 1.2);
+  });
+});
+
+describe('withGpsCourses', () => {
+  const review = buildYearReview(seasonFixture(2026));
+
+  it('gives an untraced ride the GPS course of its day, outside the catalog counts', () => {
+    const untraced = review.rides.findIndex((r) => !r.routeId);
+    const base = untraced >= 0 ? review : { ...review, rides: review.rides.map((r, i) => (i === 0 ? { ...r, routeId: null } : r)) };
+    const index = untraced >= 0 ? untraced : 0;
+    const ride = base.rides[index];
+    const points = loopCourse(1, 8, 0, 60);
+    const next = withGpsCourses(base, new Map([[ride.isoDate, points]]));
+    const id = next.rides[index].routeId!;
+    expect(id).toBe(`gps-${ride.isoDate}`);
+    expect(next.routes[id].source).toBe('gps');
+    expect(next.routes[id].path.length).toBe(120);
+    expect(next.favouriteRoutes).toEqual(base.favouriteRoutes);
+    expect(next.totals.courses).toBe(base.totals.courses);
+  });
+
+  it('never replaces a catalog course', () => {
+    const traced = review.rides.find((r) => r.routeId)!;
+    const next = withGpsCourses(review, new Map([[traced.isoDate, loopCourse(2, 6, 0, 30)]]));
+    expect(next.rides.find((r) => r.isoDate === traced.isoDate)!.routeId).toBe(traced.routeId);
+  });
+});
+
+describe('courses on the sheet', async () => {
+  const { onSheet } = await import('@/app/annee/[year]/season-ribbons');
+
+  it('splits a course where it leaves the sheet and drops the outside part', () => {
+    const runs = onSheet([50, 50, 80, 50, 101, 50, 120, 50, 99, 60, 80, 60, 60, 60]);
+    expect(runs).toEqual([
+      [50, 50, 80, 50],
+      [99, 60, 80, 60, 60, 60],
+    ]);
   });
 });

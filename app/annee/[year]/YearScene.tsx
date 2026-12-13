@@ -2,8 +2,11 @@
 
 /**
  * The 3D sheet of /annee/[year]: the club's 32 km territory as a relief model (real terrain,
- * heights exaggerated), the printed map draped over it, and the season's rides drawn month by month as
- * the reader scrolls. Decorative (`aria-hidden`): every fact is printed in the chapters beside it.
+ * heights exaggerated, hillshade printed on the paper), and on it the season as a clock: a ring
+ * around Blanmont, January at the top, one red column per ride standing at its day of the year,
+ * as tall as its peloton. Columns rise month by month as the reader scrolls while the camera
+ * turns with the year; the rides that have a course draw it on the relief. Decorative
+ * (`aria-hidden`): every fact is printed in the chapters beside it.
  *
  * One canvas, one loop: `frameloop="demand"`, so a frame is drawn only while the camera is still
  * travelling or the story moved; nothing runs while the reader is idle, the tab is hidden or the
@@ -13,9 +16,24 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { YearReview } from '@/app/lib/year-review';
-import { RELIEF_EXAGGERATION, sceneShot, type StoryStep } from '@/app/lib/year-review-story';
+import {
+  CLOCK_RADIUS,
+  RELIEF_EXAGGERATION,
+  monthSpan,
+  rideClock,
+  sceneShot,
+  type StoryStep,
+} from '@/app/lib/year-review-story';
 import heightMeta from '@/app/data/territory-height.json';
-import { loadSheetLayers, printBase, readInks, type SheetInks, type SheetLayers } from './sheet-texture';
+import {
+  hillshade,
+  loadSheetLayers,
+  printBase,
+  readInks,
+  type ClockPrint,
+  type SheetInks,
+  type SheetLayers,
+} from './sheet-texture';
 import { buildRouteRibbon, buildSeasonRibbons, drawCount, type RibbonSurface } from './season-ribbons';
 import type { StoryStore } from './story-store';
 
@@ -25,6 +43,11 @@ const SHEET = 10;
 const RELIEF = ((heightMeta.max - heightMeta.min) / 1000 / heightMeta.extentKm) * SHEET * RELIEF_EXAGGERATION;
 const BASE_DEPTH = 0.32;
 const TEXTURE_SIZE = 2048;
+/** Column footprint and height range, in scene units: the biggest peloton stands ~4 relief heights tall. */
+const COLUMN_WIDTH = 0.12;
+const COLUMN_MIN = 0.1;
+const COLUMN_RANGE = 1.25;
+const MONTH_LABELS = ['JANV.', 'FÉVR.', 'MARS', 'AVR.', 'MAI', 'JUIN', 'JUIL.', 'AOÛT', 'SEPT.', 'OCT.', 'NOV.', 'DÉC.'];
 
 interface Heightfield {
   size: number;
@@ -130,9 +153,26 @@ function buildSkirt(field: Heightfield): THREE.BufferGeometry {
   return geometry;
 }
 
+/** Soft shadow under the block, so it sits on the page like a model on a table. */
+function contactShadow(): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const g = ctx.createRadialGradient(size / 2, size / 2, size * 0.18, size / 2, size / 2, size / 2);
+  g.addColorStop(0, 'rgba(0,0,0,0.55)');
+  g.addColorStop(0.55, 'rgba(0,0,0,0.22)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  return new THREE.CanvasTexture(canvas);
+}
+
 interface SceneAssets {
   field: Heightfield;
   layers: SheetLayers;
+  shade: HTMLCanvasElement;
 }
 
 function useSceneAssets(onError: () => void): SceneAssets | null {
@@ -140,7 +180,10 @@ function useSceneAssets(onError: () => void): SceneAssets | null {
   useEffect(() => {
     const controller = new AbortController();
     Promise.all([loadHeightfield(controller.signal), loadSheetLayers(TEXTURE_SIZE, controller.signal)])
-      .then(([field, layers]) => setAssets({ field, layers }))
+      // The shading reads the relief smoothed once more: the ×6 DEM speckle would print as crumpled paper.
+      .then(([field, layers]) =>
+        setAssets({ field, layers, shade: hillshade(boxBlur(boxBlur(field.data, field.size), field.size), field.size, SHEET / (field.size - 1)) })
+      )
       .catch((error: unknown) => {
         if ((error as Error)?.name !== 'AbortError') onError();
       });
@@ -158,44 +201,73 @@ interface SheetProps {
   onReady: () => void;
 }
 
-/** Camera rig, relief and the season's ribbons; all motion is damped toward the shot of the current chapter. */
+/** Camera rig, relief, the season clock and the courses; all motion is damped toward the shot of the current chapter. */
 function Sheet({ review, steps, story, assets, inks, onReady }: SheetProps): React.ReactElement {
   const { camera, invalidate } = useThree();
-  const { field, layers } = assets;
+  const { field, layers, shade } = assets;
 
   const terrain = useMemo(() => buildTerrain(field), [field]);
   const skirt = useMemo(() => buildSkirt(field), [field]);
+  const shadowTexture = useMemo(() => contactShadow(), []);
 
-  // The printed sheet is uploaded once (again only on a theme change); the rides are geometry.
+  const clock = useMemo<ClockPrint>(
+    () => ({
+      radius: CLOCK_RADIUS,
+      months: MONTH_LABELS.map((label, i) => {
+        const [start, end] = monthSpan(i + 1, review.year);
+        return { angle: start, mid: (start + end) / 2, label, peak: review.peakMonth === i + 1 };
+      }),
+    }),
+    [review.year, review.peakMonth]
+  );
+
+  // The printed sheet is uploaded once (again only on a theme change); rides are geometry.
   const texture = useMemo(() => {
-    const t = new THREE.CanvasTexture(printBase(layers, inks));
+    const t = new THREE.CanvasTexture(printBase(layers, inks, { hillshade: shade, clock }));
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
     return t;
-  }, [layers, inks]);
+  }, [layers, inks, shade, clock]);
 
   const surface = useMemo<RibbonSurface>(
     () => ({ heightAt: (x, y) => heightAt(field, x, y), toWorld, sheet: SHEET }),
     [field]
   );
-  const season = useMemo(() => buildSeasonRibbons(review, surface, 0.03), [review, surface]);
-  const seasonHalo = useMemo(() => buildSeasonRibbons(review, surface, 0.06), [review, surface]);
+  const season = useMemo(() => buildSeasonRibbons(review, surface, 0.035), [review, surface]);
+  const seasonHalo = useMemo(() => buildSeasonRibbons(review, surface, 0.075), [review, surface]);
   const focusRoutes = useMemo(
     () =>
       Object.values(review.routes).map((route) => ({
         id: route.id,
-        line: buildRouteRibbon(route.path, surface, 0.055),
-        halo: buildRouteRibbon(route.path, surface, 0.1),
+        line: buildRouteRibbon(route.path, surface, 0.06),
+        halo: buildRouteRibbon(route.path, surface, 0.11),
       })),
     [review, surface]
   );
+
+  // The clock: one column per ride, standing on the relief at its day of the year.
+  const marks = useMemo(
+    () =>
+      rideClock(review).map((m) => {
+        const w = toWorld(m.x, m.y);
+        return { ...w, ground: heightAt(field, m.x, m.y), height: COLUMN_MIN + m.height * COLUMN_RANGE };
+      }),
+    [review, field]
+  );
+  const column = useMemo(() => {
+    const box = new THREE.BoxGeometry(1, 1, 1);
+    box.translate(0, 0.5, 0);
+    return box;
+  }, []);
 
   useEffect(
     () => () => {
       terrain.dispose();
       skirt.dispose();
+      column.dispose();
+      shadowTexture.dispose();
     },
-    [terrain, skirt]
+    [terrain, skirt, column, shadowTexture]
   );
   useEffect(() => () => texture.dispose(), [texture]);
   useEffect(
@@ -215,10 +287,25 @@ function Sheet({ review, steps, story, assets, inks, onReady }: SheetProps): Rea
   const haloMesh = useRef<THREE.Mesh>(null);
   const seasonInk = useRef<THREE.MeshBasicMaterial>(null);
   const haloInk = useRef<THREE.MeshBasicMaterial>(null);
+  const columns = useRef<THREE.InstancedMesh>(null);
   const focusGroups = useRef<Map<string, THREE.Group>>(new Map());
   const rig = useRef<{ fx: number; fz: number; d: number; polar: number; az: number } | null>(null);
   const tip = useRef<THREE.Mesh>(null);
   const readySent = useRef(false);
+
+  // Column inks: the month being told in route red, the months before a deeper red, and when a
+  // record or the favourites are in focus, every other column fades back toward the paper.
+  const palette = useMemo(() => {
+    const route = new THREE.Color(inks.route);
+    const label = new THREE.Color(inks.label);
+    const paper = new THREE.Color(inks.paper);
+    return {
+      now: route,
+      past: route.clone().lerp(label, 0.28),
+      faded: route.clone().lerp(paper, 0.62),
+    };
+  }, [inks]);
+  const scratch = useMemo(() => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3() }), []);
 
   // Wake the loop whenever the reader scrolls the story, and once more on a theme change.
   useEffect(() => story.subscribe(() => invalidate()), [story, invalidate]);
@@ -227,21 +314,43 @@ function Sheet({ review, steps, story, assets, inks, onReady }: SheetProps): Rea
   useFrame((_, delta) => {
     const { step, t } = story.get();
     const shot = sceneShot(review, steps, step, t);
+    const current = steps[Math.min(Math.max(step, 0), steps.length - 1)];
+    const telling = current?.kind === 'month' ? current.month : null;
 
-    // Season inked so far: a draw range on the ride ribbons, the courses in focus reprinted on top.
+    // Courses inked so far: a draw range on the ride ribbons, the courses in focus reprinted on top.
     const count = drawCount(season, shot.revealed);
     seasonMesh.current?.geometry.setDrawRange(0, count);
     haloMesh.current?.geometry.setDrawRange(0, count);
-    if (seasonInk.current) seasonInk.current.opacity = shot.highlight ? 0.16 : 0.42;
-    if (haloInk.current) haloInk.current.opacity = shot.highlight ? 0.35 : 0.75;
+    const focusing = shot.highlight !== null || shot.spot !== null;
+    if (seasonInk.current) seasonInk.current.opacity = focusing ? 0.2 : 0.62;
+    if (haloInk.current) haloInk.current.opacity = focusing ? 0.35 : 0.8;
     const focus = new Set(shot.highlight ?? []);
     focusGroups.current.forEach((group, id) => {
       group.visible = focus.has(id);
     });
 
+    // Columns rise one after the other, each over the length of one ride of the reveal.
+    const mesh = columns.current;
+    if (mesh) {
+      marks.forEach((mark, i) => {
+        const grow = Math.min(1, Math.max(0, shot.revealed - i));
+        const eased = 1 - Math.pow(1 - grow, 3);
+        scratch.p.set(mark.x, mark.ground, mark.z);
+        // A column not risen yet is collapsed to nothing, not left as a red fleck on the ring.
+        if (eased <= 0) scratch.s.set(0, 0, 0);
+        else scratch.s.set(COLUMN_WIDTH, mark.height * eased, COLUMN_WIDTH);
+        mesh.setMatrixAt(i, scratch.m.compose(scratch.p, scratch.q, scratch.s));
+        const ride = review.rides[i];
+        const lit = focusing ? shot.spot === i || (ride.routeId !== null && focus.has(ride.routeId)) : telling === null || ride.month === telling;
+        mesh.setColorAt(i, lit ? palette.now : focusing ? palette.faded : palette.past);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
+
     // Distances are framed for a landscape stage; a portrait phone backs off to keep the width.
     const aspect = (camera as THREE.PerspectiveCamera).aspect || 1;
-    const fit = Math.max(1, 1.15 / aspect);
+    const fit = Math.max(1, 1.2 / aspect);
     const goal = { ...toWorld(shot.focus.x, shot.focus.y), d: shot.distance * fit, polar: shot.polar, az: shot.azimuth };
     if (!rig.current) rig.current = { fx: goal.x, fz: goal.z, d: goal.d, polar: goal.polar, az: goal.az };
     const r = rig.current;
@@ -271,8 +380,8 @@ function Sheet({ review, steps, story, assets, inks, onReady }: SheetProps): Rea
       if (route) {
         const points = route.path.length / 2;
         const p = Math.min(points - 1, Math.floor(frac * (points - 1)));
-        const x = route.path[p * 2];
-        const y = route.path[p * 2 + 1];
+        const x = Math.min(100, Math.max(0, route.path[p * 2]));
+        const y = Math.min(100, Math.max(0, route.path[p * 2 + 1]));
         const w = toWorld(x, y);
         tip.current.position.set(w.x, heightAt(field, x, y) + 0.06, w.z);
       }
@@ -293,13 +402,34 @@ function Sheet({ review, steps, story, assets, inks, onReady }: SheetProps): Rea
   const ribbon = { transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
   return (
     <>
-      <hemisphereLight args={['#ffffff', inks.paper, 1.35]} />
-      <directionalLight position={[-6, 9, -5]} intensity={1.5} />
+      <hemisphereLight args={['#ffffff', inks.paper, 1.7]} />
+      <directionalLight
+        position={[-6, 9, -5]}
+        intensity={2}
+        castShadow
+        shadow-mapSize={[1024, 1024]}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.02}
+        shadow-camera-left={-7.5}
+        shadow-camera-right={7.5}
+        shadow-camera-top={7.5}
+        shadow-camera-bottom={-7.5}
+        shadow-camera-near={1}
+        shadow-camera-far={30}
+      />
+      {/* The print keeps its exact inks (the hillshade is in it); a shadow-only twin takes the columns' shadows. */}
       <mesh geometry={terrain}>
-        <meshStandardMaterial map={texture} roughness={1} metalness={0} />
+        <meshBasicMaterial map={texture} />
+      </mesh>
+      <mesh geometry={terrain} receiveShadow renderOrder={0}>
+        <shadowMaterial transparent opacity={0.26} depthWrite={false} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
       </mesh>
       <mesh geometry={skirt}>
-        <meshStandardMaterial color={inks['--map-contour']} roughness={1} side={THREE.DoubleSide} />
+        <meshLambertMaterial color={inks['--map-contour']} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh position={[0.35, -BASE_DEPTH - 0.01, 0.35]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[SHEET * 1.55, SHEET * 1.55]} />
+        <meshBasicMaterial map={shadowTexture} transparent depthWrite={false} opacity={0.5} />
       </mesh>
       <mesh ref={haloMesh} geometry={seasonHalo.geometry} renderOrder={1}>
         <meshBasicMaterial ref={haloInk} color={inks.paper} {...ribbon} />
@@ -324,15 +454,18 @@ function Sheet({ review, steps, story, assets, inks, onReady }: SheetProps): Rea
           </mesh>
         </group>
       ))}
+      <instancedMesh ref={columns} args={[column, undefined, marks.length]} castShadow frustumCulled={false}>
+        <meshLambertMaterial color="#ffffff" />
+      </instancedMesh>
       {/* Geodetic point of the Place de la Féchère: a three-sided mark on a pole */}
       <group position={[0, pole, 0]}>
-        <mesh position={[0, 0.22, 0]}>
-          <cylinderGeometry args={[0.012, 0.012, 0.44, 6]} />
-          <meshBasicMaterial color={inks.route} />
+        <mesh position={[0, 0.3, 0]} castShadow>
+          <cylinderGeometry args={[0.014, 0.014, 0.6, 6]} />
+          <meshBasicMaterial color={inks.label} />
         </mesh>
-        <mesh position={[0, 0.5, 0]} rotation={[Math.PI, 0, 0]}>
-          <coneGeometry args={[0.1, 0.16, 3]} />
-          <meshBasicMaterial color={inks.route} />
+        <mesh position={[0, 0.66, 0]} rotation={[Math.PI, 0, 0]} castShadow>
+          <coneGeometry args={[0.11, 0.18, 3]} />
+          <meshBasicMaterial color={inks.label} />
         </mesh>
       </group>
       <mesh ref={tip} visible={false}>
@@ -366,11 +499,12 @@ export default function YearScene({ review, steps, story, theme, active, onReady
   return (
     <Canvas
       flat
+      shadows
       frameloop={active ? 'demand' : 'never'}
       // DPR capped below 2 and no MSAA on dense screens: their pixels already smooth the edges.
       dpr={[1, 1.75]}
       gl={{ alpha: true, antialias: window.devicePixelRatio < 1.5, powerPreference: 'high-performance' }}
-      camera={{ fov: 32, near: 0.1, far: 80, position: [0, 18, 0.01] }}
+      camera={{ fov: 30, near: 0.5, far: 90, position: [0, 25, 0.01] }}
       onCreated={({ gl }) => gl.setClearColor(0x000000, 0)}
       aria-hidden="true"
       tabIndex={-1}

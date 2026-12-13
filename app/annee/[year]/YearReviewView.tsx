@@ -157,7 +157,7 @@ function StepContent({ step, review, firstOfKind }: { step: StoryStep; review: Y
               {totals.everest >= 1 && <> et gravir {nf1.format(totals.everest)}{NBSP}fois l’Everest</>}.
             </p>
           )}
-          <p className={cn(label, 'mt-10')}>Faites défiler : la saison s’imprime mois par mois sur la feuille.</p>
+          <p className={cn(label, 'mt-10')}>Faites défiler : chaque sortie se dresse sur l’horloge de la saison, mois après mois.</p>
         </>
       );
     case 'month': {
@@ -419,8 +419,6 @@ export default function YearReviewView({ review }: { review: YearReview }): Reac
             <div
               className={cn(
                 'absolute inset-0 transition-opacity duration-700 ease-plot',
-                // Fade the relief out at the stage edges instead of a hard crop (mask, not a blur).
-                '[mask-composite:intersect] [mask-image:linear-gradient(to_right,transparent,#000_7%,#000_93%,transparent),linear-gradient(to_bottom,transparent,#000_6%,#000_88%,transparent)]',
                 ready ? 'opacity-100' : 'opacity-0'
               )}
             >
@@ -437,8 +435,9 @@ export default function YearReviewView({ review }: { review: YearReview }): Reac
               </SceneBoundary>
             </div>
           )}
-          <p className="pointer-events-none absolute bottom-3 left-4 font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 sm:left-6 lg:left-0 dark:text-snow-3">
-            Feuille de Blanmont · 32 × 32 km · relief × {RELIEF_EXAGGERATION}
+          <p className="pointer-events-none absolute bottom-3 left-4 right-4 flex flex-wrap justify-between gap-x-4 gap-y-1 font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 sm:left-6 sm:right-6 lg:left-0 lg:right-0 dark:text-snow-3">
+            <span>Feuille de Blanmont · 32 × 32 km · relief × {RELIEF_EXAGGERATION}</span>
+            <span>1 colonne = 1 sortie · hauteur = peloton</span>
           </p>
         </div>
 
