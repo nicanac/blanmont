@@ -21,6 +21,8 @@ export function seasonPaths(review: YearReview): Array<{ id: string; d: string; 
 }
 
 const MONTHS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+/** Coordinates rounded so the server and the browser print the same digits (no hydration mismatch). */
+const r3 = (v: number): number => Math.round(v * 1000) / 1000;
 
 function SeasonClock({ review }: { review: YearReview }): React.ReactElement {
   const marks = rideClock(review);
@@ -34,10 +36,10 @@ function SeasonClock({ review }: { review: YearReview }): React.ReactElement {
         const t = clockPoint((start + end) / 2, CLOCK_RADIUS - 3.4);
         return (
           <g key={i}>
-            <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="stroke-(--map-label)" strokeOpacity={0.6} strokeWidth={0.18} />
+            <line x1={r3(a.x)} y1={r3(a.y)} x2={r3(b.x)} y2={r3(b.y)} className="stroke-(--map-label)" strokeOpacity={0.6} strokeWidth={0.18} />
             <text
-              x={t.x}
-              y={t.y}
+              x={r3(t.x)}
+              y={r3(t.y)}
               textAnchor="middle"
               dominantBaseline="central"
               fontSize={2.1}
@@ -52,7 +54,7 @@ function SeasonClock({ review }: { review: YearReview }): React.ReactElement {
       <g className="stroke-brand-vif" strokeWidth={0.45} strokeLinecap="round">
         {marks.map((m, i) => {
           const outer = clockPoint(m.angle, CLOCK_RADIUS + 0.6 + m.height * 5);
-          return <line key={i} x1={m.x} y1={m.y} x2={outer.x} y2={outer.y} />;
+          return <line key={i} x1={r3(m.x)} y1={r3(m.y)} x2={r3(outer.x)} y2={r3(outer.y)} />;
         })}
       </g>
     </g>
