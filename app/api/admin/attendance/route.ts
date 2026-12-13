@@ -307,7 +307,9 @@ async function endEvent(db: Database, user: SessionUser, eventId: string, force:
 
 /**
  * POST /api/admin/attendance
- * Body: { eventId, isoDate, memberId, name, group, action: 'add' | 'remove', source?: 'tag', tagSig? }
+ * Body: { eventId, isoDate, memberId, name, group, action: 'add' | 'remove', source?: 'tag', tagSig?, storedIds? }
+ *       (`storedIds`, with 'remove' = the other keys under `members/` holding the same rider: the admin
+ *        Carré Vert page lists `/leaderboard` ids, a poll or Pointage Express tick is kept under a `/members` id)
  *       (`source: 'tag'` = scanned NFC tag or QR code: `tagSig` is checked, 403 / 503 otherwise)
  *     | { eventId, action: 'prefill-poll', onlyIfFirst?: boolean }
  *     | { eventId, action: 'undo-prefill', memberIds: string[] }
@@ -414,7 +416,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
 
     if (action === 'remove') {
-      await db.ref(`attendance/${eventId}/members/${memberId}`).remove();
+      const extra: unknown = data.storedIds;
+      if (
+        extra !== undefined &&
+        (!Array.isArray(extra) || extra.length > 10 || !extra.every((id) => RecordIdSchema.safeParse(id).success))
+      ) {
+        return NextResponse.json({ error: 'Liste de membres invalide' }, { status: 400 });
+      }
+      const storedIds = [...new Set([memberId as string, ...((extra as string[] | undefined) ?? [])])];
+      await Promise.all(storedIds.map((id) => db.ref(`attendance/${eventId}/members/${id}`).remove()));
       await db.ref(`attendance/${eventId}/updatedAt`).set(new Date().toISOString());
 
       // Also keep leaderboard entry in sync. The isoDate comes with the request, else from the record.
@@ -435,7 +445,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         title: `Retrait présence pour membre : ${name || memberId}`,
         severity: 'info',
         user: activityUser(authCheck.user),
-        metadata: { eventId, memberId, name, isoDate },
+        metadata: { eventId, memberId, name, isoDate, ...(storedIds.length > 1 ? { storedIds } : {}) },
       }).catch(() => {});
 
       return NextResponse.json({ success: true });

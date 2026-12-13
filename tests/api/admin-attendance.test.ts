@@ -132,5 +132,55 @@ describe('Admin Attendance API (/api/admin/attendance)', () => {
       expect(json.success).toBe(true);
       expect(removeMock).toHaveBeenCalledTimes(1);
     });
+
+    it('removes every stored copy of the rider named in storedIds (poll pre-check kept under the member id)', async () => {
+      vi.spyOn(adminAccessModule, 'verifySectionRequest').mockResolvedValue({
+        authorized: true,
+        user: { id: 'admin-1', isAdmin: true },
+      } as any);
+      const removeMock = vi.fn().mockResolvedValue(undefined);
+      const refMock = vi.fn().mockImplementation(() => ({
+        remove: removeMock,
+        set: vi.fn().mockResolvedValue(undefined),
+        once: vi.fn().mockResolvedValue({ exists: () => false }),
+      }));
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
+
+      const req = new NextRequest('http://localhost:3000/api/admin/attendance', {
+        method: 'POST',
+        body: JSON.stringify({
+          eventId: 'ev-123',
+          memberId: 'entry_1',
+          action: 'remove',
+          storedIds: ['member_1', 'entry_1'],
+        }),
+      });
+
+      const res = await POST(req);
+      expect(res.status).toBe(200);
+      expect(refMock).toHaveBeenCalledWith('attendance/ev-123/members/entry_1');
+      expect(refMock).toHaveBeenCalledWith('attendance/ev-123/members/member_1');
+      expect(removeMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('refuses a malformed storedIds list', async () => {
+      vi.spyOn(adminAccessModule, 'verifySectionRequest').mockResolvedValue({
+        authorized: true,
+        user: { id: 'admin-1', isAdmin: true },
+      } as any);
+      const removeMock = vi.fn();
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({
+        ref: vi.fn().mockReturnValue({ remove: removeMock }),
+      } as any);
+
+      const req = new NextRequest('http://localhost:3000/api/admin/attendance', {
+        method: 'POST',
+        body: JSON.stringify({ eventId: 'ev-123', memberId: 'entry_1', action: 'remove', storedIds: ['../x'] }),
+      });
+
+      const res = await POST(req);
+      expect(res.status).toBe(400);
+      expect(removeMock).not.toHaveBeenCalled();
+    });
   });
 });
