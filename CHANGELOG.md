@@ -221,6 +221,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.138.0] - 2026-12-13
+
+### Added
+- feat(carte): « L'année du club » as a 2.5D pixel-art diorama: pixel render with dither and palette ramps, tilt-shift and bloom, trees and villages that turn with the seasons, a pixel peloton on each course, shotcraft camera flights (#594) (`7cb70b48`)
 ## [0.137.0] - 2026-12-13
 
 ### Added
