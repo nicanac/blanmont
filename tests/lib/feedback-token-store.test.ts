@@ -20,7 +20,10 @@ describe('feedback token store', () => {
 
   it('rejects a tampered payload and a different key', () => {
     const stored = encryptToken('github_pat_secret123456789012', key);
-    const flipped = { ...stored, data: Buffer.from('x' + Buffer.from(stored.data, 'base64').toString('latin1').slice(1), 'latin1').toString('base64') };
+    // Flip every bit of the first byte: always a change (writing 'x' was a no-op 1 time in 256).
+    const bytes = Buffer.from(stored.data, 'base64');
+    bytes[0] ^= 0xff;
+    const flipped = { ...stored, data: bytes.toString('base64') };
     expect(decryptToken(flipped, key)).toBeNull();
     expect(decryptToken(stored, otherKey)).toBeNull();
   });
