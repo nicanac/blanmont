@@ -225,6 +225,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.140.0] - 2026-12-13
+
+### Added
+- feat(accueil): the « Retours » card offers the rider-of-the-day vote, or « Changer mon vote » once you have voted (#598) (`2158476c`)
 ## [0.139.2] - 2026-12-13
 
 ### Fixed
