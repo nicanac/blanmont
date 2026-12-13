@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { getFeedbackForTrace, getTrace, pollRespondentsForRide, getRideKudos } = vi.hoisted(() => ({
+const { getFeedbackForTrace, getMembers, getTrace, pollRespondentsForRide, getRideKudos } = vi.hoisted(() => ({
   getFeedbackForTrace: vi.fn(),
+  getMembers: vi.fn(),
   getTrace: vi.fn(),
   pollRespondentsForRide: vi.fn(),
   getRideKudos: vi.fn(),
 }));
 vi.mock('@/app/lib/firebase/feedback', () => ({ getFeedbackForTrace }));
+vi.mock('@/app/lib/firebase/members', () => ({ getMembers }));
 vi.mock('@/app/lib/firebase/ride-kudos', () => ({ getRideKudos }));
 vi.mock('@/app/lib/firebase/traces', () => ({ getTrace }));
 vi.mock('@/app/lib/poll-attendance-loader', () => ({ pollRespondentsForRide }));
@@ -101,6 +103,27 @@ describe('rideReviewRequestsFor', () => {
     getFeedbackForTrace.mockResolvedValue([]);
     pollRespondentsForRide.mockResolvedValue([]);
     getRideKudos.mockResolvedValue([]);
+    getMembers.mockResolvedValue([]);
+  });
+
+  it('asks a member the sheet sync ticked under a /leaderboard id, with the vote, after the poll pre-check', async () => {
+    getMembers.mockResolvedValue([
+      { id: 'm-ana', name: 'Ana Dubois' },
+      { id: 'm-bob', name: 'Bob Leroy' },
+    ]);
+    const attendance = [
+      {
+        eventId: 'e-sat',
+        members: {
+          entry_1: { memberId: 'entry_1', name: 'ana dubois', group: 'A', markedAt: 'x' },
+          entry_2: { memberId: 'entry_2', name: 'Bob Leroy', group: 'B', markedAt: 'x' },
+        },
+        pollPrefill: { at: 't', by: 'Capitaine', memberIds: {} },
+      },
+    ];
+    const [req] = await rideReviewRequestsFor('m-ana', [saturday], attendance, TODAY);
+    expect(req.eventId).toBe('e-sat');
+    expect(req.kudos).toEqual({ riders: [{ memberId: 'm-bob', name: 'Bob Leroy', group: 'B' }], mine: null });
   });
 
   it('drops a ride once its closing weekday (from the admin) is past', async () => {

@@ -3,6 +3,8 @@
  * member rode and their traces, with the member's own review of each. Admin SDK reads.
  */
 import { getFeedbackForTrace } from './firebase/feedback';
+import { getMembers } from './firebase/members';
+import { withMemberIds } from './ride-members';
 import { getRideKudos } from './firebase/ride-kudos';
 import { getTrace } from './firebase/traces';
 import { pollRespondentsForRide } from './poll-attendance-loader';
@@ -67,9 +69,11 @@ export async function rideReviewRequestsFor(
 
   try {
     const byEvent = new Map(attendance.map((a) => [a.eventId, a]));
+    // Sheet check-ins carry /leaderboard ids: re-keyed to the member's id (app/lib/ride-members).
+    const members = await getMembers();
     const requests = await Promise.all(
       recent.map(async (event): Promise<RideReviewRequest | null> => {
-        const record = byEvent.get(event.id);
+        const record = withMemberIds(byEvent.get(event.id), members);
         const respondents = await pollRespondentsForRide(event.isoDate);
         const rode = memberRodeRide(
           memberId,

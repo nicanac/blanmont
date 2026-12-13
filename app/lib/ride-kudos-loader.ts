@@ -3,8 +3,10 @@
  * cast, and what one member sees of them. Admin SDK reads.
  */
 import { getEventAttendance } from './firebase/attendance';
+import { getMembers } from './firebase/members';
 import { getRideKudos } from './firebase/ride-kudos';
 import { pollRespondentsForRide } from './poll-attendance-loader';
+import { withMemberIds } from './ride-members';
 import {
   rideKudosBallot,
   rideRiders,
@@ -16,15 +18,19 @@ import {
 } from './ride-kudos';
 import type { CalendarEvent } from '../types';
 
-/** The riders of a ride: check-in list, completed by the « présent » poll answers (rideRiders). */
+/**
+ * The riders of a ride: check-in list, completed by the « présent » poll answers (rideRiders),
+ * under `/members` ids (sheet check-ins re-keyed, app/lib/ride-members).
+ */
 export async function loadRideRiders(
   event: Pick<CalendarEvent, 'id' | 'isoDate'>
 ): Promise<RideRider[]> {
-  const [attendance, respondents] = await Promise.all([
+  const [attendance, respondents, members] = await Promise.all([
     getEventAttendance(event.id),
     pollRespondentsForRide(event.isoDate),
+    getMembers(),
   ]);
-  return rideRiders(attendance, respondents);
+  return rideRiders(withMemberIds(attendance, members), respondents);
 }
 
 /** What a member sees of a ride's vote. */
@@ -38,6 +44,11 @@ export interface RideKudosView {
    * Hidden before their own vote so the early leader does not steer it. Null without any vote.
    */
   result: RideKudosResult | null;
+  /**
+   * True when the member is one of the ride's riders (check-in list or poll, rideRiders). The
+   * drawer tells a member who is not why there is no ballot, instead of showing nothing.
+   */
+  rider: boolean;
 }
 
 /** Builds a member's view of a ride's vote from its riders and votes (pure). */
@@ -49,7 +60,8 @@ export function rideKudosView(
 ): RideKudosView {
   const ballot = open ? rideKudosBallot(memberId, riders, votes) : null;
   const result = ballot && !ballot.mine ? null : tallyRideKudos(votes);
-  return { open, ballot, result };
+  const rider = Boolean(memberId) && riders.some((r) => r.memberId === memberId);
+  return { open, ballot, result, rider };
 }
 
 /** A member's view of a ride's vote (reads the riders and the votes). */

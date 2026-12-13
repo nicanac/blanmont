@@ -59,14 +59,14 @@ describe('rider-of-the-day actions', () => {
   describe('getRideKudosAction', () => {
     it('is closed and empty for a visitor or an unknown ride', async () => {
       mocks.getSessionUser.mockResolvedValueOnce(null);
-      expect(await getRideKudosAction('e1')).toEqual({ open: false, ballot: null, result: null });
-      expect(await getRideKudosAction('nope')).toEqual({ open: false, ballot: null, result: null });
+      expect(await getRideKudosAction('e1')).toEqual({ open: false, ballot: null, result: null, rider: false });
+      expect(await getRideKudosAction('nope')).toEqual({ open: false, ballot: null, result: null, rider: false });
       expect(mocks.loadRideRiders).not.toHaveBeenCalled();
     });
 
     it('gives a rider their ballot while the window is open', async () => {
       const view = await getRideKudosAction('e1');
-      expect(view).toEqual({ open: true, ballot: { riders: [riders[1]], mine: null }, result: null });
+      expect(view).toEqual({ open: true, ballot: { riders: [riders[1]], mine: null }, result: null, rider: true });
     });
 
     it('closes the ballot after the closing weekday', async () => {
@@ -76,7 +76,7 @@ describe('rider-of-the-day actions', () => {
 
     it('falls back to closed when a read fails', async () => {
       mocks.loadRideRiders.mockRejectedValue(new Error('down'));
-      expect(await getRideKudosAction('e1')).toEqual({ open: false, ballot: null, result: null });
+      expect(await getRideKudosAction('e1')).toEqual({ open: false, ballot: null, result: null, rider: false });
     });
   });
 

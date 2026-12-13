@@ -59,6 +59,21 @@ beforeEach(() => {
 });
 
 describe('sendRideReviewPushes', () => {
+  it('pushes to the member a /leaderboard check-in (sheet sync) stands for, not to the entry id', async () => {
+    const { db } = fakeDb({
+      'attendance/ride-1': {
+        members: { entry_1: { memberId: 'entry_1', name: 'Ana Dubois' } },
+        pollPrefill: { at: 't', by: 'Capitaine', memberIds: {} },
+      },
+      members: { 'member_ana': { id: 'member_ana', name: 'Ana Dubois' } },
+    });
+
+    const outcome = await sendRideReviewPushes(db, event, now);
+
+    expect(outcome).toMatchObject({ riders: 1, notified: 1 });
+    expect(m.sendPushToMember.mock.calls.map((c) => c[2])).toEqual(['member_ana']);
+  });
+
   it('asks the checked-in riders and, before the poll pre-check, the « présent » poll answers', async () => {
     const { db, data } = fakeDb({ 'attendance/ride-1': { members: { a: {}, b: {} } } });
     m.pollRespondentsForRide.mockResolvedValue([{ memberId: 'b' }, { memberId: 'c' }]);
