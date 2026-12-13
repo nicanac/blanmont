@@ -155,27 +155,60 @@ export function reviewableRideTraces(
   return result;
 }
 
-/** Cookie listing the rides the member closed with "Pas cette fois" on the home strip. */
-export const RIDE_REVIEW_SKIP_COOKIE = 'ride-review-skip';
-const MAX_SKIPPED_RIDES = 12;
-const RIDE_ID = /^[\w-]{1,80}$/;
+/**
+ * Cookie listing the questions of the post-ride card the member passed with "Pas cette fois"
+ * (a vote `kudos:<eventId>`, a trace review `trace:<eventId>:<traceId>`), so a passed question
+ * stays passed and the others still come. v2: the first cookie held whole rides, so one
+ * "Pas cette fois" on a route review also hid that ride's « Coureur du jour » vote; it is no
+ * longer read.
+ */
+export const RIDE_REVIEW_SKIP_COOKIE = 'ride-review-skip-v2';
+const MAX_SKIPPED_QUESTIONS = 20;
+const QUESTION_KEY = /^(kudos:[\w-]{1,80}|trace:[\w-]{1,80}:[\w-]{1,80})$/;
 
-/** Event ids from the skip cookie; junk values are dropped. */
-export function parseSkippedRides(value: string | undefined | null): string[] {
+/** Key of a ride's « Coureur du jour » question. */
+export const kudosQuestionKey = (eventId: string): string => `kudos:${eventId}`;
+
+/** Key of the review question of one trace of a ride. */
+export const traceQuestionKey = (eventId: string, traceId: string): string =>
+  `trace:${eventId}:${traceId}`;
+
+/** Question keys from the skip cookie; junk values are dropped. */
+export function parseSkippedQuestions(value: string | undefined | null): string[] {
   if (!value) return [];
   return [
     ...new Set(
       value
         .split(',')
         .map((v) => v.trim())
-        .filter((v) => RIDE_ID.test(v))
+        .filter((v) => QUESTION_KEY.test(v))
     ),
-  ].slice(0, MAX_SKIPPED_RIDES);
+  ].slice(0, MAX_SKIPPED_QUESTIONS);
 }
 
-/** Cookie value for these ids, newest first, capped so it never grows. */
-export function serializeSkippedRides(ids: readonly string[]): string {
-  return parseSkippedRides(ids.join(',')).join(',');
+/** Cookie value for these keys, newest first, capped so it never grows. */
+export function serializeSkippedQuestions(keys: readonly string[]): string {
+  return parseSkippedQuestions(keys.join(',')).join(',');
+}
+
+/** The requests without the questions passed with "Pas cette fois"; rides left empty are dropped. */
+export function withoutSkippedQuestions(
+  requests: readonly RideReviewRequest[],
+  skipped: readonly string[]
+): RideReviewRequest[] {
+  if (skipped.length === 0) return [...requests];
+  const passed = new Set(skipped);
+  return requests
+    .map((r) => {
+      const { kudos, ...rest } = r;
+      const kept: RideReviewRequest = {
+        ...rest,
+        traces: r.traces.filter((t) => !passed.has(traceQuestionKey(r.eventId, t.traceId))),
+      };
+      if (kudos && !passed.has(kudosQuestionKey(r.eventId))) kept.kudos = kudos;
+      return kept;
+    })
+    .filter((r) => r.traces.length > 0 || r.kudos);
 }
 
 /** One review comment shown on the home: the words, who wrote them, the stars given. */
