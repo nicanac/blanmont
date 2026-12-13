@@ -5,7 +5,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { ArrowRightIcon } from '@heroicons/react/24/outline';
 import type { YearReview, YearReviewRide } from '@/app/lib/year-review';
-import { RELIEF_EXAGGERATION, buildStorySteps, type StoryStep } from '@/app/lib/year-review-story';
+import { buildStorySteps, type StoryStep } from '@/app/lib/year-review-story';
 import { useTheme } from '@/app/context/ThemeContext';
 import { cn } from '@/app/utils/cn';
 import SeasonSheet from './SeasonSheet';
@@ -157,7 +157,7 @@ function StepContent({ step, review, firstOfKind }: { step: StoryStep; review: Y
               {totals.everest >= 1 && <> et gravir {nf1.format(totals.everest)}{NBSP}fois l’Everest</>}.
             </p>
           )}
-          <p className={cn(label, 'mt-10')}>Faites défiler : chaque sortie se dresse sur l’horloge de la saison, mois après mois.</p>
+          <p className={cn(label, 'mt-10')}>Faites défiler : chaque parcours roulé se trace comme une ligne au départ de Blanmont, mois après mois.</p>
         </>
       );
     case 'month': {
@@ -436,8 +436,8 @@ export default function YearReviewView({ review }: { review: YearReview }): Reac
             </div>
           )}
           <p className="pointer-events-none absolute bottom-3 left-4 right-4 flex flex-wrap justify-between gap-x-4 gap-y-1 font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 sm:left-6 sm:right-6 lg:left-0 lg:right-0 dark:text-snow-3">
-            <span>Feuille de Blanmont · 32 × 32 km · relief × {RELIEF_EXAGGERATION}</span>
-            <span>1 colonne = 1 sortie · hauteur = peloton</span>
+            <span>Feuille de Blanmont · 32 × 32 km</span>
+            <span>1 ligne = 1 parcours · cyclistes = sorties</span>
           </p>
         </div>
 

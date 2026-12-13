@@ -2,10 +2,10 @@
  * The living figures of /annee/[year]: where each little rider of a peloton is and how its legs
  * turn. Pure maths, no three.js, so it is tested on its own.
  *
- * Laps are closed polylines in sheet % (x east, y south, like the map). A peloton rolls out from the
- * start of its lap two abreast and loops it for as long as its chapter is on screen.
+ * Laps are closed polylines in sheet % (x east, y south, like the map). A group rolls out from the
+ * start of its lap two abreast and loops it for as long as it is on screen.
  */
-import { CLOCK_RADIUS, clockPoint } from '@/app/lib/year-review-story';
+import { HUB } from '@/app/lib/year-review-story';
 
 export interface Lap {
   /** x, y pairs in sheet %. */
@@ -71,55 +71,12 @@ export function sampleLap(lap: Lap, s: number, out: LapSample): LapSample {
   return out;
 }
 
-/** Club start: the Place de la Féchère, in the middle of the sheet. */
-const PLACE = { x: 50, y: 50 };
-/** Half the width of a course-less ride's loop, either side of the ring, in sheet %. */
-const TURN = 2.2;
-/** Half the angle a course-less ride's loop runs along the clock (radians, about ±12°). */
-const SWEEP = 0.22;
-
-/**
- * Loop for a ride with no course: an oval round its column along the clock, forward (the way the
- * year turns) just outside the ring and back just inside it. The month camera looks along the
- * ring, so the riders are side-on for most of the lap and their legs read.
- */
-export function clockLap(angle: number, radius = CLOCK_RADIUS, steps = 40): Lap {
-  const xy: number[] = [];
-  const arc = (r: number, from: number, to: number): void => {
-    for (let k = 0; k < steps; k++) {
-      const p = clockPoint(from + ((to - from) * k) / steps, r);
-      xy.push(p.x, p.y);
-    }
-  };
-  const turn = (centre: number, outward: boolean): void => {
-    // Half circle joining the two lanes at one end, its centre on the ring.
-    const c = clockPoint(centre, radius);
-    const ux = (c.x - PLACE.x) / radius;
-    const uy = (c.y - PLACE.y) / radius;
-    // Tangent of the clock, the way the year turns.
-    const tx = -uy;
-    const ty = ux;
-    const sign = outward ? -1 : 1;
-    for (let k = 0; k < steps / 2; k++) {
-      const a = (Math.PI * k) / (steps / 2);
-      const radial = Math.cos(a) * sign;
-      const along = Math.sin(a) * (outward ? -1 : 1);
-      xy.push(c.x + TURN * (ux * radial + tx * along), c.y + TURN * (uy * radial + ty * along));
-    }
-  };
-  arc(radius + TURN, angle - SWEEP, angle + SWEEP);
-  turn(angle + SWEEP, false);
-  arc(radius - TURN, angle + SWEEP, angle - SWEEP);
-  turn(angle - SWEEP, true);
-  return buildLap(xy);
-}
-
 /** The club circling the Place, for the opening shot. */
-export function placeLap(radius = 5, steps = 48): Lap {
+export function placeLap(radius = 5, centre: { x: number; y: number } = HUB, steps = 48): Lap {
   const xy: number[] = [];
   for (let k = 0; k < steps; k++) {
     const a = (k / steps) * 2 * Math.PI;
-    xy.push(PLACE.x + radius * Math.cos(a), PLACE.y - radius * Math.sin(a));
+    xy.push(centre.x + radius * Math.cos(a), centre.y - radius * Math.sin(a));
   }
   return buildLap(xy);
 }

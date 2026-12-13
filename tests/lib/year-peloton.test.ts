@@ -4,7 +4,6 @@ import {
   MAX_CAST,
   buildLap,
   castSize,
-  clockLap,
   formation,
   hash01,
   pedalLeg,
@@ -12,7 +11,6 @@ import {
   sampleLap,
   type LapSample,
 } from '@/app/annee/[year]/peloton';
-import { CLOCK_RADIUS, clockPoint } from '@/app/lib/year-review-story';
 
 const sample = (): LapSample => ({ x: 0, y: 0, dx: 0, dy: 0 });
 
@@ -33,35 +31,6 @@ describe('peloton laps', () => {
   it('clamps courses to the sheet and drops repeated points', () => {
     const lap = buildLap([-5, 50, -5, 50, 50, 50, 50, 120]);
     expect(Array.from(lap.points)).toEqual([0, 50, 50, 50, 50, 100]);
-  });
-
-  it('loops a course-less ride round its column, along the clock', () => {
-    const angle = 1.2;
-    const lap = clockLap(angle);
-    const mark = clockPoint(angle);
-    const radial = { x: (mark.x - 50) / CLOCK_RADIUS, y: (mark.y - 50) / CLOCK_RADIUS };
-    const outer = 2 * 0.22 * (CLOCK_RADIUS + 2.2);
-    const inner = 2 * 0.22 * (CLOCK_RADIUS - 2.2);
-    // Halfway along the outer arc: alongside its column, outside the ring, riding the way the year turns.
-    const out = sampleLap(lap, outer / 2, sample());
-    expect(Math.hypot(out.x - mark.x, out.y - mark.y)).toBeLessThan(2.6);
-    expect(Math.hypot(out.x - 50, out.y - 50)).toBeGreaterThan(CLOCK_RADIUS);
-    expect(Math.abs(out.dx * radial.x + out.dy * radial.y)).toBeLessThan(0.05);
-    expect(out.dx * -radial.y + out.dy * radial.x).toBeGreaterThan(0.95);
-    // Halfway along the inner arc: back inside the ring, the other way.
-    const back = sampleLap(lap, outer + Math.PI * 2.2 + inner / 2, sample());
-    expect(Math.hypot(back.x - mark.x, back.y - mark.y)).toBeLessThan(2.6);
-    expect(Math.hypot(back.x - 50, back.y - 50)).toBeLessThan(CLOCK_RADIUS);
-    expect(back.dx * -radial.y + back.dy * radial.x).toBeLessThan(-0.95);
-    // Two arcs and two half turns, closed without a jump.
-    const expected = outer + inner + 2 * Math.PI * 2.2;
-    expect(lap.length).toBeGreaterThan(expected * 0.95);
-    expect(lap.length).toBeLessThan(expected * 1.05);
-    let longest = 0;
-    for (let i = 0; i + 3 < lap.points.length; i += 2) {
-      longest = Math.max(longest, Math.hypot(lap.points[i + 2] - lap.points[i], lap.points[i + 3] - lap.points[i + 1]));
-    }
-    expect(longest).toBeLessThan(1);
   });
 
   it('circles the Place for the opening shot', () => {

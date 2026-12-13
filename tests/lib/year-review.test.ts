@@ -162,37 +162,6 @@ describe('story', () => {
   });
 });
 
-describe('season ribbons', async () => {
-  const { buildSeasonRibbons, drawCount } = await import('@/app/annee/[year]/season-ribbons');
-  const review = buildYearReview(seasonFixture(2026));
-  const flat = {
-    heightAt: () => 0,
-    toWorld: (x: number, y: number) => ({ x: (x / 100 - 0.5) * 10, z: (y / 100 - 0.5) * 10 }),
-    sheet: 10,
-  };
-  const ribbons = buildSeasonRibbons(review, flat, 0.03);
-
-  it('lays the rides end to end, one strip each', () => {
-    expect(ribbons.starts).toHaveLength(review.rides.length);
-    expect(ribbons.starts[0]).toBe(0);
-    ribbons.starts.forEach((start, i) => {
-      expect(ribbons.ends[i]).toBeGreaterThan(start);
-      if (i > 0) expect(start).toBe(ribbons.ends[i - 1]);
-    });
-    expect(ribbons.geometry.index!.count).toBe(ribbons.ends.at(-1));
-  });
-
-  it('draws whole triangles up to the reveal point', () => {
-    expect(drawCount(ribbons, 0)).toBe(0);
-    expect(drawCount(ribbons, 1)).toBe(ribbons.ends[0]);
-    const half = drawCount(ribbons, 2.5);
-    expect(half % 6).toBe(0);
-    expect(half).toBeGreaterThan(ribbons.ends[1]);
-    expect(half).toBeLessThan(ribbons.ends[2]);
-    expect(drawCount(ribbons, review.rides.length + 3)).toBe(ribbons.ends.at(-1));
-  });
-});
-
 describe('season clock', () => {
   const review = buildYearReview(seasonFixture(2026));
 
@@ -214,19 +183,30 @@ describe('season clock', () => {
     });
   });
 
-  it('turns the camera with the months, the long way never', () => {
+  it('opens close on Blanmont and scales out as the network grows, north up, never tilted past 65°', async () => {
+    const { HUB, MAX_TILT } = await import('@/app/lib/year-review-story');
     const steps = buildStorySteps(review);
-    const months = steps.map((s, i) => [s, i] as const).filter(([s]) => s.kind === 'month');
-    let last = Infinity;
-    for (const [, i] of months) {
-      const az = sceneShot(review, steps, i, 0.5).azimuth;
-      expect(az).toBeLessThan(last);
-      last = az;
-    }
+    const intro = sceneShot(review, steps, 0, 0);
+    expect(Math.hypot(intro.focus.x - HUB.x, intro.focus.y - HUB.y)).toBeLessThan(0.01);
+    let last = intro.distance;
+    steps.forEach((s, i) => {
+      for (const t of [0, 0.15, 0.5, 1]) {
+        const shot = sceneShot(review, steps, i, t);
+        expect(shot.polar).toBeLessThanOrEqual(MAX_TILT);
+        expect(Math.abs(shot.azimuth)).toBeLessThan(0.5);
+      }
+      if (s.kind === 'month') {
+        const held = sceneShot(review, steps, i, 0.5).distance;
+        expect(held).toBeGreaterThanOrEqual(last * 0.9);
+        last = held;
+      }
+    });
+    const end = sceneShot(review, steps, steps.length - 1, 1);
+    expect(end.distance).toBeGreaterThan(intro.distance * 2);
     const record = steps.findIndex((s) => s.kind === 'record');
     expect(sceneShot(review, steps, record, 0).spot).not.toBeNull();
-    expect(Math.abs(sceneShot(review, steps, record, 0).azimuth - last)).toBeLessThan(Math.PI * 1.2);
   });
+
 });
 
 describe('withGpsCourses', () => {
@@ -254,14 +234,3 @@ describe('withGpsCourses', () => {
   });
 });
 
-describe('courses on the sheet', async () => {
-  const { onSheet } = await import('@/app/annee/[year]/season-ribbons');
-
-  it('splits a course where it leaves the sheet and drops the outside part', () => {
-    const runs = onSheet([50, 50, 80, 50, 101, 50, 120, 50, 99, 60, 80, 60, 60, 60]);
-    expect(runs).toEqual([
-      [50, 50, 80, 50],
-      [99, 60, 80, 60, 60, 60],
-    ]);
-  });
-});
