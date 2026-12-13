@@ -29,12 +29,8 @@ import { weekendTimes } from './lib/weekendSchedule';
 import { carreVertSummary, nextRideSchedule } from './lib/home-sections';
 import { loadRideRoute } from './lib/ride-route';
 import { seasonWeeks } from './components/home/seasonWeeks';
-import { cookies } from 'next/headers';
-import RideReviewStrip from './components/home/RideReviewStrip';
-import RideFeedbackStrip from './components/home/RideFeedbackStrip';
-import { rideFeedbackFor, rideReviewRequestsFor } from './lib/ride-review-loader';
-import { getRideReviewSettings } from './lib/firebase/ride-review-settings';
-import { RIDE_REVIEW_SKIP_COOKIE, parseSkippedRides, pendingRideReviews } from './lib/ride-review';
+import { rideReviewSlot } from './components/home/RideReviewSlot';
+import { loadHomeRideReview } from './lib/home-ride-review';
 
 /**
  * Home — La Feuille de Blanmont: the next departure printed as the title of the
@@ -60,36 +56,14 @@ export default async function Home(): Promise<React.ReactElement> {
   const events = withMemberTraceLinks(rawEvents);
   const nextRide = getNextScheduledRide(events);
   const today = localTodayIso();
-  // Closing weekday of the review window (/admin/settings), read once for both review strips.
-  const reviewSettings = sessionUser ? await getRideReviewSettings() : null;
-  const [weather, responses, coverRoute, rideReviews, rideFeedback] = await Promise.all([
+  const [weather, responses, coverRoute, rideReview] = await Promise.all([
     getRideWeather(nextRide.isoDate, nextRide.departure).catch(() => null),
     activePoll ? getPollResponses(activePoll.id) : Promise.resolve([]),
     // The route on the cover is for members (#252); resolved from the raw (not member) links.
     isMember ? loadRideRoute(getNextScheduledRide(rawEvents)) : Promise.resolve(null),
-    // Members only: rides still open for review (closing weekday in /admin/settings) they rode,
-    // with the traces they have not reviewed yet.
-    sessionUser && reviewSettings
-      ? rideReviewRequestsFor(
-          sessionUser.id,
-          rawEvents,
-          allAttendance,
-          today,
-          reviewSettings.closeWeekday
-        )
-      : Promise.resolve([]),
-    // Members only (traces and their reviews are for members): the riders' answers to the rides
-    // still in that same window.
-    reviewSettings
-      ? rideFeedbackFor(rawEvents, today, reviewSettings.closeWeekday)
-      : Promise.resolve([]),
+    // Members only: the post-ride card (rider-of-the-day vote, trace reviews, then the answers).
+    loadHomeRideReview(sessionUser?.id, rawEvents, allAttendance, today),
   ]);
-  const skippedRides = sessionUser
-    ? parseSkippedRides((await cookies()).get(RIDE_REVIEW_SKIP_COOKIE)?.value)
-    : [];
-  const pendingReviews = pendingRideReviews(rideReviews).filter(
-    (r) => !skippedRides.includes(r.eventId)
-  );
 
   // Saturday calendar time only when the next ride is a Saturday event (summer 8h00 / 8h30).
   const schedule = nextRideSchedule(nextRide);
@@ -118,14 +92,7 @@ export default async function Home(): Promise<React.ReactElement> {
         groupCounts={tally.byGroup}
         hasVoted={hasVoted}
         route={coverRoute}
-        reviewSlot={
-          pendingReviews.length > 0 ? (
-            <RideReviewStrip requests={pendingReviews} />
-          ) : rideFeedback.length > 0 ? (
-            // Nothing left to review: show what the riders said, for the rest of the window.
-            <RideFeedbackStrip ride={rideFeedback[0]} />
-          ) : undefined
-        }
+        reviewSlot={rideReviewSlot(rideReview) ?? undefined}
       />
       <HomeSlider heroSettings={heroSettings} />
       <GroupRoads />

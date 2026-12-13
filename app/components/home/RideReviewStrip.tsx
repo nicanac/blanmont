@@ -26,30 +26,32 @@ type Step =
   | { id: string; ride: RideReviewRequest; kind: 'kudos'; ballot: RideKudosBallot };
 
 /**
- * Foot of the home cover for a signed-in member who rode last weekend: "how was the route?"
- * with the route-sheet stars right there, then "who was the rider of the day?". One tap on a
- * star opens the comment in place; the review is the same as on /traces/[id]. Several traces
- * (or rides) come one after the other, each ride closing with its vote.
- * "Pas cette fois" hides the ride for good (cookie read by the home page).
+ * Foot of the home cover (and top of /mon-tableau) for a signed-in member who rode last weekend:
+ * "who was the rider of the day?" first (one tap, open only this week), then "how was the
+ * route?" with the route-sheet stars right there. One tap on a star opens the comment in place;
+ * the review is the same as on /traces/[id]. Several traces (or rides) come one after the other.
+ * "Pas cette fois" passes the current question; once every question of a ride is passed, the
+ * ride is hidden for good (cookie read by the home page).
  */
 export default function RideReviewStrip({
   requests,
 }: {
   requests: RideReviewRequest[];
 }): React.ReactElement | null {
-  // Flatten to one step per trace, then the vote, newest ride first (the loader's order).
+  // Flatten to the vote, then one step per trace, newest ride first (the loader's order). The
+  // vote leads: behind a trace review it was never seen by a member who did not rate the route.
   const steps: Step[] = requests.flatMap((ride): Step[] => [
-    ...ride.traces.map((trace): Step => ({ id: trace.traceId, ride, kind: 'trace', trace })),
     ...(ride.kudos
       ? [{ id: `kudos:${ride.eventId}`, ride, kind: 'kudos', ballot: ride.kudos } as Step]
       : []),
+    ...ride.traces.map((trace): Step => ({ id: trace.traceId, ride, kind: 'trace', trace })),
   ]);
   const [done, setDone] = useState<string[]>([]);
-  const [skipped, setSkipped] = useState<string[]>([]);
+  const [passed, setPassed] = useState<string[]>([]);
   const [thanked, setThanked] = useState<Step['kind'] | null>(null);
   const [, startTransition] = useTransition();
 
-  const remaining = steps.filter((s) => !done.includes(s.id) && !skipped.includes(s.ride.eventId));
+  const remaining = steps.filter((s) => !done.includes(s.id) && !passed.includes(s.id));
   const current = remaining[0];
   const position = steps.length - remaining.length + 1;
 
@@ -67,9 +69,11 @@ export default function RideReviewStrip({
 
   const { ride } = current;
 
+  // Passes this question only; the last question of the ride passed hides the ride for good.
   const skip = (): void => {
-    setSkipped((s) => [...s, ride.eventId]);
-    startTransition(() => skipRideReviewAction(ride.eventId));
+    setPassed((p) => [...p, current.id]);
+    const left = remaining.filter((s) => s.ride.eventId === ride.eventId && s.id !== current.id);
+    if (left.length === 0) startTransition(() => skipRideReviewAction(ride.eventId));
   };
 
   const finish = (step: Step): void => {

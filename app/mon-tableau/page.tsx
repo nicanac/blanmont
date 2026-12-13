@@ -15,11 +15,16 @@ import { getMemberAppDashboard } from '../lib/firebase/members';
 import { guestAppDashboard, type AppWidgetId } from '../lib/app-dashboard';
 import { loadAppDashboardSections, type AppDashboardSections } from '../lib/home-sections';
 import { isPwaEnabled } from '../lib/pwa/config';
+import { rideReviewSlot } from '../components/home/RideReviewSlot';
+import { getAllAttendance, getCalendarEvents } from '../lib/firebase';
+import { loadHomeRideReview } from '../lib/home-ride-review';
+import { localTodayIso } from '../components/home/homeData';
 
 /**
  * « Mon tableau »: the page the installed phone app opens on (manifest start_url, docs/pwa.md).
  * Each member picks its blocks and their order in /profile (header tool icon, CustomizeDashboardLink);
- * guests get the default blocks minus the members-only ones. Opened in a browser tab, AppOnlyGuard
+ * guests get the default blocks minus the members-only ones. Above the blocks, a member gets the
+ * post-ride card of the home cover (rider-of-the-day vote, trace reviews) while it has something. Opened in a browser tab, AppOnlyGuard
  * sends the visitor to the home page.
  */
 
@@ -56,13 +61,31 @@ export default async function MonTableauPage(): Promise<React.ReactElement> {
 
   const session = await getSessionUser();
   const widgets = session ? await getMemberAppDashboard(session.id) : guestAppDashboard();
-  const sections = await loadAppDashboardSections(widgets, session);
+  const [sections, rideReview] = await Promise.all([
+    loadAppDashboardSections(widgets, session),
+    // The post-ride card of the home cover (vote, trace reviews), whatever blocks were picked.
+    session
+      ? Promise.all([getCalendarEvents(), getAllAttendance()]).then(([events, attendance]) =>
+          loadHomeRideReview(session.id, events, attendance, localTodayIso())
+        )
+      : null,
+  ]);
+  const reviewCard = rideReview ? rideReviewSlot(rideReview) : null;
 
   return (
     <div className="bg-paper text-ink transition-colors duration-200 dark:bg-night dark:text-snow">
       <AppOnlyGuard />
       {/* No visible header: the blocks lead, and the header's tool icon opens the settings. The h1 stays for screen readers. */}
       <h1 className="sr-only">Mon tableau</h1>
+      {reviewCard && (
+        <section className="border-b border-line bg-paper py-6 dark:border-night-line dark:bg-night">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="corner-ticks bg-paper-2 p-4 dark:bg-night-3 dark:[--tick:var(--color-snow-3)]">
+              {reviewCard}
+            </div>
+          </div>
+        </section>
+      )}
       {widgets.map((id) => (
         <Block key={id} id={id} sections={sections} />
       ))}
