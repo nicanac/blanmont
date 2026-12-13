@@ -240,6 +240,42 @@ describe('rideFeedbackFor', () => {
     vi.clearAllMocks();
     getTrace.mockImplementation(async (id: string) => (TRACES[id] ? { id, ...TRACES[id] } : null));
     getRideKudos.mockResolvedValue([]);
+    getMembers.mockResolvedValue([]);
+  });
+
+  it("shows the rider of the day with the member's current photo, reading the members once", async () => {
+    getFeedbackForTrace.mockResolvedValue([]);
+    getRideKudos.mockResolvedValue([
+      { voterId: 'm1', nomineeId: 'm-bob', nomineeName: 'Bob', reasons: [], createdAt: '2026-12-06T09:00:00Z' },
+    ]);
+    getMembers.mockResolvedValue([{ id: 'm-bob', name: 'Bob', photoUrl: 'https://res.cloudinary.com/x/bob.jpg' }]);
+    const rides = await rideFeedbackFor(
+      [
+        event({ id: 'e1', isoDate: '2026-12-05', traceId: undefined, gpxUrl: undefined }),
+        event({ id: 'e2', isoDate: '2026-12-06', traceId: undefined, gpxUrl: undefined }),
+      ],
+      '2026-12-07'
+    );
+    expect(rides.map((r) => r.riderOfTheDay?.winners[0].photoUrl)).toEqual([
+      'https://res.cloudinary.com/x/bob.jpg',
+      'https://res.cloudinary.com/x/bob.jpg',
+    ]);
+    expect(getMembers).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the rider of the day on the initials when the members cannot be read', async () => {
+    getFeedbackForTrace.mockResolvedValue([]);
+    getRideKudos.mockResolvedValue([
+      { voterId: 'm1', nomineeId: 'm-bob', nomineeName: 'Bob', reasons: [], createdAt: '2026-12-06T09:00:00Z' },
+    ]);
+    getMembers.mockRejectedValue(new Error('down'));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const [ride] = await rideFeedbackFor(
+      [event({ id: 'e1', isoDate: '2026-12-05', traceId: undefined, gpxUrl: undefined })],
+      '2026-12-07'
+    );
+    expect(ride.riderOfTheDay?.winners[0]).toMatchObject({ name: 'Bob' });
+    expect(ride.riderOfTheDay?.winners[0]).not.toHaveProperty('photoUrl');
   });
 
   it('adds the rider of the day, and keeps a ride whose only answers are votes', async () => {

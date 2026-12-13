@@ -34,7 +34,13 @@ export function RideKudosResult({
       <ul className="mt-2 space-y-3">
         {result.winners.map((w) => (
           <li key={w.memberId} className="flex gap-3">
-            <MemberAvatar name={w.name} width={96} sizes="44px" className="size-11 text-sm" />
+            <MemberAvatar
+              name={w.name}
+              photoUrl={w.photoUrl}
+              width={96}
+              sizes="44px"
+              className="size-11 text-sm"
+            />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                 <Heading className="font-semiwide text-base font-extrabold leading-tight text-ink dark:text-snow">

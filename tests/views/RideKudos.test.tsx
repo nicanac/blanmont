@@ -56,6 +56,25 @@ describe('RideKudos (calendar drawer)', () => {
     expect(screen.getByRole('radio', { name: /Bob/ })).toBeChecked();
   });
 
+  it("shows the rider of the day's photo, and the initials without one", async () => {
+    const photo = 'https://res.cloudinary.com/demo/image/upload/v1/members/bob.jpg';
+    getRideKudosAction.mockResolvedValue({
+      open: false,
+      ballot: null,
+      result: { ...result, winners: [{ ...result.winners[0], photoUrl: photo }] },
+      rider: true,
+    });
+    const { unmount } = render(<RideKudos eventId="e1" />);
+    const img = await screen.findByRole('img', { name: 'Bob' });
+    expect(img.getAttribute('src')).toContain('members/bob.jpg');
+    unmount();
+
+    getRideKudosAction.mockResolvedValue({ open: false, ballot: null, result, rider: true });
+    render(<RideKudos eventId="e1" />);
+    expect(await screen.findByRole('heading', { name: 'Bob' })).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: 'Bob' })).not.toBeInTheDocument();
+  });
+
   it('tells a member the ride does not list why there is no ballot, during the vote', async () => {
     getRideKudosAction.mockResolvedValue({ open: true, ballot: null, result: null, rider: false });
     render(<RideKudos eventId="e1" />);
