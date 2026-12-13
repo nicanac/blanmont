@@ -217,6 +217,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.135.1] - 2026-12-13
+
+### Fixed
+- fix(feedback): the rider of the day shows the member's profile photo instead of their initials, on the home page and in the calendar drawer (#589) (`828c1dfd`)
 ## [0.135.0] - 2026-12-13
 
 ### Added
