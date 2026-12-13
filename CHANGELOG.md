@@ -222,6 +222,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.139.0] - 2026-12-13
+
+### Added
+- feat(carte): « L'année du club » back on the clean relief, carried by living figures: a peloton of little cyclists per ride, one per rider, pedalling its course or circling its column on the clock (#595) (`7aaf176b`)
 ## [0.138.0] - 2026-12-13
 
 ### Added
