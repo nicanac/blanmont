@@ -278,6 +278,32 @@ describe('rideFeedbackFor', () => {
     expect(ride.riderOfTheDay?.winners[0]).not.toHaveProperty('photoUrl');
   });
 
+  it('lists the most reviewed trace first, a tie keeping the ride order', async () => {
+    const review = (id: string) => ({ id, memberId: id, rating: 4, comment: '', createdAt: '2026-12-06T09:00:00Z' });
+    getFeedbackForTrace.mockImplementation(async (traceId: string) =>
+      ({ t1: [review('a')], t2: [review('b'), review('c')], t3: [review('d')] })[traceId] ?? []
+    );
+    const [ride] = await rideFeedbackFor(
+      [
+        event({
+          id: 'e1',
+          isoDate: '2026-12-05',
+          traceLabel: 'Gravel',
+          extraTraces: [
+            { gpxUrl: 'https://x/b.gpx', traceId: 't2', label: 'GR1' },
+            { gpxUrl: 'https://x/c.gpx', traceId: 't3', label: 'GR2' },
+          ],
+        }),
+      ],
+      '2026-12-07'
+    );
+    expect(ride.traces.map((t) => [t.label, t.count])).toEqual([
+      ['GR1', 2],
+      ['Gravel', 1],
+      ['GR2', 1],
+    ]);
+  });
+
   it('adds the rider of the day, and keeps a ride whose only answers are votes', async () => {
     getFeedbackForTrace.mockResolvedValue([]);
     getRideKudos.mockResolvedValue([
