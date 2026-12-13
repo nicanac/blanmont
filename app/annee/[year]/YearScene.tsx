@@ -2,15 +2,19 @@
 
 /**
  * The 3D sheet of /annee/[year]: the season as a transit map, in the Lemo Opuscar transit-map
- * style (reference only). The club's 32 km territory is printed flat as a schematic sheet (paper,
- * water, a faint ground), and every course ridden is a line out of Blanmont on its real roads, in
- * its own colour, inked while its first ride is told. Villages and towns on a line are its stops,
- * a stop on two lines is an interchange, Blanmont is the hub.
+ * style (reference only). The map is Belgium (country-sheet.ts), with the club's 32 km territory
+ * printed in full detail round Blanmont as a schematic inset (paper, water, a faint ground) that
+ * melts into the country as the camera pulls out. Every course ridden is a line out of Blanmont
+ * on its real roads, in its own colour, inked while its first ride is told; villages and the
+ * cities a line passes are its stops, a stop on two lines is an interchange, Blanmont is the hub.
+ * No course is ever cut: the map runs past every one of them.
  *
  * Little cyclists run on the finished lines like trains: small groups at a steady pace on every
  * line already drawn, the peloton of each ride of the month being told on its own course, a
  * record's peloton out of the saddle, one peloton per favourite course, the club circling the hub
- * in the opening shot. The camera opens close on Blanmont and scales out as the network grows.
+ * in the opening shot. The camera opens close on Blanmont and scales out as the network grows,
+ * out to the whole country. Lines, stops, names and riders keep a readable size on screen as it
+ * does; the village stops give way to the cities when it is far out.
  * Decorative (`aria-hidden`): every fact is printed in the chapters beside it.
  *
  * One canvas, one loop: `frameloop="demand"`. A frame is drawn while the camera travels or the
@@ -21,9 +25,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { territory } from '@/app/components/carte/territory';
 import type { YearReview } from '@/app/lib/year-review';
 import { HUB, sceneShot, type StoryStep } from '@/app/lib/year-review-story';
 import { loadSheetLayers, printSchematic, readInks, type SheetInks, type SheetLayers } from './sheet-texture';
+import { featherEdges, loadCountry, printCountry, type CountryMap } from './country-sheet';
 import type { StoryStore } from './story-store';
 import { disposeParts, figureParts, LEG_SIDE } from './figures';
 import { BODY, castSize, formation, hash01, pedalLeg, placeLap, sampleLap, type Lap, type LapSample } from './peloton';
@@ -31,22 +37,24 @@ import {
   buildNetwork,
   drawnPoints,
   drawnShare,
+  onSheet,
   placeLabels,
   stopReached,
+  type StopKind,
   type TransitLine,
   type TransitNetwork,
-  type TransitStop,
 } from './transit';
 
-/** Sheet edge in scene units (= 32 km); 1 unit = 10 sheet %. */
+/** 32 km sheet edge in scene units; 1 unit = 10 sheet % = 3.2 km. */
 const SHEET = 10;
 const TEXTURE_SIZE = 2048;
-/** Thickness of the card the sheet is printed on. */
-const CARD = 0.06;
-/** Line and its paper casing, sheet % wide. */
+/** Thickness of the card the map is printed on. */
+const CARD = 0.08;
+/** Line and its paper casing, sheet % wide, close in (they widen as the camera pulls out). */
 const LINE_WIDTH = 0.42;
 const CASING_WIDTH = 0.7;
-/** Lines lie just above the paper, labels and stops just above the lines. */
+/** The country sheet, the inset, the lines, the stops and the names, stacked just above each other. */
+const INSET_LIFT = 0.002;
 const LINE_LIFT = 0.004;
 const STOP_LIFT = 0.008;
 const LABEL_LIFT = 0.01;
@@ -54,16 +62,26 @@ const LABEL_LIFT = 0.01;
 const STOP_RADIUS = { stop: 0.5, interchange: 0.78, hub: 1.45 } as const;
 const STOP_CORE = { stop: 0.58, interchange: 0.74, hub: 0.78 } as const;
 /** Label box heights, sheet %. */
-const LABEL_HEIGHT = { stop: 0.82, interchange: 1, hub: 1.4 } as const;
+const LABEL_HEIGHT = { stop: 0.82, interchange: 1, hub: 1.4, city: 1.05, ref: 0.9 } as const;
 /** Atlas resolution: pixels per sheet %. */
 const LABEL_PX = 56;
 /** Opacity of the lines not in focus when a record or the favourites are told. */
 const FADED = 0.2;
+/** Camera distances over which the 32 km inset melts into the country sheet. */
+const INSET_FADE: [number, number] = [26, 60];
+/** Camera distances over which village stops and then interchanges give way, and the cities come in. */
+const STOP_FADE: [number, number] = [14, 30];
+const INTERCHANGE_FADE: [number, number] = [30, 70];
+const CITY_SHOW: [number, number] = [14, 26];
+/** Size growth of every mark as the camera pulls out, at the whole-country frame (for label placement). */
+const COUNTRY_GROW = 16;
+/** Cities printed by name on the country sheet (the biggest first; crowded ones drop out). */
+const MAX_CITY_NAMES = 28;
 
 /** Rider height in scene units close in, so a rider is about 3 line widths long, like the guide's vehicles. */
 const FIGURE = 0.13;
-/** Riders grow as the camera pulls out (up to this factor), so they still read on the whole sheet. */
-const FIGURE_GROW = 2.2;
+/** Riders grow as the camera pulls out (up to this factor), so they still read on the whole map. */
+const FIGURE_GROW = 5;
 /** Pace along a line, sheet % per second. */
 const SPEED = 4;
 /** Gap between two rows and between the two lanes of a group, sheet %. */
@@ -77,7 +95,7 @@ const TRAFFIC_SIZE = 2;
 const MONTH_CAST = 14;
 /** Pedal turns per second. */
 const CADENCE = 1.25;
-/** Most riders on the sheet at once. */
+/** Most riders on the map at once. */
 const CAPACITY = 900;
 /** Frame interval while only riders, stops or labels move. */
 const IDLE_FRAME_MS = 33;
@@ -86,6 +104,12 @@ const HELMETS = ['#f4f2ec', '#1c1f24'];
 
 const toWorld = (x: number, y: number): { x: number; z: number } => ({ x: (x / 100 - 0.5) * SHEET, z: (y / 100 - 0.5) * SHEET });
 const pct = (v: number): number => v / 10;
+const smoothstep = ([a, b]: [number, number], v: number): number => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+/** How much every mark grows at camera distance `d`, so it keeps about its size on screen. */
+const markScale = (d: number): number => Math.pow(Math.max(1, d / 9), 0.9);
 
 /** Back-out easing: the stop pops from 60 % with a small overshoot (guide: about 0.28 s). */
 function pop(age: number): number {
@@ -96,47 +120,71 @@ function pop(age: number): number {
   return 0.6 + 0.4 * back;
 }
 
-/** Flat strip along the on-sheet runs of a line, in path order, so a draw range inks it from its start. */
-function lineStrip(line: TransitLine, width: number, lift: number): THREE.BufferGeometry {
+/**
+ * Flat strip along a line, in path order, so a draw range inks it from its start. Each vertex
+ * carries its point on the line and its sideways direction: the shader sets the width, so the
+ * line can widen as the camera pulls out without rebuilding it.
+ */
+function lineStrip(line: TransitLine, lift: number): THREE.BufferGeometry {
   const positions: number[] = [];
+  const sides: number[] = [];
   const indices: number[] = [];
   const { path } = line;
-  const hw = pct(width) / 2;
-  for (const [from, to] of line.runs) {
-    const first = positions.length / 3;
-    for (let i = from; i <= to; i++) {
-      const a = Math.max(from, i - 1);
-      const b = Math.min(to, i + 1);
-      const pa = toWorld(path[a * 2], path[a * 2 + 1]);
-      const pb = toWorld(path[b * 2], path[b * 2 + 1]);
-      let dx = pb.x - pa.x;
-      let dz = pb.z - pa.z;
-      const len = Math.hypot(dx, dz) || 1;
-      dx /= len;
-      dz /= len;
-      const p = toWorld(path[i * 2], path[i * 2 + 1]);
-      positions.push(p.x - dz * hw, lift, p.z + dx * hw, p.x + dz * hw, lift, p.z - dx * hw);
-    }
-    for (let i = 0; i < to - from; i++) {
-      const v = first + i * 2;
-      // Wound counter-clockwise seen from above, so the strip faces the camera.
-      indices.push(v, v + 2, v + 1, v + 1, v + 2, v + 3);
-    }
+  const n = path.length / 2;
+  for (let i = 0; i < n; i++) {
+    const a = Math.max(0, i - 1);
+    const b = Math.min(n - 1, i + 1);
+    const pa = toWorld(path[a * 2], path[a * 2 + 1]);
+    const pb = toWorld(path[b * 2], path[b * 2 + 1]);
+    let dx = pb.x - pa.x;
+    let dz = pb.z - pa.z;
+    const len = Math.hypot(dx, dz) || 1;
+    dx /= len;
+    dz /= len;
+    const p = toWorld(path[i * 2], path[i * 2 + 1]);
+    positions.push(p.x, lift, p.z, p.x, lift, p.z);
+    sides.push(-dz, dx, dz, -dx);
+  }
+  for (let i = 0; i + 1 < n; i++) {
+    const v = i * 2;
+    // Wound counter-clockwise seen from above, so the strip faces the camera.
+    indices.push(v, v + 2, v + 1, v + 1, v + 2, v + 3);
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('side', new THREE.Float32BufferAttribute(sides, 2));
   geometry.setIndex(indices);
+  // The strip is widened in the shader: bound it generously so it is never culled.
+  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
   return geometry;
 }
 
-/** Index count of a line strip once `points` path points are drawn. */
-function stripCount(line: TransitLine, points: number): number {
-  let count = 0;
-  for (const [from, to] of line.runs) {
-    const last = Math.min(points - 1, to);
-    if (last > from) count += (last - from) * 6;
-  }
-  return count;
+/** Flat ink of one colour for a line strip; `uWidth` is half the width in scene units. */
+function lineMaterial(colour: string): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(colour) }, uOpacity: { value: 1 }, uWidth: { value: 0.02 } },
+    vertexShader: [
+      'attribute vec2 side;',
+      'uniform float uWidth;',
+      'void main() {',
+      '  vec3 p = position + vec3(side.x, 0.0, side.y) * uWidth;',
+      '  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);',
+      '}',
+    ].join('\n'),
+    fragmentShader: [
+      'uniform vec3 uColor;',
+      'uniform float uOpacity;',
+      'void main() {',
+      '  gl_FragColor = vec4(uColor, uOpacity);',
+      '  #include <colorspace_fragment>',
+      '}',
+    ].join('\n'),
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  });
 }
 
 /** Soft shadow under the card, so it sits on the page like a map on a table. */
@@ -155,38 +203,66 @@ function contactShadow(): THREE.CanvasTexture {
   return new THREE.CanvasTexture(canvas);
 }
 
-interface LabelSprite {
-  stop: number;
-  /** Centre on the sheet, %. */
+type LabelStyle = StopKind | 'city' | 'ref';
+
+interface LabelEntry {
+  text: string;
+  style: LabelStyle;
+  /** The mark the label belongs to, sheet %. */
   x: number;
   y: number;
+  /** Stop index, or -1 for a city name that is not a stop. */
+  stop: number;
+  /** Index into the city dots, or -1. */
+  dot: number;
+}
+
+interface LabelSprite extends LabelEntry {
+  /** Offset of the label centre from its mark at mark scale 1, sheet %. */
+  dx: number;
+  dy: number;
   width: number;
   height: number;
   /** Atlas rect as UVs. */
   uv: [u0: number, v0: number, u1: number, v1: number];
 }
 
-/** Every stop name printed once into one atlas (paper halo, label ink), and where each label sits. */
-function labelAtlas(stops: TransitStop[], inks: SheetInks, family: string): { canvas: HTMLCanvasElement; sprites: LabelSprite[] } {
+function labelFont(style: LabelStyle, family: string): { px: number; font: string } {
+  const px = LABEL_HEIGHT[style] * LABEL_PX * 0.62;
+  const weight = style === 'hub' ? 800 : style === 'interchange' || style === 'city' ? 700 : style === 'ref' ? 500 : 600;
+  return { px, font: `${weight} ${px.toFixed(1)}px ${family}` };
+}
+
+/**
+ * Every name printed once into one atlas (paper halo, label ink), and where each label sits: the
+ * villages placed against each other close in, the cities against each other at the country frame
+ * (both grow with the camera, so a free spot stays free at the scale it was chosen for).
+ */
+function labelAtlas(entries: LabelEntry[], inks: SheetInks, family: string): { canvas: HTMLCanvasElement; sprites: LabelSprite[] } {
   const measure = document.createElement('canvas').getContext('2d')!;
-  const style = (stop: TransitStop): { px: number; font: string } => {
-    const px = LABEL_HEIGHT[stop.kind] * LABEL_PX * 0.62;
-    const weight = stop.kind === 'hub' ? 800 : stop.kind === 'interchange' ? 700 : 600;
-    return { px, font: `${weight} ${px.toFixed(1)}px ${family}` };
-  };
-  const boxes = stops.map((stop) => {
-    const { px, font } = style(stop);
+  const boxes = entries.map((e) => {
+    const { px, font } = labelFont(e.style, family);
     measure.font = font;
-    const text = stop.kind === 'hub' ? stop.name.toUpperCase() : stop.name;
-    const w = Math.ceil(measure.measureText(text).width + px * 0.6);
-    const h = Math.ceil(LABEL_HEIGHT[stop.kind] * LABEL_PX);
-    return { text, w, h, px };
+    const text = e.style === 'hub' ? e.text.toUpperCase() : e.text;
+    return { text, w: Math.ceil(measure.measureText(text).width + px * 0.6), h: Math.ceil(LABEL_HEIGHT[e.style] * LABEL_PX), px };
   });
-  const spots = placeLabels(
-    stops,
-    boxes.map((b) => ({ width: b.w / LABEL_PX, height: b.h / LABEL_PX })),
-    0.35
-  );
+  const isCity = (e: LabelEntry): boolean => e.style === 'city' || e.style === 'ref';
+  const spots: Array<{ dx: number; dy: number } | null> = entries.map(() => null);
+  for (const [group, scale] of [
+    [entries.map((e, i) => i).filter((i) => !isCity(entries[i])), 1],
+    [entries.map((e, i) => i).filter((i) => isCity(entries[i])), COUNTRY_GROW],
+  ] as const) {
+    const placed = placeLabels(
+      group.map((i) => ({ kind: entries[i].style === 'hub' ? ('hub' as const) : ('stop' as const), x: entries[i].x, y: entries[i].y })),
+      group.map((i) => ({ width: (boxes[i].w / LABEL_PX) * scale, height: (boxes[i].h / LABEL_PX) * scale })),
+      0.35 * scale,
+      scale
+    );
+    group.forEach((i, k) => {
+      const at = placed[k];
+      if (at) spots[i] = { dx: (at.x - entries[i].x) / scale, dy: (at.y - entries[i].y) / scale };
+    });
+  }
 
   // Shelf packing into a 2048-wide atlas.
   const W = 2048;
@@ -216,7 +292,8 @@ function labelAtlas(stops: TransitStop[], inks: SheetInks, family: string): { ca
   boxes.forEach((b, i) => {
     const spot = spots[i];
     if (!spot) return;
-    const { font, px } = style(stops[i]);
+    const entry = entries[i];
+    const { font, px } = labelFont(entry.style, family);
     ctx.font = font;
     const cx = at[i].x + b.w / 2;
     const cy = at[i].y + b.h / 2;
@@ -224,13 +301,14 @@ function labelAtlas(stops: TransitStop[], inks: SheetInks, family: string): { ca
     ctx.globalAlpha = 0.92;
     ctx.lineWidth = px * 0.32;
     ctx.strokeText(b.text, cx, cy);
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = entry.style === 'ref' ? 0.62 : 1;
     ctx.fillStyle = inks.label;
     ctx.fillText(b.text, cx, cy);
+    ctx.globalAlpha = 1;
     sprites.push({
-      stop: i,
-      x: spot.x,
-      y: spot.y,
+      ...entry,
+      dx: spot.dx,
+      dy: spot.dy,
       width: b.w / LABEL_PX,
       height: b.h / LABEL_PX,
       uv: [at[i].x / W, 1 - (at[i].y + b.h) / H, (at[i].x + b.w) / W, 1 - at[i].y / H],
@@ -239,7 +317,7 @@ function labelAtlas(stops: TransitStop[], inks: SheetInks, family: string): { ca
   return { canvas, sprites };
 }
 
-/** A flat quad lying on the sheet, north up, showing one rect of the atlas. */
+/** A flat quad lying on the map, north up, showing one rect of the atlas. */
 function labelQuad(sprite: LabelSprite): THREE.BufferGeometry {
   const g = new THREE.PlaneGeometry(pct(sprite.width), pct(sprite.height));
   const [u0, v0, u1, v1] = sprite.uv;
@@ -251,6 +329,7 @@ function labelQuad(sprite: LabelSprite): THREE.BufferGeometry {
 
 interface SceneAssets {
   layers: SheetLayers;
+  country: CountryMap;
   family: string;
 }
 
@@ -259,8 +338,10 @@ function useSceneAssets(onError: () => void): SceneAssets | null {
   useEffect(() => {
     const controller = new AbortController();
     // Labels are printed into the atlas once: wait for the page fonts first.
-    Promise.all([loadSheetLayers(TEXTURE_SIZE, controller.signal), document.fonts.ready])
-      .then(([layers]) => setAssets({ layers, family: getComputedStyle(document.body).fontFamily || 'sans-serif' }))
+    Promise.all([loadSheetLayers(TEXTURE_SIZE, controller.signal), loadCountry(controller.signal), document.fonts.ready])
+      .then(([layers, country]) =>
+        setAssets({ layers, country, family: getComputedStyle(document.body).fontFamily || 'sans-serif' })
+      )
       .catch((error: unknown) => {
         if ((error as Error)?.name !== 'AbortError') onError();
       });
@@ -278,45 +359,85 @@ interface SheetProps {
   onReady: () => void;
 }
 
-/** Camera rig, the sheet, the lines, the stops and their names; all motion is damped toward the shot of the chapter. */
+/** Camera rig, the map, the lines, the stops and their names; all motion is damped toward the shot of the chapter. */
 function Sheet({ review, steps, story, assets, inks, onReady }: SheetProps): React.ReactElement {
-  const { camera, invalidate } = useThree();
-  const network = useMemo(() => buildNetwork(review), [review]);
+  const { invalidate } = useThree();
+  const { country } = assets;
+  const network = useMemo(() => buildNetwork(review, territory.places, country.cities), [review, country]);
   const linesById = useMemo(() => new Map(network.lines.map((l) => [l.id, l])), [network]);
 
-  const texture = useMemo(() => {
-    const t = new THREE.CanvasTexture(printSchematic(assets.layers, inks));
+  // The country sheet, its card and shadow: placed by its bounds in sheet %.
+  const land = useMemo(() => {
+    const { x0, y0, x1, y1 } = country.bounds;
+    const centre = toWorld((x0 + x1) / 2, (y0 + y1) / 2);
+    return { centre, width: pct(x1 - x0), depth: pct(y1 - y0) };
+  }, [country]);
+  const countryTexture = useMemo(() => {
+    const t = new THREE.CanvasTexture(printCountry(country, inks).canvas);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    return t;
+  }, [country, inks]);
+  const insetTexture = useMemo(() => {
+    const t = new THREE.CanvasTexture(featherEdges(printSchematic(assets.layers, inks), 0.07));
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
     return t;
   }, [assets.layers, inks]);
   const shadowTexture = useMemo(() => contactShadow(), []);
+
   const strips = useMemo(
-    () => network.lines.map((line) => ({ line, casing: lineStrip(line, CASING_WIDTH, LINE_LIFT), ink: lineStrip(line, LINE_WIDTH, LINE_LIFT + 0.001) })),
-    [network]
+    () =>
+      network.lines.map((line) => ({
+        line,
+        casing: lineStrip(line, LINE_LIFT),
+        ink: lineStrip(line, LINE_LIFT + 0.001),
+        casingMaterial: lineMaterial(inks.paper),
+        inkMaterial: lineMaterial(line.colour),
+      })),
+    [network, inks]
   );
 
+  // Cities named on the country sheet (not on the 32 km sheet, and not already a stop).
+  const cityNames = useMemo(
+    () =>
+      country.cities
+        .filter((c) => !onSheet(c.x, c.y) && !network.stops.some((s) => s.name === c.name))
+        .slice(0, MAX_CITY_NAMES),
+    [country, network]
+  );
   const atlas = useMemo(() => {
-    const { canvas, sprites } = labelAtlas(network.stops, inks, assets.family);
+    const entries: LabelEntry[] = [
+      ...network.stops.map((s, i) => ({
+        text: s.name,
+        style: (s.city ? 'city' : s.kind) as LabelStyle,
+        x: s.x,
+        y: s.y,
+        stop: i,
+        dot: -1,
+      })),
+      ...cityNames.map((c, k) => ({ text: c.name, style: 'ref' as const, x: c.x, y: c.y, stop: -1, dot: k })),
+    ];
+    const { canvas, sprites } = labelAtlas(entries, inks, assets.family);
     const map = new THREE.CanvasTexture(canvas);
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 8;
     return { map, sprites: sprites.map((s) => ({ ...s, geometry: labelQuad(s) })) };
-  }, [network, inks, assets.family]);
+  }, [network, cityNames, inks, assets.family]);
 
-  const stopGeometry = useMemo(() => {
-    const disc = new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2);
-    return disc;
-  }, []);
+  const disc = useMemo(() => new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2), []);
 
-  useEffect(() => () => texture.dispose(), [texture]);
+  useEffect(() => () => countryTexture.dispose(), [countryTexture]);
+  useEffect(() => () => insetTexture.dispose(), [insetTexture]);
   useEffect(() => () => shadowTexture.dispose(), [shadowTexture]);
-  useEffect(() => () => stopGeometry.dispose(), [stopGeometry]);
+  useEffect(() => () => disc.dispose(), [disc]);
   useEffect(
     () => () =>
       strips.forEach((s) => {
         s.casing.dispose();
         s.ink.dispose();
+        s.casingMaterial.dispose();
+        s.inkMaterial.dispose();
       }),
     [strips]
   );
@@ -330,10 +451,13 @@ function Sheet({ review, steps, story, assets, inks, onReady }: SheetProps): Rea
 
   // three.js objects are mutable by design: the loop reaches them through refs only.
   const inkMeshes = useRef<Array<{ casing: THREE.Mesh | null; ink: THREE.Mesh | null }>>([]);
+  const inset = useRef<THREE.Mesh>(null);
+  const sun = useRef<THREE.DirectionalLight>(null);
   const tips = useRef<THREE.InstancedMesh>(null);
   const tipCores = useRef<THREE.InstancedMesh>(null);
   const rings = useRef<THREE.InstancedMesh>(null);
   const cores = useRef<THREE.InstancedMesh>(null);
+  const dots = useRef<THREE.InstancedMesh>(null);
   const labels = useRef<Array<THREE.Mesh | null>>([]);
   const rig = useRef<{ fx: number; fz: number; d: number; polar: number; az: number } | null>(null);
   const clock = useRef({ now: 0, reached: new Map<number, number>(), timer: null as number | null });
@@ -348,7 +472,7 @@ function Sheet({ review, steps, story, assets, inks, onReady }: SheetProps): Rea
 
   // Wake the loop whenever the reader scrolls the story, and once more on a theme change.
   useEffect(() => story.subscribe(() => invalidate()), [story, invalidate]);
-  useEffect(() => invalidate(), [texture, atlas, invalidate]);
+  useEffect(() => invalidate(), [countryTexture, atlas, invalidate]);
   useEffect(
     () => () => {
       const timer = clock.current.timer;
@@ -357,7 +481,7 @@ function Sheet({ review, steps, story, assets, inks, onReady }: SheetProps): Rea
     []
   );
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     const dt = Math.min(delta, 0.1);
     const live = clock.current;
     live.now += dt;
@@ -368,32 +492,84 @@ function Sheet({ review, steps, story, assets, inks, onReady }: SheetProps): Rea
     const focusing = shot.highlight !== null && shot.highlight.length > 0;
     let animating = false;
 
+    // Camera first: every mark below is sized for where it now stands.
+    // Distances are framed for a square stage; a portrait one backs off to keep the width.
+    // The frame's own camera (the hook's is read-only to the React compiler).
+    const lens = state.camera as THREE.PerspectiveCamera;
+    const fit = Math.max(1, 1 / (lens.aspect || 1));
+    const goal = { ...toWorld(shot.focus.x, shot.focus.y), d: shot.distance * fit, polar: shot.polar, az: shot.azimuth };
+    if (!rig.current) rig.current = { fx: goal.x, fz: goal.z, d: goal.d, polar: goal.polar, az: goal.az };
+    const r = rig.current;
+    // Frame-rate independent damping: same travel at 30 and 120 fps. The distance is damped on a
+    // log scale, so a pull-out from a village to the country reads as an even zoom.
+    const k = 1 - Math.exp(-dt * 3.4);
+    r.fx += (goal.x - r.fx) * k;
+    r.fz += (goal.z - r.fz) * k;
+    r.d = Math.exp(Math.log(r.d) + (Math.log(goal.d) - Math.log(r.d)) * k);
+    r.polar += (goal.polar - r.polar) * k;
+    r.az += (goal.az - r.az) * k;
+    lens.position.set(
+      r.fx + r.d * Math.sin(r.polar) * Math.sin(r.az),
+      r.d * Math.cos(r.polar),
+      r.fz + r.d * Math.sin(r.polar) * Math.cos(r.az)
+    );
+    lens.lookAt(r.fx, 0, r.fz);
+    // Depth range follows the distance, so the inks stacked a few millimetres apart never fight.
+    lens.near = Math.max(0.2, r.d * 0.04);
+    lens.far = r.d * 6 + 40;
+    lens.updateProjectionMatrix();
+
+    const scale = markScale(r.d);
+    // Discs grow slower than lines and names: far out a stop is a point, not a district.
+    const discScale = 1 + (scale - 1) * 0.5;
+    // The light follows the shot, its shadow box sized to the frame.
+    if (sun.current) {
+      const reach = Math.max(1, r.d / 8);
+      sun.current.position.set(r.fx - 5 * reach, 7 * reach, r.fz - 5 * reach);
+      sun.current.target.position.set(r.fx, 0, r.fz);
+      sun.current.target.updateMatrixWorld();
+      const box = sun.current.shadow.camera;
+      const half = Math.max(6, r.d * 0.6);
+      box.left = -half;
+      box.right = half;
+      box.top = half;
+      box.bottom = -half;
+      box.far = 30 * reach;
+      box.updateProjectionMatrix();
+    }
+    if (inset.current) {
+      const opacity = 1 - smoothstep(INSET_FADE, r.d);
+      (inset.current.material as THREE.MeshBasicMaterial).opacity = opacity;
+      inset.current.visible = opacity > 0.01;
+    }
+
     // Lines: inked as far as their tip has travelled; the ones out of focus fade back.
     const w = work.current;
     let tipCount = 0;
-    strips.forEach(({ line }, k) => {
+    strips.forEach(({ line, casingMaterial, inkMaterial }, n) => {
       const share = drawnShare(line, shot.revealed);
       const points = drawnPoints(line, share);
-      const count = stripCount(line, points);
-      const meshes = inkMeshes.current[k];
+      const count = Math.max(0, points - 1) * 6;
+      const meshes = inkMeshes.current[n];
       const opacity = focusing && !focus.has(line.id) ? FADED : 1;
       for (const mesh of [meshes?.casing, meshes?.ink]) {
         if (!mesh) continue;
         mesh.geometry.setDrawRange(0, count);
         mesh.visible = count > 0;
-        (mesh.material as THREE.MeshBasicMaterial).opacity = opacity;
       }
+      casingMaterial.uniforms.uWidth.value = (pct(CASING_WIDTH) / 2) * scale;
+      inkMaterial.uniforms.uWidth.value = (pct(LINE_WIDTH) / 2) * scale;
+      casingMaterial.uniforms.uOpacity.value = opacity;
+      inkMaterial.uniforms.uOpacity.value = opacity;
       // Pen tip on a line still drawing: white core in a ring of the line's ink.
       if (share > 0 && share < 1 && points > 0 && tips.current && tipCores.current) {
         const i = points - 1;
-        const x = line.path[i * 2];
-        const y = line.path[i * 2 + 1];
-        const p = toWorld(x, y);
+        const p = toWorld(line.path[i * 2], line.path[i * 2 + 1]);
         w.p.set(p.x, STOP_LIFT, p.z);
-        tips.current.setMatrixAt(tipCount, w.m.compose(w.p, w.q, w.s.setScalar(pct(0.62))));
+        tips.current.setMatrixAt(tipCount, w.m.compose(w.p, w.q, w.s.setScalar(pct(0.62) * discScale)));
         tips.current.setColorAt(tipCount, w.c.set(line.colour));
         w.p.y += 0.0005;
-        tipCores.current.setMatrixAt(tipCount, w.m.compose(w.p, w.q, w.s.setScalar(pct(0.36))));
+        tipCores.current.setMatrixAt(tipCount, w.m.compose(w.p, w.q, w.s.setScalar(pct(0.36) * discScale)));
         tipCount++;
       }
     });
@@ -404,70 +580,66 @@ function Sheet({ review, steps, story, assets, inks, onReady }: SheetProps): Rea
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
 
+    // How present each kind of mark is at this distance: villages close in, cities far out.
+    const villages = 1 - smoothstep(STOP_FADE, r.d);
+    const junctions = 1 - smoothstep(INTERCHANGE_FADE, r.d);
+    const cities = smoothstep(CITY_SHOW, r.d);
+    const presence = (kind: StopKind, city: boolean): number =>
+      kind === 'hub' || city ? 1 : kind === 'interchange' ? junctions : villages;
+
     // Stops pop when a line first reaches them; their names fade in after.
     network.stops.forEach((stop, i) => {
       const reached = stopReached(stop, linesById, shot.revealed);
       if (reached && !live.reached.has(i)) live.reached.set(i, now);
       if (!reached) live.reached.delete(i);
       const since = live.reached.has(i) ? now - live.reached.get(i)! : -1;
-      const scale = stop.kind === 'hub' ? 1 : pop(since);
+      const size = stop.kind === 'hub' ? 1 : pop(since);
       if (since >= 0 && since < 0.9) animating = true;
-      const r = pct(STOP_RADIUS[stop.kind]) * scale;
+      const radius = pct(stop.city ? STOP_RADIUS.interchange : STOP_RADIUS[stop.kind]) * size * discScale * presence(stop.kind, stop.city);
       const at = toWorld(stop.x, stop.y);
       w.p.set(at.x, STOP_LIFT, at.z);
-      rings.current?.setMatrixAt(i, w.m.compose(w.p, w.q, w.s.set(r, 1, r)));
+      rings.current?.setMatrixAt(i, w.m.compose(w.p, w.q, w.s.set(radius, 1, radius)));
       rings.current?.setColorAt(i, stopInks[i]);
       w.p.y += 0.0005;
-      const core = r * STOP_CORE[stop.kind];
+      const core = radius * STOP_CORE[stop.kind];
       cores.current?.setMatrixAt(i, w.m.compose(w.p, w.q, w.s.set(core, 1, core)));
       cores.current?.setColorAt(i, paper);
     });
-    for (const mesh of [rings.current, cores.current]) {
+    // City dots on the country sheet, coming in as the camera pulls out.
+    cityNames.forEach((city, i) => {
+      const at = toWorld(city.x, city.y);
+      w.p.set(at.x, STOP_LIFT, at.z);
+      const radius = pct(0.22) * discScale * cities;
+      dots.current?.setMatrixAt(i, w.m.compose(w.p, w.q, w.s.set(radius, 1, radius)));
+    });
+    for (const mesh of [rings.current, cores.current, dots.current]) {
       if (!mesh) continue;
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
 
-    // Names grow a little when the camera pulls out (guide: × (85 / zoom)^0.6, at most 1.75).
-    const r0 = rig.current;
-    const grow = r0 ? Math.min(1.75, Math.max(1, Math.pow(r0.d / 5, 0.6))) : 1;
-    atlas.sprites.forEach((sprite, k) => {
-      const mesh = labels.current[k];
+    // Names grow with the marks, about their own mark, so each keeps its side of it.
+    atlas.sprites.forEach((sprite, n) => {
+      const mesh = labels.current[n];
       if (!mesh) return;
-      const stop = network.stops[sprite.stop];
-      const since = stop.kind === 'hub' ? 9 : live.reached.has(sprite.stop) ? now - live.reached.get(sprite.stop)! - 0.25 : -1;
-      const opacity = Math.min(1, Math.max(0, since / 0.6));
-      if (since > -0.3 && since < 0.7) animating = true;
+      let opacity: number;
+      if (sprite.stop < 0) opacity = cities;
+      else {
+        const stop = network.stops[sprite.stop];
+        const since = stop.kind === 'hub' ? 9 : live.reached.has(sprite.stop) ? now - live.reached.get(sprite.stop)! - 0.25 : -1;
+        if (since > -0.3 && since < 0.7) animating = true;
+        opacity = Math.min(1, Math.max(0, since / 0.6)) * presence(stop.kind, stop.city);
+      }
       mesh.visible = opacity > 0.01;
       (mesh.material as THREE.MeshBasicMaterial).opacity = opacity;
-      // Grow about the stop, so the label keeps its side of it.
-      const at = toWorld(stop.x + (sprite.x - stop.x) * grow, stop.y + (sprite.y - stop.y) * grow);
+      const at = toWorld(sprite.x + sprite.dx * scale, sprite.y + sprite.dy * scale);
       mesh.position.set(at.x, LABEL_LIFT, at.z);
-      mesh.scale.setScalar(grow);
+      mesh.scale.setScalar(scale);
     });
 
-    // Distances are framed for a square stage; a portrait one backs off to keep the width.
-    const aspect = (camera as THREE.PerspectiveCamera).aspect || 1;
-    const fit = Math.max(1, 1 / aspect);
-    const goal = { ...toWorld(shot.focus.x, shot.focus.y), d: shot.distance * fit, polar: shot.polar, az: shot.azimuth };
-    if (!rig.current) rig.current = { fx: goal.x, fz: goal.z, d: goal.d, polar: goal.polar, az: goal.az };
-    const r = rig.current;
-    // Frame-rate independent damping: same travel at 30 and 120 fps.
-    const k = 1 - Math.exp(-dt * 3.4);
-    r.fx += (goal.x - r.fx) * k;
-    r.fz += (goal.z - r.fz) * k;
-    r.d += (goal.d - r.d) * k;
-    r.polar += (goal.polar - r.polar) * k;
-    r.az += (goal.az - r.az) * k;
-    camera.position.set(
-      r.fx + r.d * Math.sin(r.polar) * Math.sin(r.az),
-      r.d * Math.cos(r.polar),
-      r.fz + r.d * Math.sin(r.polar) * Math.cos(r.az)
-    );
-    camera.lookAt(r.fx, 0, r.fz);
-
     const moving =
-      Math.abs(goal.x - r.fx) + Math.abs(goal.z - r.fz) + Math.abs(goal.d - r.d) > 0.002 ||
+      Math.abs(goal.x - r.fx) + Math.abs(goal.z - r.fz) > 0.002 * Math.max(1, r.d / 10) ||
+      Math.abs(Math.log(goal.d / r.d)) > 0.0005 ||
       Math.abs(goal.polar - r.polar) + Math.abs(goal.az - r.az) > 0.0005;
     if (moving) invalidate();
     else if (animating && live.timer === null) {
@@ -488,81 +660,83 @@ function Sheet({ review, steps, story, assets, inks, onReady }: SheetProps): Rea
   return (
     <>
       <hemisphereLight args={['#ffffff', inks.paper, 1.8]} />
-      {/* One light from the north-west, about 45° above the sheet: high enough for short shadows. */}
+      {/* One light from the north-west, about 45° above the map, following the shot. */}
       <directionalLight
-        position={[-5, 7, -5]}
+        ref={sun}
         intensity={1.8}
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0004}
         shadow-normalBias={0.01}
-        shadow-camera-left={-7.5}
-        shadow-camera-right={7.5}
-        shadow-camera-top={7.5}
-        shadow-camera-bottom={-7.5}
-        shadow-camera-near={1}
-        shadow-camera-far={30}
       />
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[SHEET, SHEET]} />
-        <meshBasicMaterial map={texture} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[land.centre.x, 0, land.centre.z]}>
+        <planeGeometry args={[land.width, land.depth]} />
+        <meshBasicMaterial map={countryTexture} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} receiveShadow>
+      <mesh ref={inset} rotation={[-Math.PI / 2, 0, 0]} position={[0, INSET_LIFT, 0]} renderOrder={1}>
         <planeGeometry args={[SHEET, SHEET]} />
+        <meshBasicMaterial map={insetTexture} transparent depthWrite={false} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[land.centre.x, INSET_LIFT + 0.0005, land.centre.z]} receiveShadow renderOrder={2}>
+        <planeGeometry args={[land.width, land.depth]} />
         <shadowMaterial transparent opacity={0.13} depthWrite={false} />
       </mesh>
-      <mesh position={[0, -CARD / 2 - 0.006, 0]}>
-        <boxGeometry args={[SHEET, CARD, SHEET]} />
+      <mesh position={[land.centre.x, -CARD / 2 - 0.02, land.centre.z]}>
+        <boxGeometry args={[land.width, CARD, land.depth]} />
         <meshLambertMaterial color={inks['--map-contour']} />
       </mesh>
-      <mesh position={[0.3, -CARD - 0.01, 0.3]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[SHEET * 1.5, SHEET * 1.5]} />
+      <mesh position={[land.centre.x + 1, -CARD - 0.05, land.centre.z + 1]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[land.width * 1.4, land.depth * 1.4]} />
         <meshBasicMaterial map={shadowTexture} transparent depthWrite={false} opacity={0.45} />
       </mesh>
-      {strips.map(({ line, casing, ink }, k) => (
+      {strips.map(({ line, casing, ink, casingMaterial, inkMaterial }, n) => (
         <group key={line.id}>
           <mesh
             geometry={casing}
-            renderOrder={10 + k * 2}
+            material={casingMaterial}
+            renderOrder={10 + n * 2}
             visible={false}
+            frustumCulled={false}
             ref={(mesh) => {
-              inkMeshes.current[k] = { ...(inkMeshes.current[k] ?? { ink: null }), casing: mesh };
+              inkMeshes.current[n] = { ...(inkMeshes.current[n] ?? { ink: null }), casing: mesh };
             }}
-          >
-            <meshBasicMaterial color={inks.paper} {...flat} />
-          </mesh>
+          />
           <mesh
             geometry={ink}
-            renderOrder={11 + k * 2}
+            material={inkMaterial}
+            renderOrder={11 + n * 2}
             visible={false}
+            frustumCulled={false}
             ref={(mesh) => {
-              inkMeshes.current[k] = { ...(inkMeshes.current[k] ?? { casing: null }), ink: mesh };
+              inkMeshes.current[n] = { ...(inkMeshes.current[n] ?? { casing: null }), ink: mesh };
             }}
-          >
-            <meshBasicMaterial color={line.colour} {...flat} />
-          </mesh>
+          />
         </group>
       ))}
-      <instancedMesh ref={tips} args={[stopGeometry, undefined, Math.max(1, network.lines.length)]} renderOrder={500} frustumCulled={false}>
+      <instancedMesh ref={tips} args={[disc, undefined, Math.max(1, network.lines.length)]} renderOrder={500} frustumCulled={false}>
         <meshBasicMaterial color="#ffffff" {...flat} />
       </instancedMesh>
-      <instancedMesh ref={tipCores} args={[stopGeometry, undefined, Math.max(1, network.lines.length)]} renderOrder={501} frustumCulled={false}>
+      <instancedMesh ref={tipCores} args={[disc, undefined, Math.max(1, network.lines.length)]} renderOrder={501} frustumCulled={false}>
         <meshBasicMaterial color="#ffffff" {...flat} />
       </instancedMesh>
-      <instancedMesh ref={rings} args={[stopGeometry, undefined, network.stops.length]} renderOrder={600} frustumCulled={false}>
+      <instancedMesh ref={dots} args={[disc, undefined, Math.max(1, cityNames.length)]} renderOrder={590} frustumCulled={false}>
+        <meshBasicMaterial color={inks.label} {...flat} opacity={0.6} />
+      </instancedMesh>
+      <instancedMesh ref={rings} args={[disc, undefined, network.stops.length]} renderOrder={600} frustumCulled={false}>
         <meshBasicMaterial color="#ffffff" {...flat} />
       </instancedMesh>
-      <instancedMesh ref={cores} args={[stopGeometry, undefined, network.stops.length]} renderOrder={601} frustumCulled={false}>
+      <instancedMesh ref={cores} args={[disc, undefined, network.stops.length]} renderOrder={601} frustumCulled={false}>
         <meshBasicMaterial color="#ffffff" {...flat} />
       </instancedMesh>
-      {atlas.sprites.map((sprite, k) => (
+      {atlas.sprites.map((sprite, n) => (
         <mesh
-          key={`${sprite.stop}-${k}`}
+          key={`${sprite.stop}-${sprite.dot}-${n}`}
           geometry={sprite.geometry}
           renderOrder={700}
           visible={false}
+          frustumCulled={false}
           ref={(mesh) => {
-            labels.current[k] = mesh;
+            labels.current[n] = mesh;
           }}
         >
           <meshBasicMaterial map={atlas.map} transparent depthWrite={false} opacity={0} />
@@ -593,8 +767,6 @@ interface RidersProps {
   network: TransitNetwork;
   inks: SheetInks;
 }
-
-const onSheet = (x: number, y: number): boolean => x > 0.3 && x < 99.7 && y > 0.3 && y < 99.7;
 
 /**
  * The little riders. Every frame: decide which groups the chapter shows (traffic on every finished
@@ -706,7 +878,7 @@ function Riders({ review, steps, story, network, inks }: RidersProps): React.Rea
     const ease = 1 - Math.exp(-dt * 4);
     const w = work.current;
     // Close in (camera about 6 units up) riders keep their size; further out they grow, and their
-    // spacing with them, so a group keeps its shape.
+    // spacing with them, so a group keeps its shape (up to the country frame, where they are dots).
     const zoom = Math.min(FIGURE_GROW, Math.max(1, camera.position.y / 6));
     let n = 0;
     live.casts.forEach((cast, key) => {
@@ -728,8 +900,6 @@ function Riders({ review, steps, story, network, inks }: RidersProps): React.Rea
         const across = (lane * LANE + 0.05 * Math.sin(now * 0.5 + r * 25)) * zoom;
         const x = s.x - s.dy * across;
         const y = s.y + s.dx * across;
-        // Off the sheet the course goes on, but the rider is not drawn.
-        if (!onSheet(x, y)) continue;
         const at = toWorld(x, y);
         w.position.set(at.x, LINE_LIFT + 0.002, at.z);
         w.yaw.setFromAxisAngle(w.up, Math.atan2(-s.dy, s.dx));
@@ -836,7 +1006,7 @@ export default function YearScene({ review, steps, story, theme, active, onReady
       // DPR capped below 2 and no MSAA on dense screens: their pixels already smooth the edges.
       dpr={[1, 1.75]}
       gl={{ alpha: true, antialias: window.devicePixelRatio < 1.5, powerPreference: 'high-performance' }}
-      camera={{ fov: 32, near: 0.4, far: 90, position: [0, 25, 0.01] }}
+      camera={{ fov: 32, near: 0.4, far: 400, position: [0, 25, 0.01] }}
       onCreated={({ gl }) => gl.setClearColor(0x000000, 0)}
       aria-hidden="true"
       tabIndex={-1}

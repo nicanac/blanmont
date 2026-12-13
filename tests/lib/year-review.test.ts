@@ -183,8 +183,8 @@ describe('season clock', () => {
     });
   });
 
-  it('opens close on Blanmont and scales out as the network grows, north up, never tilted past 65°', async () => {
-    const { HUB, MAX_TILT } = await import('@/app/lib/year-review-story');
+  it('opens close on Blanmont, scales out as the network grows to all of Belgium, north up, never tilted past 65°', async () => {
+    const { HUB, MAX_TILT, COUNTRY } = await import('@/app/lib/year-review-story');
     const steps = buildStorySteps(review);
     const intro = sceneShot(review, steps, 0, 0);
     expect(Math.hypot(intro.focus.x - HUB.x, intro.focus.y - HUB.y)).toBeLessThan(0.01);
@@ -196,16 +196,38 @@ describe('season clock', () => {
         expect(Math.abs(shot.azimuth)).toBeLessThan(0.5);
       }
       if (s.kind === 'month') {
-        const held = sceneShot(review, steps, i, 0.5).distance;
+        const held = sceneShot(review, steps, i, 1).distance;
         expect(held).toBeGreaterThanOrEqual(last * 0.9);
         last = held;
       }
     });
-    const end = sceneShot(review, steps, steps.length - 1, 1);
-    expect(end.distance).toBeGreaterThan(intro.distance * 2);
+    const overview = sceneShot(review, steps, steps.findIndex((s) => s.kind === 'carre-vert'), 1);
+    expect(overview.distance).toBeCloseTo(COUNTRY.distance, 5);
+    // Belgium is some 270 km wide: the overview stands far further out than the 32 km sheet.
+    expect(overview.distance).toBeGreaterThan(100);
     const record = steps.findIndex((s) => s.kind === 'record');
     expect(sceneShot(review, steps, record, 0).spot).not.toBeNull();
   });
+
+  it('keeps every course inked so far inside the frame of each month', async () => {
+    const steps = buildStorySteps(review);
+    steps.forEach((s, i) => {
+      if (s.kind !== 'month') return;
+      for (const t of [0.5, 1]) {
+        const shot = sceneShot(review, steps, i, t);
+        // Half the ground seen across at fov 32° (square stage), in sheet %.
+        const half = (shot.distance / 3.49) * 10;
+        review.rides.slice(0, Math.ceil(shot.revealed)).forEach((ride) => {
+          const path = ride.routeId ? review.routes[ride.routeId]?.path : undefined;
+          for (let k = 0; path && k + 1 < path.length; k += 2) {
+            expect(Math.abs(path[k] - shot.focus.x)).toBeLessThanOrEqual(half);
+            expect(Math.abs(path[k + 1] - shot.focus.y)).toBeLessThanOrEqual(half);
+          }
+        });
+      }
+    });
+  });
+
 
 });
 

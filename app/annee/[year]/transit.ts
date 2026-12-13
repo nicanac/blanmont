@@ -5,7 +5,8 @@
  * Every course ridden is a line out of Blanmont, on its real roads, in its own colour; courses
  * sharing a road run side by side in lanes instead of covering each other. Villages and towns a
  * line passes are its stops, a stop on two lines or more is an interchange, Blanmont is the hub.
- * A line exists only as far as its tip has travelled: it draws while its first ride is told.
+ * A line exists only as far as its tip has travelled: it draws while its first ride is told. The
+ * map runs out to the whole of Belgium, so a course is never cut at an edge.
  * Pure maths, no three.js, so it is tested on its own.
  */
 import { territory, type TerritoryPlace } from '@/app/components/carte/territory';
@@ -40,8 +41,10 @@ const STOP_REACH = 0.9;
 /** Stops closer than this to each other or to the hub are merged into the first one kept. */
 const STOP_SPACING = 3.2;
 const MAX_STOPS = 44;
-/** Inset from the sheet edge, %: a line that leaves the sheet is not drawn outside it. */
-const EDGE = 0.4;
+/** A city off the 32 km sheet is a stop when a course passes this close to its centre, sheet %. */
+const CITY_REACH = 2.4;
+/** Most cities off the 32 km sheet taken as stops. */
+const MAX_CITY_STOPS = 10;
 
 export interface TransitLine {
   id: string;
@@ -58,8 +61,6 @@ export interface TransitLine {
   /** Distance from the start to each point, sheet %. */
   cumulative: Float32Array;
   length: number;
-  /** Pieces of the line on the sheet, as point index ranges [from, to] (a loop that leaves and comes back gives two). */
-  runs: Array<[number, number]>;
   /** The same course as a closed loop, for the riders. */
   lap: Lap;
 }
@@ -69,6 +70,8 @@ export type StopKind = 'hub' | 'interchange' | 'stop';
 export interface TransitStop {
   name: string;
   kind: StopKind;
+  /** A city of the country map rather than a village of the 32 km sheet. */
+  city: boolean;
   x: number;
   y: number;
   /** Lines calling here, with how far along each one (0–1) the stop lies. */
@@ -112,21 +115,15 @@ export function offsetPath(path: ArrayLike<number>, offset: number): number[] {
   return out;
 }
 
-const inside = (x: number, y: number): boolean => x >= EDGE && x <= 100 - EDGE && y >= EDGE && y <= 100 - EDGE;
+/** Whether a point lies on the 32 km sheet. */
+export const onSheet = (x: number, y: number): boolean => x >= 0 && x <= 100 && y >= 0 && y <= 100;
 
-function runsOf(path: number[]): Array<[number, number]> {
-  const runs: Array<[number, number]> = [];
-  let start = -1;
-  const n = path.length / 2;
-  for (let i = 0; i <= n; i++) {
-    const ok = i < n && inside(path[i * 2], path[i * 2 + 1]);
-    if (ok && start < 0) start = i;
-    if (!ok && start >= 0) {
-      if (i - 1 > start) runs.push([start, i - 1]);
-      start = -1;
-    }
-  }
-  return runs;
+/** A city of the country map (public/carte/belgium.json), in sheet %. */
+export interface CountryCity {
+  name: string;
+  x: number;
+  y: number;
+  population: number;
 }
 
 function cumulativeOf(path: number[]): Float32Array {
@@ -158,8 +155,15 @@ export function nearestOnPath(path: ArrayLike<number>, cumulative: ArrayLike<num
   return { distance: best, at };
 }
 
-/** The network of a season: one line per course ridden, in order of first ride, and its stops. */
-export function buildNetwork(review: YearReview, places: TerritoryPlace[] = territory.places): TransitNetwork {
+/**
+ * The network of a season: one line per course ridden, in order of first ride, and its stops: the
+ * villages and towns of the 32 km sheet, and the cities off it that a course passes.
+ */
+export function buildNetwork(
+  review: YearReview,
+  places: TerritoryPlace[] = territory.places,
+  cities: CountryCity[] = []
+): TransitNetwork {
   const lines: TransitLine[] = [];
   const byId = new Map<string, TransitLine>();
   review.rides.forEach((ride, i) => {
@@ -184,7 +188,6 @@ export function buildNetwork(review: YearReview, places: TerritoryPlace[] = terr
       path: Float32Array.from(path),
       cumulative,
       length: cumulative[cumulative.length - 1],
-      runs: runsOf(path),
       lap: buildLap(path),
     };
     lines.push(line);
@@ -192,14 +195,14 @@ export function buildNetwork(review: YearReview, places: TerritoryPlace[] = terr
   });
 
   // Stops: the hub first, then towns before villages, the bigger first, spaced out.
-  const hub: TransitStop = { name: 'Blanmont', kind: 'hub', x: HUB.x, y: HUB.y, calls: lines.map((l) => ({ line: l.id, at: 0 })) };
+  const hub: TransitStop = { name: 'Blanmont', kind: 'hub', city: false, x: HUB.x, y: HUB.y, calls: lines.map((l) => ({ line: l.id, at: 0 })) };
   const stops: TransitStop[] = [hub];
   const raw = lines.map((l) => {
     const dense = densify(review.routes[l.id].path);
     return { line: l, path: dense, cumulative: cumulativeOf(dense) };
   });
   const candidates = places
-    .filter((p) => (p.kind === 'town' || p.kind === 'village') && inside(p.x, p.y) && p.name !== 'Blanmont')
+    .filter((p) => (p.kind === 'town' || p.kind === 'village') && onSheet(p.x, p.y) && p.name !== 'Blanmont')
     .sort((a, b) => (a.kind === b.kind ? (b.population ?? 0) - (a.population ?? 0) : a.kind === 'town' ? -1 : 1));
   for (const place of candidates) {
     if (stops.length > MAX_STOPS) break;
@@ -209,7 +212,21 @@ export function buildNetwork(review: YearReview, places: TerritoryPlace[] = terr
       .filter((c) => c.distance < STOP_REACH)
       .map(({ line, at }) => ({ line, at }));
     if (calls.length === 0) continue;
-    stops.push({ name: place.name, kind: calls.length > 1 ? 'interchange' : 'stop', x: place.x, y: place.y, calls });
+    stops.push({ name: place.name, kind: calls.length > 1 ? 'interchange' : 'stop', city: false, x: place.x, y: place.y, calls });
+  }
+  // Cities off the sheet, the bigger first: they carry the names when the camera is far out.
+  let cityStops = 0;
+  for (const city of [...cities].sort((a, b) => b.population - a.population)) {
+    if (cityStops >= MAX_CITY_STOPS) break;
+    if (onSheet(city.x, city.y)) continue;
+    if (stops.some((s) => Math.hypot(s.x - city.x, s.y - city.y) < STOP_SPACING * 2)) continue;
+    const calls = raw
+      .map(({ line, path, cumulative }) => ({ line: line.id, ...nearestOnPath(path, cumulative, city.x, city.y) }))
+      .filter((c) => c.distance < CITY_REACH)
+      .map(({ line, at }) => ({ line, at }));
+    if (calls.length === 0) continue;
+    stops.push({ name: city.name, kind: calls.length > 1 ? 'interchange' : 'stop', city: true, x: city.x, y: city.y, calls });
+    cityStops++;
   }
   return { lines, stops };
 }
@@ -265,10 +282,17 @@ const SPOTS: Array<[number, number]> = [
  * Label of each stop placed once against the finished network (so it never jumps as lines grow):
  * the first of eight positions that overlaps no label placed before and no other stop. Returns
  * the centre of each label in sheet %, or null when no position is free (the label is dropped).
+ * Stops keep their order within a rank, so the first given (the biggest city) wins a contested spot.
  */
-export function placeLabels(stops: TransitStop[], boxes: LabelBox[], gap: number): Array<{ x: number; y: number } | null> {
+export function placeLabels(
+  stops: Array<Pick<TransitStop, 'kind' | 'x' | 'y'>>,
+  boxes: LabelBox[],
+  gap: number,
+  /** Size of the stop discs relative to close in (labels placed for a far-out camera pass more). */
+  scale = 1
+): Array<{ x: number; y: number } | null> {
   const taken: Array<{ x0: number; y0: number; x1: number; y1: number }> = [];
-  const discs = stops.map((s) => ({ x: s.x, y: s.y, r: s.kind === 'hub' ? 1.6 : 0.8 }));
+  const discs = stops.map((s) => ({ x: s.x, y: s.y, r: (s.kind === 'hub' ? 1.6 : 0.8) * scale }));
   const order = stops.map((_, i) => i).sort((a, b) => rank(stops[a].kind) - rank(stops[b].kind));
   const out: Array<{ x: number; y: number } | null> = stops.map(() => null);
   for (const i of order) {
@@ -279,7 +303,6 @@ export function placeLabels(stops: TransitStop[], boxes: LabelBox[], gap: number
       const cx = stop.x + sx * (r + box.width / 2);
       const cy = stop.y + sy * (r + box.height / 2);
       const rect = { x0: cx - box.width / 2, y0: cy - box.height / 2, x1: cx + box.width / 2, y1: cy + box.height / 2 };
-      if (rect.x0 < 0 || rect.y0 < 0 || rect.x1 > 100 || rect.y1 > 100) continue;
       const hitsLabel = taken.some((t) => rect.x0 < t.x1 && rect.x1 > t.x0 && rect.y0 < t.y1 && rect.y1 > t.y0);
       const hitsStop = discs.some((d, k) => {
         if (k === i) return false;
