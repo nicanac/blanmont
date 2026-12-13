@@ -156,6 +156,18 @@ describe('RideReviewStrip (home, post-ride review)', () => {
     await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 
+  it('keeps the lead (rider of the day) above the question and after the last one is passed', async () => {
+    const user = userEvent.setup();
+    render(<RideReviewStrip requests={oneTrace} lead={<p>Coureur du jour : Sébastien</p>} />);
+    expect(screen.getByText('Coureur du jour : Sébastien')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Pas cette fois' }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Pas cette fois' })).not.toBeInTheDocument()
+    );
+    expect(screen.getByText('Coureur du jour : Sébastien')).toBeInTheDocument();
+  });
+
   it('"Pas cette fois" passes one question at a time, each remembered on the server', async () => {
     const user = userEvent.setup();
     const { container } = render(<RideReviewStrip requests={twoTraces} />);

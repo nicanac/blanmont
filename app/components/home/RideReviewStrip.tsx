@@ -41,8 +41,11 @@ type Step =
  */
 export default function RideReviewStrip({
   requests,
+  lead,
 }: {
   requests: RideReviewRequest[];
+  /** Shown above the question and stays once all are answered (the rider of the day so far). */
+  lead?: React.ReactNode;
 }): React.ReactElement | null {
   // Flatten to the vote, then one step per trace, newest ride first (the loader's order). The
   // vote leads: behind a trace review it was never seen by a member who did not rate the route.
@@ -64,14 +67,17 @@ export default function RideReviewStrip({
   const position = steps.length - remaining.length + 1;
 
   if (!current) {
-    if (!thanked) return null;
+    if (!thanked) return lead ? <div className="text-sm">{lead}</div> : null;
     return (
-      <p role="status" className="text-sm text-ink-2 dark:text-snow-2">
-        <strong className="block font-semibold text-ink dark:text-snow">Merci, c’est noté.</strong>
-        {thanked === 'kudos'
-          ? 'Votre vote compte pour le coureur du jour.'
-          : 'Votre avis est publié sur la fiche du parcours.'}
-      </p>
+      <div className="text-sm">
+        {lead}
+        <p role="status" className="text-ink-2 dark:text-snow-2">
+          <strong className="block font-semibold text-ink dark:text-snow">Merci, c’est noté.</strong>
+          {thanked === 'kudos'
+            ? 'Votre vote compte pour le coureur du jour.'
+            : 'Votre avis est publié sur la fiche du parcours.'}
+        </p>
+      </div>
     );
   }
 
@@ -90,6 +96,7 @@ export default function RideReviewStrip({
 
   return (
     <section aria-labelledby="avis-sortie-titre" className="text-sm">
+      {lead}
       <div className="flex items-baseline justify-between gap-3">
         <p className={label}>Votre avis · sortie du {rideDayLabel(ride.isoDate)}</p>
         {steps.length > 1 && (
