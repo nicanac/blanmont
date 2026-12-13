@@ -226,6 +226,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.141.0] - 2026-12-13
+
+### Added
+- feat(carte): /annee told as a transit map with riders on the traces (#599) (`a7ae6b0e`)
 ## [0.140.0] - 2026-12-13
 
 ### Added
