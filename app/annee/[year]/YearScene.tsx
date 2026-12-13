@@ -1,21 +1,21 @@
 'use client';
 
 /**
- * The 3D sheet of /annee/[year] as a 2.5D pixel-art diorama: the club's 32 km territory as a
- * relief model (real terrain, heights × 6), dressed with pixel trees along the woods and a church
- * and houses in every village, and on it the season as a clock: a ring around Blanmont, January
- * at the top, one red column per ride at its day of the year, as tall as its peloton. Columns
- * rise month by month as the reader scrolls, a small peloton of pixel riders inks each course,
- * and light, fog and trees turn with the seasons (bare in winter, rust in autumn, windows lit
- * when the days are short). Art direction: the Lemo Opuscar 2.5D pixel-art guide (low-resolution
- * render, palette ramps with a Bayer dither, tilt-shift depth of field, bloom, one key light and
- * one fog per set); camera: the video-shotcraft cards (see `year-review-story.ts`).
+ * The 3D sheet of /annee/[year]: the club's 32 km territory as a relief model (real terrain,
+ * heights exaggerated, hillshade printed on the paper), and on it the season as a clock: a ring
+ * around Blanmont, January at the top, one red column per ride standing at its day of the year,
+ * as tall as its peloton. Columns rise month by month as the reader scrolls while the camera
+ * flies from chapter to chapter; the rides that have a course draw it on the relief.
+ *
+ * The season is carried by living figures: little low-poly cyclists, one per rider. Each ride of
+ * the month being told rolls out as a peloton and loops its real course, or circles its column
+ * along the clock when it has none (the three latest stay out); a record's peloton sprints out of the
+ * saddle, the favourites get one peloton each, and the club circles the Place in the opening shot.
  * Decorative (`aria-hidden`): every fact is printed in the chapters beside it.
  *
- * One canvas, one loop: `frameloop="demand"`. Full rate while the camera travels or the story
- * moves, an 8 fps tick for the sprites' stepped animation otherwise, nothing while the stage is
- * off screen or the tab hidden. Loaded with `next/dynamic` only where WebGL works and motion is
- * allowed.
+ * One canvas, one loop: `frameloop="demand"`. A frame is drawn while the camera travels or the
+ * story moves, and at 30 fps while riders are on screen; nothing runs while the tab is hidden or the stage is off screen.
+ * Loaded with `next/dynamic` only where WebGL works and motion is allowed.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -30,48 +30,46 @@ import {
   type StoryStep,
 } from '@/app/lib/year-review-story';
 import heightMeta from '@/app/data/territory-height.json';
-import territory from '@/app/data/territory.json';
-import { loadSheetLayers, printBase, readInks, type ClockPrint, type SheetInks, type SheetLayers } from './sheet-texture';
+import {
+  hillshade,
+  loadSheetLayers,
+  printBase,
+  readInks,
+  type ClockPrint,
+  type SheetInks,
+  type SheetLayers,
+} from './sheet-texture';
 import { buildRouteRibbon, buildSeasonRibbons, drawCount, type RibbonSurface } from './season-ribbons';
 import type { StoryStore } from './story-store';
-import { seasonLight, type SeasonLight } from './season-light';
-import { buildPalette } from './pixel-palette';
-import { PixelPipeline, type PostParams } from './pixel-post';
-import { drawAtlas, tileUv, type SpriteName } from './pixel-sprites';
-import { pixelTexture, spriteMaterials, spriteQuad } from './pixel-materials';
-import { keepsClear, placeTrees, placeVillages, type Prop } from './set-dressing';
+import { disposeParts, figureParts, LEG_SIDE } from './figures';
+import { BODY, buildLap, castSize, clockLap, formation, hash01, pedalLeg, placeLap, sampleLap, type Lap, type LapSample } from './peloton';
 
 /** Sheet edge in scene units (= 32 km). */
 const SHEET = 10;
 /** Height of the highest point above the lowest, in scene units (164 m, exaggerated). */
 const RELIEF = ((heightMeta.max - heightMeta.min) / 1000 / heightMeta.extentKm) * SHEET * RELIEF_EXAGGERATION;
 const BASE_DEPTH = 0.32;
-/** The sheet is printed small and sampled nearest: its texels are pixels too. */
-const TEXTURE_SIZE = 1024;
-/** Rows of pixels of the render, whatever the screen: the canvas is upscaled by a whole factor. */
-const PIXEL_ROWS = 300;
+const TEXTURE_SIZE = 2048;
 /** Column footprint and height range, in scene units: the biggest peloton stands ~4 relief heights tall. */
 const COLUMN_WIDTH = 0.12;
 const COLUMN_MIN = 0.1;
 const COLUMN_RANGE = 1.25;
-/** Columns grow in steps, like a sprite changing pose, not in a smooth tween. */
-const COLUMN_STEPS = 8;
+/** Rider height in scene units: about 50 times life size, so a peloton reads at the scale of the sheet. */
+const FIGURE = 0.21;
+/** Peloton speed along its lap, in sheet % per second (a lap of a 90 km course takes about 45 s). */
+const SPEED = 6;
+/** Gap between two rows and between the two lanes of a peloton, in sheet %. */
+const ROW_GAP = 1.95;
+const LANE = 0.46;
+/** Pedal turns per second. */
+const CADENCE = 1.25;
+/** Most riders on the sheet at once (two months crossing over, plus margin). */
+const CAPACITY = 640;
+/** Frame interval while only the riders move. */
+const RIDER_FRAME_MS = 33;
+const JERSEYS = ['#1f2a36', '#f3f0e8', '#2f6bd0', '#e8b923', '#3f8f5a'];
+const HELMETS = ['#f4f2ec', '#1c1f24'];
 const MONTH_LABELS = ['JANV.', 'FÉVR.', 'MARS', 'AVR.', 'MAI', 'JUIN', 'JUIL.', 'AOÛT', 'SEPT.', 'OCT.', 'NOV.', 'DÉC.'];
-/** Height of each sprite in scene units (tiles are square). */
-const SPRITE_SIZE: Record<Prop['kind'], number> = { tree: 0.42, 'tree-b': 0.44, conifer: 0.46, house: 0.32, church: 0.46 };
-const RIDER_SIZE = 0.4;
-const FLAG_SIZE = 0.72;
-/** Riders in the little peloton, and their spacing along the course (share of the course). */
-const PELOTON = 3;
-const PELOTON_GAP = 0.014;
-/** Sun from the south-south-west, as over Brabant at midday. */
-const SUN_AZIMUTH = -0.35;
-/** Darkest swatch and sprite outline: a warm ink, never black. */
-const WARM_INK = '#211913';
-const HIGHLIGHT = '#fffaf0';
-const EVERGREEN = '#46714b';
-/** Fixed inks of the sprites, in the palette too so they keep their colours after the snap. */
-const SPRITE_INKS = ['#b4563d', '#ece2cc', '#7f8a96', EVERGREEN, '#ffc46b', '#8a7560', '#e5b48e'];
 
 interface Heightfield {
   size: number;
@@ -193,27 +191,10 @@ function contactShadow(): THREE.CanvasTexture {
   return new THREE.CanvasTexture(canvas);
 }
 
-/** Woods share around a sheet point (0–1), from the woods layer drawn small. */
-function woodsCover(img: HTMLImageElement): (x: number, y: number) => number {
-  const n = 160;
-  const canvas = document.createElement('canvas');
-  canvas.width = n;
-  canvas.height = n;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-  ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(img, 0, 0, n, n);
-  const alpha = ctx.getImageData(0, 0, n, n).data;
-  return (x, y) => {
-    const i = Math.min(n - 1, Math.max(0, Math.floor((x / 100) * n)));
-    const j = Math.min(n - 1, Math.max(0, Math.floor((y / 100) * n)));
-    return alpha[(j * n + i) * 4 + 3] / 255;
-  };
-}
-
 interface SceneAssets {
   field: Heightfield;
   layers: SheetLayers;
-  props: Prop[];
+  shade: HTMLCanvasElement;
 }
 
 function useSceneAssets(onError: () => void): SceneAssets | null {
@@ -221,11 +202,10 @@ function useSceneAssets(onError: () => void): SceneAssets | null {
   useEffect(() => {
     const controller = new AbortController();
     Promise.all([loadHeightfield(controller.signal), loadSheetLayers(TEXTURE_SIZE, controller.signal)])
-      .then(([field, layers]) => {
-        const woods = layers.images.find((l) => l.ink === '--map-woods');
-        const trees = woods ? placeTrees(woodsCover(woods.img)) : [];
-        setAssets({ field, layers, props: [...trees, ...placeVillages(territory.places)] });
-      })
+      // The shading reads the relief smoothed once more: the ×6 DEM speckle would print as crumpled paper.
+      .then(([field, layers]) =>
+        setAssets({ field, layers, shade: hillshade(boxBlur(boxBlur(field.data, field.size), field.size), field.size, SHEET / (field.size - 1)) })
+      )
       .catch((error: unknown) => {
         if ((error as Error)?.name !== 'AbortError') onError();
       });
@@ -234,75 +214,23 @@ function useSceneAssets(onError: () => void): SceneAssets | null {
   return assets;
 }
 
-/** What the scene hands the pixel renderer every frame. */
-interface FrameState {
-  post: PostParams;
-  palette: Array<[number, number, number]>;
-  /** Palette key: the renderer re-uploads the swatches only when it changes. */
-  paletteKey: string;
-}
-
-function newFrameState(): FrameState {
-  return {
-    post: {
-      focus: 16,
-      bandY: 0.5,
-      bandHalf: 0.14,
-      maxCoc: 1.8,
-      bloom: 0.6,
-      exposure: 1,
-      lift: 0,
-      vignette: 0.32,
-      dither: 0.075,
-      skyLow: new THREE.Color(),
-      skyHigh: new THREE.Color(),
-    },
-    palette: [],
-    paletteKey: '',
-  };
-}
-
-/** A soft round glow for the practical lights (bloom needs something bright to grab). */
-function glowTexture(): THREE.CanvasTexture {
-  const size = 64;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d')!;
-  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  g.addColorStop(0, 'rgba(255,255,255,1)');
-  g.addColorStop(0.25, 'rgba(255,255,255,0.45)');
-  g.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, size, size);
-  return new THREE.CanvasTexture(canvas);
-}
-
-/** Summed sines, ±20 %: a lamp breathing, never a strobe. */
-const flicker = (t: number, seed: number): number =>
-  1 + 0.1 * Math.sin(t * 7.1 + seed) + 0.06 * Math.sin(t * 13.7 + seed * 2.3) + 0.04 * Math.sin(t * 23.3 + seed * 0.7);
-
 interface SheetProps {
   review: YearReview;
   steps: StoryStep[];
   story: StoryStore;
   assets: SceneAssets;
   inks: SheetInks;
-  theme: 'light' | 'dark';
-  frame: FrameState;
-  active: boolean;
   onReady: () => void;
 }
 
-/** Camera rig, relief, set dressing, the season clock and the courses; motion is damped toward the shot of the chapter. */
-function Sheet({ review, steps, story, assets, inks, theme, frame, active, onReady }: SheetProps): React.ReactElement {
+/** Camera rig, relief, the season clock and the courses; all motion is damped toward the shot of the current chapter. */
+function Sheet({ review, steps, story, assets, inks, onReady }: SheetProps): React.ReactElement {
   const { camera, invalidate } = useThree();
-  const { field, layers, props } = assets;
+  const { field, layers, shade } = assets;
 
   const terrain = useMemo(() => buildTerrain(field), [field]);
   const skirt = useMemo(() => buildSkirt(field), [field]);
   const shadowTexture = useMemo(() => contactShadow(), []);
-  const glow = useMemo(() => glowTexture(), []);
 
   const clock = useMemo<ClockPrint>(
     () => ({
@@ -315,23 +243,13 @@ function Sheet({ review, steps, story, assets, inks, theme, frame, active, onRea
     [review.year, review.peakMonth]
   );
 
-  // The sheet is printed once (again on a theme change), small, and sampled nearest.
+  // The printed sheet is uploaded once (again only on a theme change); rides are geometry.
   const texture = useMemo(() => {
-    const t = new THREE.CanvasTexture(printBase(layers, inks, { clock }));
+    const t = new THREE.CanvasTexture(printBase(layers, inks, { hillshade: shade, clock }));
     t.colorSpace = THREE.SRGBColorSpace;
-    t.magFilter = THREE.NearestFilter;
-    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.anisotropy = 8;
     return t;
-  }, [layers, inks, clock]);
-
-  const atlas = useMemo(() => {
-    const drawn = drawAtlas({ route: inks.route, ink: WARM_INK });
-    const color = pixelTexture(drawn.color);
-    // Minified sprites keep their colours averaged rather than dropping pixels at random.
-    color.minFilter = THREE.LinearFilter;
-    const shine = pixelTexture(drawn.glow);
-    return { color, shine, ...spriteMaterials(color, shine) };
-  }, [inks.route]);
+  }, [layers, inks, shade, clock]);
 
   const surface = useMemo<RibbonSurface>(
     () => ({ heightAt: (x, y) => heightAt(field, x, y), toWorld, sheet: SHEET }),
@@ -364,93 +282,16 @@ function Sheet({ review, steps, story, assets, inks, theme, frame, active, onRea
     return box;
   }, []);
 
-  // Set dressing: one instanced billboard per prop, standing on the relief.
-  const dressing = useMemo(() => {
-    const geometry = spriteQuad();
-    const tiles = new THREE.InstancedBufferAttribute(new Float32Array(props.length * 2), 2);
-    geometry.setAttribute('aTile', tiles);
-    const mesh = new THREE.InstancedMesh(geometry, atlas.material, props.length);
-    const m = new THREE.Matrix4();
-    const white = new THREE.Color('#ffffff');
-    props.forEach((prop, i) => {
-      const w = toWorld(prop.x, prop.y);
-      const size = SPRITE_SIZE[prop.kind] * prop.scale;
-      m.makeScale(size, size, 1).setPosition(w.x, heightAt(field, prop.x, prop.y) - 0.01, w.z);
-      mesh.setMatrixAt(i, m);
-      const [u, v] = tileUv(prop.kind);
-      tiles.setXY(i, u, v);
-      mesh.setColorAt(i, white);
-    });
-    mesh.customDepthMaterial = atlas.depth;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.frustumCulled = false;
-    return { mesh, geometry, tiles };
-  }, [props, atlas, field]);
-
-  // The animated sprites: the flag of the Place, then the riders. Own geometry, own tile attribute.
-  const actors = useMemo(() => {
-    const geometry = spriteQuad();
-    const tiles = new THREE.InstancedBufferAttribute(new Float32Array((1 + PELOTON) * 2), 2);
-    tiles.setUsage(THREE.DynamicDrawUsage);
-    geometry.setAttribute('aTile', tiles);
-    const mesh = new THREE.InstancedMesh(geometry, atlas.material, 1 + PELOTON);
-    mesh.customDepthMaterial = atlas.depth;
-    mesh.castShadow = true;
-    mesh.frustumCulled = false;
-    const white = new THREE.Color('#ffffff');
-    for (let i = 0; i <= PELOTON; i++) mesh.setColorAt(i, white);
-    return { mesh, geometry, tiles };
-  }, [atlas]);
-
-  // The practical lights: the lamp of the Place and the towns nearest Blanmont.
-  const practicals = useMemo(() => {
-    const towns = territory.places
-      .filter((p) => p.kind === 'town' && keepsClear(p.x, p.y))
-      .sort((a, b) => Math.hypot(a.x - 50, a.y - 50) - Math.hypot(b.x - 50, b.y - 50))
-      .slice(0, 3);
-    return [{ x: 50, y: 50, lift: FLAG_SIZE * 0.95, power: 1 }, ...towns.map((t) => ({ x: t.x, y: t.y, lift: 0.35, power: 1 }))].map(
-      (p, i) => {
-        const w = toWorld(p.x, p.y);
-        return { ...p, wx: w.x, wz: w.z, ground: heightAt(field, p.x, p.y), seed: i * 1.7 };
-      }
-    );
-  }, [field]);
-
   useEffect(
     () => () => {
       terrain.dispose();
       skirt.dispose();
       column.dispose();
       shadowTexture.dispose();
-      glow.dispose();
     },
-    [terrain, skirt, column, shadowTexture, glow]
+    [terrain, skirt, column, shadowTexture]
   );
   useEffect(() => () => texture.dispose(), [texture]);
-  useEffect(
-    () => () => {
-      atlas.color.dispose();
-      atlas.shine.dispose();
-      atlas.material.dispose();
-      atlas.depth.dispose();
-    },
-    [atlas]
-  );
-  useEffect(
-    () => () => {
-      dressing.mesh.dispose();
-      dressing.geometry.dispose();
-    },
-    [dressing]
-  );
-  useEffect(
-    () => () => {
-      actors.mesh.dispose();
-      actors.geometry.dispose();
-    },
-    [actors]
-  );
   useEffect(
     () => () => {
       season.geometry.dispose();
@@ -469,151 +310,33 @@ function Sheet({ review, steps, story, assets, inks, theme, frame, active, onRea
   const seasonInk = useRef<THREE.MeshBasicMaterial>(null);
   const haloInk = useRef<THREE.MeshBasicMaterial>(null);
   const columns = useRef<THREE.InstancedMesh>(null);
-  const caps = useRef<THREE.InstancedMesh>(null);
-  const sun = useRef<THREE.DirectionalLight>(null);
-  const fill = useRef<THREE.HemisphereLight>(null);
-  const lamps = useRef<Array<THREE.PointLight | null>>([]);
-  const halos = useRef<Array<THREE.Sprite | null>>([]);
   const focusGroups = useRef<Map<string, THREE.Group>>(new Map());
   const rig = useRef<{ fx: number; fz: number; d: number; polar: number; az: number } | null>(null);
-  const fogRef = useRef<THREE.Fog>(null);
-  const dressed = useRef('');
   const readySent = useRef(false);
-  // The scene's own mutable objects (made by the memos above), reached by the loop through a ref.
-  const live = useRef<{ frame: FrameState; atlas: typeof atlas; dressing: typeof dressing; actors: typeof actors } | null>(null);
-  useEffect(() => {
-    live.current = { frame, atlas, dressing, actors };
-    // A new set of sprites (theme change) is tinted on the next frame.
-    dressed.current = '';
-  }, [frame, atlas, dressing, actors]);
 
   // Column inks: the month being told in route red, the months before a deeper red, and when a
   // record or the favourites are in focus, every other column fades back toward the paper.
   const palette = useMemo(() => {
     const route = new THREE.Color(inks.route);
+    const label = new THREE.Color(inks.label);
     const paper = new THREE.Color(inks.paper);
     return {
       now: route,
-      // Toward the warm ink, not the label: by night the label is pale and would bleach the reds.
-      past: route.clone().lerp(new THREE.Color(WARM_INK), 0.3),
+      past: route.clone().lerp(label, 0.28),
       faded: route.clone().lerp(paper, 0.62),
-      cap: route.clone().lerp(new THREE.Color('#ffd9a0'), 0.35).multiplyScalar(3.2),
     };
   }, [inks]);
-  const scratch = useMemo(
-    () => ({
-      m: new THREE.Matrix4(),
-      q: new THREE.Quaternion(),
-      p: new THREE.Vector3(),
-      s: new THREE.Vector3(),
-      a: new THREE.Vector3(),
-      b: new THREE.Vector3(),
-      zero: new THREE.Matrix4().makeScale(0, 0, 0),
-    }),
-    []
-  );
+  const scratch = useMemo(() => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3() }), []);
 
-  // Wake the loop whenever the reader scrolls the story, once more on a theme change, and at
-  // 8 fps for the sprites' stepped frames while the stage is on screen.
+  // Wake the loop whenever the reader scrolls the story, and once more on a theme change.
   useEffect(() => story.subscribe(() => invalidate()), [story, invalidate]);
   useEffect(() => invalidate(), [texture, invalidate]);
-  useEffect(() => {
-    if (!active) return;
-    const id = window.setInterval(() => invalidate(), 125);
-    return () => window.clearInterval(id);
-  }, [active, invalidate]);
 
-  /** One set per season: key and fill, fog and backdrop, the swatches, the trees, the lamps. */
-  const applySet = (L: NonNullable<typeof live.current>, light: SeasonLight, distance: number, time: number): void => {
-    const { frame: out, atlas: sprites, dressing: set } = L;
-    if (sun.current) {
-      sun.current.color.set(light.key);
-      sun.current.intensity = light.keyIntensity;
-      const el = light.elevation;
-      sun.current.position.set(Math.sin(SUN_AZIMUTH) * Math.cos(el) * 12, Math.sin(el) * 12, Math.cos(SUN_AZIMUTH) * Math.cos(el) * 12);
-    }
-    if (fill.current) {
-      fill.current.color.set(light.sky);
-      fill.current.groundColor.set(light.ground);
-      fill.current.intensity = light.fill;
-    }
-    const fog = fogRef.current;
-    if (fog) {
-      fog.color.set(light.fog);
-      fog.near = distance * 0.8;
-      fog.far = distance * 2.2;
-    }
-    out.post.skyLow.set(light.fog);
-    out.post.skyHigh.set(light.sky);
-    out.post.lift = theme === 'dark' ? 1.4 : 0;
-    out.post.exposure = theme === 'dark' ? 1.3 : 0.92;
-    sprites.material.emissiveIntensity = light.windows * (theme === 'dark' ? 1.3 : 2.4);
-
-    // The swatches follow the set: its fog, its sky and its foliage join the map inks.
-    const key = `${theme}|${light.fog}|${light.backdrop}|${light.foliage}|${light.sky}|${light.ground}`;
-    if (key !== out.paletteKey) {
-      out.paletteKey = key;
-      out.palette = buildPalette(
-        [
-          inks.paper,
-          inks['--map-woods'],
-          inks['--map-lake'],
-          inks['--map-water'],
-          inks['--map-contour'],
-          inks['--map-road-secondary'],
-          inks.route,
-          inks.label,
-          light.fog,
-          light.backdrop,
-          light.foliage,
-          light.sky,
-          light.ground,
-          ...SPRITE_INKS,
-        ],
-        theme === 'dark' ? '#120e0c' : WARM_INK,
-        HIGHLIGHT
-      );
-    }
-
-    // Trees: tinted with the season, bare in winter. Retinted only when the set changes.
-    const bare = light.bare >= 0.5;
-    const look = `${light.foliage}|${bare}`;
-    if (look !== dressed.current) {
-      dressed.current = look;
-      const foliage = new THREE.Color(light.foliage);
-      const evergreen = new THREE.Color(EVERGREEN);
-      const stone = new THREE.Color('#ffffff');
-      props.forEach((prop, i) => {
-        const leafy = prop.kind === 'tree' || prop.kind === 'tree-b';
-        const [u, v] = tileUv(leafy && bare ? 'bare' : prop.kind);
-        set.tiles.setXY(i, u, v);
-        set.mesh.setColorAt(i, leafy && !bare ? foliage : prop.kind === 'conifer' ? evergreen : stone);
-      });
-      set.tiles.needsUpdate = true;
-      if (set.mesh.instanceColor) set.mesh.instanceColor.needsUpdate = true;
-    }
-
-    practicals.forEach((p, i) => {
-      const level = light.windows * p.power * flicker(time, p.seed);
-      const lamp = lamps.current[i];
-      if (lamp) lamp.intensity = level * 0.9;
-      const halo = halos.current[i];
-      if (halo) {
-        halo.visible = level > 0.05;
-        halo.material.opacity = Math.min(1, level);
-      }
-    });
-  };
-
-  useFrame((state, delta) => {
-    const L = live.current;
-    if (!L) return;
-    const { frame: out, actors: cast } = L;
+  useFrame((_, delta) => {
     const { step, t } = story.get();
     const shot = sceneShot(review, steps, step, t);
     const current = steps[Math.min(Math.max(step, 0), steps.length - 1)];
     const telling = current?.kind === 'month' ? current.month : null;
-    const time = state.clock.elapsedTime;
 
     // Courses inked so far: a draw range on the ride ribbons, the courses in focus reprinted on top.
     const count = drawCount(season, shot.revealed);
@@ -627,48 +350,33 @@ function Sheet({ review, steps, story, assets, inks, theme, frame, active, onRea
       group.visible = focus.has(id);
     });
 
-    // Columns rise one after the other, in steps, each over the length of one ride of the reveal;
-    // the columns in the light carry a glowing cap.
+    // Columns rise one after the other, each over the length of one ride of the reveal.
     const mesh = columns.current;
-    const capMesh = caps.current;
-    if (mesh && capMesh) {
+    if (mesh) {
       marks.forEach((mark, i) => {
         const grow = Math.min(1, Math.max(0, shot.revealed - i));
-        const eased = Math.round((1 - Math.pow(1 - grow, 3)) * COLUMN_STEPS) / COLUMN_STEPS;
+        const eased = 1 - Math.pow(1 - grow, 3);
+        scratch.p.set(mark.x, mark.ground, mark.z);
+        // A column not risen yet is collapsed to nothing, not left as a red fleck on the ring.
+        if (eased <= 0) scratch.s.set(0, 0, 0);
+        else scratch.s.set(COLUMN_WIDTH, mark.height * eased, COLUMN_WIDTH);
+        mesh.setMatrixAt(i, scratch.m.compose(scratch.p, scratch.q, scratch.s));
         const ride = review.rides[i];
         const lit = focusing ? shot.spot === i || (ride.routeId !== null && focus.has(ride.routeId)) : telling === null || ride.month === telling;
-        // A column not risen yet is collapsed to nothing, not left as a red fleck on the ring.
-        if (eased <= 0) {
-          mesh.setMatrixAt(i, scratch.zero);
-          capMesh.setMatrixAt(i, scratch.zero);
-          return;
-        }
-        const top = mark.height * eased;
-        scratch.p.set(mark.x, mark.ground, mark.z);
-        scratch.s.set(COLUMN_WIDTH, top, COLUMN_WIDTH);
-        mesh.setMatrixAt(i, scratch.m.compose(scratch.p, scratch.q, scratch.s));
         mesh.setColorAt(i, lit ? palette.now : focusing ? palette.faded : palette.past);
-        if (lit && (telling !== null || focusing)) {
-          scratch.p.set(mark.x, mark.ground + top, mark.z);
-          scratch.s.set(COLUMN_WIDTH * 1.3, 0.05, COLUMN_WIDTH * 1.3);
-          capMesh.setMatrixAt(i, scratch.m.compose(scratch.p, scratch.q, scratch.s));
-          capMesh.setColorAt(i, palette.cap);
-        } else capMesh.setMatrixAt(i, scratch.zero);
       });
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      capMesh.instanceMatrix.needsUpdate = true;
-      if (capMesh.instanceColor) capMesh.instanceColor.needsUpdate = true;
     }
 
-    // Distances are framed for the tall desktop stage; a square phone stage backs off as far, a portrait one further.
-    const cam = camera as THREE.PerspectiveCamera;
-    const fit = Math.max(1.45, 1.2 / (cam.aspect || 1));
+    // Distances are framed for a landscape stage; a portrait phone backs off to keep the width.
+    const aspect = (camera as THREE.PerspectiveCamera).aspect || 1;
+    const fit = Math.max(1, 1.2 / aspect);
     const goal = { ...toWorld(shot.focus.x, shot.focus.y), d: shot.distance * fit, polar: shot.polar, az: shot.azimuth };
     if (!rig.current) rig.current = { fx: goal.x, fz: goal.z, d: goal.d, polar: goal.polar, az: goal.az };
     const r = rig.current;
-    // Frame-rate independent damping, quick enough that the flights keep their curve.
-    const k = 1 - Math.exp(-Math.min(delta, 0.1) * 4.5);
+    // Frame-rate independent damping: same travel at 30 and 120 fps.
+    const k = 1 - Math.exp(-Math.min(delta, 0.1) * 3.4);
     r.fx += (goal.x - r.fx) * k;
     r.fz += (goal.z - r.fz) * k;
     r.d += (goal.d - r.d) * k;
@@ -682,57 +390,6 @@ function Sheet({ review, steps, story, assets, inks, theme, frame, active, onRea
       r.fz + r.d * Math.sin(r.polar) * Math.cos(r.az)
     );
     camera.lookAt(r.fx, ty, r.fz);
-    camera.updateMatrixWorld();
-
-    // Light, fog, palette and trees of the season on screen.
-    applySet(L, seasonLight(shot.season, theme), r.d, time);
-
-    // Tilt-shift: focus on the subject; the sharp band sits at its height on screen.
-    scratch.a.set(r.fx, ty, r.fz);
-    out.post.focus = camera.position.distanceTo(scratch.a);
-    scratch.a.project(camera);
-    out.post.bandY = Math.min(0.8, Math.max(0.2, scratch.a.y * 0.5 + 0.5));
-
-    // The flag of the Place, two frames at 1.5 Hz.
-    const [fu, fv] = tileUv(Math.floor(time * 3) % 2 === 0 ? 'flag-0' : 'flag-1');
-    cast.tiles.setXY(0, fu, fv);
-    scratch.m.makeScale(FLAG_SIZE, FLAG_SIZE, 1).setPosition(0, heightAt(field, 50, 50), 0);
-    cast.mesh.setMatrixAt(0, scratch.m);
-
-    // The peloton rides the tip of the course being inked, pedalling at 8 frames a second.
-    const i = Math.floor(shot.revealed);
-    const frac = shot.revealed - i;
-    const ride = frac > 0.001 ? review.rides[i] : undefined;
-    const route = ride?.routeId ? review.routes[ride.routeId] : undefined;
-    for (let n = 0; n < PELOTON; n++) {
-      const slot = n + 1;
-      const at = frac - n * PELOTON_GAP;
-      if (!route || route.path.length < 4 || at <= 0) {
-        cast.mesh.setMatrixAt(slot, scratch.zero);
-        continue;
-      }
-      const points = route.path.length / 2;
-      const pi = Math.min(points - 2, Math.floor(at * (points - 1)));
-      const clampPct = (v: number): number => Math.min(100, Math.max(0, v));
-      const px = clampPct(route.path[pi * 2]);
-      const py = clampPct(route.path[pi * 2 + 1]);
-      const qx = clampPct(route.path[pi * 2 + 2]);
-      const qy = clampPct(route.path[pi * 2 + 3]);
-      const w = toWorld(px, py);
-      const wq = toWorld(qx, qy);
-      const h = heightAt(field, px, py);
-      // Facing: which way the course runs on screen.
-      scratch.a.set(w.x, h, w.z).project(camera);
-      scratch.b.set(wq.x, heightAt(field, qx, qy), wq.z).project(camera);
-      const side = scratch.b.x >= scratch.a.x ? 'r' : 'l';
-      const pedal = (Math.floor(time * 8) + n) % 4;
-      const [u, v] = tileUv(`rider-${side}-${pedal}` as SpriteName);
-      cast.tiles.setXY(slot, u, v);
-      scratch.m.makeScale(RIDER_SIZE, RIDER_SIZE, 1).setPosition(w.x, h, w.z);
-      cast.mesh.setMatrixAt(slot, scratch.m);
-    }
-    cast.tiles.needsUpdate = true;
-    cast.mesh.instanceMatrix.needsUpdate = true;
 
     const moving =
       Math.abs(goal.x - r.fx) + Math.abs(goal.z - r.fz) + Math.abs(goal.d - r.d) > 0.002 ||
@@ -744,20 +401,18 @@ function Sheet({ review, steps, story, assets, inks, theme, frame, active, onRea
     }
   });
 
-  const haloColor = useMemo(() => new THREE.Color(1.8, 1.2, 0.65), []);
+  const pole = heightAt(field, 50, 50);
   // Translucent ribbons: no depth writes, drawn after the relief, nudged toward the camera.
   const ribbon = { transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
   return (
     <>
-      <fog ref={fogRef} attach="fog" args={['#ffffff', 10, 40]} />
-      <hemisphereLight ref={fill} args={['#ffffff', inks.paper, 1.4]} />
+      <hemisphereLight args={['#ffffff', inks.paper, 1.7]} />
       <directionalLight
-        ref={sun}
-        position={[-4, 9, 8]}
+        position={[-6, 9, -5]}
         intensity={2}
         castShadow
         shadow-mapSize={[1024, 1024]}
-        shadow-bias={-0.0005}
+        shadow-bias={-0.0004}
         shadow-normalBias={0.02}
         shadow-camera-left={-7.5}
         shadow-camera-right={7.5}
@@ -766,15 +421,19 @@ function Sheet({ review, steps, story, assets, inks, theme, frame, active, onRea
         shadow-camera-near={1}
         shadow-camera-far={30}
       />
-      <mesh geometry={terrain} receiveShadow>
-        <meshLambertMaterial map={texture} />
+      {/* The print keeps its exact inks (the hillshade is in it); a shadow-only twin takes the columns' shadows. */}
+      <mesh geometry={terrain}>
+        <meshBasicMaterial map={texture} />
+      </mesh>
+      <mesh geometry={terrain} receiveShadow renderOrder={0}>
+        <shadowMaterial transparent opacity={0.26} depthWrite={false} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
       </mesh>
       <mesh geometry={skirt}>
         <meshLambertMaterial color={inks['--map-contour']} side={THREE.DoubleSide} />
       </mesh>
       <mesh position={[0.35, -BASE_DEPTH - 0.01, 0.35]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[SHEET * 1.55, SHEET * 1.55]} />
-        <meshBasicMaterial map={shadowTexture} transparent depthWrite={false} opacity={0.5} fog={false} />
+        <meshBasicMaterial map={shadowTexture} transparent depthWrite={false} opacity={0.5} />
       </mesh>
       <mesh ref={haloMesh} geometry={seasonHalo.geometry} renderOrder={1}>
         <meshBasicMaterial ref={haloInk} color={inks.paper} {...ribbon} />
@@ -799,77 +458,237 @@ function Sheet({ review, steps, story, assets, inks, theme, frame, active, onRea
           </mesh>
         </group>
       ))}
-      <instancedMesh ref={columns} args={[column, undefined, marks.length]} castShadow receiveShadow frustumCulled={false}>
+      <instancedMesh ref={columns} args={[column, undefined, marks.length]} castShadow frustumCulled={false}>
         <meshLambertMaterial color="#ffffff" />
       </instancedMesh>
-      <instancedMesh ref={caps} args={[column, undefined, marks.length]} frustumCulled={false}>
-        <meshBasicMaterial color="#ffffff" fog={false} />
-      </instancedMesh>
-      <primitive object={dressing.mesh} />
-      <primitive object={actors.mesh} />
-      {practicals.map((p, i) => (
-        <group key={i} position={[p.wx, p.ground + p.lift, p.wz]}>
-          <pointLight
-            ref={(light) => {
-              lamps.current[i] = light;
-            }}
-            color="#ffb45a"
-            intensity={0}
-            distance={2.4}
-            decay={2}
-          />
-          <sprite
-            ref={(sprite) => {
-              halos.current[i] = sprite;
-            }}
-            scale={[0.32, 0.32, 1]}
-          >
-            <spriteMaterial map={glow} color={haloColor} transparent depthWrite={false} blending={THREE.AdditiveBlending} fog={false} />
-          </sprite>
-        </group>
-      ))}
+      {/* Geodetic point of the Place de la Féchère: a three-sided mark on a pole */}
+      <group position={[0, pole, 0]}>
+        <mesh position={[0, 0.3, 0]} castShadow>
+          <cylinderGeometry args={[0.014, 0.014, 0.6, 6]} />
+          <meshBasicMaterial color={inks.label} />
+        </mesh>
+        <mesh position={[0, 0.66, 0]} rotation={[Math.PI, 0, 0]} castShadow>
+          <coneGeometry args={[0.11, 0.18, 3]} />
+          <meshBasicMaterial color={inks.label} />
+        </mesh>
+      </group>
+      <Peloton review={review} steps={steps} story={story} field={field} inks={inks} />
     </>
   );
 }
 
-/** Takes over drawing: the scene at pixel resolution through the pixel pipeline. */
-function PixelRenderer({ frame }: { frame: FrameState }): null {
-  const { gl, scene, camera } = useThree();
-  const pipeline = useMemo(() => new PixelPipeline(), []);
-  const buffer = useMemo(() => new THREE.Vector2(), []);
-  const uploaded = useRef('');
-  useEffect(() => () => pipeline.dispose(), [pipeline]);
-  useFrame(() => {
-    gl.getDrawingBufferSize(buffer);
-    pipeline.setSize(buffer.x, buffer.y);
-    if (uploaded.current !== frame.paletteKey) {
-      uploaded.current = frame.paletteKey;
-      pipeline.setPalette(frame.palette);
-    }
-    pipeline.render(gl, scene, camera as THREE.PerspectiveCamera, frame.post);
-  }, 1);
-  return null;
+interface CastState {
+  lap: Lap;
+  size: number;
+  sprint: boolean;
+  seed: number;
+  /** 0–1, eased toward 1 while its chapter is on screen and back to 0 after. */
+  weight: number;
+  /** Peloton clock time it rolled out. */
+  start: number;
+}
+
+interface PelotonProps {
+  review: YearReview;
+  steps: StoryStep[];
+  story: StoryStore;
+  field: Heightfield;
+  inks: SheetInks;
 }
 
 /**
- * Canvas pixel ratio for a whole number of screen pixels per art pixel, about PIXEL_ROWS rows
- * whatever the screen. Measured on the stage (the canvas fills it), kept in sync on resize.
+ * The living figures. Every frame: decide which pelotons the chapter shows, ease each in or out,
+ * then pose every rider (place on its lap, heading, pedal stroke, legs by IK) into five instanced
+ * meshes. The loop keeps drawing while any rider is on the sheet.
  */
-function usePixelRatio(): number {
-  const [ratio, setRatio] = useState(0.5);
-  useEffect(() => {
-    const measure = (): void => {
-      const stage = document.querySelector('[data-scene]');
-      const height = stage?.getBoundingClientRect().height ?? window.innerHeight;
-      const dpr = window.devicePixelRatio || 1;
-      const scale = Math.max(2, Math.round((height * dpr) / PIXEL_ROWS));
-      setRatio(dpr / scale);
-    };
-    measure();
-    window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, []);
-  return ratio;
+function Peloton({ review, steps, story, field, inks }: PelotonProps): React.ReactElement {
+  const { invalidate } = useThree();
+  const parts = useMemo(() => figureParts(), []);
+  useEffect(() => () => disposeParts(parts), [parts]);
+
+  // One lap per ride (its course, or out to its column and back), one per course, one round the Place.
+  const laps = useMemo(() => {
+    const clock = rideClock(review);
+    const courses = new Map<string, Lap>();
+    Object.values(review.routes).forEach((route) => courses.set(route.id, buildLap(route.path)));
+    const rides = review.rides.map((ride, i) => {
+      const course = ride.routeId ? courses.get(ride.routeId) : undefined;
+      return course ?? clockLap(clock[i].angle, Math.hypot(clock[i].x - 50, clock[i].y - 50));
+    });
+    const mean = review.rides.length ? review.rides.reduce((sum, r) => sum + r.riders, 0) / review.rides.length : 12;
+    return { rides, courses, place: placeLap(), clubSize: castSize(mean) };
+  }, [review]);
+
+  const colours = useMemo(
+    () => ({
+      club: new THREE.Color(inks.route),
+      jerseys: JERSEYS.map((c) => new THREE.Color(c)),
+      helmets: HELMETS.map((c) => new THREE.Color(c)),
+    }),
+    [inks]
+  );
+
+  const bikes = useRef<THREE.InstancedMesh>(null);
+  const bodies = useRef<THREE.InstancedMesh>(null);
+  const heads = useRef<THREE.InstancedMesh>(null);
+  const legs = useRef<THREE.InstancedMesh>(null);
+  const state = useRef({ clock: 0, casts: new Map<string, CastState>() });
+  const tick = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (tick.current !== null) window.clearTimeout(tick.current);
+    },
+    []
+  );
+  const work = useRef({
+    sample: { x: 0, y: 0, dx: 1, dy: 0 } as LapSample,
+    figure: new THREE.Matrix4(),
+    local: new THREE.Matrix4(),
+    part: new THREE.Matrix4(),
+    scale: new THREE.Matrix4(),
+    position: new THREE.Vector3(),
+    size: new THREE.Vector3(),
+    yaw: new THREE.Quaternion(),
+    roll: new THREE.Quaternion(),
+    up: new THREE.Vector3(0, 1, 0),
+    forward: new THREE.Vector3(1, 0, 0),
+  });
+
+  useFrame((_, delta) => {
+    const meshes = [bikes.current, bodies.current, heads.current, legs.current];
+    if (meshes.some((m) => !m)) return;
+    const [bikeMesh, bodyMesh, headMesh, legMesh] = meshes as THREE.InstancedMesh[];
+    const dt = Math.min(delta, 0.1);
+    const live = state.current;
+    live.clock += dt;
+    const now = live.clock;
+
+    // Which pelotons this chapter shows.
+    const { step, t } = story.get();
+    const current = steps[Math.min(Math.max(step, 0), steps.length - 1)];
+    const shot = sceneShot(review, steps, step, t);
+    const wanted = new Map<string, Omit<CastState, 'weight' | 'start'>>();
+    if (current?.kind === 'intro') {
+      wanted.set('place', { lap: laps.place, size: laps.clubSize, sprint: false, seed: 7 });
+    } else if (current?.kind === 'month') {
+      review.rides.forEach((ride, i) => {
+        // The three latest rides of the month keep their peloton; older ones have ridden home.
+        if (ride.month === current.month && shot.revealed - i > 0 && shot.revealed - i < 3.5) {
+          wanted.set(`r${i}`, { lap: laps.rides[i], size: castSize(ride.riders), sprint: false, seed: i + 11 });
+        }
+      });
+    } else if (current?.kind === 'record' && shot.spot !== null) {
+      const ride = review.rides[shot.spot];
+      if (ride) wanted.set(`r${shot.spot}`, { lap: laps.rides[shot.spot], size: castSize(ride.riders), sprint: true, seed: shot.spot + 11 });
+    } else if (current?.kind === 'routes') {
+      (shot.highlight ?? []).forEach((id, k) => {
+        const lap = laps.courses.get(id);
+        if (lap) wanted.set(`c${id}`, { lap, size: 12, sprint: false, seed: 300 + k });
+      });
+    }
+    wanted.forEach((cast, key) => {
+      const had = live.casts.get(key);
+      if (had) had.sprint = cast.sprint;
+      else live.casts.set(key, { ...cast, weight: 0, start: now });
+    });
+
+    const ease = 1 - Math.exp(-dt * 4);
+    const w = work.current;
+    let n = 0;
+    live.casts.forEach((cast, key) => {
+      const target = wanted.has(key) ? 1 : 0;
+      cast.weight += (target - cast.weight) * ease;
+      if (target === 0 && cast.weight < 0.01) {
+        live.casts.delete(key);
+        return;
+      }
+      const grow = 1 - Math.pow(1 - cast.weight, 2);
+      const rows = Math.ceil(cast.size / 2);
+      const pace = cast.sprint ? 1.45 : 1;
+      for (let j = 0; j < cast.size && n < CAPACITY; j++, n++) {
+        const { row, lane } = formation(j, cast.size);
+        const r = hash01(cast.seed, j);
+        // The peloton breathes: each rider drifts a little along and across its slot.
+        const along = SPEED * pace * (now - cast.start) + (rows - row) * ROW_GAP + 0.4 * Math.sin(now * 0.7 + r * 40);
+        const s = sampleLap(cast.lap, along, w.sample);
+        const across = lane * LANE + 0.1 * Math.sin(now * 0.5 + r * 25);
+        const x = s.x - s.dy * across;
+        const y = s.y + s.dx * across;
+        const at = toWorld(x, y);
+        w.position.set(at.x, heightAt(field, x, y), at.z);
+        w.yaw.setFromAxisAngle(w.up, Math.atan2(-s.dy, s.dx));
+        const phase = now * CADENCE * 2 * Math.PI * pace + r * 2 * Math.PI;
+        // Out of the saddle on a record: the bike rocks under the rider.
+        if (cast.sprint) w.yaw.multiply(w.roll.setFromAxisAngle(w.forward, 0.16 * Math.sin(phase)));
+        const scale = FIGURE * grow;
+        w.figure.compose(w.position, w.yaw, w.size.set(scale, scale, scale));
+        bikeMesh.setMatrixAt(n, w.figure);
+
+        const bob = 0.012 * Math.sin(2 * phase);
+        const hip = cast.sprint ? { x: BODY.hip.x + 0.1, y: BODY.hip.y + 0.08 + bob } : { x: BODY.hip.x, y: BODY.hip.y + bob };
+        w.local.makeTranslation(hip.x - BODY.hip.x, hip.y - BODY.hip.y, 0);
+        w.part.multiplyMatrices(w.figure, w.local);
+        bodyMesh.setMatrixAt(n, w.part);
+        headMesh.setMatrixAt(n, w.part);
+
+        for (let side = 0; side < 2; side++) {
+          const leg = pedalLeg(phase + side * Math.PI, hip);
+          const z = side === 0 ? LEG_SIDE : -LEG_SIDE;
+          const bones = [
+            [leg.hip, leg.knee],
+            [leg.knee, leg.foot],
+          ] as const;
+          bones.forEach(([a, b], k) => {
+            const length = Math.hypot(b.x - a.x, b.y - a.y);
+            w.local.makeRotationZ(Math.atan2(b.y - a.y, b.x - a.x));
+            w.local.multiply(w.scale.makeScale(length, 1, 1));
+            w.local.setPosition(a.x, a.y, z);
+            w.part.multiplyMatrices(w.figure, w.local);
+            legMesh.setMatrixAt(n * 4 + side * 2 + k, w.part);
+          });
+        }
+
+        // Mostly the club kit; a few riders in their own jerseys.
+        bodyMesh.setColorAt(n, r < 0.62 ? colours.club : colours.jerseys[Math.floor(hash01(cast.seed + 1, j) * JERSEYS.length)]);
+        headMesh.setColorAt(n, colours.helmets[r < 0.31 || r > 0.81 ? 1 : 0]);
+      }
+    });
+
+    bikeMesh.count = n;
+    bodyMesh.count = n;
+    headMesh.count = n;
+    legMesh.count = n * 4;
+    for (const mesh of meshes as THREE.InstancedMesh[]) {
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
+    // Riders on the sheet: keep drawing, at 30 fps when nothing else moves (the camera wakes the
+    // loop at full rate on its own), so a phone is not kept busy by the riders alone.
+    if (live.casts.size > 0 && tick.current === null) {
+      tick.current = window.setTimeout(() => {
+        tick.current = null;
+        invalidate();
+      }, RIDER_FRAME_MS);
+    }
+  });
+
+  const body = { castShadow: true, frustumCulled: false } as const;
+  return (
+    <>
+      <instancedMesh ref={bikes} args={[parts.bike, undefined, CAPACITY]} {...body}>
+        <meshLambertMaterial color={inks.label} />
+      </instancedMesh>
+      <instancedMesh ref={bodies} args={[parts.body, undefined, CAPACITY]} {...body}>
+        <meshLambertMaterial color="#ffffff" />
+      </instancedMesh>
+      <instancedMesh ref={heads} args={[parts.head, undefined, CAPACITY]} {...body}>
+        <meshLambertMaterial color="#ffffff" />
+      </instancedMesh>
+      <instancedMesh ref={legs} args={[parts.leg, undefined, CAPACITY * 4]} {...body}>
+        <meshLambertMaterial color={inks.label} />
+      </instancedMesh>
+    </>
+  );
 }
 
 export interface YearSceneProps {
@@ -890,25 +709,22 @@ export default function YearScene({ review, steps, story, theme, active, onReady
   // stylesheet resolves during this render are already the new sheet's.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `theme` is the cache key of a DOM read
   const inks = useMemo<SheetInks>(() => readInks(), [theme]);
-  const frame = useMemo(() => newFrameState(), []);
-  const dpr = usePixelRatio();
 
   if (!assets) return null;
   return (
     <Canvas
       flat
-      shadows="percentage"
+      shadows
       frameloop={active ? 'demand' : 'never'}
-      dpr={dpr}
-      // Pixel art: no MSAA, and the browser upscales the small canvas without smoothing.
-      gl={{ antialias: false, alpha: false, powerPreference: 'high-performance' }}
-      style={{ imageRendering: 'pixelated' }}
+      // DPR capped below 2 and no MSAA on dense screens: their pixels already smooth the edges.
+      dpr={[1, 1.75]}
+      gl={{ alpha: true, antialias: window.devicePixelRatio < 1.5, powerPreference: 'high-performance' }}
       camera={{ fov: 30, near: 0.5, far: 90, position: [0, 25, 0.01] }}
+      onCreated={({ gl }) => gl.setClearColor(0x000000, 0)}
       aria-hidden="true"
       tabIndex={-1}
     >
-      <Sheet review={review} steps={steps} story={story} assets={assets} inks={inks} theme={theme} frame={frame} active={active} onReady={onReady} />
-      <PixelRenderer frame={frame} />
+      <Sheet review={review} steps={steps} story={story} assets={assets} inks={inks} onReady={onReady} />
     </Canvas>
   );
 }
