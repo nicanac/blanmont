@@ -1,0 +1,62 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const m = vi.hoisted(() => ({
+  getRideReviewSettings: vi.fn(),
+  rideReviewRequestsFor: vi.fn(),
+  rideFeedbackFor: vi.fn(),
+  cookieValue: undefined as string | undefined,
+}));
+vi.mock('@/app/lib/firebase/ride-review-settings', () => ({ getRideReviewSettings: m.getRideReviewSettings }));
+vi.mock('@/app/lib/ride-review-loader', () => ({
+  rideReviewRequestsFor: m.rideReviewRequestsFor,
+  rideFeedbackFor: m.rideFeedbackFor,
+}));
+vi.mock('next/headers', () => ({
+  cookies: async () => ({ get: () => (m.cookieValue ? { value: m.cookieValue } : undefined) }),
+}));
+
+import { loadHomeRideReview } from '@/app/lib/home-ride-review';
+
+const ballot = { riders: [{ memberId: 'm-bob', name: 'Bob', group: 'B' }], mine: null };
+const ride = (eventId: string, over = {}) => ({
+  eventId,
+  isoDate: '2026-12-12',
+  location: 'Blanmont',
+  traces: [],
+  kudos: ballot,
+  ...over,
+});
+
+describe('loadHomeRideReview', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    m.cookieValue = undefined;
+    m.getRideReviewSettings.mockResolvedValue({ closeWeekday: 4 });
+    m.rideReviewRequestsFor.mockResolvedValue([ride('e-sat')]);
+    m.rideFeedbackFor.mockResolvedValue([]);
+  });
+
+  it('gives a guest nothing, reading nothing', async () => {
+    expect(await loadHomeRideReview(null, [], [], '2026-12-13')).toEqual({ pending: [], feedback: null });
+    expect(m.rideReviewRequestsFor).not.toHaveBeenCalled();
+  });
+
+  it('returns the vote still to cast, with the closing weekday from the settings', async () => {
+    const result = await loadHomeRideReview('m-ana', [], [], '2026-12-13');
+    expect(result.pending).toEqual([ride('e-sat')]);
+    expect(m.rideReviewRequestsFor).toHaveBeenCalledWith('m-ana', [], [], '2026-12-13', 4);
+    expect(m.rideFeedbackFor).toHaveBeenCalledWith([], '2026-12-13', 4);
+  });
+
+  it('drops the rides closed with « Pas cette fois » and the questions already answered', async () => {
+    m.cookieValue = 'e-old';
+    m.rideReviewRequestsFor.mockResolvedValue([
+      ride('e-sat', { kudos: { ...ballot, mine: { nomineeId: 'm-bob', reasons: [] } } }),
+      ride('e-old'),
+    ]);
+    m.rideFeedbackFor.mockResolvedValue([{ eventId: 'e-sat', isoDate: '2026-12-12', location: 'B', traces: [] }]);
+    const result = await loadHomeRideReview('m-ana', [], [], '2026-12-13');
+    expect(result.pending).toEqual([]);
+    expect(result.feedback?.eventId).toBe('e-sat');
+  });
+});
