@@ -227,6 +227,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.142.0] - 2026-12-13
+
+### Added
+- feat(carte): /annee pulls out to all of Belgium, no trace cut (#600) (`be7b991f`)
 ## [0.141.0] - 2026-12-13
 
 ### Added
