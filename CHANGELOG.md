@@ -219,6 +219,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.136.0] - 2026-12-13
+
+### Added
+- feat(carte): « L’année du club » tells the season on a 3D relief of the territory, ride by ride (#592) (`f69d0be5`)
 ## [0.135.2] - 2026-12-13
 
 ### Fixed
