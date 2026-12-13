@@ -35,8 +35,6 @@ export interface SceneShot {
   polar: number;
   /** Turn around the target, radians (0 = north up). */
   azimuth: number;
-  /** Day of the season on screen, as a fraction of the year (0 = 1 January): light, fog and trees follow it. */
-  season: number;
 }
 
 /** Vertical exaggeration of the 3D relief: the Brabant's 164 m of relief would be flat at true scale. */
@@ -123,11 +121,6 @@ const clamp01 = (v: number): number => Math.min(1, Math.max(0, v));
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 const outCubic = (t: number): number => 1 - Math.pow(1 - t, 3);
-/** Shortest way round a cycle of length 1 (the year as a fraction), so a flight never crosses the seasons backwards. */
-function mixCyclic(a: number, b: number, t: number): number {
-  const d = ((((b - a) % 1) + 1.5) % 1) - 0.5;
-  return (((a + d * t) % 1) + 1) % 1;
-}
 
 /**
  * CSS-style cubic Bézier easing (P0 = 0,0 and P3 = 1,1), solved for x by Newton steps with a
@@ -182,6 +175,8 @@ const FLIGHT = cubicBezier(0.62, 0, 0.16, 1);
 export const FLIGHT_SHARE = 0.3;
 const HOP = 0.3;
 const PUSH_IN = 0.03;
+/** Half a turn: the camera looks in from the month's side of the clock, not across the sheet. */
+const VIEW_SIDE = Math.PI;
 /** Freeze orbit of the first record: 52°, held a moment at the apex, then back two thirds. */
 const ORBIT = (52 * Math.PI) / 180;
 
@@ -190,8 +185,6 @@ interface Pose {
   distance: number;
   polar: number;
   azimuth: number;
-  /** Day of the season shown, as a fraction of the year (0 = 1 January): drives light, fog and trees. */
-  season: number;
 }
 
 function orbitShape(h: number): number {
@@ -215,19 +208,17 @@ function chapterPose(review: YearReview, steps: StoryStep[], step: StoryStep, h:
         distance: mix(24, 19, FLIGHT(h)),
         polar: mix(0.12, 0.8, FLIGHT(h)),
         azimuth: mix(opening + 0.35, opening, FLIGHT(h)),
-        season: firstSpan[0] / TAU,
       };
     case 'month': {
       const [start, end] = monthSpan(step.month, year);
       const angle = mix(start, end, mix(0.2, 0.8, h));
       const sector = clockPoint(angle);
       return {
-        // Aimed short of the month, so the far edge of the sheet stays in frame, not the sky.
-        focus: { x: mix(CENTRE.x, sector.x, 0.3), y: mix(CENTRE.y, sector.y, 0.3) },
-        distance: 16 * (1 - PUSH_IN * h),
-        polar: 0.8,
+        // Close on the month's arc of the clock, where its pelotons ride, Blanmont behind it.
+        focus: { x: mix(CENTRE.x, sector.x, 0.78), y: mix(CENTRE.y, sector.y, 0.78) },
+        distance: 9.5 * (1 - PUSH_IN * h),
+        polar: 0.9,
         azimuth: -angle,
-        season: angle / TAU,
       };
     }
     case 'record': {
@@ -235,34 +226,32 @@ function chapterPose(review: YearReview, steps: StoryStep[], step: StoryStep, h:
       const route = ride?.routeId ? review.routes[ride.routeId] : undefined;
       const angle = ride ? dayAngle(ride.isoDate, year) : 0;
       const mark = clockPoint(angle);
-      // No course: the camera comes to the column itself.
-      // Pulled a third of the way back to Blanmont, so the far edge of the sheet stays in frame.
+      // No course: the camera comes close to the column, where its peloton circles.
+      // A course: framed on the course, pulled a third of the way back to Blanmont.
       const target = route ? pathCentre(route.path) : mark;
-      const focus = { x: mix(CENTRE.x, target.x, route ? 0.65 : 0.4), y: mix(CENTRE.y, target.y, route ? 0.65 : 0.4) };
+      const focus = { x: mix(CENTRE.x, target.x, route ? 0.65 : 0.7), y: mix(CENTRE.y, target.y, route ? 0.65 : 0.7) };
       const base = nearestTurn(-angle, yearEnd) + 0.25;
       const orbit = step.order === 0 ? orbitShape(h) : 0;
       return {
         focus,
-        distance: (route ? 14 : 12) * (1 - 0.1 * orbit),
+        distance: (route ? 13 : 8.5) * (1 - 0.1 * orbit),
         polar: 0.74 + 0.08 * orbit,
         azimuth: base + (step.order === 0 ? ORBIT * orbit : 0.15 * h),
-        season: angle / TAU,
       };
     }
     case 'carre-vert':
       // Top-down, a slow high push: the whole season at once.
-      return { focus: CENTRE, distance: mix(22, 19.5, h), polar: mix(0.42, 0.34, h), azimuth: mix(yearEnd - 0.2, yearEnd - 0.35, h), season: 0.62 };
+      return { focus: CENTRE, distance: mix(22, 19.5, h), polar: mix(0.42, 0.34, h), azimuth: mix(yearEnd - 0.2, yearEnd - 0.35, h) };
     case 'routes':
       // Half orbit around the favourites.
-      return { focus: CENTRE, distance: 18.5, polar: 0.8, azimuth: mix(yearEnd - 0.35, yearEnd - 1.25, smooth(h)), season: 0.7 };
+      return { focus: CENTRE, distance: 16, polar: 0.8, azimuth: mix(yearEnd - 0.35, yearEnd - 1.25, smooth(h)) };
     case 'end':
-      // Pull-back: out-cubic, the season shrinks to a model on the table and turns to winter.
+      // Pull-back: out-cubic, the season shrinks to a model on the table.
       return {
         focus: CENTRE,
         distance: mix(14, 32, outCubic(h)),
         polar: mix(0.8, 0.2, outCubic(h)),
         azimuth: mix(yearEnd - 1.25, yearEnd - 1.45, h),
-        season: mixCyclic(0.8, 0.97, h),
       };
   }
 }
@@ -307,8 +296,9 @@ export function sceneShot(review: YearReview, steps: StoryStep[], index: number,
       distance: mix(from.distance, to.distance, p) * hop,
       polar: mix(from.polar, to.polar, p),
       azimuth: mix(from.azimuth, nearestTurn(to.azimuth, from.azimuth), p),
-      season: mixCyclic(from.season, to.season, p),
     };
   }
-  return { ...shared, ...pose };
+  // Every pose is written as if seen across Blanmont; the camera stands on the near side instead,
+  // at the month's own arc of the clock, so its columns and pelotons are in front of it.
+  return { ...shared, ...pose, azimuth: pose.azimuth + VIEW_SIDE };
 }
