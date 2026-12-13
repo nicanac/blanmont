@@ -223,6 +223,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.139.1] - 2026-12-13
+
+### Fixed
+- fix(accueil): once you have voted, the rider of the day shows on the post-ride card above the route questions still open (#596) (`6e6eb1a4`)
 ## [0.139.0] - 2026-12-13
 
 ### Added
