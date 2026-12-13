@@ -107,7 +107,7 @@ export async function rideReviewRequestsFor(
 /**
  * What the riders said of the rides still in their review window (closing weekday set in
  * /admin/settings, like rideReviewRequestsFor), newest ride first: the traces that got a review
- * and the « Coureur du jour » so far; only rides with at least one answer. Never throws: the
+ * (most reviewed first) and the « Coureur du jour » so far; only rides with at least one answer. Never throws: the
  * home page must render without it.
  */
 export async function rideFeedbackFor(
@@ -148,7 +148,11 @@ export async function rideFeedbackFor(
           ),
           getRideKudos(event.id),
         ]);
-        const answered = traces.filter((t): t is RideFeedbackTrace => t !== null);
+        // The trace most riders reviewed first (their words lead the quotes too); a tie keeps
+        // the ride's own order (main trace, then the extra groups). Array#sort is stable.
+        const answered = traces
+          .filter((t): t is RideFeedbackTrace => t !== null)
+          .sort((a, b) => b.count - a.count);
         const tally = tallyRideKudos(votes);
         const riderOfTheDay = tally ? withWinnerPhotos(tally, await memberPhotos()) : null;
         if (answered.length === 0 && !riderOfTheDay) return null;
