@@ -1,0 +1,7 @@
+{
+  "size": 257,
+  "extentKm": 32,
+  "min": 32,
+  "max": 196,
+  "source": "AWS Terrain Tiles (Terrarium, zoom 12): SRTM / EU-DEM via Mapzen"
+}

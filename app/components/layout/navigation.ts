@@ -93,6 +93,12 @@ export const clubLife: NavItem[] = [
     icon: TrophySquareIcon,
   },
   {
+    name: 'L’année du club',
+    description: 'La saison en relief : sorties, records et parcours',
+    href: '/annee',
+    icon: MapIcon,
+  },
+  {
     name: 'Galerie et souvenirs',
     description: 'Photos et récits des sorties au fil des saisons',
     href: '/galerie',
@@ -152,4 +158,4 @@ export const footerNavigation: FooterLinkColumn[] = [
 ];
 
 /** Routes that light up the "Le Club" menu (its mega-menu links and their sub-pages). */
-export const CLUB_PATHS = ['/le-club', '/securite', '/rejoindre', '/contact', '/leaderboard', '/galerie', '/traces'];
+export const CLUB_PATHS = ['/le-club', '/securite', '/rejoindre', '/contact', '/leaderboard', '/galerie', '/traces', '/annee'];
