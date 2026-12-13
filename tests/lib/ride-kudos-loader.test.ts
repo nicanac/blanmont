@@ -92,6 +92,17 @@ describe('loadRideRiders / loadRideKudosView', () => {
     expect(view.ballot?.riders).toEqual([riders[1]]);
   });
 
+  it("gives the riders and the rider of the day the member's current photo", async () => {
+    getMembers.mockResolvedValue([
+      { id: 'm-ana', name: 'Ana', photoUrl: 'https://placehold.co/400x400' },
+      { id: 'm-bob', name: 'Bob', photoUrl: 'https://res.cloudinary.com/x/bob.jpg' },
+    ]);
+    const view = await loadRideKudosView({ id: 'e1', isoDate: '2026-12-05' }, 'm-ana', true);
+    expect(view.ballot?.riders).toEqual([{ ...riders[1], photoUrl: 'https://res.cloudinary.com/x/bob.jpg' }]);
+    expect(view.result?.winners[0]).toMatchObject({ name: 'Bob', photoUrl: 'https://res.cloudinary.com/x/bob.jpg' });
+    expect((await loadRideRiders({ id: 'e1', isoDate: '2026-12-05' }))[0]).not.toHaveProperty('photoUrl');
+  });
+
   it("builds the member's view from the riders and the votes", async () => {
     const view = await loadRideKudosView({ id: 'e1', isoDate: '2026-12-05' }, 'm-ana', true);
     expect(view.ballot?.riders).toEqual([riders[1]]);

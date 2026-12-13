@@ -8,6 +8,7 @@
  * check-in list are in app/lib/ride-kudos-loader.ts. The vote is open during the ride's review
  * window (app/lib/ride-review: from the day after the ride to its closing weekday).
  */
+import { isRealPhotoUrl } from './avatar';
 import type { PollPrefillRecord, PollRespondent } from './poll-attendance';
 
 /** The reasons a member can tick, in display order. Ids are stored; labels are read. */
@@ -69,6 +70,8 @@ export interface RideRider {
   name: string;
   /** Group code ('A', 'B', 'BC'…); '' when unknown. */
   group: string;
+  /** The member's current photo (a real one only, isRealPhotoUrl); absent: initials. */
+  photoUrl?: string;
 }
 
 /** What the member sees to vote: the other riders of the ride and their own vote, if any. */
@@ -83,6 +86,8 @@ export interface RideKudosBallot {
 export interface RideKudosWinner {
   memberId: string;
   name: string;
+  /** The member's current photo (a real one only); absent: the avatar shows the initials. */
+  photoUrl?: string;
   votes: number;
   /** Reasons given for this rider, most given first. */
   reasons: { id: RideKudosReason; label: string; count: number }[];
@@ -194,6 +199,30 @@ export function tallyRideKudos(votes: readonly RideKudosVote[]): RideKudosResult
     .sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }));
 
   return { voters: valid.length, winners };
+}
+
+/**
+ * The result with each winner's CURRENT photo (votes store the nominee's name only), from the
+ * members or riders read alongside. Placeholders and the default avatar are left out, so the
+ * avatar shows the initials; a winner not in the list keeps none.
+ */
+export function withWinnerPhotos(
+  result: RideKudosResult | null,
+  people: readonly { memberId?: string; id?: string; photoUrl?: string }[]
+): RideKudosResult | null {
+  if (!result) return null;
+  const photoById = new Map<string, string>();
+  for (const p of people) {
+    const id = p.memberId || p.id;
+    if (id && isRealPhotoUrl(p.photoUrl)) photoById.set(id, p.photoUrl.trim());
+  }
+  return {
+    ...result,
+    winners: result.winners.map((w) => {
+      const photoUrl = photoById.get(w.memberId);
+      return photoUrl ? { ...w, photoUrl } : w;
+    }),
+  };
 }
 
 /** "1 vote" / "3 votes". */

@@ -2,6 +2,7 @@
  * Server side of the « Coureur du jour » vote (app/lib/ride-kudos): who rode a ride, the votes
  * cast, and what one member sees of them. Admin SDK reads.
  */
+import { isRealPhotoUrl } from './avatar';
 import { getEventAttendance } from './firebase/attendance';
 import { getMembers } from './firebase/members';
 import { getRideKudos } from './firebase/ride-kudos';
@@ -11,6 +12,7 @@ import {
   rideKudosBallot,
   rideRiders,
   tallyRideKudos,
+  withWinnerPhotos,
   type RideKudosBallot,
   type RideKudosResult,
   type RideKudosVote,
@@ -20,7 +22,8 @@ import type { CalendarEvent } from '../types';
 
 /**
  * The riders of a ride: check-in list, completed by the « présent » poll answers (rideRiders),
- * under `/members` ids (sheet check-ins re-keyed, app/lib/ride-members).
+ * under `/members` ids (sheet check-ins re-keyed, app/lib/ride-members), with each member's
+ * current photo (real photos only) for the rider-of-the-day avatar.
  */
 export async function loadRideRiders(
   event: Pick<CalendarEvent, 'id' | 'isoDate'>
@@ -30,7 +33,11 @@ export async function loadRideRiders(
     pollRespondentsForRide(event.isoDate),
     getMembers(),
   ]);
-  return rideRiders(withMemberIds(attendance, members), respondents);
+  const photoById = new Map(members.map((m) => [m.id, m.photoUrl]));
+  return rideRiders(withMemberIds(attendance, members), respondents).map((r) => {
+    const photoUrl = photoById.get(r.memberId);
+    return isRealPhotoUrl(photoUrl) ? { ...r, photoUrl: photoUrl.trim() } : r;
+  });
 }
 
 /** What a member sees of a ride's vote. */
@@ -59,7 +66,7 @@ export function rideKudosView(
   open: boolean
 ): RideKudosView {
   const ballot = open ? rideKudosBallot(memberId, riders, votes) : null;
-  const result = ballot && !ballot.mine ? null : tallyRideKudos(votes);
+  const result = ballot && !ballot.mine ? null : withWinnerPhotos(tallyRideKudos(votes), riders);
   const rider = Boolean(memberId) && riders.some((r) => r.memberId === memberId);
   return { open, ballot, result, rider };
 }

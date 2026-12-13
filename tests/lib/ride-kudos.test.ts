@@ -7,6 +7,7 @@ import {
   sanitizeKudosReasons,
   tallyRideKudos,
   votesWord,
+  withWinnerPhotos,
   type RideKudosVote,
 } from '@/app/lib/ride-kudos';
 import { pendingRideReviews, type RideReviewRequest } from '@/app/lib/ride-review';
@@ -148,6 +149,37 @@ describe('tallyRideKudos', () => {
       vote({ voterId: `m${i}`, nomineeId: 'm-bob', note: `n${i}`, createdAt: `2026-12-06T0${i}:00:00Z` })
     );
     expect(tallyRideKudos(votes)?.winners[0].notes).toEqual(['n4', 'n3', 'n2']);
+  });
+});
+
+describe('withWinnerPhotos', () => {
+  const votes: RideKudosVote[] = [
+    { voterId: 'm1', nomineeId: 'm-bob', nomineeName: 'Bob', reasons: [], createdAt: 't1' },
+    { voterId: 'm2', nomineeId: 'm-ana', nomineeName: 'Ana', reasons: [], createdAt: 't2' },
+  ];
+
+  it("puts each winner's current photo, by member id or rider id", () => {
+    const result = withWinnerPhotos(tallyRideKudos(votes), [
+      { id: 'm-bob', photoUrl: ' https://res.cloudinary.com/x/bob.jpg ' },
+      { memberId: 'm-ana', photoUrl: 'https://res.cloudinary.com/x/ana.jpg' },
+    ]);
+    expect(result?.winners.map((w) => [w.name, w.photoUrl])).toEqual([
+      ['Ana', 'https://res.cloudinary.com/x/ana.jpg'],
+      ['Bob', 'https://res.cloudinary.com/x/bob.jpg'],
+    ]);
+  });
+
+  it('leaves placeholders, the default avatar and unknown members on the initials', () => {
+    const result = withWinnerPhotos(tallyRideKudos(votes), [
+      { id: 'm-bob', photoUrl: 'https://placehold.co/400x400' },
+      { id: 'm-ana', photoUrl: '/images/default-avatar.svg' },
+    ]);
+    expect(result?.winners.every((w) => !('photoUrl' in w))).toBe(true);
+    expect(withWinnerPhotos(tallyRideKudos(votes), [])).toEqual(tallyRideKudos(votes));
+  });
+
+  it('keeps null for a ride without votes', () => {
+    expect(withWinnerPhotos(null, [{ id: 'm-bob', photoUrl: 'https://x/y.jpg' }])).toBeNull();
   });
 });
 

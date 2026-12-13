@@ -8,7 +8,7 @@ import { withMemberIds } from './ride-members';
 import { getRideKudos } from './firebase/ride-kudos';
 import { getTrace } from './firebase/traces';
 import { pollRespondentsForRide } from './poll-attendance-loader';
-import { rideKudosBallot, rideRiders, tallyRideKudos } from './ride-kudos';
+import { rideKudosBallot, rideRiders, tallyRideKudos, withWinnerPhotos } from './ride-kudos';
 import {
   inRideReviewWindow,
   memberRodeRide,
@@ -120,6 +120,15 @@ export async function rideFeedbackFor(
     .sort((a, b) => b.isoDate.localeCompare(a.isoDate));
   if (recent.length === 0) return [];
 
+  // Members are read once, and only when a ride has a rider of the day (their photo); a failed
+  // read leaves the avatar on the initials rather than dropping the strip.
+  let members: Promise<{ id: string; photoUrl?: string }[]> | null = null;
+  const memberPhotos = (): Promise<{ id: string; photoUrl?: string }[]> =>
+    (members ??= getMembers().catch((error) => {
+      console.error('Members not loaded for the rider-of-the-day photo:', error);
+      return [];
+    }));
+
   try {
     const rides = await Promise.all(
       recent.map(async (event): Promise<RideFeedbackSummary | null> => {
@@ -140,7 +149,8 @@ export async function rideFeedbackFor(
           getRideKudos(event.id),
         ]);
         const answered = traces.filter((t): t is RideFeedbackTrace => t !== null);
-        const riderOfTheDay = tallyRideKudos(votes);
+        const tally = tallyRideKudos(votes);
+        const riderOfTheDay = tally ? withWinnerPhotos(tally, await memberPhotos()) : null;
         if (answered.length === 0 && !riderOfTheDay) return null;
         const ride: RideFeedbackSummary = {
           eventId: event.id,
