@@ -908,18 +908,22 @@ html.dark .editorial-hero-surface-red {
   color: var(--color-snow);
 }
 
-/* Outfit guide (app/components/outfit/RideOutfitGuide.tsx): the folded line opens like a sheet
-   unfolding. ::details-content keeps the closed list findable; motion is opt-in. */
-.outfit-details::details-content {
+/* Outfit guide (app/components/outfit/RideOutfitGuide.tsx) and the ride feedback sheet of the
+   home cover (app/components/home/RideFeedbackStrip.tsx): the folded line opens like a sheet
+   unfolding. ::details-content keeps the closed text findable; motion is opt-in. */
+.outfit-details::details-content,
+.feedback-sheet::details-content {
   interpolate-size: allow-keywords;
   overflow: clip;
   contain: layout;
 }
-.outfit-details:not([open])::details-content {
+.outfit-details:not([open])::details-content,
+.feedback-sheet:not([open])::details-content {
   block-size: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .outfit-details::details-content {
+  .outfit-details::details-content,
+  .feedback-sheet::details-content {
     transition:
       block-size 0.35s var(--ease-plot),
       content-visibility 0.35s allow-discrete;

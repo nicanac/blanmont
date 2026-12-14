@@ -21,7 +21,7 @@ vi.mock('@/app/components/ride-kudos/RideKudosForm', () => ({
   ),
 }));
 
-import RideFeedbackStrip from '@/app/components/home/RideFeedbackStrip';
+import RideFeedbackStrip, { rideScore, winnersLine } from '@/app/components/home/RideFeedbackStrip';
 
 const one: RideFeedbackSummary = {
   eventId: 'e1',
@@ -41,16 +41,17 @@ const one: RideFeedbackSummary = {
 describe('RideFeedbackStrip', () => {
   it('shows the mean, the count and the comment of a single trace', () => {
     render(<RideFeedbackStrip ride={one} />);
-    expect(screen.getByText(/sortie du samedi 5 décembre/i)).toBeTruthy();
-    expect(screen.getByText('4,3')).toBeTruthy();
-    expect(screen.getByText('3 avis')).toBeTruthy();
+    expect(screen.getByText(/Retours · sortie du samedi 5 décembre/i)).toBeTruthy();
+    // Once in the folded summary, once on the trace's row.
+    expect(screen.getAllByText('4,3')).toHaveLength(2);
+    expect(screen.getAllByText('3 avis')).toHaveLength(2);
     expect(screen.getByText(/Superbe parcours/)).toBeTruthy();
     expect(screen.getByText('Ana')).toBeTruthy();
     const links = screen.getAllByRole('link').map((l) => l.getAttribute('href'));
     expect(links).toEqual(['/traces/t1', '/traces/t1']);
   });
 
-  it('shows one comment, then up to five behind « Voir plus d’avis », then the trace link', () => {
+  it('folds the sheet by default and shows every comment, up to five, once opened', () => {
     const six: RideFeedbackSummary = {
       ...one,
       traces: [
@@ -67,18 +68,36 @@ describe('RideFeedbackStrip', () => {
     const { container } = render(<RideFeedbackStrip ride={six} />);
     const details = container.querySelector('details') as HTMLDetailsElement;
     expect(details.open).toBe(false);
-    expect(screen.getByText(/Voir plus d’avis/)).toBeTruthy();
-    // Four extra comments sit inside the disclosure, the first stays outside it.
-    expect(within(details).getAllByRole('listitem')).toHaveLength(4);
-    expect(within(details).queryByText(/Avis 1/)).toBeNull();
-    // The trace link closes the expanded list.
-    expect(within(details).getByText(/Tous les avis/)).toBeTruthy();
+    expect(
+      within(details.querySelector('summary') as HTMLElement).getByText('Tout voir')
+    ).toBeTruthy();
+    // The comments sit in the sheet's body (findable while folded), no nested disclosure.
+    expect(container.querySelectorAll('details')).toHaveLength(1);
+    expect(screen.queryByText(/Voir plus d’avis/)).toBeNull();
+    for (let i = 1; i <= 5; i++) expect(screen.getByText(`« Avis ${i} »`)).toBeTruthy();
+    expect(screen.getByText(/Tous les avis/)).toBeTruthy();
   });
 
-  it('has no disclosure for a single comment and links to the trace straight away', () => {
-    const { container } = render(<RideFeedbackStrip ride={one} />);
-    expect(container.querySelector('details')).toBeNull();
-    expect(screen.getByText(/Tous les avis/)).toBeTruthy();
+  it('puts the rider of the day and the route score in the folded summary', () => {
+    const { container } = render(
+      <RideFeedbackStrip
+        ride={{
+          ...one,
+          riderOfTheDay: {
+            voters: 3,
+            winners: [{ memberId: 'm-seb', name: 'Sébastien', votes: 2, reasons: [], notes: [] }],
+          },
+        }}
+      />
+    );
+    const summary = container.querySelector('summary') as HTMLElement;
+    expect(within(summary).getByText('Sébastien')).toBeTruthy();
+    expect(within(summary).getByText(/Coureur du jour · 2 votes/)).toBeTruthy();
+    expect(within(summary).getByText('4,3')).toBeTruthy();
+    expect(within(summary).getByText('3 avis')).toBeTruthy();
+    // No link or button inside the summary: it is the toggle.
+    expect(within(summary).queryByRole('link')).toBeNull();
+    expect(within(summary).queryByRole('button')).toBeNull();
   });
 
   it('never shows the join-the-club call to action', () => {
@@ -110,7 +129,10 @@ describe('RideFeedbackStrip', () => {
   });
 
   it('falls back to a neutral author for a comment without a name', () => {
-    const anon = { ...one, traces: [{ ...one.traces[0], comments: [{ rating: 4, text: 'Bien' }] }] };
+    const anon = {
+      ...one,
+      traces: [{ ...one.traces[0], comments: [{ rating: 4, text: 'Bien' }] }],
+    };
     render(<RideFeedbackStrip ride={anon} />);
     expect(screen.getByText('Un coureur')).toBeTruthy();
   });
@@ -132,7 +154,9 @@ describe('RideFeedbackStrip', () => {
         }}
       />
     );
-    expect(screen.getByText(/Coureurs du jour · ex æquo/)).toBeTruthy();
+    // The folded summary names them both, the sheet's body gives the reasons.
+    expect(screen.getByText('Ana & Bob')).toBeTruthy();
+    expect(screen.getAllByText(/Coureurs du jour · ex æquo/).length).toBeGreaterThan(0);
     expect(screen.getByText(/4 votants/)).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Ana' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Bob' })).toBeTruthy();
@@ -166,5 +190,27 @@ describe('RideFeedbackStrip', () => {
       render(<RideFeedbackStrip ride={one} />);
       expect(screen.queryByRole('button', { name: /vote/i })).toBeNull();
     });
+  });
+});
+
+describe('rideScore', () => {
+  it('weights each trace by its review count', () => {
+    expect(
+      rideScore([
+        { average: 4, count: 3 },
+        { average: 5, count: 1 },
+      ])
+    ).toEqual({ average: 4.3, count: 4 });
+  });
+  it('is null without a review', () => {
+    expect(rideScore([])).toBeNull();
+  });
+});
+
+describe('winnersLine', () => {
+  it('joins one, two or more names', () => {
+    expect(winnersLine(['Ana'])).toBe('Ana');
+    expect(winnersLine(['Ana', 'Bob'])).toBe('Ana & Bob');
+    expect(winnersLine(['Ana', 'Bob', 'Chloé'])).toBe('Ana, Bob & Chloé');
   });
 });
