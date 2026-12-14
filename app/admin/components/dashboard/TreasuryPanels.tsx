@@ -17,13 +17,14 @@ import {
   adminStatValueClass,
   adminTextLinkClass,
 } from '../admin-ui';
-import type { InboxSummary, StockSummary, TreasurySummary } from '../../lib/treasury-summary';
+import type { AffiliationSummary, InboxSummary, StockSummary, TreasurySummary } from '../../lib/treasury-summary';
 import { EuroFigure } from './EuroFigure';
 import { MonthReceiptsChart } from './MonthReceiptsChart';
 
 /**
  * Panels of the delegated dashboard, one per section a role holds: the treasury band and its
- * cards (commandes), the club stock (equipements) and the unread messages (contacts). Cut on the
+ * cards (commandes), the club stock (equipements), the unread messages (contacts) and the affiliation
+ * bulletins to handle (affiliations). Cut on the
  * Quartier Général grammar: one band for the main sheet, hairline cards and ledgers around it.
  * One moving figure on the page (the amount to collect); everything else is static.
  */
@@ -355,6 +356,65 @@ export function InboxCard({ inbox }: { inbox: InboxSummary }): React.ReactElemen
       )}
       <div className="mt-2 border-t border-line pt-1 dark:border-night-line">
         <PanelLink href="/admin/contacts">Ouvrir les messages</PanelLink>
+      </div>
+    </AdminSection>
+  );
+}
+
+/** Affiliation bulletins waiting on the club: a total to confirm, or members to create once paid. */
+export function AffiliationCard({ a }: { a: AffiliationSummary }): React.ReactElement {
+  const toHandle = a.newCount + a.paidCount;
+  const parts = [
+    a.newCount > 0 && `${pluralize(a.newCount, 'total', 'totaux')} à confirmer`,
+    a.paidCount > 0 && `${pluralize(a.paidCount, 'bulletin payé', 'bulletins payés')}, membres à créer`,
+  ].filter(Boolean);
+  const awaiting =
+    a.awaitingCount > 0 ? ` ${pluralize(a.awaitingCount, 'autre attend', 'autres attendent')} le virement.` : '';
+  return (
+    <AdminSection
+      id="affiliations"
+      title="Bulletins d’affiliation"
+      description={(parts.length > 0 ? `${parts.join(' · ')}.` : 'Rien à traiter.') + awaiting}
+      aside={
+        toHandle > 0 && (
+          <Badge variant={a.oldest.some((r) => r.late) ? 'brand' : 'paper'} size="sm">
+            {toHandle} à traiter
+          </Badge>
+        )
+      }
+    >
+      {a.oldest.length === 0 ? (
+        <EmptyLine>Aucun bulletin en attente.</EmptyLine>
+      ) : (
+        <ul className={cn(adminLedgerClass, 'text-xs')}>
+          {a.oldest.map((row) => (
+            <li key={row.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-baseline gap-x-4 py-2.5">
+              <div className="min-w-0">
+                <p className="truncate font-semibold text-ink dark:text-snow">
+                  <Link href={`/admin/affiliations/${row.id}`} className="hover:text-brand-strong dark:hover:text-brand-soft">
+                    {row.name}
+                  </Link>
+                </p>
+                <p className="truncate text-ink-3 dark:text-snow-3">
+                  {row.statusLabel} · {pluralize(row.people, 'personne')}
+                </p>
+              </div>
+              <span className="font-semiwide font-bold tabular-nums text-ink dark:text-snow">{formatCents(row.cents)}</span>
+              <span
+                className={cn(
+                  'w-16 text-right font-narrow font-bold tabular-nums',
+                  row.late ? 'text-brand-strong dark:text-brand-soft' : 'text-ink-3 dark:text-snow-3'
+                )}
+              >
+                {row.ageLabel ?? '—'}
+                {row.late && <span className="sr-only"> (en retard)</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-2 border-t border-line pt-1 dark:border-night-line">
+        <PanelLink href="/admin/affiliations">Traiter les affiliations</PanelLink>
       </div>
     </AdminSection>
   );

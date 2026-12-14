@@ -3,7 +3,13 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import DelegatedDashboard from '@/app/admin/components/DelegatedDashboard';
-import { buildInboxSummary, buildStockSummary, buildTreasurySummary } from '@/app/admin/lib/treasury-summary';
+import {
+  buildAffiliationSummary,
+  buildInboxSummary,
+  buildStockSummary,
+  buildTreasurySummary,
+} from '@/app/admin/lib/treasury-summary';
+import type { AffiliationRequest } from '@/app/types/affiliation';
 import type { EquipmentOrder } from '@/app/types/equipment';
 
 vi.mock('next/link', () => ({
@@ -31,6 +37,19 @@ const order = (over: Partial<EquipmentOrder>): EquipmentOrder => ({
   createdAt: '2026-12-01T09:00:00Z',
   ...over,
 });
+
+const bulletin = (over: Partial<AffiliationRequest>): AffiliationRequest =>
+  ({
+    id: over.id ?? 'r',
+    season: 2027,
+    status: 'new',
+    applicant: { firstName: 'Lou', lastName: 'Renard', email: 'l@example.test' },
+    family: [],
+    jerseys: 0,
+    quote: { total: 6000 },
+    createdAt: '2026-12-06T09:00:00Z',
+    ...over,
+  }) as AffiliationRequest;
 
 const treasury = (hasBankAccount = true) =>
   buildTreasurySummary({
@@ -72,7 +91,7 @@ describe('DelegatedDashboard', () => {
       <DelegatedDashboard
         sections={['statistics', 'contacts', 'equipements', 'commandes']}
         denied={false}
-        data={{ treasury: treasury(), stock: null, inbox: null }}
+        data={{ treasury: treasury(), stock: null, inbox: null, affiliations: null }}
       />
     );
 
@@ -103,7 +122,7 @@ describe('DelegatedDashboard', () => {
   });
 
   it('warns when the club has no bank account for the members to pay to', () => {
-    render(<DelegatedDashboard sections={['commandes']} denied={false} data={{ treasury: treasury(false), stock: null, inbox: null }} />);
+    render(<DelegatedDashboard sections={['commandes']} denied={false} data={{ treasury: treasury(false), stock: null, inbox: null, affiliations: null }} />);
     expect(screen.getByText(/compte bancaire du club n’est pas configuré/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Configurer les paiements' })).toHaveAttribute('href', '/admin/commandes/paiements');
   });
@@ -143,6 +162,7 @@ describe('DelegatedDashboard', () => {
             ],
             NOW
           ),
+          affiliations: null,
         }}
       />
     );
@@ -150,6 +170,74 @@ describe('DelegatedDashboard', () => {
     expect(screen.getByRole('region', { name: 'Stock du club' }).textContent).toContain('Épuisé');
     expect(screen.getByRole('region', { name: 'Messages de contact' }).textContent).toContain('Cotisation 2027');
     expect(screen.getByText('Sections ouvertes')).toBeInTheDocument();
+  });
+
+  it('lists the affiliation bulletins to handle, oldest first, and counts them in the header', () => {
+    render(
+      <DelegatedDashboard
+        sections={['members', 'affiliations', 'contacts']}
+        denied={false}
+        data={{
+          treasury: null,
+          stock: null,
+          inbox: null,
+          affiliations: buildAffiliationSummary(
+            [
+              bulletin({ id: 'n' }),
+              bulletin({
+                id: 'p',
+                status: 'paid',
+                applicant: { firstName: 'Max', lastName: 'Dubois', email: 'm@example.test' } as never,
+                family: [{}, {}] as never,
+                confirmedTotal: 15000,
+                createdAt: '2026-11-01T09:00:00Z',
+                paidAt: '2026-11-20T09:00:00Z',
+              }),
+              bulletin({ id: 'c', status: 'confirmed' }),
+              bulletin({ id: 'x', status: 'converted' }),
+            ],
+            NOW
+          ),
+        }}
+      />
+    );
+    const card = screen.getByRole('region', { name: 'Bulletins d’affiliation' });
+    expect(card.textContent).toContain('1 total à confirmer · 1 bulletin payé, membres à créer. 1 autre attend le virement.');
+    expect(within(card).getByText('2 à traiter')).toBeInTheDocument();
+    const rows = within(card).getAllByRole('listitem');
+    expect(rows).toHaveLength(2);
+    // Paid 17 days ago: first and late.
+    expect(rows[0].textContent).toContain('Max Dubois');
+    expect(rows[0].textContent).toContain('Paiement reçu, membres à créer · 3 personnes');
+    expect(rows[0].textContent).toContain('150,00');
+    expect(within(rows[0]).getByText('(en retard)')).toBeInTheDocument();
+    expect(within(rows[0]).getByRole('link', { name: 'Max Dubois' })).toHaveAttribute('href', '/admin/affiliations/p');
+    expect(rows[1].textContent).toContain('Lou Renard');
+    expect(rows[1].textContent).toContain('Bulletin reçu, total à confirmer · 1 personne');
+    expect(within(rows[1]).queryByText('(en retard)')).toBeNull();
+    expect(within(card).getByRole('link', { name: 'Traiter les affiliations' })).toHaveAttribute('href', '/admin/affiliations');
+    // Header: the section count, then the affiliations to handle.
+    expect(screen.getByText('Sections ouvertes')).toBeInTheDocument();
+    expect(screen.getByText('Bulletins à traiter')).toBeInTheDocument();
+  });
+
+  it('says there is nothing to handle when no bulletin waits on the club', () => {
+    render(
+      <DelegatedDashboard
+        sections={['affiliations']}
+        denied={false}
+        data={{
+          treasury: null,
+          stock: null,
+          inbox: null,
+          affiliations: buildAffiliationSummary([bulletin({ status: 'converted' })], NOW),
+        }}
+      />
+    );
+    const card = screen.getByRole('region', { name: 'Bulletins d’affiliation' });
+    expect(card.textContent).toContain('Rien à traiter.');
+    expect(card.textContent).toContain('Aucun bulletin en attente.');
+    expect(within(card).queryByText(/à traiter$/)).toBeNull();
   });
 
   it('keeps the plain section index when no panel could be read', () => {

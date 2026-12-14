@@ -9,15 +9,24 @@ import { adminEyebrowClass, adminLedgerClass } from './admin-ui';
 import { ADMIN_SECTIONS, type AdminSectionId } from '@/app/constants/admin-sections';
 import type { SheetLegendRow } from '@/app/components/carte/SheetHeader';
 import type { DelegatedDashboardData } from '../lib/delegated-dashboard-data';
-import { BankCard, CampaignCard, InboxCard, StockCard, TreasuryBand, UnpaidCard } from './dashboard/TreasuryPanels';
+import {
+  AffiliationCard,
+  BankCard,
+  CampaignCard,
+  InboxCard,
+  StockCard,
+  TreasuryBand,
+  UnpaidCard,
+} from './dashboard/TreasuryPanels';
 
-const NO_PANELS: DelegatedDashboardData = { treasury: null, stock: null, inbox: null };
+const NO_PANELS: DelegatedDashboardData = { treasury: null, stock: null, inbox: null, affiliations: null };
 
 /**
  * Dashboard for a non-admin role (docs/admin-rbac.md). Each section the role holds brings its own
  * panel, read on the server for that section only (delegated-dashboard-data.ts): the Trésorier
  * (commandes, equipements) gets the cash book, the bank queue, the open campaign and the stock; a
- * role with contacts gets its unread messages. No club-wide figure of another section is read or
+ * role with contacts gets its unread messages; a role with affiliations (Trésorier, Secrétaire by
+ * default) gets the bulletins to handle, also counted in the header. No club-wide figure of another section is read or
  * shown. The section index closes the page, grouped as in the sidebar.
  */
 export default function DelegatedDashboard({
@@ -32,18 +41,22 @@ export default function DelegatedDashboard({
   const mine = ADMIN_SECTIONS.filter((s) => sections.includes(s.id));
   // Sidebar order: ADMIN_SECTIONS is already grouped.
   const groups = [...new Set(mine.map((s) => s.group))];
-  const { treasury, stock, inbox } = data;
+  const { treasury, stock, inbox, affiliations } = data;
 
-  const legend: SheetLegendRow[] = treasury
-    ? [
-        { term: 'À encaisser', value: formatCents(treasury.toCollect.cents) },
-        { term: 'À rapprocher', value: treasury.bank.unmatchedCount },
-        { term: 'À remettre', value: treasury.toHandOver.count },
-      ]
-    : [{ term: 'Sections ouvertes', value: mine.length }];
+  const legend: SheetLegendRow[] = [
+    ...(treasury
+      ? [
+          { term: 'À encaisser', value: formatCents(treasury.toCollect.cents) },
+          { term: 'À rapprocher', value: treasury.bank.unmatchedCount },
+          { term: 'À remettre', value: treasury.toHandOver.count },
+        ]
+      : [{ term: 'Sections ouvertes', value: mine.length }]),
+    ...(affiliations ? [{ term: 'Bulletins à traiter', value: affiliations.newCount + affiliations.paidCount }] : []),
+  ];
 
   const cards = [
     treasury && <UnpaidCard key="unpaid" t={treasury} />,
+    affiliations && <AffiliationCard key="affiliations" a={affiliations} />,
     treasury && <BankCard key="bank" t={treasury} />,
     treasury && <CampaignCard key="campaign" t={treasury} />,
     stock && <StockCard key="stock" s={stock} />,
