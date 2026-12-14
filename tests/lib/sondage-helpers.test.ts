@@ -135,7 +135,7 @@ describe('sondage-helpers', () => {
         'Parcours court (~75 km)',
         'Parcours long (~95 km)',
       ]);
-      expect(details.suggestedTitle).toBe('Sortie du samedi 18 avril – Walhain');
+      expect(details.suggestedTitle).toBe('Sortie du samedi 18 avril · Walhain');
       expect(details.suggestedDescription).toContain('Walhain');
       expect(details.suggestedDescription).toContain('Pause café à mi-parcours');
     });
@@ -177,7 +177,7 @@ describe('sondage-helpers', () => {
       expect(details.location).toBe('Blanmont');
       // Winter (2026-12-26): the standing Saturday departure is 13h00, not the summer 8h30.
       expect(details.departure).toBe('13h00');
-      expect(details.suggestedTitle).toBe('Sortie du samedi 26 décembre – Blanmont');
+      expect(details.suggestedTitle).toBe('Sortie du samedi 26 décembre · Blanmont');
       expect(details.suggestedDescription).toContain('à 13h00');
       expect(details.suggestedDescription).toContain('week-end');
       expect(details.distanceOptions).toEqual([
@@ -195,7 +195,7 @@ describe('sondage-helpers', () => {
 
       expect(details.found).toBe(false);
       expect(details.departure).toBe('8h30');
-      expect(details.suggestedTitle).toBe('Sortie du samedi 11 juillet – Blanmont');
+      expect(details.suggestedTitle).toBe('Sortie du samedi 11 juillet · Blanmont');
     });
   });
 });
