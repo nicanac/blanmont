@@ -64,6 +64,36 @@ describe('QG "À traiter" ledger (visual audit #9)', () => {
     expect(later[1]).toMatchObject({ ageLabel: 'sortie dans 8 j', late: false });
   });
 
+  it('lists the affiliation bulletins to handle with their oldest age', () => {
+    const rows = buildTodoLedger(
+      {
+        trials: none,
+        affiliations: { dates: ['2026-11-25T08:00:00Z', '2026-12-03T08:00:00Z'] },
+        contacts: none,
+        orders: none,
+        bank: none,
+        reports: none,
+        rideWithoutGpx: null,
+      },
+      NOW
+    );
+    expect(rows).toEqual([
+      expect.objectContaining({
+        key: 'affiliations',
+        count: 2,
+        label: 'bulletins d’affiliation à traiter',
+        href: '/admin/affiliations',
+        action: 'Traiter les affiliations',
+        late: true,
+      }),
+    ]);
+    const one = buildTodoLedger(
+      { trials: none, affiliations: { dates: ['2026-12-03T08:00:00Z'] }, contacts: none, orders: none, bank: none, reports: none, rideWithoutGpx: null },
+      NOW
+    );
+    expect(one[0]).toMatchObject({ label: 'bulletin d’affiliation à traiter', ageLabel: 'hier', late: false });
+  });
+
   it('is empty when nothing waits', () => {
     expect(
       buildTodoLedger({ trials: none, contacts: none, orders: none, bank: none, reports: none, rideWithoutGpx: null }, NOW)
