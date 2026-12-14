@@ -116,6 +116,16 @@ describe('public red buttons use the shared Button (#332)', () => {
       expect(el.className).not.toMatch(/shadow-(lg|md)|shadow-brand/);
     }
   });
+
+  it('/rejoindre hero also links to the affiliation bulletin, as an outline button', async () => {
+    render(await RejoindrePage());
+    const links = screen.getAllByRole('link', { name: /Bulletin d'affiliation/ });
+    // Hero action first, the FAQ block keeps its own link further down.
+    expect(links.length).toBeGreaterThanOrEqual(2);
+    expect(links[0].getAttribute('href')).toBe('/affiliation');
+    expect(links[0].className).toContain('font-narrow');
+    expect(links[0].className.split(/\s+/)).not.toContain('bg-brand');
+  });
 });
 
 /** Controls filled with Route Red (the token, not bg-brand-tint or hover variants). */

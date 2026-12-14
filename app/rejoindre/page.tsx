@@ -99,16 +99,29 @@ export default async function RejoindrePage(): Promise<React.ReactElement> {
           { term: 'Allures', value: <GroupList /> },
         ]}
         actions={
-          <a
-            href="#formulaire-essai"
-            className={cn(buttonVariants({ size: 'lg' }), 'group gap-2.5')}
-          >
-            Réserver ma sortie d&apos;essai
-            <ArrowRightIcon
-              className="size-4 transition-transform duration-300 group-hover:translate-x-1"
-              aria-hidden="true"
-            />
-          </a>
+          <>
+            <a
+              href="#formulaire-essai"
+              className={cn(buttonVariants({ size: 'lg' }), 'group gap-2.5')}
+            >
+              Réserver ma sortie d&apos;essai
+              <ArrowRightIcon
+                className="size-4 transition-transform duration-300 group-hover:translate-x-1"
+                aria-hidden="true"
+              />
+            </a>
+            {/* Riders who already did their trial rides go straight to the yearly bulletin. */}
+            <Link
+              href="/affiliation"
+              className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'group gap-2.5')}
+            >
+              Bulletin d&apos;affiliation
+              <ArrowRightIcon
+                className="size-4 transition-transform duration-300 group-hover:translate-x-1"
+                aria-hidden="true"
+              />
+            </Link>
+          </>
         }
       />
 
