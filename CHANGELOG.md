@@ -232,6 +232,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.147.0] - 2026-12-14
+
+### Added
+- feat(admin): the Secrétaire's and Trésorier's dashboard shows the affiliation bulletins to handle, oldest first, and counts them in its header (#606) (`3c27a8dd`)
+- feat(ui): pages scroll smoothly with the mouse wheel, and « Aller au contenu » or « Réserver ma sortie d'essai » glide to their section (#607) (`d0b25af1`)
 ## [0.146.0] - 2026-12-14
 
 ### Added
