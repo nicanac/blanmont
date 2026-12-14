@@ -230,6 +230,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.145.0] - 2026-12-14
+
+### Added
+- feat(members): « Bulletin d'affiliation » button next to « Réserver ma sortie d'essai » at the top of /rejoindre (#604) (`683d0000`)
 ## [0.144.0] - 2026-12-14
 
 ### Added
