@@ -4,14 +4,18 @@ import { listBankTransactions } from '@/app/lib/firebase/bank-transactions';
 import { getPaymentSettings } from '@/app/lib/firebase/payment-settings';
 import { getEquipmentLive } from '@/app/lib/firebase/equipment';
 import { getContactRequests } from '@/app/lib/firebase/contact-requests';
+import { getAffiliationRequests } from '@/app/lib/firebase/affiliation';
 import { toPaymentInfo } from '@/app/lib/payments/settings';
 import type { AdminSectionId } from '@/app/constants/admin-sections';
 import type { BankTransaction, Equipment, EquipmentOrder } from '@/app/types/equipment';
 import type { ContactRequest } from '@/app/types';
+import type { AffiliationRequest } from '@/app/types/affiliation';
 import {
+  buildAffiliationSummary,
   buildInboxSummary,
   buildStockSummary,
   buildTreasurySummary,
+  type AffiliationSummary,
   type InboxSummary,
   type StockSummary,
   type TreasurySummary,
@@ -22,6 +26,7 @@ export interface DelegatedDashboardData {
   treasury: TreasurySummary | null;
   stock: StockSummary | null;
   inbox: InboxSummary | null;
+  affiliations: AffiliationSummary | null;
 }
 
 /**
@@ -39,7 +44,7 @@ export async function loadDelegatedDashboardData(
       return null;
     });
 
-  const [treasury, stock, inbox] = await Promise.all([
+  const [treasury, stock, inbox, affiliations] = await Promise.all([
     has('commandes')
       ? safe(
           Promise.all([
@@ -70,7 +75,12 @@ export async function loadDelegatedDashboardData(
     has('contacts')
       ? safe(getContactRequests().then((requests: ContactRequest[]) => buildInboxSummary(requests, now)))
       : null,
+    has('affiliations')
+      ? safe(
+          getAffiliationRequests().then((requests: AffiliationRequest[]) => buildAffiliationSummary(requests, now))
+        )
+      : null,
   ]);
 
-  return { treasury, stock, inbox };
+  return { treasury, stock, inbox, affiliations };
 }

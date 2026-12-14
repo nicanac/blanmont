@@ -1,8 +1,9 @@
 /**
  * Figures of the delegated dashboard (Trésorier and other roles without full admin rights): the
- * cash book of the kit orders, the bank queue, the open campaign, the club stock and the unread
- * contact messages. Pure: the loader passes the records and the request time, so the page never
- * reads the clock and every figure is testable. Amounts are summed in cents (no drifting cent).
+ * cash book of the kit orders, the bank queue, the open campaign, the club stock, the unread
+ * contact messages and the affiliation bulletins to handle. Pure: the loader passes the records and
+ * the request time, so the page never reads the clock and every figure is testable. Amounts are
+ * summed in cents (no drifting cent).
  */
 import type {
   BankTransaction,
@@ -12,6 +13,8 @@ import type {
   EquipmentOrder,
 } from '@/app/types/equipment';
 import type { ContactRequest } from '@/app/types';
+import type { AffiliationRequest } from '@/app/types/affiliation';
+import { affiliationStatusMeta, applicantName, requestTotal } from '@/app/lib/affiliation/status';
 import { ageInDays, formatAge, LATE_AFTER_DAYS } from './todo-ledger';
 
 const DAY_MS = 86_400_000;
@@ -277,6 +280,57 @@ export function buildInboxSummary(requests: ReadonlyArray<ContactRequest>, now: 
     latest: unread.slice(0, 3).map((r) => {
       const age = ageInDays(r.createdAt, now);
       return { id: r.id, fullName: r.fullName, subject: r.subject, ageLabel: age === null ? null : formatAge(age) };
+    }),
+  };
+}
+
+export interface AffiliationRow {
+  id: string;
+  name: string;
+  /** People on the bulletin, the applicant included. */
+  people: number;
+  statusLabel: string;
+  /** The treasurer's total when confirmed, else the estimate. */
+  cents: number;
+  ageLabel: string | null;
+  late: boolean;
+}
+
+export interface AffiliationSummary {
+  /** Received, total to confirm. */
+  newCount: number;
+  /** Paid, members still to create. */
+  paidCount: number;
+  /** Total confirmed, waiting for the transfer: nothing to do yet, shown as context. */
+  awaitingCount: number;
+  /** Bulletins to handle (new or paid), oldest first (4 at most). */
+  oldest: AffiliationRow[];
+}
+
+/**
+ * Affiliation bulletins a role with the « affiliations » section must act on. A paid bulletin ages
+ * from its payment, as on the admin dashboard (todo-ledger.ts): that is when the members became due.
+ */
+export function buildAffiliationSummary(requests: ReadonlyArray<AffiliationRequest>, now: Date): AffiliationSummary {
+  const since = (r: AffiliationRequest): string => (r.status === 'paid' ? r.paidAt : undefined) ?? r.createdAt;
+  const pending = requests
+    .filter((r) => r.status === 'new' || r.status === 'paid')
+    .sort((a, b) => since(a).localeCompare(since(b)));
+  return {
+    newCount: pending.filter((r) => r.status === 'new').length,
+    paidCount: pending.filter((r) => r.status === 'paid').length,
+    awaitingCount: requests.filter((r) => r.status === 'confirmed').length,
+    oldest: pending.slice(0, 4).map((r) => {
+      const age = ageInDays(since(r), now);
+      return {
+        id: r.id,
+        name: applicantName(r),
+        people: 1 + (r.family?.length ?? 0),
+        statusLabel: affiliationStatusMeta(r.status).hint,
+        cents: requestTotal(r).cents,
+        ageLabel: age === null ? null : formatAge(age),
+        late: age !== null && age >= LATE_AFTER_DAYS,
+      };
     }),
   };
 }
