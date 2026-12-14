@@ -155,6 +155,26 @@ html.dark body {
   color: var(--color-snow);
 }
 
+/* Smooth scrolling (Lenis, app/components/layout/SmoothScroll.tsx): the classes Lenis sets on
+   <html> while it runs on the public site. Mirrors lenis/dist/lenis.css. */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+.lenis [data-lenis-prevent],
+.lenis [data-lenis-prevent-wheel],
+.lenis [data-lenis-prevent-touch],
+.lenis [data-lenis-prevent-vertical],
+.lenis [data-lenis-prevent-horizontal] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
 ::selection {
   background-color: var(--color-brand);
   color: #ffffff;
