@@ -35,11 +35,11 @@ describe('CookieConsentCartouche & Preferences Modal', () => {
     render(<CookieConsentCartouche />);
 
     expect(
-      screen.getByText(/Feuille de Blanmont · Respect de la vie privée/i)
+      screen.getByRole('region', { name: /consentement aux traceurs et cookies/i })
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /tout accepter/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /refuser/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /personnaliser/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^accepter$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^refuser$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /réglages/i })).toBeInTheDocument();
   });
 
   it('does not render cartouche when consent is already recorded', () => {
@@ -47,14 +47,14 @@ describe('CookieConsentCartouche & Preferences Modal', () => {
     render(<CookieConsentCartouche />);
 
     expect(
-      screen.queryByText(/Feuille de Blanmont · Respect de la vie privée/i)
+      screen.queryByRole('region', { name: /consentement aux traceurs et cookies/i })
     ).not.toBeInTheDocument();
   });
 
-  it('accepts all cookies upon clicking "Tout accepter"', () => {
+  it('accepts all cookies upon clicking "Accepter"', () => {
     render(<CookieConsentCartouche />);
 
-    const acceptBtn = screen.getByRole('button', { name: /tout accepter/i });
+    const acceptBtn = screen.getByRole('button', { name: /^accepter$/i });
     fireEvent.click(acceptBtn);
 
     const consent = getCookieConsent();
@@ -63,14 +63,14 @@ describe('CookieConsentCartouche & Preferences Modal', () => {
     expect(consent?.essential).toBe(true);
 
     expect(
-      screen.queryByText(/Feuille de Blanmont · Respect de la vie privée/i)
+      screen.queryByRole('region', { name: /consentement aux traceurs et cookies/i })
     ).not.toBeInTheDocument();
   });
 
   it('refuses analytics cookies upon clicking "Refuser"', () => {
     render(<CookieConsentCartouche />);
 
-    const refuseBtn = screen.getByRole('button', { name: /refuser/i });
+    const refuseBtn = screen.getByRole('button', { name: /^refuser$/i });
     fireEvent.click(refuseBtn);
 
     const consent = getCookieConsent();
@@ -79,14 +79,14 @@ describe('CookieConsentCartouche & Preferences Modal', () => {
     expect(consent?.essential).toBe(true);
 
     expect(
-      screen.queryByText(/Feuille de Blanmont · Respect de la vie privée/i)
+      screen.queryByRole('region', { name: /consentement aux traceurs et cookies/i })
     ).not.toBeInTheDocument();
   });
 
-  it('opens granular modal upon clicking "Personnaliser" and allows custom configuration', () => {
+  it('opens granular modal upon clicking "Réglages" and allows custom configuration', () => {
     render(<CookieConsentCartouche />);
 
-    const customizeBtn = screen.getByRole('button', { name: /personnaliser/i });
+    const customizeBtn = screen.getByRole('button', { name: /réglages/i });
     fireEvent.click(customizeBtn);
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
