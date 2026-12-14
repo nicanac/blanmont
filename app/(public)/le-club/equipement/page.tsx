@@ -45,7 +45,7 @@ export default async function EquipementPage(): Promise<React.ReactElement> {
     : null;
 
   return (
-    <main className="min-h-screen bg-paper text-ink transition-colors duration-200 dark:bg-night dark:text-snow">
+    <div className="min-h-screen bg-paper text-ink transition-colors duration-200 dark:bg-night dark:text-snow">
       <SheetHeader
         sheet="Équipement officiel"
         focus={{ x: 55, y: 44 }}
@@ -73,6 +73,6 @@ export default async function EquipementPage(): Promise<React.ReactElement> {
         isMember={Boolean(session)}
         paymentContact={payment.contact}
       />
-    </main>
+    </div>
   );
 }

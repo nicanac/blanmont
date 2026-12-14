@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sanitizeBlogHtml, isHtmlContent } from '@/app/lib/sanitizeHtml';
+import { sanitizeBlogHtml, isHtmlContent, demoteArticleHeadings } from '@/app/lib/sanitizeHtml';
 
 describe('sanitizeHtml utility', () => {
   it('detects HTML content correctly', () => {
@@ -53,5 +53,23 @@ describe('sanitizeHtml utility', () => {
     const html = '<h2>Titre</h2><p>Paragraphe avec <strong>gras</strong>, <em>italique</em> et <u>souligné</u>.</p><ul><li>Puce 1</li></ul>';
     const clean = sanitizeBlogHtml(html);
     expect(clean).toBe(html);
+  });
+});
+
+describe('demoteArticleHeadings', () => {
+  it('prints article h1 headings as h2, attributes kept', () => {
+    expect(demoteArticleHeadings('<h1 class="x">Titre</h1><p>Texte</p><H1>Autre</H1>')).toBe(
+      '<h2 class="x">Titre</h2><p>Texte</p><h2>Autre</h2>'
+    );
+  });
+
+  it('closes the gaps: h1 then h3 print as h2 then h3, a lone h3 as h2', () => {
+    expect(demoteArticleHeadings('<h1>A</h1><h3>B</h3>')).toBe('<h2>A</h2><h3>B</h3>');
+    expect(demoteArticleHeadings('<p>x</p><h3>Seul</h3>')).toBe('<p>x</p><h2>Seul</h2>');
+  });
+
+  it('leaves well-levelled bodies and lookalike tags alone', () => {
+    const html = '<h2>A</h2><h3>B</h3><header>C</header><hr>';
+    expect(demoteArticleHeadings(html)).toBe(html);
   });
 });

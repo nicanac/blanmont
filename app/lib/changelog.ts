@@ -163,7 +163,7 @@ const LEADING_EMOJI = /^(?:\p{Extended_Pictographic}|️|‍)+\s*/u;
 const BRACKET_PREFIX = /^\[([a-z]+)\]\s+(?:([\w,/-]+):\s+)?/i;
 const CONVENTIONAL_PREFIX = /^([a-z]+)(?:\(([^)]*)\))?!?:\s+/i;
 const SECURITY_HINT =
-  /\b(?:security|sécurité|securite|vulnerab\w*|xss|csrf|takeover|injection|exploit|cve-\d+)/i;
+  /\b(?:security|sécurité|securite|vulnerab\w*|xss|csrf|takeover|injection|exploit|cve-\d+|credentials?|secrets?|api[ -]?keys?|tokens? (?:leak|exposure)|exposed)/i;
 
 function areaLabel(scope: string | null): string | null {
   const first = scope?.split(/[,/]/)[0]?.trim().toLowerCase();

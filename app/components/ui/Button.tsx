@@ -4,14 +4,16 @@ import { cn } from '@/app/utils/cn';
 import Spinner from './Spinner';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 rounded-md font-narrow font-bold uppercase tracking-[0.07em] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50 disabled:pointer-events-none cursor-pointer active:translate-y-px',
+  'inline-flex items-center justify-center gap-2 rounded-md font-narrow font-bold uppercase tracking-[0.07em] transition-[color,background-color,background-size,border-color] duration-200 ease-(--ease-plot) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:opacity-50 disabled:pointer-events-none cursor-pointer active:translate-y-px',
   {
     variants: {
       variant: {
-        default: 'bg-brand text-white hover:bg-brand-strong shadow-[inset_0_-2px_0_rgb(0_0_0/0.16)]',
+        // Primary and outline share one hover: ink draws across the button from the left (`ink-wipe`).
+        default:
+          'ink-wipe bg-brand text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.16)] dark:[--wipe:var(--color-snow)] dark:hover:text-night',
         destructive: 'bg-brand-strong text-white hover:bg-ink',
         outline:
-          'border border-ink text-ink hover:bg-ink hover:text-white dark:border-snow-2 dark:text-snow dark:hover:bg-snow dark:hover:text-night',
+          'ink-wipe border border-ink text-ink hover:text-white dark:border-snow-2 dark:text-snow dark:[--wipe:var(--color-snow)] dark:hover:text-night',
         secondary: 'bg-ink text-white hover:bg-ink-2 dark:bg-snow dark:text-night dark:hover:bg-snow-2',
         ghost: 'hover:bg-paper-2 dark:hover:bg-night-3 text-ink dark:text-snow',
         link: 'normal-case tracking-normal font-semibold underline-offset-4 hover:underline text-brand dark:text-brand-soft',

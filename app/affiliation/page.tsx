@@ -16,7 +16,7 @@ const loadConfig = cache(getAffiliationConfig);
 export async function generateMetadata(): Promise<Metadata> {
   const config = await loadConfig();
   return {
-    title: `${config.title} · Devenir membre`,
+    title: config.title,
     description: `Bulletin d’affiliation ${config.season} du Cyclo Club Saint-Martin de Blanmont : membre unique, famille ou sympathisant, assurance FFBC comprise.`,
   };
 }
@@ -42,7 +42,7 @@ export default async function AffiliationPage(): Promise<React.ReactElement> {
   ];
 
   return (
-    <main className="min-h-screen bg-paper text-ink dark:bg-night dark:text-snow">
+    <div className="min-h-screen bg-paper text-ink dark:bg-night dark:text-snow">
       <SheetHeader
         sheet={`Affiliation ${season}`}
         focus={{ x: 48, y: 52 }}
@@ -89,6 +89,6 @@ export default async function AffiliationPage(): Promise<React.ReactElement> {
           )}
         </div>
       </section>
-    </main>
+    </div>
   );
 }

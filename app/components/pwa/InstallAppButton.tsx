@@ -62,11 +62,11 @@ export default function InstallAppButton({ variant, className }: Props): React.J
           title={LABEL}
           aria-label={LABEL}
           className={cn(
-            'group inline-flex size-10 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-md border border-line bg-white text-ink transition-colors duration-200 hover:border-ink/40 active:translate-y-px sm:min-h-[40px] sm:min-w-[40px] dark:border-night-line dark:bg-night-2 dark:text-snow dark:hover:border-snow-3',
+            'group inline-flex size-10 min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-md border border-line bg-white text-ink transition-colors duration-200 hover:border-ink hover:bg-ink active:translate-y-px sm:min-h-[40px] sm:min-w-[40px] dark:border-night-line dark:bg-night-2 dark:text-snow dark:hover:border-snow dark:hover:bg-snow',
             className,
           )}
         >
-          <DevicePhoneMobileIcon className="h-[18px] w-[18px] text-brand dark:text-brand-soft" aria-hidden="true" />
+          <DevicePhoneMobileIcon className="h-[18px] w-[18px] text-brand transition-colors duration-200 group-hover:text-white dark:text-brand-soft dark:group-hover:text-brand" aria-hidden="true" />
         </button>
         {sheet}
       </>

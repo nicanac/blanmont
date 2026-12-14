@@ -15,7 +15,7 @@ import { JoinWaypoints } from '../components/home/JoinRoute';
 import { loadTrialSaturdays } from './saturdays';
 
 export const metadata: Metadata = {
-  title: "Rejoindre le Club · Sorties d'essai gratuites | CC Saint-Martin Blanmont",
+  title: 'Rejoindre le club · essai gratuit',
   description:
     "Rejoignez le Cyclo Club Saint-Martin de Blanmont. Profitez de 3 sorties d'essai gratuites et encadrées en Brabant wallon sans engagement.",
 };
@@ -71,7 +71,7 @@ export default async function RejoindrePage(): Promise<React.ReactElement> {
   // Slot buttons for the form: dates, seasonal departure, wind and riders announced (counts only).
   const saturdays = await loadTrialSaturdays();
   return (
-    <main className="min-h-screen bg-paper text-ink transition-colors duration-200 dark:bg-night dark:text-snow">
+    <div className="min-h-screen bg-paper text-ink transition-colors duration-200 dark:bg-night dark:text-snow">
       <SheetHeader
         sheet="Rejoindre le club"
         focus={{ x: 52, y: 47 }}
@@ -227,6 +227,6 @@ export default async function RejoindrePage(): Promise<React.ReactElement> {
           </div>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

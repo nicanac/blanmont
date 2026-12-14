@@ -281,20 +281,20 @@ END:VCARD`;
 
   if (isAuthLoading || (isLoading && !memberData)) {
     return (
-      <main className="min-h-screen bg-paper dark:bg-night flex items-center justify-center p-8">
+      <div className="min-h-screen bg-paper dark:bg-night flex items-center justify-center p-8">
         <div className="flex flex-col items-center gap-4">
           <Spinner size="lg" />
           <p className="text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">
             Chargement de votre pass officiel...
           </p>
         </div>
-      </main>
+      </div>
     );
   }
 
   if (!memberData) {
     return (
-      <main className="min-h-screen bg-paper dark:bg-night flex items-center justify-center p-6">
+      <div className="min-h-screen bg-paper dark:bg-night flex items-center justify-center p-6">
         <div className="max-w-md w-full rounded-lg border border-line dark:border-night-line bg-white dark:bg-night-2 p-6 text-center space-y-4">
           <ExclamationTriangleIcon className="h-10 w-10 text-brand mx-auto" />
           <h1 className="text-lg font-bold text-ink dark:text-snow">
@@ -310,7 +310,7 @@ END:VCARD`;
             Se connecter
           </Link>
         </div>
-      </main>
+      </div>
     );
   }
 
@@ -321,7 +321,7 @@ END:VCARD`;
   const roles = rolesLabel(memberData.role);
 
   return (
-    <main className="min-h-screen bg-paper dark:bg-night text-ink dark:text-snow pb-24">
+    <div className="min-h-screen bg-paper dark:bg-night text-ink dark:text-snow pb-24">
       <SheetHeader
         sheet="Espace membre"
         title="Mon pass membre"
@@ -420,6 +420,6 @@ END:VCARD`;
           groupFullName={groupFullName}
         />
       )}
-    </main>
+    </div>
   );
 }

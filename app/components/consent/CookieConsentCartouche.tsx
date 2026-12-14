@@ -2,17 +2,13 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import {
-  ShieldCheckIcon,
-  XMarkIcon,
-  AdjustmentsHorizontalIcon,
-  CheckIcon,
-} from '@heroicons/react/24/outline';
+import { ShieldCheckIcon, XMarkIcon, CheckIcon } from '@heroicons/react/24/outline';
 import {
   getCookieConsent,
   saveCookieConsent,
   OPEN_CONSENT_MODAL_EVENT,
 } from '@/app/lib/consent/cookieConsent';
+import { Button } from '@/app/components/ui/Button';
 
 export default function CookieConsentCartouche(): React.JSX.Element | null {
   const [mounted, setMounted] = useState(false);
@@ -64,69 +60,33 @@ export default function CookieConsentCartouche(): React.JSX.Element | null {
 
   return (
     <>
-      {/* Floating IGN Cookie Consent Cartouche */}
+      {/* Consent strip: a non-modal bar along the bottom edge of the sheet. One line of text
+          and the two choices, so it covers a small slice of a phone screen and never the
+          departure card. The full text and the granular choice live in the « Réglages » panel. */}
       {bannerVisible && !modalOpen && (
         <aside
           role="region"
           aria-label="Consentement aux traceurs et cookies"
-          className="fixed bottom-4 left-4 right-4 z-40 sm:left-auto sm:right-4 sm:max-w-md animate-in fade-in slide-in-from-bottom-4 duration-300"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-ink bg-paper animate-in fade-in slide-in-from-bottom-2 duration-300 sm:inset-x-auto sm:bottom-4 sm:right-4 sm:max-w-md sm:border dark:border-snow-3 dark:bg-night-2"
         >
-          <div className="relative border border-ink bg-paper p-5 shadow-2xl dark:border-snow-3 dark:bg-night-2 sm:rounded-sm">
-            {/* Cartouche Header */}
-            <div className="flex items-center justify-between border-b border-line pb-2.5 dark:border-night-line">
-              <div className="flex items-center gap-2">
-                <span className="font-narrow tabular-nums text-xs text-brand dark:text-brand-soft">⊞</span>
-                <span className="font-narrow text-xs font-bold uppercase tracking-widest text-ink dark:text-snow">
-                  Feuille de Blanmont · Respect de la vie privée
-                </span>
-              </div>
-              <span className="font-narrow text-micro font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                RGPD · 1978
-              </span>
-            </div>
-
-            {/* Body */}
-            <p className="mt-3 text-xs leading-relaxed text-ink-2 dark:text-snow-2">
-              Le Club utilise des cookies essentiels indispensables à votre connexion et à la
-              sécurité du site. Avec votre accord, nous mesurons anonymement la consultation de
-              nos parcours GPX et des sorties cyclistes (télémétrie avec masquage IP conforme
-              RGPD, rétention 90 jours). Aucune donnée n&apos;est cédée à des tiers.
-            </p>
-
-            {/* Action Buttons */}
-            <div className="mt-4 flex flex-wrap items-center gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={handleAcceptAll}
-                className="inline-flex min-h-[38px] items-center justify-center rounded-sm bg-brand px-3.5 py-1.5 font-narrow text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-brand-vif focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-              >
-                Tout accepter
-              </button>
-              <button
-                type="button"
-                onClick={handleRefuseAll}
-                className="inline-flex min-h-[38px] items-center justify-center rounded-sm border border-line bg-paper-2 px-3.5 py-1.5 font-narrow text-xs font-bold uppercase tracking-wider text-ink transition-colors hover:bg-paper dark:border-night-line dark:bg-night dark:text-snow dark:hover:bg-night-2"
-              >
-                Refuser
-              </button>
+          <div className="flex flex-col gap-2 px-4 py-3 sm:gap-3 sm:p-4">
+            <p className="text-xs leading-snug text-ink-2 dark:text-snow-2">
+              Mesure d&apos;audience anonyme des parcours, avec votre accord.{' '}
               <button
                 type="button"
                 onClick={() => setModalOpen(true)}
-                className="inline-flex min-h-[38px] items-center gap-1.5 px-2 font-narrow text-xs font-bold uppercase tracking-wider text-ink-2 underline-offset-4 hover:text-brand hover:underline dark:text-snow-2 dark:hover:text-brand-soft"
+                className="inline-flex min-h-6 items-center font-semibold text-ink underline decoration-brand decoration-1 underline-offset-2 hover:decoration-2 dark:text-snow"
               >
-                <AdjustmentsHorizontalIcon className="size-4" aria-hidden="true" />
-                Personnaliser
+                Réglages
               </button>
-            </div>
-
-            {/* Footer link */}
-            <div className="mt-3 border-t border-line/60 pt-2 text-legend text-ink-3 dark:border-night-line/60 dark:text-snow-3">
-              <Link
-                href="/confidentialite"
-                className="underline underline-offset-2 hover:text-brand dark:hover:text-brand-soft"
-              >
-                Consulter notre politique de confidentialité
-              </Link>
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <Button type="button" size="sm" variant="outline" onClick={handleRefuseAll}>
+                Refuser
+              </Button>
+              <Button type="button" size="sm" onClick={handleAcceptAll}>
+                Accepter
+              </Button>
             </div>
           </div>
         </aside>
@@ -152,30 +112,37 @@ export default function CookieConsentCartouche(): React.JSX.Element | null {
                     id="cookie-modal-title"
                     className="font-wide text-base font-extrabold uppercase tracking-tight text-ink dark:text-snow"
                   >
-                    Paramètres des Cookies
+                    Paramètres des cookies
                   </h2>
                   <p className="font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
-                    Gestion granulaire · Durée de validité : 6 mois
+                    Choix valable 6 mois
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded-sm p-1.5 text-ink-3 hover:bg-black/5 hover:text-ink dark:text-snow-3 dark:hover:bg-white/5 dark:hover:text-snow"
+                className="inline-flex size-11 items-center justify-center rounded-sm text-ink-3 hover:bg-ink hover:text-white dark:text-snow-3 dark:hover:bg-snow dark:hover:text-night"
                 aria-label="Fermer le panneau"
               >
-                <XMarkIcon className="size-5" />
+                <XMarkIcon className="size-5" aria-hidden="true" />
               </button>
             </div>
 
             {/* Granular sections */}
             <div className="space-y-4 py-5 text-xs text-ink-2 dark:text-snow-2">
+              <p className="leading-relaxed">
+                Le club utilise des cookies essentiels à votre connexion et à la sécurité du site.
+                Avec votre accord, il mesure anonymement la consultation des parcours GPX et des
+                sorties (adresse IP masquée, conservation 90 jours). Aucune donnée n&apos;est cédée
+                à des tiers.
+              </p>
+
               {/* Essential cookies */}
               <div className="border border-line bg-paper-2 p-3.5 dark:border-night-line dark:bg-night-2 sm:rounded-sm">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 font-bold text-ink dark:text-snow">
-                    <span>Témoins indispensables &amp; Sécurité</span>
+                    <span>Témoins indispensables &amp; sécurité</span>
                   </div>
                   <span className="inline-flex items-center rounded-full border border-vert/30 bg-vert/10 px-2.5 py-0.5 font-narrow text-micro font-bold uppercase tracking-wider text-vert">
                     Toujours actif
@@ -194,7 +161,7 @@ export default function CookieConsentCartouche(): React.JSX.Element | null {
                     htmlFor="analytics-toggle"
                     className="cursor-pointer font-bold text-ink dark:text-snow"
                   >
-                    Mesure d&apos;audience &amp; Téléchargements GPX
+                    Mesure d&apos;audience &amp; téléchargements GPX
                   </label>
                   <input
                     id="analytics-toggle"
@@ -214,8 +181,7 @@ export default function CookieConsentCartouche(): React.JSX.Element | null {
 
               {/* Notice */}
               <p className="border-l-2 border-ambre pl-2.5 font-narrow tabular-nums text-legend text-ink-3 dark:text-snow-3">
-                Votre choix est enregistré pour 6 mois. Vous pouvez le modifier à tout moment
-                depuis le pied de page ou sur la page{' '}
+                Vous pouvez modifier votre choix à tout moment depuis le pied de page ou sur la page{' '}
                 <Link
                   href="/confidentialite"
                   onClick={() => setModalOpen(false)}
@@ -228,29 +194,16 @@ export default function CookieConsentCartouche(): React.JSX.Element | null {
             </div>
 
             {/* Actions */}
-            <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-line pt-4 dark:border-night-line">
-              <button
-                type="button"
-                onClick={handleRefuseAll}
-                className="inline-flex min-h-[36px] items-center rounded-sm border border-line bg-transparent px-3 py-1 font-narrow text-xs font-bold uppercase tracking-wider text-ink transition-colors hover:bg-paper-2 dark:border-night-line dark:text-snow dark:hover:bg-night-2"
-              >
+            <div className="action-row flex flex-wrap items-center justify-end gap-2.5 border-t border-line pt-4 dark:border-night-line">
+              <Button type="button" size="sm" variant="outline" onClick={handleRefuseAll}>
                 Tout refuser
-              </button>
-              <button
-                type="button"
-                onClick={handleAcceptAll}
-                className="inline-flex min-h-[36px] items-center rounded-sm border border-line bg-paper-2 px-3 py-1 font-narrow text-xs font-bold uppercase tracking-wider text-ink transition-colors hover:bg-paper dark:border-night-line dark:bg-night-2 dark:text-snow"
-              >
+              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={handleAcceptAll}>
                 Tout accepter
-              </button>
-              <button
-                type="button"
-                onClick={handleSavePreferences}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-sm bg-brand px-3.5 py-1 font-narrow text-xs font-bold uppercase tracking-wider text-white transition-colors hover:bg-brand-vif"
-              >
-                <CheckIcon className="size-4" aria-hidden="true" />
+              </Button>
+              <Button type="button" size="sm" leftIcon={CheckIcon} onClick={handleSavePreferences}>
                 Enregistrer mes choix
-              </button>
+              </Button>
             </div>
           </div>
         </div>

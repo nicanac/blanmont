@@ -32,7 +32,6 @@ export function Wordmark({
         'group inline-flex items-center gap-2.5 rounded-sm focus-visible:outline-offset-4',
         className
       )}
-      aria-label={`CC Saint-Martin Blanmont — ${href === '/' ? 'accueil' : 'mon tableau'}`}
     >
       <HeartLineMark
         variant={variant}
@@ -60,11 +59,14 @@ export function Wordmark({
               : 'border-line text-ink-3 dark:border-night-line dark:text-snow-3'
           )}
         >
-          Cyclo Club
+          {/* The spaces keep the words apart in the link's accessible name. */}
+          {' '}Cyclo Club{' '}
           <br />
           Saint-Martin
         </span>
       )}
+      {/* Named by its visible text (WCAG 2.5.3) plus where it leads. */}
+      <span className="sr-only">, {href === '/' ? 'accueil' : 'mon tableau'}</span>
     </Link>
   );
 }

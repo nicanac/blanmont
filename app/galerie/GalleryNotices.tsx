@@ -13,9 +13,9 @@ export function MembersOnlyNotice(): React.ReactElement {
           <LockClosedIcon className="size-5 text-brand-vif" aria-hidden="true" />
         </div>
         <div>
-          <h3 className="font-semiwide text-sm font-extrabold uppercase tracking-tight text-ink sm:text-base dark:text-snow">
+          <h2 className="font-semiwide text-sm font-extrabold uppercase tracking-tight text-ink sm:text-base dark:text-snow">
             Archives photographiques réservées aux membres
-          </h3>
+          </h2>
           <p className="text-xs leading-relaxed text-ink-2 sm:text-sm dark:text-snow-2">
             Pour respecter le droit à l&apos;image du peloton, la plupart des photos et des albums de sorties sont réservés aux cyclistes connectés.
           </p>

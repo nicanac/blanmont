@@ -11,7 +11,7 @@ describe('VersionBadge (app/components/layout/VersionBadge.tsx)', () => {
     render(<VersionBadge version="0.52.0" date="2026-11-28" />);
 
     const link = screen.getByRole('link', {
-      name: 'Version 0.52.0 du site, mise en ligne le 28 novembre 2026. Voir les nouveautés',
+      name: 'v0.52.0, version du site, mise en ligne le 28 novembre 2026. Voir les nouveautés',
     });
     expect(link).toHaveAttribute('href', '/nouveautes');
     expect(within(link).getByText('v0.52.0')).toBeInTheDocument();
@@ -22,7 +22,7 @@ describe('VersionBadge (app/components/layout/VersionBadge.tsx)', () => {
   it('still works without a release date', () => {
     render(<VersionBadge version="1.0.0" date={null} />);
     expect(
-      screen.getByRole('link', { name: 'Version 1.0.0 du site. Voir les nouveautés' })
+      screen.getByRole('link', { name: 'v1.0.0, version du site. Voir les nouveautés' })
     ).toHaveAttribute('title', 'Version 1.0.0');
   });
 });
@@ -49,7 +49,7 @@ describe('Footer imprint', () => {
 
     render(await Footer());
 
-    const badge = screen.getByRole('link', { name: new RegExp(`^Version ${version.replace(/\./g, '\\.')} du site`) });
+    const badge = screen.getByRole('link', { name: new RegExp(`^v${version.replace(/\./g, '\\.')}, version du site`) });
     expect(badge).toHaveAttribute('href', '/nouveautes');
     // Same row as "Confidentialité" and the cookie settings.
     const row = screen.getByRole('link', { name: 'Confidentialité' }).parentElement!;

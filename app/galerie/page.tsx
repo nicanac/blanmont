@@ -8,7 +8,7 @@ import { SheetHeader } from '../components/carte/SheetHeader';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Galerie & Chroniques Photos | CC Saint-Martin Blanmont',
+  title: 'Galerie photos du club',
   description:
     'Archives photographiques officielles du CC Saint-Martin Blanmont : albums et clichés retraçant les sorties, séjours ardennais et moments forts du club.',
 };
@@ -35,7 +35,7 @@ export default async function GaleriePage({
   const featured = albums.filter((album) => album.featured).length;
 
   return (
-    <main className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night">
+    <div className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night">
       <SheetHeader
         sheet="Archives photographiques"
         focus={{ x: 36, y: 40 }}
@@ -57,6 +57,6 @@ export default async function GaleriePage({
           initialPhoto={Number.isFinite(photoNumber) ? photoNumber : undefined}
         />
       </section>
-    </main>
+    </div>
   );
 }

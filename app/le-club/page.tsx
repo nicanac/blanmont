@@ -78,7 +78,7 @@ export default async function LeClubPage(): Promise<React.ReactElement> {
   const settings = await getCachedGroupSettings();
   const { saturdayDeparture, sundayDeparture } = weekendTimes(weekendSchedule(new Date()));
   return (
-    <main className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night">
+    <div className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night">
       <SheetHeader
         sheet="Le club"
         focus={{ x: 47, y: 48 }}
@@ -315,6 +315,6 @@ export default async function LeClubPage(): Promise<React.ReactElement> {
           </div>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

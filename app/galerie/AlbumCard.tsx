@@ -11,7 +11,7 @@ import {
 } from '@heroicons/react/24/outline';
 import type { PhotoAlbum } from '../types';
 import { loginUrlFor } from '../lib/auth/safe-redirect';
-import { PHOTO_WIDTH, canSeeAlbum, photoLabel, photoSrc } from './photo';
+import { canSeeAlbum, googlePhotoLoader, photoLabel } from './photo';
 
 /** Prints shown by the cover when it is hovered: the cover, then the first photos of the album. */
 const PREVIEW_PRINTS = 5;
@@ -74,10 +74,10 @@ export default function AlbumCard({ album, isAuthed, onOpen }: AlbumCardProps): 
         className="relative aspect-16/10 w-full cursor-pointer overflow-hidden border-b border-line bg-paper-2 dark:border-night-line dark:bg-night-3"
       >
         <Image
-          src={photoSrc(album.coverUrl, PHOTO_WIDTH.card)}
+          src={album.coverUrl}
+          loader={googlePhotoLoader}
           alt={album.title}
           fill
-          unoptimized
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
           className="object-cover object-center transition-transform duration-700 ease-(--ease-plot) motion-safe:group-hover:scale-[1.04]"
         />
@@ -86,11 +86,11 @@ export default function AlbumCard({ album, isAuthed, onOpen }: AlbumCardProps): 
           prints.slice(1).map((src, i) => (
             <Image
               key={src + i}
-              src={photoSrc(src, PHOTO_WIDTH.card)}
+              src={src}
+              loader={googlePhotoLoader}
               alt=""
               aria-hidden="true"
               fill
-              unoptimized
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
               className={`object-cover object-center transition-[opacity,scale] duration-500 ease-(--ease-plot) motion-safe:group-hover:scale-[1.04] ${
                 frame === i + 1 ? 'opacity-100' : 'opacity-0'

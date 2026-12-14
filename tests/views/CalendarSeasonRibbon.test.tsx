@@ -50,8 +50,9 @@ const events = [
   ride('dec-12', '2026-12-12', 'Féchère - 13h'),
 ];
 const isDone = (e: CalendarEvent): boolean => e.isoDate < '2026-11-30';
-const MARCH = 'Mars 2026 : 2 sorties, 2 roulées';
-const DECEMBER = 'Décembre 2026 : 2 sorties, 1 avec raccourci, dont la prochaine sortie';
+// Each name starts with the visible short month (WCAG 2.5.3), then the full month and its count.
+const MARCH = /^Mar\S*\s*, Mars 2026 : 2 sorties, 2 roulées$/i;
+const DECEMBER = /^Déc\S*\s*, Décembre 2026 : 2 sorties, 1 avec raccourci, dont la prochaine sortie$/i;
 
 describe('SeasonRibbon', () => {
   it('is a navigation of twelve month buttons that read their counts in words', () => {

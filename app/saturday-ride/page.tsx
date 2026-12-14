@@ -8,7 +8,7 @@ import SaturdayRideView from '../features/saturday-ride/components/SaturdayRideV
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Vote de la sortie du samedi | CC Saint-Martin Blanmont',
+  title: 'Vote de la sortie du samedi',
   description:
     'Comparez le parcours prévu et son alternative pour la prochaine sortie du samedi au départ de Blanmont.',
 };
@@ -23,7 +23,7 @@ export default async function SaturdayRidePage(): Promise<React.ReactElement> {
   const data = await loadSaturdayRideVoteData({ sessionUser });
 
   return (
-    <main className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night">
+    <div className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night">
       <Suspense fallback={<HeartbeatLoader label="Chargement des parcours et votes du samedi…" />}>
         <SaturdayRideView
           traces={data.traces}
@@ -33,6 +33,6 @@ export default async function SaturdayRidePage(): Promise<React.ReactElement> {
           candidateMeta={data.candidateMeta}
         />
       </Suspense>
-    </main>
+    </div>
   );
 }

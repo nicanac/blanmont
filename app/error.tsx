@@ -37,7 +37,7 @@ export default function Error({
   };
 
   return (
-    <main
+    <div
       role="alert"
       aria-live="assertive"
       className="flex min-h-[75vh] flex-col items-center justify-center px-4 py-16 sm:px-6 lg:px-8 bg-paper dark:bg-night"
@@ -95,6 +95,6 @@ export default function Error({
           </Link>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

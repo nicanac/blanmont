@@ -18,7 +18,7 @@ export default async function BlogPage(): Promise<React.ReactElement> {
   const categoriesCount = new Set(posts.map((p) => p.category).filter(Boolean)).size || 4;
 
   return (
-    <main className="min-h-screen bg-paper dark:bg-night">
+    <div className="min-h-screen bg-paper dark:bg-night">
       <SheetHeader
         sheet="Carnet de route"
         focus={{ x: 60, y: 58 }}
@@ -35,6 +35,6 @@ export default async function BlogPage(): Promise<React.ReactElement> {
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
         <BlogList posts={posts} />
       </section>
-    </main>
+    </div>
   );
 }

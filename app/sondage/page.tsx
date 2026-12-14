@@ -12,7 +12,7 @@ import WeekendPollView from '../features/sondage/components/WeekendPollView';
 // Reading the session cookie makes this page dynamic: the weekend trace is for members only (#252).
 
 export const metadata: Metadata = {
-  title: 'Sondage du week-end | CC Saint-Martin Blanmont',
+  title: 'Sondage du week-end',
   description:
     'Indiquez vos créneaux et votre groupe de niveau pour les sorties vélo du week-end au départ de Blanmont.',
 };
@@ -46,7 +46,7 @@ export default async function SondagePage(): Promise<React.ReactElement> {
   // The view prints the vote inside the page cartouche (SheetHeader), then the stats below.
   // Never pass full `members` records (emails, phones, ICE, bloodGroup) into client RSC props.
   return (
-    <main className="min-h-screen bg-paper dark:bg-night transition-colors duration-200">
+    <div className="min-h-screen bg-paper dark:bg-night transition-colors duration-200">
       <WeekendPollView
         poll={activePoll}
         responses={responses}
@@ -54,6 +54,6 @@ export default async function SondagePage(): Promise<React.ReactElement> {
         traces={traces}
         saturdayVote={saturdayVote}
       />
-    </main>
+    </div>
   );
 }

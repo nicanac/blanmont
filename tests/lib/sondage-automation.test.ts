@@ -31,7 +31,7 @@ describe('autoCreateUpcomingWeekendPoll', () => {
       distanceList: [70, 95],
       distanceOptions: ['Parcours court (~70 km)', 'Parcours long (~95 km)'],
       suggestedQuestionTitle: 'Option de distance / parcours (Samedi)',
-      suggestedTitle: 'Sortie du samedi 19 septembre – Blanmont',
+      suggestedTitle: 'Sortie du samedi 19 septembre · Blanmont',
       suggestedDescription: 'Sortie officielle du club.',
       source: 'both',
     });
@@ -54,7 +54,7 @@ describe('autoCreateUpcomingWeekendPoll', () => {
 
     expect(createSpy).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: 'Sortie du samedi 19 septembre – Blanmont',
+        title: 'Sortie du samedi 19 septembre · Blanmont',
         weekendIsoDate: targetDate,
         status: 'active',
       })
@@ -102,7 +102,7 @@ describe('autoCreateUpcomingWeekendPoll', () => {
     vi.spyOn(helpersModule, 'getUpcomingSaturdayIso').mockReturnValue(targetDate);
     vi.spyOn(pollsModule, 'getWeekendPollByDate').mockResolvedValue({
       id: 'existing-poll-456',
-      title: 'Sortie du samedi 19 septembre – Blanmont',
+      title: 'Sortie du samedi 19 septembre · Blanmont',
       weekendIsoDate: targetDate,
       status: 'active',
       createdAt: '2026-09-14T06:00:00.000Z',

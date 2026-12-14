@@ -46,8 +46,11 @@ beforeEach(() => {
 describe('/le-club/equipement/[id] page', () => {
   it('generates product-specific metadata with cleaned description', async () => {
     const meta = await generateMetadata({ params: Promise.resolve({ id: 'j1' }) });
-    expect(meta.title).toBe('Maillot été · Équipement officiel');
-    expect(String(meta.description)).toBe('Maillot léger.');
+    expect(meta.title).toBe('Maillot été · Équipement');
+    // A short product text is completed with the club line, so the snippet is not two words.
+    expect(String(meta.description)).toBe(
+      'Maillot léger. Tenue officielle du CC Saint-Martin Blanmont, commandée par le club.'
+    );
   });
 
   it('returns fallback metadata when the product does not exist', async () => {

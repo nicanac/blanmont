@@ -18,8 +18,8 @@ import FeedbackGate from './components/feedback/FeedbackGate';
 import PwaRegistrar from './components/pwa/PwaRegistrar';
 import SmoothScroll from './components/layout/SmoothScroll';
 import { pwaMetadata, pwaViewport } from './lib/pwa/config';
-import { SITE_URL } from './constants/site';
-import { PageTransition } from './components/animate-ui/components/page-transition';
+import { OG_IMAGE, SITE_URL } from './constants/site';
+import SheetTransition from './components/layout/SheetTransition';
 
 import LocalClubJsonLd from './components/seo/LocalClubJsonLd';
 
@@ -47,11 +47,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(SITE_URL),
     title: {
-      default: 'Cyclo Club Saint-Martin Blanmont | Cyclisme sur route, gravel & VTT en Brabant Wallon',
+      default: 'Cyclo Club Saint-Martin Blanmont · route, gravel et VTT',
       template: '%s | CC Saint-Martin Blanmont',
     },
-    description:
-      `Club cycliste cyclo sur route, gravel et VTT à Blanmont (Chastre, Brabant Wallon). Sorties encadrées le week-end en groupes de niveau (${groups}). Affilié FFBC.`,
+    description: `Club cyclo à Blanmont (Chastre, Brabant wallon) : route, gravel et VTT. Sorties encadrées le week-end par groupe de niveau (${groups}).`,
+    // './' resolves against each page's own path, so every page gets its own canonical URL
+    // unless it sets one itself.
+    alternates: { canonical: './' },
     keywords: [
       'club cycliste brabant wallon',
       'cyclo club blanmont',
@@ -72,7 +74,9 @@ export async function generateMetadata(): Promise<Metadata> {
       title: 'Cyclo Club Saint-Martin Blanmont | Cyclisme en Brabant Wallon',
       description:
         'Club cycliste sur route, gravel et VTT à Blanmont (Chastre). Sorties encadrées le week-end en groupes de niveau. 3 sorties d’essai gratuites.',
+      images: [OG_IMAGE],
     },
+    twitter: { card: 'summary_large_image', images: [OG_IMAGE.url] },
     other: {
       'geo.region': 'BE-WBR',
       'geo.placename': 'Blanmont, Chastre',
@@ -133,17 +137,24 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <GroupLabelsProvider initialSettings={groupSettings}>
               <Suspense fallback={null}>
                 <ActivityTracker />
-                <CookieConsentCartouche />
               </Suspense>
+              {/* The skip link inside Navbar is the first tab stop of every page. */}
               <Navbar />
 
-              <main id="contenu" className="min-h-[80vh] flex-grow">
-                <PageTransition effect="slide">{children}</PageTransition>
+              {/* At least one full screen high, so the footer never paints in the first viewport
+                  and jumps away when the page's streamed content arrives (CLS). */}
+              <main id="contenu" className="min-h-svh flex-grow">
+                <SheetTransition>{children}</SheetTransition>
               </main>
 
               <ConditionalFooter>
                 <Footer />
               </ConditionalFooter>
+
+              {/* After the page in the DOM: a fixed bar, read and tabbed to after the content. */}
+              <Suspense fallback={null}>
+                <CookieConsentCartouche />
+              </Suspense>
 
               <ViewAsBanner />
 

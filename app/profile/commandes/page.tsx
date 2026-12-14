@@ -15,7 +15,7 @@ import OrderHowTo from '@/app/components/payments/OrderHowTo';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Mes commandes | CC Saint-Martin Blanmont',
+  title: 'Mes commandes',
   description: 'Suivi de vos commandes d’équipement : paiement, commande groupée et remise.',
 };
 
@@ -35,7 +35,7 @@ export default async function MemberOrdersPage(): Promise<React.ReactElement> {
   const payment = toPaymentInfo(settings);
 
   return (
-    <main className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night">
+    <div className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night">
       <SheetHeader
         sheet="Espace membre"
         focus={{ x: 50, y: 50 }}
@@ -75,6 +75,6 @@ export default async function MemberOrdersPage(): Promise<React.ReactElement> {
         )}
         <OrderHowTo showDates contact={payment.contact} />
       </div>
-    </main>
+    </div>
   );
 }

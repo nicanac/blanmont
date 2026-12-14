@@ -26,6 +26,14 @@ function decodeId(raw: string): string {
   }
 }
 
+/** Search snippet of an article: its own text, completed when it is too short to describe it. */
+function equipmentDescription(name: string, text: string): string {
+  const club = 'Tenue officielle du CC Saint-Martin Blanmont, commandée par le club.';
+  if (!text) return `${name}. ${club}`;
+  const own = text.length > 160 ? `${text.slice(0, 157).trimEnd()}…` : text;
+  return own.length >= 50 ? own : `${own.replace(/[.\s]+$/, '')}. ${club}`;
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -37,8 +45,8 @@ export async function generateMetadata({
     return { title: 'Article introuvable' };
   }
   return {
-    title: `${product.name} · Équipement officiel`,
-    description: cleanDescription(product.description) || `${product.name} — tenue officielle du CC Saint-Martin Blanmont.`,
+    title: `${product.name} · Équipement`,
+    description: equipmentDescription(product.name, cleanDescription(product.description)),
   };
 }
 
@@ -81,7 +89,7 @@ export default async function EquipementDetailPage({
   const orderable = isOrderable(product, campaign);
 
   return (
-    <main className="min-h-screen bg-paper text-ink transition-colors duration-200 dark:bg-night dark:text-snow">
+    <div className="min-h-screen bg-paper text-ink transition-colors duration-200 dark:bg-night dark:text-snow">
       <SheetHeader
         sheet={`Équipement · ${product.category}`}
         focus={{ x: 55, y: 44 }}
@@ -125,6 +133,6 @@ export default async function EquipementDetailPage({
         isMember={Boolean(session)}
         paymentContact={payment.contact}
       />
-    </main>
+    </div>
   );
 }

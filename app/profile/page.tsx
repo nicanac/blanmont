@@ -249,7 +249,7 @@ export default function ProfilePage(): React.ReactElement | null {
   };
 
   return (
-    <main className="min-h-screen bg-paper dark:bg-night transition-colors duration-200">
+    <div className="min-h-screen bg-paper dark:bg-night transition-colors duration-200">
       <SheetHeader
         sheet="Espace membre"
         focus={{ x: 50, y: 50 }}
@@ -666,7 +666,7 @@ export default function ProfilePage(): React.ReactElement | null {
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 

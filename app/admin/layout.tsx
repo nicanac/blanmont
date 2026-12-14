@@ -429,9 +429,9 @@ export default function AdminLayout({ children }: AdminLayoutProps): React.React
           />
 
           {/* Main workspace */}
-          <main className="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 w-full">
+          <div className="flex-1 px-4 sm:px-6 lg:px-8 py-6 sm:py-8 w-full">
             {children}
-          </main>
+          </div>
         </div>
 
         {/* Command Palette Modal (Ctrl+K / Cmd+K) */}

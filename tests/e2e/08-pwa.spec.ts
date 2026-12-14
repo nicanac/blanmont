@@ -196,7 +196,7 @@ test.describe('PWA flag on: « Mon tableau », the app home', () => {
     await expect(page.getByRole('link', { name: 'Personnaliser mon tableau' })).toHaveAttribute('href', /redirect=%2Fprofile%23mon-tableau/);
     // Members-only blocks are never sent to a guest.
     await expect(page.getByRole('heading', { name: 'Mon pass' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'CC Saint-Martin Blanmont — mon tableau' })).toHaveAttribute('href', '/mon-tableau');
+    await expect(page.getByRole('link', { name: /^Blanmont\b.*mon tableau$/ })).toHaveAttribute('href', '/mon-tableau');
     await page.waitForTimeout(500);
     await expect(page).toHaveURL(/\/mon-tableau$/);
   });
@@ -205,7 +205,7 @@ test.describe('PWA flag on: « Mon tableau », the app home', () => {
     await page.goto('/mon-tableau');
     await expect(page).toHaveURL(/\/$/);
     // Header and footer marks both lead home in a browser tab.
-    for (const logo of await page.getByRole('link', { name: 'CC Saint-Martin Blanmont — accueil' }).all()) {
+    for (const logo of await page.getByRole('link', { name: /^Blanmont\b.*accueil$/ }).all()) {
       await expect(logo).toHaveAttribute('href', '/');
     }
   });

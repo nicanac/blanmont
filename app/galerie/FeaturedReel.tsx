@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { ChevronLeftIcon, ChevronRightIcon, LockClosedIcon, SparklesIcon } from '@heroicons/react/24/outline';
 import type { PhotoAlbum } from '../types';
 import AnimatedContent from '../components/reactbits/AnimatedContent';
-import { PHOTO_WIDTH, canSeeAlbum, photoLabel, photoSrc } from './photo';
+import { canSeeAlbum, googlePhotoLoader, photoLabel } from './photo';
 
 interface FeaturedReelProps {
   albums: PhotoAlbum[];
@@ -120,26 +120,26 @@ function FeaturedPlate({
       <button
         type="button"
         onClick={() => onOpen(album, coverRef.current)}
-        aria-label={`Ouvrir l'album à la une ${album.title}`}
         className="group relative block w-full cursor-pointer overflow-hidden rounded-sm border border-ink text-left dark:border-snow-3"
       >
         <div ref={coverRef} className="relative aspect-4/3 w-full overflow-hidden bg-night-3 sm:aspect-16/10">
           <Image
-            src={photoSrc(album.coverUrl, PHOTO_WIDTH.hero)}
+            src={album.coverUrl}
+            loader={googlePhotoLoader}
             alt=""
             fill
-            unoptimized
             sizes="(max-width: 640px) 84vw, (max-width: 1024px) 50vw, 40vw"
             className="object-cover transition-transform duration-[4000ms] ease-out motion-safe:group-hover:scale-110 motion-safe:group-focus-visible:scale-110"
           />
         </div>
-        {/* Legend band: ink on the photo, never a gradient over the type */}
+        {/* Legend band: ink on the photo, never a gradient over the type. Its text is the button's
+            name, so a voice-control user can say what is written (WCAG 2.5.3). */}
         <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 border-t border-night-line bg-ink/88 px-4 py-3 text-white">
           <div className="min-w-0 space-y-0.5">
             <p className="font-narrow text-legend font-bold uppercase tracking-[0.08em] text-snow-3 tabular-nums">
               {album.year} · {album.category}
             </p>
-            <p className="truncate font-semiwide text-sm font-extrabold uppercase tracking-tight sm:text-base" aria-hidden="true">
+            <p className="truncate font-semiwide text-sm font-extrabold uppercase tracking-tight sm:text-base">
               {album.title}
             </p>
           </div>

@@ -26,8 +26,9 @@ vi.hoisted(() => {
 });
 
 vi.mock('next/image', () => ({
-  default: ({ src, alt, fill: _fill, unoptimized: _u, priority: _p, ...props }: any) => (
-    <img src={src} alt={alt} {...props} />
+  // A custom loader is called at 800 px, a common card width, as next/image would for one candidate.
+  default: ({ src, alt, fill: _fill, unoptimized: _u, priority: _p, loader, ...props }: any) => (
+    <img src={loader ? loader({ src, width: 800 }) : src} alt={alt} {...props} />
   ),
 }));
 
@@ -127,9 +128,10 @@ describe('GalleryView Component (app/galerie/GalleryView.tsx)', () => {
   it('asks Google Photos for a card-sized cover instead of its 512 px default', () => {
     render(<GalleryView initialAlbums={mockAlbums} />);
     const cover = within(grid()).getByAltText('Sortie Ardennaise - Liège Bastogne Liège');
+    // The loader turns each next/image width into a Google Photos `=w<width>` address.
     expect(cover).toHaveAttribute('src', `${G}cover-1=w800`);
     // Other hosts are left alone.
-    expect(within(grid()).getByAltText('La Blanmontoise Printanière')).toHaveAttribute('src', 'https://images.unsplash.com/photo-4.jpg');
+    expect(within(grid()).getByAltText('La Blanmontoise Printanière').getAttribute('src')).toBe('https://images.unsplash.com/photo-4.jpg');
   });
 
   it('filters albums by search input', () => {
@@ -282,7 +284,7 @@ describe('GalleryView Component (app/galerie/GalleryView.tsx)', () => {
       expect(screen.getByRole('heading', { level: 2, name: 'À la Une' })).toBeDefined();
       expect(within(reel).getAllByRole('listitem')).toHaveLength(1);
 
-      fireEvent.click(within(reel).getByRole('button', { name: /Ouvrir l'album à la une Sortie Ardennaise/i }));
+      fireEvent.click(within(reel).getByRole('button', { name: /Sortie Ardennaise/i }));
       expect(screen.getByRole('dialog', { name: /Sortie Ardennaise - Liège Bastogne Liège/i })).toBeDefined();
     });
 

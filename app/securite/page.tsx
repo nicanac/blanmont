@@ -17,7 +17,7 @@ import { CHAPTERS, CRASH_STEPS } from './data';
 export const metadata: Metadata = {
   title: 'Sécurité en peloton et article 43bis',
   description:
-    'La charte de sécurité du Cyclo Club Saint-Martin Blanmont : article 43bis du code de la route belge, roue croisée, annonces du peloton, relais, protocole de chute et contrôle avant le départ.',
+    'La charte de sécurité du club : article 43bis du code de la route, roue croisée, annonces du peloton, relais, chute et contrôle avant le départ.',
 };
 
 const CODE_URL = 'https://www.codedelaroute.be/fr/reglementation/1975120109~hra8v386pu';
@@ -82,7 +82,7 @@ const CODE_POINTS = [
 
 export default function SecuritePage(): React.ReactElement {
   return (
-    <main className="min-h-screen bg-paper text-ink dark:bg-night dark:text-snow">
+    <div className="min-h-screen bg-paper text-ink dark:bg-night dark:text-snow">
       <SheetHeader
         sheet="Charte de sécurité"
         focus={{ x: 44, y: 56 }}
@@ -231,6 +231,6 @@ export default function SecuritePage(): React.ReactElement {
       >
         <RideChecklist />
       </Chapter>
-    </main>
+    </div>
   );
 }
