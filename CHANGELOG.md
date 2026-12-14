@@ -231,6 +231,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.146.0] - 2026-12-14
+
+### Added
+- feat(admin): the dashboard's « Points d'attention » warns about affiliation bulletins to handle (new, or paid with members still to create) (#605) (`8b0ddd45`)
 ## [0.145.0] - 2026-12-14
 
 ### Added
