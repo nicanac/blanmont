@@ -46,7 +46,7 @@ describe('allowedAdminSections / canAccessSection', () => {
 
   it('uses the suggested defaults while the node is absent', async () => {
     fakeDb({});
-    expect(await allowedAdminSections(asSession(USERS.tresorier))).toEqual(['equipements', 'commandes']);
+    expect(await allowedAdminSections(asSession(USERS.tresorier))).toEqual(['affiliations', 'equipements', 'commandes']);
     expect(await canAccessSection(asSession(USERS.capitaine), 'sondages')).toBe(true);
     expect(await canAccessSection(asSession(USERS.capitaine), 'members')).toBe(false);
   });
@@ -54,7 +54,7 @@ describe('allowedAdminSections / canAccessSection', () => {
   it('grants the union of the member roles', async () => {
     fakeDb({});
     const both = asSession({ ...USERS.member, role: ['Trésorier', 'Secrétaire'] });
-    expect(await allowedAdminSections(both)).toEqual(['blog', 'galerie', 'members', 'prospects', 'contacts', 'equipements', 'commandes']);
+    expect(await allowedAdminSections(both)).toEqual(['blog', 'galerie', 'members', 'prospects', 'affiliations', 'contacts', 'equipements', 'commandes']);
   });
 
   it('grants nothing to unknown or look-alike roles (exact match only)', async () => {
@@ -62,7 +62,7 @@ describe('allowedAdminSections / canAccessSection', () => {
     for (const role of [['Traceur'], ['Trésorier adjoint'], [], ['Member']]) {
       expect(await allowedAdminSections(asSession({ ...USERS.member, role }))).toEqual([]);
     }
-    expect(await allowedAdminSections(asSession({ ...USERS.member, role: ['tresorier'] }))).toEqual(['equipements', 'commandes']);
+    expect(await allowedAdminSections(asSession({ ...USERS.member, role: ['tresorier'] }))).toEqual(['affiliations', 'equipements', 'commandes']);
     expect(await allowedAdminSections(null)).toEqual([]);
   });
 

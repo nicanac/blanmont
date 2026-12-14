@@ -35,6 +35,8 @@ export const ADMIN_SECTIONS = [
   { id: 'members', label: 'Membres du Club', group: 'Gestion du Club', pages: ['/admin/members'], apis: ['/api/admin/members'] },
   // /admin/sorties-essai only redirects to /admin/prospects.
   { id: 'prospects', label: 'Candidatures & Essais', group: 'Gestion du Club', pages: ['/admin/prospects', '/admin/sorties-essai'], apis: [] },
+  // The yearly bulletin: requests from /affiliation, their conversion into members, and its setup (/formulaire).
+  { id: 'affiliations', label: 'Affiliations', group: 'Gestion du Club', pages: ['/admin/affiliations'], apis: [] },
   { id: 'contacts', label: 'Messages de Contact', group: 'Gestion du Club', pages: ['/admin/contacts'], apis: [] },
   { id: 'groupes', label: 'Groupes & Pelotons', group: 'Gestion du Club', pages: ['/admin/groupes'], apis: ['/api/admin/group-settings'] },
   { id: 'equipements', label: 'Équipements Club', group: 'Catalogue & Boutique', pages: ['/admin/equipements'], apis: ['/api/admin/equipements'] },
@@ -143,7 +145,7 @@ export function newCustomRoleKey(label: string, now: number = Date.now()): strin
 /** Suggested matrix, used while /settings/admin-access is absent (Président is an admin role: implicit all). */
 export const DEFAULT_ADMIN_ACCESS: Record<string, AdminSectionId[]> = {
   'Capitaine de Route': ['sondages', 'events', 'pointage-express', 'carre-vert'],
-  Trésorier: ['commandes', 'equipements'],
-  Secrétaire: ['members', 'prospects', 'contacts', 'blog', 'galerie'],
+  Trésorier: ['commandes', 'equipements', 'affiliations'],
+  Secrétaire: ['members', 'prospects', 'affiliations', 'contacts', 'blog', 'galerie'],
   Member: [],
 };

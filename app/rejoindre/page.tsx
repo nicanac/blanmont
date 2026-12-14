@@ -177,6 +177,25 @@ export default async function RejoindrePage(): Promise<React.ReactElement> {
             <div className="mt-10 flex flex-col items-start justify-between gap-5 border border-ink p-6 sm:flex-row sm:items-center dark:border-snow-3">
               <div>
                 <h3 className="text-base font-bold text-ink dark:text-snow">
+                  Vous avez fait vos sorties d&apos;essai&nbsp;?
+                </h3>
+                <p className="mt-1 text-sm text-ink-2 dark:text-snow-2">
+                  Remplissez le bulletin d&apos;affiliation en ligne : membre unique, famille ou
+                  sympathisant, assurance FFBC comprise.
+                </p>
+              </div>
+              <Link
+                href="/affiliation"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-md border border-ink px-5 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink transition-colors hover:bg-ink hover:text-white dark:border-snow-2 dark:text-snow dark:hover:bg-snow dark:hover:text-night"
+              >
+                Bulletin d&apos;affiliation
+                <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <div className="mt-4 flex flex-col items-start justify-between gap-5 border border-ink p-6 sm:flex-row sm:items-center dark:border-snow-3">
+              <div>
+                <h3 className="text-base font-bold text-ink dark:text-snow">
                   Consultez également nos règles de sécurité
                 </h3>
                 <p className="mt-1 text-sm text-ink-2 dark:text-snow-2">
