@@ -54,7 +54,7 @@ function isCurrentPath(pathname: string | null, href: string): boolean {
 }
 
 const navLinkBase =
-  'relative inline-flex h-full min-h-[44px] shrink-0 whitespace-nowrap items-center gap-1.5 font-narrow text-[0.8125rem] font-semibold uppercase tracking-[0.07em] transition-colors duration-150 after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:origin-left after:bg-brand after:transition-transform after:duration-300 after:ease-(--ease-plot)';
+  'relative inline-flex h-full min-h-[44px] shrink-0 whitespace-nowrap items-center gap-1.5 font-narrow text-[0.8125rem] font-semibold uppercase tracking-[0.07em] transition-colors duration-150 after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:origin-left after:bg-brand after:transition-transform after:duration-200 after:ease-(--ease-plot)';
 
 function LiveDot(): React.ReactElement {
   return (
@@ -225,7 +225,7 @@ export default function Navbar(): React.ReactElement {
       <Popover
         as="nav"
         aria-label="Navigation principale"
-        className="sticky top-0 z-50 w-full border-b border-line bg-paper transition-colors duration-200 dark:border-night-line dark:bg-night"
+        className="sticky top-0 z-50 w-full border-b border-line bg-paper transition-colors duration-200 [view-transition-name:site-header] dark:border-night-line dark:bg-night"
       >
         {({ open }) => (
           <>

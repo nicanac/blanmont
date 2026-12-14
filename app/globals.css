@@ -103,6 +103,8 @@
   --map-contour: #dfb68e;
   --map-contour-index: #b77a44;
   --map-water: #2b78c2;
+  /* River names: the water hue, deep enough for small italic text on the paper halo over map ink */
+  --map-water-ink: #143f69;
   --map-lake: #a9cdef;
   --map-road-major: #b8322f;
   --map-road-primary: #e03e3e;
@@ -123,6 +125,7 @@
   --map-contour: #4a3a2b;
   --map-contour-index: #74553a;
   --map-water: #3f86cf;
+  --map-water-ink: #5b9ad8;
   --map-lake: #1d3b58;
   --map-road-major: #b8403d;
   --map-road-primary: #c94a47;
@@ -401,6 +404,23 @@ time {
       text-align: center;
       text-wrap: balance;
     }
+  }
+}
+
+/* Ink wipe: the shared hover of primary and outline buttons. Ink draws across the control from
+   the left like a route being plotted (--wipe sets the ink, snow on the night sheet). The
+   transition itself comes from the control (Button.tsx animates background-size). */
+@utility ink-wipe {
+  background-image: linear-gradient(
+    var(--wipe, var(--color-ink)),
+    var(--wipe, var(--color-ink))
+  );
+  background-repeat: no-repeat;
+  background-position: left center;
+  background-size: 0% 100%;
+
+  &:hover {
+    background-size: 100% 100%;
   }
 }
 
@@ -1313,6 +1333,52 @@ dialog.gallery-dialog[open]::backdrop {
 ::view-transition-new(gallery-photo) {
   height: 100%;
   object-fit: cover;
+}
+
+/* ── Route change: the next sheet of the series (SheetTransition.tsx) ─────
+   The header stays printed while the old page lifts left and the new one slides in from the
+   right. Clicks pass through the transition overlay. Reduced motion: no page movement at all. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes sheet-lift {
+    to {
+      opacity: 0;
+      translate: -48px 0;
+    }
+  }
+  @keyframes sheet-lay {
+    from {
+      opacity: 0;
+      translate: 64px 0;
+    }
+  }
+  ::view-transition-old(.sheet-turn) {
+    animation: sheet-lift 0.22s ease-in both;
+  }
+  ::view-transition-new(.sheet-turn) {
+    animation: sheet-lay 0.42s var(--ease-plot) 0.08s both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
 
 /* ── Messages motion (app/messages, docs/messaging.md « Motion ») ─────────
