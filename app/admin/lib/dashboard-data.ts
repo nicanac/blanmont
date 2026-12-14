@@ -17,6 +17,7 @@ import { getPhotoAlbums } from '@/app/lib/firebase/galleries';
 import { getAllAttendance } from '@/app/lib/firebase/attendance';
 import { getActivityLogs } from '@/app/lib/logging/activityLogger';
 import { listReports } from '@/app/lib/feedback/reports';
+import { getAffiliationRequests } from '@/app/lib/firebase/affiliation';
 import { getPossibleCarresCount, parseDateInfo } from '@/app/lib/carreVert';
 import { groupFullName } from '@/app/lib/groupLabels';
 import { isAbsent, ridesSaturday, ridesSunday, tallySlots } from '@/app/lib/poll-slots';
@@ -231,6 +232,7 @@ export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
     allAttendance,
     recentLogs,
     reports,
+    affiliationRequests,
   ] = await Promise.all([
     // The route plate needs the next ride, so it is resolved right behind the core data.
     loadDashboardCoreData().then(async (data) => ({ data, route: await loadRideRoute(data.nextRide) })),
@@ -243,6 +245,7 @@ export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
     getAllAttendance().catch(() => []),
     getActivityLogs({ limit: 5 }).catch(() => []),
     listReports().catch(() => []),
+    getAffiliationRequests().catch(() => []),
   ]);
 
   const pendingOrdersCount = orders.filter((o) => o.status === 'pending').length;
@@ -274,8 +277,12 @@ export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
     allAttendance,
   });
 
+  // New bulletins wait for the treasurer's total, paid ones for their members to be created.
+  const pendingAffiliations = affiliationRequests.filter((r) => r.status === 'new' || r.status === 'paid');
+
   const actionableCount =
     core.pendingTrialsCount +
+    pendingAffiliations.length +
     (core.unreadContactsCount ?? 0) +
     pendingOrdersCount +
     unmatchedBankCount +
@@ -285,6 +292,7 @@ export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
   const todoLedger = buildTodoLedger(
     {
       trials: { dates: core.pendingTrials.map((t) => t.createdAt) },
+      affiliations: { dates: pendingAffiliations.map((r) => (r.status === 'paid' ? r.paidAt : null) ?? r.createdAt) },
       contacts: { dates: (core.unreadContacts ?? []).map((c) => c.createdAt) },
       orders: { dates: pendingOrders.map((o) => o.createdAt) },
       bank: { dates: unmatchedBank.map((b) => b.valueDate || b.importedAt) },

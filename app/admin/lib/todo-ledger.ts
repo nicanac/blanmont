@@ -4,7 +4,7 @@
  * builds it on the server with the request time, so the page never reads the clock.
  */
 
-export type TodoKey = 'trials' | 'contacts' | 'orders' | 'bank' | 'reports' | 'gpx';
+export type TodoKey = 'trials' | 'affiliations' | 'contacts' | 'orders' | 'bank' | 'reports' | 'gpx';
 
 export interface TodoRow {
   key: TodoKey;
@@ -61,6 +61,8 @@ interface PendingKind {
 
 export interface TodoLedgerInput {
   trials: PendingKind;
+  /** Affiliation bulletins an admin must act on: new (total to confirm) or paid (members to create). */
+  affiliations?: PendingKind;
   contacts: PendingKind;
   orders: PendingKind;
   bank: PendingKind;
@@ -78,6 +80,13 @@ const KINDS: Array<{ key: Exclude<TodoKey, 'gpx'>; one: string; many: string; hr
     many: 'candidatures de sortie d’essai en attente de parrainage',
     href: '/admin/prospects',
     action: 'Gérer les candidatures',
+  },
+  {
+    key: 'affiliations',
+    one: 'bulletin d’affiliation à traiter',
+    many: 'bulletins d’affiliation à traiter',
+    href: '/admin/affiliations',
+    action: 'Traiter les affiliations',
   },
   {
     key: 'contacts',
@@ -115,7 +124,7 @@ export const GPX_LATE_WITHIN_DAYS = 2;
 export function buildTodoLedger(input: TodoLedgerInput, now: Date): TodoRow[] {
   const rows: TodoRow[] = [];
   for (const kind of KINDS) {
-    const { dates } = input[kind.key];
+    const dates = input[kind.key]?.dates ?? [];
     if (dates.length === 0) continue;
     const ageDays = ageInDays(oldestDate(dates), now);
     rows.push({
