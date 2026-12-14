@@ -229,6 +229,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.144.0] - 2026-12-14
+
+### Added
+- feat(members): online 2027 affiliation bulletin with back-office settings and requests inbox (#603) (`bb0ee71a`)
 ## [0.143.0] - 2026-12-13
 
 ### Added
