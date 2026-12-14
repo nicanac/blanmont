@@ -46,7 +46,7 @@ describe('/admin/acces actions', () => {
     const res = await getAdminAccessAction();
     expect(res.success).toBe(true);
     if (!res.success) return;
-    expect(res.matrix.roles.Trésorier).toEqual(['equipements', 'commandes']);
+    expect(res.matrix.roles.Trésorier).toEqual(['affiliations', 'equipements', 'commandes']);
     expect(res.sections.map((s) => s.id)).toEqual(ADMIN_SECTION_IDS);
     expect(res.builtInRoles.map((r) => r.key)).toEqual(['Capitaine de Route', 'Trésorier', 'Secrétaire', 'Member']);
     expect(res.matrix.roleDefs.every((r) => !r.custom)).toBe(true);
@@ -65,8 +65,8 @@ describe('/admin/acces actions', () => {
     // Suggested defaults, in registry order.
     expect(reset.success && reset.matrix.roles).toEqual({
       'Capitaine de Route': ['sondages', 'events', 'pointage-express', 'carre-vert'],
-      Trésorier: ['equipements', 'commandes'],
-      Secrétaire: ['blog', 'galerie', 'members', 'prospects', 'contacts'],
+      Trésorier: ['affiliations', 'equipements', 'commandes'],
+      Secrétaire: ['blog', 'galerie', 'members', 'prospects', 'affiliations', 'contacts'],
       Member: [],
     });
     expect(reset.success && reset.matrix.updatedBy).toEqual({ id: 'admin-1', name: 'admin-1' });
@@ -100,7 +100,7 @@ describe('/admin/acces actions', () => {
     expect(reset.success).toBe(true);
     if (!reset.success) return;
     expect(reset.matrix.roleDefs.map((r) => r.key)).toEqual(['Capitaine de Route', 'Trésorier', 'Secrétaire', 'Member', 'custom-traceur-1']);
-    expect(reset.matrix.roles.Trésorier).toEqual(['equipements', 'commandes']);
+    expect(reset.matrix.roles.Trésorier).toEqual(['affiliations', 'equipements', 'commandes']);
     expect(reset.matrix.roles['custom-traceur-1']).toEqual(['traces']);
     expect(db.set).toHaveBeenCalledWith(NODE, expect.objectContaining({ hiddenRoles: {} }));
   });

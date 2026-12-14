@@ -19,6 +19,7 @@ import {
   WindowIcon,
   UserCircleIcon,
   UserPlusIcon,
+  IdentificationIcon,
   ClipboardDocumentCheckIcon,
   TagIcon,
   ShieldCheckIcon,
@@ -176,6 +177,15 @@ const COMMAND_ITEMS: CommandItem[] = [
     href: '/admin/prospects',
     icon: UserPlusIcon,
     keywords: ['prospects', 'candidatures', 'sorties', 'essai', 'rejoindre', 'recrutement', 'nouveaux'],
+  },
+  {
+    id: 'page-affiliations',
+    name: 'Affiliations',
+    category: 'Pages',
+    description: 'Bulletins d’affiliation reçus via /affiliation, création des membres et réglages du formulaire',
+    href: '/admin/affiliations',
+    icon: IdentificationIcon,
+    keywords: ['affiliation', 'bulletin', 'cotisation', 'inscription', 'adhésion', 'ffbc', 'saison', 'formulaire'],
   },
   {
     id: 'page-contacts',

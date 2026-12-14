@@ -20,6 +20,7 @@ import {
   MapIcon,
   EnvelopeIcon,
   BellAlertIcon,
+  IdentificationIcon,
 } from '@heroicons/react/24/outline';
 import { JerseyIcon, TrophySquareIcon } from '@/app/components/ui/CyclingIcons';
 
@@ -108,6 +109,7 @@ export const navigationGroups: NavigationGroup[] = [
         icon: UserPlusIcon,
         matchExtra: ['/admin/sorties-essai'],
       },
+      { name: 'Affiliations', href: '/admin/affiliations', icon: IdentificationIcon, badge: 'Saison' },
       { name: 'Messages de Contact', href: '/admin/contacts', icon: EnvelopeIcon },
       { name: 'Groupes & Pelotons', href: '/admin/groupes', icon: TagIcon },
       { name: 'Portraits & Cadrage', href: '/admin/members/photos', icon: UserCircleIcon },
@@ -201,6 +203,8 @@ export function getAdminBreadcrumbs(pathname: string): AdminCrumb[] {
     crumbs.push({ label: 'Import du calendrier' });
   } else if (path === '/admin/events/prefill') {
     crumbs.push({ label: 'Préremplir le calendrier' });
+  } else if (path === '/admin/affiliations/formulaire') {
+    crumbs.push({ label: 'Formulaire' });
   } else if (path === '/admin/events/planning') {
     crumbs.push({ label: 'Planning annuel' });
   } else if (path !== item.href && !item.matchExtra?.includes(path)) {

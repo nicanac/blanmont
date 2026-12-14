@@ -104,8 +104,8 @@ describe('admin section registry', () => {
   it('suggests the spec defaults, with known roles and sections only', () => {
     expect(DEFAULT_ADMIN_ACCESS).toEqual({
       'Capitaine de Route': ['sondages', 'events', 'pointage-express', 'carre-vert'],
-      Trésorier: ['commandes', 'equipements'],
-      Secrétaire: ['members', 'prospects', 'contacts', 'blog', 'galerie'],
+      Trésorier: ['commandes', 'equipements', 'affiliations'],
+      Secrétaire: ['members', 'prospects', 'affiliations', 'contacts', 'blog', 'galerie'],
       Member: [],
     });
     const roleKeys = MATRIX_ROLES.map((r) => r.key);

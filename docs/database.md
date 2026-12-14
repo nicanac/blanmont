@@ -41,6 +41,7 @@ The Blanmont web application operates on a **modern hybrid cloud architecture** 
 │   ├── /messages          (Private messages, one thread per pair, docs/messaging.md)    │
 │   ├── /inbox             (Each member's conversations and unread counts)               │
 │   ├── /contact-requests  (Public /contact inquiries & back-office inbox status)        │
+│   ├── /affiliation-requests (Yearly bulletins from /affiliation, docs/affiliation.md)   │
 │   ├── /leaderboard       (Member participation statistics & dates)                     │
 │   ├── /galleries         (Photo albums, Google Photos archives & image collections)    │
 │   └── /admin-dashboard-layouts (Each admin's Quartier Général layout, Admin SDK only) │
@@ -335,6 +336,25 @@ Messages submitted from `/contact` via `POST /api/contact` (Admin SDK only; RTDB
 }
 ```
 
+### 3.8f. `/affiliation-requests` and `/settings/affiliation` — Yearly Affiliation Bulletin
+Bulletins sent from `/affiliation` via `POST /api/affiliation` and handled on `/admin/affiliations` (section `affiliations`); the setup of the form (season, fields, tariffs, jersey, payment, extra questions) lives in `/settings/affiliation` and is edited on `/admin/affiliations/formulaire`. Admin SDK only; RTDB rules deny all client access. Amounts in requests are cents. Full spec: [docs/affiliation.md](affiliation.md).
+```json
+{
+  "aff_1765700000000_k3x9a": {
+    "id": "aff_1765700000000_k3x9a",
+    "season": 2027,
+    "status": "new",
+    "applicant": { "firstName": "Jean", "lastName": "Dupont", "email": "jean@example.be", "birthDate": "1980-05-02", "mobile": "+32 470 12 34 56", "emergencyPhone": "+32 470 98 76 54", "disciplines": ["route"], "membershipType": "member" },
+    "family": [{ "firstName": "Tom", "lastName": "Dupont", "birthDate": "2014-02-01", "disciplines": ["vtt"] }],
+    "jerseys": 1,
+    "quote": { "tariff": "family", "lines": [{ "label": "Toute la famille… (2 membres)", "amount": 5000 }], "total": 12800 },
+    "confirmedTotal": 12800,
+    "convertedMembers": { "p0": "member_1765800000000_0a1b2" },
+    "createdAt": "2026-12-14T10:00:00.000Z"
+  }
+}
+```
+
 ### 3.9. `/leaderboard` — Participation Ranking
 Aggregated attendance count and historical participation dates per member.
 ```json
@@ -457,6 +477,7 @@ The application isolates database access in `app/lib/firebase/`:
 | [`leaderboard.ts`](app/lib/firebase/leaderboard.ts) | Member ranking calculations, attendance date sync | `getLeaderboard`, `updateLeaderboardEntry` |
 | [`feedback.ts`](app/lib/firebase/feedback.ts) | Route reviews and star ratings | `getFeedbackForTrace`, `submitFeedback` |
 | [`contact-requests.ts`](app/lib/firebase/contact-requests.ts) | Public `/contact` inquiries (create, list, update status/notes, delete) | `createContactRequest`, `getContactRequests`, `updateContactRequest`, `deleteContactRequest` |
+| [`affiliation.ts`](app/lib/firebase/affiliation.ts) | Yearly affiliation bulletin: setup, requests, conversion into members | `getAffiliationConfig`, `saveAffiliationConfig`, `createAffiliationRequest`, `getAffiliationRequests`, `updateAffiliationRequest`, `convertAffiliationRequest` |
 | [`galleries.ts`](app/lib/firebase/galleries.ts) | Photo album chronicles, historical archives, Google Photos collections | `getPhotoAlbums`, `getPhotoAlbumById`, `createPhotoAlbum`, `updatePhotoAlbum`, `deletePhotoAlbum` |
 
 ---
