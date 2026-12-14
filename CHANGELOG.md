@@ -233,6 +233,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.148.0] - 2026-12-14
+
+### Added
+- feat(home): the riders' feedback on the home cover folds into a sheet that shows the rider of the day and the route's score; « Tout voir » opens the reasons, the vote and the comments (#608) (`4614e511`)
 ## [0.147.0] - 2026-12-14
 
 ### Added
