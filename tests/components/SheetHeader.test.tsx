@@ -129,8 +129,10 @@ describe('SheetHeader Component (app/components/carte/SheetHeader.tsx)', () => {
     // lang="fr" is what makes hyphens-auto pick French hyphenation (« confiden-tialité »).
     expect(h1.getAttribute('lang')).toBe('fr');
     expect(h1.className).toContain('hyphens-auto');
-    // Safety net when a browser has no fr hyphenation dictionary.
-    expect(h1.className).toContain('wrap-anywhere');
+    // Safety net when a browser has no fr hyphenation dictionary: break only a word that cannot
+    // fit (wrap-anywhere also split « PELOTON » into « PELO-/TON »).
+    expect(h1.className).toContain('wrap-break-word');
+    expect(h1.className).toContain('[hyphenate-limit-chars:10_4_4]');
     expect(h1.className).toContain('min-w-0');
     // The text column that holds the title must be allowed to shrink in the grid.
     expect(h1.parentElement?.className).toContain('min-w-0');
@@ -141,7 +143,7 @@ describe('SheetHeader Component (app/components/carte/SheetHeader.tsx)', () => {
 
     const h1 = screen.getByRole('heading', { level: 1 });
     expect(h1.className).toContain('hyphens-auto');
-    expect(h1.className).toContain('wrap-anywhere');
+    expect(h1.className).toContain('wrap-break-word');
   });
 
   it('computes a full-bleed minimum sheet width for centered, off-center, and extreme focusX', () => {

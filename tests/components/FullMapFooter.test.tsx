@@ -24,12 +24,12 @@ import NotFound from '@/app/not-found';
 describe('footer map band under full-map pages (#329)', () => {
   it('marks the auth shell as a full-map page', () => {
     const { container } = render(<AuthShell>x</AuthShell>);
-    expect(container.querySelector('main[data-full-map]')).not.toBeNull();
+    expect(container.querySelector('[data-full-map]')).not.toBeNull();
   });
 
   it('marks the 404 page as a full-map page', () => {
     const { container } = render(<NotFound />);
-    expect(container.querySelector('main[data-full-map]')).not.toBeNull();
+    expect(container.querySelector('[data-full-map]')).not.toBeNull();
   });
 
   it('hides the footer map band when a full-map page is on screen', () => {

@@ -190,7 +190,7 @@ function CheckoutContent({ memberName, equipment, campaign, payment }: CheckoutP
 
   if (placed) {
     return (
-      <main className="min-h-screen bg-paper text-ink transition-colors duration-200 dark:bg-night dark:text-snow">
+      <div className="min-h-screen bg-paper text-ink transition-colors duration-200 dark:bg-night dark:text-snow">
         {header}
         <div className="mx-auto grid max-w-7xl items-start gap-8 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-12 lg:px-8">
           <div className="space-y-6 lg:col-span-7">
@@ -252,12 +252,12 @@ function CheckoutContent({ memberName, equipment, campaign, payment }: CheckoutP
             </p>
           </aside>
         </div>
-      </main>
+      </div>
     );
   }
 
   return (
-    <main className="min-h-screen bg-paper text-ink transition-colors duration-200 dark:bg-night dark:text-snow">
+    <div className="min-h-screen bg-paper text-ink transition-colors duration-200 dark:bg-night dark:text-snow">
       {header}
 
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
@@ -519,7 +519,7 @@ function CheckoutContent({ memberName, equipment, campaign, payment }: CheckoutP
           </div>
         )}
       </div>
-    </main>
+    </div>
   );
 }
 

@@ -24,7 +24,6 @@ import {
   ExclamationCircleIcon,
   CheckCircleIcon,
   ArrowPathIcon,
-  SparklesIcon,
   ArrowLeftIcon,
 } from '@heroicons/react/24/outline';
 
@@ -159,8 +158,7 @@ function LoginForm(): React.ReactElement {
             onClick={() => switchMode('activate')}
             className={tabClass(mode === 'activate')}
           >
-            <SparklesIcon className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>1re connexion</span>
+            <span className="whitespace-nowrap">1re connexion</span>
           </button>
         </div>
 
@@ -283,7 +281,7 @@ function LoginForm(): React.ReactElement {
                 </>
               ) : (
                 <>
-                  <SparklesIcon className="h-4 w-4" aria-hidden="true" />
+                  <EnvelopeIcon className="h-4 w-4" aria-hidden="true" />
                   <span>Recevoir le lien par email</span>
                 </>
               )}
@@ -324,9 +322,12 @@ export default function LoginPage(): React.ReactElement {
     <AuthShell>
       <Suspense
         fallback={
-          <div className="neatline relative w-full max-w-md bg-white p-8 text-center text-xs text-ink-3 dark:bg-night-2 dark:text-snow-3">
-            <ArrowPathIcon className="mx-auto mb-2 size-5 animate-spin text-brand" aria-hidden="true" />
-            <span>Chargement de l’espace membre…</span>
+          // Server-rendered before the form hydrates: it carries the page's h1, so the HTML a
+          // crawler or screen reader gets first already names the page.
+          <div className="neatline relative w-full max-w-md space-y-3 bg-white p-8 text-center text-xs text-ink-3 dark:bg-night-2 dark:text-snow-3">
+            <AuthTitle>Espace Peloton</AuthTitle>
+            <ArrowPathIcon className="mx-auto size-5 animate-spin text-brand" aria-hidden="true" />
+            <p>Chargement de l’espace membre…</p>
           </div>
         }
       >

@@ -91,7 +91,7 @@ export default async function CalendarPage() {
   const eventsWithGpx = events.filter((e) => hasRideTrace(e)).length;
 
   return (
-    <main className="min-h-screen bg-paper text-ink transition-colors duration-200 dark:bg-night dark:text-snow">
+    <div className="min-h-screen bg-paper text-ink transition-colors duration-200 dark:bg-night dark:text-snow">
       <SheetHeader
         sheet="Calendrier"
         focus={{ x: 58, y: 66 }}
@@ -122,6 +122,6 @@ export default async function CalendarPage() {
           />
         </Suspense>
       </section>
-    </main>
+    </div>
   );
 }

@@ -286,7 +286,7 @@ export default function LeaderboardView({
 
     return (
         <>
-            <main className="min-h-screen bg-paper dark:bg-night transition-colors duration-200">
+            <div className="min-h-screen bg-paper dark:bg-night transition-colors duration-200">
                 <SheetHeader
                     sheet={isHallOfFame ? 'Panthéon' : `Carré Vert ${selectedYear}`}
                     focus={{ x: 62, y: 52 }}
@@ -377,9 +377,9 @@ export default function LeaderboardView({
                                 <LockClosedIcon className="size-7 text-brand-vif" aria-hidden="true" />
                             </div>
                             <div className="space-y-2">
-                                <h3 className="font-semiwide text-xl font-extrabold uppercase text-ink dark:text-snow tracking-tight">
+                                <h2 className="font-semiwide text-xl font-extrabold uppercase text-ink dark:text-snow tracking-tight">
                                     Espace membres : données d&apos;assiduité réservées
-                                </h3>
+                                </h2>
                                 <p className="text-sm text-ink-2 dark:text-snow-2 leading-relaxed max-w-lg mx-auto">
                                     Pour préserver la vie privée et les données personnelles des cyclistes du club, le classement nominatif du Carré Vert, le détail des participations et l&apos;historique des sorties sont réservés aux membres connectés.
                                 </p>
@@ -647,7 +647,7 @@ export default function LeaderboardView({
                         </>
                     )}
                 </div>
-            </main>
+            </div>
 
             {/* ──── Slide-over Drawer for Member Details ──── */}
             {isAuthed && open && (selectedSeasonalEntry || selectedHofMember) && (

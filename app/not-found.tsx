@@ -1,6 +1,12 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowRightIcon } from '@heroicons/react/24/outline';
 import TerritoryMap from './components/carte/TerritoryMap';
+
+export const metadata: Metadata = {
+  title: 'Hors carte, page introuvable',
+  description: 'Cette page n’existe pas ou plus sur le site du CC Saint-Martin Blanmont.',
+};
 
 const ROUTES_BACK = [
   { href: '/', label: 'Accueil', hint: 'Le prochain départ' },
@@ -14,13 +20,13 @@ const ROUTES_BACK = [
  */
 export default function NotFound() {
   return (
-    <main data-full-map className="relative flex min-h-[80vh] items-center overflow-hidden bg-paper px-4 py-16 [--sheet:1600px] sm:px-6 sm:[--sheet:2400px] lg:px-8 dark:bg-night">
+    <div data-full-map className="relative flex min-h-[80vh] items-center overflow-hidden bg-paper px-4 py-16 [--sheet:1600px] sm:px-6 sm:[--sheet:2400px] lg:px-8 dark:bg-night">
       <TerritoryMap
         labels={2}
         marker="point"
         layers="relief"
         sheetClassName="w-(--sheet) left-[calc(50%-var(--sheet)*0.5)] top-[calc(50%-var(--sheet)*0.5)]"
-        className="opacity-70"
+        layersClassName="opacity-70"
       />
 
       <div className="neatline relative mx-auto w-full max-w-2xl bg-white/[0.97] p-8 sm:p-12 dark:bg-night-2/[0.97]">
@@ -55,6 +61,6 @@ export default function NotFound() {
           ))}
         </ul>
       </div>
-    </main>
+    </div>
   );
 }

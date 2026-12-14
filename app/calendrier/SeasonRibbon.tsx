@@ -70,7 +70,6 @@ export default function SeasonRibbon({
               <button
                 type="button"
                 onClick={() => onJump(m.month)}
-                aria-label={ribbonMonthLabel(m, data.year)}
                 aria-current={isCurrent ? 'true' : undefined}
                 className={cn(
                   'flex min-h-11 w-full cursor-pointer flex-col items-center justify-end gap-1 rounded-sm border-b-2 px-1 pb-1 pt-1.5 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand',
@@ -88,8 +87,9 @@ export default function SeasonRibbon({
                     />
                   ))}
                 </span>
+                {/* The name starts with the visible « Jan », then the full month and its count for
+                    screen readers, so voice control users can say what they see (WCAG 2.5.3). */}
                 <span
-                  aria-hidden="true"
                   className={cn(
                     'font-narrow text-xs uppercase tracking-[0.06em]',
                     isCurrent ? 'font-extrabold text-ink dark:text-snow' : 'font-semibold text-ink-3 dark:text-snow-3'
@@ -97,6 +97,7 @@ export default function SeasonRibbon({
                 >
                   {MONTH_SHORT[m.month]}
                 </span>
+                <span className="sr-only">, {ribbonMonthLabel(m, data.year)}</span>
               </button>
             </li>
           );

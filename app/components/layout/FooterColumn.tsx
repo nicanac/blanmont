@@ -34,6 +34,7 @@ export function FooterColumn({
   );
 }
 
-/** Link style shared by the footer columns and the session slot. */
+/** Link style shared by the footer columns and the session slot. `inline-flex min-h-6` makes the
+ *  whole 24px line the tap target (WCAG 2.5.8), not just the 15px of the glyphs. */
 export const FOOTER_LINK_CLASS =
-  'text-sm leading-6 text-ink-2 underline-offset-[0.3em] transition-colors hover:text-brand hover:underline dark:text-snow-2 dark:hover:text-brand-soft';
+  'inline-flex min-h-6 items-center text-sm leading-6 text-ink-2 underline-offset-[0.3em] transition-colors hover:text-brand hover:underline dark:text-snow-2 dark:hover:text-brand-soft';

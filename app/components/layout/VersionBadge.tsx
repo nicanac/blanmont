@@ -27,7 +27,8 @@ export default function VersionBadge({
   return (
     <Link
       href="/nouveautes"
-      aria-label={`Version ${version} du site${released}. Voir les nouveautés`}
+      // Starts with the visible « v0.52.0 » (WCAG 2.5.3 label in name).
+      aria-label={`v${version}, version du site${released}. Voir les nouveautés`}
       title={`Version ${version}${released}`}
       className={cn(
         // The chip stays 11px tall; the pseudo-element gives it a 44px touch target.

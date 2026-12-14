@@ -84,7 +84,7 @@ describe('Carte Components Suite', () => {
   describe('Wordmark', () => {
     it('renders the club wordmark with heart line mark linking to home', () => {
       const { container } = render(<Wordmark size="md" withSubline={true} />);
-      const link = screen.getByRole('link', { name: /CC Saint-Martin Blanmont/i });
+      const link = screen.getByRole('link', { name: /^Blanmont\s*Cyclo Club\s*Saint-Martin\s*, accueil$/i });
       expect(link).toBeDefined();
       expect(link.getAttribute('href')).toBe('/');
       expect(screen.getByText(/Blanmont/i)).toBeDefined();

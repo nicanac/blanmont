@@ -29,7 +29,7 @@ export default async function MembersPage(): Promise<React.ReactElement> {
   const directory = groupDirectory(sortMembersByRole(publicMembers));
 
   return (
-    <main className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night">
+    <div className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night">
       <SheetHeader
         sheet="Membres"
         focus={{ x: 49, y: 53 }}
@@ -61,6 +61,6 @@ export default async function MembersPage(): Promise<React.ReactElement> {
       </SheetHeader>
 
       <MembersView directory={directory} />
-    </main>
+    </div>
   );
 }

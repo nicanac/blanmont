@@ -125,7 +125,7 @@ export function SheetHeader({
     <h1
       lang="fr"
       className={cn(
-        'max-w-[20ch] min-w-0 text-balance hyphens-auto wrap-anywhere font-wide font-extrabold uppercase tracking-[-0.01em]',
+        'max-w-[20ch] min-w-0 text-balance hyphens-auto [hyphenate-limit-chars:10_4_4] wrap-break-word sm:hyphens-manual font-wide font-extrabold uppercase tracking-[-0.01em]',
         size === 'lg' ? 'text-[clamp(2.4rem,6vw,5.25rem)]' : 'text-[clamp(2.1rem,4.8vw,4.25rem)]',
         'leading-[0.94]'
       )}
@@ -180,9 +180,10 @@ export function SheetHeader({
               splitMain && 'lg:col-start-1 lg:row-start-1 lg:pb-6'
             )}
           >
-            {/* lang="fr" + hyphens-auto let long French words (« confidentialité ») break with a
-                hyphen; wrap-anywhere is the safety net when a browser has no fr hyphenation
-                dictionary, so the display title never leaves the panel. */}
+            {/* Display titles never hyphenate from sm up: the words fit, and « PELO-/TON » reads
+                badly. On phones only words of 10+ letters (« confidentialité ») may break, with at
+                least 4 letters on each side; wrap-break-word is the safety net when a browser has
+                no fr hyphenation dictionary, so the title never leaves the panel. */}
             {titleBadge ? (
               <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
                 {heading}
