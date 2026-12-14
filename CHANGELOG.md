@@ -234,6 +234,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.148.1] - 2026-12-14
+
+### Fixed
+- fix: jury score card findings (cookie bar, CLS, page turn, SEO, accessibility, gallery) (#609) (`73e945d0`)
 ## [0.148.0] - 2026-12-14
 
 ### Added
