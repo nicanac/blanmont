@@ -9,7 +9,7 @@ import { weekendSchedule, weekendTimes } from '@/app/lib/weekendSchedule';
 import ContactForm from './ContactForm';
 
 export const metadata: Metadata = {
-  title: 'Contacter le club | CC Saint-Martin Blanmont',
+  title: 'Contacter le club',
   description:
     'Écrivez au comité du Cyclo Club Saint-Martin Blanmont pour toute question sur les sorties, l’adhésion ou les équipements.',
 };
@@ -21,7 +21,7 @@ export default function ContactPage(): React.ReactElement {
   const { saturdayDeparture, sundayDeparture } = weekendTimes(weekendSchedule(new Date()));
 
   return (
-    <main className="min-h-screen bg-paper text-ink transition-colors duration-200 dark:bg-night dark:text-snow">
+    <div className="min-h-screen bg-paper text-ink transition-colors duration-200 dark:bg-night dark:text-snow">
       <SheetHeader
         sheet="Contact"
         focus={{ x: 50, y: 50 }}
@@ -116,6 +116,6 @@ export default function ContactPage(): React.ReactElement {
           </aside>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

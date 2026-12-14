@@ -10,6 +10,7 @@ import {
 } from '../lib/carreVert';
 import { getSessionUser } from '../lib/auth/session';
 import LeaderboardView from './LeaderboardView';
+import { OG_IMAGE } from '@/app/constants/site';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,6 +25,7 @@ export async function generateMetadata(
             title: `Panthéon et palmarès | Le Carré Vert`,
             description: `Le panthéon et classement historique cumulé récompensant la régularité, l'engagement et la fidélité des membres du Cyclo Club Saint-Martin Blanmont au fil des saisons.`,
             openGraph: {
+                images: [OG_IMAGE],
                 title: `Panthéon et palmarès | Le Carré Vert - CC Saint-Martin Blanmont`,
                 description: `Le panthéon et classement historique cumulé récompensant la fidélité des membres du peloton.`,
             },
@@ -35,9 +37,10 @@ export async function generateMetadata(
     const year = isNaN(parsed) ? currentYear : parsed;
 
     return {
-        title: `Le Carré Vert ${year} | Classement d'assiduité`,
+        title: `Carré Vert ${year}, classement d'assiduité`,
         description: `Classement officiel d'assiduité du Carré Vert ${year} récompensant la régularité et l'engagement des cyclistes du Cyclo Club Saint-Martin Blanmont.`,
         openGraph: {
+            images: [OG_IMAGE],
             title: `Le Carré Vert ${year} | Classement d'assiduité - CC Saint-Martin Blanmont`,
             description: `Classement officiel d'assiduité du Carré Vert ${year} récompensant la régularité des membres du peloton.`,
         },

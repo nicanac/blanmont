@@ -37,6 +37,7 @@ import TraceAlbums from '../../features/traces/components/TraceAlbums';
 import FeedbackForm from './FeedbackForm';
 import FeedbackList, { type ReviewAuthor } from './FeedbackList';
 import AdminTraceTools from './AdminTraceTools';
+import { OG_IMAGE } from '@/app/constants/site';
 
 // Revalidate hourly (mutating actions bust via revalidateTag('traces', { expire: 0 }))
 export const revalidate = 3600;
@@ -82,7 +83,7 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
     openGraph: {
       title: name,
       description: descText,
-      ...(ogPhoto ? { images: [{ url: ogPhoto, alt: `Aperçu du parcours ${name}` }] } : {}),
+      images: ogPhoto ? [{ url: ogPhoto, alt: `Aperçu du parcours ${name}` }] : [OG_IMAGE],
     },
   };
 }

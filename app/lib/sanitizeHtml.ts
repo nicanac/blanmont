@@ -59,6 +59,21 @@ export function sanitizeBlogHtml(html: string): string {
 }
 
 /**
+ * Re-levels the headings of an article body under the page's single h1 (the article title):
+ * the body's highest heading becomes h2 and each next level follows without a gap, so h1/h3 or
+ * a lone h3 print as h2/h3 and h2.
+ */
+export function demoteArticleHeadings(html: string): string {
+  if (!html) return '';
+  const pattern = /<(\/?)h([1-6])(?=[\s>])/gi;
+  const used = [...new Set([...html.matchAll(pattern)].map((m) => Number(m[2])))].sort();
+  if (used.length === 0) return html;
+  // Each used level maps to 2, 3, 4… in order, capped at h6.
+  const target = new Map(used.map((level, index) => [level, Math.min(6, index + 2)]));
+  return html.replace(pattern, (_, slash: string, level: string) => `<${slash}h${target.get(Number(level))}`);
+}
+
+/**
  * Determines whether the given content string contains HTML tags
  * produced by the rich text editor (e.g. <p>, <h2>, <ul>, <img>) or is raw markdown.
  */

@@ -9,11 +9,11 @@ import { getBlogPostBySlug, getBlogPosts } from '../../lib/firebase';
 
 import Image from 'next/image';
 import { parseDateInfo } from '@/app/lib/carreVert';
-import { sanitizeBlogHtml, isHtmlContent } from '@/app/lib/sanitizeHtml';
+import { sanitizeBlogHtml, isHtmlContent, demoteArticleHeadings } from '@/app/lib/sanitizeHtml';
 import { SheetHeader } from '@/app/components/carte/SheetHeader';
 import { buttonVariants } from '@/app/components/ui/Button';
 import { cn } from '@/app/utils/cn';
-import { SITE_URL } from '@/app/constants/site';
+import { OG_IMAGE, SITE_URL } from '@/app/constants/site';
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
@@ -69,12 +69,13 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
   }
 
   return {
-    title: `${post.title} | Club de Blanmont`,
+    // A long article title stands alone; a short one gets the club name from the layout template.
+    title: post.title.length > 43 ? { absolute: post.title } : post.title,
     description: post.excerpt,
     openGraph: {
       title: post.title,
       description: post.excerpt,
-      images: post.coverImage ? [post.coverImage] : [],
+      images: post.coverImage ? [post.coverImage] : [OG_IMAGE],
       type: 'article',
       publishedTime: post.publishedAt,
       authors: [post.author],
@@ -103,7 +104,7 @@ export default async function BlogPostPage({
   );
 
   return (
-    <main className="min-h-screen bg-paper dark:bg-night">
+    <div className="min-h-screen bg-paper dark:bg-night">
       <SheetHeader
         sheet="Carnet de route"
         focus={{ x: 56, y: 42 }}
@@ -150,11 +151,13 @@ export default async function BlogPostPage({
             {isHtmlContent(post.content) ? (
               <div
                 dangerouslySetInnerHTML={{
-                  __html: sanitizeBlogHtml(post.content),
+                  __html: demoteArticleHeadings(sanitizeBlogHtml(post.content)),
                 }}
               />
             ) : (
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>{post.content}</ReactMarkdown>
+              <ReactMarkdown remarkPlugins={[remarkGfm]} components={{ h1: 'h2' }}>
+                {post.content}
+              </ReactMarkdown>
             )}
           </div>
 
@@ -196,6 +199,6 @@ export default async function BlogPostPage({
           </footer>
         </div>
       </article>
-    </main>
+    </div>
   );
 }

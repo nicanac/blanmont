@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTraceCatalogue } from '../lib/firebase';
 import { getRideWeather } from '../lib/weather';
 import TraceList, { type CatalogueWind } from '../features/traces/components/TraceList';
+import { OG_IMAGE } from '@/app/constants/site';
 
 export const revalidate = 900;
 
@@ -15,6 +16,7 @@ export const metadata: Metadata = {
       'Explorez le catalogue des traces GPX du club cycliste de Blanmont (distance, dénivelé, carte et téléchargement GPX).',
     type: 'website',
     locale: 'fr_BE',
+    images: [OG_IMAGE],
   },
 };
 

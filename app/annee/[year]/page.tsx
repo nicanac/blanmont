@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     // Starts with the page's H1 (WCAG 2.4.2); the layout template appends the club name.
     title: `L’année ${year}`,
-    description: `La saison ${year} du CC Saint-Martin Blanmont en une feuille : sorties, kilomètres à plusieurs, records, Carré Vert et parcours préférés, tracés comme un plan de lignes au départ de Blanmont.`,
+    description: `La saison ${year} du CC Saint-Martin Blanmont en une feuille : sorties, kilomètres à plusieurs, records, Carré Vert et parcours préférés.`,
     alternates: { canonical: `/annee/${year}` },
   };
 }
@@ -71,7 +71,7 @@ export default async function YearReviewPage({ params }: Props): Promise<React.R
   const hasRides = totals.rides > 0;
 
   return (
-    <main className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night">
+    <div className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night">
       <SheetHeader
         sheet={`Année ${year}`}
         title={`L’année ${year}`}
@@ -108,6 +108,6 @@ export default async function YearReviewPage({ params }: Props): Promise<React.R
           />
         </div>
       )}
-    </main>
+    </div>
   );
 }

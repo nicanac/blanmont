@@ -12,7 +12,7 @@ import {
 } from '@heroicons/react/24/outline';
 
 export const metadata: Metadata = {
-  title: 'Politique de confidentialité et cookies | Cyclo Club Saint-Martin Blanmont',
+  title: 'Confidentialité et cookies',
   description:
     'Protection des données personnelles, conformité RGPD, gestion des cookies et anonymisation télémétrique au Cyclo Club Saint-Martin Blanmont.',
 };
