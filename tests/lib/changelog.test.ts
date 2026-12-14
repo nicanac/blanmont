@@ -101,10 +101,12 @@ describe('parseEntry', () => {
       'fix(auth): close account-takeover paths found in review (`0b63b85`)',
       'feat(security): secure admin api routes and prevent blog xss (`0a6ae60`)',
       '✨ [feat] security: require cron and session secrets (#188) (`5c7e292`)',
+      // No « security » word, but it names leaked credentials: never print it as is.
+      'docs: remove exposed Cloudinary credentials from documentation (`d02374a`)',
     ]) {
       const entry = parseEntry(line, 'fixed');
       expect(entry).toMatchObject({ area: 'Sécurité', text: SECURITY_TEXT, security: true });
-      expect(entry.text).not.toMatch(/takeover|xss|secret/i);
+      expect(entry.text).not.toMatch(/takeover|xss|secret|credential|cloudinary/i);
     }
     expect(parseEntry('Bump a dependency', 'fixed', 'Security').security).toBe(true);
     // The safety charter page is not a security fix: its line stays readable.
