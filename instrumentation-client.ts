@@ -9,13 +9,20 @@ Sentry.init({
   // Performance Monitoring
   tracesSampleRate: process.env.NODE_ENV === 'development' ? 1.0 : 0.1,
 
-  // Session Replay
+  // Session Replay: same sampling, but the integration is added once the page is idle (below).
   replaysSessionSampleRate: 0.1,
   replaysOnErrorSampleRate: 1.0,
-
-  integrations: [
-    Sentry.replayIntegration(),
-  ],
 });
+
+// Replay is the heaviest part of the SDK. Loading it after the first paint keeps it out of the
+// scripts every public page downloads before it is interactive (the dynamic import becomes its
+// own chunk). Errors before that moment are still reported, only without a replay.
+if (SENTRY_DSN && typeof window !== 'undefined') {
+  const addReplay = (): void => {
+    void import('@sentry/nextjs').then((lazy) => Sentry.addIntegration(lazy.replayIntegration()));
+  };
+  if ('requestIdleCallback' in window) window.requestIdleCallback(addReplay, { timeout: 5000 });
+  else setTimeout(addReplay, 3000);
+}
 
 export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;

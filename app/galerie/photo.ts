@@ -49,6 +49,15 @@ export function photoSrc(url: string, width: number): string {
 }
 
 /**
+ * `next/image` loader for album photos: each srcset width becomes a Google Photos `=w<width>`
+ * address, so the browser picks the copy that fits the slot (`sizes`) instead of one fixed width.
+ * Client components only: a function cannot be passed from a server component.
+ */
+export function googlePhotoLoader({ src, width }: { src: string; width: number }): string {
+  return photoSrc(src, width);
+}
+
+/**
  * The playable file of a Google Photos video: the poster's address with `=m22` (720p) or `=m18`
  * (360p), both MP4 that Google redirects to its video servers. Any other host is returned as it is.
  */
