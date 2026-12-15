@@ -211,41 +211,50 @@ export function SheetHeader({
 
           {hasLegend && (
             <div
+              data-slot="sheet-legend"
               className={cn(
-                'border-t px-6 py-5 sm:px-10 lg:col-span-4 lg:border-l lg:border-t-0 lg:px-8 lg:py-9',
+                '@container/legend border-t px-6 py-5 sm:px-10 lg:col-span-4 lg:border-l lg:border-t-0 lg:px-8 lg:py-9',
                 splitMain && 'lg:col-start-9 lg:row-span-2 lg:row-start-1',
                 t.legendBorder
               )}
             >
-              <dl>
-                {legend!.map((row) => (
-                  <div
-                    key={row.term}
-                    className={cn(
-                      'border-b py-3 last:border-b-0 first:pt-0 last:pb-0',
-                      t.legendBorder
-                    )}
-                  >
-                    <dt
+              {/* The legend is a stack of ruled rows in the lg side column and on phones. Once it
+                  has room (full width under the title, from about 640px) the rows sit side by side
+                  as columns split by a hairline, wrapping to a new line when they no longer fit.
+                  The first column's rule is pushed 21px out to the left and clipped (x only, so a
+                  focused link keeps its ring), whatever row a wrap puts the cell on. */}
+              <div className="@md/legend:-ml-2 @md/legend:overflow-x-clip @md/legend:pl-2">
+                <dl className="@md/legend:-ml-[calc(1.25rem+1px)] @md/legend:grid @md/legend:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] @md/legend:gap-x-5 @md/legend:gap-y-4">
+                  {legend!.map((row) => (
+                    <div
+                      key={row.term}
                       className={cn(
-                        'font-narrow text-legend font-bold uppercase tracking-[0.12em]',
-                        t.term
+                        'border-b py-3 last:border-b-0 first:pt-0 last:pb-0',
+                        '@md/legend:border-b-0 @md/legend:border-l @md/legend:py-0 @md/legend:pl-5',
+                        t.legendBorder
                       )}
                     >
-                      {row.term}
-                    </dt>
-                    <dd
-                      className={cn(
-                        'mt-1 font-semiwide text-base font-bold leading-snug tabular-nums',
-                        t.value
-                      )}
-                    >
-                      {row.value}
-                    </dd>
-                    {row.hint && <dd className={cn('mt-0.5 text-xs', t.hint)}>{row.hint}</dd>}
-                  </div>
-                ))}
-              </dl>
+                      <dt
+                        className={cn(
+                          'font-narrow text-legend font-bold uppercase tracking-[0.12em]',
+                          t.term
+                        )}
+                      >
+                        {row.term}
+                      </dt>
+                      <dd
+                        className={cn(
+                          'mt-1 font-semiwide text-base font-bold leading-snug tabular-nums',
+                          t.value
+                        )}
+                      >
+                        {row.value}
+                      </dd>
+                      {row.hint && <dd className={cn('mt-0.5 text-xs', t.hint)}>{row.hint}</dd>}
+                    </div>
+                  ))}
+                </dl>
+              </div>
               {legendFooter && (
                 <div className={cn('mt-5 border-t pt-5', t.legendBorder)}>{legendFooter}</div>
               )}
