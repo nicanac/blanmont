@@ -12,8 +12,12 @@ export const getAdminApp = (): App => {
     return existingApps[0];
   }
 
-  // Check for service account credentials
-  const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
+  // Check for service account credentials (plain JSON or base64-encoded for multiline vault pushes)
+  const serviceAccount =
+    process.env.FIREBASE_SERVICE_ACCOUNT_KEY ||
+    (process.env.FIREBASE_SERVICE_ACCOUNT_KEY_B64
+      ? Buffer.from(process.env.FIREBASE_SERVICE_ACCOUNT_KEY_B64, 'base64').toString('utf8')
+      : undefined);
 
   if (serviceAccount) {
     try {
@@ -86,6 +90,8 @@ export function getAdminStorage(): Storage {
 // Helper to check if admin is properly configured
 export const isAdminConfigured = (): boolean => {
   return (
-    !!process.env.FIREBASE_SERVICE_ACCOUNT_KEY || !!process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL
+    !!process.env.FIREBASE_SERVICE_ACCOUNT_KEY ||
+    !!process.env.FIREBASE_SERVICE_ACCOUNT_KEY_B64 ||
+    !!process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL
   );
 };

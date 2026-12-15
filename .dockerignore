@@ -1,0 +1,15 @@
+.git
+node_modules
+.next
+.env*
+.claude
+.impeccable
+tests
+playwright-report
+test-results
+coverage
+docs
+design-system
+memory
+*.log
+build*.txt

@@ -15,11 +15,18 @@ const PWA_ENABLED =
   (process.env.VERCEL_ENV === 'production' || process.env.VERCEL_ENV === 'preview' ? '1' : '0');
 
 const nextConfig: NextConfig = {
+  // Standalone output for Docker/Dokploy deployments; Vercel uses its native build output.
+  output: process.env.VERCEL ? undefined : 'standalone',
   env: {
     NEXT_PUBLIC_PWA_ENABLED: PWA_ENABLED,
     // Commit of this build, compared with /api/version so an open PWA spots a newer deploy
-    // (hotfixes without a version bump included). Empty off Vercel: the check then stays idle.
-    NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? '',
+    // (hotfixes without a version bump included). Empty when neither Vercel nor Docker sets it.
+    NEXT_PUBLIC_BUILD_ID: (
+      process.env.VERCEL_GIT_COMMIT_SHA ||
+      process.env.BUILD_COMMIT_SHA ||
+      process.env.SOURCE_COMMIT ||
+      ''
+    ).slice(0, 7),
   },
   turbopack: {
     root: path.resolve(__dirname, __dirname.includes('.claude') ? '../../..' : '.'),
