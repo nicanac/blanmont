@@ -65,27 +65,29 @@ export default async function AffiliationPage(): Promise<React.ReactElement> {
         className="scroll-mt-24 border-y border-line bg-white py-16 sm:py-20 dark:border-night-line dark:bg-night-2"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h2 id="bulletin-title" className={cn(SECTION_HEADLINE, 'max-w-[24ch]')}>
-            {config.open ? `Votre bulletin ${season}` : `Les affiliations ${season} ne sont pas encore ouvertes`}
-          </h2>
-
+          {/* Open: the bulletin is a card like the /rejoindre trial form, its title (#bulletin-title) in the card head. */}
           {config.open ? (
             <AffiliationForm config={config} />
           ) : (
-            <div className="mt-6 max-w-[60ch] space-y-4 text-base leading-relaxed text-ink-2 dark:text-snow-2">
-              <p>
-                Le secrétariat ouvre le bulletin {season} dans les prochaines semaines. En attendant, vous pouvez rouler avec
-                nous lors des sorties d’essai gratuites.
-              </p>
-              <div className="flex flex-wrap gap-3">
-                <Link href="/rejoindre" className={buttonVariants({ variant: 'outline' })}>
-                  Réserver une sortie d’essai
-                </Link>
-                <Link href="/contact" className={buttonVariants({ variant: 'ghost' })}>
-                  Écrire au secrétariat
-                </Link>
+            <>
+              <h2 id="bulletin-title" className={cn(SECTION_HEADLINE, 'max-w-[24ch]')}>
+                Les affiliations {season} ne sont pas encore ouvertes
+              </h2>
+              <div className="mt-6 max-w-[60ch] space-y-4 text-base leading-relaxed text-ink-2 dark:text-snow-2">
+                <p>
+                  Le secrétariat ouvre le bulletin {season} dans les prochaines semaines. En attendant, vous pouvez rouler avec
+                  nous lors des sorties d’essai gratuites.
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  <Link href="/rejoindre" className={buttonVariants({ variant: 'outline' })}>
+                    Réserver une sortie d’essai
+                  </Link>
+                  <Link href="/contact" className={buttonVariants({ variant: 'ghost' })}>
+                    Écrire au secrétariat
+                  </Link>
+                </div>
               </div>
-            </div>
+            </>
           )}
         </div>
       </section>
