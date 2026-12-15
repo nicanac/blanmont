@@ -1,0 +1,39 @@
+# Le film de l'année (`/annee/[year]`)
+
+The season is told as one film on the Blanmont survey sheet: a red loop leaves Blanmont on
+1 January and comes home on 31 December, with one stop per month. A month with rides opens a
+sheet (rides, attendance, km together); then the records, the Carré Vert, the favourite courses
+and the arrival card. The look comes from the app-tour Motion film (topo sheet, red route,
+numbered stops, unfolding sheets, badges, chips with leader lines).
+
+One timeline, two outputs:
+
+| Output | How the timeline is driven |
+|---|---|
+| The page | Scroll: the film section is `duration × 100 px` tall, its sticky stage plays the second the scroll has reached. Reduced motion: the last frame, no scrubbing. |
+| MP4 | HyperFrames seeks the same renderer frame by frame (`hf-seek` and a paused GSAP timeline). |
+
+## Files
+
+| File | Role |
+|---|---|
+| `app/lib/year-film.ts` | Pure: the film's data (`toFilmData`), its timeline, chapters, camera, stage layout. |
+| `app/lib/year-film-sheet.ts` | Pure: the sheet drawing, the loop and where each day sits on it. |
+| `app/annee/[year]/film/mount-film.ts` | Draws the stage and paints any instant with `seek(t)`. A frame depends on `t` alone. |
+| `app/annee/[year]/film/YearFilm.tsx` | The scroll-driven section with the chapter links. |
+| `app/annee/[year]/film.json/route.ts` | The film's data as JSON, for the video build. |
+| `scripts/year-film-video.ts` | Builds the HyperFrames project in `video/annee-<year>/` (git-ignored). |
+
+## Render the MP4
+
+```bash
+npx tsx scripts/year-film-video.ts --year 2026            # live data from blanmont.vercel.app
+npx tsx scripts/year-film-video.ts --year 2026 --fixture  # synthetic season, no member data
+cd video/annee-2026
+npx hyperframes check --json
+npx hyperframes preview
+npx hyperframes render
+```
+
+The film is silent: add a music bed in HyperFrames (an `<audio id>` in `index.html`) if the
+video is shared with sound.

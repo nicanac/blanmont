@@ -1,66 +1,20 @@
 'use client';
 
-import React, { Component, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import dynamic from 'next/dynamic';
+import React, { useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { ArrowRightIcon } from '@heroicons/react/24/outline';
 import type { YearReview, YearReviewRide } from '@/app/lib/year-review';
+import type { YearFilmData } from '@/app/lib/year-film';
 import { buildStorySteps, type StoryStep } from '@/app/lib/year-review-story';
-import { useTheme } from '@/app/context/ThemeContext';
 import { cn } from '@/app/utils/cn';
-import SeasonSheet from './SeasonSheet';
-import { createStoryStore } from './story-store';
-
-/** The 3D sheet ships in its own chunk (three.js), fetched only where it will run. */
-const YearScene = dynamic(() => import('./YearScene'), { ssr: false });
+import YearFilm from './film/YearFilm';
 
 const nf = new Intl.NumberFormat('fr-BE');
 const nf1 = new Intl.NumberFormat('fr-BE', { maximumFractionDigits: 1 });
 const nf2 = new Intl.NumberFormat('fr-BE', { maximumFractionDigits: 2 });
-const NBSP = ' ';
+const NBSP = '\u00a0';
 const km = (n: number): string => `${nf.format(n)}${NBSP}km`;
 const plural = (n: number, one: string, many: string): string => `${nf.format(n)}${NBSP}${n > 1 ? many : one}`;
-
-let webglSupport: boolean | null = null;
-function hasWebGL(): boolean {
-  if (webglSupport === null) {
-    try {
-      const probe = document.createElement('canvas');
-      webglSupport = !!(probe.getContext('webgl2') || probe.getContext('webgl'));
-    } catch {
-      webglSupport = false;
-    }
-  }
-  return webglSupport;
-}
-
-const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
-/** True where the 3D sheet may run: WebGL present and motion allowed (follows the OS setting live). */
-function useCan3d(): boolean {
-  return useSyncExternalStore(
-    (onChange) => {
-      const query = window.matchMedia(REDUCED_MOTION);
-      query.addEventListener('change', onChange);
-      return () => query.removeEventListener('change', onChange);
-    },
-    () => !window.matchMedia(REDUCED_MOTION).matches && hasWebGL(),
-    () => false
-  );
-}
-
-/** Keeps the flat sheet on screen if the 3D sheet throws (lost context, driver bug). */
-class SceneBoundary extends Component<{ onError: () => void; children: React.ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError(): { failed: boolean } {
-    return { failed: true };
-  }
-  componentDidCatch(): void {
-    this.props.onError();
-  }
-  render(): React.ReactNode {
-    return this.state.failed ? null : this.props.children;
-  }
-}
 
 /** A figure that counts up once when it scrolls into view; the final value is what React renders. */
 function CountFigure({ value, format = (n) => nf.format(n) }: { value: number; format?: (n: number) => string }): React.ReactElement {
@@ -157,7 +111,6 @@ function StepContent({ step, review, firstOfKind }: { step: StoryStep; review: Y
               {totals.everest >= 1 && <> et gravir {nf1.format(totals.everest)}{NBSP}fois l’Everest</>}.
             </p>
           )}
-          <p className={cn(label, 'mt-10')}>Faites défiler : chaque parcours roulé se trace comme une ligne au départ de Blanmont, mois après mois.</p>
         </>
       );
     case 'month': {
@@ -330,137 +283,28 @@ function StepContent({ step, review, firstOfKind }: { step: StoryStep; review: Y
   }
 }
 
-export default function YearReviewView({ review }: { review: YearReview }): React.ReactElement {
+export default function YearReviewView({ review, film }: { review: YearReview; film: YearFilmData }): React.ReactElement {
   const steps = useMemo(() => buildStorySteps(review), [review]);
-  const [story] = useState(() => createStoryStore());
-  const { resolvedTheme } = useTheme();
-  const can3d = useCan3d();
-  const [failed, setFailed] = useState(false);
-  const mode: 'poster' | '3d' = can3d && !failed ? '3d' : 'poster';
-  const [ready, setReady] = useState(false);
-  const [active, setActive] = useState(true);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const stepRefs = useRef<Array<HTMLElement | null>>([]);
-
-  // Chapter on screen + how far it has scrolled, measured against a line at 55 % of the viewport.
-  useEffect(() => {
-    let raf = 0;
-    const measure = (): void => {
-      raf = 0;
-      const line = window.innerHeight * 0.55;
-      let step = 0;
-      let t = 0;
-      stepRefs.current.forEach((el, i) => {
-        if (!el) return;
-        const rect = el.getBoundingClientRect();
-        if (rect.top <= line) {
-          step = i;
-          t = rect.height > 0 ? (line - rect.top) / rect.height : 1;
-        }
-      });
-      story.set({ step, t: Math.min(1, Math.max(0, t)) });
-    };
-    const schedule = (): void => {
-      if (!raf) raf = requestAnimationFrame(measure);
-    };
-    measure();
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
-    return () => {
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-      cancelAnimationFrame(raf);
-    };
-  }, [story, steps]);
-
-  // Draw only while the stage is on screen and the tab is visible.
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return;
-    let onScreen = true;
-    const update = (): void => setActive(onScreen && document.visibilityState === 'visible');
-    const io = new IntersectionObserver(([entry]) => {
-      onScreen = entry.isIntersecting;
-      update();
-    });
-    io.observe(stage);
-    document.addEventListener('visibilitychange', update);
-    return () => {
-      io.disconnect();
-      document.removeEventListener('visibilitychange', update);
-    };
-  }, []);
-
-  const onReady = useCallback(() => setReady(true), []);
-  const onError = useCallback(() => {
-    setFailed(true);
-    setReady(false);
-  }, []);
 
   return (
-    <section aria-label={`Le récit de la saison ${review.year}`} className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-      <div className="lg:grid lg:grid-cols-12 lg:gap-12">
-        {/* The sheet: sticky above the chapters on phones, beside them from lg. Decorative. */}
-        <div
-          ref={stageRef}
-          aria-hidden="true"
-          className="sticky top-16 z-10 -mx-4 h-[46svh] border-b border-line bg-paper sm:-mx-6 lg:order-2 lg:col-span-7 lg:mx-0 lg:h-[calc(100svh-4rem)] lg:self-start lg:border-b-0 dark:border-night-line dark:bg-night"
-          data-scene={mode === '3d' ? (ready ? 'ready' : 'loading') : 'poster'}
-        >
-          <div
-            className={cn(
-              'absolute inset-0 transition-opacity duration-700 ease-plot',
-              mode === '3d' && ready ? 'opacity-0' : 'opacity-100'
-            )}
-          >
-            <SeasonSheet review={review} />
-          </div>
-          {mode === '3d' && (
-            <div
-              className={cn(
-                'absolute inset-0 transition-opacity duration-700 ease-plot',
-                ready ? 'opacity-100' : 'opacity-0'
-              )}
-            >
-              <SceneBoundary onError={onError}>
-                <YearScene
-                  review={review}
-                  steps={steps}
-                  story={story}
-                  theme={resolvedTheme}
-                  active={active}
-                  onReady={onReady}
-                  onError={onError}
-                />
-              </SceneBoundary>
-            </div>
-          )}
-          <p className="pointer-events-none absolute bottom-3 left-4 right-4 flex flex-wrap justify-between gap-x-4 gap-y-1 font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 sm:left-6 sm:right-6 lg:left-0 lg:right-0 dark:text-snow-3">
-            <span>Belgique · détail : feuille de Blanmont, 32 × 32 km · © OpenStreetMap</span>
-            <span>1 ligne = 1 parcours · cyclistes = sorties</span>
-          </p>
-        </div>
-
-        <div className="lg:order-1 lg:col-span-5">
+    <>
+      <YearFilm data={film} />
+      <section aria-label={`La saison ${review.year} en détail`} className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
+        <p className={label}>La saison en détail</p>
+        <div className="mt-6">
           {steps.map((step, i) => {
             const firstOfKind = steps.findIndex((s) => s.kind === step.kind) === i;
             return (
               <article
                 key={`${step.kind}-${i}`}
-                ref={(el) => {
-                  stepRefs.current[i] = el;
-                }}
-                className={cn(
-                  'flex flex-col justify-center py-14',
-                  step.kind === 'end' ? 'min-h-[70svh] pb-24' : 'min-h-[75svh] lg:min-h-[88svh]'
-                )}
+                className="border-t border-line py-10 dark:border-night-line"
               >
                 <StepContent step={step} review={review} firstOfKind={firstOfKind} />
               </article>
             );
           })}
         </div>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }

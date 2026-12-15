@@ -4,17 +4,9 @@ import { notFound } from 'next/navigation';
 import { ArrowRightIcon, CalendarDaysIcon } from '@heroicons/react/24/outline';
 import { SheetHeader } from '@/app/components/carte/SheetHeader';
 import EmptyState from '@/app/components/ui/EmptyState';
-import {
-  getAllFeedback,
-  getCalendarEvents,
-  getLeaderboardEntries,
-  getMembers,
-  getTraces,
-} from '@/app/lib/firebase';
-import { getAllAttendance } from '@/app/lib/firebase/attendance';
-import { getAllRides, getAllVotes } from '@/app/lib/firebase/saturday-ride';
-import { buildYearReview, isReviewYear, withGpsCourses } from '@/app/lib/year-review';
-import { garminRideTracks } from '@/app/lib/garmin-ride-tracks';
+import { isReviewYear } from '@/app/lib/year-review';
+import { toFilmData } from '@/app/lib/year-film';
+import { loadYearReview } from './load-review';
 import YearReviewView from './YearReviewView';
 
 /** The season changes at most once a weekend: rebuilt hourly, like the other club pages. */
@@ -35,38 +27,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-/** A failed read leaves that part of the season empty instead of failing the page. */
-const safe = <T,>(promise: Promise<T[]>): Promise<T[]> => promise.catch(() => []);
-
 export default async function YearReviewPage({ params }: Props): Promise<React.ReactElement> {
   const { year } = await params;
   if (!isReviewYear(year)) notFound();
 
-  const [entries, events, allAttendance, traces, members, saturdayRides, votes, feedback] = await Promise.all([
-    safe(getLeaderboardEntries()),
-    safe(getCalendarEvents()),
-    safe(getAllAttendance()),
-    safe(getTraces()),
-    safe(getMembers()),
-    safe(getAllRides()),
-    safe(getAllVotes()),
-    safe(getAllFeedback()),
-  ]);
-
-  const base = buildYearReview({
-    year: Number(year),
-    entries,
-    events,
-    allAttendance,
-    traces,
-    members,
-    saturdayRides,
-    votes,
-    feedback,
-  });
-  // Rides with no catalog trace: the course of a member's own GPS ride that day, when there is one.
-  const untraced = base.rides.filter((r) => !r.routeId).map((r) => ({ isoDate: r.isoDate, distance: r.distance }));
-  const review = withGpsCourses(base, await garminRideTracks(Number(year), untraced));
+  const review = await loadYearReview(Number(year));
   const { totals } = review;
   const hasRides = totals.rides > 0;
 
@@ -75,7 +40,7 @@ export default async function YearReviewPage({ params }: Props): Promise<React.R
       <SheetHeader
         sheet={`Année ${year}`}
         title={`L’année ${year}`}
-        description="La saison du club en une feuille : chaque sortie pointée au Carré Vert, et chaque parcours roulé tracé comme une ligne au départ de Blanmont."
+        description="La saison du club en un film : faites défiler, la boucle rouge part de Blanmont le 1er janvier et y revient le 31 décembre, avec un arrêt par mois."
         legend={
           hasRides
             ? [
@@ -96,7 +61,7 @@ export default async function YearReviewPage({ params }: Props): Promise<React.R
         }
       />
       {hasRides ? (
-        <YearReviewView review={review} />
+        <YearReviewView review={review} film={toFilmData(review)} />
       ) : (
         <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
           <EmptyState

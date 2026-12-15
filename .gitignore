@@ -97,3 +97,4 @@ temp_*.html
 leaderboard.csv
 real_leaderboard.csv
 scraped_albums.json
+/video/
