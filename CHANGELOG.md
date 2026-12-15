@@ -239,6 +239,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.151.2] - 2026-12-15
+
+### Fixed
+- fix(deploy): copy .npmrc into Docker deps stage for legacy-peer-deps (#615) (`8c7325d5`)
 ## [0.151.1] - 2026-12-15
 
 ### Chores
