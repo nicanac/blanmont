@@ -236,6 +236,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.150.0] - 2026-12-15
+
+### Added
+- feat(layout): the key facts under each page title sit side by side on one line when there is room, instead of one under the other (#612) (`6e91444b`)
 ## [0.149.0] - 2026-12-15
 
 ### Added
