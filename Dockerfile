@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # Next.js (output: "standalone") -> node server on :3000, health at /api/health.
 # Dokploy builds this file; Traefik routes port 3000.
 # Public build-time vars (NEXT_PUBLIC_*) are passed via Docker buildArgs; runtime secrets
@@ -46,7 +47,12 @@ ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npm run build
+# Mount FIREBASE_SERVICE_ACCOUNT_KEY_B64 via BuildKit secret when building on Dokploy so ISR
+# pages prerender with real club data without baking credentials into any image layer.
+RUN --mount=type=secret,id=FIREBASE_SERVICE_ACCOUNT_KEY_B64,required=false \
+  if [ -f /run/secrets/FIREBASE_SERVICE_ACCOUNT_KEY_B64 ]; then \
+    export FIREBASE_SERVICE_ACCOUNT_KEY_B64="$(cat /run/secrets/FIREBASE_SERVICE_ACCOUNT_KEY_B64)"; \
+  fi && npm run build
 
 FROM node:24-bookworm-slim AS run
 WORKDIR /app
