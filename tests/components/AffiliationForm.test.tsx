@@ -40,6 +40,47 @@ describe('AffiliationForm', () => {
     expect(estimate()).toMatch(/25,00/);
   });
 
+  it('reads like the /rejoindre form: a titled card, numbered steps, pill choices and the send button last', () => {
+    const config = defaultAffiliationConfig(2027);
+    config.fields.disciplines = { ...config.fields.disciplines, enabled: false };
+    config.fields.membershipType = { ...config.fields.membershipType, enabled: false };
+    config.fields.ffbcNumber = { ...config.fields.ffbcNumber, enabled: false };
+    const { container } = render(<AffiliationForm config={config} />);
+
+    expect(screen.getByRole('heading', { level: 2, name: /Votre bulletin d’affiliation 2027/ })).toHaveAttribute('id', 'bulletin-title');
+    // A section turned off in the setup takes no number.
+    const steps = Array.from(container.querySelectorAll('legend')).map((l) => l.textContent).filter((t) => /^\d\./.test(t ?? ''));
+    expect(steps).toEqual(['1. Affilié principal', '2. Membres de la famille', '3. Pour finir']);
+
+    // Civility: native radios kept for keyboard and validation, drawn as ink pills.
+    const madame = screen.getByRole('radio', { name: 'Madame' });
+    expect(madame).toHaveClass('sr-only');
+    fireEvent.click(madame);
+    expect(madame).toBeChecked();
+    expect(madame.closest('label')).toHaveClass('bg-ink');
+    expect(screen.getByRole('radio', { name: 'Monsieur' }).closest('label')).not.toHaveClass('bg-ink');
+
+    expect(screen.getByLabelText(/^Nom/)).toHaveAttribute('placeholder', 'ex. : Dupont');
+
+    // On phones the estimate comes before the send button, which closes the form.
+    const send = screen.getByRole('button', { name: /Envoyer mon bulletin 2027/ });
+    const table = screen.getByRole('table', { name: /Estimation/ });
+    expect(table.compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByLabelText(/Je certifie/).compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('draws disciplines as pills and the membership type as cards', () => {
+    render(<AffiliationForm config={defaultAffiliationConfig(2027)} />);
+    const route = screen.getByRole('checkbox', { name: 'Route' });
+    fireEvent.click(route);
+    expect(route).toBeChecked();
+    expect(route.closest('label')).toHaveClass('bg-ink');
+
+    const member = screen.getByRole('radio', { name: /^Membre\s*Assurance FFBC/ });
+    expect(member).toBeChecked();
+    expect(member.closest('label')).toHaveClass('ring-1');
+  });
+
   it('renders the admin’s extra questions', () => {
     const config = { ...defaultAffiliationConfig(2027), questions: [{ id: 'q-1', label: 'Comment avez-vous connu le club ?', type: 'text' as const, required: true }] };
     render(<AffiliationForm config={config} />);
