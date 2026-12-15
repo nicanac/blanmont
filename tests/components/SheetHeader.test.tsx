@@ -47,6 +47,41 @@ describe('SheetHeader Component (app/components/carte/SheetHeader.tsx)', () => {
     expect(screen.getByText('45')).toBeDefined();
   });
 
+  it('lays the legend rows side by side once the legend box has room, stacked otherwise', () => {
+    const { container } = render(
+      <SheetHeader
+        sheet="Blog"
+        title="Les news du peloton"
+        legend={[
+          { term: 'Articles publiés', value: '8' },
+          { term: 'Thématiques & rubriques', value: '4' },
+          { term: 'Le peloton de Blanmont', value: 'Récits & vie du club' },
+        ]}
+      />
+    );
+
+    // The legend measures its own width: stacked in the lg side column and on phones, columns
+    // when it runs full width under the title (from about 640px).
+    const legend = container.querySelector('[data-slot="sheet-legend"]') as HTMLElement;
+    expect(legend.className).toContain('@container/legend');
+    const dl = legend.querySelector('dl') as HTMLElement;
+    expect(dl.className).toContain('@md/legend:grid');
+    expect(dl.className).toContain('@md/legend:grid-cols-[repeat(auto-fit,minmax(10rem,1fr))]');
+    // The first column's hairline is pushed out and clipped on x only, so focus rings survive.
+    expect(dl.parentElement!.className).toContain('@md/legend:overflow-x-clip');
+    expect(dl.className).toContain('@md/legend:-ml-[calc(1.25rem+1px)]');
+
+    const rows = Array.from(dl.children) as HTMLElement[];
+    expect(rows).toHaveLength(3);
+    for (const row of rows) {
+      // Stacked: ruled rows. Side by side: a left hairline per column, no row rule.
+      expect(row.className).toContain('border-b');
+      expect(row.className).toContain('@md/legend:border-b-0');
+      expect(row.className).toContain('@md/legend:border-l');
+      expect(row.className).toContain('@md/legend:pl-5');
+    }
+  });
+
   it('renders actions and custom children', () => {
     render(
       <SheetHeader
@@ -83,7 +118,8 @@ describe('SheetHeader Component (app/components/carte/SheetHeader.tsx)', () => {
     // From lg: footer on row 2 of the main column, legend spanning both rows on the right.
     expect(footer.className).toContain('lg:col-start-1');
     expect(footer.className).toContain('lg:row-start-2');
-    const legend = container.querySelector('dl')!.parentElement!;
+    const legend = container.querySelector('[data-slot="sheet-legend"]') as HTMLElement;
+    expect(legend.contains(container.querySelector('dl'))).toBe(true);
     expect(legend.className).toContain('lg:row-span-2');
   });
 

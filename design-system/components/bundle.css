@@ -224,6 +224,15 @@ html, body {
 .bl-sheet__term { font-stretch: var(--stretch-narrow); font-weight: 700; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
 .bl-sheet__value { margin: 4px 0 0; font-stretch: var(--stretch-semiwide); font-weight: 700; font-size: 1rem; line-height: 1.375; font-variant-numeric: tabular-nums; color: var(--text); }
 .bl-sheet__hint { margin: 2px 0 0; font-size: 0.75rem; color: var(--text-muted); }
+/* Full-width legend (below 1024px) with room: rows side by side, split by a hairline. The first
+   column's rule sits 21px left of the text and is clipped on x only (focus rings stay visible). */
+.bl-sheet__legend { container: legend / inline-size; }
+.bl-sheet__legend-grid { margin: 0; }
+@container legend (min-width: 28rem) {
+  .bl-sheet__legend-rows { margin-left: -8px; padding-left: 8px; overflow-x: clip; }
+  .bl-sheet__legend-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--space-4) 20px; margin: 0 0 0 calc(-20px - 1px); }
+  .bl-sheet__legend-grid .bl-sheet__row { padding: 0 0 0 20px; border-bottom: 0; border-left: 1px solid var(--rule); }
+}
 .bl-sheet__margin { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); padding: var(--space-3) 0; font-stretch: var(--stretch-narrow); font-weight: 600; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
 .bl-sheet__coords { font-variant-numeric: tabular-nums; text-transform: none; letter-spacing: 0.04em; }
 @media (min-width: 640px) {
