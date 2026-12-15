@@ -54,7 +54,51 @@ let adminDatabase: Database;
 let adminAuth: Auth;
 let adminStorage: Storage;
 
+function hasAdminCredentials(): boolean {
+  return !!(
+    process.env.FIREBASE_SERVICE_ACCOUNT_KEY ||
+    process.env.FIREBASE_SERVICE_ACCOUNT_KEY_B64 ||
+    process.env.FIREBASE_DATABASE_EMULATOR_HOST
+  );
+}
+
+/**
+ * During `next build` without server credentials (e.g. a local Docker build where only
+ * NEXT_PUBLIC_FIREBASE_* build args are set), initializing Firebase Admin without credentials
+ * triggers an infinite Google OAuth2 ADC retry loop. Return an empty read-only stub instead so
+ * the build completes cleanly and runtime ISR loads real data on first request.
+ */
+function createBuildNoopDatabase(): Database {
+  const emptySnapshot = {
+    exists: () => false,
+    val: () => null,
+    forEach: () => false,
+    numChildren: () => 0,
+  };
+  const refProxy: Record<string, unknown> = {
+    once: async () => emptySnapshot,
+    get: async () => emptySnapshot,
+  };
+  for (const chain of [
+    'child',
+    'orderByChild',
+    'orderByKey',
+    'orderByValue',
+    'equalTo',
+    'startAt',
+    'endAt',
+    'limitToFirst',
+    'limitToLast',
+  ]) {
+    refProxy[chain] = () => refProxy;
+  }
+  return { ref: () => refProxy } as unknown as Database;
+}
+
 export function getAdminDatabase(): Database {
+  if (process.env.NEXT_PHASE === 'phase-production-build' && !hasAdminCredentials()) {
+    return createBuildNoopDatabase();
+  }
   if (!adminApp) {
     adminApp = getAdminApp();
   }
