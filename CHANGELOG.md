@@ -237,6 +237,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.151.0] - 2026-12-15
+
+### Added
+- feat(members): the online affiliation bulletin takes the look of the trial-ride form on /rejoindre: a titled card, numbered steps, pill and card choices, examples in the fields, and the send button at the end (#613) (`061c9246`)
 ## [0.150.0] - 2026-12-15
 
 ### Added
