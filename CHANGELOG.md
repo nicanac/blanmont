@@ -240,6 +240,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.151.3] - 2026-12-15
+
+### Fixed
+- fix(deploy): mount BuildKit Firebase secret in Dockerfile and guard credential-less builds (#616) (`9eef614c`)
 ## [0.151.2] - 2026-12-15
 
 ### Fixed
