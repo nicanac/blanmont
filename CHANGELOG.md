@@ -235,6 +235,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.149.0] - 2026-12-15
+
+### Added
+- feat(carte): « L'année du club » becomes a film you play by scrolling: a red loop leaves Blanmont on 1 January, stops at each month to open its rides, then the records, the Carré Vert and the favourite courses, and the same film renders to MP4 (#611) (`23ef0ef3`)
+- feat(home): the next ride's route on the home map sits on a red casing, so it stands out from the map's own red roads (#610) (`f69d1f11`)
 ## [0.148.1] - 2026-12-14
 
 ### Fixed
