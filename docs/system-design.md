@@ -14,8 +14,8 @@ The platform is the digital hub of the **CC Saint-Martin Blanmont** road-cycling
 
 | Item | Value |
 |---|---|
-| Live URL | `https://blanmont.vercel.app` (legacy domain `cyclo-blanmont.be` — DNS cut-over pending) |
-| Hosting | Vercel (Node runtime, incl. `proxy.ts` + Vercel Cron), functions in `cdg1` (Paris) next to the RTDB; only `master` deploys (`vercel.json`) |
+| Live URL | `https://blanmont.nicode.eu` (Dokploy VPS standalone replica) · `https://blanmont.vercel.app` (legacy Vercel) · `cyclo-blanmont.be` DNS cut-over pending |
+| Hosting | Self-hosted Dokploy (Next.js standalone `Dockerfile`, port 3000, health `/api/health`) + VPS crontab for the 6 scheduled jobs (`nicode-ci` releases & deploys on `master` push); Vercel kept as fallback (`vercel.json`, `cdg1`, crons moved off Vercel) |
 | Data | Firebase Realtime Database, `europe-west1` |
 | Team | 1 developer, a handful of club admins |
 | UI language | French only; code/commits in English |

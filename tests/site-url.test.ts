@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -24,9 +24,22 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe('site URL', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
   it('is the Vercel production address until a custom domain serves the site', () => {
     expect(SITE_URL).toBe('https://blanmont.vercel.app');
     expect(SITE_HOST).toBe('blanmont.vercel.app');
+  });
+
+  it('honours NEXT_PUBLIC_SITE_URL and strips trailing slashes for Dokploy/custom domains', async () => {
+    vi.resetModules();
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://blanmont.nicode.eu/');
+    const mod = await import('@/app/constants/site');
+    expect(mod.SITE_URL).toBe('https://blanmont.nicode.eu');
+    expect(mod.SITE_HOST).toBe('blanmont.nicode.eu');
   });
 
   it('no link or host under app/ points at a club domain that serves nothing', () => {
