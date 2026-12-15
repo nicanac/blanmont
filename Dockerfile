@@ -4,7 +4,7 @@
 # (FIREBASE_SERVICE_ACCOUNT_KEY, VAPID_PRIVATE_KEY, CRON_SECRET, ...) are injected by Dokploy env.
 FROM node:24-bookworm-slim AS deps
 WORKDIR /app
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json .npmrc ./
 RUN npm ci --no-audit --no-fund
 
 FROM node:24-bookworm-slim AS build
