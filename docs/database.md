@@ -89,7 +89,7 @@ All database and cloud connections are configured via `.env.local`:
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Web push public key (`npx web-push generate-vapid-keys`), also read by the browser; push stays off while it or the private key is missing | **Public / Client** |
 | `VAPID_PRIVATE_KEY` | Web push private key, pair of the public one. Rotating the pair silently cuts every subscribed device (they must opt in again) | **Server Only** |
 | `VAPID_SUBJECT` | Optional contact for the push services (`mailto:` or https URL); default: the site URL | **Server Only** |
-| `GARMIN_API_TOKEN` | Read token of the club's garmin-api cache (`garmin-api.nicode.eu`, minted with `scripts/ops.sh token create blanmont` in `nicanac/garmin-api`; copy in Vaultwarden item `blanmont garmin-api read token`). `/annee/[year]` uses it to draw, for a ride with no catalog trace, the club part of a member's own Garmin ride that day (`app/lib/garmin-ride-tracks.ts`). Unset or unreachable: those rides keep their column on the season clock but draw no course | **Server Only** |
+| `GARMIN_API_TOKEN` | Read token of the club's garmin-api cache (`garmin-api.nicode.eu`, minted with `scripts/ops.sh token create blanmont` in `nicanac/garmin-api`; copy in Vaultwarden item `blanmont garmin-api read token`). `/annee/[year]` uses it to draw, for a ride with no catalog trace, the club part of a member's own Garmin ride that day (`app/lib/garmin-ride-tracks.ts`). Unset or unreachable: those rides are told without a course | **Server Only** |
 | `GARMIN_API_URL` | Optional base URL of garmin-api; default `https://garmin-api.nicode.eu` | **Server Only** |
 | `NEXT_PUBLIC_FEEDBACK_ENABLED` | Set to `false` to disable the feedback tool globally, whatever the admin switch says | **Public / Client** |
 
