@@ -238,6 +238,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.151.1] - 2026-12-15
+
+### Chores
+- chore(deploy): add standalone Dockerfile for Dokploy VPS and move crons off Vercel (#614) (`6ec962fd`)
 ## [0.151.0] - 2026-12-15
 
 ### Added
