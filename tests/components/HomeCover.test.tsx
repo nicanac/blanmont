@@ -119,6 +119,11 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
       />
     );
     expect(container.querySelectorAll('path.stroke-brand-vif')).toHaveLength(2);
+    // Each route sits on a flat route-red casing (two translucent strokes), not a paper halo.
+    const casing = container.querySelectorAll('path[data-casing]');
+    expect(casing).toHaveLength(4);
+    casing.forEach((p) => expect(p.getAttribute('class')).toMatch(/stroke-brand-vif\/\d+/));
+    expect(container.querySelector('path.stroke-\\(--map-paper\\)')).toBeNull();
     expect(screen.getByText('Profil · Boucle de la Thyle')).toBeInTheDocument();
     expect(screen.getByText('82 km · 640 m D+')).toBeInTheDocument();
   });
@@ -136,6 +141,7 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
       />
     );
     expect(container.querySelector('path.stroke-brand-vif')).toBeNull();
+    expect(container.querySelector('path[data-casing]')).toBeNull();
     expect(screen.queryByText(/^Profil/)).toBeNull();
   });
 
