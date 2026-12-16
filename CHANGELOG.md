@@ -245,6 +245,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.152.4] - 2026-12-16
+
+### Chores
+- docs(workflow): an issue is closed only once its fix is live on Vercel and on the VPS (nicode-ci/deploy green) (#623) (`360a558d`)
 ## [0.152.3] - 2026-12-16
 
 ### Fixed
