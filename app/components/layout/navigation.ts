@@ -106,6 +106,28 @@ export const clubLife: NavItem[] = [
   },
 ];
 
+export interface ClubMenuColumn {
+  title: string;
+  items: NavItem[];
+}
+
+/** Hrefs of `clubLife`, regrouped by column of the desktop mega-menu. */
+const ROAD_HREFS = ['/traces', '/leaderboard', '/le-club/equipement'];
+const SEASON_HREFS = ['/annee', '/galerie'];
+
+const pick = (items: NavItem[], hrefs: string[]): NavItem[] =>
+  hrefs.flatMap((href) => items.filter((item) => item.href === href));
+
+/**
+ * Desktop « Le Club » mega-menu: the club pages in three balanced columns (2 · 3 · 2)
+ * instead of a 2 + 5 split. Every page of `buildClubDiscover` and `clubLife` appears once.
+ */
+export const buildClubMenu = (groups: string): ClubMenuColumn[] => [
+  { title: 'Découvrir le club', items: buildClubDiscover(groups) },
+  { title: 'Sur la route', items: pick(clubLife, ROAD_HREFS) },
+  { title: 'La saison', items: pick(clubLife, SEASON_HREFS) },
+];
+
 /** Signed-in member menu (account dropdown and mobile drawer). */
 export const userNavigation: NavItem[] = [
   { name: 'Mon compte', description: 'Gérer mon profil', href: '/profile', icon: UserIcon },
