@@ -321,22 +321,25 @@ export default function Navbar(): React.ReactElement {
                                   className="scale-strip h-[3px] opacity-80 [--seg:18px] dark:opacity-40"
                                   aria-hidden="true"
                                 />
-                                {/* Three balanced columns (2 · 3 · 2) split by hairlines, as on a map legend. */}
-                                <div className="grid grid-cols-3 divide-x divide-line px-2 py-3 dark:divide-night-line">
+                                {/* Three balanced columns (2 · 3 · 2) split by hairlines, as on a map legend. Each column is a
+                                    subgrid of the panel's 4 rows (title + at most 3 entries, see navigation.test.ts), so the
+                                    n-th entry of every column starts on the same line whatever the description lengths. */}
+                                <div className="grid grid-cols-3 grid-rows-[auto_repeat(3,auto)] gap-y-0.5 divide-x divide-line px-2 py-3 dark:divide-night-line">
                                   {clubMenu.map((column) => (
-                                    <div key={column.title} className="min-w-0 px-2">
+                                    <div
+                                      key={column.title}
+                                      className="row-span-4 grid min-w-0 grid-rows-subgrid px-2"
+                                    >
                                       <p className="px-3 pb-1.5 pt-1 font-narrow text-xs font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
                                         {column.title}
                                       </p>
-                                      <div className="space-y-0.5">
-                                        {column.items.map((item) => (
-                                          <ClubMenuLink
-                                            key={item.href}
-                                            item={item}
-                                            current={pathname === item.href}
-                                          />
-                                        ))}
-                                      </div>
+                                      {column.items.map((item) => (
+                                        <ClubMenuLink
+                                          key={item.href}
+                                          item={item}
+                                          current={pathname === item.href}
+                                        />
+                                      ))}
                                     </div>
                                   ))}
                                 </div>
