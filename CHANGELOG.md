@@ -248,6 +248,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.154.1] - 2026-12-16
+
+### Fixed
+- fix(nav): the entries of the « Le Club » menu now line up row by row across its three columns (#626) (`7962aa7e`)
 ## [0.154.0] - 2026-12-16
 
 ### Added
