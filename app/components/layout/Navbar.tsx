@@ -29,6 +29,7 @@ import {
   CLUB_PATHS,
   buildOutingsNavigation,
   buildClubDiscover,
+  buildClubMenu,
   clubLife,
   communityNavigation,
   userNavigation,
@@ -133,6 +134,44 @@ function MenuItem({
   );
 }
 
+/** Entry of the desktop « Le Club » mega-menu: bare line icon, name and one-line description. */
+function ClubMenuLink({ item, current }: { item: NavItem; current: boolean }): React.ReactElement {
+  return (
+    <PopoverButton
+      as={Link}
+      href={item.href}
+      aria-current={current ? 'page' : undefined}
+      className={cn(
+        'group flex items-start gap-3 rounded-md px-3 py-2.5 transition-colors duration-150',
+        current ? 'bg-paper-2 dark:bg-night-3' : 'hover:bg-paper-2 dark:hover:bg-night-3'
+      )}
+    >
+      <item.icon
+        className={cn(
+          'mt-px size-4 shrink-0 transition-colors duration-150',
+          current
+            ? 'text-brand dark:text-brand-soft'
+            : 'text-ink-2 group-hover:text-brand dark:text-snow-2 dark:group-hover:text-brand-soft'
+        )}
+        aria-hidden="true"
+      />
+      <span className="min-w-0 text-left">
+        <span
+          className={cn(
+            'block text-[0.8125rem] font-semibold leading-tight',
+            current ? 'text-brand dark:text-brand-soft' : 'text-ink dark:text-snow'
+          )}
+        >
+          {item.name}
+        </span>
+        <span className="mt-1 block text-xs leading-snug text-ink-3 dark:text-snow-3">
+          {item.description}
+        </span>
+      </span>
+    </PopoverButton>
+  );
+}
+
 /**
  * Closes a desktop dropdown on a pointer press anywhere outside it (#446). Both dropdowns are nested in
  * the navbar's own Popover, so Headless UI takes the <nav> as their main tree and treats every other
@@ -180,6 +219,7 @@ export default function Navbar(): React.ReactElement {
   const groupNames = groupSummaryText(groupSettings);
   const outingsNavigation = buildOutingsNavigation(groupNames);
   const clubDiscover = buildClubDiscover(groupNames);
+  const clubMenu = buildClubMenu(groupNames);
   const primaryNavigation = [...outingsNavigation, ...communityNavigation];
 
   const isClubActive = CLUB_PATHS.some(
@@ -241,7 +281,9 @@ export default function Navbar(): React.ReactElement {
                   />
 
                   <div className="hidden h-full items-center lg:flex lg:gap-3 xl:gap-6">
-                    <Popover ref={clubMenuRef} className="relative flex h-full items-center">
+                    {/* Below xl the panel centres on the whole bar (the sticky nav is its containing block) so its
+                        three columns fit a 1024px screen; from xl it centres on the « Le Club » button. */}
+                    <Popover ref={clubMenuRef} className="flex h-full items-center xl:relative">
                       {({ open: clubOpen, close: closeClub }) => (
                         <>
                           <CloseOnOutsidePress rootRef={clubMenuRef} open={clubOpen} close={closeClub} />
@@ -273,56 +315,60 @@ export default function Navbar(): React.ReactElement {
                             leaveFrom="opacity-100 translate-y-0"
                             leaveTo="opacity-0 -translate-y-1"
                           >
-                            <PopoverPanel className="absolute left-0 top-full z-50 mt-px w-screen max-w-xl xl:left-1/2 xl:-translate-x-1/2">
+                            <PopoverPanel className="absolute left-1/2 top-full z-50 mt-px w-[min(47rem,calc(100vw-2rem))] -translate-x-1/2">
                               <div className="overflow-hidden border border-ink/80 bg-white shadow-xl dark:border-night-line-strong dark:bg-night-2">
                                 <div
                                   className="scale-strip h-[3px] opacity-80 [--seg:18px] dark:opacity-40"
                                   aria-hidden="true"
                                 />
-                                <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-5">
-                                  <div className="space-y-1">
-                                    <p className="px-2.5 py-1 font-narrow text-xs font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
-                                      Découvrir le club
-                                    </p>
-                                    {clubDiscover.map((item) => (
-                                      <MenuItem
-                                        key={item.name}
-                                        item={item}
-                                        current={pathname === item.href}
-                                      />
-                                    ))}
-                                  </div>
-                                  <div className="space-y-1">
-                                    <p className="px-2.5 py-1 font-narrow text-xs font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
-                                      Vie du club &amp; activités
-                                    </p>
-                                    {clubLife.map((item) => (
-                                      <MenuItem
-                                        key={item.name}
-                                        item={item}
-                                        current={pathname === item.href}
-                                      />
-                                    ))}
-                                  </div>
+                                {/* Three balanced columns (2 · 3 · 2) split by hairlines, as on a map legend. */}
+                                <div className="grid grid-cols-3 divide-x divide-line px-2 py-3 dark:divide-night-line">
+                                  {clubMenu.map((column) => (
+                                    <div key={column.title} className="min-w-0 px-2">
+                                      <p className="px-3 pb-1.5 pt-1 font-narrow text-xs font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
+                                        {column.title}
+                                      </p>
+                                      <div className="space-y-0.5">
+                                        {column.items.map((item) => (
+                                          <ClubMenuLink
+                                            key={item.href}
+                                            item={item}
+                                            current={pathname === item.href}
+                                          />
+                                        ))}
+                                      </div>
+                                    </div>
+                                  ))}
                                 </div>
 
-                                <div className="flex flex-col justify-between gap-3 border-t border-line bg-paper p-4 sm:flex-row sm:items-center sm:px-5 dark:border-night-line dark:bg-night">
-                                  <div className="min-w-0">
-                                    <p className="text-[0.8125rem] font-bold text-ink dark:text-snow">
+                                {/* Recessed footer strip: the trial-rides offer, with the club peloton as thumbnail. */}
+                                <div className="flex items-center gap-4 border-t border-line bg-paper-2 py-3 pl-5 pr-3 dark:border-night-line dark:bg-night">
+                                  <Image
+                                    src="/images/home-hero.jpg"
+                                    alt=""
+                                    width={144}
+                                    height={96}
+                                    sizes="72px"
+                                    className="h-12 w-[4.5rem] shrink-0 rounded-sm object-cover outline outline-1 -outline-offset-1 outline-ink/10 dark:outline-white/10"
+                                  />
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-[0.8125rem] font-semibold text-ink dark:text-snow">
                                       Nouveau cycliste ? {TRIAL_RIDES_WORD_CAPITAL} sorties d&apos;essai offertes
                                     </p>
                                     <p className="mt-0.5 text-xs leading-snug text-ink-3 dark:text-snow-3">
-                                      Venez rouler avec le peloton sans engagement avant
-                                      d&apos;adhérer.
+                                      Venez rouler avec le peloton sans engagement avant d&apos;adhérer.
                                     </p>
                                   </div>
                                   <PopoverButton
                                     as={Link}
                                     href="/rejoindre"
-                                    className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 self-start rounded-md bg-brand px-4 text-xs font-bold uppercase tracking-[0.06em] text-white transition-colors hover:bg-brand-strong sm:self-center"
+                                    className="group inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-md px-3 font-narrow text-xs font-bold uppercase tracking-[0.07em] text-brand transition-colors duration-150 hover:bg-paper hover:text-brand-strong dark:text-brand-soft dark:hover:bg-night-3"
                                   >
-                                    Rejoindre
-                                    <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+                                    Rejoindre le club
+                                    <ArrowRightIcon
+                                      className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
+                                      aria-hidden="true"
+                                    />
                                   </PopoverButton>
                                 </div>
                               </div>

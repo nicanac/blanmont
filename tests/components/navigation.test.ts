@@ -3,6 +3,7 @@ import {
   CLUB_PATHS,
   buildOutingsNavigation,
   buildClubDiscover,
+  buildClubMenu,
   clubLife,
   communityNavigation,
   footerNavigation,
@@ -38,6 +39,20 @@ describe('navbar menus (app/components/layout/navigation.ts)', () => {
       expect(CLUB_PATHS).toContain(href);
     }
     expect(CLUB_PATHS).toContain('/traces');
+  });
+
+  it('balances the "Le Club" mega-menu into three columns listing every club page once', () => {
+    const columns = buildClubMenu(GROUPS);
+    expect(columns.map((column) => column.title)).toEqual([
+      'Découvrir le club',
+      'Sur la route',
+      'La saison',
+    ]);
+    expect(columns.map((column) => column.items.length)).toEqual([2, 3, 2]);
+
+    const menuHrefs = columns.flatMap((column) => column.items.map((item) => item.href));
+    const clubHrefs = [...buildClubDiscover(GROUPS), ...clubLife].map((item) => item.href);
+    expect([...menuHrefs].sort()).toEqual([...clubHrefs].sort());
   });
 
   it('puts the configured group names in the descriptions', () => {
