@@ -82,8 +82,8 @@ export default async function Footer(): Promise<React.JSX.Element> {
           <div className="space-y-5 lg:w-72 lg:shrink-0 xl:w-80">
             <Wordmark size="lg" withSubline={false} className="max-w-full" />
             <p className="max-w-sm text-sm leading-relaxed text-ink-2 dark:text-snow-2">
-              Cyclo Club Saint-Martin Blanmont. Convivialité, passion du cyclisme sur route et
-              esprit d&apos;équipe au cœur du Brabant wallon.
+              Cyclo Club Saint-Martin Blanmont. Convivialité, esprit d&apos;équipe et passion du cyclisme
+              sur route, VTT et gravel, au cœur du Brabant wallon.
             </p>
             <p className="font-narrow text-xs font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
               Fondé en 1978 · Brabant wallon, Belgique
