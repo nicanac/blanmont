@@ -29,9 +29,45 @@ function readerConstructor(): NdefReaderConstructor | null {
   return typeof ctor === 'function' ? ctor : null;
 }
 
-/** Web NFC is there and the page may use it (secure context). */
+/**
+ * Android browsers built on Chromium that expose `NDEFReader` but never reach the tag: the write
+ * waits forever (Samsung Internet, #618). Only Chrome itself writes tags.
+ */
+const NON_CHROME_ANDROID_BROWSER = /SamsungBrowser|EdgA|OPR\/|OPX\/|YaBrowser|UCBrowser|MiuiBrowser|HuaweiBrowser|Vivaldi|DuckDuckGo/;
+
+function userAgent(): string {
+  return typeof navigator === 'undefined' ? '' : navigator.userAgent || '';
+}
+
+/** An Android browser other than Chrome: it cannot write tags, Chrome on the same phone can. */
+export function isAndroidNonChromeBrowser(ua: string = userAgent()): boolean {
+  return /Android/.test(ua) && NON_CHROME_ANDROID_BROWSER.test(ua);
+}
+
+/** Web NFC is there, the page may use it (secure context) and the browser really reaches tags. */
 export function isWebNfcSupported(): boolean {
-  return typeof window !== 'undefined' && window.isSecureContext && readerConstructor() !== null;
+  return (
+    typeof window !== 'undefined' &&
+    window.isSecureContext &&
+    readerConstructor() !== null &&
+    !isAndroidNonChromeBrowser()
+  );
+}
+
+/**
+ * Android link that opens `href` in Chrome from another browser (an intent URL). `null` for a
+ * link that is not http(s).
+ */
+export function chromeIntentUrl(href: string): string | null {
+  let url: URL;
+  try {
+    url = new URL(href);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+  const scheme = url.protocol.slice(0, -1);
+  return `intent://${url.host}${url.pathname}${url.search}#Intent;scheme=${scheme};package=com.android.chrome;end`;
 }
 
 /** Why a Web NFC call failed, in the words shown to the user. */

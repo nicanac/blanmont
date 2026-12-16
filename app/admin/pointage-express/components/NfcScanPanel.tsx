@@ -7,6 +7,7 @@ import { buttonVariants } from '@/app/components/ui/Button';
 import { cn } from '@/app/utils/cn';
 import { tagFromNdefRecords, type PointageTagRef } from '@/app/lib/pointage-tag';
 import { isWebNfcSupported, nfcErrorMessage, startNfcScan } from '@/app/lib/web-nfc';
+import OpenInChromeLink from '@/app/profile/pass/OpenInChromeLink';
 
 interface NfcScanPanelProps {
   /** A tag was tapped: its pointage link, or `null` when the tag holds something else. */
@@ -69,9 +70,10 @@ export default function NfcScanPanel({ onTag, disabled = false }: NfcScanPanelPr
       <div className="border-t border-line pt-3 dark:border-night-line">
         <p className="text-xs text-ink-3 dark:text-snow-3">
           <span className="font-bold text-ink-2 dark:text-snow-2">Scan NFC indisponible ici.</span> Il demande Chrome sur un
-          téléphone Android. Utilisez le QR code du pass, ou approchez le téléphone d’un tag : sur un iPhone XS ou plus
-          récent comme sur Android, le pointage s’ouvre tout seul.
+          téléphone Android (pas Samsung Internet). Utilisez le QR code du pass, ou approchez le téléphone d’un tag : sur un
+          iPhone XS ou plus récent comme sur Android, le pointage s’ouvre tout seul.
         </p>
+        <OpenInChromeLink className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-ink underline underline-offset-4 hover:text-brand dark:text-snow" />
       </div>
     );
   }
