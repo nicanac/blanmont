@@ -243,6 +243,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.152.2] - 2026-12-16
+
+### Fixed
+- fix(admin): « Groupe ou distance » now shows on every ride trace, even a single one, on Traces & Parcours GPS and the ride form (#621) (`5c8f53a0`)
 ## [0.152.1] - 2026-12-16
 
 ### Changed
