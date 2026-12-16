@@ -74,12 +74,26 @@ export async function parsePdfForPreviewAction(formData: FormData): Promise<Pars
   }
 }
 
+/** Id of an imported ride: one per date and place, so importing the same programme again updates it. */
+function importedRideId(event: Pick<CalendarEvent, 'isoDate' | 'location'>): string {
+  const safeLoc = event.location.replace(/[^a-zA-Z0-9]/g, '').slice(0, 12);
+  return `${event.isoDate.replace(/-/g, '')}-${safeLoc || 'blanmont'}`;
+}
+
+export interface SaveImportResult {
+  success: boolean;
+  message: string;
+  count?: number;
+  /** Dates left alone because the calendar already has another ride there (#587). */
+  skipped?: string[];
+}
+
 /**
  * Step 2: Saves the confirmed and edited list of events into Firebase Realtime Database.
+ * The calendar is read first: a date that already holds a ride (added by hand or by the season
+ * prefill) is skipped, never doubled (#587). Only the import's own ride of that date is updated.
  */
-export async function saveImportedEventsAction(
-  events: CalendarEvent[]
-): Promise<{ success: boolean; message: string; count?: number }> {
+export async function saveImportedEventsAction(events: CalendarEvent[]): Promise<SaveImportResult> {
   await requireSectionAccess('events');
 
   if (!events || events.length === 0) {
@@ -103,12 +117,27 @@ export async function saveImportedEventsAction(
     const db = getAdminDatabase();
     const ref = db.ref('calendar-events');
 
+    // Dates that hold a ride, with the ids of those rides.
+    const existing = ((await ref.once('value')).val() ?? {}) as Record<string, CalendarEvent>;
+    const idsByDate = new Map<string, Set<string>>();
+    for (const [key, ride] of Object.entries(existing)) {
+      if (!ride?.isoDate) continue;
+      const ids = idsByDate.get(ride.isoDate) ?? new Set<string>();
+      ids.add(key);
+      idsByDate.set(ride.isoDate, ids);
+    }
+
     let count = 0;
+    const skipped: string[] = [];
     for (const event of events) {
       if (!event.isoDate || !event.location) continue;
 
-      const safeLoc = event.location.replace(/[^a-zA-Z0-9]/g, '').slice(0, 12);
-      const id = `${event.isoDate.replace(/-/g, '')}-${safeLoc || 'blanmont'}`;
+      const id = importedRideId(event);
+      const ridesThatDay = idsByDate.get(event.isoDate);
+      if (ridesThatDay && !ridesThatDay.has(id)) {
+        skipped.push(event.isoDate);
+        continue;
+      }
 
       // A trace link read from the programme joins the club catalogue (#263).
       const linked = event.gpxUrl && !event.traceId ? await linkRideToCatalog(event) : null;
@@ -121,12 +150,22 @@ export async function saveImportedEventsAction(
       count++;
     }
 
-    revalidateCalendarPages();
+    if (count > 0) revalidateCalendarPages();
+
+    if (count === 0 && skipped.length > 0) {
+      return {
+        success: false,
+        message: 'Toutes ces dates ont déjà une sortie au calendrier : rien n’a été importé.',
+        count,
+        skipped,
+      };
+    }
 
     return {
       success: true,
       message: `${count} événements importés et enregistrés avec succès !`,
       count,
+      skipped,
     };
   } catch (error: unknown) {
     console.error('Error saving imported events:', error);

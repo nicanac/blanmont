@@ -22,6 +22,9 @@ vi.mock('pdf-parse', () => ({
   },
 }));
 
+/** `ref.once('value')` of a calendar holding `rides` (keyed by id). */
+const calendarWith = (rides: Record<string, unknown> = {}) => vi.fn().mockResolvedValue({ val: () => rides });
+
 describe('PDF Calendar Ingestion Actions', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -129,7 +132,7 @@ describe('PDF Calendar Ingestion Actions', () => {
 
       const setMock = vi.fn().mockResolvedValue(undefined);
       const childMock = vi.fn().mockReturnValue({ set: setMock });
-      const refMock = vi.fn().mockReturnValue({ child: childMock });
+      const refMock = vi.fn().mockReturnValue({ child: childMock, once: calendarWith() });
       vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
 
       const events: any[] = [
@@ -164,7 +167,7 @@ describe('PDF Calendar Ingestion Actions', () => {
         .mockResolvedValue({ traceId: 'trace_1', gpxUrl: 'https://f.io/walhain.gpx', created: true });
       const setMock = vi.fn().mockResolvedValue(undefined);
       vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({
-        ref: vi.fn().mockReturnValue({ child: vi.fn().mockReturnValue({ set: setMock }) }),
+        ref: vi.fn().mockReturnValue({ child: vi.fn().mockReturnValue({ set: setMock }), once: calendarWith() }),
       } as any);
 
       await saveImportedEventsAction([
@@ -184,6 +187,58 @@ describe('PDF Calendar Ingestion Actions', () => {
       expect(setMock.mock.calls[2][0]).toMatchObject({ traceId: 'dyle' });
     });
 
+    it('skips a date that already has another ride, so the programme never doubles it (#587)', async () => {
+      vi.spyOn(adminAccessModule, 'requireSectionAccess').mockResolvedValue({ id: 'admin-1', isAdmin: true } as any);
+      const setMock = vi.fn().mockResolvedValue(undefined);
+      const childMock = vi.fn().mockReturnValue({ set: setMock });
+      const once = calendarWith({
+        '-P84hAuk95xSv4': { isoDate: '2027-01-02', location: 'Blanmont', address: 'FECHERE' },
+      });
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({
+        ref: vi.fn().mockReturnValue({ child: childMock, once }),
+      } as any);
+
+      const result = await saveImportedEventsAction([
+        { isoDate: '2027-01-02', location: 'Blanmont', address: 'Place de Féchère' },
+        { isoDate: '2027-01-03', location: 'Blanmont', address: 'Place de Féchère' },
+      ] as any[]);
+
+      expect(result).toMatchObject({ success: true, count: 1, skipped: ['2027-01-02'] });
+      expect(childMock).toHaveBeenCalledTimes(1);
+      expect(childMock).toHaveBeenCalledWith('20270103-Blanmont');
+    });
+
+    it('still updates its own ride when the same programme is imported again', async () => {
+      vi.spyOn(adminAccessModule, 'requireSectionAccess').mockResolvedValue({ id: 'admin-1', isAdmin: true } as any);
+      const setMock = vi.fn().mockResolvedValue(undefined);
+      const childMock = vi.fn().mockReturnValue({ set: setMock });
+      const once = calendarWith({ '20270102-Blanmont': { isoDate: '2027-01-02', location: 'Blanmont' } });
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({
+        ref: vi.fn().mockReturnValue({ child: childMock, once }),
+      } as any);
+
+      const result = await saveImportedEventsAction([{ isoDate: '2027-01-02', location: 'Blanmont', departure: '13h' }] as any[]);
+
+      expect(result).toMatchObject({ success: true, count: 1, skipped: [] });
+      expect(childMock).toHaveBeenCalledWith('20270102-Blanmont');
+    });
+
+    it('writes nothing and says so when every date is already taken', async () => {
+      vi.spyOn(adminAccessModule, 'requireSectionAccess').mockResolvedValue({ id: 'admin-1', isAdmin: true } as any);
+      const childMock = vi.fn();
+      const once = calendarWith({ abc: { isoDate: '2027-01-02', location: 'Blanmont' } });
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({
+        ref: vi.fn().mockReturnValue({ child: childMock, once }),
+      } as any);
+
+      const result = await saveImportedEventsAction([{ isoDate: '2027-01-02', location: 'Blanmont' }] as any[]);
+
+      expect(result.success).toBe(false);
+      expect(result.message).toMatch(/déjà une sortie/);
+      expect(result.skipped).toEqual(['2027-01-02']);
+      expect(childMock).not.toHaveBeenCalled();
+    });
+
     it('handles database errors during save', async () => {
       vi.spyOn(adminAccessModule, 'requireSectionAccess').mockResolvedValue({
         id: 'admin-1',
@@ -193,7 +248,7 @@ describe('PDF Calendar Ingestion Actions', () => {
       const childMock = vi.fn().mockReturnValue({
         set: vi.fn().mockRejectedValue(new Error('Firebase write blocked')),
       });
-      const refMock = vi.fn().mockReturnValue({ child: childMock });
+      const refMock = vi.fn().mockReturnValue({ child: childMock, once: calendarWith() });
       vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
 
       const events: any[] = [
@@ -222,7 +277,7 @@ describe('PDF Calendar Ingestion Actions', () => {
 
       const setMock = vi.fn().mockResolvedValue(undefined);
       const childMock = vi.fn().mockReturnValue({ set: setMock });
-      const refMock = vi.fn().mockReturnValue({ child: childMock });
+      const refMock = vi.fn().mockReturnValue({ child: childMock, once: calendarWith() });
       vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
 
       const formData = new FormData();

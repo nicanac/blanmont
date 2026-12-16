@@ -49,6 +49,8 @@ export default function ImportEventsPage() {
   const [gpxBlurred, setGpxBlurred] = useState<Record<string, boolean>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successCount, setSuccessCount] = useState<number>(0);
+  // Dates the save left alone because the calendar already had a ride there (#587).
+  const [skippedCount, setSkippedCount] = useState<number>(0);
 
   // Step 1: Upload and Parse PDF
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -182,7 +184,8 @@ export default function ImportEventsPage() {
 
       const res = await saveImportedEventsAction(cleanEventsToSave);
       if (res.success) {
-        setSuccessCount(res.count || selectedEvents.length);
+        setSuccessCount(res.count ?? selectedEvents.length);
+        setSkippedCount(res.skipped?.length ?? 0);
         setStep('success');
       } else {
         setErrorMessage(res.message || 'Échec de l’importation.');
@@ -526,6 +529,16 @@ export default function ImportEventsPage() {
           <p role="status" className="text-sm text-ink-2 dark:text-snow-2">
             <strong className="font-semiwide tabular-nums text-ink dark:text-snow">{successCount} événements</strong> ont été
             enregistrés et sont désormais visibles sur le calendrier public.
+            {skippedCount > 0 && (
+              <>
+                {' '}
+                <strong className="font-semiwide tabular-nums text-ink dark:text-snow">
+                  {skippedCount} date{skippedCount > 1 ? 's' : ''}
+                </strong>{' '}
+                avai{skippedCount > 1 ? 'ent' : 't'} déjà une sortie au calendrier : laissée{skippedCount > 1 ? 's' : ''}{' '}
+                intacte{skippedCount > 1 ? 's' : ''}, sans doublon.
+              </>
+            )}
           </p>
           <div className="action-row mt-5 flex flex-wrap gap-3">
             <Link href="/admin/events" className={buttonVariants({ variant: 'admin-primary' })}>
