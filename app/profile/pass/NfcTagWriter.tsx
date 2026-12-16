@@ -5,6 +5,7 @@ import { CheckIcon, ClipboardDocumentIcon, SignalIcon, XMarkIcon } from '@heroic
 import { toast } from 'sonner';
 import { NTAG213_CAPACITY, ndefUrlRecordSize } from '@/app/lib/pointage-tag';
 import { isWebNfcSupported, nfcErrorMessage, verifyNfcUrl, writeNfcUrl } from '@/app/lib/web-nfc';
+import OpenInChromeLink from './OpenInChromeLink';
 
 interface NfcTagWriterProps {
   /** The member's signed pointage link (same as the QR code), or `null` when it cannot be signed. */
@@ -143,11 +144,13 @@ export default function NfcTagWriter({
       ) : !supported ? (
         <>
           <p className="text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
-            L’écriture depuis le site demande Chrome sur un téléphone Android. Sur un autre téléphone, copiez le lien et
+            L’écriture depuis le site demande Chrome sur un téléphone Android : les autres navigateurs (Samsung Internet
+            compris) n’atteignent pas l’étiquette. Sur Android, ouvrez cette page dans Chrome. Sinon, copiez le lien et
             écrivez-le avec une appli NFC (NFC Tools par exemple) : ajoutez un enregistrement « URL », collez le lien, puis
             écrivez l’étiquette. Une étiquette programmée se lit sans rien installer, sur Android comme sur iPhone XS et plus
             récent.
           </p>
+          <OpenInChromeLink className={buttonClass} />
           <CopyLinkButton url={url} />
         </>
       ) : (

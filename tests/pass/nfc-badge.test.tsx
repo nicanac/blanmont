@@ -7,7 +7,14 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const m = vi.hoisted(() => ({
-  nfc: { isWebNfcSupported: vi.fn(), writeNfcUrl: vi.fn(), verifyNfcUrl: vi.fn(), nfcErrorMessage: vi.fn(() => 'erreur NFC') },
+  nfc: {
+    isWebNfcSupported: vi.fn(),
+    isAndroidNonChromeBrowser: vi.fn(),
+    chromeIntentUrl: vi.fn((href: string) => `intent://${href}`),
+    writeNfcUrl: vi.fn(),
+    verifyNfcUrl: vi.fn(),
+    nfcErrorMessage: vi.fn(() => 'erreur NFC'),
+  },
   toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
   badge: { getBadgeInfoAction: vi.fn(), markBadgeIssuedAction: vi.fn(), revokeBadgeAction: vi.fn() },
 }));
@@ -24,6 +31,7 @@ const URL_OK = 'https://blanmont.vercel.app/admin/pointage-express?memberId=m1&s
 beforeEach(() => {
   vi.clearAllMocks();
   m.nfc.isWebNfcSupported.mockReturnValue(true);
+  m.nfc.isAndroidNonChromeBrowser.mockReturnValue(false);
   m.nfc.writeNfcUrl.mockResolvedValue(undefined);
   m.nfc.verifyNfcUrl.mockResolvedValue(true);
   m.badge.markBadgeIssuedAction.mockResolvedValue({ success: true });
@@ -106,6 +114,23 @@ describe('NfcTagWriter — copy the link for a native NFC app', () => {
     fireEvent.click(button);
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Copie impossible'));
     expect(button).toBeEnabled();
+  });
+
+  it('sends Samsung Internet to Chrome, where the write works (#618)', async () => {
+    m.nfc.isWebNfcSupported.mockReturnValue(false);
+    m.nfc.isAndroidNonChromeBrowser.mockReturnValue(true);
+    render(<NfcTagWriter url={URL_OK} />);
+    const link = await screen.findByRole('link', { name: 'Ouvrir cette page dans Chrome' });
+    expect(link.getAttribute('href')).toMatch(/^intent:\/\//);
+    expect(screen.queryByRole('button', { name: /Écrire/ })).not.toBeInTheDocument();
+    expect(await copyButton()).toBeInTheDocument();
+  });
+
+  it('offers no Chrome link on an iPhone, only the copy', async () => {
+    m.nfc.isWebNfcSupported.mockReturnValue(false);
+    render(<NfcTagWriter url={URL_OK} />);
+    expect(await copyButton()).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Chrome/ })).not.toBeInTheDocument();
   });
 
   it('offers no copy when the link could not be signed', () => {
