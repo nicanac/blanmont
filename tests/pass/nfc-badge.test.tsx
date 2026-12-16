@@ -3,7 +3,7 @@
  */
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const m = vi.hoisted(() => ({
@@ -72,6 +72,47 @@ describe('NfcTagWriter', () => {
     render(<NfcTagWriter url={URL_OK} buttonLabel="Écrire l’étiquette de ce membre" intro="Texte admin" />);
     expect(await screen.findByRole('button', { name: 'Écrire l’étiquette de ce membre' })).toBeInTheDocument();
     expect(screen.getByText('Texte admin')).toBeInTheDocument();
+  });
+});
+
+describe('NfcTagWriter — copy the link for a native NFC app', () => {
+  // fireEvent, not userEvent: userEvent swaps navigator.clipboard for its own stub on every call.
+  const stubClipboard = (writeText: ReturnType<typeof vi.fn>): void => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+  };
+  const copyButton = (): Promise<HTMLElement> => screen.findByRole('button', { name: 'Copier le lien de l’étiquette' });
+
+  it('offers the copy on a phone without Web NFC (iPhone) and copies the signed link', async () => {
+    m.nfc.isWebNfcSupported.mockReturnValue(false);
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    stubClipboard(writeText);
+    render(<NfcTagWriter url={URL_OK} />);
+    expect(screen.queryByRole('button', { name: /Écrire/ })).not.toBeInTheDocument();
+    fireEvent.click(await copyButton());
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Lien copié.'));
+    expect(writeText).toHaveBeenCalledWith(URL_OK);
+  });
+
+  it('offers the copy next to the write button on Chrome Android too', async () => {
+    render(<NfcTagWriter url={URL_OK} />);
+    expect(await screen.findByRole('button', { name: /Écrire/ })).toBeInTheDocument();
+    expect(await copyButton()).toBeInTheDocument();
+  });
+
+  it('says so when the clipboard refuses, and keeps the button usable', async () => {
+    stubClipboard(vi.fn().mockRejectedValue(new DOMException('denied', 'NotAllowedError')));
+    render(<NfcTagWriter url={URL_OK} />);
+    const button = await copyButton();
+    fireEvent.click(button);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Copie impossible'));
+    expect(button).toBeEnabled();
+  });
+
+  it('offers no copy when the link could not be signed', () => {
+    m.nfc.isWebNfcSupported.mockReturnValue(false);
+    render(<NfcTagWriter url={null} />);
+    expect(screen.queryByRole('button', { name: 'Copier le lien de l’étiquette' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Étiquette indisponible/)).toBeInTheDocument();
   });
 });
 
