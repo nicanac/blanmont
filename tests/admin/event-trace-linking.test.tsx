@@ -111,6 +111,25 @@ describe('Linking a catalog trace to a ride (#255)', () => {
       expect(saveButton(saturday)).toBeDisabled();
     });
 
+    it('shows the group field on a ride with a single trace and saves the group picked', async () => {
+      const fetchMock = stubFetch(Response.json(PAYLOAD));
+      render(<EventTraceLinker />);
+      const [saturday] = within(await screen.findByRole('list')).getAllByRole('form');
+
+      // One trace, no label yet: the group picker is there all the same.
+      expect(within(saturday).queryByRole('group', { name: /Trace 2/ })).not.toBeInTheDocument();
+      expect(selectValue(within(saturday).getByLabelText('Groupe ou distance'))).toBe('');
+
+      pick(within(saturday).getByLabelText('Groupe ou distance'), '85 km');
+      pick(within(saturday).getByLabelText('Trace du catalogue'), 'dyle');
+      fireEvent.click(saveButton(saturday));
+
+      await waitFor(() => expect(toast.success).toHaveBeenCalled());
+      expect(putCalls(fetchMock)).toEqual([
+        ['/api/admin/events/sat', { traces: [{ label: '85 km', traceId: 'dyle' }] }],
+      ]);
+    });
+
     it('removes a linked trace and its link', async () => {
       const fetchMock = stubFetch(Response.json(PAYLOAD));
       render(<EventTraceLinker />);
@@ -544,12 +563,12 @@ describe('Linking a catalog trace to a ride (#255)', () => {
       expect(screen.getByLabelText(/Lien de la trace/)).not.toHaveAttribute('readonly');
     });
 
-    it('shows a single trace as before: no label field, no remove button', async () => {
+    it('shows the group field on a single trace too, without a remove button', async () => {
       stubFetch(Response.json(PAYLOAD));
       render(<Form initial={[row()]} />);
       await waitFor(() => expect(screen.getByLabelText('Trace du catalogue')).toBeEnabled());
 
-      expect(screen.queryByLabelText('Groupe ou distance')).not.toBeInTheDocument();
+      expect(selectValue(screen.getByLabelText('Groupe ou distance'))).toBe('');
       expect(screen.queryByRole('button', { name: /Retirer/ })).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Ajouter une trace/ })).toBeEnabled();
     });

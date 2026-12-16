@@ -92,7 +92,7 @@ export function useTraceLabelChoices(distances?: string): { groupNames: string[]
 interface TraceRowProps {
   index: number;
   row: EventTraceValue;
-  /** Several rows: each one shows its label field and a remove button. */
+  /** Several rows: each one shows a remove button (the label field is always shown). */
   several: boolean;
   status: TraceLinksStatus;
   traces: CatalogTraceOption[];
@@ -123,7 +123,6 @@ function TraceRow({
 }: TraceRowProps): React.ReactElement {
   const suffix = index === 0 ? '' : `-${index}`;
   const linked = row.traceId ? traces.find((t) => t.id === row.traceId) : undefined;
-  const showLabel = several || row.label !== '';
   const {
     status: checkStatus,
     result: checkResult,
@@ -161,25 +160,23 @@ function TraceRow({
 
   const fields = (
     <>
-      {showLabel && (
-        <div className="md:col-span-2">
-          <label htmlFor={`traceLabel${suffix}`} className={adminLabelClass}>
-            Groupe ou distance
-          </label>
-          <Select
-            id={`traceLabel${suffix}`}
-            name={`traces[${index}][label]`}
-            value={row.label}
-            onChange={(e) => onChange({ ...row, label: e.target.value })}
-            aria-describedby={`traceLabel${suffix}-hint`}
-            className={fieldClass}
-            options={traceLabelOptions({ label: row.label, groupNames, distanceNames })}
-          />
-          <p id={`traceLabel${suffix}-hint`} className="mt-1 text-xs text-ink-3 dark:text-snow-3">
-            Ce que les membres lisent à côté du bouton de téléchargement.
-          </p>
-        </div>
-      )}
+      <div className="md:col-span-2">
+        <label htmlFor={`traceLabel${suffix}`} className={adminLabelClass}>
+          Groupe ou distance
+        </label>
+        <Select
+          id={`traceLabel${suffix}`}
+          name={`traces[${index}][label]`}
+          value={row.label}
+          onChange={(e) => onChange({ ...row, label: e.target.value })}
+          aria-describedby={`traceLabel${suffix}-hint`}
+          className={fieldClass}
+          options={traceLabelOptions({ label: row.label, groupNames, distanceNames })}
+        />
+        <p id={`traceLabel${suffix}-hint`} className="mt-1 text-xs text-ink-3 dark:text-snow-3">
+          Ce que les membres lisent à côté du bouton de téléchargement.
+        </p>
+      </div>
 
       {/* Catalog trace */}
       <div className="md:col-span-2">
