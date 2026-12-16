@@ -249,6 +249,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.154.2] - 2026-12-16
+
+### Changed
+- perf(traces): the route sheet opens at once; today's wind, the calendar rides, the albums and the reviews load in behind map-style placeholders (#627) (`abc75add`)
 ## [0.154.1] - 2026-12-16
 
 ### Fixed
