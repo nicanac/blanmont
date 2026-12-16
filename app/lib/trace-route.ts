@@ -451,6 +451,16 @@ export async function fetchGarminCourseDetails(
 
 export { encodeTrackPolyline };
 
+/**
+ * True when `resolveTraceRoute` will try to draw this link (Garmin course, Komoot tour, GPX file).
+ * No network: the page uses it to reserve the map while the route is still being resolved, and
+ * to print no map placeholder for a link that is never drawn (Strava, a web page).
+ */
+export function canDrawTraceRoute(url: string): boolean {
+  if (garminCourseId(url) || komootTourId(url)) return true;
+  return !isWebUiLink(url) && isAllowedGpxUrl(url);
+}
+
 /** Drawable route behind a calendar trace link, or null (link only). Never throws. */
 export async function resolveTraceRoute(url: string): Promise<TraceRoute | null> {
   try {

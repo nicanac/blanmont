@@ -1,10 +1,12 @@
 /**
  * @vitest-environment jsdom
  */
-import React from 'react';
-import { render, screen, within } from '@testing-library/react';
+import React, { Suspense } from 'react';
+import { act, render, screen, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import WeekendTraces, {
+  StreamedWeekendTraces,
+  WeekendTracesSkeleton,
   traceDayLabel,
   traceFacts,
 } from '@/app/features/sondage/components/WeekendTraces';
@@ -217,5 +219,80 @@ describe('WeekendTraces', () => {
     expect(
       screen.getByRole('link', { name: 'Télécharger le GPX · Dimanche 29 novembre' })
     ).toHaveAttribute('href', '/api/trace/evt-sun');
+  });
+});
+
+describe('WeekendTracesSkeleton (maps still being resolved)', () => {
+  const pending: WeekendTrace = { eventId: 'evt-sat', index: 0, label: 'GR1', isoDate: '2026-11-28', url: GARMIN, drawable: true };
+
+  it('prints the known parts for real: heading, day, group and the GPX download', () => {
+    render(<WeekendTracesSkeleton traces={[pending]} />);
+    const section = screen.getByRole('region', { name: 'Tracé GPS du week-end' });
+    expect(within(section).getByText(/Samedi 28 novembre/)).toBeDefined();
+    expect(within(section).getByText('GR1')).toBeDefined();
+    expect(
+      within(section).getByRole('link', { name: /Télécharger le GPX · Samedi 28 novembre · GR1/ }).getAttribute('href')
+    ).toBe('/api/trace/evt-sat');
+  });
+
+  it('is busy, says so to screen readers and hides the placeholders', () => {
+    const { container } = render(<WeekendTracesSkeleton traces={[pending]} />);
+    const region = container.querySelector('[aria-busy="true"]')!;
+    expect(region.className).toContain('sheet-skeleton');
+    expect(within(region as HTMLElement).getByText('Chargement des cartes des tracés…').className).toContain('sr-only');
+    // Map, name, facts, duration label + 4 duration cells, all decorative.
+    const placeholders = region.querySelectorAll('.skeleton-map, .skeleton-line, .skeleton-block');
+    expect(placeholders).toHaveLength(8);
+    placeholders.forEach((el) => expect(el.getAttribute('aria-hidden')).toBe('true'));
+    expect(region.querySelector('.skeleton-map')!.className).toContain('h-56');
+  });
+
+  it('reserves no map for a link the server never draws (Strava)', () => {
+    const { container } = render(
+      <WeekendTracesSkeleton traces={[{ ...pending, url: 'https://www.strava.com/routes/1', drawable: false }]} />
+    );
+    expect(container.querySelector('.skeleton-map, .skeleton-line, .skeleton-block')).toBeNull();
+    expect(screen.getByRole('link', { name: /Télécharger le GPX/ })).toBeDefined();
+  });
+
+  it('leaves the download to the group row when it already sits there', () => {
+    render(<WeekendTracesSkeleton traces={[pending]} linkedKeys={new Set(['evt-sat-0'])} />);
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('renders nothing without trace', () => {
+    const { container } = render(<WeekendTracesSkeleton traces={[]} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('StreamedWeekendTraces', () => {
+  it('shows the skeleton, then the map and figures developing in when the routes arrive', async () => {
+    let resolve!: (traces: WeekendTrace[]) => void;
+    const routes = new Promise<WeekendTrace[]>((r) => (resolve = r));
+    const pending: WeekendTrace = { ...garminTrace, index: 0, label: '', route: undefined, drawable: true };
+    let container!: HTMLElement;
+    // Suspense with use() commits only inside an async act.
+    await act(async () => {
+      ({ container } = render(
+        <Suspense fallback={<WeekendTracesSkeleton traces={[pending]} />}>
+          <StreamedWeekendTraces routes={routes} />
+        </Suspense>
+      ));
+    });
+    expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect(screen.queryByTestId('trace-map')).toBeNull();
+
+    await act(async () => {
+      resolve([{ ...garminTrace, index: 0, label: '' }]);
+      await routes;
+    });
+
+    const map = screen.getByTestId('trace-map');
+    expect(container.querySelector('[aria-busy="true"]')).toBeNull();
+    expect(map.closest('.sheet-reveal')).not.toBeNull();
+    expect(screen.getByText('NordEst Tirlemont 105km').className).toContain('sheet-reveal');
+    // The day was already there: it does not develop in again.
+    expect(screen.getByText('Samedi 28 novembre').closest('.sheet-reveal')).toBeNull();
   });
 });

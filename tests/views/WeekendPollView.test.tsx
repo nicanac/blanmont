@@ -2,10 +2,11 @@
  * @vitest-environment jsdom
  */
 import React from 'react';
-import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import WeekendPollView from '@/app/features/sondage/components/WeekendPollView';
 import type { WeekendPoll, PollResponse, Member } from '@/app/types';
+import type { WeekendTrace } from '@/app/lib/poll-share';
 import { GroupLabelsProvider } from '@/app/context/GroupLabelsContext';
 import { submitWeekendPollResponseAction, deleteWeekendPollResponseAction } from '@/app/actions';
 import { pick, selectOptions } from '@/tests/utils/select';
@@ -648,5 +649,62 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
     // Legacy « les-deux » counts on both days; the absent member nowhere.
     expect(within(table).getByText('Samedi matin, B : 1 membre')).toBeInTheDocument();
     expect(within(table).getByText('Dimanche matin, B : 2 membres')).toBeInTheDocument();
+  });
+});
+
+describe('WeekendPollView streamed parts (traces maps, Saturday vote)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockAuthState = { user: { id: 'm99', name: 'Nouveau Membre', avatarUrl: '' }, isAuthenticated: true };
+  });
+
+  const link: WeekendTrace = {
+    eventId: 'evt-thyle',
+    index: 0,
+    label: '',
+    isoDate: '2026-09-26',
+    url: 'https://connect.garmin.com/app/course/532374522',
+    drawable: true,
+  };
+
+  it('renders the vote at once and the trace map behind a skeleton until its route arrives', async () => {
+    let resolve!: (traces: WeekendTrace[]) => void;
+    const traceRoutes = new Promise<WeekendTrace[]>((r) => (resolve = r));
+    let container!: HTMLElement;
+    await act(async () => {
+      ({ container } = render(
+        <WeekendPollView
+          poll={mockPoll}
+          responses={mockResponses}
+          members={mockMembers}
+          traces={[link]}
+          traceRoutes={traceRoutes}
+        />
+      ));
+    });
+    // The vote and the breakdown are there; the traces block is busy, its download already usable.
+    expect(screen.getByRole('region', { name: /Réponse de Nouveau Membre/ })).toBeDefined();
+    const busy = container.querySelector('header [aria-busy="true"]') as HTMLElement;
+    expect(busy).not.toBeNull();
+    expect(within(busy).getByRole('link', { name: /Télécharger le GPX/ })).toBeDefined();
+    expect(screen.queryByTestId('trace-map')).toBeNull();
+
+    await act(async () => {
+      resolve([{ ...link, route: { name: 'Boucle de la Thyle', distanceKm: 72.4, elevationM: 610, polyline: 'abc' } }]);
+      await traceRoutes;
+    });
+    expect(container.querySelector('header [aria-busy="true"]')).toBeNull();
+    expect(screen.getByText('Boucle de la Thyle')).toBeDefined();
+  });
+
+  it('prints the Saturday vote slot the page streams in, with or without a poll', () => {
+    const slot = <p>vote du samedi</p>;
+    const { unmount } = render(
+      <WeekendPollView poll={mockPoll} responses={mockResponses} members={mockMembers} saturdayVote={slot} />
+    );
+    expect(screen.getByText('vote du samedi')).toBeDefined();
+    unmount();
+    render(<WeekendPollView poll={null} responses={[]} members={[]} saturdayVote={slot} />);
+    expect(screen.getByText('vote du samedi')).toBeDefined();
   });
 });
