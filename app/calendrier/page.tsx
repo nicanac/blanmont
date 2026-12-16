@@ -17,6 +17,7 @@ import { HeartbeatLoader } from '../components/brand/HeartbeatLoader';
 import { withMemberTraceLinks } from '../lib/member-trace';
 import { hasRideTrace } from '../lib/ride-traces';
 import { SheetHeader } from '../components/carte/SheetHeader';
+import { ridesInYear } from './calendar-helpers';
 
 // Admin edits refresh the page at once (revalidateCalendarPages), and so does every poll vote
 // (app/actions/polls.ts); this only bounds edits made outside the app (Firebase console).
@@ -87,7 +88,9 @@ export default async function CalendarPage() {
     });
 
   const nextRide = getNextScheduledRide(events);
-  const totalEvents = events.length;
+  // The year's programme, not every ride ever recorded (#565): the same season as the ribbon.
+  const seasonYear = Number(todayIso.slice(0, 4));
+  const seasonEvents = ridesInYear(events, seasonYear);
   const eventsWithGpx = events.filter((e) => hasRideTrace(e)).length;
 
   return (
@@ -103,7 +106,7 @@ export default async function CalendarPage() {
             value: nextRide.dateFormatted,
             hint: `Départ ${nextRide.departure} · ${nextRide.location}`,
           },
-          { term: 'Sorties au programme', value: `${totalEvents} sorties` },
+          { term: `Sorties au programme ${seasonYear}`, value: `${seasonEvents} sorties` },
           { term: 'Traces GPX', value: `${eventsWithGpx} disponibles` },
         ]}
         actions={<CalendarSubscribeButton />}
