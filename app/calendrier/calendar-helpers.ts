@@ -120,3 +120,9 @@ export function passesFilter(e: CalendarEvent, filterType: FilterType, hasTrace:
   if (filterType === 'gpx') return hasTrace(e);
   return true;
 }
+
+/** Rides of one calendar year (`isoDate` starting with `YYYY-`): the season count of the header (#565). */
+export function ridesInYear(events: ReadonlyArray<Pick<CalendarEvent, 'isoDate'>>, year: number): number {
+  const prefix = `${year}-`;
+  return events.filter((e) => e.isoDate?.startsWith(prefix)).length;
+}
