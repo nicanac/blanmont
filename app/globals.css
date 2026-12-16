@@ -1576,3 +1576,161 @@ dialog.gallery-dialog[open]::backdrop {
     }
   }
 }
+
+/* ── Form stepper (StepwiseForm pattern, Carte IGN) ────────────────────── */
+.stepper-shell {
+  container-type: inline-size;
+}
+
+.stepper-list li:not([aria-current='step']) .stepper-label {
+  display: none;
+}
+
+.stepper-list li[aria-current='step'] {
+  flex: 3 1 auto;
+  min-width: 0;
+}
+
+.stepper-list li[aria-current='step'] .stepper-label {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stepper-review-dl {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Safe media-query fallback for browsers without container queries */
+@media (min-width: 1024px) {
+  .stepper-list li {
+    flex: 1 1 auto;
+  }
+  .stepper-list li .stepper-label {
+    display: block;
+    max-width: 9rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .stepper-list li:last-child {
+    flex: 0 1 auto;
+  }
+  .stepper-review-dl {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  }
+}
+
+@supports (container-type: inline-size) {
+  @media (min-width: 1024px) {
+    .stepper-list li:not([aria-current='step']) .stepper-label {
+      display: none;
+    }
+    .stepper-list li {
+      flex: 0 1 auto;
+    }
+    .stepper-list li[aria-current='step'] {
+      flex: 3 1 auto;
+      min-width: 0;
+    }
+    .stepper-review-dl {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @container (min-width: 680px) {
+    .stepper-list li {
+      flex: 1 1 auto;
+    }
+    .stepper-list li .stepper-label {
+      display: block;
+      max-width: 9rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .stepper-list li:last-child {
+      flex: 0 1 auto;
+    }
+  }
+
+  @container (max-width: 420px) {
+    .stepper-nav > button {
+      flex: 1 1 0%;
+    }
+    .stepper-review-dl {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @container (min-width: 421px) {
+    .stepper-review-dl {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    }
+  }
+}
+
+.stepper-check-draw {
+  stroke-dasharray: 28;
+  stroke-dashoffset: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes stepper-in-fwd {
+    from {
+      opacity: 0;
+      transform: translateX(28px);
+    }
+  }
+  @keyframes stepper-in-bwd {
+    from {
+      opacity: 0;
+      transform: translateX(-28px);
+    }
+  }
+  @keyframes stepper-in-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes stepper-err-in {
+    from {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
+  }
+  @keyframes stepper-ok-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+  }
+  @keyframes stepper-check-draw {
+    from {
+      stroke-dashoffset: 28;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  .stepper-pane-fwd {
+    animation: stepper-in-fwd 0.38s var(--ease-plot) both;
+  }
+  .stepper-pane-bwd {
+    animation: stepper-in-bwd 0.38s var(--ease-plot) both;
+  }
+  .stepper-pane-fade {
+    animation: stepper-in-fade 0.32s var(--ease-plot) both;
+  }
+  .stepper-err-in {
+    animation: stepper-err-in 0.22s ease-out both;
+  }
+  .stepper-ok-pop {
+    animation: stepper-ok-pop 0.45s var(--ease-stamp) both;
+  }
+  .stepper-check-draw {
+    animation: stepper-check-draw 0.45s var(--ease-plot) 0.18s both;
+  }
+}
