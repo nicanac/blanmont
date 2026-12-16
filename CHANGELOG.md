@@ -241,6 +241,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.152.0] - 2026-12-16
+
+### Added
+- feat(profile): « Copier le lien de l'étiquette » on the pass lets a member write the NFC tag with an app like NFC Tools, on iPhone too (#619) (`1af05232`)
 ## [0.151.3] - 2026-12-15
 
 ### Fixed
