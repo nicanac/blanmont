@@ -2,9 +2,9 @@
  * @vitest-environment jsdom
  */
 import React from 'react';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import type { WindArrow } from '@/app/features/traces/lib/wind-along';
+import type { RouteWindReading, WindArrow } from '@/app/features/traces/lib/wind-along';
 
 vi.mock('leaflet/dist/leaflet.css', () => ({}));
 vi.mock('leaflet', () => ({
@@ -62,15 +62,20 @@ const ARROWS = [
   arrow({ km: 30, hour: 10, heading: 270, side: 'dos', headKmh: -20 }),
 ];
 
+/** Today's wind as the page hands it to the map once read. */
+const READING = {
+  wind: { speed: 20, direction: 90, cardinal: 'E' },
+  arrows: ARROWS,
+  shares: { face: 25, cote: 10, dos: 15 },
+};
+
 describe('Route sheet map: wind arrows every 10 km', () => {
   it('draws one arrow per mark, coloured by where the wind meets the riders, pointing downwind', () => {
     render(
       <TraceDetailMap
         name="Boucle"
         polyline={POLYLINE}
-        wind={{ speed: 20, direction: 90, cardinal: 'E' }}
-        windArrows={ARROWS}
-        windShares={{ face: 25, cote: 10, dos: 15 }}
+        windReading={READING}
       />
     );
     const marks = screen.getAllByTestId('wind-arrow');
@@ -93,9 +98,7 @@ describe('Route sheet map: wind arrows every 10 km', () => {
       <TraceDetailMap
         name="Boucle"
         polyline={POLYLINE}
-        wind={{ speed: 20, direction: 90, cardinal: 'E' }}
-        windArrows={ARROWS}
-        windShares={{ face: 25, cote: 10, dos: 15 }}
+        windReading={READING}
       />
     );
     const legend = screen.getByRole('list', { name: 'Vent sur le parcours, départ 9 h' });
@@ -113,9 +116,7 @@ describe('Route sheet map: wind arrows every 10 km', () => {
       <TraceDetailMap
         name="Boucle"
         polyline={POLYLINE}
-        wind={{ speed: 20, direction: 90, cardinal: 'E' }}
-        windArrows={ARROWS}
-        windShares={{ face: 25, cote: 10, dos: 15 }}
+        windReading={READING}
       />
     );
     fireEvent.click(screen.getByRole('button', { name: 'Vent' }));
@@ -126,9 +127,52 @@ describe('Route sheet map: wind arrows every 10 km', () => {
 
   it('keeps the outbound hint when there are no arrows', () => {
     render(
-      <TraceDetailMap name="Boucle" polyline={POLYLINE} wind={{ speed: 20, direction: 90, cardinal: 'E' }} routeBearing={90} />
+      <TraceDetailMap
+        name="Boucle"
+        polyline={POLYLINE}
+        windReading={{ wind: { speed: 20, direction: 90, cardinal: 'E' }, arrows: [], shares: null }}
+        routeBearing={90}
+      />
     );
     expect(screen.queryAllByTestId('wind-arrow')).toHaveLength(0);
     expect(screen.getByText(/de face à l’aller/)).toBeInTheDocument();
+  });
+});
+
+describe('Route sheet map: today’s wind streams in over a map already drawn', () => {
+  it('draws the map at once and holds the toggle and the legend until the forecast lands', async () => {
+    let resolve!: (reading: RouteWindReading) => void;
+    const pending = new Promise<RouteWindReading>((r) => (resolve = r));
+    await act(async () => {
+      render(<TraceDetailMap name="Boucle" polyline={POLYLINE} windReading={pending} />);
+    });
+
+    // The map and its own controls do not wait for Open-Meteo.
+    expect(screen.getByTestId('leaflet-map')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Recentrer/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Vent' })).not.toBeInTheDocument();
+    expect(screen.getByText('Chargement du vent du jour…')).toHaveClass('sr-only');
+    expect(screen.queryAllByTestId('wind-arrow')).toHaveLength(0);
+
+    await act(async () => resolve(READING));
+    expect(screen.getByRole('button', { name: 'Vent' })).toBeInTheDocument();
+    expect(screen.getAllByTestId('wind-arrow')).toHaveLength(3);
+    expect(screen.getByText(/Vent d’est · 20/)).toBeInTheDocument();
+    expect(screen.queryByText('Chargement du vent du jour…')).not.toBeInTheDocument();
+  });
+
+  it('leaves nothing of the wind when today’s forecast is unavailable', async () => {
+    await act(async () => {
+      render(
+        <TraceDetailMap
+          name="Boucle"
+          polyline={POLYLINE}
+          windReading={Promise.resolve({ wind: null, arrows: [], shares: null })}
+        />
+      );
+    });
+    expect(screen.queryByRole('button', { name: 'Vent' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Chargement du vent du jour…')).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Vent /)).not.toBeInTheDocument();
   });
 });

@@ -8,6 +8,11 @@ interface WindFieldProps {
   fromDeg: number;
   /** Wind speed in km/h, drives streak speed and density. */
   speedKmh: number;
+  /**
+   * Wait this long before the streaks start (ms), e.g. while a route draws in under them, so
+   * only one thing moves at a time on load. The still field under reduced motion is not delayed.
+   */
+  startDelayMs?: number;
   className?: string;
 }
 
@@ -26,6 +31,7 @@ interface Particle {
 export default function WindField({
   fromDeg,
   speedKmh,
+  startDelayMs = 0,
   className,
 }: WindFieldProps): React.ReactElement {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -49,6 +55,9 @@ export default function WindField({
     let raf = 0;
     let running = false;
     let visible = true;
+    // Held until the start delay has passed; visibility changes before then do not start it.
+    let held = startDelayMs > 0;
+    let holdTimer = 0;
     let color = '';
 
     const readColor = (): void => {
@@ -133,7 +142,7 @@ export default function WindField({
     };
 
     const start = (): void => {
-      if (reduced || running || !visible || document.hidden) return;
+      if (reduced || held || running || !visible || document.hidden) return;
       running = true;
       raf = window.requestAnimationFrame(frame);
     };
@@ -144,7 +153,14 @@ export default function WindField({
     };
 
     resize();
-    start();
+    if (held) {
+      holdTimer = window.setTimeout(() => {
+        held = false;
+        start();
+      }, startDelayMs);
+    } else {
+      start();
+    }
 
     const resizeObserver = new ResizeObserver(() => resize());
     resizeObserver.observe(canvas);
@@ -170,13 +186,14 @@ export default function WindField({
     });
 
     return () => {
+      window.clearTimeout(holdTimer);
       stop();
       resizeObserver.disconnect();
       io.disconnect();
       themeObserver.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [fromDeg, speedKmh]);
+  }, [fromDeg, speedKmh, startDelayMs]);
 
   return (
     <canvas

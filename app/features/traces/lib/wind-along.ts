@@ -188,3 +188,17 @@ export const WIND_SIDES: ReadonlyArray<{
   { id: 'cote', label: 'De côté', disc: 'fill-ambre', arrow: 'fill-ink', swatch: 'bg-ambre' },
   { id: 'dos', label: 'Dans le dos', disc: 'fill-vert', arrow: 'fill-white', swatch: 'bg-vert' },
 ];
+
+/**
+ * Everything the route sheet map shows of today's wind: the day's wind at Blanmont (9:00
+ * departure), the arrows every 10 km and the kilometres per side. The page streams it in after
+ * the map (two Open-Meteo calls), so the map is drawn first and the wind lands over it.
+ */
+export interface RouteWindReading {
+  /** Wind at Blanmont, from (degrees) and speed (km/h); null when the forecast is unavailable. */
+  wind: { speed: number; direction: number; cardinal: string } | null;
+  /** Today's wind every 10 km, read against the riders' heading there. */
+  arrows: WindArrow[];
+  /** Kilometres with the wind in the face, from the side and in the back. */
+  shares: Record<WindSide, number> | null;
+}

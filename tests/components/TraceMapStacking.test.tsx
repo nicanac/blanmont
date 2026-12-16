@@ -51,7 +51,7 @@ describe('Trace map stacking contexts (#527)', () => {
       <TraceDetailMap
         name="Boucle de Blanmont"
         polyline={POLYLINE}
-        wind={{ speed: 12, direction: 180, cardinal: 'S' }}
+        windReading={{ wind: { speed: 12, direction: 180, cardinal: 'S' }, arrows: [], shares: null }}
         routeBearing={90}
       />
     );

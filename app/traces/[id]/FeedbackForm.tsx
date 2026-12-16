@@ -7,6 +7,7 @@ import { buttonVariants } from '@/app/components/ui/Button';
 import { TraceReviewForm } from '@/app/components/traces/TraceReviewForm';
 import { cn } from '@/app/utils/cn';
 import type { Feedback } from '../../types';
+import { FeedbackFormSkeleton } from './sheet-skeletons';
 
 interface FeedbackFormProps {
   traceId: string;
@@ -32,14 +33,8 @@ export default function FeedbackForm({
     [memberId, feedbackList, traceId]
   );
 
-  if (isLoading) {
-    return (
-      <div
-        className="h-40 animate-pulse rounded-md bg-paper-2 motion-reduce:animate-none dark:bg-night-3"
-        aria-hidden="true"
-      />
-    );
-  }
+  // The session is still being read: the same placeholder as while the reviews stream in.
+  if (isLoading) return <FeedbackFormSkeleton />;
 
   if (!isAuthenticated) {
     return (
