@@ -247,6 +247,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.154.0] - 2026-12-16
+
+### Added
+- feat(members): turn the /affiliation bulletin into a multi-step stepper with per-step validation and a review screen (#624) (`1715a93f`)
 ## [0.153.0] - 2026-12-16
 
 ### Added
