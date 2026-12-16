@@ -27,8 +27,10 @@ Brain plan: the club rollout plan in the brain, `projects/blanmont-app/nfc-badge
 | Write a tag for a member, revoke theirs | « Badge NFC » card of `/admin/members/{id}/edit` | the `members` section (a captain's Android phone for members who cannot write) |
 | Scan | Pointage Express | the captain, Chrome on Android |
 
-An iPhone cannot write a tag and has no scan mode (it only opens a tag's link): iPhone members get their
-badge written by a captain or an admin.
+An iPhone cannot write a tag from the site and has no scan mode (it only opens a tag's link). The writer
+always offers « Copier le lien de l’étiquette » next to (or, without Web NFC, instead of) the write button:
+the member pastes the signed link as a URL record in a native NFC app (NFC Tools…). Otherwise a captain or an
+admin writes the badge. A tag written that way is not counted in « Badges NFC » (the site never sees the write).
 
 ## After a write
 
