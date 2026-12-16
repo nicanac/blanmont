@@ -233,7 +233,6 @@ function EventTraceRowForm({ row, traces, onSaved, wind }: RowProps): React.Reac
           {rows.map((r, index) => {
             const linked = r.traceId ? traces.find((t) => t.id === r.traceId) : undefined;
             const manual = !r.traceId && r.gpxUrl !== '';
-            const showLabel = several || r.label !== '';
             const labelId = `ride-${row.id}-label-${index}`;
             const selectId = `ride-${row.id}-trace-${index}`;
             return (
@@ -247,22 +246,21 @@ function EventTraceRowForm({ row, traces, onSaved, wind }: RowProps): React.Reac
                     : 'grid gap-3 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)] sm:items-end'
                 }
               >
-                {showLabel && (
-                  <div className="min-w-0">
-                    <label htmlFor={labelId} className={labelClass}>
-                      Groupe ou distance
-                    </label>
-                    <Select
-                      id={labelId}
-                      name={`traces[${index}][label]`}
-                      value={r.label}
-                      onChange={(e) => update(index, { ...r, label: e.target.value })}
-                      className={selectClass}
-                      options={traceLabelOptions({ label: r.label, groupNames, distanceNames })}
-                    />
-                  </div>
-                )}
-                <div className={`min-w-0 ${showLabel ? '' : 'sm:col-span-2'}`}>
+                {/* Always shown, even for one trace: the group or distance is what members read next to it. */}
+                <div className="min-w-0">
+                  <label htmlFor={labelId} className={labelClass}>
+                    Groupe ou distance
+                  </label>
+                  <Select
+                    id={labelId}
+                    name={`traces[${index}][label]`}
+                    value={r.label}
+                    onChange={(e) => update(index, { ...r, label: e.target.value })}
+                    className={selectClass}
+                    options={traceLabelOptions({ label: r.label, groupNames, distanceNames })}
+                  />
+                </div>
+                <div className="min-w-0">
                   <label htmlFor={selectId} className={labelClass}>
                     Trace du catalogue
                   </label>
