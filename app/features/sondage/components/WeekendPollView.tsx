@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRightIcon } from '@heroicons/react/24/outline';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
@@ -9,7 +9,7 @@ import { SheetHeader } from '@/app/components/carte/SheetHeader';
 import { buildPollShareMessage, type WeekendTrace } from '@/app/lib/poll-share';
 import { humanizePollTitle } from '@/app/lib/pollTitle';
 import { traceForGroup, traceKey } from '@/app/lib/poll-traces';
-import WeekendTraces from './WeekendTraces';
+import WeekendTraces, { StreamedWeekendTraces, WeekendTracesSkeleton } from './WeekendTraces';
 import QuickVoteCard from './QuickVoteCard';
 import ParticipantCard from './ParticipantCard';
 import GroupBreakdown from './GroupBreakdown';
@@ -18,8 +18,6 @@ import { SHEET_NAME, SHEET_TITLE, ctaClass, plural } from './poll-ui';
 import SlotGroupHeatGrid from './SlotGroupHeatGrid';
 import type { CyclingGroup } from '@/app/constants/cycling';
 import type { WeekendPoll, PollResponse, Member, PollSlot } from '@/app/types';
-import type { SaturdayRideEmbedData } from '@/app/lib/saturday-ride-loader';
-import SaturdayRideSession from '@/app/features/saturday-ride/components/SaturdayRideSession';
 import {
   POLL_GROUP_OPTIONS,
   offeredPollSlots,
@@ -34,10 +32,21 @@ interface WeekendPollViewProps {
   poll: WeekendPoll | null;
   responses: PollResponse[];
   members: Member[];
-  /** GPS traces the calendar lists for the poll's weekend (with their resolved map, if any). */
+  /**
+   * GPS traces the calendar lists for the poll's weekend. Their links are known at once (group
+   * GPX links, share message); a `route` already resolved is drawn as it is.
+   */
   traces?: WeekendTrace[];
-  /** Active Saturday route vote (when enabled in back office and >= 2 options exist). */
-  saturdayVote?: SaturdayRideEmbedData | null;
+  /**
+   * The same traces with their map and figures, still being resolved on the server (Garmin,
+   * Komoot, GPX). The vote renders without waiting; the maps stream in behind a skeleton.
+   */
+  traceRoutes?: Promise<WeekendTrace[]> | null;
+  /**
+   * Saturday route vote, streamed by the page (`SaturdayVoteSlot` in a Suspense): it renders
+   * nothing when the back office has no vote open.
+   */
+  saturdayVote?: React.ReactNode;
 }
 
 export default function WeekendPollView({
@@ -45,6 +54,7 @@ export default function WeekendPollView({
   responses,
   members: _members,
   traces = [],
+  traceRoutes = null,
   saturdayVote = null,
 }: WeekendPollViewProps): React.ReactElement {
   const { label, fullName, compare, key: groupOf } = useGroupLabels();
@@ -53,29 +63,6 @@ export default function WeekendPollView({
   const [filterSlot, setFilterSlot] = useState<string>('all');
   /** Participant card opened to its full detail (one at a time). */
   const [openResponseId, setOpenResponseId] = useState<string | null>(null);
-
-  const saturdayVoteSection =
-    saturdayVote && saturdayVote.enabled && saturdayVote.activeRides.length > 0 ? (
-      <section
-        aria-label="Vote du parcours du samedi"
-        className="mx-auto max-w-7xl px-4 pb-10 sm:px-6 lg:px-8"
-      >
-        <div className="space-y-10 rounded-md border border-line bg-white p-5 sm:p-8 dark:border-night-line dark:bg-night-2">
-          {saturdayVote.activeRides.map((ride) => (
-            <SaturdayRideSession
-              key={ride.id}
-              ride={ride}
-              traces={saturdayVote.traces}
-              votes={saturdayVote.votes}
-              candidateMeta={saturdayVote.candidateMeta}
-              returnPath="/sondage"
-              headingLevel={2}
-              showDedicatedLink
-            />
-          ))}
-        </div>
-      </section>
-    ) : null;
 
   if (!poll) {
     return (
@@ -91,7 +78,7 @@ export default function WeekendPollView({
             </Link>
           }
         />
-        {saturdayVoteSection && <div className="pt-8">{saturdayVoteSection}</div>}
+        {saturdayVote}
       </>
     );
   }
@@ -281,7 +268,13 @@ export default function WeekendPollView({
             {groupBreakdown}
             {traces.length > 0 && (
               <div className="mt-5 border-t border-line pt-5 dark:border-night-line">
-                <WeekendTraces traces={traces} linkedKeys={linkedKeys} />
+                {traceRoutes ? (
+                  <Suspense fallback={<WeekendTracesSkeleton traces={traces} linkedKeys={linkedKeys} />}>
+                    <StreamedWeekendTraces routes={traceRoutes} linkedKeys={linkedKeys} />
+                  </Suspense>
+                ) : (
+                  <WeekendTraces traces={traces} linkedKeys={linkedKeys} />
+                )}
               </div>
             )}
           </>
@@ -322,7 +315,7 @@ export default function WeekendPollView({
         />
       </section>
 
-      {saturdayVoteSection}
+      {saturdayVote}
     </>
   );
 }

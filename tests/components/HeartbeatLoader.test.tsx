@@ -7,7 +7,6 @@ import React from 'react';
 import { HeartbeatLoader, HeartbeatMark } from '@/app/components/brand/HeartbeatLoader';
 import RootLoading from '@/app/loading';
 import CalendarLoading from '@/app/calendrier/loading';
-import SondageLoading from '@/app/sondage/loading';
 import BlogLoading from '@/app/blog/loading';
 import MembersLoading from '@/app/members/loading';
 import TracesLoading from '@/app/traces/loading';
@@ -43,9 +42,9 @@ describe('HeartbeatLoader (app/components/brand/HeartbeatLoader.tsx)', () => {
     expect(document.querySelector('.heartbeat-trace')).not.toBeNull();
   });
 
+  // /sondage has its own cartouche skeleton (tests/views/SondageLoading.test.tsx).
   it.each([
     ['calendrier', CalendarLoading, 'Chargement du calendrier…'],
-    ['sondage', SondageLoading, 'Chargement du sondage…'],
     ['blog', BlogLoading, 'Chargement des articles…'],
     ['members', MembersLoading, 'Chargement des membres…'],
     ['traces', TracesLoading, 'Chargement des parcours…'],

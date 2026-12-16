@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import polylineCodec from '@mapbox/polyline';
 import {
+  canDrawTraceRoute,
   decimate,
   extractKomootOgImage,
   garminCourseGpx,
@@ -364,5 +365,19 @@ describe('fetchKomootTourGpx', () => {
         '<meta property="og:image" content="https://tourpic-vector.maps.komoot.net/r/big/x?width=768&amp;height=576&amp;crop=true" />'
       )
     ).toBe('https://tourpic-vector.maps.komoot.net/r/big/x?width=768&height=576&crop=true');
+  });
+});
+
+describe('canDrawTraceRoute (map placeholder while the route streams in)', () => {
+  it('is true for the links the server draws: Garmin course, Komoot tour, GPX file', () => {
+    expect(canDrawTraceRoute('https://connect.garmin.com/app/course/532374522')).toBe(true);
+    expect(canDrawTraceRoute('https://www.komoot.com/fr-fr/tour/123456')).toBe(true);
+    expect(canDrawTraceRoute('https://res.cloudinary.com/x/raw/upload/boucle.gpx')).toBe(true);
+  });
+
+  it('is false for links that stay links (Strava, a Garmin activity, plain http)', () => {
+    expect(canDrawTraceRoute('https://www.strava.com/routes/3301234')).toBe(false);
+    expect(canDrawTraceRoute('https://connect.garmin.com/modern/activity/123')).toBe(false);
+    expect(canDrawTraceRoute('http://example.com/boucle.gpx')).toBe(false);
   });
 });

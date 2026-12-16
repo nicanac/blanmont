@@ -28,6 +28,11 @@ export interface WeekendTrace {
   url: string;
   /** Map and figures resolved server-side (`withTraceRoutes`); null or absent = link only. */
   route?: TraceRoute | null;
+  /**
+   * The server is drawing this link (`canDrawTraceRoute`): while its route streams in, the
+   * placeholder reserves the map and the figures. Absent = a link that is never drawn.
+   */
+  drawable?: boolean;
 }
 
 /**
