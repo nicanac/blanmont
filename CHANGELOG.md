@@ -244,6 +244,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.152.3] - 2026-12-16
+
+### Fixed
+- fix(admin): writing a member's NFC tag from Samsung Internet now points to Chrome and the copy link instead of waiting forever (#618) (`f5524671`)
+- fix(admin): the PDF programme import skips dates that already have a ride, so the calendar no longer shows a ride twice (#587) (`6bc50ecf`)
+- fix(calendrier): « Sorties au programme » in the calendar header counts the rides of the current year, not every ride ever recorded (#565) (`29fdc473`)
+- fix(footer): the club line in the footer names road cycling, MTB and gravel (#617) (`a973fdb8`)
 ## [0.152.2] - 2026-12-16
 
 ### Fixed
