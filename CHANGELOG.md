@@ -246,6 +246,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.153.0] - 2026-12-16
+
+### Added
+- feat(nav): the « Le Club » menu shows its pages in three balanced columns with a photo strip to join the club (#625) (`2f3fc662`)
 ## [0.152.4] - 2026-12-16
 
 ### Chores
