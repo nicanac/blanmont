@@ -7,11 +7,13 @@ import L from 'leaflet';
 import polylineCodec from '@mapbox/polyline';
 import { ArrowsPointingInIcon } from '@heroicons/react/24/outline';
 import WindField from '@/app/components/carte/WindField';
+import { SkeletonBlock, SkeletonLine, SkeletonRegion } from '@/app/components/carte/SheetSkeleton';
+import { StreamedValue, type Streamed } from '@/app/components/carte/Streamed';
 import { decimate } from '@/app/lib/polyline';
 import { cn } from '@/app/utils/cn';
 import { formatNumber } from '@/app/utils/format';
 import { windArrowLabel, windFrom, windHint } from '../lib/wind-reading';
-import { WIND_SIDES, type WindArrow, type WindSide } from '../lib/wind-along';
+import { WIND_SIDES, type RouteWindReading, type WindArrow } from '../lib/wind-along';
 import { inkColor, sheetInk } from '@/app/lib/inks';
 import { useDarkSheet } from '@/app/hooks/useDarkSheet';
 import { gradeColor, gradeSegments } from '../lib/route-charts';
@@ -24,14 +26,20 @@ export interface TraceDetailMapProps {
   activePoint?: [number, number] | null;
   /** [distanceKm, elevationM] samples: when present the line is coloured by grade. */
   elevationProfile?: [number, number][];
-  /** Wind at Blanmont (from, in degrees; km/h), streamed over the map when known. */
-  wind?: { speed: number; direction: number; cardinal: string } | null;
+  /**
+   * Today's wind (at Blanmont, every 10 km, km per side), or the promise of it the page streams
+   * in: the map is drawn at once and the wind layer, its toggle and its legend land over it.
+   */
+  windReading?: Streamed<RouteWindReading>;
   /** Outbound bearing of the route, to say whether the wind helps going out or coming home. */
   routeBearing?: number | null;
-  /** Today's wind every 10 km, read against the riders' heading there. */
-  windArrows?: WindArrow[];
-  /** Kilometres with the wind in the face, from the side and in the back. */
-  windShares?: Record<WindSide, number> | null;
+}
+
+const NO_WIND: RouteWindReading = { wind: null, arrows: [], shares: null };
+
+/** Something of the wind to draw: the day's wind at Blanmont or at least one arrow. */
+function hasWindToShow(reading: RouteWindReading): boolean {
+  return Boolean(reading.wind && reading.wind.speed > 0) || reading.arrows.length > 0;
 }
 
 /** Wind arrow drawn in a 24 px disc: up = north before the rotation. */
@@ -183,10 +191,8 @@ export default function TraceDetailMap({
   bounds,
   activePoint,
   elevationProfile,
-  wind = null,
+  windReading = NO_WIND,
   routeBearing = null,
-  windArrows = [],
-  windShares = null,
 }: TraceDetailMapProps): React.ReactElement {
   const [layer, setLayer] = useState<BaseLayer>('osm');
   const [resetSignal, setResetSignal] = useState(0);
@@ -217,17 +223,6 @@ export default function TraceDetailMap({
     () => gradeSegments(positions, elevationProfile),
     [positions, elevationProfile]
   );
-  const hasWind = Boolean(wind && wind.speed > 0);
-  const hasArrows = windArrows.length > 0;
-  // The legend's headline: the day's wind at Blanmont, else the first arrow's.
-  const headline = wind && wind.speed > 0
-    ? { direction: wind.direction, speed: wind.speed }
-    : hasArrows
-      ? { direction: windArrows[0].fromDeg, speed: windArrows[0].speedKmh }
-      : null;
-  // Arrows read the wind kilometre by kilometre; without them, the one-line outbound hint.
-  const hint = wind && !hasArrows ? windHint(routeBearing, wind.direction) : null;
-
   const start = positions[0] ?? [50.6231, 4.6422];
   const finish = positions.length > 1 ? positions[positions.length - 1] : null;
   const activeLayer = TILE_LAYERS[layer];
@@ -241,22 +236,27 @@ export default function TraceDetailMap({
       >
         <TileSwitch value={layer} onChange={setLayer} />
 
-        {(hasWind || hasArrows) && (
-          <button
-            type="button"
-            onClick={() => setShowWind((v) => !v)}
-            aria-pressed={showWind}
-            title={showWind ? 'Masquer le vent' : 'Afficher le vent'}
-            className={cn(
-              'inline-flex min-h-9 items-center gap-1.5 rounded-md border px-2.5 font-narrow text-legend font-bold uppercase tracking-[0.08em] shadow-sm transition-colors',
-              showWind
-                ? 'border-hydro bg-hydro text-white'
-                : 'border-line bg-paper/95 text-ink hover:bg-paper-2 dark:border-night-line dark:bg-night-2/95 dark:text-snow dark:hover:bg-night-3'
-            )}
-          >
-            Vent
-          </button>
-        )}
+        {/* The toggle's place is held while today's forecast is read (same size, no shift). */}
+        <StreamedValue value={windReading} fallback={<WindToggleSkeleton />}>
+          {(reading) =>
+            hasWindToShow(reading) && (
+              <button
+                type="button"
+                onClick={() => setShowWind((v) => !v)}
+                aria-pressed={showWind}
+                title={showWind ? 'Masquer le vent' : 'Afficher le vent'}
+                className={cn(
+                  'sheet-reveal inline-flex min-h-9 items-center gap-1.5 rounded-md border px-2.5 font-narrow text-legend font-bold uppercase tracking-[0.08em] shadow-sm transition-colors',
+                  showWind
+                    ? 'border-hydro bg-hydro text-white'
+                    : 'border-line bg-paper/95 text-ink hover:bg-paper-2 dark:border-night-line dark:bg-night-2/95 dark:text-snow dark:hover:bg-night-3'
+                )}
+              >
+                Vent
+              </button>
+            )
+          }
+        </StreamedValue>
 
         <button
           type="button"
@@ -358,7 +358,9 @@ export default function TraceDetailMap({
           />
         )}
 
-        {hasArrows && showWind && <WindArrows arrows={windArrows} />}
+        <StreamedValue value={windReading}>
+          {(reading) => reading.arrows.length > 0 && showWind && <WindArrows arrows={reading.arrows} />}
+        </StreamedValue>
 
         <BoundsController
           positions={positions}
@@ -369,37 +371,91 @@ export default function TraceDetailMap({
         <RouteDrawIn signature={encoded} />
       </MapContainer>
 
-      {hasWind && showWind && wind && (
-        <WindField
-          fromDeg={wind.direction}
-          speedKmh={wind.speed}
-          className="z-[300] [--map-wind:var(--color-hydro)]"
-        />
-      )}
+      <StreamedValue value={windReading}>
+        {({ wind }) =>
+          wind && wind.speed > 0 && showWind && (
+            // The streaks start once the route is drawn: one thing moves at a time on load.
+            <WindField
+              fromDeg={wind.direction}
+              speedKmh={wind.speed}
+              startDelayMs={DRAW_MS}
+              className="z-[300] [--map-wind:var(--color-hydro)]"
+            />
+          )
+        }
+      </StreamedValue>
 
-      {headline && (
-        <div className="absolute bottom-7 left-3 z-[400] max-w-[calc(100%-1.5rem)] rounded-md border border-line bg-paper/95 px-2.5 py-1.5 text-xs text-ink-2 shadow-sm dark:border-night-line dark:bg-night-2/95 dark:text-snow-2">
-          <p>
-            <span className="font-narrow font-bold uppercase tracking-[0.08em] text-hydro dark:text-hydro-soft">
-              Vent {windFrom(headline.direction)} · {formatNumber(headline.speed)}&nbsp;km/h
-            </span>
-            {hint && <span> · {hint}</span>}
-          </p>
-          {hasArrows && showWind && windShares && (
-            <ul
-              className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-narrow tabular-nums"
-              aria-label="Vent sur le parcours, départ 9 h"
-            >
-              {WIND_SIDES.map((side) => (
-                <li key={side.id} className="inline-flex items-center gap-1">
-                  <span className={cn('size-2.5 rounded-full', side.swatch)} aria-hidden="true" />
-                  {side.label}&nbsp;: {formatNumber(windShares[side.id])}&nbsp;km
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+      <StreamedValue value={windReading} fallback={<WindLegendSkeleton />}>
+        {(reading) => <WindLegend reading={reading} routeBearing={routeBearing} showWind={showWind} />}
+      </StreamedValue>
+    </div>
+  );
+}
+
+/** Legend box of the wind, bottom left: the day's wind, then the kilometres per side. */
+const LEGEND_BOX =
+  'absolute bottom-7 left-3 z-[400] max-w-[calc(100%-1.5rem)] rounded-md border border-line bg-paper/95 px-2.5 py-1.5 text-xs text-ink-2 shadow-sm dark:border-night-line dark:bg-night-2/95 dark:text-snow-2';
+
+function WindLegend({
+  reading: { wind, arrows, shares },
+  routeBearing,
+  showWind,
+}: {
+  reading: RouteWindReading;
+  routeBearing: number | null;
+  showWind: boolean;
+}): React.ReactElement | null {
+  const hasArrows = arrows.length > 0;
+  // The legend's headline: the day's wind at Blanmont, else the first arrow's.
+  const headline = wind && wind.speed > 0
+    ? { direction: wind.direction, speed: wind.speed }
+    : hasArrows
+      ? { direction: arrows[0].fromDeg, speed: arrows[0].speedKmh }
+      : null;
+  if (!headline) return null;
+  // Arrows read the wind kilometre by kilometre; without them, the one-line outbound hint.
+  const hint = wind && !hasArrows ? windHint(routeBearing, wind.direction) : null;
+
+  return (
+    <div className={cn(LEGEND_BOX, 'sheet-reveal')}>
+      <p>
+        <span className="font-narrow font-bold uppercase tracking-[0.08em] text-hydro dark:text-hydro-soft">
+          Vent {windFrom(headline.direction)} · {formatNumber(headline.speed)}&nbsp;km/h
+        </span>
+        {hint && <span> · {hint}</span>}
+      </p>
+      {hasArrows && showWind && shares && (
+        <ul
+          className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-narrow tabular-nums"
+          aria-label="Vent sur le parcours, départ 9 h"
+        >
+          {WIND_SIDES.map((side) => (
+            <li key={side.id} className="inline-flex items-center gap-1">
+              <span className={cn('size-2.5 rounded-full', side.swatch)} aria-hidden="true" />
+              {side.label}&nbsp;: {formatNumber(shares[side.id])}&nbsp;km
+            </li>
+          ))}
+        </ul>
       )}
     </div>
+  );
+}
+
+/** The wind legend while today's forecast is read: same box, its two lines as placeholders. */
+function WindLegendSkeleton(): React.ReactElement {
+  return (
+    <SkeletonRegion label="Chargement du vent du jour…" className={LEGEND_BOX}>
+      <SkeletonLine className="w-40 font-narrow" />
+      <SkeletonLine className="mt-1 w-52 font-narrow" />
+    </SkeletonRegion>
+  );
+}
+
+/** The « Vent » toggle while the forecast is read: a placeholder of the button's size. */
+function WindToggleSkeleton(): React.ReactElement {
+  return (
+    <span className="sheet-skeleton inline-flex" aria-hidden="true">
+      <SkeletonBlock className="h-9 w-[4.25rem] rounded-md border border-line dark:border-night-line" />
+    </span>
   );
 }

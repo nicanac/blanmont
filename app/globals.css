@@ -1504,6 +1504,14 @@ dialog.gallery-dialog[open]::backdrop {
   background-color: var(--skeleton-tone);
 }
 
+/* A long part below the fold (route sheet albums, reviews): laid out and painted only when it
+   scrolls near, so the first paint and the hydration of the top of the sheet are not held by it.
+   The estimate reserves its room until then; `auto` keeps the real size once it has rendered. */
+.sheet-deferred {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 28rem;
+}
+
 /* Map placeholder: the territory's contour lines over the flat fill, like an unsurveyed sheet. */
 .skeleton-map {
   position: relative;

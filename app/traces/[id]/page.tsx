@@ -3,19 +3,10 @@ import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import polylineCodec from '@mapbox/polyline';
 import { ArrowTopRightOnSquareIcon, StarIcon } from '@heroicons/react/20/solid';
-import {
-  getTrace,
-  getTraces,
-  getMembers,
-  getFeedbackForTrace,
-  getCalendarEvents,
-  getPhotoAlbums,
-} from '../../lib/firebase';
-import { albumsForSheet, albumsForTrace, ridesForTrace } from '../../lib/trace-links';
-import { fetchWindAlong, getRideWeather } from '../../lib/weather';
+import { getTrace, getTraces } from '../../lib/firebase';
 import { decimate } from '../../lib/polyline';
-import { withLivePhotos } from '../../lib/avatar';
 import { SheetHeader, type SheetLegendRow } from '../../components/carte/SheetHeader';
+import { StreamedValue } from '../../components/carte/Streamed';
 import { parseDirection } from '../../utils/direction';
 import { formatKm, formatMeters, formatNumber } from '../../utils/format';
 import { formatShortDate } from '../../utils/date';
@@ -27,7 +18,6 @@ import {
   traceEndpoints,
   tracePhoto,
 } from '../../features/traces/lib/catalogue';
-import { arrivalHour, windArrows, windMarks, windShares } from '../../features/traces/lib/wind-along';
 import TraceActions from '../../features/traces/components/TraceActions';
 import TraceInteractiveRoute from '../../features/traces/components/TraceInteractiveRoute';
 import BackToCatalogue from '../../features/traces/components/BackToCatalogue';
@@ -35,8 +25,16 @@ import RatingDistribution from '../../features/traces/components/RatingDistribut
 import TraceRides from '../../features/traces/components/TraceRides';
 import TraceAlbums from '../../features/traces/components/TraceAlbums';
 import FeedbackForm from './FeedbackForm';
-import FeedbackList, { type ReviewAuthor } from './FeedbackList';
+import FeedbackList from './FeedbackList';
 import AdminTraceTools from './AdminTraceTools';
+import { decodeRoute, loadRouteWind, loadTraceLinks, loadTraceReviews, todayBrusselsIso } from './sheet-data';
+import {
+  FeedbackFormSkeleton,
+  ReviewsAverageSkeleton,
+  ReviewsSkeleton,
+  TraceRidesSkeleton,
+  sectionTitle,
+} from './sheet-skeletons';
 import { OG_IMAGE } from '@/app/constants/site';
 
 // Revalidate hourly (mutating actions bust via revalidateTag('traces', { expire: 0 }))
@@ -88,50 +86,17 @@ export async function generateMetadata(props: { params: Promise<{ id: string }> 
   };
 }
 
-const sectionTitle = 'font-semiwide text-lg font-extrabold text-ink dark:text-snow';
-
-function todayBrusselsIso(): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/Brussels',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
-}
-
-/** Today's wind at Blanmont for the 9:00 departure, or null when the forecast is unavailable. */
-async function routeWind(): Promise<{ speed: number; direction: number; cardinal: string } | null> {
-  try {
-    const weather = await getRideWeather(todayBrusselsIso(), '09:00');
-    return weather && weather.isAvailable
-      ? {
-          speed: Math.round(weather.windSpeed),
-          direction: Math.round(weather.windDirection),
-          cardinal: weather.windCardinal,
-        }
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-function decodeRoute(encoded?: string): [number, number][] {
-  if (!encoded) return [];
-  try {
-    return (polylineCodec.decode(encoded) as [number, number][]).filter(
-      ([lat, lon]) => Number.isFinite(lat) && Number.isFinite(lon)
-    );
-  } catch {
-    return [];
-  }
-}
-
 /**
  * Route sheet (/traces/[id]): the cartouche carries the facts and the two actions
  * (GPX, online map), the body shows the route, the calendar rides that follow it, its photos and
  * gallery albums (linked to the trace or its rides, then suggested) and the members' reviews.
  * Static (ISR); everything that depends on the visitor (review form, own-review edit,
  * admin tools) is decided client-side from the session and re-checked by the server actions.
+ *
+ * Only the trace (cached) is awaited: the cartouche, the map and the profile render at once.
+ * Today's wind (Open-Meteo), the calendar rides and albums, and the reviews are started here and
+ * stream into their own `<Suspense>` part behind a skeleton of the same shape, which also lets
+ * React hydrate each part on its own instead of the whole sheet in one long task.
  *
  * @param props.params - Route parameters containing the trace `id`.
  */
@@ -158,47 +123,10 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
   const groupDurations = estimateGroupDurations(trace.distance, trace.elevation);
 
   const todayIso = todayBrusselsIso();
-  // Today's wind along the route: a mark every 10 km, read against the forecast at that place and
-  // at the hour the riders get there (9:00 start, club pace); the day's wind at Blanmont stands
-  // in where the along-route forecast is missing.
-  const routePoints = decodeRoute(trace.polyline);
-  const marks = windMarks(routePoints);
-  const [feedbackList, wind, events, galleryAlbums, perMarkWind] = await Promise.all([
-    getFeedbackForTrace(trace.id),
-    routeWind(),
-    getCalendarEvents(),
-    getPhotoAlbums(),
-    marks.length
-      ? fetchWindAlong(marks.map((m) => ({ lat: m.lat, lon: m.lon, hour: arrivalHour(m.km) })), todayIso)
-      : Promise.resolve(null),
-  ]);
-  const arrows = windArrows(
-    marks,
-    perMarkWind,
-    wind ? { fromDeg: wind.direction, speedKmh: wind.speed } : null
-  );
-  const shares = arrows.length ? windShares(routePoints, arrows) : null;
-  // Rides that follow this trace and the albums of those rides (linked, then suggested).
-  const rides = ridesForTrace(trace.id, events, todayIso);
-  const albums = albumsForSheet(albumsForTrace({ trace, rides, albums: galleryAlbums }));
-  // Overlay the member record's current photo on every review: the copy saved on a review
-  // comes from the login cookie at write time and goes stale after a portrait update (#528).
-  const members = feedbackList.length > 0 ? await getMembers() : [];
-  const liveFeedback = withLivePhotos(feedbackList, members);
-  const membersById = new Map(members.map((m) => [m.id, m]));
-  const authors: Record<string, ReviewAuthor> = {};
-  for (const fb of liveFeedback) {
-    if (!fb.memberId) continue;
-    const member = membersById.get(fb.memberId);
-    const authorName = member?.name || fb.memberName;
-    if (!authorName) continue;
-    authors[fb.memberId] = fb.memberPhotoUrl
-      ? { name: authorName, photoUrl: fb.memberPhotoUrl }
-      : { name: authorName };
-  }
-  const average = feedbackList.length
-    ? feedbackList.reduce((sum, f) => sum + (Number(f.rating) || 0), 0) / feedbackList.length
-    : null;
+  // Started now, read by the parts below: none of them holds the sheet.
+  const windReading = loadRouteWind(decodeRoute(trace.polyline), todayIso);
+  const links = loadTraceLinks(trace, todayIso);
+  const reviews = loadTraceReviews(trace.id);
 
   const facts = [
     km && `${km} km`,
@@ -263,9 +191,7 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
               directionLabel={direction?.label}
               endpoints={endpoints}
               routeBearing={direction?.bearing ?? null}
-              wind={wind}
-              windArrows={arrows}
-              windShares={shares}
+              windReading={windReading}
             />
 
             {groupDurations.length > 0 && (
@@ -301,7 +227,13 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
               </section>
             )}
 
-            <TraceRides rides={rides} todayIso={todayIso} />
+            <StreamedValue value={links} fallback={<TraceRidesSkeleton />}>
+              {({ rides }) => (
+                <div className="sheet-reveal">
+                  <TraceRides rides={rides} todayIso={todayIso} />
+                </div>
+              )}
+            </StreamedValue>
 
             {(previews.length > 0 || trace.photoAlbumUrl) && (
               <section aria-labelledby="trace-photos" className="space-y-4">
@@ -341,26 +273,46 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
               </section>
             )}
 
-            <TraceAlbums albums={albums} />
+            {/* No placeholder: most traces have no album, and a block that never comes would
+                push the reviews around. Below the fold: rendered when scrolled near. */}
+            <StreamedValue value={links}>
+              {({ albums }) =>
+                (albums.linked.length > 0 || albums.suggested.length > 0) && (
+                  <div className="sheet-reveal sheet-deferred">
+                    <TraceAlbums albums={albums} />
+                  </div>
+                )
+              }
+            </StreamedValue>
 
-            <section aria-labelledby="trace-avis" className="space-y-4">
+            <section aria-labelledby="trace-avis" className="sheet-deferred space-y-4">
               <div className="flex flex-wrap items-baseline justify-between gap-3">
                 <h2 id="trace-avis" className={sectionTitle}>
                   Avis du peloton
                 </h2>
-                {average !== null && (
-                  <p className="inline-flex items-center gap-1.5 font-narrow text-sm font-bold tabular-nums text-ink-2 dark:text-snow-2">
-                    <StarIcon className="size-4 text-ambre" aria-hidden="true" />
-                    {formatNumber(average, 1)}
-                    <span className="sr-only"> sur 5</span>
-                    <span className="font-normal text-ink-3 dark:text-snow-3">
-                      · {feedbackList.length} avis
-                    </span>
-                  </p>
-                )}
+                <StreamedValue value={reviews} fallback={<ReviewsAverageSkeleton />}>
+                  {({ average, feedback }) =>
+                    average !== null && (
+                      <p className="sheet-reveal inline-flex items-center gap-1.5 font-narrow text-sm font-bold tabular-nums text-ink-2 dark:text-snow-2">
+                        <StarIcon className="size-4 text-ambre" aria-hidden="true" />
+                        {formatNumber(average, 1)}
+                        <span className="sr-only"> sur 5</span>
+                        <span className="font-normal text-ink-3 dark:text-snow-3">
+                          · {feedback.length} avis
+                        </span>
+                      </p>
+                    )
+                  }
+                </StreamedValue>
               </div>
-              <RatingDistribution ratings={liveFeedback.map((f) => f.rating)} />
-              <FeedbackList feedbackList={liveFeedback} authors={authors} />
+              <StreamedValue value={reviews} fallback={<ReviewsSkeleton />}>
+                {({ feedback, authors }) => (
+                  <div className="sheet-reveal space-y-4">
+                    <RatingDistribution ratings={feedback.map((f) => f.rating)} />
+                    <FeedbackList feedbackList={feedback} authors={authors} />
+                  </div>
+                )}
+              </StreamedValue>
             </section>
           </div>
 
@@ -370,7 +322,9 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
                 Donner votre avis
               </h2>
               <p className="mb-4 text-sm text-ink-3 dark:text-snow-3">Vous avez roulé ce parcours ? Le peloton vous lit.</p>
-              <FeedbackForm traceId={trace.id} feedbackList={liveFeedback} />
+              <StreamedValue value={reviews} fallback={<FeedbackFormSkeleton />}>
+                {({ feedback }) => <FeedbackForm traceId={trace.id} feedbackList={feedback} />}
+              </StreamedValue>
             </section>
 
             <AdminTraceTools traceId={trace.id} />

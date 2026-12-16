@@ -6,17 +6,27 @@ import polylineCodec from '@mapbox/polyline';
 import { MapIcon, PhotoIcon } from '@heroicons/react/24/outline';
 import { formatKm, formatMeters } from '@/app/utils/format';
 import { cn } from '@/app/utils/cn';
+import { SkeletonMap, SkeletonRegion } from '@/app/components/carte/SheetSkeleton';
+import type { Streamed } from '@/app/components/carte/Streamed';
 import TraceArtwork from './TraceArtwork';
 import ElevationProfile from './ElevationProfile';
-import type { TraceDetailMapProps } from './TraceDetailMap';
+import type { RouteWindReading } from '../lib/wind-along';
+
+/**
+ * The interactive map while Leaflet loads (client only, its own chunk): the territory's contour
+ * lines at the map's exact height, so the profile under it never moves when the map lands.
+ */
+export function TraceMapSkeleton(): React.ReactElement {
+  return (
+    <SkeletonRegion label="Chargement de la carte interactive…">
+      <SkeletonMap className="h-[340px] w-full sm:h-[420px]" />
+    </SkeletonRegion>
+  );
+}
 
 const TraceDetailMap = dynamic(() => import('./TraceDetailMap'), {
   ssr: false,
-  loading: () => (
-    <div className="flex h-[340px] sm:h-[420px] w-full items-center justify-center bg-paper-2 text-sm text-ink-3 dark:bg-night-3 dark:text-snow-3">
-      Chargement de la carte interactive…
-    </div>
-  ),
+  loading: TraceMapSkeleton,
 });
 
 export interface TraceInteractiveRouteProps {
@@ -31,12 +41,11 @@ export interface TraceInteractiveRouteProps {
   endpoints?: string | null;
   /** Outbound bearing of the route (degrees), read against the wind. */
   routeBearing?: number | null;
-  /** Wind at Blanmont today, streamed over the map. */
-  wind?: TraceDetailMapProps['wind'];
-  /** Today's wind every 10 km, read against the riders' heading there. */
-  windArrows?: TraceDetailMapProps['windArrows'];
-  /** Kilometres with the wind in the face, from the side and in the back. */
-  windShares?: TraceDetailMapProps['windShares'];
+  /**
+   * Today's wind over the map (at Blanmont, every 10 km, km per side), or the promise of it the
+   * page streams in after the map: the map never waits for the forecast.
+   */
+  windReading?: Streamed<RouteWindReading>;
 }
 
 /**
@@ -56,9 +65,7 @@ export default function TraceInteractiveRoute({
   directionLabel,
   endpoints,
   routeBearing = null,
-  wind = null,
-  windArrows,
-  windShares = null,
+  windReading,
 }: TraceInteractiveRouteProps): React.ReactElement {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [viewMode, setViewMode] = useState<'map' | 'photo'>(encoded ? 'map' : 'photo');
@@ -144,10 +151,8 @@ export default function TraceInteractiveRoute({
           bounds={bounds}
           activePoint={activePoint}
           elevationProfile={hasElevation ? elevationProfile : undefined}
-          wind={wind}
+          windReading={windReading}
           routeBearing={routeBearing}
-          windArrows={windArrows}
-          windShares={windShares}
         />
       ) : (hasPhoto || hasPolyline) ? (
         <TraceArtwork
