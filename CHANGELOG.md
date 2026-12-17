@@ -251,6 +251,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.156.0] - 2026-12-17
+
+### Added
+- feat(admin): the sidebar sections fold under their title to save space, with the animated Animate UI collapsible (#629) (`b15d3ab1`)
 ## [0.155.0] - 2026-12-17
 
 ### Added
