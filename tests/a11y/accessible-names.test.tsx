@@ -13,6 +13,21 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { ActivityLog } from '@/app/types/logging';
 import type { WeekendPoll } from '@/app/types';
 
+// jsdom has no IntersectionObserver: the animated sidebar icon (motion) observes its own visibility.
+beforeEach(() => {
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+      takeRecords(): [] {
+        return [];
+      }
+    }
+  );
+});
+
 const nav = vi.hoisted(() => ({ pathname: '/admin', params: { id: 'eq-1' } as Record<string, string> }));
 const auth = vi.hoisted(() => ({
   value: {
