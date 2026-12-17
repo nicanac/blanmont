@@ -3,11 +3,26 @@
  */
 import React from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import AdminTopbar from '@/app/admin/components/AdminTopbar';
 import type { MyAdminAccess } from '@/app/constants/admin-sections';
 
 const ADMIN: MyAdminAccess = { isAdmin: true, isOwner: false, sections: [] };
+
+// jsdom has no IntersectionObserver: the animated sidebar icon (motion) observes its own visibility.
+beforeEach(() => {
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+      takeRecords(): [] {
+        return [];
+      }
+    }
+  );
+});
 
 const nav = vi.hoisted(() => ({ pathname: '/admin/blog/post_1/edit' }));
 

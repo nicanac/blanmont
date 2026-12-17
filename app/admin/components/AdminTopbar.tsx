@@ -16,13 +16,12 @@ import {
   ChatBubbleLeftRightIcon,
   DocumentTextIcon,
   UsersIcon,
-  ArrowsPointingInIcon,
-  ArrowsPointingOutIcon,
   MapIcon,
 } from '@heroicons/react/24/outline';
 import { useAuth } from '../../context/AuthContext';
 import { getAdminBreadcrumbs } from './admin-nav';
 import ThemeToggle from '@/app/components/layout/ThemeToggle';
+import { PanelLeft } from '@/app/components/ui/Sidebar';
 import { canOpenAdminPath, type MyAdminAccess } from '@/app/constants/admin-sections';
 import { primaryRoleLabel, rolesLabel } from '@/app/constants/roles';
 
@@ -147,11 +146,7 @@ export default function AdminTopbar({
           }
           aria-keyshortcuts="Control+B"
         >
-          {isSidebarCollapsed ? (
-            <ArrowsPointingOutIcon className="h-4 w-4" aria-hidden="true" />
-          ) : (
-            <ArrowsPointingInIcon className="h-4 w-4" aria-hidden="true" />
-          )}
+          <PanelLeft size={16} animate={isSidebarCollapsed} initial={false} aria-hidden="true" />
         </button>
 
         {/* Separator on desktop */}
