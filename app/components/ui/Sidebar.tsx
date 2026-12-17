@@ -10,9 +10,10 @@ import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { motion, type Variants } from 'motion/react';
-import { XMarkIcon } from '@heroicons/react/24/outline';
+import { ChevronDownIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import * as SidebarPrimitive from '@animate-ui/react/primitives/sidebar';
 import { Dialog as SheetPrimitive } from '@animate-ui/react/primitives/base-ui/dialog';
+import { Collapsible as CollapsiblePrimitive } from '@animate-ui/react/primitives/base-ui/collapsible';
 import {
   getVariants,
   useAnimateIconContext,
@@ -258,6 +259,9 @@ function SidebarGroup({ className, ...props }: React.ComponentProps<'div'>): Rea
   );
 }
 
+const sidebarGroupLabelClass =
+  'flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-bold tracking-[0.08em] text-ink-3 uppercase transition-[margin,opacity] duration-200 ease-linear group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 dark:text-snow-3';
+
 function SidebarGroupLabel({
   className,
   ...props
@@ -266,12 +270,82 @@ function SidebarGroupLabel({
     <div
       data-slot="sidebar-group-label"
       data-sidebar="group-label"
-      className={cn(
-        'flex h-8 shrink-0 items-center rounded-md px-2 text-xs font-bold tracking-[0.08em] text-ink-3 uppercase transition-[margin,opacity] duration-200 ease-linear group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0 dark:text-snow-3',
-        className
-      )}
+      className={cn(sidebarGroupLabelClass, className)}
       {...props}
     />
+  );
+}
+
+const INSTANT = { duration: 0 } as const;
+
+/**
+ * A nav group that folds under its title (Animate UI collapsible: the panel slides and blurs out, the chevron
+ * turns). On the desktop icon rail the titles are hidden, so every group is shown open and its trigger is
+ * disabled; the fold the user chose comes back when the rail expands. Only a click on the title animates:
+ * the first paint and the rail switch apply the fold at once, so they never fight the rail's own animation.
+ */
+function SidebarCollapsibleGroup({
+  title,
+  open,
+  onOpenChange,
+  hasActive = false,
+  className,
+  children,
+}: {
+  title: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** The current page is in this group: a brand dot on the title says so while it is folded. */
+  hasActive?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}): React.ReactElement {
+  const { isMobile, state } = useSidebar();
+  const rail = state === 'collapsed' && !isMobile;
+  const [animated, setAnimated] = React.useState(false);
+  const [lastRail, setLastRail] = React.useState(rail);
+  if (rail !== lastRail) {
+    setLastRail(rail);
+    setAnimated(false);
+  }
+  const shown = open || rail;
+
+  return (
+    <CollapsiblePrimitive.Root
+      open={shown}
+      disabled={rail}
+      onOpenChange={(next) => {
+        setAnimated(true);
+        onOpenChange(next);
+      }}
+      render={<SidebarGroup className={className} />}
+    >
+      <CollapsiblePrimitive.Trigger
+        data-slot="sidebar-group-label"
+        data-sidebar="group-label"
+        className={cn(
+          sidebarGroupLabelClass,
+          'w-full cursor-pointer gap-1.5 text-left outline-hidden hover:text-ink focus-visible:ring-2 focus-visible:ring-brand disabled:cursor-default dark:hover:text-white',
+          'group-data-[collapsible=icon]:pointer-events-none'
+        )}
+      >
+        <ChevronDownIcon
+          aria-hidden="true"
+          className="size-3 shrink-0 -rotate-90 stroke-[2.5] in-data-panel-open:rotate-0 motion-safe:transition-[rotate] motion-safe:duration-200 motion-safe:ease-out"
+        />
+        <span className="min-w-0 flex-1 truncate">{title}</span>
+        {hasActive && !shown && (
+          <span
+            aria-hidden="true"
+            data-testid="group-active-dot"
+            className="size-1.5 shrink-0 rounded-full bg-brand dark:bg-brand-vif"
+          />
+        )}
+      </CollapsiblePrimitive.Trigger>
+      <CollapsiblePrimitive.Panel keepMounted transition={animated ? undefined : INSTANT}>
+        {children}
+      </CollapsiblePrimitive.Panel>
+    </CollapsiblePrimitive.Root>
   );
 }
 
@@ -367,6 +441,7 @@ function SidebarMenuButton({
 export {
   PanelLeft,
   Sidebar,
+  SidebarCollapsibleGroup,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,

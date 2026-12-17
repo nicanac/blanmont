@@ -15,11 +15,10 @@ import { canOpenAdminPath, type MyAdminAccess } from '@/app/constants/admin-sect
 import { cn } from '../utils/cn';
 import {
   Sidebar,
+  SidebarCollapsibleGroup,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -30,6 +29,32 @@ import {
 } from '@/app/components/ui/Sidebar';
 
 const COLLAPSED_KEY = 'cc_admin_sidebar_collapsed';
+/** Which nav groups are unfolded ({ [group title]: boolean }); a group never chosen follows the current page. */
+const GROUPS_KEY = 'cc_admin_nav_groups';
+
+type GroupFolds = Record<string, boolean>;
+
+function readGroupFolds(): GroupFolds {
+  try {
+    const raw = JSON.parse(localStorage.getItem(GROUPS_KEY) ?? '{}') as unknown;
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    return Object.fromEntries(
+      Object.entries(raw).filter(
+        (entry): entry is [string, boolean] => typeof entry[1] === 'boolean'
+      )
+    );
+  } catch {
+    return {};
+  }
+}
+
+function saveGroupFolds(folds: GroupFolds): void {
+  try {
+    localStorage.setItem(GROUPS_KEY, JSON.stringify(folds));
+  } catch {
+    // localStorage may be disabled
+  }
+}
 
 /** Scrolls a nav container so the active entry is in view (centred when it was out of sight). */
 function revealActiveEntry(container: HTMLElement | null): void {
@@ -98,6 +123,9 @@ function AdminShell({
   const navRef = useRef<HTMLDivElement>(null);
   // True while the nav has entries below the fold: a cue says so.
   const [moreBelow, setMoreBelow] = useState(false);
+  // Groups folded under their title to gain space. Until the stored choice is read (and for a group never
+  // chosen), only the group of the current page is unfolded.
+  const [folds, setFolds] = useState<GroupFolds>({});
 
   const updateScrollCue = useCallback((): void => {
     const nav = navRef.current;
@@ -127,6 +155,24 @@ function AdminShell({
     return () => window.removeEventListener('resize', updateScrollCue);
   }, [updateScrollCue]);
 
+  // Read the stored folds after hydration (the server renders the current page's group unfolded).
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const stored = readGroupFolds();
+      if (Object.keys(stored).length > 0) setFolds(stored);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // A group folding or unfolding changes the nav's height while it animates: keep the cue in step.
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(updateScrollCue);
+    for (const child of nav.children) observer.observe(child);
+    return () => observer.disconnect();
+  }, [updateScrollCue, access]);
+
   const closeMobile = (): void => {
     if (isMobile) setOpenMobile(false);
   };
@@ -138,6 +184,32 @@ function AdminShell({
       items: group.items.filter((item) => access && canOpenAdminPath(access, item.href)),
     }))
     .filter((group) => group.items.length > 0);
+
+  const activeGroup = visibleGroups.find((group) =>
+    group.items.some((item) => isNavItemActive(item, pathname))
+  )?.title;
+  const isGroupOpen = (title: string): boolean => folds[title] ?? title === activeGroup;
+
+  // Landing on a page of a folded group unfolds it, so the current entry is always in sight.
+  const [lastPath, setLastPath] = useState(pathname);
+  if (pathname !== lastPath) {
+    setLastPath(pathname);
+    if (activeGroup && folds[activeGroup] === false) {
+      const next = { ...folds, [activeGroup]: true };
+      setFolds(next);
+      saveGroupFolds(next);
+    }
+  }
+
+  const setGroupOpen = (title: string, next: boolean): void => {
+    // Pin every group's current state, so a later page change does not fold the one left behind.
+    const all = Object.fromEntries(
+      visibleGroups.map((group) => [group.title, isGroupOpen(group.title)])
+    );
+    const updated = { ...all, [title]: next };
+    setFolds(updated);
+    saveGroupFolds(updated);
+  };
 
   return (
     <>
@@ -178,8 +250,13 @@ function AdminShell({
             role="navigation"
           >
             {visibleGroups.map((group) => (
-              <SidebarGroup key={group.title}>
-                <SidebarGroupLabel>{group.title}</SidebarGroupLabel>
+              <SidebarCollapsibleGroup
+                key={group.title}
+                title={group.title}
+                open={isGroupOpen(group.title)}
+                onOpenChange={(next) => setGroupOpen(group.title, next)}
+                hasActive={group.title === activeGroup}
+              >
                 <SidebarGroupContent>
                   <SidebarMenu>
                     {group.items.map((item) => {
@@ -214,7 +291,7 @@ function AdminShell({
                     })}
                   </SidebarMenu>
                 </SidebarGroupContent>
-              </SidebarGroup>
+              </SidebarCollapsibleGroup>
             ))}
           </SidebarContent>
           {/* Cue: more entries below the fold (hairline + chevron, solid ground). */}
