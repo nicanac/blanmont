@@ -250,6 +250,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.155.0] - 2026-12-17
+
+### Added
+- feat(admin): Animate UI sidebar with icon collapse, rail and hover highlight (#628) (`652d550b`)
 ## [0.154.2] - 2026-12-16
 
 ### Changed
