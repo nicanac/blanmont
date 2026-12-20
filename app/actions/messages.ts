@@ -77,6 +77,9 @@ export async function sendMessageAction(formData: FormData): Promise<SendMessage
 export async function getThreadAction(otherId: unknown): Promise<ThreadResult> {
   const session = await getSessionUser();
   if (!session) return { ok: false, error: 'Connectez-vous pour lire vos messages.' };
+  if (session.simulatedBy) {
+    return { ok: false, error: 'Les messages privés ne sont pas visibles en mode simulation.' };
+  }
   if (!isValidMemberId(otherId) || otherId === session.id)
     return { ok: false, error: 'Conversation inconnue.' };
 
@@ -96,7 +99,7 @@ export async function getThreadAction(otherId: unknown): Promise<ThreadResult> {
 /** Unread private messages of the session member; 0 for a visitor (the navbar badge). */
 export async function getUnreadCountAction(): Promise<number> {
   const session = await getSessionUser();
-  if (!session) return 0;
+  if (!session || session.simulatedBy) return 0;
   try {
     return await countUnread(session.id);
   } catch {

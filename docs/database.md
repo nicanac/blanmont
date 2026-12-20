@@ -131,7 +131,7 @@ Contains all registered cyclos, their contact information, club roles, and linke
   "member_2cd9555c677980aaa529f4985fd6ebf7": {
     "id": "member_2cd9555c677980aaa529f4985fd6ebf7",
     "name": "Laurent Vanbelle",
-    "email": "famille.vanbelle@skynet.be",
+    "email": "membre@exemple.be",
     "role": ["Member"],
     "bio": "Passionné de vélo de route et longues distances.",
     "phone": "+32 470 12 34 56",

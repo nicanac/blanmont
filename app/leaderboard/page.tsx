@@ -71,15 +71,19 @@ export default async function LeaderboardPage(
     const parsed = params.year ? parseInt(params.year, 10) : currentYear;
     const selectedYear = !isHallOfFame && availableYears.includes(parsed) ? parsed : currentYear;
 
-    // Calculate seasonal entries for the selected year
-    const entries = calculateLeaderboardFromAttendance(rawEntries, events, allAttendance, selectedYear);
+    // Only compute & serialize ranking rows for signed-in members; guests see the login gate.
+    const entries = isAuthenticated
+        ? calculateLeaderboardFromAttendance(rawEntries, events, allAttendance, selectedYear)
+        : [];
     const totalPossibleRides = getPossibleCarresCount(events, selectedYear, {
         includeOnlyPastOrAttended: true,
         allAttendance,
     });
 
     // Calculate Hall of Fame cumulative fidelity rankings across all seasons
-    const hallOfFame = calculateHallOfFameLeaderboard(rawEntries, events, allAttendance, availableYears);
+    const hallOfFame = isAuthenticated
+        ? calculateHallOfFameLeaderboard(rawEntries, events, allAttendance, availableYears)
+        : [];
 
     return (
         <LeaderboardView

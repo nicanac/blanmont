@@ -145,10 +145,12 @@ describe('getThreadAction', () => {
     expect(markConversationRead).toHaveBeenCalledWith('member_julie', 'member_paul');
   });
 
-  it('refuses visitors, invalid ids and a conversation with oneself', async () => {
+  it('refuses visitors, simulations, invalid ids and a conversation with oneself', async () => {
     expect((await getThreadAction('member_julie')).ok).toBe(false);
     expect((await getThreadAction('a/b')).ok).toBe(false);
     expect((await getThreadAction(42)).ok).toBe(false);
+    getSessionUser.mockResolvedValue({ ...julie, simulatedBy: { id: 'admin_1', name: 'Admin' } });
+    expect((await getThreadAction('member_paul')).ok).toBe(false);
     getSessionUser.mockResolvedValue(null);
     expect((await getThreadAction('member_paul')).ok).toBe(false);
     expect(getThread).not.toHaveBeenCalled();
@@ -158,9 +160,12 @@ describe('getThreadAction', () => {
 describe('getUnreadCountAction', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('is 0 for a visitor and on a storage error', async () => {
+  it('is 0 for a visitor, simulation and on a storage error', async () => {
     getSessionUser.mockResolvedValue(null);
     expect(await getUnreadCountAction()).toBe(0);
+    getSessionUser.mockResolvedValue({ ...julie, simulatedBy: { id: 'admin_1', name: 'Admin' } });
+    expect(await getUnreadCountAction()).toBe(0);
+    expect(countUnread).not.toHaveBeenCalled();
     getSessionUser.mockResolvedValue(julie);
     countUnread.mockRejectedValueOnce(new Error('down'));
     expect(await getUnreadCountAction()).toBe(0);

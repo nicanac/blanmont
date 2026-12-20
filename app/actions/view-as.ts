@@ -131,7 +131,8 @@ export async function startViewAsAction(
           return { success: false, error: 'Le compte du propriétaire du site ne peut pas être simulé.' };
         }
       } catch {
-        // Auth lookup unavailable or unlinked UID; email check above already ran
+        // Fail closed when verifying a linked Auth account fails: never risk simulating the owner.
+        return { success: false, error: 'Impossible de vérifier ce compte pour le moment.' };
       }
     }
     target = { kind: 'member', identity: sessionIdentityFor(member) };

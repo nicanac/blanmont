@@ -43,9 +43,7 @@ Dans la table des membres (`members`), la propriété `role` (tableau de chaîne
 - `WebMaster` ou `webmaster`
 
 ### B. Adresses emails privilégiées
-- `admin@blanmont.be`
-- `president@blanmont.be`
-- `bruyere.nicolas@gmail.com`
+Configurées via les variables d'environnement serveur `ADMIN_EMAILS` et `OWNER_EMAILS` (ex. `admin@blanmont.be`).
 
 ---
 

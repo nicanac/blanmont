@@ -29,7 +29,10 @@ async function run(): Promise<void> {
   }
 
   const auth = getAuth(app);
-  const email = 'bruyere.nicolas@gmail.com';
+  const email = process.env.ADMIN_EMAIL?.trim();
+  if (!email) {
+    throw new Error('Set ADMIN_EMAIL in the environment before running this script.');
+  }
 
   try {
     const user = await auth.getUserByEmail(email);

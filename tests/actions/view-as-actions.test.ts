@@ -100,6 +100,23 @@ describe('« Voir en tant que… » actions', () => {
     });
   });
 
+  it('fails closed when verifying a linked authUid throws', async () => {
+    await loginAs(USERS.admin);
+    vi.mocked(membersModule.getMembers).mockResolvedValueOnce([
+      { id: 'admin-1', name: 'Admin Un', role: ['Admin'], email: 'admin@example.test' },
+      { id: 'member-uid', name: 'Membre', role: ['Member'], email: 'm@example.test', authUid: 'uid-err' } as any,
+    ]);
+    vi.spyOn(adminModule, 'getAdminAuth').mockReturnValue({
+      getUser: vi.fn(async () => {
+        throw new Error('auth down');
+      }),
+    } as never);
+
+    expect(await startViewAsAction({ kind: 'member', memberId: 'member-uid' })).toMatchObject({
+      success: false,
+    });
+  });
+
   it('admin → Trésorier: the server resolves and enforces the Trésorier’s rights', async () => {
     await loginAs(USERS.admin);
     expect(await startViewAsAction({ kind: 'member', memberId: 'tres-1' })).toEqual({ success: true, redirectTo: '/admin' });
