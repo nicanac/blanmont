@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { canOptimizeImage } from '@/app/lib/image-optimizable';
 import Link from 'next/link';
 import Image from 'next/image';
 import { BlogPost } from '../../../types';
@@ -78,7 +79,7 @@ export default function BlogCard({ post, featured = false }: BlogCardProps): Rea
             src={post.coverImage!}
             alt={post.title}
             fill
-            unoptimized
+            unoptimized={!canOptimizeImage(post.coverImage)}
             onError={() => setImgError(true)}
             className="object-cover"
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"

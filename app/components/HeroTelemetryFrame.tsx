@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 
 import Image from 'next/image';
+import { canOptimizeImage } from '@/app/lib/image-optimizable';
 import {
   MapPinIcon,
   CalendarDaysIcon,
@@ -163,11 +164,14 @@ export default function HeroTelemetryFrame({
               >
                 <Image
                   src={failedImages[slide.id || index] ? '/images/home-hero.jpg' : slide.url}
+                  unoptimized={failedImages[slide.id || index] ? false : !canOptimizeImage(slide.url)}
                   alt={slide.alt || 'Club de Blanmont – peloton cycliste'}
                   fill
-                  unoptimized
                   referrerPolicy="no-referrer"
-                  priority={index === 0}
+                  // The slider is a band under the cover, never the first viewport: no preload (it
+                  // competed with the cover's own assets). Served resized as AVIF/WebP by next/image;
+                  // a host the optimizer refuses falls back through onError below.
+                  loading="lazy"
                   sizes="(max-width: 768px) 100vw, (max-width: 1200px) 100vw, 1200px"
                   style={{ objectPosition: slide.position || 'center center' }}
                   onError={() => {
