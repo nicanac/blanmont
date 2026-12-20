@@ -20,6 +20,11 @@ function publicOrigin(request: NextRequest): string {
 // RTDB access matrix with the Admin SDK; the 60 s matrix cache lives per proxy instance (admin-access.ts).
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
+  // Visitors (no session cookie) get the ISR-cached home; members and view-as admins keep the per-request one.
+  if (pathname === '/') {
+    const hasSession = request.cookies.has(SESSION_COOKIE_NAME) || request.cookies.has(VIEW_AS_COOKIE_NAME);
+    return hasSession ? NextResponse.next() : NextResponse.rewrite(new URL('/accueil-visiteur', request.url));
+  }
   const isApi = pathname === '/api/admin' || pathname.startsWith('/api/admin/');
   const isTraceEdit = /^\/traces\/[^/]+\/edit\/?$/.test(pathname);
   if (!isApi && !isTraceEdit && pathname !== '/admin' && !pathname.startsWith('/admin/')) {
@@ -62,5 +67,5 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/api/admin/:path*', '/traces/:id/edit'],
+  matcher: ['/', '/admin/:path*', '/api/admin/:path*', '/traces/:id/edit'],
 };
