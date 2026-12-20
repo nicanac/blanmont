@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 test.describe('Mobile Viewport & Responsiveness', () => {
   test.use({ viewport: { width: 375, height: 667 }, isMobile: true });
@@ -57,10 +57,9 @@ test.describe('Mobile Viewport & Responsiveness', () => {
     await page.goto('/members');
     await expect(page.locator('h1').first()).toBeVisible();
 
-    // Search input should fit and be usable
-    const searchInput = page.getByPlaceholder(/rechercher/i);
-    await expect(searchInput).toBeVisible();
-    await searchInput.fill('Laurent');
-    await expect(searchInput).toHaveValue('Laurent');
+    // Nothing may push the page wider than the phone
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+    await expect(page.getByRole('heading', { name: /rouler avec eux/i })).toBeVisible();
   });
 });

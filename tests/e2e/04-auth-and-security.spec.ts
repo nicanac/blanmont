@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 test.describe('Authentication, Account Activation, and Security Access', () => {
   test('Login page renders standard credentials form', async ({ page }) => {
@@ -42,15 +42,17 @@ test.describe('Authentication, Account Activation, and Security Access', () => {
 
     // Submit activation request
     const activateBtn = page.locator('button[type="submit"]').filter({
-      hasText: /activer|envoyer/i,
+      hasText: /recevoir le lien|activer|envoyer/i,
     }).first();
     await activateBtn.click();
 
-    // Verify error notification / message
-    const errorMsg = page.locator('div, p, [role="status"], [role="alert"]').filter({
-      hasText: /pas enregistrée dans l'annuaire|non reconnu|erreur/i,
+    // The answer never says whether the address is a member's (no enumeration): with a mailer it is the
+    // neutral « Si cette adresse est enregistrée… », and with no mailer behind this run it is the failure notice.
+    const feedback = page.locator('[role="status"], [role="alert"]').filter({
+      hasText: /si cette adresse est enregistrée|n'a pas pu être envoyé/i,
     });
-    await expect(errorMsg.first()).toBeVisible({ timeout: 15000 });
+    await expect(feedback.first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText(/n'est pas (enregistrée|membre)|non reconnu|inconnu/i)).toHaveCount(0);
   });
 
   test('Forgot password page renders email input and submit', async ({ page }) => {

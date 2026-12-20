@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 test.describe('Interactive User Flows', () => {
   test('Rejoindre page displays trial ride form and checks required validation', async ({ page }) => {
@@ -8,10 +8,10 @@ test.describe('Interactive User Flows', () => {
     await expect(page.locator('h1')).toContainText(/rejoindre le peloton/i);
 
     // Form inputs exist
-    const nameInput = page.locator('input[name="name"]');
-    const emailInput = page.locator('input[name="email"]');
-    const phoneInput = page.locator('input[name="phone"]');
-    const submitBtn = page.locator('button[type="submit"]').filter({ hasText: /demande|rejoindre|envoyer/i });
+    const nameInput = page.getByLabel(/^nom/i);
+    const emailInput = page.getByLabel(/e-?mail/i);
+    const phoneInput = page.getByLabel(/téléphone|gsm/i);
+    const submitBtn = page.getByRole('button', { name: /confirmer ma demande/i });
 
     await expect(nameInput).toBeVisible();
     await expect(emailInput).toBeVisible();
@@ -28,6 +28,8 @@ test.describe('Interactive User Flows', () => {
   });
 
   test('Traces page opens and interacts with filter drawer', async ({ page }) => {
+    // The drawer is the phone layout: from 1024px the filters are a column beside the results.
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/traces');
 
     // Find filter drawer open button (fail loudly if missing)
@@ -36,13 +38,14 @@ test.describe('Interactive User Flows', () => {
     await filterBtn.first().click();
 
     // Check distance filters or surface options appear
-    const drawer = page.locator('[role="dialog"], aside, div.fixed').filter({
-      hasText: /distance|revêtement|dénivelé/i,
-    });
-    await expect(drawer.first()).toBeVisible();
+    // (the dialog root has no box of its own: look at its title and the filters inside)
+    const drawer = page.getByRole('dialog');
+    await expect(drawer.getByRole('heading', { name: 'Filtres' })).toBeVisible();
+    await expect(drawer).toContainText(/km|dénivelé|revêtement/i);
 
     // Close filter drawer via escape
     await page.keyboard.press('Escape');
+    await expect(drawer).toHaveCount(0);
   });
 
   test('Equipement size guide modal toggles between Men and Women charts', async ({ page }) => {
@@ -62,19 +65,19 @@ test.describe('Interactive User Flows', () => {
 
     // Verify Guide modal is visible
     const guideModal = page.locator('[role="dialog"]').filter({
-      hasText: /guide des tailles & mensurations/i,
+      hasText: /guide des tailles et mensurations/i,
     });
     await expect(guideModal.first()).toBeVisible();
 
     // Toggle Women Fit
     const womenBtn = guideModal.getByRole('button', { name: /coupe femme/i });
     await womenBtn.click();
-    await expect(guideModal).toContainText('78 - 82');
+    await expect(guideModal).toContainText(/78\s*[–-]\s*82/);
 
     // Toggle Men Fit
     const menBtn = guideModal.getByRole('button', { name: /coupe homme/i });
     await menBtn.click();
-    await expect(guideModal).toContainText('88 - 92');
+    await expect(guideModal).toContainText(/88\s*[–-]\s*92/);
 
     // Close modal
     await page.keyboard.press('Escape');

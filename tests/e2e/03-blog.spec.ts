@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 test.describe('Blog and Editorial Articles', () => {
   test('Blog listing displays news articles and stats', async ({ page }) => {

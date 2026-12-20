@@ -1,4 +1,5 @@
-import { test, expect, devices, type Page } from '@playwright/test';
+import { devices, type Page } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 /**
  * PWA (docs/pwa.md) on a production build (`next build && next start`).
