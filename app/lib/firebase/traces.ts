@@ -131,12 +131,26 @@ export async function getKomootImage(url: string): Promise<string | undefined> {
   }
 }
 
+/** What the catalogue shows when no database is configured (local runs, E2E): its page must open too. */
+const MOCK_TRACES: Trace[] = [
+  {
+    id: '1',
+    name: 'Morning Coffee Loop',
+    distance: 45,
+    elevation: 300,
+    surface: 'Road',
+    quality: 5,
+    description: 'Easy Sunday ride.',
+    mapUrl: 'https://google.com',
+  },
+];
+
 /**
  * Fetches a single trace by ID (uncached version). Does not scrape external hosts on read.
  */
 const getTraceUncached = async (id: string): Promise<Trace | null> => {
   if (isMockMode) {
-    return null;
+    return MOCK_TRACES.find((trace) => trace.id === id) ?? null;
   }
 
   try {
@@ -175,18 +189,7 @@ export const getTrace = unstable_cache(getTraceUncached, ['trace'], {
 const getTracesUncached = async (): Promise<Trace[]> => {
   if (isMockMode) {
     console.warn('Firebase not configured, falling back to mock.');
-    return [
-      {
-        id: '1',
-        name: 'Morning Coffee Loop',
-        distance: 45,
-        elevation: 300,
-        surface: 'Road',
-        quality: 5,
-        description: 'Easy Sunday ride.',
-        mapUrl: 'https://google.com',
-      },
-    ];
+    return MOCK_TRACES;
   }
 
   try {
