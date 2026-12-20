@@ -6,6 +6,7 @@ import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { checkIsAdmin } from '../utils/auth';
 import { User } from '../types';
 import { avatarUrlOrDefault } from '../lib/avatar';
+import { clearCachedPass } from '../lib/member-pass-cache';
 
 /** Result of a login attempt: why it failed, so the page can show the right help. */
 export type LoginResult = { ok: true } | { ok: false; reason: LoginFailureReason };
@@ -101,11 +102,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } catch (err) {
             console.error('Logout error on server:', err);
         } finally {
-            try {
-                localStorage.removeItem('ccb_member_pass');
-            } catch {
-                // Ignore storage errors outside browser or in private mode.
-            }
+            // The pass cache (pointage signature, licence, phone) must not outlive the session on a shared phone.
+            clearCachedPass();
             setUser(null);
         }
     };

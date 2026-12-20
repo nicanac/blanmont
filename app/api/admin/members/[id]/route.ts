@@ -8,6 +8,18 @@ import {
 import { uniqueRoles } from '@/app/constants/roles';
 import { composeMemberName } from '@/app/lib/member-name';
 import { RecordIdSchema } from '@/app/lib/validation';
+import { revokeMemberSessions, sameRoles } from '@/app/lib/auth/session-epoch';
+
+/** Ends the member's open sessions; a failed write is reported to the caller, never hidden. */
+async function revokeSessionsQuietly(id: string, why: string): Promise<boolean> {
+  try {
+    await revokeMemberSessions(id);
+    return true;
+  } catch (error) {
+    console.error(`Could not revoke the sessions of ${id} after ${why}:`, error);
+    return false;
+  }
+}
 
 /** Checks Owner immunity (even against non-owner admins) and delegated section restrictions against stored record. */
 async function delegatedDenial(
@@ -85,13 +97,23 @@ export async function PUT(request: NextRequest, context: RouteContext): Promise<
         ? composeMemberName(data.firstName, data.lastName)
         : '';
 
+    const nextRoles = Array.isArray(data.role) ? uniqueRoles(data.role) : null;
+    // Decided before the write: the roles the member signed in with are the ones on record right now.
+    const rolesChanged = Boolean(nextRoles && stored && !sameRoles(stored.role, nextRoles));
     await db.ref(`members/${id}`).update({
       ...data,
       ...(nameFromParts ? { name: nameFromParts } : {}),
       // Each role once: a save cleans the repeats older imports left (#262).
-      ...(Array.isArray(data.role) ? { role: uniqueRoles(data.role) } : {}),
+      ...(nextRoles ? { role: nextRoles } : {}),
       updatedAt: new Date().toISOString(),
     });
+
+    // The session cookie carries the roles it was issued with: a changed role ends the member's open
+    // sessions so the next sign-in picks the new ones up (a demoted admin keeps nothing for 14 days).
+    if (rolesChanged) {
+      const sessionsRevoked = await revokeSessionsQuietly(id, 'a role change');
+      return NextResponse.json({ success: true, sessionsRevoked });
+    }
 
     return NextResponse.json({ success: true });
   } catch (error) {
@@ -116,8 +138,10 @@ export async function DELETE(request: NextRequest, context: RouteContext): Promi
     const db = getAdminDatabase();
 
     await db.ref(`members/${id}`).remove();
+    // A deleted member's cookie would otherwise stay valid until it expires.
+    const sessionsRevoked = await revokeSessionsQuietly(id, 'deletion');
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, sessionsRevoked });
   } catch (error) {
     console.error('Error deleting member:', error);
     return NextResponse.json({ error: 'Failed to delete member' }, { status: 500 });

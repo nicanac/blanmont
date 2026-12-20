@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getAdminDatabase } from '@/app/lib/firebase/admin';
 import { getCalendarEvents } from '@/app/lib/firebase/calendar';
 import { getRideReviewSettings } from '@/app/lib/firebase/ride-review-settings';
-import { verifyCronRequest } from '@/app/lib/auth/cron';
+import { cronFailure, verifyCronRequest } from '@/app/lib/auth/cron';
 import { getBrusselsTodayIso } from '@/app/utils/date';
 import { addDaysIso } from '@/app/lib/poll-selection';
 import { sendRideReviewPushes, type RideReviewPushOutcome } from '@/app/lib/ride-review-push';
@@ -40,9 +40,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       { status: failed ? 500 : 200 }
     );
   } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    console.error('API Cron ride-review-push failed:', error);
-    return NextResponse.json({ success: false, error: msg }, { status: 500 });
+    return cronFailure('ride-review-push', error);
   }
 }
 

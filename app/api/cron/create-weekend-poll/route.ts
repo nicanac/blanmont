@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { autoCreateUpcomingWeekendPoll } from '@/app/lib/sondage-automation';
-import { verifyCronRequest } from '@/app/lib/auth/cron';
+import { cronFailure, verifyCronRequest } from '@/app/lib/auth/cron';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,18 +10,15 @@ export async function GET(request: Request): Promise<NextResponse> {
 
   try {
     const result = await autoCreateUpcomingWeekendPoll();
-    const statusCode = result.success ? 200 : 500;
-    return NextResponse.json(
-      {
-        ...result,
-        timestamp: new Date().toISOString(),
-      },
-      { status: statusCode }
-    );
+    const timestamp = new Date().toISOString();
+    if (!result.success) {
+      // The automation's own message (a database or validation error) stays in the server log.
+      console.error('[cron] create-weekend-poll failed:', result.error ?? result.message);
+      return NextResponse.json({ success: false, error: 'Internal error', timestamp }, { status: 500 });
+    }
+    return NextResponse.json({ ...result, timestamp }, { status: 200 });
   } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    console.error('API Cron create-weekend-poll failed:', error);
-    return NextResponse.json({ success: false, error: msg }, { status: 500 });
+    return cronFailure('create-weekend-poll', error);
   }
 }
 

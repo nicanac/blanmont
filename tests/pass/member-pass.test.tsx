@@ -234,6 +234,38 @@ describe('MemberPassClient (/profile/pass)', () => {
     });
   });
 
+  it('keeps the blood group and the ICE contact out of localStorage, on load and after an edit', async () => {
+    vi.mocked(getMemberProfileAction).mockResolvedValue({
+      ...mockProfile,
+      bloodGroup: 'O+',
+      iceContactName: 'Anne Durand',
+      iceContactPhone: '0471 11 22 33',
+    });
+    render(<MemberPassClient />);
+    expect(await screen.findByText('O+')).toBeInTheDocument();
+    await waitFor(() => expect(localStorage.getItem('cc_blanmont_member_pass_cache')).not.toBeNull());
+    expect(localStorage.getItem('cc_blanmont_member_pass_cache')).not.toMatch(/O\+|Anne Durand|0471 11 22 33/);
+
+    fireEvent.click(screen.getAllByRole('button', { name: /Modifier/i })[0]);
+    pick(screen.getByLabelText(/Groupe sanguin/i), 'AB-');
+    fireEvent.click(screen.getByRole('button', { name: /Enregistrer/i }));
+    await waitFor(() => expect(updateMemberEmergencyAction).toHaveBeenCalled());
+
+    // The edit rewrites the cache: it must still carry none of the health data.
+    expect(localStorage.getItem('cc_blanmont_member_pass_cache')).not.toMatch(/AB-|bloodGroup|iceContact/);
+  });
+
+  it('strips a legacy cache entry that still holds health data when the pass opens offline', async () => {
+    localStorage.setItem(
+      'cc_blanmont_member_pass_cache',
+      JSON.stringify({ ...mockProfile, bloodGroup: 'B+', iceContactName: 'Legacy Contact' })
+    );
+    vi.mocked(getMemberProfileAction).mockRejectedValue(new Error('Network error'));
+    render(<MemberPassClient />);
+    expect(await screen.findByText('Hors-Ligne')).toBeInTheDocument();
+    expect(localStorage.getItem('cc_blanmont_member_pass_cache')).not.toMatch(/B\+|Legacy Contact/);
+  });
+
   it('displays warnings and action prompt when ICE or FFBC license is missing', async () => {
     vi.mocked(getMemberProfileAction).mockResolvedValue({
       id: 'member-101',

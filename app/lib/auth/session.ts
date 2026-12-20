@@ -13,6 +13,7 @@ import {
   isOwnerEmail,
   type SessionUser,
 } from './session-token';
+import { isSessionRevoked } from './session-epoch';
 import {
   VIEW_AS_COOKIE_NAME,
   VIEW_AS_FLAG_COOKIE_NAME,
@@ -113,7 +114,9 @@ export async function clearSessionCookie(): Promise<void> {
 }
 
 async function identityFrom(realToken: string | undefined, viewAsToken: string | undefined): Promise<EffectiveIdentity> {
-  const real = await verifySessionToken(realToken);
+  let real = await verifySessionToken(realToken);
+  // A role change, a password reset or a deletion moved the member's session epoch past this token (session-epoch.ts).
+  if (real && (await isSessionRevoked(real))) real = null;
   // The view-as cookie is only read for a signed-in user; resolveEffectiveSession decides whether it counts.
   const viewAs = real && viewAsToken ? await verifyViewAsToken(viewAsToken) : null;
   return resolveEffectiveSession(real, viewAs);

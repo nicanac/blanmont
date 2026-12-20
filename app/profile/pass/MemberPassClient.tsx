@@ -27,9 +27,9 @@ import {
 } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 import { SITE_URL } from '@/app/constants/site';
+import { readCachedPass, writeCachedPass } from '@/app/lib/member-pass-cache';
 import {
   COTISATION_LABEL,
-  LOCAL_STORAGE_PASS_KEY,
   editFormFrom,
   type MemberPassData,
   type PassEditForm,
@@ -80,20 +80,12 @@ export default function MemberPassClient(): React.ReactElement {
       // First try to load from local storage cache for instant rendering (strictly scoped to the signed-in user).
       let cachedSig: string | undefined;
       if (user) {
-        try {
-          const cached = localStorage.getItem(LOCAL_STORAGE_PASS_KEY);
-          if (cached) {
-            const parsed = JSON.parse(cached) as MemberPassData;
-            if (parsed.id === user.id) {
-              cachedSig = parsed.pointageSig;
-              setMemberData(parsed);
-              setEditForm(editFormFrom(parsed));
-            } else {
-              localStorage.removeItem(LOCAL_STORAGE_PASS_KEY);
-            }
-          }
-        } catch (e) {
-          console.warn('Could not read cached pass:', e);
+        // Another member's entry is dropped and a legacy one loses its health data (member-pass-cache).
+        const cached = readCachedPass<MemberPassData>(user.id);
+        if (cached) {
+          cachedSig = cached.pointageSig;
+          setMemberData(cached);
+          setEditForm(editFormFrom(cached));
         }
       }
 
@@ -131,20 +123,8 @@ export default function MemberPassClient(): React.ReactElement {
             setIsOfflineCache(false);
             setEditForm(editFormFrom(data));
 
-            // Persist non-sensitive pass fields for offline QR/check-in while keeping GDPR Art. 9
-            // health data (bloodGroup) and emergency contact details in memory only.
-            try {
-              const {
-                bloodGroup: _bloodGroup,
-                iceContactName: _iceName,
-                iceContactPhone: _icePhone,
-                iceRelationship: _iceRel,
-                ...offlineSafeData
-              } = data;
-              localStorage.setItem(LOCAL_STORAGE_PASS_KEY, JSON.stringify(offlineSafeData));
-            } catch (err) {
-              console.warn('Could not cache pass locally:', err);
-            }
+            // Offline QR/check-in cache: the blood group and the emergency contact stay in memory.
+            writeCachedPass(data);
           }
         } catch (err) {
           console.error('Error fetching member profile:', err);
@@ -221,15 +201,8 @@ END:VCARD`;
 
       setMemberData((prev) => (prev ? { ...prev, ...editForm } : null));
 
-      // Update local storage cache
-      if (memberData) {
-        const updated = { ...memberData, ...editForm };
-        try {
-          localStorage.setItem(LOCAL_STORAGE_PASS_KEY, JSON.stringify(updated));
-        } catch {
-          // ignore cache errors
-        }
-      }
+      // Update the offline cache (same filter as the first load: no health data, no ICE contact).
+      if (memberData) writeCachedPass({ ...memberData, ...editForm });
 
       setIsEditingData(false);
       toast.success('Carte de membre et contact ICE mis à jour.', { id: toastId });

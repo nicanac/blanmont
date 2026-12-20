@@ -4,6 +4,21 @@ import { getAuth, Auth } from 'firebase-admin/auth';
 import { getStorage, Storage } from 'firebase-admin/storage';
 import { installAuthGuard, installReferenceGuard } from '../auth/simulation-guard';
 
+/**
+ * A server without a usable service account must not boot an Admin SDK app anyway. In production the SDK
+ * would fall back on whatever Google application-default identity the host happens to have (or hang
+ * retrying the metadata server): the site looks healthy while every read fails or runs as the wrong
+ * principal. Production therefore fails closed. `next build`, the emulator, dev and tests keep the
+ * credential-less app, and so does a deployment with no database configured at all (it runs on its
+ * built-in sample data and never reaches the SDK; the SDK itself refuses a database URL it cannot find).
+ */
+function credentialLessAppAllowed(): boolean {
+  if (process.env.NODE_ENV !== 'production') return true;
+  if (process.env.NEXT_PHASE === 'phase-production-build') return true;
+  if (process.env.FIREBASE_DATABASE_EMULATOR_HOST) return true;
+  return !process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL;
+}
+
 // Firebase Admin configuration
 export const getAdminApp = (): App => {
   const existingApps = getApps();
@@ -35,10 +50,17 @@ export const getAdminApp = (): App => {
         storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
       });
     } catch (error) {
-      console.error('Failed to parse FIREBASE_SERVICE_ACCOUNT_KEY:', error);
+      // Only the error's name: a JSON.parse message quotes the start of the key it choked on.
+      console.error('Failed to read the Firebase service account key:', error instanceof Error ? error.name : 'unknown error');
     }
   } else {
     console.warn('FIREBASE_SERVICE_ACCOUNT_KEY not found in environment variables.');
+  }
+
+  if (!credentialLessAppAllowed()) {
+    throw new Error(
+      'Firebase Admin credentials are missing or unreadable (FIREBASE_SERVICE_ACCOUNT_KEY or FIREBASE_SERVICE_ACCOUNT_KEY_B64): refusing to start without them in production.'
+    );
   }
 
   // Fallback: Initialize without credentials (for local development with emulator)

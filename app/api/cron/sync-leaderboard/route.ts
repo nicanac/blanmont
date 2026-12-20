@@ -12,7 +12,7 @@ import {
 import type { CalendarEvent } from '@/app/types';
 import { calculateMemberCarres } from '@/app/lib/carreVert';
 import { keptPollAttendance, sameDates } from '@/app/lib/attendance-sync-keep';
-import { verifyCronRequest } from '@/app/lib/auth/cron';
+import { cronFailure, verifyCronRequest } from '@/app/lib/auth/cron';
 import { getLeaderboardSheetCsvUrl, LEADERBOARD_SHEET_MISSING_ERROR } from '@/app/lib/leaderboard-sheet';
 
 export const dynamic = 'force-dynamic'; // Ensure no caching for this route
@@ -266,8 +266,7 @@ export async function GET(request?: Request) {
         });
 
     } catch (error) {
-        console.error('Leaderboard sync failed:', error);
-        return NextResponse.json({ error: String(error) }, { status: 500 });
+        return cronFailure('sync-leaderboard', error);
     }
 }
 
