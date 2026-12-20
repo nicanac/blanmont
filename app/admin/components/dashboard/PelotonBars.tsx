@@ -16,7 +16,7 @@ import type { PollSlot } from '@/app/types';
 export const GROUP_ROAD_BAR: Record<PaceGroupCode, string> = {
   A: 'fill-brand-vif',
   B: 'fill-ambre',
-  BC: 'fill-paper stroke-ambre-ink dark:fill-night',
+  BC: 'fill-paper stroke-ambre-ink dark:fill-night dark:stroke-ambre',
   C: 'fill-paper stroke-ink dark:fill-night dark:stroke-snow-2',
   VTT: 'fill-vert dark:fill-vert-vif',
   Gravel: 'fill-bistre',
