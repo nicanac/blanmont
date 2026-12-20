@@ -7,6 +7,7 @@ import { StarIcon } from '@heroicons/react/20/solid';
 import type { EventReview } from '../types';
 import { useGroupLabels } from '../context/GroupLabelsContext';
 import { parseDateInfo } from '../lib/carreVert';
+import { canOptimizeImage } from '@/app/lib/image-optimizable';
 
 function getInitials(name: string): string {
   if (!name) return 'CC';
@@ -59,7 +60,7 @@ export default function ReviewCard({
                 src={rev.memberPhotoUrl}
                 alt={rev.memberName}
                 fill
-                unoptimized
+                unoptimized={!canOptimizeImage(rev.memberPhotoUrl)}
                 sizes="40px"
                 className="object-cover"
               />

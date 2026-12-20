@@ -42,6 +42,11 @@ const nextConfig: NextConfig = {
     '/admin/events/import': ['./node_modules/@napi-rs/canvas*/**', './node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs'],
   },
   images: {
+    // AVIF first, WebP for browsers without it (the Accept header decides). Optimized renditions stay
+    // a week in the cache instead of Next's 4 hours: the sources are content-addressed (Cloudinary,
+    // Google, Firebase) or ship with a deploy, and the cache starts empty with every container.
+    formats: ['image/avif', 'image/webp'],
+    minimumCacheTTL: 60 * 60 * 24 * 7,
     remotePatterns: [
       {
         protocol: 'https',

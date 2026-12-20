@@ -151,7 +151,7 @@ export default function BlogCard({ post, featured = false }: BlogCardProps): Rea
                   src={post.authorAvatar!}
                   alt=""
                   fill
-                  unoptimized
+                  unoptimized={!canOptimizeImage(post.authorAvatar)}
                   onError={() => setAvatarError(true)}
                   className="object-cover"
                   sizes="28px"

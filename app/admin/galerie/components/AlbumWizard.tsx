@@ -12,6 +12,7 @@ import { googlePhotoThumbnail, isGooglePhotosShareUrl } from '@/app/lib/googlePh
 import { Select, type SelectOption } from '@/app/components/ui/Select';
 import type { AlbumRideOption, AlbumTraceOption } from '@/app/lib/album-links';
 import { formatShortDate } from '@/app/utils/date';
+import { canOptimizeImage } from '@/app/lib/image-optimizable';
 
 type Category = 'Sorties' | 'Ardennes & Stages' | 'Événements' | 'Équipements';
 
@@ -487,7 +488,7 @@ export default function AlbumWizard({
                       src={form.coverUrl}
                       alt="Aperçu de la couverture"
                       fill
-                      unoptimized
+                      unoptimized={!canOptimizeImage(form.coverUrl)}
                       sizes="208px"
                       className="object-cover"
                       onError={() => setCoverFailed(true)}

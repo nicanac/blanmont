@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import { usablePhotoUrl } from '@/app/utils/equipment';
+import { canOptimizeImage } from '@/app/lib/image-optimizable';
 
 interface EquipmentPhotoProps {
   /** Stored product photo URL; may be empty or point at a file that was never shipped. */
@@ -24,5 +25,5 @@ export default function EquipmentPhoto({ src, alt, sizes, fallback, className = 
 
   if (!url || failedUrl === url) return <>{fallback}</>;
 
-  return <Image src={url} alt={alt} fill unoptimized sizes={sizes} onError={() => setFailedUrl(url)} className={className} />;
+  return <Image src={url} alt={alt} fill unoptimized={!canOptimizeImage(url)} sizes={sizes} onError={() => setFailedUrl(url)} className={className} />;
 }

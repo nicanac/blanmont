@@ -6,6 +6,7 @@ import { HeartLineMark } from '@/app/components/brand/HeartLineMark';
 import { RouteThumb } from '@/app/components/carte/RouteThumb';
 import { polylineToShape } from '../lib/route-shape';
 import { cn } from '@/app/utils/cn';
+import { canOptimizeImage } from '@/app/lib/image-optimizable';
 
 interface TraceArtworkProps {
   name: string;
@@ -55,7 +56,7 @@ export default function TraceArtwork({
           src={activePhoto}
           alt={alt}
           fill
-          unoptimized
+          unoptimized={!canOptimizeImage(activePhoto)}
           priority={priority}
           fetchPriority={priority ? 'high' : undefined}
           decoding="async"

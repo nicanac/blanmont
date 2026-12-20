@@ -54,6 +54,7 @@ import HeroTutorialModal from './components/HeroTutorialModal';
 import { useAdminTours } from '../components/tours/adminTours';
 import { cn } from '@/app/utils/cn';
 import { Select } from '@/app/components/ui/Select';
+import { canOptimizeImage } from '@/app/lib/image-optimizable';
 
 const AVAILABLE_ICONS: { type: HeroIconType; label: string; icon: React.ElementType }[] = [
   { type: 'pin', label: 'Lieu / Épingle', icon: MapPinIcon },
@@ -523,7 +524,7 @@ export default function AdminHeroPage(): React.ReactElement {
                             }
                             alt={slide.alt || 'Slide miniature'}
                             fill
-                            unoptimized
+                            unoptimized={failedThumbnails[slide.id || index] ? false : !canOptimizeImage(slide.url)}
                             referrerPolicy="no-referrer"
                             sizes="112px"
                             style={{ objectPosition: slide.position || 'center center' }}

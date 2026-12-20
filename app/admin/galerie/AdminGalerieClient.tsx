@@ -39,6 +39,7 @@ import FilterChips from '../components/FilterChips';
 import { useTableSort } from '../components/useTableSort';
 import { SortableTh, TableSortPicker, TableSortStatus } from '../components/SortableTable';
 import type { SortColumns } from '../components/table-sort';
+import { canOptimizeImage } from '@/app/lib/image-optimizable';
 
 /** Cover thumbnail; a dead URL shows a placeholder instead of a broken-image icon. */
 function AlbumCover({ src, title }: { src: string; title: string }): React.ReactElement {
@@ -54,7 +55,7 @@ function AlbumCover({ src, title }: { src: string; title: string }): React.React
           src={src}
           alt={title}
           fill
-          unoptimized
+          unoptimized={!canOptimizeImage(src)}
           sizes="80px"
           className="object-cover"
           onError={() => setFailed(true)}

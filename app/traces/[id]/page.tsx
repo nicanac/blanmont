@@ -36,6 +36,7 @@ import {
   sectionTitle,
 } from './sheet-skeletons';
 import { OG_IMAGE } from '@/app/constants/site';
+import { canOptimizeImage } from '@/app/lib/image-optimizable';
 
 // Revalidate hourly (mutating actions bust via revalidateTag('traces', { expire: 0 }))
 export const revalidate = 3600;
@@ -262,7 +263,7 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
                           src={url}
                           alt={`Photo ${i + 1} de la sortie`}
                           fill
-                          unoptimized
+                          unoptimized={!canOptimizeImage(url)}
                           sizes="(max-width: 640px) 50vw, 25vw"
                           className="object-cover"
                         />

@@ -91,7 +91,7 @@ In the app, import the React components from `app/components`. Outside it (email
 
 ## Not synced
 
-- **Fonts:** Archivo is served by Google Fonts / `next/font`; no font files are kept here. The five `.woff2` files in `public/fonts` are unidentified build subsets and were left out.
+- **Fonts:** Archivo is served by Google Fonts / `next/font`; no font files are kept here (the five unidentified `.woff2` build subsets that sat in `public/fonts` were deleted: nothing referenced them).
 - **Components:** static renditions (HTML + `bundle.css`), hand-written from the source files named in each card. The React components were not bundled (`Button` needs `class-variance-authority`, `SheetHeader` needs the territory map and Next.js).
 - **Left out:** `TerritoryMap`, `WindField`, `WindRose`, `WeatherGlyph`, `RoadSwatch`, `GeodeticMark` as a component (its mark is an asset), `Navbar`, `Footer`, `NextRideCard`, `GpxStatsDisplay`, `Tooltip`, `Spinner`, `MapPreview`, parallax helpers.
 - **Drift between docs and code:** resolved on 2026-11-28: `DESIGN.md` and `.impeccable/design.json` now carry `font-narrow` 87.5%, the shadow scale `shadow-2xs`…`shadow-2xl`, `ease-plot` / `ease-stamp` and every colour of `globals.css`.
