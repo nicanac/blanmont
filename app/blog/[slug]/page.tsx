@@ -1,4 +1,5 @@
 import React from 'react';
+import { canOptimizeImage } from '@/app/lib/image-optimizable';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -135,7 +136,7 @@ export default async function BlogPostPage({
                 src={post.coverImage}
                 alt={post.title}
                 fill
-                unoptimized
+                unoptimized={!canOptimizeImage(post.coverImage)}
                 priority
                 sizes="(max-width: 1280px) 100vw, 1216px"
                 className="object-cover"

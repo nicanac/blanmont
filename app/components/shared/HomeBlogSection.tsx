@@ -1,4 +1,5 @@
 import React from 'react';
+import { canOptimizeImage } from '@/app/lib/image-optimizable';
 import Image from 'next/image';
 import Link from 'next/link';
 import { BlogPost } from '../../types';
@@ -76,7 +77,7 @@ export default function HomeBlogSection({
                   src={featuredPost.coverImage}
                   alt={featuredPost.title}
                   fill
-                  unoptimized
+                  unoptimized={!canOptimizeImage(featuredPost.coverImage)}
                   sizes="(max-width: 1024px) 100vw, 58vw"
                   className="object-cover transition-transform duration-700 ease-(--ease-plot) group-hover:scale-[1.03]"
                 />

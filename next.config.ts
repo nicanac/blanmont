@@ -143,6 +143,14 @@ export default withSentryConfig(nextConfig, {
   // Only print logs for uploading source maps in CI
   silent: !process.env.CI,
 
+  // Smaller client bundle: drop the SDK's debug logging and the replay iframe / shadow-DOM
+  // capture code (replay itself stays, loaded lazily in instrumentation-client.ts).
+  bundleSizeOptimizations: {
+    excludeDebugStatements: true,
+    excludeReplayIframe: true,
+    excludeReplayShadowDom: true,
+  },
+
   // Upload a larger set of source maps for prettier stack traces
   widenClientFileUpload: true,
 });
