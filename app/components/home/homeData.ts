@@ -144,11 +144,13 @@ export function formatDistance(distances?: string): string | null {
 // Poll titles are humanized in app/lib/pollTitle (shared with /sondage); kept importable from here.
 export { humanizePollTitle };
 
-/** Expands the club's shorthand for its meeting point ("FECHERE") into its place name. */
+/** Expands club shorthand ("FECHERE", "FECHERE FECHERE - 13h", "Place de Féchère") cleanly. */
 export function humanizeAddress(address?: string): string | null {
   if (!address) return null;
   const trimmed = address.trim();
   if (!trimmed) return null;
   if (/^f[ée]ch[èe]re$/i.test(trimmed)) return 'Place de la Féchère';
-  return trimmed;
+  return trimmed
+    .replace(/\b(?:F[ÉE]CH[ÈE]RE(?:\s+F[ÉE]CH[ÈE]RE)+)\b/gi, 'Place de la Féchère')
+    .replace(/\bPlace\s+de\s+F[ée]ch[èe]re\b/gi, 'Place de la Féchère');
 }

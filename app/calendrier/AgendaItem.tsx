@@ -7,6 +7,7 @@ import RideWeatherBadge from '../components/ui/RideWeatherBadge';
 import { parseDateInfo } from '../lib/carreVert';
 import type { CalendarAttendee } from '../lib/poll-attendance';
 import { rideTraceLinks } from '../lib/ride-traces';
+import { humanizeAddress } from '../components/home/homeData';
 import {
   PencilSquareIcon,
   MapPinIcon,
@@ -116,13 +117,13 @@ export default function AgendaItem({
 
   // Status chips: only what sets a ride apart. Every weekend ride is a club ride, so no chip says so.
   const chips: ReactNode[] = [];
-  if (isNextRide) {
+  if (isNextRide && !isPast) {
     chips.push(
       <Badge key="next" variant="brand-solid" size="sm" icon={LiveDot}>
         Prochaine sortie
       </Badge>
     );
-  } else if (isToday) {
+  } else if (isToday && !isPast) {
     chips.push(
       <Badge key="today" variant="neutral" size="sm">
         Aujourd&apos;hui
@@ -226,7 +227,7 @@ export default function AgendaItem({
                 aria-haspopup="dialog"
                 className="cursor-pointer text-left transition-colors duration-150 group-hover/ride:text-brand-strong focus-visible:outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-brand dark:group-hover/ride:text-brand-soft"
               >
-                {event.location}
+                {humanizeAddress(event.location) ?? event.location}
                 <span className="sr-only">, {fullDateStr}</span>
               </button>
             </h3>
@@ -252,7 +253,7 @@ export default function AgendaItem({
               {event.address && (
                 <li className="inline-flex min-w-0 items-start gap-1.5">
                   <MapPinIcon className="mt-0.5 size-4 shrink-0 text-ink-3 dark:text-snow-3" aria-hidden="true" />
-                  <span className="min-w-0 break-words">{event.address}</span>
+                  <span className="min-w-0 break-words">{humanizeAddress(event.address) ?? event.address}</span>
                 </li>
               )}
             </ul>
@@ -263,7 +264,7 @@ export default function AgendaItem({
                 <ArrowTurnDownRightIcon className="mt-0.5 size-4 shrink-0 text-ambre-ink dark:text-ambre" aria-hidden="true" />
                 {/* Wraps: the rain plan is a key fact, never cut by an ellipsis (#346). */}
                 <span className="min-w-0 text-pretty">
-                  <span className="font-semibold text-ink dark:text-snow">Raccourci&nbsp;:</span> {event.alternative}
+                  <span className="font-semibold text-ink dark:text-snow">Raccourci&nbsp;:</span> {humanizeAddress(event.alternative) ?? event.alternative}
                 </span>
               </p>
             )}

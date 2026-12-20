@@ -2,6 +2,7 @@ import React from 'react';
 import { RouteThumb } from '@/app/components/carte/RouteThumb';
 import { SegmentBar } from '@/app/components/carte/SegmentBar';
 import { formatKm, formatMeters, formatNumber } from '@/app/utils/format';
+import { parseDirection } from '@/app/utils/direction';
 import { cn } from '@/app/utils/cn';
 import type { Trace } from '@/app/types';
 import type { SaturdayRideCandidateMeta } from '../lib/derived-ride';
@@ -128,7 +129,11 @@ export default function CandidateComparison({
                     {f.traceId === flattest && tag('Le plus plat')}
                     {f.traceId === hilliest && tag('Le plus vallonné')}
                   </td>
-                  {showDirection && <td className="px-3 py-2 align-middle">{f.direction ?? '—'}</td>}
+                  {showDirection && (
+                    <td className="px-3 py-2 align-middle">
+                      {f.direction ? (parseDirection(f.direction)?.label ?? f.direction) : '—'}
+                    </td>
+                  )}
                   <td className={cn('py-2 pl-3 text-right align-middle font-bold')}>
                     {share && total > 0 ? `${share.votes} · ${share.percent} %` : '0'}
                   </td>

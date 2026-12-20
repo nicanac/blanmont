@@ -142,10 +142,10 @@ export default function CalendarView({
     return orderAgendaEvents(inMonth, (e) => isEventDone(e.isoDate, e.departure));
   }, [events, year, month, filterType]);
 
-  // Next immediate scheduled event for highlighting
+  // Next immediate scheduled event for highlighting (never a ride that has already finished).
   const nextScheduledEventId = useMemo(() => {
     const future = events
-      .filter((e) => e.isoDate >= todayStr)
+      .filter((e) => e.isoDate >= todayStr && !isEventDone(e.isoDate, e.departure))
       .sort((a, b) => a.isoDate.localeCompare(b.isoDate));
     return future.length > 0 ? future[0].id : null;
   }, [events, todayStr]);
