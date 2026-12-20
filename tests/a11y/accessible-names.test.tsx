@@ -115,10 +115,11 @@ describe('Back-office top bar', () => {
 
   it('names every icon-only control of the bar', () => {
     renderTopbar();
+    // « Rechercher » prints its text and the shortcut: the name starts with what is printed (WCAG 2.5.3).
     for (const name of [
       'Ouvrir le menu',
       'Replier la barre latérale',
-      'Rechercher',
+      /^Rechercher/,
       'Guide et raccourcis d’administration',
     ]) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument();

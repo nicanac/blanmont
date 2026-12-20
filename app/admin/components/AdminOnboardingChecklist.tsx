@@ -303,7 +303,7 @@ export default function AdminOnboardingChecklist({
             </span>
             <span
               className={`font-bold tabular-nums font-narrow ${
-                isAllComplete ? 'text-vert dark:text-vert-strong' : 'text-brand'
+                isAllComplete ? 'text-vert dark:text-vert-strong' : 'text-brand-strong dark:text-brand-soft'
               }`}
             >
               {progressPercent}%
@@ -341,7 +341,7 @@ export default function AdminOnboardingChecklist({
                     onClick={(e) => toggleTask(step.id, e)}
                     className="mt-0.5 shrink-0 rounded text-ink-3 hover:text-brand transition-colors focus:outline-none"
                     title={completed ? 'Marquer comme non fait' : 'Marquer comme complété'}
-                    aria-label={`${completed ? 'Marquer comme non fait' : 'Marquer comme complété'} : ${step.title}`}
+                    aria-label={`Étape ${index + 1} : ${completed ? 'marquer comme non fait' : 'marquer comme complété'} : ${step.title}`}
                   >
                     {completed ? (
                       <CheckCircleSolidIcon className="h-5 w-5 text-vert dark:text-vert-strong" aria-hidden="true" />
