@@ -1,4 +1,10 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+
+// The suite exercises the in-memory store: it must not depend on a Firebase key present in the environment (CI).
+vi.mock('@/app/lib/firebase/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/app/lib/firebase/client')>()),
+  isMockMode: true,
+}));
 import {
   getPhotoAlbums,
   getPhotoAlbumById,
