@@ -206,11 +206,10 @@ export default function AdminTopbar({
           onClick={onOpenCommandPalette}
           className={`${CONTROL_BOX} ${CONTROL_FRAME} gap-2 xl:px-3`}
           title="Rechercher (⌘K)"
-          aria-label="Rechercher"
         >
           <MagnifyingGlassIcon className="h-4 w-4" aria-hidden="true" />
           <span className="hidden text-xs font-medium xl:inline">Rechercher…</span>
-          <kbd className="hidden h-5 items-center rounded-sm border border-line bg-paper px-1.5 font-mono text-xs leading-none text-ink-3 xl:inline-flex dark:border-night-line-strong dark:bg-night-line">
+          <kbd className="hidden h-5 items-center rounded-sm border border-line bg-paper px-1.5 font-mono text-xs leading-none text-ink-3 xl:inline-flex dark:border-night-line-strong dark:bg-night-line dark:text-snow-3">
             ⌘K
           </kbd>
         </button>

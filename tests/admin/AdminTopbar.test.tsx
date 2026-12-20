@@ -79,7 +79,7 @@ describe('AdminTopbar breadcrumb', () => {
   it('gives the topbar controls a 44px target below 640px', () => {
     nav.pathname = '/admin';
     renderTopbar();
-    for (const name of ['Rechercher', 'Nouveau', 'Guide et raccourcis d’administration']) {
+    for (const name of [/^Rechercher/, 'Nouveau', 'Guide et raccourcis d’administration']) {
       expect(screen.getByRole('button', { name }).className).toContain('min-h-11');
     }
     expect(screen.getByRole('link', { name: /Voir le site/ }).className).toContain('min-h-11');
@@ -91,7 +91,7 @@ describe('AdminTopbar controls row', () => {
     nav.pathname = '/admin';
     renderTopbar();
     const controls = [
-      screen.getByRole('button', { name: 'Rechercher' }),
+      screen.getByRole('button', { name: /^Rechercher/ }),
       screen.getByRole('button', { name: 'Nouveau' }),
       screen.getByRole('button', { name: 'Guide et raccourcis d’administration' }),
       screen.getByRole('button', { name: /Passer en mode/ }),

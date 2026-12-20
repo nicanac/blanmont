@@ -140,7 +140,6 @@ function Compass({
             aria-pressed={active}
             disabled={!active && count === 0}
             onClick={() => onToggle(code)}
-            aria-label={`${directionLabel(code)}, ${count} parcours`}
             title={directionLabel(code)}
             className={cn(
               'flex size-14 flex-col items-center justify-center gap-0.5 rounded-sm border font-narrow transition-colors duration-150',
@@ -156,6 +155,8 @@ function Compass({
               {code}
             </span>
             <span className={cn('text-legend tabular-nums', active ? 'opacity-80' : 'text-ink-3 dark:text-snow-3')}>{count}</span>
+            {/* The name starts with what is printed (« NO 0 »), then says it in words (WCAG 2.5.3 label in name). */}
+            <span className="sr-only">{` : ${directionLabel(code)}, ${count} parcours`}</span>
           </button>
         );
       })}
