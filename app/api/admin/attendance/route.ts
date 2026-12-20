@@ -32,6 +32,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   try {
     const { searchParams } = new URL(request.url);
     const eventId = searchParams.get('eventId');
+    if (eventId && !RecordIdSchema.safeParse(eventId).success) {
+      return NextResponse.json({ error: 'Identifiant de sortie invalide' }, { status: 400 });
+    }
     const db = getAdminDatabase();
 
     if (eventId) {

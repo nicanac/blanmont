@@ -239,6 +239,8 @@ export async function convertTrialRequestToMember(
   memberOverrides?: Partial<Member>
 ): Promise<{ success: boolean; memberId?: string; error?: string }> {
   try {
+    // The new member's id is generated below: an override can never pick it.
+    const { id: _ignoredId, ...allowedOverrides } = memberOverrides ?? {};
     const prospect = await getTrialRequestById(id);
     if (!prospect) {
       return { success: false, error: 'Demande de sortie d\'essai introuvable' };
@@ -257,7 +259,7 @@ export async function convertTrialRequestToMember(
       role: ['Membre'],
       bio: prospect.message || `Candidat issu des sorties d'essai (Groupe ${prospect.preferredGroup} - ${prospect.bikeType}).`,
       photoUrl: '',
-      ...memberOverrides,
+      ...allowedOverrides,
     };
 
     if (isMockMode) {

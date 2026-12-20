@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { RecordIdSchema } from '@/app/lib/validation';
 import {
   updateTrialRequestStatus,
   updateTrialRequest,
@@ -17,7 +18,7 @@ export async function updateProspectStatusAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     await requireSectionAccess('prospects');
-    if (!id) return { success: false, error: 'Identifiant manquant' };
+    if (!RecordIdSchema.safeParse(id).success) return { success: false, error: 'Identifiant manquant ou invalide' };
     const success = await updateTrialRequestStatus(id, status);
     if (!success) {
       return { success: false, error: 'Échec de la mise à jour du statut' };
@@ -42,7 +43,7 @@ export async function updateProspectDetailsAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     await requireSectionAccess('prospects');
-    if (!id) return { success: false, error: 'Identifiant manquant' };
+    if (!RecordIdSchema.safeParse(id).success) return { success: false, error: 'Identifiant manquant ou invalide' };
     const success = await updateTrialRequest(id, data);
     if (!success) {
       return { success: false, error: 'Échec de la sauvegarde des informations' };
@@ -61,7 +62,7 @@ export async function convertProspectToMemberAction(
 ): Promise<{ success: boolean; memberId?: string; error?: string }> {
   try {
     const session = await requireSectionAccess('prospects');
-    if (!id) return { success: false, error: 'Identifiant manquant' };
+    if (!RecordIdSchema.safeParse(id).success) return { success: false, error: 'Identifiant manquant ou invalide' };
     // Overrides can carry roles or identity fields: admin-only, like role assignment.
     if (overrides && !isSessionAdmin(session)) {
       return { success: false, error: 'Seul un administrateur peut personnaliser la fiche du nouveau membre (rôles, e-mail).' };
@@ -85,7 +86,7 @@ export async function deleteProspectAction(
 ): Promise<{ success: boolean; error?: string }> {
   try {
     await requireSectionAccess('prospects');
-    if (!id) return { success: false, error: 'Identifiant manquant' };
+    if (!RecordIdSchema.safeParse(id).success) return { success: false, error: 'Identifiant manquant ou invalide' };
     const success = await deleteTrialRequest(id);
     if (!success) {
       return { success: false, error: 'Échec de la suppression' };

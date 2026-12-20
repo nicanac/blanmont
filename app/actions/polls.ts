@@ -189,6 +189,7 @@ export async function createWeekendPollAction(data: Omit<WeekendPoll, 'id' | 'cr
  */
 export async function updateWeekendPollAction(id: string, updates: Partial<WeekendPoll>) {
   await requireSectionAccess('sondages');
+  if (!RecordIdSchema.safeParse(id).success) throw new Error('Identifiant de sondage invalide.');
   const result = await updateWeekendPoll(id, updates);
   if (!result.success) {
     throw new Error(result.error || 'Échec de la mise à jour du sondage.');
@@ -204,6 +205,7 @@ export async function updateWeekendPollAction(id: string, updates: Partial<Weeke
  */
 export async function deleteWeekendPollAction(id: string) {
   await requireSectionAccess('sondages');
+  if (!RecordIdSchema.safeParse(id).success) throw new Error('Identifiant de sondage invalide.');
   const result = await deleteWeekendPoll(id);
   if (!result.success) {
     throw new Error(result.error || 'Échec de la suppression du sondage.');

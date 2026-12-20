@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { RecordIdSchema } from '@/app/lib/validation';
 import { getTrace } from '@/app/lib/firebase';
 import { renderTraceMapImage } from '@/app/lib/trace-map-image';
 
@@ -14,6 +15,9 @@ export async function GET(
 ): Promise<NextResponse> {
   try {
     const { id } = await params;
+    if (!RecordIdSchema.safeParse(id).success) {
+      return NextResponse.json({ error: 'Identifiant invalide' }, { status: 400 });
+    }
     const trace = await getTrace(id);
     if (!trace?.polyline?.trim()) {
       return NextResponse.json({ error: 'Map image unavailable' }, { status: 404 });
