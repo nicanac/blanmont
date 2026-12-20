@@ -4,6 +4,23 @@ All notable changes to **blanmont** are documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+
+## [0.156.4] - 2026-12-20
+
+### Fixed
+- fix(galerie): two albums created in the same millisecond no longer share one id (`3133e57b`)
+- fix(traces): without a database the sample route opens its own page instead of a 404 (`3814f4c4`)
+- fix(a11y): buttons are named after what they show, and four low-contrast texts are readable (`4c1bcb62`)
+- fix(design): the blog tour, route previews, placeholders, dates and page titles follow the club's design system (`4653ba07`)
+- fix(auth): sessions end when a role changes, a password is reset or a member is deleted, and health data stays off the phone's storage (`131c10a5`)
+- fix(design): on the night sheet the map tiles are dimmed and the GR3 group swatch keeps its amber outline (`b469aafa`)
+
+### Changed
+- refactor(admin): one « Ajouter une trace » flow replaces the duplicate trace import pages (`4470bdf8`)
+- perf(app): photos load lighter, resized and in AVIF or WebP, on the home, shop, equipment, review and admin pages (`e177890f`)
+
+### Chores
+- test(e2e): Playwright signs in, fails on console errors, runs on a phone and in the dark, and checks WCAG 2.2 AA (`8bede4fe`)
 ## [0.156.3] - 2026-12-20
 
 ### Changed
