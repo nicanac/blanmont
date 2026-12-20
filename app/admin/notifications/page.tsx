@@ -10,7 +10,7 @@ import NotificationsAdmin from './components/NotificationsAdmin';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Notifications | Administration CC Blanmont',
+  title: 'Notifications · Admin',
   description: 'Envoyer une notification aux membres qui les ont activées sur leur appareil.',
 };
 

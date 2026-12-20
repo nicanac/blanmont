@@ -6,7 +6,7 @@ import AffiliationsInbox from './components/AffiliationsInbox';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Affiliations | Administration CC Blanmont',
+  title: 'Affiliations · Admin',
   description: 'Bulletins d’affiliation reçus, confirmation du total, paiement et création des membres.',
 };
 

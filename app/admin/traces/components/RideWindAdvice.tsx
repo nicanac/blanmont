@@ -14,7 +14,7 @@ import {
   type RideWind,
   type WindFit,
 } from '@/app/lib/ride-wind';
-import { formatFrenchDate } from '@/app/utils/date';
+import { formatFrenchDate, getBrusselsTodayIso } from '@/app/utils/date';
 
 /** French prepositions before a compass point: « vers l’Ouest » but « vers le Nord ». */
 const vowel = (label: string): boolean => /^[EO]/.test(label);
@@ -30,7 +30,7 @@ const FORECAST_DAYS = 16;
 function forecastFrom(isoDate: string): string {
   const d = new Date(`${isoDate}T12:00:00`);
   d.setDate(d.getDate() - (FORECAST_DAYS - 1));
-  return formatFrenchDate(d.toISOString().slice(0, 10));
+  return formatFrenchDate(getBrusselsTodayIso(d));
 }
 
 const FIT_TEXT: Record<WindFit, { text: string; variant: 'success' | 'paper' | 'warning' }> = {

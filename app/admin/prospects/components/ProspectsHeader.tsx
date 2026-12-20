@@ -12,6 +12,7 @@ import { csvCell } from '@/app/lib/csv';
 import AdminPageHeader from '@/app/admin/components/AdminPageHeader';
 import ProspectsTutorialModal from './ProspectsTutorialModal';
 import { useAdminTours } from '@/app/admin/components/tours/adminTours';
+import { getBrusselsTodayIso } from '@/app/utils/date';
 
 interface ProspectsHeaderProps {
   prospects: TrialRideRequest[];
@@ -86,7 +87,7 @@ export default function ProspectsHeader({ prospects }: ProspectsHeaderProps): Re
     link.setAttribute('href', url);
     link.setAttribute(
       'download',
-      `prospects_cc_blanmont_${new Date().toISOString().split('T')[0]}.csv`
+      `prospects_cc_blanmont_${getBrusselsTodayIso()}.csv`
     );
     document.body.appendChild(link);
     link.click();

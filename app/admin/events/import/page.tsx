@@ -29,6 +29,7 @@ import {
 } from '../../components/admin-ui';
 import { toast } from 'sonner';
 import { classifyTraceLink, isBlockingTraceLink } from '@/app/lib/trace-link-validation';
+import { getBrusselsTodayIso } from '@/app/utils/date';
 
 /** Compact cells: the preview edits eight fields a row. */
 const previewThClass = cn(adminThClass, 'px-3');
@@ -121,7 +122,7 @@ export default function ImportEventsPage() {
 
   // Add empty row
   const handleAddManualRow = () => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = getBrusselsTodayIso();
     const newEvent: PreviewEventItem = {
       id: `manual-${Date.now()}`,
       isoDate: today,

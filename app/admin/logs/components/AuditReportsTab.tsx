@@ -11,6 +11,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { ActivityLog, ActivityStats } from '@/app/types/logging';
 import { csvCell } from '@/app/lib/csv';
+import { getBrusselsTodayIso } from '@/app/utils/date';
 
 interface Props {
   logs: ActivityLog[];
@@ -179,7 +180,7 @@ Sur la période de référence, la plateforme du club a enregistré **${reportMe
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `cc_blanmont_synthese_audit_${period}_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `cc_blanmont_synthese_audit_${period}_${getBrusselsTodayIso()}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

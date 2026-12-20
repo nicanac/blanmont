@@ -17,6 +17,7 @@ import UserJourneyExplorerTab from './components/UserJourneyExplorerTab';
 import AuditReportsTab from './components/AuditReportsTab';
 import { ActivityLog, ActivityStats, ReviewStatus } from '@/app/types/logging';
 import { csvCell } from '@/app/lib/csv';
+import { getBrusselsTodayIso } from '@/app/utils/date';
 
 export type LogReviewTab = 'triage' | 'analytics' | 'journeys' | 'reports';
 
@@ -225,7 +226,7 @@ export default function AdminLogsPage(): React.ReactElement {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `cc_blanmont_journal_activite_${new Date().toISOString().slice(0, 10)}.csv`;
+      link.download = `cc_blanmont_journal_activite_${getBrusselsTodayIso()}.csv`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

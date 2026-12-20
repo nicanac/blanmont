@@ -78,6 +78,32 @@ describe('design-system guard (app/)', () => {
     expect(offenders(/placeholder:text-snow-\d dark:placeholder:text-ink-\d/g)).toEqual([]);
   });
 
+  it('never prints a snow placeholder on a light field (audit 2026-12-20)', () => {
+    // placeholder:text-snow-* is the night ink: on paper it falls below 3:1. A light field takes
+    // placeholder:text-ink-3 and gives the night sheet its own dark:placeholder:text-snow-3.
+    expect(offenders(/(?<!dark:)placeholder:text-snow-\d/g)).toEqual([]);
+  });
+
+  it('draws the blog tour and the route preview from tokens, not hex (audit 2026-12-20)', () => {
+    const inked = ['admin/blog/components/BlogTour.tsx', 'components/ui/MapPreview.tsx'];
+    const hits = offenders(/#[0-9a-fA-F]{6}\b/g).filter((hit) => inked.some((file) => hit.startsWith(`${file}:`)));
+    expect(hits).toEqual([]);
+  });
+
+  it('reads "today" in the club\'s zone, not in UTC (audit 2026-12-20)', () => {
+    // new Date().toISOString().slice(0, 10) is yesterday between 00:00 and 02:00 in Brussels.
+    const hits = offenders(/new Date\(\)\.toISOString\(\)\.(?:slice\(0, ?10\)|split\('T'\)\[0\])/g);
+    expect(hits).toEqual([]);
+  });
+
+  it('gives a page a title without the site name: the root template adds it (audit 2026-12-20)', () => {
+    // '%s | CC Saint-Martin Blanmont' would print "Affiliations | Administration | CC Saint-Martin Blanmont".
+    const hits = offenders(/^\s*title:\s*['"`][^'"`]*\|/g).filter(
+      (hit) => /^admin\/.*\/page\.tsx:/.test(hit) || hit.startsWith('blog/[slug]/page.tsx:')
+    );
+    expect(hits).toEqual([]);
+  });
+
   it('draws routes, profiles and signal icons from tokens, not hex (visual audit 2026-12-04)', () => {
     const inked = ['features/traces/', 'securite/', 'admin/statistics/'];
     const hits = offenders(/['"]#[0-9a-fA-F]{3,8}['"]/g).filter((hit) => inked.some((dir) => hit.startsWith(dir)));

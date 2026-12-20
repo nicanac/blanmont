@@ -7,6 +7,7 @@ import L from 'leaflet';
 import type { GeoJsonObject } from 'geojson';
 import polylineCodec from '@mapbox/polyline';
 import { cn } from '@/app/utils/cn';
+import { inkColor } from '@/app/lib/inks';
 
 // Fix for default Leaflet marker icons in Next.js
 delete (L.Icon.Default.prototype as unknown as Record<string, unknown>)._getIconUrl;
@@ -61,11 +62,13 @@ export default function MapPreview({
   summaryPolyline,
   geoJson,
   positions: initialPositions,
-  strokeColor = '#e03e3e',
+  strokeColor,
   strokeWeight = 4,
   className = '',
   interactive = true,
 }: MapPreviewProps) {
+  // The route's ink is a token (read once per render), not a hex literal.
+  const stroke = strokeColor ?? inkColor('brand-vif');
   const decodedPositions = useMemo(() => {
     if (!summaryPolyline) return null;
     try {
@@ -115,10 +118,10 @@ export default function MapPreview({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         {geoJson && (
-          <GeoJSON data={geoJson} style={{ color: strokeColor, weight: strokeWeight }} />
+          <GeoJSON data={geoJson} style={{ color: stroke, weight: strokeWeight }} />
         )}
         {positions.length > 0 && !geoJson && (
-          <Polyline positions={positions} color={strokeColor} weight={strokeWeight} />
+          <Polyline positions={positions} color={stroke} weight={strokeWeight} />
         )}
         <FitBounds positions={positions} geoJson={geoJson} padding={interactive ? 30 : 16} />
       </MapContainer>

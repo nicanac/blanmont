@@ -55,6 +55,7 @@ import { useAdminTours } from '../components/tours/adminTours';
 import { cn } from '@/app/utils/cn';
 import { Select } from '@/app/components/ui/Select';
 import { canOptimizeImage } from '@/app/lib/image-optimizable';
+import { getBrusselsTodayIso } from '@/app/utils/date';
 
 const AVAILABLE_ICONS: { type: HeroIconType; label: string; icon: React.ElementType }[] = [
   { type: 'pin', label: 'Lieu / Épingle', icon: MapPinIcon },
@@ -276,7 +277,7 @@ export default function AdminHeroPage(): React.ReactElement {
         throw new Error('Échec de la génération du recadrage');
       }
 
-      const date = new Date().toISOString().split('T')[0];
+      const date = getBrusselsTodayIso();
       const cleanBaseName = cropFileName.replace(/[^a-zA-Z0-9.-]/g, '_').replace(/\.[^/.]+$/, '');
       const finalFileName = `${cleanBaseName}-crop.jpg`;
       const uploadPath = `hero/uploads/${date}-${finalFileName}`;

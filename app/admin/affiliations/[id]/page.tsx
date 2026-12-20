@@ -7,7 +7,7 @@ import AffiliationRequestDetail from '../components/AffiliationRequestDetail';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Demande d’affiliation | Administration CC Blanmont',
+  title: 'Demande d’affiliation · Admin',
 };
 
 export default async function AffiliationRequestPage({

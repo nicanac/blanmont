@@ -103,7 +103,7 @@ export default function FeedbackOverlay(): React.ReactElement {
         setFormError(data.error ?? 'Envoi impossible pour le moment.');
         return;
       }
-      toast.success('Merci ! Retour envoyé' + (data.issueNumber ? ' (#' + data.issueNumber + ')' : '') + '.');
+      toast.success('Merci, retour envoyé' + (data.issueNumber ? ' (#' + data.issueNumber + ')' : '') + '.');
       dialogRef.current?.close();
     } catch {
       setFormError('Envoi impossible pour le moment.');
@@ -149,7 +149,7 @@ export default function FeedbackOverlay(): React.ReactElement {
               type="button"
               onClick={() => dialogRef.current?.close()}
               aria-label="Fermer"
-              className="rounded-sm p-1 hover:bg-paper-2 dark:hover:bg-night"
+              className="-mr-2 -mt-2 inline-flex size-11 shrink-0 items-center justify-center rounded-sm hover:bg-paper-2 dark:hover:bg-night"
             >
               <XMarkIcon className="h-5 w-5" aria-hidden="true" />
             </button>

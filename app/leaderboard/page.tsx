@@ -22,7 +22,7 @@ export async function generateMetadata(
 
     if (isHallOfFame) {
         return {
-            title: `Panthéon et palmarès | Le Carré Vert`,
+            title: `Panthéon et palmarès, Le Carré Vert`,
             description: `Le panthéon et classement historique cumulé récompensant la régularité, l'engagement et la fidélité des membres du Cyclo Club Saint-Martin Blanmont au fil des saisons.`,
             openGraph: {
                 images: [OG_IMAGE],

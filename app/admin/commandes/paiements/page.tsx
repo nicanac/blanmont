@@ -7,7 +7,7 @@ import PaymentSettingsForm, { type PaymentFormValues } from './components/Paymen
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Paiements | Administration CC Blanmont',
+  title: 'Paiements · Admin',
   description: 'Compte bancaire du club, QR code de paiement, espèces, délai, remise et contact.',
 };
 

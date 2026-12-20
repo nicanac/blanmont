@@ -222,7 +222,7 @@ export default function TracePreviewForm({ data, onImport, isLoading }: TracePre
                                     value={description}
                                     onChange={(e) => setDescription(e.target.value)}
                                     placeholder="Ajoutez une description, état des routes, points d'intérêt..."
-                                    className="block w-full rounded-md border border-line dark:border-night-line bg-white dark:bg-night-3 text-ink dark:text-white shadow-xs focus:border-brand focus:outline-hidden focus:ring-1 focus:ring-brand sm:text-sm p-2 placeholder:text-snow-3 transition-colors duration-150"
+                                    className="block w-full rounded-md border border-line dark:border-night-line bg-white dark:bg-night-3 text-ink dark:text-white shadow-xs focus:border-brand focus:outline-hidden focus:ring-1 focus:ring-brand sm:text-sm p-2 placeholder:text-ink-3 dark:placeholder:text-snow-3 transition-colors duration-150"
                                 />
                             </div>
                         </div>
