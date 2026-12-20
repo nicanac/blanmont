@@ -52,6 +52,17 @@ describe('dashboard layout model', () => {
     expect(layout.hidden).toEqual(['season']);
   });
 
+  it('turns the retired « Importer un parcours » button into « Ajouter une trace » (folded 2026-12-20)', () => {
+    expect(QUICK_ACTION_IDS).not.toContain('import-trace');
+    expect(normalizeDashboardLayout({ quickActions: ['banque', 'import-trace', 'new-post'] }).quickActions).toEqual([
+      'banque',
+      'add-trace',
+      'new-post',
+    ]);
+    // Already on the bar: no second « Ajouter une trace ».
+    expect(normalizeDashboardLayout({ quickActions: ['add-trace', 'import-trace'] }).quickActions).toEqual(['add-trace']);
+  });
+
   it('keeps an emptied button bar empty, and reads RTDB arrays stored as objects', () => {
     expect(normalizeDashboardLayout({ quickActions: [] }).quickActions).toEqual([]);
     expect(normalizeDashboardLayout({ quickActions: { 1: 'banque', 0: 'members' } }).quickActions).toEqual(['members', 'banque']);

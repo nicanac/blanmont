@@ -19,19 +19,19 @@ export async function GET(request: NextRequest) {
     const expectedState = request.cookies.get(OAUTH_STATE_COOKIE)?.value;
 
     if (error) {
-        const res = NextResponse.redirect(new URL('/import/strava?error=' + encodeURIComponent(error), request.url));
+        const res = NextResponse.redirect(new URL('/admin/add-trace?error=' + encodeURIComponent(error), request.url));
         res.cookies.delete(OAUTH_STATE_COOKIE);
         return res;
     }
 
     if (!code) {
-        const res = NextResponse.redirect(new URL('/import/strava?error=no_code', request.url));
+        const res = NextResponse.redirect(new URL('/admin/add-trace?error=no_code', request.url));
         res.cookies.delete(OAUTH_STATE_COOKIE);
         return res;
     }
 
     if (!isValidOAuthState(expectedState, receivedState)) {
-        const res = NextResponse.redirect(new URL('/import/strava?error=invalid_state', request.url));
+        const res = NextResponse.redirect(new URL('/admin/add-trace?error=invalid_state', request.url));
         res.cookies.delete(OAUTH_STATE_COOKIE);
         return res;
     }
@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
         const data = await exchangeToken(code);
         const { access_token: accessToken } = data;
 
-        const response = NextResponse.redirect(new URL('/import/strava', request.url));
+        const response = NextResponse.redirect(new URL('/admin/add-trace', request.url));
         response.cookies.delete(OAUTH_STATE_COOKIE);
         response.cookies.set('strava_access_token', accessToken, {
             httpOnly: true,
@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
         return response;
     } catch (err) {
         console.error('Strava Auth Error', err);
-        const res = NextResponse.redirect(new URL('/import/strava?error=token_exchange_failed', request.url));
+        const res = NextResponse.redirect(new URL('/admin/add-trace?error=token_exchange_failed', request.url));
         res.cookies.delete(OAUTH_STATE_COOKIE);
         return res;
     }
