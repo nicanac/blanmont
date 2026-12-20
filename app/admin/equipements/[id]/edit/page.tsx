@@ -23,6 +23,7 @@ import { ADMIN_SECTION_HEADING } from '../../../components/AdminSection';
 import { adminInputClass, adminLabelClass, adminTextareaClass } from '../../../components/AdminFields';
 import { cn } from '@/app/utils/cn';
 import { Select } from '@/app/components/ui/Select';
+import { getBrusselsTodayIso } from '@/app/utils/date';
 
 const SIZE_OPTIONS = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'S/M', 'L/XL', 'Unique'];
 
@@ -166,7 +167,7 @@ export default function EditEquipmentPage() {
 
     const handleImageUpload = async (file: File) => {
         try {
-            const date = new Date().toISOString().split('T')[0];
+            const date = getBrusselsTodayIso();
             const filename = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
             const path = `equipment/uploads/${date}-${filename}`;
 

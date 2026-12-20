@@ -65,7 +65,7 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
 
   if (!post) {
     return {
-      title: 'Article non trouvé | Club de Blanmont',
+      title: 'Article non trouvé',
     };
   }
 

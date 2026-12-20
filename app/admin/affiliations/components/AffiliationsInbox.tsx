@@ -37,6 +37,7 @@ import {
   requestTotal,
 } from '@/app/lib/affiliation/status';
 import type { AffiliationRequest, AffiliationRequestStatus } from '@/app/types/affiliation';
+import { getBrusselsTodayIso } from '@/app/utils/date';
 
 type StatusFilter = 'all' | AffiliationRequestStatus;
 
@@ -134,7 +135,7 @@ export default function AffiliationsInbox({
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `affiliations_${seasonFilter}_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `affiliations_${seasonFilter}_${getBrusselsTodayIso()}.csv`;
     document.body.appendChild(link);
     link.click();
     link.remove();

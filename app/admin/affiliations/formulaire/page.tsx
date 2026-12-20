@@ -6,7 +6,7 @@ import AffiliationConfigForm from '../components/AffiliationConfigForm';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Formulaire d’affiliation | Administration CC Blanmont',
+  title: 'Formulaire d’affiliation · Admin',
   description: 'Saison, champs, tarifs, maillot, paiement et questions du bulletin d’affiliation public.',
 };
 

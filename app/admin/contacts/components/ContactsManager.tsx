@@ -42,6 +42,7 @@ import {
 import ContactDetailDialog from './ContactDetailDialog';
 import { Select } from '@/app/components/ui/Select';
 import { csvCell } from '@/app/lib/csv';
+import { getBrusselsTodayIso } from '@/app/utils/date';
 
 interface ContactsManagerProps {
   initialContacts: ContactRequest[];
@@ -225,7 +226,7 @@ export default function ContactsManager({
     link.setAttribute('href', url);
     link.setAttribute(
       'download',
-      `messages_contact_blanmont_${new Date().toISOString().split('T')[0]}.csv`
+      `messages_contact_blanmont_${getBrusselsTodayIso()}.csv`
     );
     document.body.appendChild(link);
     link.click();

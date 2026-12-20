@@ -14,7 +14,7 @@ import { formatDate } from '../components/format';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Commandes groupées | Administration CC Blanmont',
+  title: 'Commandes groupées · Admin',
   description: 'Commandes groupées de maillots chez Gobik.',
 };
 

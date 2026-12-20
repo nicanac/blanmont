@@ -20,6 +20,7 @@ import {
   CheckIcon,
 } from '@heroicons/react/24/outline';
 import { canOptimizeImage } from '@/app/lib/image-optimizable';
+import { getBrusselsTodayIso } from '@/app/utils/date';
 
 interface RichTextEditorProps {
   value: string;
@@ -173,7 +174,7 @@ export default function RichTextEditor({
     }
 
     try {
-      const date = new Date().toISOString().split('T')[0];
+      const date = getBrusselsTodayIso();
       const filename = selectedFile.name.replace(/[^a-zA-Z0-9.-]/g, '_');
       const path = `blog/uploads/${date}-${filename}`;
 
@@ -219,7 +220,7 @@ export default function RichTextEditor({
         saveSelection();
         try {
           toast.info('Téléversement de l\'image vers Cloudinary...');
-          const date = new Date().toISOString().split('T')[0];
+          const date = getBrusselsTodayIso();
           const filename = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
           const path = `blog/uploads/${date}-${filename}`;
           const uploadedUrl = await uploadImage(file, path);
@@ -244,7 +245,7 @@ export default function RichTextEditor({
             saveSelection();
             try {
               toast.info('Téléversement de la capture d\'écran vers Cloudinary...');
-              const date = new Date().toISOString().split('T')[0];
+              const date = getBrusselsTodayIso();
               const path = `blog/uploads/${date}-paste-${Date.now()}.png`;
               const uploadedUrl = await uploadImage(file, path);
               insertImageHtml(uploadedUrl, 'Image collée');
@@ -601,7 +602,7 @@ export default function RichTextEditor({
                       value={imageAlt}
                       onChange={(e) => setImageAlt(e.target.value)}
                       placeholder="Ex: Le groupe réuni au sommet de la côte"
-                      className="w-full rounded-md border border-line bg-paper px-3.5 py-2 text-xs text-ink placeholder:text-snow-3 focus:border-brand focus:bg-white focus:outline-none transition-colors dark:bg-night dark:text-snow dark:border-night-line"
+                      className="w-full rounded-md border border-line bg-paper px-3.5 py-2 text-xs text-ink placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:border-brand focus:bg-white focus:outline-none transition-colors dark:bg-night dark:text-snow dark:border-night-line"
                     />
                   </div>
 
@@ -622,7 +623,7 @@ export default function RichTextEditor({
                       value={imageUrl}
                       onChange={(e) => setImageUrl(e.target.value)}
                       placeholder="https://res.cloudinary.com/... ou https://..."
-                      className="w-full rounded-md border border-line bg-paper px-3.5 py-2 text-xs text-ink placeholder:text-snow-3 focus:border-brand focus:bg-white focus:outline-none transition-colors dark:bg-night dark:text-snow dark:border-night-line"
+                      className="w-full rounded-md border border-line bg-paper px-3.5 py-2 text-xs text-ink placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:border-brand focus:bg-white focus:outline-none transition-colors dark:bg-night dark:text-snow dark:border-night-line"
                     />
                   </div>
                   <div>
@@ -635,7 +636,7 @@ export default function RichTextEditor({
                       value={imageAlt}
                       onChange={(e) => setImageAlt(e.target.value)}
                       placeholder="Ex: Vue sur le Brabant wallon"
-                      className="w-full rounded-md border border-line bg-paper px-3.5 py-2 text-xs text-ink placeholder:text-snow-3 focus:border-brand focus:bg-white focus:outline-none transition-colors dark:bg-night dark:text-snow dark:border-night-line"
+                      className="w-full rounded-md border border-line bg-paper px-3.5 py-2 text-xs text-ink placeholder:text-ink-3 dark:placeholder:text-snow-3 focus:border-brand focus:bg-white focus:outline-none transition-colors dark:bg-night dark:text-snow dark:border-night-line"
                     />
                   </div>
                 </div>

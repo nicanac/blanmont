@@ -21,7 +21,7 @@ export default function GlobalError({
     <html lang="fr">
       <body className="min-h-screen bg-night text-snow flex flex-col items-center justify-center p-6 font-sans antialiased">
         <div className="w-full max-w-md text-center space-y-6 rounded-lg border border-night-line bg-night-2 p-8 shadow-2xl">
-          <div className="inline-flex items-center gap-2 rounded-full bg-brand/15 border border-brand/30 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-brand">
+          <div className="inline-flex items-center gap-2 rounded-full bg-brand/15 border border-brand/30 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-brand-soft">
             <span>CC Saint-Martin Blanmont</span>
           </div>
 
@@ -29,7 +29,7 @@ export default function GlobalError({
             <h1 className="text-2xl sm:text-3xl font-extrabold uppercase tracking-tight text-white">
               Erreur Critique
             </h1>
-            <p className="text-xs sm:text-sm text-snow-3 leading-relaxed">
+            <p className="text-sm text-snow-2 leading-relaxed">
               Une erreur inattendue a interrompu l&apos;application. Veuillez recharger la page.
             </p>
           </div>

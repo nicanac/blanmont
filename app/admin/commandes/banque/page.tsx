@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic';
 const formatIban = (iban: string): string => iban.replace(/(.{4})(?=.)/g, '$1 ');
 
 export const metadata = {
-  title: 'Banque | Administration CC Blanmont',
+  title: 'Banque · Admin',
   description: 'Import CODA et rapprochement des paiements.',
 };
 

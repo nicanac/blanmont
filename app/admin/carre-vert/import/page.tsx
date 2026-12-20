@@ -3,7 +3,7 @@ import AdminPageHeader from '@/app/admin/components/AdminPageHeader';
 import SeasonImportClient from './SeasonImportClient';
 
 export const metadata = {
-  title: 'Importer une saison | Administration CC Blanmont',
+  title: 'Importer une saison · Admin',
   description: 'Charger une ancienne saison du Carré Vert depuis le tableau des sorties.',
 };
 

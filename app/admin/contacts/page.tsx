@@ -6,7 +6,7 @@ import ContactsManager from './components/ContactsManager';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Messages de Contact | Administration CC Blanmont',
+  title: 'Messages de Contact · Admin',
   description: 'Boîte de réception et suivi des messages envoyés via le formulaire de contact public.',
 };
 

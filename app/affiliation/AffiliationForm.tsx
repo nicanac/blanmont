@@ -34,6 +34,7 @@ import type {
   AffiliationMembershipType,
   AffiliationQuote,
 } from '@/app/types/affiliation';
+import { getBrusselsTodayIso } from '@/app/utils/date';
 
 const BELGIAN_PROVINCES = [
   'Brabant wallon',
@@ -834,7 +835,7 @@ export default function AffiliationForm({ config }: { config: AffiliationConfig 
                   {text('lastName', { enabled: true, required: true, label: 'Nom' }, { autoComplete: 'family-name', maxLength: 80, placeholder: 'ex. : Dupont', enterKeyHint: 'next' })}
                   {text('firstName', { enabled: true, required: true, label: 'Prénom' }, { autoComplete: 'given-name', maxLength: 80, placeholder: 'ex. : Jean', enterKeyHint: 'next' })}
                   {text('email', { enabled: true, required: true, label: 'E-mail' }, { type: 'email', autoComplete: 'email', autoCorrect: 'off', autoCapitalize: 'none', spellCheck: false, maxLength: 120, placeholder: 'ex. : jean.dupont@email.be', enterKeyHint: 'next' })}
-                  {text('birthDate', f.birthDate, { type: 'date', autoComplete: 'bday', max: new Date().toISOString().slice(0, 10) })}
+                  {text('birthDate', f.birthDate, { type: 'date', autoComplete: 'bday', max: getBrusselsTodayIso() })}
                 </div>
 
                 {f.address.enabled && (
@@ -1038,7 +1039,7 @@ export default function AffiliationForm({ config }: { config: AffiliationConfig 
                               type="date"
                               className={FIELD}
                               required={ff.birthDate.required}
-                              max={new Date().toISOString().slice(0, 10)}
+                              max={getBrusselsTodayIso()}
                               value={m.birthDate}
                               aria-invalid={fieldErrors[birthDateId] ? 'true' : 'false'}
                               aria-describedby={fieldErrors[birthDateId] ? `${birthDateId}-error` : undefined}

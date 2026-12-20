@@ -8,7 +8,7 @@ import CampaignDetail from '../components/CampaignDetail';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Commande groupée | Administration CC Blanmont',
+  title: 'Commande groupée · Admin',
 };
 
 export default async function AdminCampaignPage({

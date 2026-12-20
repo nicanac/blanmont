@@ -22,6 +22,7 @@ import {
   adminLabelClass,
 } from '@/app/admin/components/AdminFields';
 import { canOptimizeImage } from '@/app/lib/image-optimizable';
+import { getBrusselsTodayIso } from '@/app/utils/date';
 
 export interface BlogPostFormData {
   title: string;
@@ -92,7 +93,7 @@ export default function BlogPostForm({
     const file = event.target.files?.[0];
     if (!file) return;
     try {
-      const date = new Date().toISOString().split('T')[0];
+      const date = getBrusselsTodayIso();
       const filename = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
       const url = await uploadImage(file, `blog/uploads/${date}-${filename}`);
       onChange({ ...value, coverImage: url });

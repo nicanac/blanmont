@@ -5,7 +5,7 @@ import MemberPhotosManager from './MemberPhotosManager';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Portraits & Cadrage | Administration CC Blanmont',
+  title: 'Portraits & Cadrage · Admin',
   description: 'Positionnement et recadrage des photos des membres du club.',
 };
 

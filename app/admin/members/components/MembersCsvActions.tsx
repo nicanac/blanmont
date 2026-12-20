@@ -17,6 +17,7 @@ import {
 import { importMembersCsvAction, previewMembersCsvAction } from '../actions';
 import { cn } from '@/app/utils/cn';
 import { adminQuietLinkClass, adminTextLinkClass } from '../../components/admin-ui';
+import { getBrusselsTodayIso } from '@/app/utils/date';
 
 const BTN =
   'inline-flex items-center gap-1.5 rounded-md border border-line bg-paper-2 px-3.5 py-1.5 text-xs font-narrow font-semibold uppercase tracking-wider text-ink transition-colors cursor-pointer hover:bg-line disabled:cursor-not-allowed disabled:opacity-50 dark:border-night-line dark:bg-night-2 dark:text-snow dark:hover:bg-night-3';
@@ -32,7 +33,7 @@ export default function MembersCsvActions({ members }: { members: Member[] }): R
 
   const exportCsv = (): void =>
     downloadCsv(
-      `membres-blanmont-${new Date().toISOString().slice(0, 10)}.csv`,
+      `membres-blanmont-${getBrusselsTodayIso()}.csv`,
       membersToCsvRows(members),
       MEMBER_CSV_SEPARATOR
     );
