@@ -107,7 +107,7 @@ describe('Public RSC routes strip member PII and private gallery links', () => {
     expect(dirSerialized).not.toContain('uid-secret');
   });
 
-  it('strips googlePhotosUrl and images from private albums when guest visits /galerie', async () => {
+  it('strips externalAlbumUrl and images from private albums when guest visits /galerie', async () => {
     vi.spyOn(sessionModule, 'getSessionUser').mockResolvedValue(null);
     vi.spyOn(galleriesModule, 'getPhotoAlbums').mockResolvedValue([
       {
@@ -116,7 +116,7 @@ describe('Public RSC routes strip member PII and private gallery links', () => {
         date: '2026-05-01',
         year: '2026',
         coverUrl: 'https://lh3.googleusercontent.com/pw/cover',
-        googlePhotosUrl: 'https://photos.app.goo.gl/SECRET_CAPABILITY_URL',
+        externalAlbumUrl: 'https://photos.app.goo.gl/SECRET_CAPABILITY_URL',
         images: ['https://lh3.googleusercontent.com/pw/photo1'],
         isPublic: false,
         photoCount: 1,
@@ -127,7 +127,7 @@ describe('Public RSC routes strip member PII and private gallery links', () => {
         date: '2026-05-02',
         year: '2026',
         coverUrl: 'https://lh3.googleusercontent.com/pw/pubcover',
-        googlePhotosUrl: 'https://photos.app.goo.gl/PUBLIC_URL',
+        externalAlbumUrl: 'https://photos.app.goo.gl/PUBLIC_URL',
         images: ['https://lh3.googleusercontent.com/pw/pub1'],
         isPublic: true,
         photoCount: 1,
@@ -137,14 +137,14 @@ describe('Public RSC routes strip member PII and private gallery links', () => {
     renderToStaticMarkup(await GaleriePage({ searchParams: Promise.resolve({}) }));
     const albums = captured.galerieProps?.initialAlbums as Array<{
       id: string;
-      googlePhotosUrl: string;
+      externalAlbumUrl: string;
       images?: string[];
     }>;
     const priv = albums.find((a) => a.id === 'alb-priv');
     const pub = albums.find((a) => a.id === 'alb-pub');
-    expect(priv?.googlePhotosUrl).toBe('');
+    expect(priv?.externalAlbumUrl).toBe('');
     expect(priv?.images).toEqual([]);
-    expect(pub?.googlePhotosUrl).toBe('https://photos.app.goo.gl/PUBLIC_URL');
+    expect(pub?.externalAlbumUrl).toBe('https://photos.app.goo.gl/PUBLIC_URL');
     expect(pub?.images).toEqual(['https://lh3.googleusercontent.com/pw/pub1']);
   });
 

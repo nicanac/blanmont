@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getTrace, updateTrace, deleteTrace } from '@/app/lib/firebase';
 import { verifySectionRequest } from '@/app/lib/auth/admin-access';
-import { PatchTraceApiSchema, safeValidate } from '@/app/lib/validation';
+import { PatchTraceApiSchema, RecordIdSchema, safeValidate } from '@/app/lib/validation';
 import { resolveShortTraceLink } from '@/app/lib/trace-link-probe';
 import { classifyTraceLink, type TraceLinkContext } from '@/app/lib/trace-link-validation';
 
@@ -33,6 +33,9 @@ async function validatePatchedLink(
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const resolvedParams = await params;
+    if (!RecordIdSchema.safeParse(resolvedParams.id).success) {
+      return NextResponse.json({ error: 'Identifiant invalide' }, { status: 400 });
+    }
     const trace = await getTrace(resolvedParams.id);
 
     if (!trace) {
@@ -60,6 +63,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
   try {
     const resolvedParams = await params;
+    if (!RecordIdSchema.safeParse(resolvedParams.id).success) {
+      return NextResponse.json({ error: 'Identifiant invalide' }, { status: 400 });
+    }
     const body = await request.json();
 
     const validation = safeValidate(PatchTraceApiSchema, body);
@@ -117,6 +123,9 @@ export async function DELETE(
 
   try {
     const resolvedParams = await params;
+    if (!RecordIdSchema.safeParse(resolvedParams.id).success) {
+      return NextResponse.json({ error: 'Identifiant invalide' }, { status: 400 });
+    }
     const result = await deleteTrace(resolvedParams.id);
 
     if (!result.success) {

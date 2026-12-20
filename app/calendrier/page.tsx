@@ -11,6 +11,7 @@ import { eventAlbums, type EventAlbums } from '../lib/event-albums';
 import { pollRespondentsByEvent } from '../lib/poll-attendance-loader';
 import { calendarAttendees, type CalendarAttendee, type PollRespondent } from '../lib/poll-attendance';
 import { getTodayIso } from '../utils/date';
+import { getSessionUser } from '../lib/auth/session';
 import CalendarView from './CalendarView';
 import CalendarSubscribeButton from './CalendarSubscribeButton';
 import { HeartbeatLoader } from '../components/brand/HeartbeatLoader';
@@ -19,9 +20,9 @@ import { hasRideTrace } from '../lib/ride-traces';
 import { SheetHeader } from '../components/carte/SheetHeader';
 import { ridesInYear } from './calendar-helpers';
 
-// Admin edits refresh the page at once (revalidateCalendarPages), and so does every poll vote
-// (app/actions/polls.ts); this only bounds edits made outside the app (Firebase console).
-export const revalidate = 300;
+// The page reads the session (member names and reviews are for signed-in members only), so it is
+// rendered per request; the Firebase reads underneath stay cached by their own tags.
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   // Starts with the page's H1 (WCAG 2.4.2); the layout template appends the club name.
@@ -31,11 +32,15 @@ export const metadata: Metadata = {
 };
 
 export default async function CalendarPage() {
-  const [rawEvents, allAttendance, allReviews] = await Promise.all([
+  const [rawEvents, allAttendance, rawReviews, sessionUser] = await Promise.all([
     getCalendarEvents(),
     getAllAttendance(),
     getAllEventReviews(),
+    getSessionUser(),
   ]);
+  const isAuthenticated = Boolean(sessionUser);
+  // Who rode and what members wrote never reach an anonymous visitor's payload.
+  const allReviews = isAuthenticated ? rawReviews : {};
 
   // Traces are for members: the page only carries their member links (#252).
   const events = withMemberTraceLinks(rawEvents);
@@ -67,7 +72,7 @@ export default async function CalendarPage() {
     const isoDate = isoDateById.get(eventId);
     const rideOver = !isoDate || isoDate < todayIso;
     const attendees = calendarAttendees(attendanceByEvent.get(eventId), pollRespondents[eventId], photoById, rideOver);
-    if (attendees.length > 0) attendanceMap[eventId] = attendees;
+    if (isAuthenticated && attendees.length > 0) attendanceMap[eventId] = attendees;
   }
 
   // Gallery albums of each ride (linked, and same-day candidates offered to admins).

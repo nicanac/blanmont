@@ -45,7 +45,7 @@ All notable changes to **blanmont** are documented in this file.
 - fix: visual review batch (#243, #246, #249) (#253) (\`006bab4\`)
 
 ### Chores
-- docs(design): Impeccable 4.11.1 and full UI audit (#267) (\`7b3c145\`)
+- chore(design): Impeccable 4.11.1 and full UI audit (#267) (\`7b3c145\`)
 
 ## [0.4.0] - 2025-12-23
 
@@ -220,5 +220,25 @@ describe('CHANGELOG.md of the repository', () => {
       expect(entry.text).not.toMatch(/^(feat|fix|chore|docs|refactor|perf|style|test)\b[(:]/i);
       expect(entry.text).not.toMatch(/\(#\d+\)\s*$|`[0-9a-f]{7}`/);
     }
+  });
+});
+
+describe('internal changes are hidden from members', () => {
+  it('drops CI, deploy, docs and tooling lines but keeps member-facing ones', () => {
+    const md = [
+      '## [1.0.0] - 2026-12-01',
+      '',
+      '### Changed',
+      '- feat(admin): Animate UI collapsible (#1) (`abcdef1`)',
+      '- chore(deploy): add standalone Dockerfile for Dokploy VPS (#2) (`abcdef2`)',
+      '- docs(workflow): an issue is closed once nicode-ci/deploy is green (#3) (`abcdef3`)',
+      '- ci: speed up the pipeline (`abcdef4`)',
+      '- fix(sondage): le vote est enregistré (#4) (`abcdef5`)',
+    ].join('\n');
+    const [release] = parseChangelog(md);
+    expect(release.entries.map((e) => e.text)).toEqual([
+      'Animate UI collapsible',
+      'Le vote est enregistré',
+    ]);
   });
 });

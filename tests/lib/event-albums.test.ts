@@ -59,6 +59,9 @@ describe('eventAlbums', () => {
     const images = Array.from({ length: 9 }, (_, i) => `https://lh3.googleusercontent.com/pw/p${i}`);
     expect(eventAlbum(album({ id: 'pub', isPublic: true, images })).images).toHaveLength(6);
     expect(eventAlbum(album({ id: 'priv', images })).images).toEqual([]);
+    // The cover of a members-only album is a capability URL: it stays off the cached public page.
+    expect(eventAlbum(album({ id: 'priv' })).coverUrl).toBe('');
+    expect(eventAlbum(album({ id: 'pub', isPublic: true })).coverUrl).not.toBe('');
     expect(eventAlbum(album({ id: 'd', takenFrom: '2026-05-23' }))).toMatchObject({ takenFrom: '2026-05-23', takenTo: '2026-05-23' });
   });
 });

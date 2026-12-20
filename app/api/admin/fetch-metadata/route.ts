@@ -1,4 +1,5 @@
 
+import { UnsafeUrlError, safeFetch } from '@/app/lib/safe-fetch';
 import { NextRequest, NextResponse } from 'next/server';
 import { FetchMetadataApiSchema, safeValidate } from '@/app/lib/validation';
 import { verifySectionRequest } from '@/app/lib/auth/admin-access';
@@ -31,7 +32,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Attempt to fetch with browser-like headers to bypass basic bot protection
-    const res = await fetch(url, {
+    const res = await safeFetch(url, {
         headers: {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
             'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
@@ -93,6 +94,9 @@ export async function POST(req: NextRequest) {
     });
 
   } catch (error: unknown) {
+    if (error instanceof UnsafeUrlError) {
+      return NextResponse.json({ error: 'URL non autorisée.' }, { status: 400 });
+    }
     console.error('Metadata fetch error:', error);
     return NextResponse.json({ error: 'Erreur lors de la récupération des métadonnées.' }, { status: 500 });
   }

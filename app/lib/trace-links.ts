@@ -290,7 +290,8 @@ export function albumsForSheet({ linked, suggested }: TraceAlbums): TraceAlbums 
         description: '',
         year: album.year,
         category: album.category,
-        coverUrl: album.coverUrl,
+        // Members-only covers are capability URLs: this data feeds a cached public page.
+        coverUrl: album.isPublic ? album.coverUrl : '',
         photoCount: album.photoCount,
         isPublic: Boolean(album.isPublic),
         createdAt: album.createdAt,

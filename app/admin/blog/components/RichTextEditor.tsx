@@ -4,7 +4,7 @@ import React, { useRef, useEffect, useState, useCallback } from 'react';
 import Image from 'next/image';
 import { useImageUpload } from '@/app/hooks/useImageUpload';
 import { UploadProgress } from '@/app/components/ui/UploadProgress';
-import { sanitizeBlogHtml } from '@/app/lib/sanitizeHtml';
+import { isSafeLinkUrl, sanitizeBlogHtml } from '@/app/lib/sanitizeHtml';
 import { toast } from 'sonner';
 import {
   PhotoIcon,
@@ -371,8 +371,12 @@ export default function RichTextEditor({
             saveSelection();
             const url = prompt('URL du lien (ex: https://strava.com/...) :');
             if (url) {
+              if (!isSafeLinkUrl(url)) {
+                alert('Lien refusé : seules les adresses http(s), mailto: et tel: sont acceptées.');
+                return;
+              }
               restoreSelection();
-              execCommand('createLink', url);
+              execCommand('createLink', url.trim());
             }
           }}
           className="min-h-[32px] inline-flex items-center justify-center gap-1 rounded px-2.5 py-1.5 font-semibold text-brand hover:bg-white transition-colors"

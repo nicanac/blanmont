@@ -5,6 +5,7 @@
  *
  * Server only (`isAllowedGpxUrl` imports Node `net`). Never throws.
  */
+import { safeFetch } from './safe-fetch';
 import { isAllowedGpxUrl, parseGpx, readTextCapped, trackStats } from './gpx-track';
 import {
   classifyTraceLink,
@@ -179,9 +180,8 @@ async function probeStaticClassifiedUrl(
   }
 
   try {
-    const res = await fetch(url, {
+    const res = await safeFetch(url, {
       headers: FETCH_HEADERS,
-      redirect: 'follow',
       signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
     });
     if (res.url && !isAllowedGpxUrl(res.url)) {

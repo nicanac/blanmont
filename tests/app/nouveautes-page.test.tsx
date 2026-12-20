@@ -18,7 +18,7 @@ ${many}
 ### Fixed
 - fix(auth): close account-takeover paths found in review (\`0b63b85\`)
 ### Chores
-- docs: refresh the manual (#12) (\`abcdef1\`)
+- chore(manuel): refresh the manual (#12) (\`abcdef1\`)
 ## [0.2.1] - 2026-10-02
 ### Fixed
 - fix(calendrier): show the trace at once (#245) (\`eb36ead\`)

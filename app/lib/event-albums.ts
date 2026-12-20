@@ -47,7 +47,8 @@ export function eventAlbum(album: PhotoAlbum): EventAlbum {
   return {
     id: album.id,
     title: text(album.title) || 'Album sans titre',
-    coverUrl: text(album.coverUrl),
+    // A members-only album's cover is a capability URL: it never reaches the cached public page.
+    coverUrl: isPublic ? text(album.coverUrl) : '',
     photoCount: Number(album.photoCount) || (album.images?.length ?? 0),
     isPublic,
     images,

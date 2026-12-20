@@ -28,7 +28,9 @@ export default async function GaleriePage({
   const publicAlbums = isAuthenticated
     ? albums
     : albums.map((album) =>
-        album.isPublic ? album : { ...album, coverUrl: '', googlePhotosUrl: '', images: [] }
+        album.isPublic
+          ? album
+          : { ...album, coverUrl: '', externalAlbumUrl: '', images: [], videos: [] }
       );
   const photoTotal = albums.reduce((sum, album) => sum + (album.photoCount || 0), 0);
   const seasons = new Set(albums.map((album) => album.year).filter(Boolean)).size;

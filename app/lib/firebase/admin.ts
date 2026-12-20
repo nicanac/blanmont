@@ -132,10 +132,6 @@ export function getAdminStorage(): Storage {
 }
 
 // Helper to check if admin is properly configured
-export const isAdminConfigured = (): boolean => {
-  return (
-    !!process.env.FIREBASE_SERVICE_ACCOUNT_KEY ||
-    !!process.env.FIREBASE_SERVICE_ACCOUNT_KEY_B64 ||
-    !!process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL
-  );
-};
+// A public database URL alone is not enough: without a service account (or the emulator) the Admin SDK
+// would silently run credential-less and every cron would fail at the first write.
+export const isAdminConfigured = (): boolean => hasAdminCredentials();

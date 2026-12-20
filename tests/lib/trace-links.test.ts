@@ -190,5 +190,7 @@ describe('albumsForSheet', () => {
     expect(sheet.linked[0].album.description).toBe('');
     expect(sheet.linked[1].album.images).toBeUndefined();
     expect(sheet.linked[1].album.isPublic).toBe(false);
+    expect(sheet.linked[0].album.coverUrl).not.toBe('');
+    expect(sheet.linked[1].album.coverUrl).toBe('');
   });
 });

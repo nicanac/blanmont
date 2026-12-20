@@ -2,6 +2,7 @@
 
 import crypto from 'node:crypto';
 import { cookies } from 'next/headers';
+import { RecordIdSchema } from '@/app/lib/validation';
 import { SITE_URL, SITE_HOST } from '../../constants/site';
 import { getStravaActivity, getStravaActivityPhotos } from '../../lib/strava';
 import { createTrace, deleteTrace } from '../../lib/firebase';
@@ -128,7 +129,7 @@ export async function importStravaTraceAction(
 
 export async function deleteTraceAction(traceId: string) {
   await requireAdminSession();
-  if (!traceId || typeof traceId !== 'string') {
+  if (!RecordIdSchema.safeParse(traceId).success) {
     return { error: 'Invalid trace ID' };
   }
 

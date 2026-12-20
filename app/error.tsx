@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import * as Sentry from '@sentry/nextjs';
 import {
   ExclamationTriangleIcon,
   ArrowPathIcon,
@@ -23,8 +24,8 @@ export default function Error({
   const [isRetrying, setIsRetrying] = useState(false);
 
   useEffect(() => {
-    // Log error to console / error reporting service
     console.error('App error boundary caught:', error);
+    Sentry.captureException(error);
   }, [error]);
 
   const handleRetry = () => {
