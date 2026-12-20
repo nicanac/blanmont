@@ -24,4 +24,12 @@ describe('firebase admin build-phase guard', () => {
     vi.stubEnv('FIREBASE_SERVICE_ACCOUNT_KEY_B64', Buffer.from('{}').toString('base64'));
     expect(isAdminConfigured()).toBe(true);
   });
+
+  it('does not treat a bare database URL as configured', () => {
+    vi.stubEnv('FIREBASE_SERVICE_ACCOUNT_KEY', '');
+    vi.stubEnv('FIREBASE_SERVICE_ACCOUNT_KEY_B64', '');
+    vi.stubEnv('FIREBASE_DATABASE_EMULATOR_HOST', '');
+    vi.stubEnv('NEXT_PUBLIC_FIREBASE_DATABASE_URL', 'https://x.firebaseio.com');
+    expect(isAdminConfigured()).toBe(false);
+  });
 });
