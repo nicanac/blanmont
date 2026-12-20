@@ -19,6 +19,7 @@ import {
   ArrowUpTrayIcon,
   CheckIcon,
 } from '@heroicons/react/24/outline';
+import { canOptimizeImage } from '@/app/lib/image-optimizable';
 
 interface RichTextEditorProps {
   value: string;
@@ -564,7 +565,7 @@ export default function RichTextEditor({
                           src={previewUrl}
                           alt="Prévisualisation"
                           fill
-                          unoptimized
+                          unoptimized={!canOptimizeImage(previewUrl)}
                           className="object-cover"
                         />
                       </div>

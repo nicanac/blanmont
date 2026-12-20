@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ArrowRightIcon } from '@heroicons/react/24/outline';
 import type { HeroSlide, PhotoAlbum } from '@/app/types';
 import { PHOTO_WIDTH, photoSrc } from '@/app/galerie/photo';
+import { canOptimizeImage } from '@/app/lib/image-optimizable';
 
 interface PhotoPlatesProps {
   albums: PhotoAlbum[];
@@ -95,7 +96,7 @@ export default function PhotoPlates({
                   src={lead.src}
                   alt={lead.alt}
                   fill
-                  unoptimized
+                  unoptimized={!canOptimizeImage(lead.src)}
                   referrerPolicy="no-referrer"
                   sizes="(max-width: 1024px) 100vw, 58vw"
                   className="object-cover object-(--pos) transition-transform duration-700 ease-(--ease-plot) group-hover:scale-[1.03]"
@@ -128,7 +129,7 @@ export default function PhotoPlates({
                         src={plate.src}
                         alt={plate.alt}
                         fill
-                        unoptimized
+                        unoptimized={!canOptimizeImage(plate.src)}
                         referrerPolicy="no-referrer"
                         sizes="160px"
                         className="object-cover transition-transform duration-700 ease-(--ease-plot) group-hover:scale-[1.05]"

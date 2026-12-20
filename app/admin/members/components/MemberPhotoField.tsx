@@ -13,6 +13,7 @@ import {
   formatVerticalPosition,
   VERTICAL_PRESETS,
 } from '@/app/lib/imagePosition';
+import { canOptimizeImage } from '@/app/lib/image-optimizable';
 
 interface MemberPhotoFieldProps {
   photoUrl: string;
@@ -59,7 +60,7 @@ export default function MemberPhotoField({
             src={photoUrl}
             alt="Aperçu photo"
             fill
-            unoptimized
+            unoptimized={!canOptimizeImage(photoUrl)}
             sizes="176px"
             style={{ objectPosition: photoPosition || 'center center' }}
             className="object-cover"

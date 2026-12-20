@@ -21,6 +21,7 @@ import {
   AdminTextarea,
   adminLabelClass,
 } from '@/app/admin/components/AdminFields';
+import { canOptimizeImage } from '@/app/lib/image-optimizable';
 
 export interface BlogPostFormData {
   title: string;
@@ -200,7 +201,7 @@ export default function BlogPostForm({
                         src={value.coverImage}
                         alt="Prévisualisation de la couverture"
                         fill
-                        unoptimized
+                        unoptimized={!canOptimizeImage(value.coverImage)}
                         className="object-cover"
                         sizes="(min-width: 1024px) 22rem, 100vw"
                       />

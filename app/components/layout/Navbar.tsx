@@ -49,6 +49,7 @@ import InstallAppButton from '../pwa/InstallAppButton';
 import CustomizeDashboardLink from '../app-dashboard/CustomizeDashboardLink';
 import { useIsStandalone } from '@/app/hooks/useIsStandalone';
 import { useUnreadMessages } from '@/app/hooks/useUnreadMessages';
+import { canOptimizeImage } from '@/app/lib/image-optimizable';
 
 function isCurrentPath(pathname: string | null, href: string): boolean {
   return pathname === href || (href !== '/' && Boolean(pathname?.startsWith(`${href}/`)));
@@ -427,7 +428,7 @@ export default function Navbar(): React.ReactElement {
                                 alt={user.name || 'Avatar'}
                                 width={32}
                                 height={32}
-                                unoptimized={!user.avatarUrl.includes('cloudinary.com')}
+                                unoptimized={!canOptimizeImage(user.avatarUrl)}
                               />
                             ) : (
                               <span className="flex size-8 items-center justify-center rounded-sm bg-paper-2 text-ink dark:bg-night-3 dark:text-snow">
@@ -761,7 +762,7 @@ export default function Navbar(): React.ReactElement {
                               alt={user.name || 'Avatar'}
                               width={40}
                               height={40}
-                              unoptimized={!user.avatarUrl.includes('cloudinary.com')}
+                              unoptimized={!canOptimizeImage(user.avatarUrl)}
                             />
                           ) : (
                             <span className="flex size-10 items-center justify-center rounded-sm bg-paper-2 dark:bg-night-3">

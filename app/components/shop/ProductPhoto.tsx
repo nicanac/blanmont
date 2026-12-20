@@ -6,6 +6,7 @@ import EquipmentIllustration from '@/app/(public)/le-club/equipement/EquipmentIl
 import type { Equipment } from '@/app/types/equipment';
 import { cn } from '@/app/utils/cn';
 import { usablePhotoUrl } from '@/app/utils/equipment';
+import { canOptimizeImage } from '@/app/lib/image-optimizable';
 
 interface ProductPhotoProps {
   product: Equipment;
@@ -27,7 +28,7 @@ export default function ProductPhoto({ product, sizes, className, imageClassName
           src={url}
           alt={product.name}
           fill
-          unoptimized
+          unoptimized={!canOptimizeImage(url)}
           sizes={sizes}
           onError={() => setFailedUrl(url)}
           className={cn('object-cover', imageClassName)}

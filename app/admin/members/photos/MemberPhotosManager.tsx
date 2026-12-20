@@ -46,6 +46,7 @@ import { useTableSort } from '../../components/useTableSort';
 import { SortableTh, TableSortPicker, TableSortStatus } from '../../components/SortableTable';
 import type { SortColumns } from '../../components/table-sort';
 import { memberNameParts } from '@/app/lib/member-name';
+import { canOptimizeImage } from '@/app/lib/image-optimizable';
 
 const PHOTO_SORT_COLUMNS: SortColumns<Member, 'membre'> = {
   membre: {
@@ -526,7 +527,7 @@ export default function MemberPhotosManager({
                           src={member.photoUrl}
                           alt={member.name}
                           fill
-                          unoptimized
+                          unoptimized={!canOptimizeImage(member.photoUrl)}
                           sizes="(max-width: 640px) 50vw, (max-width: 1280px) 25vw, 16vw"
                           style={{ objectPosition: member.photoPosition || 'center center' }}
                           onError={() => setBrokenImages((prev) => ({ ...prev, [member.id]: true }))}
