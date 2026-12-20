@@ -17,7 +17,6 @@ function isSensitiveReplayPath(pathname: string): boolean {
 Sentry.init({
   dsn: SENTRY_DSN,
   enabled: !!SENTRY_DSN,
-  sendDefaultPii: false,
 
   // Performance Monitoring
   tracesSampleRate: process.env.NODE_ENV === 'development' ? 1.0 : 0.1,

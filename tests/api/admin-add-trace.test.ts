@@ -60,9 +60,10 @@ describe('POST /api/admin/add-trace', () => {
     const res = await POST(
       post({
         name: 'Boucle de la Dyle',
+        date: '2026-12-20',
         distance: 65,
         elevation: 420,
-        status: 'published',
+        status: 'To Do',
       }),
     );
     expect(res.status).toBe(200);
@@ -72,7 +73,9 @@ describe('POST /api/admin/add-trace', () => {
 
   it('returns 500 when persistence fails', async () => {
     createTraceWithGPX.mockResolvedValueOnce({ success: false, error: 'db down' });
-    const res = await POST(post({ name: 'Boucle de la Dyle', distance: 65, elevation: 420 }));
+    const res = await POST(
+      post({ name: 'Boucle de la Dyle', date: '2026-12-20', distance: 65, elevation: 420 }),
+    );
     expect(res.status).toBe(500);
   });
 });

@@ -41,12 +41,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   });
 
-  const [traces, posts] = await Promise.all([
-    getTraceCatalogue().catch(() => []),
+  const [catalogue, posts] = await Promise.all([
+    getTraceCatalogue().catch(() => ({ traces: [], failed: true })),
     getBlogPosts().catch(() => []),
   ]);
 
-  const traceEntries: MetadataRoute.Sitemap = traces
+  const traceEntries: MetadataRoute.Sitemap = catalogue.traces
     .filter((t) => Boolean(t.id))
     .map((t) => ({
       url: `${SITE_URL}/traces/${encodeURIComponent(t.id)}`,
@@ -55,10 +55,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }));
 
   const blogEntries: MetadataRoute.Sitemap = posts
-    .filter((p) => Boolean(p.slug))
+    .filter((p) => Boolean(p.slug) && p.isPublished !== false)
     .map((p) => ({
       url: `${SITE_URL}/blog/${encodeURIComponent(p.slug)}`,
-      ...(p.date ? { lastModified: new Date(p.date) } : {}),
+      ...(p.publishedAt ? { lastModified: new Date(p.publishedAt) } : {}),
       changeFrequency: 'monthly',
       priority: 0.5,
     }));
