@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 test.describe('Traces, Saturday Ride, and Activity Import', () => {
   test('Traces catalogue displays curated traces and filtering', async ({ page }) => {
@@ -9,9 +9,9 @@ test.describe('Traces, Saturday Ride, and Activity Import', () => {
     await expect(heading).toBeVisible();
     await expect(heading).toContainText(/traces|parcours|circuits/i);
 
-    // Filter controls or sort options exist
-    const sortOrFilter = page.locator('button, select').filter({ hasText: /trier|filtres|plus récents|distance/i });
-    await expect(sortOrFilter.first()).toBeVisible();
+    // Sort and, on a desktop sheet, the filter column printed beside the results
+    await expect(page.getByLabel(/trier par/i)).toBeVisible();
+    await expect(page.getByRole('complementary', { name: /filtres/i })).toBeVisible();
 
     // Trace cards are rendered
     const traceCards = page.locator('article, div').filter({ hasText: /km|d\+|départ/i });
@@ -52,21 +52,15 @@ test.describe('Traces, Saturday Ride, and Activity Import', () => {
     await expect(page.locator('main').first()).toBeVisible();
   });
 
-  test('Strava import page renders connection flow', async ({ page }) => {
-    await page.goto('/import/strava');
-
-    // Page title or card heading
-    await expect(page.locator('h1, h3').first()).toContainText(/strava/i);
-
-    // Either Strava connect button or import form
-    const stravaAction = page.getByRole('link', { name: /strava/i }).or(
-      page.getByRole('button', { name: /strava|importer/i })
-    );
-    await expect(stravaAction.first()).toBeVisible();
-  });
-
-  test('Trace import page redirects unauthenticated visitors to login', async ({ page }) => {
+  test('the old Strava, Garmin and trace-import addresses all lead to the one add-trace flow', async ({ page }) => {
+    // « Ajouter une trace » is a back-office page: a visitor signs in first and comes back to it.
+    // /import/* redirect straight to it; /admin/traces/import is guarded first, then redirects once signed in
+    // (the signed-in half is covered in 10-authenticated.spec.ts).
+    for (const address of ['/import/strava', '/import/garmin']) {
+      await page.goto(address);
+      await expect(page, address).toHaveURL(/\/login\?redirect=%2Fadmin%2Fadd-trace/);
+    }
     await page.goto('/admin/traces/import');
-    await expect(page).toHaveURL(/\/login/);
+    await expect(page).toHaveURL(/\/login\?redirect=%2Fadmin%2Ftraces%2Fimport/);
   });
 });

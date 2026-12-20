@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 test.describe('Public API Endpoints', () => {
   test('GET /api/calendar/subscribe.ics returns valid iCalendar feed', async ({ request }) => {

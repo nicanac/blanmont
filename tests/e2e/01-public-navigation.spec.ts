@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 
 test.describe('Navigation and Public Pages', () => {
   test('Homepage loads with branding, hero, and navigation', async ({ page }) => {
@@ -11,15 +11,21 @@ test.describe('Navigation and Public Pages', () => {
     // Verify Cover Hero title
     const heroHeading = page.locator('h1');
     await expect(heroHeading).toBeVisible();
-    await expect(heroHeading).toContainText(/rouler ensemble/i);
+    await expect(heroHeading).toContainText(/prochain départ/i);
 
-    // Verify main nav links are visible on desktop
+    // Main nav links: on a sheet-width screen they are in the header; on a phone behind the menu button,
+    // where each entry also carries its one-line description (hence a prefix match on the name)
+    if ((page.viewportSize()?.width ?? 1280) < 1024) {
+      // A click before React has hydrated the button does nothing: wait for the page to settle first.
+      await page.waitForLoadState('networkidle');
+      await page.getByRole('button', { name: /ouvrir le menu principal/i }).click();
+    }
     const nav = page.locator('nav');
     await expect(nav).toBeVisible();
-    await expect(nav.getByRole('link', { name: 'Calendrier', exact: true }).first()).toBeVisible();
-    await expect(nav.getByRole('link', { name: 'Membres', exact: true }).first()).toBeVisible();
-    await expect(nav.getByRole('link', { name: 'Actualités', exact: true }).first()).toBeVisible();
-    await expect(nav.getByRole('link', { name: 'Sondage du week-end', exact: true }).first()).toBeVisible();
+    await expect(nav.getByRole('link', { name: /^Calendrier/ }).first()).toBeVisible();
+    await expect(nav.getByRole('link', { name: /^Membres/ }).first()).toBeVisible();
+    await expect(nav.getByRole('link', { name: /^Actualités/ }).first()).toBeVisible();
+    await expect(nav.getByRole('link', { name: /^Sondage du week-end/ }).first()).toBeVisible();
 
     // Verify footer exists
     const footer = page.locator('footer');
@@ -64,7 +70,7 @@ test.describe('Navigation and Public Pages', () => {
     await expect(actionLink).toBeVisible();
   });
 
-  test('Equipement page loads boutique catalog and opens item modal', async ({ page }) => {
+  test('Equipement page loads the boutique catalog and opens an item page', async ({ page }) => {
     await page.goto('/le-club/equipement');
 
     // Heading
@@ -72,42 +78,29 @@ test.describe('Navigation and Public Pages', () => {
     await expect(heading).toBeVisible();
     await expect(heading).toContainText(/équipement|boutique|collection/i);
 
-    // Categories filter pills exist
-    await expect(page.getByRole('button', { name: 'Tous' })).toBeVisible();
+    // Search, and the category pills (a « Filtres » drawer button on a phone)
+    await expect(page.getByRole('searchbox', { name: /rechercher un article/i })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^(Tous|Filtres)/ }).first()).toBeVisible();
 
     // Equipment items exist
-    const itemCards = page.locator('article, div.cursor-pointer').filter({ hasText: /maillot|veste|cuissard|coupe-vent|gants/i });
+    const itemCards = page.locator('article').filter({ hasText: /maillot|veste|short|collant/i });
     await expect(itemCards.first()).toBeVisible();
 
-    // Click on the first product card to open modal detail
+    // A card opens the item's own page, with its order action
     await itemCards.first().click();
-
-    // Modal dialog is displayed
-    const modal = page.locator('div[role="dialog"], div.fixed.inset-0').filter({ hasText: /commander|taille|référence/i });
-    await expect(modal.first()).toBeVisible();
-
-    // Close modal via escape
-    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/\/le-club\/equipement\/[^/]+$/);
+    await expect(page.locator('h1')).toBeVisible();
+    await expect(page.getByRole('button', { name: /guide des tailles/i })).toBeVisible();
   });
 
-  test('Members page displays directory and search filtering', async ({ page }) => {
+  test('Members page presents the committee and the way to join', async ({ page }) => {
     await page.goto('/members');
 
     // Title / heading
-    await expect(page.locator('h1')).toContainText(/peloton|membres/i);
+    await expect(page.locator('h1')).toContainText(/peloton|comité/i);
 
-    // Search input
-    const searchInput = page.getByPlaceholder(/rechercher/i);
-    await expect(searchInput).toBeVisible();
-
-    // Members list renders
-    const memberCards = page.locator('article, div').filter({ hasText: /capitaine|comité|président|trésorier|secrétaire|membre/i });
-    await expect(memberCards.first()).toBeVisible();
-
-    // Search for a specific string
-    await searchInput.fill('Laurent');
-    // Ensure search input value is reflected
-    await expect(searchInput).toHaveValue('Laurent');
+    // The static closing section is always there, whoever sits on the committee this season
+    await expect(page.getByRole('heading', { name: /rouler avec eux/i })).toBeVisible();
   });
 
   test('Leaderboard page loads ranking challenges', async ({ page }) => {
@@ -128,6 +121,6 @@ test.describe('Navigation and Public Pages', () => {
     // Title or heading
     const heading = page.locator('h1, h2').first();
     await expect(heading).toBeVisible();
-    await expect(heading).toContainText(/sondage|weekend|peloton/i);
+    await expect(heading).toContainText(/week-?end|sondage|peloton/i);
   });
 });
