@@ -2,15 +2,15 @@
  * Public address of the site, for every absolute URL the app writes: metadata (og:url, OG images),
  * JSON-LD, share texts, calendar feed links, QR fallbacks before hydration.
  *
- * Defaults to the Vercel production URL when `NEXT_PUBLIC_SITE_URL` is unset (local dev, tests,
- * Vercel). On Dokploy or once `cyclo-blanmont.be` DNS cuts over, set `NEXT_PUBLIC_SITE_URL` at
- * build and runtime so every canonical URL, feed link, and share text matches the active host.
+ * Defaults to the VPS production URL when `NEXT_PUBLIC_SITE_URL` is unset (local dev, tests,
+ * Dokploy). Once `cyclo-blanmont.be` DNS cuts over, set `NEXT_PUBLIC_SITE_URL` at build and
+ * runtime so every canonical URL, feed link, and share text matches the active host.
  *
  * Not for identities: the ICS event UIDs keep `@blanmont.be` (app/lib/calendar-ics.ts), because a
  * changed UID makes every subscribed calendar duplicate its events.
  */
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://blanmont.vercel.app'
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://blanmont.nicode.eu'
 ).replace(/\/+$/, '');
 
 /**

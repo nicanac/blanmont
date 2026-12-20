@@ -280,7 +280,7 @@ describe('buildRideReviewShareMessage', () => {
     });
     expect(msg.split('\n')[0]).toBe('*Sortie du samedi 5 décembre* · Blanmont');
     expect(msg).toContain('Vous avez roulé ? Notez le parcours, en deux minutes :');
-    expect(msg).toContain('• Boucle de la Hesbaye\nhttps://blanmont.vercel.app/traces/abc#feedback-form');
+    expect(msg).toContain('• Boucle de la Hesbaye\nhttps://blanmont.nicode.eu/traces/abc#feedback-form');
     expect(msg).toContain('vos avis aident à choisir les prochains parcours.');
   });
 
@@ -294,8 +294,8 @@ describe('buildRideReviewShareMessage', () => {
       ],
     });
     expect(msg).toContain('Notez le parcours que vous avez suivi, en deux minutes :');
-    expect(msg).toContain('• GR1 · Hesbaye\nhttps://blanmont.vercel.app/traces/t1#feedback-form');
-    expect(msg).toContain('• Dyle\nhttps://blanmont.vercel.app/traces/t2#feedback-form');
+    expect(msg).toContain('• GR1 · Hesbaye\nhttps://blanmont.nicode.eu/traces/t1#feedback-form');
+    expect(msg).toContain('• Dyle\nhttps://blanmont.nicode.eu/traces/t2#feedback-form');
   });
 
   it('leaves the location out when there is none, and honours a custom origin', () => {

@@ -65,7 +65,7 @@ describe('sendPush', () => {
     expect(result).toEqual({ recipients: 2, sent: 2, removed: 0, failed: 0 });
     expect(sendNotification).toHaveBeenCalledTimes(2);
     expect(JSON.parse(sendNotification.mock.calls[0][1])).toEqual({ ...message, tag: 'sondage' });
-    expect(setVapidDetails).toHaveBeenCalledWith('https://blanmont.vercel.app', 'pub', 'priv');
+    expect(setVapidDetails).toHaveBeenCalledWith('https://blanmont.nicode.eu', 'pub', 'priv');
   });
 
   it('deletes a subscription the push service no longer knows (404 / 410) and counts other errors', async () => {

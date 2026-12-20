@@ -3,10 +3,9 @@
  *
  * CHANGELOG.md is bundled as text at build time (`turbopack.rules` in next.config.ts gives
  * it the `text` module type; a Vite plugin in vitest.config.mts does the same for tests)
- * rather than read with `fs`: Vercel does not ship the file with the serverless functions,
+ * rather than read with `fs`: standalone deploys do not ship the markdown file by default,
  * so a page regenerated at runtime would not find it. The release commit that bumps the
- * version also writes the changelog, and it is the commit Vercel builds, so the newest
- * release in it is the version that is live.
+ * version also writes the changelog, so the newest release in it is the live version.
  *
  * Import from server components only: a client component would ship the whole file.
  */

@@ -1,9 +1,0 @@
-{
-  "regions": ["cdg1"],
-  "git": {
-    "deploymentEnabled": {
-      "master": true,
-      "**": false
-    }
-  }
-}
