@@ -71,8 +71,19 @@ export async function getPhotoAlbumById(id: string): Promise<PhotoAlbum | null> 
   }
 }
 
+let lastAlbumStamp = 0;
+
+/**
+ * `album_<ms>`: the creation day is read back from the id (see trace-links), so it stays a millisecond
+ * stamp. Two albums made in the same millisecond used to share one id; the stamp now only moves forward.
+ */
+function nextAlbumId(): string {
+  lastAlbumStamp = Math.max(Date.now(), lastAlbumStamp + 1);
+  return `album_${lastAlbumStamp}`;
+}
+
 export async function createPhotoAlbum(data: Omit<PhotoAlbum, 'id' | 'createdAt'>): Promise<PhotoAlbum> {
-  const id = `album_${Date.now()}`;
+  const id = nextAlbumId();
   const album: PhotoAlbum = {
     ...data,
     id,
