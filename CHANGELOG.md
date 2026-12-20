@@ -252,6 +252,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.156.1] - 2026-12-20
+
+### Changed
+- perf: serve hero and blog covers optimized, stop preloading the below-fold slider (`c6b01014`)
 ## [0.156.0] - 2026-12-17
 
 ### Added
