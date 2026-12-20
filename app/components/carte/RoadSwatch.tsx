@@ -74,7 +74,7 @@ export function RoadSwatch({ group, className }: RoadSwatchProps): React.ReactEl
             y2="6"
             strokeWidth="6.5"
             strokeLinecap="butt"
-            className="stroke-ambre-ink"
+            className="stroke-ambre-ink dark:stroke-ambre"
           />
           <line
             x1="1"

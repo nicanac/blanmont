@@ -73,6 +73,15 @@ describe('Carte Components Suite', () => {
       expect(vttContainer.querySelector('.fill-bois')).not.toBeNull();
     });
 
+    it('keeps the BC (GR3) casing visible on the night sheet: amber casing, night fill', () => {
+      const { container } = render(<RoadSwatch group="BC" />);
+      const [casing, fill] = Array.from(container.querySelectorAll('line'));
+      // The dark ink of the day sheet (ambre-ink) would vanish on the charcoal ground (#151a1f).
+      expect(casing.getAttribute('class')).toContain('dark:stroke-ambre');
+      expect(casing.getAttribute('class')).toContain('stroke-ambre-ink');
+      expect(fill.getAttribute('class')).toContain('dark:stroke-night');
+    });
+
     it('prints Gravel as a bistre dashed track, distinct from VTT', () => {
       const { container } = render(<RoadSwatch group="Gravel" />);
       expect(container.querySelector('.fill-bistre\\/15')).not.toBeNull();
