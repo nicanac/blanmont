@@ -1,5 +1,6 @@
 'use server';
 
+import { safeFetch } from '@/app/lib/safe-fetch';
 import { createTrace } from '../../lib/firebase';
 import { requireAdminSession } from '../../lib/auth/session';
 import { requireSectionAccess } from '../../lib/auth/admin-access';
@@ -98,7 +99,7 @@ export async function fetchGarminActivityAction(urlInput: string) {
         }
         const activityId = match[1];
 
-        const pageRes = await fetch(validation.data.url, {
+        const pageRes = await safeFetch(validation.data.url, {
             headers: {
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
             },
@@ -159,7 +160,7 @@ export async function fetchKomootTourAction(urlInput: string) {
     const tourId = validation.data.url.match(/\/tour\/(\d+)/)?.[1] ?? '';
 
     try {
-        const pageRes = await fetch(validation.data.url, {
+        const pageRes = await safeFetch(validation.data.url, {
             headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36' },
             signal: AbortSignal.timeout(8_000),
         });

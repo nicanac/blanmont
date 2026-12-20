@@ -2,60 +2,60 @@
  * Utility functions to sanitize and safely render HTML content for blog articles,
  * ensuring XSS protection while allowing rich editorial formatting.
  */
+import sanitizeHtml from 'sanitize-html';
 
-const BLOCK_TAGS_REGEX =
-  /<(script|style|iframe|object|svg|math|template|noscript)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
-const DANGEROUS_TAGS_REGEX =
-  /<\/?(script|style|iframe|object|embed|applet|form|input|button|textarea|select|svg|math|template|meta|base|link)\b[^>]*>/gi;
-const EVENT_HANDLERS_REGEX =
-  /(?:^|[\s/])on[a-zA-Z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi;
-const SRCDOC_ATTR_REGEX = /(?:^|[\s/])srcdoc\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi;
-const UNSAFE_URL_ATTR_REGEX =
-  /(\s+(?:href|src|action|formaction|xlink:href)\s*=\s*)(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
-
-function isUnsafeUri(raw: string): boolean {
-  // Decode simple numeric entities and remove ASCII whitespace/control chars before scheme check
-  const collapsed = raw
-    .replace(/&#x([0-9a-f]+);?/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
-    .replace(/&#(\d+);?/g, (_, dec) => String.fromCharCode(parseInt(dec, 10)))
-    .replace(/[\s\u0000-\u001f]+/g, '')
-    .toLowerCase();
-  return (
-    collapsed.startsWith('javascript:') ||
-    collapsed.startsWith('vbscript:') ||
-    collapsed.startsWith('data:')
-  );
-}
+const SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
+  // What the rich text editor produces, nothing else: no script, style, iframe, svg, form or embed.
+  allowedTags: [
+    'p', 'br', 'hr', 'div', 'span', 'blockquote', 'pre', 'code',
+    'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+    'ul', 'ol', 'li', 'strong', 'b', 'em', 'i', 'u', 's', 'sub', 'sup',
+    'a', 'img', 'figure', 'figcaption',
+    'table', 'thead', 'tbody', 'tr', 'th', 'td',
+  ],
+  allowedAttributes: {
+    '*': ['class'],
+    a: ['href', 'title', 'target', 'rel'],
+    img: ['src', 'alt', 'title', 'width', 'height', 'loading'],
+    th: ['colspan', 'rowspan'],
+    td: ['colspan', 'rowspan'],
+  },
+  // The parser decodes entities (&colon;, &Tab;, &NewLine;, numeric forms) before the scheme
+  // check, which a regex cannot do reliably. javascript:, vbscript: and data: never pass.
+  allowedSchemes: ['http', 'https', 'mailto', 'tel'],
+  allowedSchemesByTag: { img: ['http', 'https'] },
+  allowProtocolRelative: false,
+  // Links that open a new tab never hand the opener to the target.
+  transformTags: {
+    a: (tagName, attribs) => ({
+      tagName,
+      attribs: attribs.target === '_blank' ? { ...attribs, rel: 'noopener noreferrer' } : attribs,
+    }),
+  },
+};
 
 /**
- * Sanitizes an HTML string by removing dangerous tags (and their inner payloads),
- * inline event handlers, srcdoc attributes, and javascript:/vbscript:/data: pseudo-protocols.
+ * Sanitizes the HTML of a blog article with sanitize-html: an allow-list of the editor's tags and
+ * attributes, entity-aware URL scheme checks, dangerous tags dropped with their payload.
  */
 export function sanitizeBlogHtml(html: string): string {
   if (!html || typeof html !== 'string') return '';
+  return sanitizeHtml(html, SANITIZE_OPTIONS).trim();
+}
 
-  let sanitized = html;
-  for (let pass = 0; pass < 5; pass++) {
-    const next = sanitized
-      .replace(BLOCK_TAGS_REGEX, '')
-      .replace(DANGEROUS_TAGS_REGEX, '')
-      .replace(EVENT_HANDLERS_REGEX, '')
-      .replace(SRCDOC_ATTR_REGEX, '')
-      .replace(UNSAFE_URL_ATTR_REGEX, (full, prefix: string, dq?: string, sq?: string, uq?: string) => {
-        const val = dq ?? sq ?? uq ?? '';
-        return isUnsafeUri(val) ? `${prefix}"#"` : full;
-      });
-    if (next === sanitized) break;
-    sanitized = next;
+/**
+ * True when a link typed in the editor may be inserted: http(s), mailto or tel only.
+ * The sanitizer would strip anything else on save; this refuses it at the source.
+ */
+export function isSafeLinkUrl(raw: string): boolean {
+  const value = raw.trim();
+  if (!value) return false;
+  try {
+    const url = new URL(value);
+    return ['http:', 'https:', 'mailto:', 'tel:'].includes(url.protocol);
+  } catch {
+    return false;
   }
-
-  // Ensure target="_blank" links include rel="noopener noreferrer" for security
-  sanitized = sanitized.replace(
-    /<a\s+(?=[^>]*target="_blank")(?!.*rel=)[^>]*>/gi,
-    (match) => match.replace('<a', '<a rel="noopener noreferrer"')
-  );
-
-  return sanitized.trim();
 }
 
 /**

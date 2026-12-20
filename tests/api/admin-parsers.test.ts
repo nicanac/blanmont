@@ -76,6 +76,8 @@ describe('Admin Metadata & GPX Parsers API', () => {
 
       global.fetch = vi.fn().mockResolvedValue({
         ok: true,
+        status: 200,
+        headers: new Headers(),
         text: async () => mockHtml,
       } as any);
 

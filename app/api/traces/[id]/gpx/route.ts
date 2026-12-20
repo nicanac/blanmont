@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { safeFetch } from '@/app/lib/safe-fetch';
+import { RecordIdSchema } from '@/app/lib/validation';
 import polylineCodec from '@mapbox/polyline';
 import { getTrace } from '@/app/lib/firebase';
 import { buildGpx, gpxFileName, interpolateElevation } from '@/app/lib/gpx-build';
@@ -21,7 +23,7 @@ async function fetchExternalGpx(url: string): Promise<string | null> {
   }
 
   try {
-    const res = await fetch(url, {
+    const res = await safeFetch(url, {
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; BlanmontBot/1.0)' },
       signal: AbortSignal.timeout(8000),
     });
@@ -45,6 +47,9 @@ export async function GET(
 ): Promise<NextResponse> {
   try {
     const { id } = await params;
+    if (!RecordIdSchema.safeParse(id).success) {
+      return NextResponse.json({ error: 'Identifiant invalide' }, { status: 400 });
+    }
     const trace = await getTrace(id);
     if (!trace) {
       return NextResponse.json({ error: 'Parcours introuvable' }, { status: 404 });
