@@ -106,7 +106,8 @@ describe('PDF Calendar Ingestion Actions', () => {
       const result = await parsePdfForPreviewAction(formData);
 
       expect(result.success).toBe(false);
-      expect(result.message).toMatch(/Corrupted PDF header/);
+      expect(result.message).toMatch(/Erreur lors de l’extraction du PDF/);
+      expect(result.message).not.toMatch(/Corrupted PDF header/); // the parser's message stays in the log
     });
   });
 
@@ -260,7 +261,8 @@ describe('PDF Calendar Ingestion Actions', () => {
 
       const result = await saveImportedEventsAction(events);
       expect(result.success).toBe(false);
-      expect(result.message).toMatch(/Firebase write blocked/);
+      expect(result.message).toMatch(/Erreur lors de l’enregistrement des événements/);
+      expect(result.message).not.toMatch(/Firebase write blocked/); // the database's message stays in the log
     });
   });
 

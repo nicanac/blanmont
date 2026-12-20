@@ -11,6 +11,16 @@ function safeEqual(a: string, b: string): boolean {
 }
 
 /**
+ * The answer of a cron route whose job threw: the error goes to the server log, the caller (the
+ * scheduler, or anyone holding the secret) only learns that it failed. A raw `error.message` can
+ * carry a database path, a SQL-ish fragment or a stack hint.
+ */
+export function cronFailure(job: string, error: unknown): NextResponse {
+  console.error(`[cron] ${job} failed:`, error);
+  return NextResponse.json({ success: false, error: 'Internal error' }, { status: 500 });
+}
+
+/**
  * Guards a cron route handler.
  *
  * Vercel Cron sends `Authorization: Bearer <CRON_SECRET>` when the CRON_SECRET

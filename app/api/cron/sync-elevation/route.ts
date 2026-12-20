@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { getAdminDatabase, isAdminConfigured } from '@/app/lib/firebase/admin';
-import { verifyCronRequest } from '@/app/lib/auth/cron';
+import { cronFailure, verifyCronRequest } from '@/app/lib/auth/cron';
 import { isKomootUrl, isWebPageUrl } from '@/app/lib/gpx-track';
 import { extractKomootOgImage } from '@/app/lib/trace-route';
 import { enrichTraceFromSources, needsTraceEnrichment } from '@/app/lib/trace-enrichment';
@@ -108,10 +108,6 @@ export async function GET(request: Request): Promise<NextResponse> {
       remaining: candidates.length - updated,
     });
   } catch (error: unknown) {
-    console.error('[sync-elevation] cron failed:', error);
-    return NextResponse.json(
-      { success: false, error: error instanceof Error ? error.message : String(error) },
-      { status: 500 }
-    );
+    return cronFailure('sync-elevation', error);
   }
 }

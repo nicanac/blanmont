@@ -23,7 +23,7 @@ export interface MemberPassData {
 
 export type CotisationStatus = NonNullable<MemberPassData['cotisation2026Status']>;
 
-export const LOCAL_STORAGE_PASS_KEY = 'cc_blanmont_member_pass_cache';
+export { LOCAL_STORAGE_PASS_KEY } from '@/app/lib/member-pass-cache';
 
 export const COTISATION_LABEL: Record<CotisationStatus, string> = {
   paid: 'En règle',

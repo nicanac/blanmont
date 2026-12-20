@@ -95,7 +95,7 @@ describe('GET /api/cron/event-end-mail', () => {
     const response = await GET(request());
 
     expect(response.status).toBe(500);
-    expect((await response.json()).error).toBe('RTDB down');
+    expect((await response.json()).error).toBe('Internal error'); // never the raw message
   });
 
   it('is guarded by CRON_SECRET', async () => {

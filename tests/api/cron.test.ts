@@ -39,7 +39,8 @@ describe('Cron API Endpoints', () => {
       expect(response.status).toBe(500);
       const data = await response.json();
       expect(data.success).toBe(false);
-      expect(data.error).toBe('Database timeout');
+      expect(data.error).toBe('Internal error'); // the automation's 'Database timeout' stays in the log
+      expect(JSON.stringify(data)).not.toContain('Database timeout');
     });
 
     it('validates CRON_SECRET authorization when configured', async () => {

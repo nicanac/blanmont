@@ -77,10 +77,13 @@ export function fakeAdminAuth(initial: Array<Partial<FakeUser> & { uid: string; 
 export function fakeMembersDb(initial: Record<string, Record<string, unknown>>) {
   const members: Record<string, Record<string, unknown>> = structuredClone(initial);
   const update = vi.fn();
+  /** Every `set(path, value)` the code under test made (the session epochs, for one). */
+  const sets: Array<[string, unknown]> = [];
   const snapshotOf = (value: unknown, key: string | null = null) => ({
     key,
     exists: () => value != null,
-    val: () => value ?? null,
+    // A copy, like a real snapshot: a later update() must not rewrite what the code already read.
+    val: () => (value == null ? null : structuredClone(value)),
     forEach: (cb: (child: { key: string; val: () => unknown }) => unknown) => {
       Object.entries((value as Record<string, unknown>) ?? {}).forEach(([k, v]) => cb({ key: k, val: () => v }));
       return false;
@@ -98,9 +101,11 @@ export function fakeMembersDb(initial: Record<string, Record<string, unknown>>) 
         const key = path.startsWith('members/') ? path.slice('members/'.length) : null;
         if (key && members[key]) Object.assign(members[key], value);
       },
-      set: async () => undefined,
+      set: async (value: unknown) => {
+        sets.push([path, value]);
+      },
       push: () => ({ key: 'log', set: async () => undefined }),
     }),
   } as never);
-  return { members, update };
+  return { members, update, sets };
 }

@@ -9,6 +9,7 @@ import {
   type MemberAuthRecord,
 } from '@/app/lib/auth/member-account';
 import { recordActivity } from '@/app/lib/logging/activityLogger';
+import { revokeMemberSessions } from '@/app/lib/auth/session-epoch';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -98,6 +99,15 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
 
     await getAdminAuth().updateUser(account.user.uid, { password });
 
+    // The old password may be in someone else's hands: every session issued before this reset ends.
+    let sessionsRevoked = true;
+    try {
+      await revokeMemberSessions(id);
+    } catch (error) {
+      sessionsRevoked = false;
+      console.error(`Could not revoke the sessions of ${id} after a password reset:`, error);
+    }
+
     await recordActivity({
       category: 'auth',
       action: 'auth:password_set_by_admin',
@@ -113,7 +123,7 @@ export async function POST(request: NextRequest, context: RouteContext): Promise
       metadata: { memberKey: id, accountCreated: account.created },
     }).catch(() => undefined);
 
-    return NextResponse.json({ success: true, loginEmail, accountCreated: account.created });
+    return NextResponse.json({ success: true, loginEmail, accountCreated: account.created, sessionsRevoked });
   } catch (error) {
     console.error('Error resetting password:', error);
     return NextResponse.json({ error: 'La réinitialisation a échoué. Réessayez.' }, { status: 500 });

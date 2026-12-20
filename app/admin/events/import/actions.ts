@@ -65,11 +65,11 @@ export async function parsePdfForPreviewAction(formData: FormData): Promise<Pars
       events,
     };
   } catch (error: unknown) {
+    // The parser's own message can name server paths or library internals: it stays in the log.
     console.error('Error parsing PDF preview:', error);
-    const msg = error instanceof Error ? error.message : String(error);
     return {
       success: false,
-      message: 'Erreur lors de l’extraction du PDF: ' + msg,
+      message: 'Erreur lors de l’extraction du PDF. Vérifiez que le fichier est bien le programme du club et réessayez.',
     };
   }
 }
@@ -169,10 +169,9 @@ export async function saveImportedEventsAction(events: CalendarEvent[]): Promise
     };
   } catch (error: unknown) {
     console.error('Error saving imported events:', error);
-    const msg = error instanceof Error ? error.message : String(error);
     return {
       success: false,
-      message: 'Erreur lors de l’enregistrement des événements: ' + msg,
+      message: 'Erreur lors de l’enregistrement des événements. Réessayez dans un instant.',
     };
   }
 }

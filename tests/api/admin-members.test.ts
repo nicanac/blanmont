@@ -227,7 +227,8 @@ describe('Admin Members API Endpoints', () => {
 
       const onceMock = vi.fn().mockResolvedValue({ val: () => ({ role: ['Membre'], email: 'm@example.test' }) });
       const removeMock = vi.fn().mockResolvedValue(undefined);
-      const refMock = vi.fn().mockReturnValue({ once: onceMock, remove: removeMock });
+      const setMock = vi.fn().mockResolvedValue(undefined);
+      const refMock = vi.fn().mockReturnValue({ once: onceMock, remove: removeMock, set: setMock });
       vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
 
       const req = new NextRequest('http://localhost:3000/api/admin/members/mem-123', {
@@ -237,6 +238,9 @@ describe('Admin Members API Endpoints', () => {
       const res = await deleteMemberByIdRoute(req, mockContext);
       expect(res.status).toBe(200);
       expect(removeMock).toHaveBeenCalledTimes(1);
+      // The deleted member's cookie stops working at once (session-epoch.ts).
+      expect(refMock).toHaveBeenCalledWith('sessionEpochs/mem-123');
+      expect(setMock).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -284,7 +288,12 @@ describe('Admin Members API Endpoints', () => {
       const res = await post('secure-password-123');
 
       expect(res.status).toBe(200);
-      expect(await res.json()).toEqual({ success: true, loginEmail: 'nouveau@blanmont.be', accountCreated: true });
+      expect(await res.json()).toEqual({
+        success: true,
+        loginEmail: 'nouveau@blanmont.be',
+        accountCreated: true,
+        sessionsRevoked: true,
+      });
       // An admin-typed address proves nothing: the account stays unverified, linked by uid
       expect(api.createUser).toHaveBeenCalledWith(expect.objectContaining({ email: 'nouveau@blanmont.be', emailVerified: false }));
       expect(db.members['mem-123'].authUid).toBe('uid-new-1');

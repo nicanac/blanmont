@@ -1,4 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+import * as adminModule from '@/app/lib/firebase/admin';
+import { clearSessionEpochCache } from '@/app/lib/auth/session-epoch';
 import {
   signSessionToken,
   verifySessionToken,
@@ -153,6 +155,29 @@ describe('getSessionUserFromRequest', () => {
     const req = new NextRequest('http://localhost:3000/api/test');
     const session = await getSessionUserFromRequest(req);
     expect(session).toBeNull();
+  });
+
+  it('returns null for a token issued before its member was revoked (role change, password reset, deletion)', async () => {
+    const token = await signSessionToken(user);
+    const issuedAt = Math.floor(Date.now() / 1000);
+    vi.spyOn(adminModule, 'isAdminConfigured').mockReturnValue(true);
+    vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({
+      ref: () => ({ once: async () => ({ val: () => issuedAt + 5 }) }),
+    } as never);
+    clearSessionEpochCache();
+
+    const req = new NextRequest('http://localhost:3000/api/test', {
+      headers: { cookie: `${SESSION_COOKIE_NAME}=${token}` },
+    });
+    expect(await getSessionUserFromRequest(req)).toBeNull();
+
+    // The same member signing in again after the revocation gets a token that passes.
+    vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({
+      ref: () => ({ once: async () => ({ val: () => issuedAt - 5 }) }),
+    } as never);
+    clearSessionEpochCache();
+    expect((await getSessionUserFromRequest(req))?.id).toBe(user.id);
+    vi.restoreAllMocks();
   });
 });
 

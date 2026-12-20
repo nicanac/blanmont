@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { gzipSync } from 'node:zlib';
 import { getStorage } from 'firebase-admin/storage';
 import { getAdminApp, getAdminDatabase, isAdminConfigured } from '@/app/lib/firebase/admin';
-import { verifyCronRequest } from '@/app/lib/auth/cron';
+import { cronFailure, verifyCronRequest } from '@/app/lib/auth/cron';
 
 /**
  * Daily cron: exports the whole Realtime Database as gzipped JSON to the project's
@@ -76,10 +76,6 @@ export async function GET(request: Request): Promise<NextResponse> {
       timestamp: now.toISOString(),
     });
   } catch (error: unknown) {
-    console.error('[backup-db] cron failed:', error);
-    return NextResponse.json(
-      { success: false, error: error instanceof Error ? error.message : String(error) },
-      { status: 500 }
-    );
+    return cronFailure('backup-db', error);
   }
 }

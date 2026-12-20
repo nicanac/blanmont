@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAdminDatabase } from '@/app/lib/firebase/admin';
 import { getCalendarEvents } from '@/app/lib/firebase/calendar';
-import { verifyCronRequest } from '@/app/lib/auth/cron';
+import { cronFailure, verifyCronRequest } from '@/app/lib/auth/cron';
 import { getBrusselsTodayIso } from '@/app/utils/date';
 import { sendEventEndMail, type EventEndMailOutcome } from '@/app/lib/event-end-mail-server';
 
@@ -30,14 +30,17 @@ export async function GET(request: Request): Promise<NextResponse> {
 
     const notConfigured = results.some((r) => r.outcome.status === 'not-configured');
     const failed = results.some((r) => r.outcome.status === 'failed');
+    // A failed send keeps its provider message in the server log (event-end-mail-server), not in the answer.
+    const publicResults = results.map(({ eventId, outcome }) => ({
+      eventId,
+      outcome: outcome.status === 'failed' ? { status: 'failed' as const } : outcome,
+    }));
     return NextResponse.json(
-      { success: !notConfigured && !failed, date: today, results, timestamp: new Date().toISOString() },
+      { success: !notConfigured && !failed, date: today, results: publicResults, timestamp: new Date().toISOString() },
       { status: notConfigured ? 503 : failed ? 500 : 200 }
     );
   } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    console.error('API Cron event-end-mail failed:', error);
-    return NextResponse.json({ success: false, error: msg }, { status: 500 });
+    return cronFailure('event-end-mail', error);
   }
 }
 

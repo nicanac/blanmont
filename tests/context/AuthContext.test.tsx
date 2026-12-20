@@ -179,6 +179,8 @@ describe('AuthContext & AuthProvider', () => {
   });
 
   it('clears cached member pass from localStorage on logout', async () => {
+    // The key the pass page really writes, and the one an older build used: logout clears both.
+    localStorage.setItem('cc_blanmont_member_pass_cache', JSON.stringify({ id: 'member-10', pointageSig: 's' }));
     localStorage.setItem('ccb_member_pass', JSON.stringify({ id: 'member-10', bloodGroup: 'O+' }));
     vi.mocked(actions.getCurrentSessionUserAction).mockResolvedValue({
       id: 'member-10',
@@ -197,6 +199,7 @@ describe('AuthContext & AuthProvider', () => {
     await act(async () => {
       await result.current.logout();
     });
+    expect(localStorage.getItem('cc_blanmont_member_pass_cache')).toBeNull();
     expect(localStorage.getItem('ccb_member_pass')).toBeNull();
     expect(result.current.user).toBeNull();
   });
