@@ -165,6 +165,27 @@ const CONVENTIONAL_PREFIX = /^([a-z]+)(?:\(([^)]*)\))?!?:\s+/i;
 const SECURITY_HINT =
   /\b(?:security|sécurité|securite|vulnerab\w*|xss|csrf|takeover|injection|exploit|cve-\d+|credentials?|secrets?|api[ -]?keys?|tokens? (?:leak|exposure)|exposed)/i;
 
+// Commit types and scopes that only matter to the developers; members never see them.
+const INTERNAL_TYPES = new Set(['build', 'ci', 'docs', 'test', 'tests']);
+const INTERNAL_SCOPES = new Set(['deploy', 'release', 'workflow', 'repo', 'ci', 'build', 'test', 'tests', 'e2e', 'lint', 'tooling', 'agents', 'super-board', 'roadmap', 'config', 'coverage']);
+const INTERNAL_JARGON = /\b(?:nicode-ci|dokploy|vps|dockerfile|github actions|vitest|playwright|eslint)\b/i;
+
+/**
+ * True for a changelog line about developer tooling (CI, deploy, docs, tests, repo chores):
+ * it stays in CHANGELOG.md but is not shown to club members on /nouveautes.
+ */
+export function isInternalChange(raw: string): boolean {
+  let text = raw.trim().replace(TRAILING_SHA, '').replace(LEADING_EMOJI, '');
+  const prefix = BRACKET_PREFIX.exec(text) ?? CONVENTIONAL_PREFIX.exec(text);
+  if (prefix && COMMIT_TYPES.has(prefix[1].toLowerCase())) {
+    const type = prefix[1].toLowerCase();
+    const scope = prefix[2]?.split(/[,/]/)[0]?.trim().toLowerCase() ?? '';
+    text = text.slice(prefix[0].length);
+    if (INTERNAL_TYPES.has(type) || INTERNAL_SCOPES.has(scope)) return true;
+  }
+  return INTERNAL_JARGON.test(text);
+}
+
 function areaLabel(scope: string | null): string | null {
   const first = scope?.split(/[,/]/)[0]?.trim().toLowerCase();
   if (!first) return null;
@@ -258,7 +279,7 @@ export function parseChangelog(markdown: string): ChangelogRelease[] {
     }
 
     const item = LIST_ITEM.exec(line);
-    if (item) current.entries.push(parseEntry(item[1], kind, section));
+    if (item && !isInternalChange(item[1])) current.entries.push(parseEntry(item[1], kind, section));
   }
 
   return releases.sort((a, b) => compareVersions(b.version, a.version));
