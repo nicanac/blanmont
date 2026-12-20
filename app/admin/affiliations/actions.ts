@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireSectionAccess } from '@/app/lib/auth/admin-access';
+import { recordActivity } from '@/app/lib/logging/activityLogger';
 import {
   convertAffiliationRequest,
   deleteAffiliationRequest,
@@ -38,6 +39,13 @@ export async function saveAffiliationConfigAction(input: AffiliationConfigInput)
   try {
     const session = await requireSectionAccess('affiliations');
     const config = await saveAffiliationConfig(input, session.name);
+    void recordActivity({
+      category: 'admin',
+      action: 'admin:affiliation_config_save',
+      title: 'Configuration du formulaire d’affiliation mise à jour',
+      user: { isAuthenticated: true, userId: session.id, userName: session.name, role: session.role },
+      metadata: { season: config.season, open: config.open },
+    }).catch(() => {});
     revalidatePath('/admin/affiliations/formulaire');
     revalidatePath('/affiliation');
     return { success: true, config };
@@ -48,11 +56,18 @@ export async function saveAffiliationConfigAction(input: AffiliationConfigInput)
 
 export async function setAffiliationStatusAction(id: string, status: AffiliationRequestStatus): Promise<Result> {
   try {
-    await requireSectionAccess('affiliations');
+    const session = await requireSectionAccess('affiliations');
     ID.parse(id);
     z.enum(AFFILIATION_STATUS_IDS).parse(status);
     if (status === 'converted') return { success: false, error: 'Créez les membres pour passer la demande en « Membres créés ».' };
     if (!(await setAffiliationRequestStatus(id, status))) return { success: false, error: 'Demande introuvable.' };
+    void recordActivity({
+      category: 'admin',
+      action: 'admin:affiliation_status_change',
+      title: 'Statut d’un bulletin d’affiliation modifié',
+      user: { isAuthenticated: true, userId: session.id, userName: session.name, role: session.role },
+      metadata: { requestId: id, status },
+    }).catch(() => {});
     refresh(id);
     return { success: true };
   } catch (error) {
@@ -73,7 +88,7 @@ export async function updateAffiliationDetailsAction(
   currentStatus: AffiliationRequestStatus
 ): Promise<Result<{ status: AffiliationRequestStatus }>> {
   try {
-    await requireSectionAccess('affiliations');
+    const session = await requireSectionAccess('affiliations');
     ID.parse(id);
     const { adminNotes, confirmedTotal } = DetailsSchema.parse(input);
     const cents = confirmedTotal === '' ? undefined : Math.round(confirmedTotal * 100);
@@ -84,6 +99,13 @@ export async function updateAffiliationDetailsAction(
       ...(status !== currentStatus ? { status } : {}),
     });
     if (!ok) return { success: false, error: 'Demande introuvable.' };
+    void recordActivity({
+      category: 'admin',
+      action: 'admin:affiliation_details_update',
+      title: 'Détails internes d’un bulletin d’affiliation mis à jour',
+      user: { isAuthenticated: true, userId: session.id, userName: session.name, role: session.role },
+      metadata: { requestId: id, status, hasConfirmedTotal: cents !== undefined },
+    }).catch(() => {});
     refresh(id);
     return { success: true, status };
   } catch (error) {
@@ -94,7 +116,7 @@ export async function updateAffiliationDetailsAction(
 /** Creates the members of the chosen people (`p0` applicant, `p1`… family). */
 export async function convertAffiliationAction(id: string, keys: string[]): Promise<Result<{ people: ConvertedPerson[] }>> {
   try {
-    await requireSectionAccess('affiliations');
+    const session = await requireSectionAccess('affiliations');
     ID.parse(id);
     const parsedKeys = z.array(z.string().regex(/^p\d{1,2}$/)).min(1, 'Choisissez au moins une personne').max(20).parse(keys);
     const res = await convertAffiliationRequest(id, parsedKeys);
@@ -102,6 +124,13 @@ export async function convertAffiliationAction(id: string, keys: string[]): Prom
       const reason = res.error ?? res.people.find((p) => p.error)?.error ?? 'Aucun membre créé.';
       return { success: false, error: reason };
     }
+    void recordActivity({
+      category: 'admin',
+      action: 'admin:affiliation_convert',
+      title: 'Bulletin d’affiliation converti en membres',
+      user: { isAuthenticated: true, userId: session.id, userName: session.name, role: session.role },
+      metadata: { requestId: id, createdCount: res.people.length },
+    }).catch(() => {});
     refresh(id);
     revalidatePath('/admin/members');
     revalidatePath('/admin');
@@ -113,9 +142,17 @@ export async function convertAffiliationAction(id: string, keys: string[]): Prom
 
 export async function deleteAffiliationAction(id: string): Promise<Result> {
   try {
-    await requireSectionAccess('affiliations');
+    const session = await requireSectionAccess('affiliations');
     ID.parse(id);
     if (!(await deleteAffiliationRequest(id))) return { success: false, error: 'Demande introuvable.' };
+    void recordActivity({
+      category: 'admin',
+      action: 'admin:affiliation_delete',
+      title: 'Bulletin d’affiliation supprimé',
+      severity: 'warn',
+      user: { isAuthenticated: true, userId: session.id, userName: session.name, role: session.role },
+      metadata: { requestId: id },
+    }).catch(() => {});
     refresh();
     return { success: true };
   } catch (error) {

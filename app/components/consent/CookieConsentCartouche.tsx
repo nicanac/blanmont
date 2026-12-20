@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { ShieldCheckIcon, XMarkIcon, CheckIcon } from '@heroicons/react/24/outline';
 import {
@@ -15,6 +15,7 @@ export default function CookieConsentCartouche(): React.JSX.Element | null {
   const [bannerVisible, setBannerVisible] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [analyticsEnabled, setAnalyticsEnabled] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sync with cookie consent (external browser state) on mount
@@ -22,7 +23,8 @@ export default function CookieConsentCartouche(): React.JSX.Element | null {
     const existing = getCookieConsent();
     if (!existing) {
       setBannerVisible(true);
-      setAnalyticsEnabled(true); // default recommendation for toggle
+      // GDPR/ePrivacy: optional trackers must default to false until explicitly accepted.
+      setAnalyticsEnabled(false);
     } else {
       setAnalyticsEnabled(existing.analytics);
     }
@@ -30,7 +32,7 @@ export default function CookieConsentCartouche(): React.JSX.Element | null {
     // Listen for manual triggers from footer or privacy policy page
     const handleOpenModal = () => {
       const current = getCookieConsent();
-      setAnalyticsEnabled(current?.analytics ?? true);
+      setAnalyticsEnabled(current?.analytics ?? false);
       setModalOpen(true);
     };
 
@@ -38,16 +40,28 @@ export default function CookieConsentCartouche(): React.JSX.Element | null {
     return () => window.removeEventListener(OPEN_CONSENT_MODAL_EVENT, handleOpenModal);
   }, []);
 
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (modalOpen) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [modalOpen]);
+
   if (!mounted) return null;
 
   const handleAcceptAll = () => {
     saveCookieConsent(true);
+    setAnalyticsEnabled(true);
     setBannerVisible(false);
     setModalOpen(false);
   };
 
   const handleRefuseAll = () => {
     saveCookieConsent(false);
+    setAnalyticsEnabled(false);
     setBannerVisible(false);
     setModalOpen(false);
   };
@@ -67,11 +81,11 @@ export default function CookieConsentCartouche(): React.JSX.Element | null {
         <aside
           role="region"
           aria-label="Consentement aux traceurs et cookies"
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-ink bg-paper animate-in fade-in slide-in-from-bottom-2 duration-300 sm:inset-x-auto sm:bottom-4 sm:right-4 sm:max-w-md sm:border dark:border-snow-3 dark:bg-night-2"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-ink bg-paper pb-[env(safe-area-inset-bottom)] motion-reduce:animate-none animate-in fade-in slide-in-from-bottom-2 duration-300 sm:inset-x-auto sm:bottom-4 sm:right-4 sm:max-w-md sm:border sm:pb-0 dark:border-snow-3 dark:bg-night-2"
         >
-          <div className="flex flex-col gap-2 px-4 py-3 sm:gap-3 sm:p-4">
+          <div className="flex flex-col gap-2 px-4 py-2.5 sm:flex-row sm:items-center sm:gap-3 sm:px-3.5 sm:py-2.5">
             <p className="text-xs leading-snug text-ink-2 dark:text-snow-2">
-              Mesure d&apos;audience anonyme des parcours, avec votre accord.{' '}
+              Mesure anonyme des parcours.{' '}
               <button
                 type="button"
                 onClick={() => setModalOpen(true)}
@@ -80,7 +94,7 @@ export default function CookieConsentCartouche(): React.JSX.Element | null {
                 Réglages
               </button>
             </p>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid shrink-0 grid-cols-2 gap-2">
               <Button type="button" size="sm" variant="outline" onClick={handleRefuseAll}>
                 Refuser
               </Button>
@@ -92,15 +106,21 @@ export default function CookieConsentCartouche(): React.JSX.Element | null {
         </aside>
       )}
 
-      {/* Granular Modal */}
+      {/* Granular Modal: native <dialog> gives focus trap, Escape handling, and focus restoration. */}
       {modalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
+        <dialog
+          ref={dialogRef}
           aria-labelledby="cookie-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 animate-in fade-in duration-200"
+          onCancel={(e) => {
+            e.preventDefault();
+            setModalOpen(false);
+          }}
+          onClick={(e) => {
+            if (e.target === dialogRef.current) setModalOpen(false);
+          }}
+          className="m-auto w-[calc(100%-2rem)] max-w-lg border border-line bg-paper p-0 text-ink shadow-2xl backdrop:bg-black/60 dark:border-night-line dark:bg-night dark:text-snow sm:rounded-sm"
         >
-          <div className="relative w-full max-w-lg border border-line bg-paper p-6 shadow-2xl dark:border-night-line dark:bg-night sm:rounded-sm">
+          <div className="p-6">
             {/* Header */}
             <div className="flex items-center justify-between border-b border-line pb-4 dark:border-night-line">
               <div className="flex items-center gap-2.5">
@@ -144,7 +164,7 @@ export default function CookieConsentCartouche(): React.JSX.Element | null {
                   <div className="flex items-center gap-2 font-bold text-ink dark:text-snow">
                     <span>Témoins indispensables &amp; sécurité</span>
                   </div>
-                  <span className="inline-flex items-center rounded-full border border-vert/30 bg-vert/10 px-2.5 py-0.5 font-narrow text-micro font-bold uppercase tracking-wider text-vert">
+                  <span className="inline-flex items-center rounded-full border border-vert/30 bg-vert-tint px-2.5 py-0.5 font-narrow text-micro font-bold uppercase tracking-wider text-vert-strong dark:border-vert-vif/30 dark:bg-vert/15 dark:text-vert-vif">
                     Toujours actif
                   </span>
                 </div>
@@ -206,7 +226,7 @@ export default function CookieConsentCartouche(): React.JSX.Element | null {
               </Button>
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </>
   );

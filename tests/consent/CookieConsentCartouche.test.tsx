@@ -97,10 +97,12 @@ describe('CookieConsentCartouche & Preferences Modal', () => {
       name: /Mesure d'audience & Téléchargements GPX/i,
     });
     expect(checkbox).toBeInTheDocument();
-
-    // Toggle analytics to false
-    fireEvent.click(checkbox);
+    // GDPR opt-in: optional analytics must start unchecked before consent.
     expect(checkbox).not.toBeChecked();
+
+    // Toggle analytics on, then save preferences
+    fireEvent.click(checkbox);
+    expect(checkbox).toBeChecked();
 
     // Save preferences
     const saveBtn = screen.getByRole('button', { name: /enregistrer mes choix/i });
@@ -108,7 +110,7 @@ describe('CookieConsentCartouche & Preferences Modal', () => {
 
     const consent = getCookieConsent();
     expect(consent).not.toBeNull();
-    expect(consent?.analytics).toBe(false);
+    expect(consent?.analytics).toBe(true);
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });

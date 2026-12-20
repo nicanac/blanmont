@@ -131,9 +131,17 @@ export default function MemberPassClient(): React.ReactElement {
             setIsOfflineCache(false);
             setEditForm(editFormFrom(data));
 
-            // Save to localStorage for offline availability
+            // Persist non-sensitive pass fields for offline QR/check-in while keeping GDPR Art. 9
+            // health data (bloodGroup) and emergency contact details in memory only.
             try {
-              localStorage.setItem(LOCAL_STORAGE_PASS_KEY, JSON.stringify(data));
+              const {
+                bloodGroup: _bloodGroup,
+                iceContactName: _iceName,
+                iceContactPhone: _icePhone,
+                iceRelationship: _iceRel,
+                ...offlineSafeData
+              } = data;
+              localStorage.setItem(LOCAL_STORAGE_PASS_KEY, JSON.stringify(offlineSafeData));
             } catch (err) {
               console.warn('Could not cache pass locally:', err);
             }
