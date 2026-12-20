@@ -6,23 +6,20 @@ import { withSentryConfig } from '@sentry/nextjs/config';
 const IMPECCABLE_LIVE_DEV =
   process.env.NODE_ENV === 'development' ? ' http://localhost:8400' : '';
 
-// PWA (docs/pwa.md, app/lib/pwa/config.ts): on for Vercel deployments (production and previews),
-// off for local builds, unless NEXT_PUBLIC_PWA_ENABLED is set ('1' on, anything else off).
-// Rollback: NEXT_PUBLIC_PWA_ENABLED=0 on Vercel + redeploy; the kill switch then removes the worker.
+// PWA (docs/pwa.md, app/lib/pwa/config.ts): off for local builds unless NEXT_PUBLIC_PWA_ENABLED=1.
+// Dockerfile sets NEXT_PUBLIC_PWA_ENABLED=1 for VPS deploys.
+// Rollback: NEXT_PUBLIC_PWA_ENABLED=0 + redeploy; the kill switch then removes the worker.
 // Inlined at build time, so changing it needs a redeploy.
-const PWA_ENABLED =
-  process.env.NEXT_PUBLIC_PWA_ENABLED ??
-  (process.env.VERCEL_ENV === 'production' || process.env.VERCEL_ENV === 'preview' ? '1' : '0');
+const PWA_ENABLED = process.env.NEXT_PUBLIC_PWA_ENABLED ?? '0';
 
 const nextConfig: NextConfig = {
-  // Standalone output for Docker/Dokploy deployments; Vercel uses its native build output.
-  output: process.env.VERCEL ? undefined : 'standalone',
+  // Standalone output for Docker/Dokploy VPS deployments.
+  output: 'standalone',
   env: {
     NEXT_PUBLIC_PWA_ENABLED: PWA_ENABLED,
     // Commit of this build, compared with /api/version so an open PWA spots a newer deploy
-    // (hotfixes without a version bump included). Empty when neither Vercel nor Docker sets it.
+    // (hotfixes without a version bump included). Empty when Docker does not pass it.
     NEXT_PUBLIC_BUILD_ID: (
-      process.env.VERCEL_GIT_COMMIT_SHA ||
       process.env.BUILD_COMMIT_SHA ||
       process.env.SOURCE_COMMIT ||
       ''
@@ -32,7 +29,7 @@ const nextConfig: NextConfig = {
     root: path.resolve(__dirname, __dirname.includes('.claude') ? '../../..' : '.'),
     rules: {
       // Imported as a string by app/lib/changelog-source.ts (footer version badge and
-      // /nouveautes): bundled at build time because Vercel does not ship the file itself.
+      // /nouveautes): bundled at build time so standalone deploys always have it.
       'CHANGELOG.md': { type: 'text' },
     },
   },
@@ -40,7 +37,7 @@ const nextConfig: NextConfig = {
   // pdf.js inside pdf-parse loads @napi-rs/canvas (DOMMatrix polyfill) at runtime; bundling breaks that.
   serverExternalPackages: ['pdf-parse'],
   // pdf.js loads @napi-rs/canvas (createRequire) and its fake worker (dynamic import) at runtime, which file tracing
-  // misses: ship both with the import page (Vercel).
+  // misses: ship both with the import page.
   outputFileTracingIncludes: {
     '/admin/events/import': ['./node_modules/@napi-rs/canvas*/**', './node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs'],
   },

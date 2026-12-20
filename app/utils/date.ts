@@ -88,7 +88,7 @@ export function getTodayIso(): string {
 
 /**
  * Today's date in the club's time zone (YYYY-MM-DD), whatever the server's own zone is
- * (Vercel runs in UTC), for crons that act on "the rides of the day".
+ * (containers run in UTC), for crons that act on "the rides of the day".
  */
 export function getBrusselsTodayIso(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {

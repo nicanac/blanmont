@@ -1,7 +1,7 @@
 /**
  * The day after a club ride, a web push to each member who rode it (app/lib/ride-review rules):
  * « Comment était le parcours de samedi ? », while one of its traces is still unreviewed.
- * Triggered by the cron /api/cron/ride-review-push (vercel.json).
+ * Triggered by the scheduled cron /api/cron/ride-review-push (VPS crontab).
  *
  * Once per ride and member: the send is claimed in `ride-review-push/<eventId>/<memberId>`
  * (docs/database.md) in a transaction before it leaves, so a second run sends nothing; a send

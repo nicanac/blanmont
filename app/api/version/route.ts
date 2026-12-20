@@ -7,7 +7,6 @@ export const dynamic = 'force-dynamic';
 export function GET(): NextResponse {
   const { version } = getCurrentVersion();
   const rawSha = (
-    process.env.VERCEL_GIT_COMMIT_SHA ||
     process.env.BUILD_COMMIT_SHA ||
     process.env.SOURCE_COMMIT ||
     ''

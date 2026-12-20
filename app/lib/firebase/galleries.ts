@@ -1,8 +1,8 @@
 import { PhotoAlbum } from '../../types';
 import { isMockMode, getFirebaseDatabase, ref, get, set, update, snapshotToArray } from './client';
-import migratedAlbumsData from '../../data/migrated-albums.json';
 
-const INITIAL_ALBUMS: PhotoAlbum[] = migratedAlbumsData as PhotoAlbum[];
+// No committed album dump: Firebase RTDB is the single source of truth.
+const INITIAL_ALBUMS: PhotoAlbum[] = [];
 
 export async function getPhotoAlbums(): Promise<PhotoAlbum[]> {
   if (isMockMode) {

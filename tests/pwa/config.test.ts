@@ -58,7 +58,7 @@ describe('PWA flag on', () => {
       scope: '/',
       display: 'standalone',
       // Lets Chromium's getInstalledRelatedApps() report the installed app (install button hidden).
-      related_applications: [{ platform: 'webapp', url: 'https://blanmont.vercel.app/manifest.webmanifest' }],
+      related_applications: [{ platform: 'webapp', url: 'https://blanmont.nicode.eu/manifest.webmanifest' }],
     });
     expect(manifest().prefer_related_applications).toBeUndefined();
   });

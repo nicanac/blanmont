@@ -7,7 +7,7 @@ import { SheetHeader } from '../components/carte/SheetHeader';
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: 'Actualités | Club de Blanmont',
+  title: 'Actualités du peloton',
   description: 'Articles, conseils et actualités du Club de Blanmont',
 };
 
@@ -22,7 +22,7 @@ export default async function BlogPage(): Promise<React.ReactElement> {
       <SheetHeader
         sheet="Carnet de route"
         focus={{ x: 60, y: 58 }}
-        title="Les news du peloton"
+        title="Actualités du peloton"
         description="Récits des sorties du week-end, conseils techniques, annonces officielles et coulisses du Club Cyclo Saint-Martin de Blanmont."
         legend={[
           { term: 'Articles publiés', value: `${posts.length}` },

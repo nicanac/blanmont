@@ -126,7 +126,7 @@ export function SheetHeader({
       lang="fr"
       className={cn(
         'max-w-[20ch] min-w-0 text-balance hyphens-auto [hyphenate-limit-chars:10_4_4] wrap-break-word sm:hyphens-manual font-wide font-extrabold uppercase tracking-[-0.01em]',
-        size === 'lg' ? 'text-[clamp(2.4rem,6vw,5.25rem)]' : 'text-[clamp(2.1rem,4.8vw,4.25rem)]',
+        size === 'lg' ? 'text-[clamp(2rem,6vw,5.25rem)]' : 'text-[clamp(1.65rem,4.8vw,4.25rem)]',
         'leading-[0.94]'
       )}
     >

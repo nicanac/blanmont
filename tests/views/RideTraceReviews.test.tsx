@@ -72,7 +72,7 @@ describe('Calendar drawer: route-sheet reviews of a past ride', () => {
     const text = decodeURIComponent(share.getAttribute('href')!.split('text=')[1]);
     expect(share.getAttribute('href')).toMatch(/^https:\/\/api\.whatsapp\.com\/send\?text=/);
     expect(text).toContain('*Sortie du samedi 5 décembre*');
-    expect(text).toContain('https://blanmont.vercel.app/traces/trace_01#feedback-form');
+    expect(text).toContain('https://blanmont.nicode.eu/traces/trace_01#feedback-form');
     expect(text).toContain('GR3 · Les Trois Vallées');
   });
 

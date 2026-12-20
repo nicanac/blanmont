@@ -60,7 +60,7 @@ const AREA_LABELS: Record<string, string> = {
   api: 'API',
   app: 'Application',
   auth: 'Connexion',
-  blog: 'News',
+  blog: 'Actualités',
   brand: 'Identité',
   calendar: 'Calendrier',
   calendrier: 'Calendrier',

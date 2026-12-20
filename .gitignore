@@ -54,6 +54,8 @@ temp_*.html
 # Local data
 backups/
 public/uploads/
+public/*.csv
+public/schema_dump.json
 nul
 
 .env*.local

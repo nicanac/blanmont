@@ -107,6 +107,7 @@ const eslintConfig = [
       "build/**",
       "next-env.d.ts",
       "debug-scripts/**",
+      "docs/manuel/scripts/**",
       "scripts/**",
       ".*/**",
       ".claude/**",

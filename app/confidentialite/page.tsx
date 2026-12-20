@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import SheetHeader, { SheetLegendRow } from '@/app/components/carte/SheetHeader';
 import { SECTION_HEADLINE } from '@/app/components/ui/sectionHeadline';
 import Badge from '@/app/components/ui/Badge';
@@ -293,7 +294,14 @@ export default function ConfidentialitePage(): React.JSX.Element {
               Conformément au règlement général sur la protection des données (RGPD), vous disposez
               des droits d&apos;accès, de rectification, de limitation et d&apos;effacement de vos données
               personnelles. Pour toute demande relative à vos données, vous pouvez contacter le
-              comité du club.
+              comité du club via le{' '}
+              <Link
+                href="/contact"
+                className="font-semibold text-ink underline decoration-brand decoration-1 underline-offset-2 hover:decoration-2 dark:text-snow"
+              >
+                formulaire de contact
+              </Link>
+              .
             </p>
 
             <div className="mt-6 flex flex-col items-start gap-4 border border-line bg-paper p-5 dark:border-night-line dark:bg-night sm:flex-row sm:items-center sm:justify-between sm:rounded-sm">

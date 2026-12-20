@@ -29,9 +29,9 @@ describe('site URL', () => {
     vi.resetModules();
   });
 
-  it('is the Vercel production address until a custom domain serves the site', () => {
-    expect(SITE_URL).toBe('https://blanmont.vercel.app');
-    expect(SITE_HOST).toBe('blanmont.vercel.app');
+  it('defaults to the VPS production address until a custom domain serves the site', () => {
+    expect(SITE_URL).toBe('https://blanmont.nicode.eu');
+    expect(SITE_HOST).toBe('blanmont.nicode.eu');
   });
 
   it('honours NEXT_PUBLIC_SITE_URL and strips trailing slashes for Dokploy/custom domains', async () => {

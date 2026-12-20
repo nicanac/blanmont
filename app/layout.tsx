@@ -80,8 +80,8 @@ export async function generateMetadata(): Promise<Metadata> {
     other: {
       'geo.region': 'BE-WBR',
       'geo.placename': 'Blanmont, Chastre',
-      'geo.position': '50.6087;4.6738',
-      ICBM: '50.6087, 4.6738',
+      'geo.position': '50.62302;4.64223',
+      ICBM: '50.62302, 4.64223',
     },
     // PWA proof of concept (docs/pwa.md): iOS home-screen title; nothing when the flag is off.
     ...pwaMetadata(),

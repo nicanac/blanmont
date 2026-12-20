@@ -19,13 +19,12 @@ export default function LocalClubJsonLd({ groups }: { groups: string }): React.R
         description:
           `Club de cyclisme sur route, gravel et VTT basé à Blanmont (Chastre, Brabant Wallon). Sorties hebdomadaires encadrées le samedi et le dimanche en groupes de niveau (${groups}). Affilié FFBC.`,
         url: SITE_URL,
-        telephone: '+32 470 00 00 00',
-        sport: ['Road Cycling', 'Cyclisme sur route', 'VTT', 'Gravel'],
+        sport: ['Cyclisme sur route', 'VTT', 'Gravel'],
         logo: `${SITE_URL}/icons/icon-512.png`,
         image: `${SITE_URL}/images/home-hero.jpg`,
         address: {
           '@type': 'PostalAddress',
-          streetAddress: 'Place de Blanmont',
+          streetAddress: 'Place de la Féchère',
           addressLocality: 'Chastre',
           postalCode: '1450',
           addressRegion: 'Brabant Wallon',
@@ -33,8 +32,8 @@ export default function LocalClubJsonLd({ groups }: { groups: string }): React.R
         },
         geo: {
           '@type': 'GeoCoordinates',
-          latitude: 50.6087,
-          longitude: 4.6738,
+          latitude: 50.62302,
+          longitude: 4.64223,
         },
         areaServed: [
           { '@type': 'AdministrativeArea', name: 'Chastre' },
@@ -65,7 +64,7 @@ export default function LocalClubJsonLd({ groups }: { groups: string }): React.R
             },
             {
               '@type': 'Offer',
-              name: 'Cotisation Annuelle Club 2026',
+              name: `Cotisation Annuelle Club ${new Date().getFullYear()}`,
               price: '30.00',
               priceCurrency: 'EUR',
               url: `${SITE_URL}/rejoindre`,

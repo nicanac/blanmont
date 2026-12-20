@@ -110,6 +110,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       folder,
       publicId: filename,
       resourceType: 'image',
+      overwrite: false,
     });
 
     return NextResponse.json({

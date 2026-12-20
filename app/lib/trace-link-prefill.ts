@@ -11,6 +11,7 @@
  * Start and end places come from OpenStreetMap Nominatim; when it does not answer they stay empty.
  */
 import polylineCodec from '@mapbox/polyline';
+import { SITE_URL } from '@/app/constants/site';
 import { suggestTraceName } from '@/app/features/import/traceName';
 import {
   extractFirstUrl,
@@ -43,7 +44,7 @@ const LOOP_RADIUS_KM = 1;
 
 const NOMINATIM_REVERSE = 'https://nominatim.openstreetmap.org/reverse';
 /** Nominatim asks every client to name itself. */
-const GEOCODE_HEADERS = { 'User-Agent': 'CC-Saint-Martin-Blanmont/1.0 (+https://blanmont.vercel.app)' };
+const GEOCODE_HEADERS = { 'User-Agent': `CC-Saint-Martin-Blanmont/1.0 (+${SITE_URL})` };
 const FETCH_HEADERS = { 'User-Agent': 'Mozilla/5.0 (compatible; BlanmontBot/1.0)' };
 
 /** Route read from a source, before it becomes form values. Points are GeoJSON `[lon, lat, ele?]`. */

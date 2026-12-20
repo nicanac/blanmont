@@ -26,7 +26,10 @@ async function run() {
   }
 
   const db = getDatabase(app);
-  const emailToPromote = 'bruyere.nicolas@gmail.com';
+  const emailToPromote = process.env.ADMIN_EMAIL?.trim();
+  if (!emailToPromote) {
+    throw new Error('Set ADMIN_EMAIL in the environment before running this script.');
+  }
 
   console.log(`Looking for user: ${emailToPromote}...`);
 

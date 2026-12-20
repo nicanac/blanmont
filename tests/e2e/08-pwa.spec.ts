@@ -3,7 +3,7 @@ import { test, expect, devices, type Page } from '@playwright/test';
 /**
  * PWA (docs/pwa.md) on a production build (`next build && next start`).
  * The served manifest tells which build is running: `display: standalone` = PWA flag on
- * (Vercel deployments, or NEXT_PUBLIC_PWA_ENABLED=1), `display: browser` = flag off (local builds,
+ * (VPS deployments, or NEXT_PUBLIC_PWA_ENABLED=1), `display: browser` = flag off (local builds,
  * or the rollback). Each mode asserts its own contract, so the spec runs green against either build.
  */
 
@@ -56,7 +56,7 @@ test.describe('PWA flag off (local build or rollback)', () => {
   });
 });
 
-test.describe('PWA flag on (Vercel deployments)', () => {
+test.describe('PWA flag on (VPS deployments)', () => {
   test.beforeEach(async ({ page }) => {
     test.skip(!(await pwaOn(page)), 'this build has the PWA flag off');
   });

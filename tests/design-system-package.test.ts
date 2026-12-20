@@ -101,10 +101,10 @@ describe('design-system/ package', () => {
     expect(names).toEqual(expect.arrayContaining(['Button', 'Badge', 'SheetHeader', 'EmptyState', 'Cover']));
 
     for (const name of names) {
-      const preview = fs.readFileSync(path.join(componentsDir, name, 'preview.html'), 'utf8');
+      const preview = fs.readFileSync(path.join(componentsDir, name, 'preview.html'), 'utf8').replace(/\r\n/g, '\n');
       expect(preview.split('\n')[0], `${name}/preview.html marker`).toMatch(/^<!-- @dsCard /);
       if (name === 'Cover') continue; // the cover stays a bare preview
-      const readme = fs.readFileSync(path.join(componentsDir, name, 'README.md'), 'utf8');
+      const readme = fs.readFileSync(path.join(componentsDir, name, 'README.md'), 'utf8').replace(/\r\n/g, '\n');
       expect(readme.startsWith(`# ${name}\n`), `${name}/README.md heading`).toBe(true);
       for (const m of readme.matchAll(/`(app\/[^`\s]+\.(?:tsx|ts|css))`/g)) {
         expect(fs.existsSync(path.join(rootDir, m[1])), `${name} cites missing ${m[1]}`).toBe(true);

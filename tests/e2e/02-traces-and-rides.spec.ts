@@ -19,8 +19,12 @@ test.describe('Traces, Saturday Ride, and Activity Import', () => {
   });
 
   test('Trace detail page loads route stats and download action', async ({ page }) => {
-    // Navigate to a known static trace
-    await page.goto('/traces/[REDACTED-SECRET-5ea83f91]');
+    await page.goto('/traces');
+    const firstTraceLink = page.locator('a[href^="/traces/"]').first();
+    await expect(firstTraceLink).toBeVisible();
+    await firstTraceLink.click();
+
+    await expect(page).toHaveURL(/\/traces\/[^/]+$/);
 
     // Check title / heading is present
     const heading = page.locator('h1');
@@ -31,7 +35,7 @@ test.describe('Traces, Saturday Ride, and Activity Import', () => {
 
     // Check GPX download button or map action
     const actionBtn = page.getByRole('button', { name: /télécharger le gpx|gpx/i }).or(
-      page.getByRole('link', { name: /carte interactive|voir/i })
+      page.getByRole('link', { name: /gpx|carte interactive|voir/i })
     );
     await expect(actionBtn.first()).toBeVisible();
   });
@@ -61,15 +65,8 @@ test.describe('Traces, Saturday Ride, and Activity Import', () => {
     await expect(stravaAction.first()).toBeVisible();
   });
 
-  test('Trace import page renders file upload dropzone', async ({ page }) => {
+  test('Trace import page redirects unauthenticated visitors to login', async ({ page }) => {
     await page.goto('/admin/traces/import');
-
-    // Heading
-    await expect(page.locator('h1, h2, h3').first()).toBeVisible();
-
-    // « Lien » is the default method: switch to the GPX file
-    await page.getByRole('button', { name: 'Fichier GPX' }).click();
-    const fileInput = page.locator('input[type="file"]');
-    await expect(fileInput).toBeAttached();
+    await expect(page).toHaveURL(/\/login/);
   });
 });

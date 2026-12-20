@@ -99,18 +99,25 @@ export async function getMemberProfileAction() {
   const db = getAdminDatabase();
   const snapshot = await db.ref(`members/${session.id}`).once('value');
   if (!snapshot.exists()) return null;
-  return { id: session.id, ...snapshot.val() };
+  const raw = { id: session.id, ...snapshot.val() };
+  // « Voir en tant que… »: keep the profile UI readable without exposing health or emergency contacts.
+  if (session.simulatedBy) {
+    delete raw.bloodGroup;
+    delete raw.iceContactName;
+    delete raw.iceContactPhone;
+    delete raw.iceRelationship;
+  }
+  return raw;
 }
 
 /**
  * Server Action: the signature of the logged-in member's own pointage tag (NFC tag and QR code of
  * the pass). Only ever signs the session's own member id, so a member cannot get another one's tag.
- * `null` when signed out or when `POINTAGE_TAG_SECRET` is not configured (the pass then keeps the
- * unsigned QR and hides the NFC writer).
+ * `null` when signed out, simulating another member, or when `POINTAGE_TAG_SECRET` is not configured.
  */
 export async function getMemberPointageTagAction(): Promise<{ memberId: string; sig: string } | null> {
   const session = await getSessionUser();
-  if (!session) return null;
+  if (!session || session.simulatedBy) return null;
   // The signature follows the member's badge epoch: a revoked badge gets a new one (app/lib/badge.ts).
   const sig = signMemberTag(session.id, undefined, await getTagEpoch(session.id));
   return sig ? { memberId: session.id, sig } : null;

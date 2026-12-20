@@ -92,15 +92,11 @@ export async function sendPasswordSetupEmail(
 }
 
 /**
- * Login page URL used as continue URL of the email: NEXT_PUBLIC_SITE_URL, else the Vercel
- * production domain, else the request host (https only, http on localhost). Null when unknown.
+ * Login page URL used as continue URL of the email: NEXT_PUBLIC_SITE_URL, else the request host
+ * (https only, http on localhost). Null when unknown.
  */
 export function loginContinueUrl(host: string | null, forwardedProto: string | null): string | null {
-  const configured =
-    process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
-    (process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim()
-      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL.trim()}`
-      : '');
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim() || '';
   if (configured) {
     try {
       const url = new URL('/login', configured);

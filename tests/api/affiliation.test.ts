@@ -3,11 +3,11 @@ import { POST } from '@/app/api/affiliation/route';
 import * as store from '@/app/lib/firebase/affiliation';
 import { defaultAffiliationConfig } from '@/app/lib/affiliation/config';
 
-const post = (body: unknown): Request =>
+const post = (body: unknown, ip = '198.51.100.10'): Request =>
   new Request('http://localhost:3000/api/affiliation', {
     method: 'POST',
     body: typeof body === 'string' ? body : JSON.stringify(body),
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'x-forwarded-for': ip },
   });
 
 const validBody = {
@@ -50,7 +50,7 @@ describe('POST /api/affiliation', () => {
   });
 
   it('saves a valid bulletin with the server’s estimate', async () => {
-    const res = await POST(post({ ...validBody, quote: { total: 1 } }));
+    const res = await POST(post({ ...validBody, quote: { total: 1 } }, '198.51.100.20'));
     expect(res.status).toBe(200);
     const json = await res.json();
     expect(json.success).toBe(true);
@@ -58,5 +58,16 @@ describe('POST /api/affiliation', () => {
     const [saved] = await store.getAffiliationRequests();
     expect(saved.applicant.disciplines).toEqual(['route', 'vtt']);
     expect(saved.season).toBe(2027);
+  });
+
+  it('rate-limits repeated submissions from the same IP and duplicate emails', async () => {
+    const dupRes = await POST(post(validBody, '198.51.100.21'));
+    expect(dupRes.status).toBe(429);
+
+    for (let i = 0; i < 5; i += 1) {
+      await POST(post('{not json', '198.51.100.99'));
+    }
+    const blocked = await POST(post(validBody, '198.51.100.99'));
+    expect(blocked.status).toBe(429);
   });
 });

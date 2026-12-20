@@ -1,8 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { verifySessionToken, isSessionAdmin, isSessionOwner, SESSION_COOKIE_NAME } from './app/lib/auth/session-token';
 import { VIEW_AS_COOKIE_NAME, resolveEffectiveSession, verifyViewAsToken } from './app/lib/auth/view-as-token';
+import { SITE_URL } from './app/constants/site';
 import { allowedAdminSections } from './app/lib/auth/admin-access';
 import { DASHBOARD, OWNER_ONLY, sectionForPath } from './app/constants/admin-sections';
+
+function publicOrigin(request: NextRequest): string {
+  const fwdHost = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+  const host = fwdHost || request.headers.get('host')?.trim() || '';
+  if (!host || /^0\.0\.0\.0(:\d+)?$/.test(host)) return SITE_URL;
+  const fwdProto = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim();
+  const isLocal = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
+  const proto = fwdProto === 'http' || fwdProto === 'https' ? fwdProto : isLocal ? 'http' : 'https';
+  return `${proto}://${host}`;
+}
 
 // Runtime: Next 16 renamed middleware.ts to proxy.ts, and Proxy always runs on the Node.js runtime
 // (node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/proxy.md), so it can read the
@@ -24,7 +35,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     if (isApi) {
       return NextResponse.json({ error: 'Non authentifié. Veuillez vous connecter.' }, { status: 401 });
     }
-    const loginUrl = new URL('/login', request.url);
+    const loginUrl = new URL('/login', publicOrigin(request));
     loginUrl.searchParams.set('redirect', pathname);
     return NextResponse.redirect(loginUrl);
   }
@@ -47,7 +58,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   if (isApi) {
     return NextResponse.json({ error: 'Accès refusé. Droits administrateur requis.' }, { status: 403 });
   }
-  return NextResponse.redirect(new URL(isAdmin || allowed.length > 0 ? '/admin?acces=refuse' : '/', request.url));
+  return NextResponse.redirect(new URL(isAdmin || allowed.length > 0 ? '/admin?acces=refuse' : '/', publicOrigin(request)));
 }
 
 export const config = {
