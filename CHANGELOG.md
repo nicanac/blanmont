@@ -253,6 +253,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.156.2] - 2026-12-20
+
+### Changed
+- Pre-launch hardening: VPS-only deploy, privacy/GDPR, display fixes, and tests (#631) (`d5d88aec`)
 ## [0.156.1] - 2026-12-20
 
 ### Changed
