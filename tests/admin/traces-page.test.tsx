@@ -28,22 +28,22 @@ vi.mock('@/app/lib/firebase/traces', async (importOriginal) => ({
 }));
 
 describe('Admin traces page', () => {
-  it('keeps the four tools in the command bar: the platform catalogue, the route planner, import (GPX or link) and a manual add', async () => {
+  it('keeps the three tools in the command bar: the platform catalogue, the route planner and one « Ajouter une trace » (link, GPX file or by hand)', async () => {
     const { container } = render(await AdminTracesPage());
 
     // The tools are header actions now (no tool cards), still grouped for the guided tour.
     const tools = container.querySelector('#traces-action-grid') as HTMLElement;
     expect(container.querySelector('header')?.contains(tools)).toBe(true);
-    expect(tools.querySelectorAll('a')).toHaveLength(4);
+    expect(tools.querySelectorAll('a')).toHaveLength(3);
 
     const add = screen.getByRole('link', { name: /Ajouter une trace/i });
     expect(add.getAttribute('href')).toBe('/admin/add-trace');
     expect(tools.contains(add)).toBe(true);
     expect(screen.getAllByRole('link', { name: /Ajouter une trace/i })).toHaveLength(1);
 
-    const imports = screen.getByRole('link', { name: /Importer un parcours/i });
-    expect(imports.getAttribute('href')).toBe('/admin/traces/import');
-    expect(tools.contains(imports)).toBe(true);
+    // The old « Importer un parcours » button is folded into « Ajouter une trace ».
+    expect(screen.queryByRole('link', { name: /Importer un parcours/i })).not.toBeInTheDocument();
+    expect(container.querySelector('a[href="/admin/traces/import"]')).toBeNull();
 
     const planner = screen.getByRole('link', { name: /Planificateur/i });
     expect(planner.getAttribute('href')).toBe('/admin/traces/planificateur');

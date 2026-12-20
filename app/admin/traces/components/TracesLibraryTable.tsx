@@ -125,14 +125,10 @@ export default function TracesLibraryTable({ rows }: { rows: TraceLibraryRow[] }
         count === 0 ? (
           <p className="px-5 py-4 text-xs text-ink-3 dark:text-snow-3">
             Aucun parcours au catalogue.{' '}
-            <Link href="/admin/traces/import" className="font-semibold text-brand-strong hover:underline dark:text-brand-soft">
-              Importez-en un
-            </Link>{' '}
-            ou{' '}
             <Link href="/admin/add-trace" className="font-semibold text-brand-strong hover:underline dark:text-brand-soft">
-              ajoutez-le à la main
-            </Link>
-            .
+              Ajoutez-en un
+            </Link>{' '}
+            depuis un lien, un fichier GPX ou à la main.
           </p>
         ) : (
           <p className="px-5 py-4 text-xs text-ink-3 dark:text-snow-3">{`Aucun parcours ne correspond à « ${query.trim()} ».`}</p>

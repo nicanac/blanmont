@@ -63,7 +63,6 @@ export const QUICK_ACTION_IDS = [
   'new-member',
   'import-calendar',
   'prefill-calendar',
-  'import-trace',
   'pointage-express',
   'carre-vert',
   'notifications',
@@ -117,6 +116,9 @@ const actionIdSet = new Set<string>(QUICK_ACTION_IDS);
 const isSectionId = (value: unknown): value is DashboardSectionId => typeof value === 'string' && sectionIdSet.has(value);
 const isActionId = (value: unknown): value is QuickActionId => typeof value === 'string' && actionIdSet.has(value);
 
+/** Buttons that no longer exist, and the one that took their place (a saved layout keeps working). */
+const RETIRED_ACTIONS: Record<string, QuickActionId> = { 'import-trace': 'add-trace' };
+
 /** The shape a client may send: ids are checked by normalizeDashboardLayout, not here. */
 export const DashboardLayoutSchema = z.object({
   version: z.literal(1),
@@ -154,7 +156,8 @@ export function normalizeDashboardLayout(raw: unknown): DashboardLayout {
 
   const quickActions: QuickActionId[] = [];
   if ('quickActions' in input) {
-    for (const id of asArray(input.quickActions)) {
+    for (const stored of asArray(input.quickActions)) {
+      const id = typeof stored === 'string' ? (RETIRED_ACTIONS[stored] ?? stored) : stored;
       if (isActionId(id) && !quickActions.includes(id) && quickActions.length < MAX_QUICK_ACTIONS) quickActions.push(id);
     }
   } else {

@@ -104,7 +104,7 @@ export const QUICK_ACTIONS: QuickActionDefinition[] = [
   {
     id: 'add-trace',
     name: 'Ajouter une trace',
-    description: 'Importer un fichier GPX dans la bibliothèque',
+    description: 'Depuis un lien, un fichier GPX ou à la main',
     group: 'Créer',
     icon: MapIcon,
     tone: 'hydro',
@@ -155,15 +155,6 @@ export const QUICK_ACTIONS: QuickActionDefinition[] = [
     icon: DocumentDuplicateIcon,
     tone: 'ink',
     resolve: fixed('Préremplir le calendrier', '/admin/events/prefill'),
-  },
-  {
-    id: 'import-trace',
-    name: 'Importer un parcours',
-    description: 'Importer un parcours depuis un lien',
-    group: 'Rituels & Sorties',
-    icon: MapIcon,
-    tone: 'hydro',
-    resolve: fixed('Importer un parcours', '/admin/traces/import'),
   },
   {
     id: 'pointage-express',

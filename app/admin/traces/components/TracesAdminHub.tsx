@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { DocumentArrowUpIcon, MapIcon, MapPinIcon, PlusIcon } from '@heroicons/react/24/outline';
+import { MapIcon, MapPinIcon, PlusIcon } from '@heroicons/react/24/outline';
 import type { SheetLegendRow } from '@/app/components/carte/SheetHeader';
 import TracesTutorialModal from './TracesTutorialModal';
 import EventTraceLinker from './EventTraceLinker';
@@ -17,8 +17,8 @@ interface TracesAdminHubProps {
 }
 
 /**
- * Client part of /admin/traces: the command bar with the three tools (catalogue, import, manual
- * add), the library (rendered by the server page and passed in) and the ride linker.
+ * Client part of /admin/traces: the command bar with the three tools (catalogue, planner, add a
+ * trace by link, GPX file or by hand), the library (rendered by the server page and passed in) and the ride linker.
  */
 export default function TracesAdminHub({
   library,
@@ -56,17 +56,11 @@ export default function TracesAdminHub({
                   tooltip: 'Tracer un parcours et lire le vent au départ choisi',
                 },
                 {
-                  label: 'Importer un parcours',
-                  href: '/admin/traces/import',
-                  icon: DocumentArrowUpIcon,
-                  variant: 'secondary',
-                  tooltip: 'Fichier GPX ou lien Strava, Komoot, Garmin Connect',
-                },
-                {
                   label: 'Ajouter une trace',
                   href: '/admin/add-trace',
                   icon: PlusIcon,
                   variant: 'primary',
+                  tooltip: 'Lien Strava, Komoot ou Garmin Connect, fichier GPX, ou saisie à la main',
                 },
               ]}
             />
