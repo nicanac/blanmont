@@ -74,6 +74,18 @@ describe('GET /api/cron/backup-db', () => {
     expect(data.deleted).toEqual(['backups/rtdb-2020-01-01.json.gz']);
   });
 
+  it('streams a gzipped JSON snapshot directly when ?format=gzip is requested', async () => {
+    const res = await GET(new Request('http://localhost/api/cron/backup-db?format=gzip'));
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('application/gzip');
+    expect(res.headers.get('content-disposition')).toMatch(/^attachment; filename="rtdb-\d{4}-\d{2}-\d{2}\.json\.gz"$/);
+    const buf = Buffer.from(await res.arrayBuffer());
+    expect(JSON.parse(gunzipSync(buf).toString('utf8'))).toEqual({
+      traces: { t1: { name: 'Boucle' } },
+    });
+    expect(saved).toHaveLength(0);
+  });
+
   it('requires the cron bearer token when CRON_SECRET is set', async () => {
     vi.stubEnv('CRON_SECRET', 'example_cron_secret_for_tests_only');
     const res = await GET(new Request('http://localhost/api/cron/backup-db'));

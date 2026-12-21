@@ -52,6 +52,19 @@ export async function GET(request: Request): Promise<NextResponse> {
     const json = JSON.stringify(snapshot.val() ?? {});
     const gzipped = gzipSync(Buffer.from(json, 'utf8'));
 
+    const url = new URL(request.url);
+    if (url.searchParams.get('format') === 'gzip') {
+      const downloadName = `rtdb-${now.toISOString().slice(0, 10)}.json.gz`;
+      return new NextResponse(new Uint8Array(gzipped), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/gzip',
+          'Content-Disposition': `attachment; filename="${downloadName}"`,
+          'Cache-Control': 'private, no-store',
+        },
+      });
+    }
+
     const bucket = getStorage(getAdminApp()).bucket();
     const fileName = backupFileName(now);
     await bucket.file(fileName).save(gzipped, {
