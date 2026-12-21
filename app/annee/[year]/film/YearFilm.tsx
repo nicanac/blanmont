@@ -53,16 +53,19 @@ export default function YearFilm({ data }: { data: YearFilmData }): React.ReactE
       return p * timeline.duration;
     };
 
-    const paint = (t: number): void => {
-      film.seek(t);
+    const syncChapter = (t: number): void => {
       let idx = 0;
       chapters.forEach((c, i) => {
-        if (t >= c.start) idx = i;
+        if (t + 0.05 >= c.start) idx = i;
       });
       if (idx !== lastChapter) {
         lastChapter = idx;
         setCurrent(idx);
       }
+    };
+
+    const paint = (t: number): void => {
+      film.seek(t);
       if (barRef.current) barRef.current.style.transform = `scaleX(${(t / timeline.duration).toFixed(4)})`;
     };
 
@@ -77,6 +80,8 @@ export default function YearFilm({ data }: { data: YearFilmData }): React.ReactE
     };
     const onScroll = (): void => {
       target = timeFromScroll();
+      // Keep the chapter scrubber locked to the scroll target (no off-by-one ease lag).
+      syncChapter(target);
       if (!raf) raf = requestAnimationFrame(tick);
     };
     const onResize = (): void => {
