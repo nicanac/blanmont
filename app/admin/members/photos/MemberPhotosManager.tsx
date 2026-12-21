@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useRef } from 'react';
 import Image from 'next/image';
 import { cloudinaryRendition, PHOTO_WIDTH } from '@/app/lib/cloudinary-url';
+import { foldSearchText } from '@/app/lib/search-fold';
 import {
   CheckIcon,
   ArrowPathIcon,
@@ -153,7 +154,8 @@ export default function MemberPhotosManager({
   }, [membersMap]);
 
   const filteredMembers = useMemo(() => {
-    const query = search.toLowerCase().trim();
+    // Accent-insensitive: "sebastien" finds "Sébastien".
+    const query = foldSearchText(search).trim();
     return memberList.filter((member) => {
       const rolesString = Array.isArray(member.role) ? member.role.join(' ') : String(member.role || '');
       const hasPhoto = isValidPhotoUrl(member.photoUrl) && !brokenImages[member.id];
@@ -161,9 +163,9 @@ export default function MemberPhotosManager({
       // Search filter
       const matchesSearch =
         !query ||
-        member.name.toLowerCase().includes(query) ||
-        rolesString.toLowerCase().includes(query) ||
-        (member.email && member.email.toLowerCase().includes(query));
+        foldSearchText(member.name).includes(query) ||
+        foldSearchText(rolesString).includes(query) ||
+        (member.email && foldSearchText(member.email).includes(query));
 
       if (!matchesSearch) return false;
 

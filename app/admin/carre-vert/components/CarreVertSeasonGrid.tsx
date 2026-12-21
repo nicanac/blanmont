@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { ProgressTick } from '@/app/components/carte/ProgressTick';
 import { cn } from '@/app/utils/cn';
+import { foldSearchText } from '@/app/lib/search-fold';
 import type { CalendarEvent } from '@/app/types';
 import {
   buildSeasonGrid,
@@ -71,9 +72,10 @@ export default function CarreVertSeasonGrid({
   );
 
   const rows = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    // Accent-insensitive: "sebastien" finds "Sébastien".
+    const q = foldSearchText(query).trim();
     return grid.rows.filter(
-      (r) => (!attendedOnly || r.rides > 0) && (!q || r.name.toLowerCase().includes(q))
+      (r) => (!attendedOnly || r.rides > 0) && (!q || foldSearchText(r.name).includes(q))
     );
   }, [grid.rows, query, attendedOnly]);
 

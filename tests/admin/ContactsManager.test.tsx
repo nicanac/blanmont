@@ -97,6 +97,25 @@ describe('ContactsManager (app/admin/contacts/components/ContactsManager.tsx)', 
     expect(screen.getByText(/Aucun message ne correspond à ces filtres/i)).toBeInTheDocument();
   });
 
+  it('matches a search typed without accents against accented text, and the reverse', () => {
+    const accented: ContactRequest[] = [
+      { ...SAMPLE_CONTACTS[0], id: 'c-seb', fullName: 'Sébastien Baeyens', email: 'seb@example.be' },
+      SAMPLE_CONTACTS[1],
+    ];
+    render(<ContactsManager initialContacts={accented} />);
+    const search = screen.getByLabelText(/Rechercher un message/i);
+
+    // Unaccented query, accented name.
+    fireEvent.change(search, { target: { value: 'sebastien' } });
+    expect(screen.getByText('Sébastien Baeyens')).toBeInTheDocument();
+    expect(screen.queryByText('Sophie Janssens')).not.toBeInTheDocument();
+
+    // Accented, upper-case query against the unaccented message text ("vitesse moyenne").
+    fireEvent.change(search, { target: { value: 'VÍTESSE' } });
+    expect(screen.getByText('Sophie Janssens')).toBeInTheDocument();
+    expect(screen.queryByText('Sébastien Baeyens')).not.toBeInTheDocument();
+  });
+
   it('opens a new message in the native dialog, auto-marks it read, saves notes, and deletes with confirmation', async () => {
     const statusSpy = vi
       .spyOn(contactActions, 'updateContactStatusAction')
