@@ -5,6 +5,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.156.5] - 2026-12-21
+
+### Fixed
+- fix(app): a form saved from a tab opened before an update asks for a reload instead of failing with a Next.js error (#635) (`aaff52b6`)
 ## [0.156.4] - 2026-12-20
 
 ### Fixed
