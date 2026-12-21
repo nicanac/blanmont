@@ -103,6 +103,7 @@ scraped_albums.json
 
 # Understand-Anything: scratch only (the graph itself in .ua/ is kept)
 .ua/intermediate/
+.ua/cache/
 .ua/tmp/
 .ua/.trash-*/
 .ua/diff-overlay.json
