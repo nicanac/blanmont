@@ -61,8 +61,11 @@ export default function SeasonRibbon({
         </ul>
       </div>
 
-      {/* Phones scroll the months sideways, so every button keeps a 44px target. */}
-      <ol className="grid auto-cols-[minmax(2.75rem,1fr)] grid-flow-col gap-1 overflow-x-auto [scrollbar-width:thin]">
+      {/* Phones scroll the months sideways, so every button keeps a 44px target. The list is
+          `relative` on purpose: each button holds an absolutely positioned `sr-only` span, and
+          without a positioned scroller that span escapes the clip, widens the whole page and, on
+          a phone, stretches the layout viewport so the fixed ride sheet lands off screen. */}
+      <ol className="relative grid auto-cols-[minmax(2.75rem,1fr)] grid-flow-col gap-1 overflow-x-auto [scrollbar-width:thin]">
         {data.months.map((m) => {
           const isCurrent = m.month === currentMonth;
           return (
