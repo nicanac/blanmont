@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { isPwaEnabled } from '@/app/lib/pwa/config';
 import { startInstallPromptCapture } from '@/app/lib/pwa/install-prompt';
 import { registerServiceWorker, unregisterServiceWorkers } from '@/app/lib/pwa/service-worker';
+import { UPDATE_TOAST_ID } from '@/app/lib/stale-action';
 
 // Listen for `beforeinstallprompt` as soon as this chunk loads (it can fire before hydration).
 // Flag off: no listener, so Chrome behaves exactly as it does today.
@@ -54,7 +55,7 @@ export default function PwaRegistrar(): null {
         if (!buildId || buildId === CLIENT_BUILD_ID) return;
         promptShown = true;
         toast(`Nouvelle version disponible (v${version})`, {
-          id: 'pwa-update-available',
+          id: UPDATE_TOAST_ID,
           duration: Infinity,
           action: { label: 'Mettre à jour', onClick: () => window.location.reload() },
         });

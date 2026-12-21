@@ -95,6 +95,27 @@ then compares the bundle's `NEXT_PUBLIC_BUILD_ID` (commit SHA, inlined by `next.
 `GET /api/version` (`no-store`). When they differ, a sonner toast « Nouvelle version disponible »
 offers « Mettre à jour » (reload). Off Vercel the build id is empty and the check stays idle.
 
+## Stale tabs and Server Actions
+
+Symptom: saving a form fails with `Server Action "40cfe2…" was not found on the server`. A tab (or the
+installed app) opened **before** a deploy still holds the previous build's action ids, and the new
+server does not know them. Releases ship several times a day, so it happens to anyone who leaves a tab
+open. Two layers:
+
+| Layer | What | Where |
+|---|---|---|
+| Fewer breakages: **stable action ids** | The id of an action is a hash salted with `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`. Unset, Next draws a new random key on every build (the Docker build starts with an empty `.next/cache`), so every deploy renames every action. Pinned, an unchanged action keeps its id and an old tab keeps working. | `Dockerfile` (BuildKit secret, like `FIREBASE_SERVICE_ACCOUNT_KEY_B64`) |
+| A clear way out: **reload prompt** | When a call hits an unknown id (the server answers 404 + `x-nextjs-action-not-found: 1`), a persistent toast « Le site vient d'être mis à jour… » with « Recharger » replaces the raw English error. The form stays on screen until the member reloads. | `app/components/pwa/StaleActionGuard.tsx` (watches every action response), `app/lib/stale-action.ts` |
+
+**Setup (once, Dokploy):** generate a key with `openssl rand -base64 32` and add it as a **build secret**
+named `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` on the app (next to `FIREBASE_SERVICE_ACCOUNT_KEY_B64`), then
+redeploy. Never commit it: it also encrypts the variables a closure sends to the browser. The first
+deploy after setting it renames the ids one last time (tabs open at that moment see the toast); after
+that they stay put. Not set = the Dockerfile still builds, and only the reload prompt protects members.
+
+A renamed export, a moved file or a changed argument list still breaks an old tab: the reload prompt
+covers that case.
+
 ## Notifications (web push)
 
 Members opt in on `/profile` (« Notifications », per device) and pick topics; the server pushes to them
