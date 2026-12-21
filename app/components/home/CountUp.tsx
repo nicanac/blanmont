@@ -21,12 +21,12 @@ export default function CountUp({ value, durationMs = 1100 }: CountUpProps): Rea
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     if (el.getBoundingClientRect().top < window.innerHeight) return;
 
-    el.textContent = '0';
     let raf = 0;
     const io = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return;
         io.disconnect();
+        el.textContent = '0';
         const start = performance.now();
         const tick = (now: number): void => {
           const t = Math.min(1, (now - start) / durationMs);
@@ -36,7 +36,7 @@ export default function CountUp({ value, durationMs = 1100 }: CountUpProps): Rea
         };
         raf = requestAnimationFrame(tick);
       },
-      { threshold: 0.6 }
+      { threshold: 0.1 }
     );
     io.observe(el);
     return () => {

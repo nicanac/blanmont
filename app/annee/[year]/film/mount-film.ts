@@ -445,7 +445,8 @@ export function mountFilm(root: HTMLElement, data: YearFilmData, initialW = 1920
       const local = t - p.scene.start;
       const m = toScreen(STOPS[p.scene.month]);
       unfold(p.el, local, p.scene.dur, 1.6, m[0] - L.panel.x, m[1] - L.panel.y);
-      stagger(p.lines, local, 2.5, 0.3);
+      // Reveal all visible month rows briskly as the panel unfolds so no blank space sits above "et N autres sorties".
+      stagger(p.lines, local, 1.8, 0.12);
     }
 
     // Records: the camera rides to the day, a chip names it.

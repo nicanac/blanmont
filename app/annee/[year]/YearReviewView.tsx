@@ -24,11 +24,11 @@ function CountFigure({ value, format = (n) => nf.format(n) }: { value: number; f
     if (!el || value <= 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     if (el.getBoundingClientRect().top < window.innerHeight * 0.9) return;
     let raf = 0;
-    el.textContent = format(0);
     const io = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return;
         io.disconnect();
+        el.textContent = format(0);
         const start = performance.now();
         const tick = (now: number): void => {
           const t = Math.min(1, (now - start) / 1400);
@@ -37,7 +37,7 @@ function CountFigure({ value, format = (n) => nf.format(n) }: { value: number; f
         };
         raf = requestAnimationFrame(tick);
       },
-      { threshold: 0.6 }
+      { threshold: 0.1 }
     );
     io.observe(el);
     return () => {
