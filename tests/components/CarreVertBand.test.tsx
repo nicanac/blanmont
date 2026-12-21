@@ -14,10 +14,6 @@ vi.mock('next/link', () => ({
   ),
 }));
 
-vi.mock('@/app/lib/useSheetMotion', () => ({
-  useSheetMotion: vi.fn(),
-}));
-
 describe('CarreVertBand Component (app/components/home/CarreVertBand.tsx)', () => {
   const mockRiders: CarreVertRider[] = [
     { id: 'r1', name: 'Luciano Szustak', group: 'A-', rides: 24 },

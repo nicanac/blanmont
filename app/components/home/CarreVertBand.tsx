@@ -1,9 +1,8 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { ArrowRightIcon, LockClosedIcon } from '@heroicons/react/24/outline';
-import { useSheetMotion } from '@/app/lib/useSheetMotion';
 import { useAuthOptional } from '@/app/context/AuthContext';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 
@@ -36,25 +35,51 @@ export default function CarreVertBand({
   const { label: groupLabel } = useGroupLabels();
   const isAuthed = isAuthenticatedProp !== undefined ? isAuthenticatedProp : Boolean(auth?.isAuthenticated);
 
-  useSheetMotion(root, ({ gsap }, scope) => {
-    if (!isAuthed) return;
-    gsap.utils.toArray<HTMLElement>('[data-carres]', scope).forEach((row) => {
-      const squares = row.querySelectorAll('[data-on]');
-      if (squares.length === 0 || row.getBoundingClientRect().top < window.innerHeight) return;
-      gsap.fromTo(
-        squares,
-        { opacity: 0.12, scale: 0.6 },
-        {
-          opacity: 1,
-          scale: 1,
-          duration: 0.35,
-          ease: 'power3.out',
-          stagger: { each: 0.018 },
-          scrollTrigger: { trigger: row, start: 'top 90%', once: true },
-        }
-      );
-    });
-  });
+  useEffect(() => {
+    const scope = root.current;
+    if (!isAuthed || !scope || typeof IntersectionObserver === 'undefined') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
+    const rows = Array.from(scope.querySelectorAll<HTMLElement>('[data-carres]')).filter(
+      (row) => row.querySelector('[data-on]') && row.getBoundingClientRect().top >= window.innerHeight
+    );
+    if (rows.length === 0) return;
+
+    const animations: Animation[] = [];
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const row = entry.target as HTMLElement;
+          observer.unobserve(row);
+          row.querySelectorAll<HTMLElement>('[data-on]').forEach((sq, idx) => {
+            if (typeof sq.animate !== 'function') return;
+            animations.push(
+              sq.animate(
+                [
+                  { opacity: 0.12, transform: 'scale(0.6)' },
+                  { opacity: 1, transform: 'scale(1)' },
+                ],
+                {
+                  duration: 350,
+                  delay: idx * 18,
+                  easing: 'cubic-bezier(0.215, 0.61, 0.355, 1)',
+                  fill: 'backwards',
+                }
+              )
+            );
+          });
+        });
+      },
+      { rootMargin: '0px 0px -10% 0px', threshold: 0.01 }
+    );
+
+    rows.forEach((row) => observer.observe(row));
+    return () => {
+      observer.disconnect();
+      animations.forEach((a) => a.cancel());
+    };
+  }, [isAuthed, riders]);
 
   if (possible === 0) return null;
   if (isAuthed && riders.length === 0) return null;
