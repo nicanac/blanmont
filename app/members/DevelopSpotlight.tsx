@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
-import gsap from 'gsap';
 import { cn } from '@/app/utils/cn';
 
 interface DevelopSpotlightProps {
@@ -16,7 +15,7 @@ interface DevelopSpotlightProps {
  * Adapted from React Bits "Chroma Grid" (reactbits.dev, MIT + Commons Clause): the light position
  * is written once on this root (`--develop-x/y`), and every portrait frame (`[data-develop]`) knows
  * its own offset in the root (`--develop-ox/oy`), so a single radial mask runs through all of them.
- * The light follows on GSAP's ticker (quickTo), not on its own animation loop.
+ * The light follows via a damped animation frame loop (stopping once settled), with zero runtime dependency.
  *
  * Fine pointers only: on touch the portraits develop as they reach the middle of the screen (CSS),
  * and everything stays readable without this script (the ink copy is decoration over the photo).
@@ -51,24 +50,50 @@ export default function DevelopSpotlight({ children, className }: DevelopSpotlig
     resizeObserver.observe(root);
 
     const light = { x: -999, y: -999 };
+    const target = { x: -999, y: -999 };
+    let raf = 0;
+
     const write = (): void => {
       root.style.setProperty('--develop-x', `${light.x.toFixed(1)}px`);
       root.style.setProperty('--develop-y', `${light.y.toFixed(1)}px`);
     };
-    // The light trails the pointer a little, like a lamp in the hand; at once under reduced motion.
-    type Follow = (value: number, start?: number) => void;
-    const at =
-      (axis: 'x' | 'y'): Follow =>
-      (value) => {
-        light[axis] = value;
+
+    const stop = (): void => {
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    };
+
+    // Exponential damping toward pointer; stops scheduling frames once within 0.25 px.
+    const tick = (): void => {
+      raf = 0;
+      const dx = target.x - light.x;
+      const dy = target.y - light.y;
+      if (Math.abs(dx) < 0.25 && Math.abs(dy) < 0.25) {
+        light.x = target.x;
+        light.y = target.y;
         write();
-      };
-    const toX: Follow = reduce
-      ? at('x')
-      : gsap.quickTo(light, 'x', { duration: 0.5, ease: 'power3.out', onUpdate: write });
-    const toY: Follow = reduce
-      ? at('y')
-      : gsap.quickTo(light, 'y', { duration: 0.5, ease: 'power3.out', onUpdate: write });
+        return;
+      }
+      light.x += dx * 0.18;
+      light.y += dy * 0.18;
+      write();
+      raf = requestAnimationFrame(tick);
+    };
+
+    const moveTo = (x: number, y: number, immediate: boolean): void => {
+      target.x = x;
+      target.y = y;
+      if (immediate || reduce) {
+        stop();
+        light.x = x;
+        light.y = y;
+        write();
+      } else if (!raf) {
+        raf = requestAnimationFrame(tick);
+      }
+    };
 
     const local = (event: PointerEvent): { x: number; y: number } => {
       const box = root.getBoundingClientRect();
@@ -79,8 +104,7 @@ export default function DevelopSpotlight({ children, className }: DevelopSpotlig
       // The light appears where the pointer comes in, it does not fly in from a corner.
       place();
       const { x, y } = local(event);
-      toX(x, x);
-      toY(y, y);
+      moveTo(x, y, true);
       root.dataset.lit = '';
     };
     let placedAt = 0;
@@ -92,10 +116,10 @@ export default function DevelopSpotlight({ children, className }: DevelopSpotlig
         place();
       }
       const { x, y } = local(event);
-      toX(x);
-      toY(y);
+      moveTo(x, y, false);
     };
     const onLeave = (): void => {
+      stop();
       delete root.dataset.lit;
     };
 
@@ -107,7 +131,7 @@ export default function DevelopSpotlight({ children, className }: DevelopSpotlig
       root.removeEventListener('pointermove', onMove);
       root.removeEventListener('pointerleave', onLeave);
       resizeObserver.disconnect();
-      gsap.killTweensOf(light);
+      stop();
     };
   }, []);
 
