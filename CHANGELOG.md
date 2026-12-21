@@ -7,6 +7,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.157.0] - 2026-12-21
+
+### Added
+- feat(cron): support direct gzip stream download on backup-db (`08b84e6a`)
+
+### Fixed
+- fix(admin): member, photo, attendance, prospect and contact searches ignore accents, so « sebastien » finds Sébastien (#640) (`fb801924`)
+
+### Changed
+- refactor(ui): split monolith components into focused subcomponents (`83a33dd0`)
+- refactor(motion): replace remaining GSAP reveals with native observers and remove gsap (`b5d0b85a`)
+
+### Chores
+- test(a11y): point navbar contrast guard at MobileNavDrawer after split (`119b5893`)
+- chore(deps): upgrade firebase-admin to v14 and resolve all audit advisories (`fc7bc448`)
 ## [0.156.6] - 2026-12-21
 
 ### Fixed
