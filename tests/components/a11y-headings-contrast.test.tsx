@@ -41,7 +41,7 @@ describe('small-text ink pairs (#275)', () => {
     for (const file of ['app/components/home/CarreVertBand.tsx', 'app/components/carte/SheetHeader.tsx']) {
       expect(read(file), file).not.toMatch(/text-white\/(80|85|90)/);
     }
-    expect(read('app/components/layout/Navbar.tsx')).not.toContain('text-white/85');
+    expect(read('app/components/layout/Navbar.tsx') + read('app/components/layout/navbar/MobileNavDrawer.tsx')).not.toContain('text-white/85');
   });
 
   it('prints the weekday in the strong ink on recessed cells and the next-ride tile', () => {
@@ -57,6 +57,6 @@ describe('small-text ink pairs (#275)', () => {
   it('puts ink, not white, on the amber admin actions and green chips on the strong ink', () => {
     expect(read('app/admin/components/AdminHelpModal.tsx')).toContain('text-ink text-xs bg-ambre');
     expect(read('app/components/home/WeekendBoard.tsx')).toContain('bg-vert-tint text-vert-strong');
-    expect(read('app/components/layout/Navbar.tsx')).toContain('bg-vert-tint px-2 py-0.5 text-legend font-bold uppercase tracking-wider text-vert-strong');
+    expect(read('app/components/layout/navbar/MobileNavDrawer.tsx')).toContain('bg-vert-tint px-2 py-0.5 text-legend font-bold uppercase tracking-wider text-vert-strong');
   });
 });
