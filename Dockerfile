@@ -47,9 +47,17 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # Mount FIREBASE_SERVICE_ACCOUNT_KEY_B64 via BuildKit secret when building on Dokploy so ISR
 # pages prerender with real club data without baking credentials into any image layer.
+# NEXT_SERVER_ACTIONS_ENCRYPTION_KEY (same mechanism) pins the salt of every Server Action id.
+# Without it each build draws a new random key (this image starts with an empty .next/cache), so
+# every deploy renames every action and a tab opened before it fails with "Server Action ... was
+# not found on the server" (docs/pwa.md). Generate once: openssl rand -base64 32
 RUN --mount=type=secret,id=FIREBASE_SERVICE_ACCOUNT_KEY_B64,required=false \
+    --mount=type=secret,id=NEXT_SERVER_ACTIONS_ENCRYPTION_KEY,required=false \
   if [ -f /run/secrets/FIREBASE_SERVICE_ACCOUNT_KEY_B64 ]; then \
     export FIREBASE_SERVICE_ACCOUNT_KEY_B64="$(cat /run/secrets/FIREBASE_SERVICE_ACCOUNT_KEY_B64)"; \
+  fi && \
+  if [ -f /run/secrets/NEXT_SERVER_ACTIONS_ENCRYPTION_KEY ]; then \
+    export NEXT_SERVER_ACTIONS_ENCRYPTION_KEY="$(cat /run/secrets/NEXT_SERVER_ACTIONS_ENCRYPTION_KEY)"; \
   fi && npm run build
 
 FROM node:24-bookworm-slim AS run

@@ -27,6 +27,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 import { SITE_URL } from '@/app/constants/site';
+import { isStaleActionError, showStaleVersionToast } from '@/app/lib/stale-action';
 import { readCachedPass, writeCachedPass } from '@/app/lib/member-pass-cache';
 import {
   COTISATION_LABEL,
@@ -207,8 +208,14 @@ END:VCARD`;
       setIsEditingData(false);
       toast.success('Carte de membre et contact ICE mis à jour.', { id: toastId });
     } catch (err: unknown) {
-      const error = err as Error;
-      toast.error(error.message || 'Erreur lors de l’enregistrement.', { id: toastId });
+      if (isStaleActionError(err)) {
+        // The page predates the last deploy: say so (and offer the reload) instead of the raw error.
+        toast.dismiss(toastId);
+        showStaleVersionToast();
+      } else {
+        const error = err as Error;
+        toast.error(error.message || 'Erreur lors de l’enregistrement.', { id: toastId });
+      }
     } finally {
       setIsSaving(false);
     }

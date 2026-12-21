@@ -16,6 +16,7 @@ import CookieConsentCartouche from './components/consent/CookieConsentCartouche'
 import { Toaster } from 'sonner';
 import FeedbackGate from './components/feedback/FeedbackGate';
 import PwaRegistrar from './components/pwa/PwaRegistrar';
+import StaleActionGuard from './components/pwa/StaleActionGuard';
 import SmoothScroll from './components/layout/SmoothScroll';
 import { pwaMetadata, pwaViewport } from './lib/pwa/config';
 import { OG_IMAGE, SITE_URL } from './constants/site';
@@ -166,6 +167,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               />
               <FeedbackGate />
               <PwaRegistrar />
+              <StaleActionGuard />
               <SmoothScroll />
             </GroupLabelsProvider>
           </AuthProvider>

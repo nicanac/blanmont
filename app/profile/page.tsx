@@ -4,6 +4,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useRequireAuth } from '../hooks/useRequireAuth';
 import { updateProfilePhotoAction, getMemberProfileAction, updateMemberEmergencyAction } from '../actions';
+import { isStaleActionError, showStaleVersionToast } from '../lib/stale-action';
 import Cropper from 'react-easy-crop';
 import {
   getCroppedImgWithin,
@@ -214,8 +215,12 @@ export default function ProfilePage(): React.ReactElement | null {
       setIsEditingEmergency(false);
       toast.success('Coordonnées d’urgence mises à jour.');
     } catch (err: unknown) {
-      const error = err as Error;
-      toast.error(error.message || 'Erreur lors de l’enregistrement');
+      if (isStaleActionError(err)) {
+        showStaleVersionToast();
+      } else {
+        const error = err as Error;
+        toast.error(error.message || 'Erreur lors de l’enregistrement');
+      }
     } finally {
       setIsSavingEmergency(false);
     }
