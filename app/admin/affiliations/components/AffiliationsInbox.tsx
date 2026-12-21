@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { foldSearchText } from '@/app/lib/search-fold';
 import {
   AdjustmentsHorizontalIcon,
   ArrowDownTrayIcon,
@@ -82,20 +83,22 @@ export default function AffiliationsInbox({
   );
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    // Accent-insensitive: "sebastien" finds "Sébastien".
+    const q = foldSearchText(query).trim();
     return ofSeason.filter((r) => {
       if (statusFilter !== 'all' && r.status !== statusFilter) return false;
       if (!q) return true;
-      const haystack = [
-        r.applicant.firstName,
-        r.applicant.lastName,
-        r.applicant.email,
-        r.applicant.city,
-        ...r.family.flatMap((m) => [m.firstName, m.lastName]),
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase();
+      const haystack = foldSearchText(
+        [
+          r.applicant.firstName,
+          r.applicant.lastName,
+          r.applicant.email,
+          r.applicant.city,
+          ...r.family.flatMap((m) => [m.firstName, m.lastName]),
+        ]
+          .filter(Boolean)
+          .join(' ')
+      );
       return haystack.includes(q);
     });
   }, [ofSeason, statusFilter, query]);

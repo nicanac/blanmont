@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
+import { foldSearchText } from '@/app/lib/search-fold';
 import { PlusIcon, TrashIcon, MagnifyingGlassIcon } from '@heroicons/react/24/outline';
 import { JerseyIcon } from '@/app/components/ui/CyclingIcons';
 import { formatEuro, pluralize } from '@/app/utils/format';
@@ -88,9 +89,11 @@ export default function AdminEquipementsPage() {
   const filteredEquipment = useMemo(
     () =>
       equipment.filter((item) => {
+        // Accent-insensitive: "velo" finds "Vélo".
+        const term = foldSearchText(searchTerm);
         const matchesSearch =
-          item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          item.description.toLowerCase().includes(searchTerm.toLowerCase());
+          foldSearchText(item.name).includes(term) ||
+          foldSearchText(item.description).includes(term);
         const matchesCategory = selectedCategory === 'Tous' || item.category === selectedCategory;
         return matchesSearch && matchesCategory;
       }),

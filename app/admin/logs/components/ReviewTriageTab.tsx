@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import { foldSearchText } from '@/app/lib/search-fold';
 import {
   MagnifyingGlassIcon,
   FunnelIcon,
@@ -154,16 +155,17 @@ export default function ReviewTriageTab({
 
     // Search query
     if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
+      // Accent-insensitive: "sebastien" finds "Sébastien".
+      const q = foldSearchText(searchQuery).trim();
       result = result.filter((l) => {
         return (
-          l.title.toLowerCase().includes(q) ||
-          l.action.toLowerCase().includes(q) ||
-          l.user.userName?.toLowerCase().includes(q) ||
-          l.user.userEmail?.toLowerCase().includes(q) ||
-          l.context.path?.toLowerCase().includes(q) ||
-          l.context.ip?.toLowerCase().includes(q) ||
-          l.review?.notes?.toLowerCase().includes(q)
+          foldSearchText(l.title).includes(q) ||
+          foldSearchText(l.action).includes(q) ||
+          foldSearchText(l.user.userName).includes(q) ||
+          foldSearchText(l.user.userEmail).includes(q) ||
+          foldSearchText(l.context.path).includes(q) ||
+          foldSearchText(l.context.ip).includes(q) ||
+          foldSearchText(l.review?.notes).includes(q)
         );
       });
     }

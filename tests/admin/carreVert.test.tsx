@@ -171,6 +171,29 @@ describe('Carré Vert Admin Components', () => {
       ).toBeInTheDocument();
     });
 
+    it('finds a ride by its place typed without accents', () => {
+      const events = [
+        ...mockEvents,
+        {
+          id: 'evt-3',
+          title: 'Sortie du dimanche',
+          location: 'Court-Saint-Étienne',
+          isoDate: '2026-09-27',
+          departure: '9h00',
+          distances: '70',
+          type: 'weekend',
+        },
+      ] as any[];
+      render(<CarreVertView events={events} members={mockMembers} attendanceMap={mockAttendanceMap} />);
+
+      fireEvent.change(screen.getByPlaceholderText(/rechercher un lieu ou une date/i), {
+        target: { value: 'etienne' },
+      });
+      expect(rideList().getAllByText(/Court-Saint-Étienne/).length).toBeGreaterThan(0);
+      expect(rideList().queryByText(/Gembloux/)).not.toBeInTheDocument();
+      expect(rideList().queryByText(/Blanmont/)).not.toBeInTheDocument();
+    });
+
     it('displays event details and attendance panel when an event is clicked', () => {
       render(
         <CarreVertView

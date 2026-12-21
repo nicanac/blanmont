@@ -71,6 +71,15 @@ describe('AdminGalerieClient Component', () => {
     expect(deleteButtons).toHaveLength(2);
   });
 
+  it('searches albums without regard to accents', () => {
+    render(<AdminGalerieClient initialAlbums={mockAlbums} />);
+
+    // "Dénivelé" only appears in the description of the Ardennes album.
+    fireEvent.change(screen.getByLabelText(/Rechercher un album/i), { target: { value: 'denivele' } });
+    expect(screen.getAllByText('Ardennes Weekend').length).toBeGreaterThan(0);
+    expect(screen.queryAllByText('Sortie Printemps 2026')).toHaveLength(0);
+  });
+
   it('opens the edit wizard inline with album data, step by step', async () => {
     global.fetch = vi.fn().mockResolvedValue({
       ok: true,

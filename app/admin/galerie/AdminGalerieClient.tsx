@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { foldSearchText } from '@/app/lib/search-fold';
 import type { PhotoAlbum } from '@/app/types';
 import {
   CameraIcon,
@@ -170,11 +171,12 @@ export default function AdminGalerieClient({
       albums.filter((album) => {
         if (selectedSeason !== 'all' && album.year !== selectedSeason) return false;
         if (searchQuery.trim()) {
-          const q = searchQuery.toLowerCase();
+          // Accent-insensitive: "ete" finds "Été".
+          const q = foldSearchText(searchQuery);
           return (
-            album.title.toLowerCase().includes(q) ||
-            album.description?.toLowerCase().includes(q) ||
-            album.category.toLowerCase().includes(q)
+            foldSearchText(album.title).includes(q) ||
+            foldSearchText(album.description).includes(q) ||
+            foldSearchText(album.category).includes(q)
           );
         }
         return true;

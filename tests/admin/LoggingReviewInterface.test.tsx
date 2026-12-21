@@ -209,6 +209,35 @@ describe('Logging Review Interface', () => {
       expect(screen.getByText('Tentative d’accès panneau sans privilèges')).toBeInTheDocument();
     });
 
+    it('searches titles and moderator notes without regard to accents', () => {
+      render(
+        <ReviewTriageTab
+          logs={mockSampleLogs}
+          isLoading={false}
+          isLive={false}
+          onToggleLive={vi.fn()}
+          onRefresh={vi.fn()}
+          onUpdateReview={vi.fn()}
+          onBatchReview={vi.fn()}
+        />
+      );
+      const search = screen.getByPlaceholderText(/Rechercher par titre/i);
+
+      // Title « d’accès … privilèges », typed without accents.
+      fireEvent.change(search, { target: { value: 'acces panneau sans privileges' } });
+      expect(screen.getByText('Tentative d’accès panneau sans privilèges')).toBeInTheDocument();
+      expect(screen.queryByText('Connexion réussie')).not.toBeInTheDocument();
+
+      // Moderator note « suspectée », typed without accents and in capitals.
+      fireEvent.change(search, { target: { value: 'SUSPECTEE' } });
+      expect(screen.getByText('Tentative d’accès panneau sans privilèges')).toBeInTheDocument();
+      expect(screen.queryByText('Téléchargement GPX : Namur Citadelle')).not.toBeInTheDocument();
+
+      fireEvent.change(search, { target: { value: 'reussie' } });
+      expect(screen.getByText('Connexion réussie')).toBeInTheDocument();
+      expect(screen.queryByText('Tentative d’accès panneau sans privilèges')).not.toBeInTheDocument();
+    });
+
     it('triggers quick review action button on row', () => {
       const onUpdateReview = vi.fn().mockResolvedValue(undefined);
       const onBatchReview = vi.fn();
@@ -305,6 +334,28 @@ describe('Logging Review Interface', () => {
       expect(screen.getAllByText(/50°37′23″ N · 4°38′32″ E/).length).toBeGreaterThan(0);
       // Step indicator rendered
       expect(screen.getByText('Départ (0s)')).toBeInTheDocument();
+    });
+  });
+
+  describe('UserJourneyExplorerTab search', () => {
+    it('finds a session by a member name typed without accents', () => {
+      const logs: ActivityLog[] = [
+        {
+          ...mockSampleLogs[1],
+          id: 'log_seb',
+          user: { ...mockSampleLogs[1].user, userId: 'm_seb', userName: 'Sébastien Cyclo' },
+        },
+        mockSampleLogs[0],
+      ];
+      render(<UserJourneyExplorerTab logs={logs} onUpdateReview={vi.fn()} />);
+      expect(screen.getAllByText(/Sébastien Cyclo/).length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/Téléchargeur GPX/i).length).toBeGreaterThan(0);
+
+      fireEvent.change(screen.getByPlaceholderText(/Rechercher par internaute/i), {
+        target: { value: 'sebastien' },
+      });
+      expect(screen.getAllByText(/Sébastien Cyclo/).length).toBeGreaterThan(0);
+      expect(screen.queryByText(/Téléchargeur GPX/i)).not.toBeInTheDocument();
     });
   });
 
