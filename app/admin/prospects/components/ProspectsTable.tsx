@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
+import { foldSearchText } from '@/app/lib/search-fold';
 import {
   MagnifyingGlassIcon,
   PhoneIcon,
@@ -178,13 +179,14 @@ export default function ProspectsTable({
 
       // Search term
       if (searchTerm.trim()) {
-        const query = searchTerm.toLowerCase().trim();
-        const matchesName = (p.name || '').toLowerCase().includes(query);
-        const matchesEmail = (p.email || '').toLowerCase().includes(query);
-        const matchesPhone = (p.phone || '').toLowerCase().includes(query);
-        const matchesNotes = (p.adminNotes || '').toLowerCase().includes(query);
-        const matchesMessage = (p.message || '').toLowerCase().includes(query);
-        const matchesMentor = (p.mentorCaptainName || '').toLowerCase().includes(query);
+        // Accent-insensitive: "sebastien" finds "Sébastien".
+        const query = foldSearchText(searchTerm).trim();
+        const matchesName = foldSearchText(p.name).includes(query);
+        const matchesEmail = foldSearchText(p.email).includes(query);
+        const matchesPhone = foldSearchText(p.phone).includes(query);
+        const matchesNotes = foldSearchText(p.adminNotes).includes(query);
+        const matchesMessage = foldSearchText(p.message).includes(query);
+        const matchesMentor = foldSearchText(p.mentorCaptainName).includes(query);
         if (
           !matchesName &&
           !matchesEmail &&

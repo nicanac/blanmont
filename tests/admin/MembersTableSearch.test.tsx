@@ -69,6 +69,26 @@ describe('MembersTable Nom / Prénom columns', () => {
     expect(screen.getAllByText('Chavée').length).toBeGreaterThan(0);
   });
 
+  it('finds an accented name typed without accents, and the reverse', () => {
+    const accented = [
+      { id: 's1', name: 'Sébastien Baeyens', firstName: 'Sébastien', lastName: 'Baeyens', email: 'seb@example.be', role: ['Member'] },
+      { id: 's2', name: 'Adrien Delforge', firstName: 'Adrien', lastName: 'Delforge', email: 'adrien@example.be', role: ['Member'] },
+    ] as unknown as Member[];
+    render(<MembersTable initialMembers={accented} />);
+    const input = screen.getByRole('textbox', { name: 'Rechercher par nom, rôle ou email' });
+
+    fireEvent.change(input, { target: { value: 'sebastien' } });
+    expect(screen.getAllByText('Baeyens').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Delforge')).toBeNull();
+
+    fireEvent.change(input, { target: { value: 'baeyens sebastien' } });
+    expect(screen.getAllByText('Baeyens').length).toBeGreaterThan(0);
+
+    fireEvent.change(input, { target: { value: 'ADRIÉN' } });
+    expect(screen.getAllByText('Delforge').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Baeyens')).toBeNull();
+  });
+
   it('finds a member by preferredGroup', () => {
     render(<MembersTable initialMembers={members} />);
     const input = screen.getByRole('textbox', { name: 'Rechercher par nom, rôle ou email' });

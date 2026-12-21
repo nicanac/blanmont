@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import { foldSearchText } from '@/app/lib/search-fold';
 import { CalendarEvent } from '@/app/types';
 import { LeaderboardEntry } from '@/app/lib/firebase/leaderboard';
 import { toast } from 'sonner';
@@ -67,8 +68,9 @@ export default function EventAttendancePanel({
     }
 
     if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      filtered = filtered.filter((m) => m.name.toLowerCase().includes(q));
+      // Accent-insensitive: "sebastien" finds "Sébastien".
+      const q = foldSearchText(searchQuery);
+      filtered = filtered.filter((m) => foldSearchText(m.name).includes(q));
     }
 
     // Sort: present members first, then alphabetical

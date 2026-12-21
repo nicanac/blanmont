@@ -36,6 +36,7 @@ import FilterChips from '../../components/FilterChips';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import MembersCsvActions from './MembersCsvActions';
 import { memberNameParts } from '@/app/lib/member-name';
+import { foldSearchText } from '@/app/lib/search-fold';
 import { useTableSort } from '../../components/useTableSort';
 import { SortableTh, TableSortPicker, TableSortStatus } from '../../components/SortableTable';
 import type { SortColumns, SortState } from '../../components/table-sort';
@@ -145,24 +146,25 @@ export default function MembersTable({ initialMembers }: MembersTableProps): Rea
 
   const filteredMembers = useMemo(() => {
     return initialMembers.filter((member) => {
-      const term = searchTerm.toLowerCase().trim();
+      // Accent-insensitive: "sebastien" finds "Sébastien".
+      const term = foldSearchText(searchTerm).trim();
       const rolesStr = Array.isArray(member.role) ? member.role.join(' ') : String(member.role || '');
       // "Nom Prénom", the order the two columns read in.
       const parts = memberNameParts(member);
-      const directoryName = `${parts.lastName} ${parts.firstName}`.toLowerCase();
+      const directoryName = foldSearchText(`${parts.lastName} ${parts.firstName}`);
 
       // Text search match
       const groupCode = member.preferredGroup || '';
-      const resolvedGroupLabel = groupCode ? groupLabel(groupCode).toLowerCase() : '';
+      const resolvedGroupLabel = groupCode ? foldSearchText(groupLabel(groupCode)) : '';
       const matchesSearch =
         !term ||
-        member.name.toLowerCase().includes(term) ||
+        foldSearchText(member.name).includes(term) ||
         directoryName.includes(term) ||
-        (member.email && member.email.toLowerCase().includes(term)) ||
-        (member.phone && member.phone.toLowerCase().includes(term)) ||
-        (member.iceContactName && member.iceContactName.toLowerCase().includes(term)) ||
-        rolesStr.toLowerCase().includes(term) ||
-        (groupCode && (groupCode.toLowerCase().includes(term) || resolvedGroupLabel.includes(term)));
+        (member.email && foldSearchText(member.email).includes(term)) ||
+        (member.phone && foldSearchText(member.phone).includes(term)) ||
+        (member.iceContactName && foldSearchText(member.iceContactName).includes(term)) ||
+        foldSearchText(rolesStr).includes(term) ||
+        (groupCode && (foldSearchText(groupCode).includes(term) || resolvedGroupLabel.includes(term)));
 
       if (!matchesSearch) return false;
 

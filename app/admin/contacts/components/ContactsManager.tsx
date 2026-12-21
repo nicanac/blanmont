@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { foldSearchText } from '@/app/lib/search-fold';
 import {
   ArrowDownTrayIcon,
   ArrowTopRightOnSquareIcon,
@@ -100,16 +101,17 @@ export default function ContactsManager({
   }, [contacts]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    // Accent-insensitive: "sebastien" finds "Sébastien".
+    const q = foldSearchText(query).trim();
     return contacts.filter((item) => {
       if (statusFilter !== 'all' && item.status !== statusFilter) return false;
       if (topicFilter !== 'all' && item.topic !== topicFilter) return false;
       if (!q) return true;
       return (
-        item.fullName.toLowerCase().includes(q) ||
-        item.email.toLowerCase().includes(q) ||
-        item.subject.toLowerCase().includes(q) ||
-        item.message.toLowerCase().includes(q)
+        foldSearchText(item.fullName).includes(q) ||
+        foldSearchText(item.email).includes(q) ||
+        foldSearchText(item.subject).includes(q) ||
+        foldSearchText(item.message).includes(q)
       );
     });
   }, [contacts, statusFilter, topicFilter, query]);
