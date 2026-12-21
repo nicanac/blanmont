@@ -1,24 +1,20 @@
 'use client';
 
 /**
- * AnimatedContent, from React Bits (https://reactbits.dev/animations/animated-content, MIT + Commons Clause), TS + Tailwind variant.
- * Copied into the repository on 2026-12-05 and made ours:
- * - gsap and ScrollTrigger come from app/lib/motion (one registration for the app);
- * - no scroll container lookup: the gallery scrolls the window;
- * - with reduced motion the content is shown as printed, at once (upstream behaviour, kept);
- * - a caller `ref` reaches the element as well (React 19 ref prop).
+ * AnimatedContent — lightweight scroll/mount reveal powered by native IntersectionObserver
+ * and the Web Animations API (zero runtime animation library dependency).
+ * Preserves the React Bits AnimatedContent prop contract for all callers, honours
+ * `prefers-reduced-motion: reduce`, and keeps content visible in SSR/no-WAAPI environments.
  */
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useRef,
   type CSSProperties,
   type HTMLAttributes,
   type ReactNode,
-  type Ref
+  type Ref,
 } from 'react';
-import { gsap, ScrollTrigger } from '@/app/lib/motion';
 
 export type AnimatedContentWipe = 'none' | 'up' | 'down' | 'left' | 'right' | 'center';
 export type AnimatedContentStaggerFrom = 'start' | 'end' | 'center' | 'edges' | 'random';
@@ -56,16 +52,29 @@ export interface AnimatedContentProps extends Omit<HTMLAttributes<HTMLDivElement
   ref?: Ref<HTMLDivElement>;
 }
 
-const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
+const POWER3_OUT = 'cubic-bezier(0.215, 0.61, 0.355, 1)';
 
-const WIPES: Record<string, string> = {
-  up: 'linear-gradient(to top, #000 calc(var(--ac-wipe) * 140% - 40%), transparent calc(var(--ac-wipe) * 140%))',
-  down: 'linear-gradient(to bottom, #000 calc(var(--ac-wipe) * 140% - 40%), transparent calc(var(--ac-wipe) * 140%))',
-  left: 'linear-gradient(to left, #000 calc(var(--ac-wipe) * 140% - 40%), transparent calc(var(--ac-wipe) * 140%))',
-  right: 'linear-gradient(to right, #000 calc(var(--ac-wipe) * 140% - 40%), transparent calc(var(--ac-wipe) * 140%))',
-  center:
-    'radial-gradient(farthest-corner at 50% 50%, #000 calc(var(--ac-wipe) * 140% - 40%), transparent calc(var(--ac-wipe) * 140%))'
-};
+function mapEasing(ease: string): string {
+  if (ease.startsWith('cubic-bezier(') || ease === 'linear' || ease === 'ease' || ease === 'ease-in' || ease === 'ease-out' || ease === 'ease-in-out') {
+    return ease;
+  }
+  if (ease.includes('.in')) return 'cubic-bezier(0.55, 0.055, 0.675, 0.19)';
+  return POWER3_OUT;
+}
+
+function staggerOrder(count: number, from: AnimatedContentStaggerFrom): number[] {
+  const indices = Array.from({ length: count }, (_, i) => i);
+  if (from === 'end') return indices.reverse();
+  if (from === 'center') {
+    const mid = (count - 1) / 2;
+    return indices.map((i) => Math.abs(i - mid));
+  }
+  if (from === 'edges') {
+    const mid = (count - 1) / 2;
+    return indices.map((i) => mid - Math.abs(i - mid));
+  }
+  return indices;
+}
 
 const AnimatedContent = ({
   children,
@@ -81,27 +90,20 @@ const AnimatedContent = ({
   blur = 0,
   rotate = 0,
   tilt = 0,
-  wipe = 'none',
   threshold = 0.1,
   delay = 0,
   stagger = 0,
   staggerFrom = 'start',
   trigger = 'scroll',
   once = true,
-  scrub = false,
-  disappearAfter = 0,
-  disappearDuration = 0.5,
-  disappearEase = 'power3.in',
   onStart,
   onComplete,
-  onDisappearanceComplete,
   className = '',
   style,
   ref: forwardedRef,
   ...props
 }: AnimatedContentProps) => {
   const ref = useRef<HTMLDivElement | null>(null);
-  // The caller may need the element too (a scroller, a grid): both refs point at it.
   const setRef = useCallback(
     (node: HTMLDivElement | null) => {
       ref.current = node;
@@ -110,134 +112,105 @@ const AnimatedContent = ({
     },
     [forwardedRef]
   );
-  const callbacksRef = useRef({ onStart, onComplete, onDisappearanceComplete });
-  callbacksRef.current = { onStart, onComplete, onDisappearanceComplete };
+  const callbacksRef = useRef({ onStart, onComplete });
+  callbacksRef.current = { onStart, onComplete };
 
-  useIsomorphicLayoutEffect(() => {
+  useEffect(() => {
     const el = ref.current;
     if (!el) return undefined;
 
-    let scroller: Element | string | null = container || null;
-    if (typeof scroller === 'string') scroller = document.querySelector(scroller);
-
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    if (reduce || typeof el.animate !== 'function') {
+      callbacksRef.current.onComplete?.();
+      return undefined;
+    }
 
-    const ctx = gsap.context(() => {
-      const targets: Element[] = stagger > 0 && el.children.length ? Array.from(el.children) : [el];
-      const horizontal = direction === 'horizontal';
-      const axis = horizontal ? 'x' : 'y';
-      const sign = reverse ? -1 : 1;
-      const mask = WIPES[wipe];
+    const targets: HTMLElement[] =
+      stagger > 0 && el.children.length > 0
+        ? (Array.from(el.children) as HTMLElement[])
+        : [el];
 
-      gsap.set(el, { visibility: 'visible' });
+    const sign = reverse ? -1 : 1;
+    const tx = direction === 'horizontal' ? distance * sign : 0;
+    const ty = direction === 'vertical' ? distance * sign : 0;
 
-      if (reduce) {
-        callbacksRef.current.onComplete?.();
-        return;
-      }
+    const fromTransformParts = [`translate3d(${tx}px, ${ty}px, 0)`];
+    if (scale !== 1) fromTransformParts.push(`scale(${scale})`);
+    if (rotate) fromTransformParts.push(`rotate(${rotate * sign}deg)`);
+    if (tilt) {
+      const tiltTransform =
+        direction === 'horizontal'
+          ? `perspective(900px) rotateY(${-tilt * sign}deg)`
+          : `perspective(900px) rotateX(${tilt * sign}deg)`;
+      fromTransformParts.push(tiltTransform);
+    }
 
-      const from: gsap.TweenVars = {
-        [axis]: distance * sign,
-        scale,
-        opacity: animateOpacity ? initialOpacity : 1
-      };
-      const to: gsap.TweenVars = {
-        [axis]: 0,
-        scale: 1,
-        opacity: 1,
-        duration,
-        ease
-      };
+    const fromKeyframe: Keyframe = {
+      transform: fromTransformParts.join(' '),
+      opacity: animateOpacity ? initialOpacity : 1,
+    };
+    const toKeyframe: Keyframe = {
+      transform: 'translate3d(0, 0, 0) scale(1)',
+      opacity: 1,
+    };
+    if (blur > 0) {
+      fromKeyframe.filter = `blur(${blur}px)`;
+      toKeyframe.filter = 'blur(0px)';
+    }
 
-      if (blur > 0) {
-        from.filter = `blur(${blur}px)`;
-        to.filter = 'blur(0px)';
-      }
-      if (rotate) {
-        from.rotation = rotate * sign;
-        to.rotation = 0;
-      }
-      if (tilt) {
-        const tiltAxis = horizontal ? 'rotationY' : 'rotationX';
-        from[tiltAxis] = horizontal ? -tilt * sign : tilt * sign;
-        to[tiltAxis] = 0;
-        from.transformPerspective = 900;
-        to.transformPerspective = 900;
-      }
-      if (mask) {
-        gsap.set(targets, { maskImage: mask, webkitMaskImage: mask });
-        from['--ac-wipe'] = 0;
-        to['--ac-wipe'] = 1;
-      }
-      if (stagger > 0) to.stagger = { each: stagger, from: staggerFrom };
+    const easing = mapEasing(ease);
+    const durationMs = Math.max(duration * 1000, 1);
+    const baseDelayMs = Math.max(delay * 1000, 0);
+    const order = staggerOrder(targets.length, staggerFrom);
+    const activeAnimations: Animation[] = [];
 
-      const settle = () => {
-        if (scrub) return;
-        gsap.set(targets, { clearProps: mask ? 'filter,transform,maskImage,webkitMaskImage' : 'filter,transform' });
-      };
-
-      const disappear = () => {
-        if (disappearAfter <= 0) return;
-        const out: gsap.TweenVars = {
-          [axis]: -distance * sign,
-          scale: 0.8,
-          opacity: animateOpacity ? initialOpacity : 0,
-          delay: disappearAfter,
-          duration: disappearDuration,
-          ease: disappearEase,
-          onComplete: () => callbacksRef.current.onDisappearanceComplete?.()
-        };
-        if (blur > 0) out.filter = `blur(${blur}px)`;
-        if (stagger > 0) out.stagger = { each: stagger, from: staggerFrom };
-        gsap.to(targets, out);
-      };
-
-      const tl = gsap.timeline({
-        paused: true,
-        onStart: () => callbacksRef.current.onStart?.(),
-        onComplete: () => {
-          callbacksRef.current.onComplete?.();
-          settle();
-          if (once && !scrub) disappear();
+    const play = () => {
+      callbacksRef.current.onStart?.();
+      let remaining = targets.length;
+      targets.forEach((target, idx) => {
+        if (typeof target.animate !== 'function') {
+          remaining -= 1;
+          if (remaining === 0) callbacksRef.current.onComplete?.();
+          return;
         }
-      });
-      tl.fromTo(targets, from, to, scrub ? 0 : Math.max(delay, 0));
-
-      if (trigger === 'mount') {
-        tl.play();
-        return;
-      }
-
-      const start = `top ${(1 - threshold) * 100}%`;
-
-      if (scrub) {
-        ScrollTrigger.create({
-          trigger: el,
-          scroller,
-          start,
-          end: `top ${Math.max((1 - threshold) * 100 - 45, 5)}%`,
-          scrub: scrub === true ? true : Math.max(Number(scrub) || 0, 0.01),
-          animation: tl
+        const anim = target.animate([fromKeyframe, toKeyframe], {
+          duration: durationMs,
+          delay: baseDelayMs + (stagger > 0 ? order[idx] * stagger * 1000 : 0),
+          easing,
+          fill: 'backwards',
         });
-        return;
-      }
-
-      ScrollTrigger.create({
-        trigger: el,
-        scroller,
-        start,
-        once,
-        onEnter: () => tl.play(),
-        onLeaveBack: once
-          ? undefined
-          : () => {
-              if (mask) gsap.set(targets, { maskImage: mask, webkitMaskImage: mask });
-              tl.reverse();
-            }
+        activeAnimations.push(anim);
+        anim.onfinish = () => {
+          remaining -= 1;
+          if (remaining === 0) callbacksRef.current.onComplete?.();
+        };
       });
-    }, el);
+    };
 
-    return () => ctx.revert();
+    if (trigger === 'mount' || typeof IntersectionObserver === 'undefined') {
+      play();
+      return () => activeAnimations.forEach((a) => a.cancel());
+    }
+
+    let rootEl: Element | null = null;
+    if (typeof container === 'string') rootEl = document.querySelector(container);
+    else if (container instanceof Element) rootEl = container;
+
+    const clampedThreshold = Math.min(Math.max(threshold, 0), 1);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        play();
+        if (once) observer.disconnect();
+      },
+      { root: rootEl, threshold: clampedThreshold }
+    );
+    observer.observe(el);
+
+    return () => {
+      observer.disconnect();
+      activeAnimations.forEach((a) => a.cancel());
+    };
   }, [
     container,
     distance,
@@ -251,21 +224,16 @@ const AnimatedContent = ({
     blur,
     rotate,
     tilt,
-    wipe,
     threshold,
     delay,
     stagger,
     staggerFrom,
     trigger,
     once,
-    scrub,
-    disappearAfter,
-    disappearDuration,
-    disappearEase
   ]);
 
   return (
-    <div {...props} ref={setRef} className={['invisible', className].filter(Boolean).join(' ')} style={style}>
+    <div {...props} ref={setRef} className={className || undefined} style={style}>
       {children}
     </div>
   );

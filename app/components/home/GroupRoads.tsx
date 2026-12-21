@@ -1,10 +1,9 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { ArrowRightIcon } from '@heroicons/react/24/outline';
 import { PACE_GROUPS, type PaceGroupCode } from '@/app/constants/cycling';
-import { useSheetMotion } from '@/app/lib/useSheetMotion';
 import GroupName from '@/app/components/shared/GroupName';
 
 function Road({ group }: { group: PaceGroupCode }): React.ReactElement {
@@ -145,23 +144,51 @@ function Road({ group }: { group: PaceGroupCode }): React.ReactElement {
 export default function GroupRoads(): React.ReactElement {
   const root = useRef<HTMLElement>(null);
 
-  useSheetMotion(root, ({ gsap }, scope) => {
-    gsap.utils.toArray<HTMLElement>('[data-road]', scope).forEach((road, index) => {
-      // Roads already on screen stay printed; the rest are plotted once as they arrive.
-      if (road.getBoundingClientRect().top < window.innerHeight * 0.9) return;
-      gsap.fromTo(
-        road,
-        { clipPath: 'inset(0 100% 0 0)' },
-        {
-          clipPath: 'inset(0 0% 0 0)',
-          duration: 1.1,
-          delay: index * 0.04,
-          ease: 'power3.out',
-          scrollTrigger: { trigger: road, start: 'top 88%', once: true },
-        }
-      );
-    });
-  });
+  useEffect(() => {
+    const scope = root.current;
+    if (!scope || typeof IntersectionObserver === 'undefined') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
+    const roads = Array.from(scope.querySelectorAll<HTMLElement>('[data-road]')).filter(
+      (road) => road.getBoundingClientRect().top >= window.innerHeight * 0.9
+    );
+    if (roads.length === 0) return;
+
+    const indexByRoad = new Map(roads.map((road, index) => [road, index]));
+    const animations: Animation[] = [];
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const road = entry.target as HTMLElement;
+          observer.unobserve(road);
+          if (typeof road.animate !== 'function') return;
+          const index = indexByRoad.get(road) ?? 0;
+          animations.push(
+            road.animate(
+              [
+                { clipPath: 'inset(0 100% 0 0)' },
+                { clipPath: 'inset(0 0% 0 0)' },
+              ],
+              {
+                duration: 1100,
+                delay: index * 40,
+                easing: 'cubic-bezier(0.215, 0.61, 0.355, 1)',
+                fill: 'backwards',
+              }
+            )
+          );
+        });
+      },
+      { rootMargin: '0px 0px -12% 0px', threshold: 0.01 }
+    );
+
+    roads.forEach((road) => observer.observe(road));
+    return () => {
+      observer.disconnect();
+      animations.forEach((a) => a.cancel());
+    };
+  }, []);
 
   return (
     <section

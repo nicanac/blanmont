@@ -5,7 +5,6 @@ import { flushSync } from 'react-dom';
 import type { PhotoAlbum } from '../types';
 import { ChevronDownIcon } from '@heroicons/react/24/outline';
 import { useAuthOptional } from '../context/AuthContext';
-import { ScrollTrigger } from '../lib/motion';
 import AnimatedContent from '../components/reactbits/AnimatedContent';
 import Counter from '../components/reactbits/Counter';
 import AlbumCard from './AlbumCard';
@@ -177,12 +176,6 @@ export default function GalleryView({
   const handleLoadMore = useCallback((): void => {
     setVisibleCount((prev) => Math.min(prev + PAGE_SIZE, filteredAlbums.length));
   }, [filteredAlbums.length]);
-
-  // Plates reveal on scroll: their triggers must follow the grid when filters move it.
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => ScrollTrigger.refresh());
-    return () => cancelAnimationFrame(frame);
-  }, [visibleAlbums, filtersActive]);
 
   // Lay the next plates before the reader reaches the end of the grid (the button stays as a fallback).
   useEffect(() => {

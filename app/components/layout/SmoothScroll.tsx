@@ -24,7 +24,7 @@ import {
  *   stops the easing tail first, so Lenis never pulls the page back mid-gesture.
  * - Lenis is loaded on demand, after hydration, so it never sits in a page's critical path.
  *
- * ScrollTrigger needs no wiring: Lenis moves the real window scroll, so its scroll events fire.
+ * IntersectionObserver scroll reveals need no wiring: Lenis moves the real window scroll.
  */
 export default function SmoothScroll(): null {
   const pathname = usePathname();

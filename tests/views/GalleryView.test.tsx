@@ -6,8 +6,7 @@ import { render, screen, fireEvent, within, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { PhotoAlbum } from '@/app/types';
 
-// gsap registers ScrollTrigger when app/lib/motion loads, and ScrollTrigger needs matchMedia, which
-// jsdom lacks. The reader asks for reduced motion: reveals, counters and the print fan show their end state.
+// jsdom lacks matchMedia. The reader asks for reduced motion so reveals, counters and the print fan show their end state.
 vi.hoisted(() => {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
