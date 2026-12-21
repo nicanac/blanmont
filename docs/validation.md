@@ -94,10 +94,10 @@ export async function myAction(formData: FormData) {
 - `/api/admin/parse-gpx` - Parse GPX files
 - `/api/admin/fetch-metadata` - Fetch metadata from URLs
 
-### ✅ Notion Library Functions
+### ✅ Firebase RTDB Library Functions (`app/lib/firebase/`)
 
-- `createTrace()` - Create trace in Notion DB
-- `submitFeedback()` - Submit user feedback
+- `createTrace()` / `createTraceWithGPX()` - Create traces in Firebase RTDB
+- `submitFeedback()` - Submit user feedback in Firebase RTDB
 
 ## Validation Rules
 

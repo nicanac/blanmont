@@ -27,7 +27,7 @@ One timeline, two outputs:
 ## Render the MP4
 
 ```bash
-npx tsx scripts/year-film-video.ts --year 2026            # live data from blanmont.vercel.app
+npx tsx scripts/year-film-video.ts --year 2026            # live data from blanmont.nicode.eu
 npx tsx scripts/year-film-video.ts --year 2026 --fixture  # synthetic season, no member data
 cd video/annee-2026
 npx hyperframes check --json
@@ -37,3 +37,16 @@ npx hyperframes render
 
 The film is silent: add a music bed in HyperFrames (an `<audio id>` in `index.html`) if the
 video is shared with sound.
+
+## Privacy & GDPR note (Garmin tracks)
+
+Rides without a linked catalogue trace can fall back to the club segment of a consenting member's
+Garmin activity (`app/lib/garmin-ride-tracks.ts`, `GARMIN_API_TOKEN`). Before publication on the
+public `/annee/[year]` page and `/annee/[year]/film.json`:
+
+- Timestamps and personal activity metadata are stripped; only the route polyline is kept.
+- The first and last `4 km` (`PRIVACY_M = 4000`) around the start/end are trimmed so home addresses
+  are never exposed, and only the segment departing from Place de la Féchère during the club window
+  is retained.
+- Participation relies on explicit member consent (GDPR Art. 6(1)(a)) and can be revoked at any
+  time by unsetting `GARMIN_API_TOKEN`.
