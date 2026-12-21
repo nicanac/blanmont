@@ -8,6 +8,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.157.1] - 2026-12-21
+
+### Fixed
+- fix(admin): affiliations, logs, gallery, equipment, Carré Vert and statistics searches ignore accents, so « sebastien » finds Sébastien (#641) (`c644c0a8`)
 ## [0.157.0] - 2026-12-21
 
 ### Added
