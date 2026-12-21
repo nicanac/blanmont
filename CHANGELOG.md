@@ -6,6 +6,19 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.156.6] - 2026-12-21
+
+### Fixed
+- fix(security): restrict Firebase Storage CORS origins to production hosts (`a976015e`)
+- fix(annee): sync chapter scrubber, smooth month row reveal, and keep real figures visible before scroll (`473a8838`)
+
+### Changed
+- perf(site): compress oversized club photos and refresh validation and year-film docs (`3e724262`)
+- refactor(members): replace GSAP spotlight follower with native animation frame (`a39a1f15`)
+
+### Chores
+- chore(app): add member loading states, test coverage provider, test tsconfig, and drop legacy Python E2E (`2dff1a20`)
 ## [0.156.5] - 2026-12-21
 
 ### Fixed
