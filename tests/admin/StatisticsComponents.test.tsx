@@ -125,6 +125,28 @@ describe('StatsCharts component', () => {
     expect(rankingTable().queryByText('Laurent Cyclo')).not.toBeInTheDocument();
   });
 
+  it('finds an accented rider in the Carré Vert search typed without accents', () => {
+    render(
+      <StatsCharts
+        entries={[
+          ...mockEntries,
+          { id: 'm5', name: 'Hélène Grimpeuse', totalRides: 4, dates: ['04/04/2026'], group: 'A' },
+        ]}
+        events={mockEvents}
+        allAttendance={mockAttendance}
+        traces={mockTraces}
+        members={mockMembers}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: /2\. Carré Vert & Assiduité/i }));
+
+    fireEvent.change(screen.getByPlaceholderText(/Rechercher un cycliste/i), {
+      target: { value: 'helene' },
+    });
+    expect(rankingTable().getByText('Hélène Grimpeuse')).toBeInTheDocument();
+    expect(rankingTable().queryByText('Laurent Cyclo')).not.toBeInTheDocument();
+  });
+
   it('filters the Carré Vert table on the exact group, not on a substring', () => {
     render(
       <StatsCharts

@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { ArrowDownTrayIcon } from '@heroicons/react/24/outline';
+import { foldSearchText } from '@/app/lib/search-fold';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { groupKey } from '@/app/lib/groupLabels';
 import type { LeaderboardEntry } from '@/app/lib/firebase/leaderboard';
@@ -150,8 +151,9 @@ export default function StatsCharts({
       );
     }
     if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      result = result.filter((entry) => entry.name.toLowerCase().includes(q));
+      // Accent-insensitive: "sebastien" finds "Sébastien".
+      const q = foldSearchText(searchQuery);
+      result = result.filter((entry) => foldSearchText(entry.name).includes(q));
     }
     return result;
   }, [stats.carreVert.processedEntries, selectedGroupFilter, searchQuery, groupBucket]);

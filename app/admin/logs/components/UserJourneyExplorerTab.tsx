@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import { foldSearchText } from '@/app/lib/search-fold';
 import {
   MagnifyingGlassIcon,
   UserCircleIcon,
@@ -134,11 +135,12 @@ export default function UserJourneyExplorerTab({
       if (intentFilter !== 'all' && s.intent !== intentFilter) return false;
 
       if (sessionSearch.trim()) {
-        const q = sessionSearch.toLowerCase().trim();
-        const matchUser = s.userDisplayName.toLowerCase().includes(q);
-        const matchEmail = s.userEmail?.toLowerCase().includes(q);
-        const matchIp = s.ip?.toLowerCase().includes(q);
-        const matchEvent = s.events.some((e) => e.title.toLowerCase().includes(q));
+        // Accent-insensitive: "sebastien" finds "Sébastien".
+        const q = foldSearchText(sessionSearch).trim();
+        const matchUser = foldSearchText(s.userDisplayName).includes(q);
+        const matchEmail = foldSearchText(s.userEmail).includes(q);
+        const matchIp = foldSearchText(s.ip).includes(q);
+        const matchEvent = s.events.some((e) => foldSearchText(e.title).includes(q));
         if (!matchUser && !matchEmail && !matchIp && !matchEvent) return false;
       }
 

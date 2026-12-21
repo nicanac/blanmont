@@ -108,6 +108,34 @@ describe('activityLogger', () => {
     expect(emailResults.length).toBe(1);
   });
 
+  it('searches logs without regard to case or accents', async () => {
+    await recordActivity({
+      category: 'auth',
+      action: 'auth:login_success',
+      title: 'Connexion de Sébastien',
+      user: { isAuthenticated: true, userName: 'Sébastien Baeyens', userEmail: 'seb@blanmont.be' },
+    });
+    await recordActivity({
+      category: 'navigation',
+      action: 'traces:gpx_download',
+      title: 'Téléchargement GPX : Court-Saint-Étienne',
+      user: { isAuthenticated: false },
+    });
+
+    // Unaccented query, accented user name.
+    const byName = await getActivityLogs({ searchQuery: 'sebastien' });
+    expect(byName.length).toBe(1);
+    expect(byName[0].user.userName).toBe('Sébastien Baeyens');
+
+    // Accented upper-case query still matches.
+    expect((await getActivityLogs({ searchQuery: 'SÉBASTIEN' })).length).toBe(1);
+
+    // Unaccented query across an accented title.
+    const byTitle = await getActivityLogs({ searchQuery: 'telechargement gpx : court-saint-etienne' });
+    expect(byTitle.length).toBe(1);
+    expect(byTitle[0].action).toBe('traces:gpx_download');
+  });
+
   it('computes activity stats accurately', async () => {
     await recordActivity({
       category: 'auth',

@@ -148,6 +148,27 @@ describe('Admin Logs View Components', () => {
     expect(screen.getByText('Téléchargement GPX : Boucle Méhaigne')).toBeInTheDocument();
   });
 
+  it('finds an accented log when the search is typed without accents, and the reverse', () => {
+    render(
+      <LogsTable
+        logs={mockLogs}
+        isLoading={false}
+        isLive={true}
+        onToggleLive={vi.fn()}
+        onRefresh={vi.fn()}
+      />
+    );
+
+    const searchInput = screen.getByPlaceholderText(/rechercher par action/i);
+    fireEvent.change(searchInput, { target: { value: 'mehaigne' } });
+    expect(screen.queryByText('Connexion réussie : Laurent Vanbelle')).not.toBeInTheDocument();
+    expect(screen.getByText('Téléchargement GPX : Boucle Méhaigne')).toBeInTheDocument();
+
+    fireEvent.change(searchInput, { target: { value: 'REUSSIE' } });
+    expect(screen.getByText('Connexion réussie : Laurent Vanbelle')).toBeInTheDocument();
+    expect(screen.queryByText('Téléchargement GPX : Boucle Méhaigne')).not.toBeInTheDocument();
+  });
+
   it('opens LogDetailModal when clicking Détail button on a log row', () => {
     render(
       <LogsTable

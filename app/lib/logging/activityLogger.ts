@@ -1,6 +1,7 @@
 import type { DataSnapshot } from 'firebase-admin/database';
 import { getAdminDatabase } from '../firebase/admin';
 import { isMockMode, snapshotToArray } from '../firebase/client';
+import { foldSearchText } from '../search-fold';
 import {
   ActivityLog,
   ActivityLogFilter,
@@ -153,19 +154,19 @@ export async function getActivityLogs(filters: ActivityLogFilter = {}): Promise<
     }
   }
 
-  // Filter by search query (case-insensitive)
+  // Filter by search query (case- and accent-insensitive: "sebastien" finds "Sébastien")
   if (filters.searchQuery) {
-    const q = filters.searchQuery.toLowerCase().trim();
+    const q = foldSearchText(filters.searchQuery).trim();
     logs = logs.filter((log) => {
-      const matchAction = log.action.toLowerCase().includes(q);
-      const matchTitle = log.title.toLowerCase().includes(q);
+      const matchAction = foldSearchText(log.action).includes(q);
+      const matchTitle = foldSearchText(log.title).includes(q);
       const matchUser =
-        log.user.userName?.toLowerCase().includes(q) ||
-        log.user.userEmail?.toLowerCase().includes(q) ||
-        log.user.userId?.toLowerCase().includes(q);
-      const matchPath = log.context.path?.toLowerCase().includes(q);
-      const matchIp = log.context.ip?.toLowerCase().includes(q);
-      const matchNotes = log.review?.notes?.toLowerCase().includes(q) || false;
+        foldSearchText(log.user.userName).includes(q) ||
+        foldSearchText(log.user.userEmail).includes(q) ||
+        foldSearchText(log.user.userId).includes(q);
+      const matchPath = foldSearchText(log.context.path).includes(q);
+      const matchIp = foldSearchText(log.context.ip).includes(q);
+      const matchNotes = foldSearchText(log.review?.notes).includes(q);
 
       return matchAction || matchTitle || matchUser || matchPath || matchIp || matchNotes;
     });

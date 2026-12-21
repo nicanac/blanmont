@@ -2,6 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { CalendarEvent } from '@/app/types';
+import { foldSearchText } from '@/app/lib/search-fold';
 import { LeaderboardEntry } from '@/app/lib/firebase/leaderboard';
 import { parseDateInfo } from '@/app/lib/carreVert';
 import { getBrusselsTodayIso } from '@/app/utils/date';
@@ -45,9 +46,10 @@ export default function CarreVertView({ events, members, attendanceMap }: CarreV
     }
 
     if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
+      // Accent-insensitive: "etienne" finds "Court-Saint-Étienne".
+      const q = foldSearchText(searchQuery);
       filtered = filtered.filter(
-        (e) => e.location.toLowerCase().includes(q) || e.isoDate.includes(q)
+        (e) => foldSearchText(e.location).includes(q) || e.isoDate.includes(q)
       );
     }
 
