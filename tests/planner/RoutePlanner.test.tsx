@@ -398,6 +398,35 @@ describe('RoutePlanner (back-office route planner)', () => {
     });
   });
 
+  it('fills the screen with the map, opens the panel on demand and leaves with Échap', async () => {
+    mount();
+    await act(async () => {}); // the blank page settles
+    const map = screen.getByTestId('planner-map');
+    fireEvent.click(screen.getByRole('button', { name: 'Plein écran' }));
+    expect(screen.getByRole('dialog', { name: 'Planificateur en plein écran' })).toContainElement(map);
+    expect(screen.queryByRole('complementary', { name: 'Panneau du parcours' })).not.toBeInTheDocument();
+    // A problem is said on the map while the panel that says it is away.
+    fireEvent.click(screen.getByRole('button', { name: 'Afficher le panneau' }));
+    expect(screen.getByRole('complementary', { name: 'Panneau du parcours' })).toBeInTheDocument();
+    chooseFile(gpxFile(GPX, 'enorme.gpx', 26_000_000));
+    expect(await screen.findByRole('alert')).toHaveTextContent('trop lourd');
+    fireEvent.click(screen.getByRole('button', { name: 'Masquer le panneau' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('trop lourd');
+
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'Panneau du parcours' })).toBeInTheDocument();
+    // The same map all along: its view and what is being edited stay.
+    expect(screen.getByTestId('planner-map')).toBe(map);
+  });
+
+  it('follows the browser out of its own full screen', () => {
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Plein écran' }));
+    fireEvent(document, new Event('fullscreenchange'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('disables the catalogue picker when no trace has a line', () => {
     mount();
     expect(screen.getByText('Aucun parcours avec un tracé')).toBeInTheDocument();

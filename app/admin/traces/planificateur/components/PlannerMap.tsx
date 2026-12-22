@@ -133,6 +133,17 @@ function ClickToAdd({ enabled, onAdd }: { enabled: boolean; onAdd: (p: LatLon) =
   return null;
 }
 
+/** Leaflet only watches the window: full screen and the side panel change the map alone. */
+function KeepSize(): null {
+  const map = useMap();
+  useEffect(() => {
+    const observer = new ResizeObserver(() => map.invalidateSize({ animate: false }));
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+  return null;
+}
+
 function FitLine({ line, signal }: { line: LatLon[]; signal: number }): null {
   const map = useMap();
   const last = useRef(signal);
@@ -269,6 +280,7 @@ export default function PlannerMap({
         <TileLayer key={layer} attribution={active.attribution} url={active.url} maxZoom={active.maxZoom} />
         <ClickToAdd enabled={extendable || placing !== null} onAdd={(p) => (placing ? onPlace(placing, p) : onAdd(p))} />
         <FitLine line={line} signal={fitSignal} />
+        <KeepSize />
 
         {line.length > 1 && <Polyline positions={line} pathOptions={{ color: casing, weight: 8, opacity: 0.9 }} interactive={false} />}
         {runs.map((run, i) => (
