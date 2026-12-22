@@ -9,6 +9,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.157.2] - 2026-12-22
+
+### Fixed
+- fix(calendar): on a phone the ride sheet fills the screen again instead of starting halfway and running off the right edge (#638) (`afd3fc74`)
 ## [0.157.1] - 2026-12-21
 
 ### Fixed
