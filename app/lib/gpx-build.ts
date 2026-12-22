@@ -1,4 +1,5 @@
 /** GPX 1.1 writer shared by the browser download button and the Garmin course export route. */
+import { KEY_POINT_META, type KeyPoint } from '@/app/features/planner/lib/key-points';
 
 const escapeXml = (value: string): string =>
   value
@@ -7,6 +8,38 @@ const escapeXml = (value: string): string =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;');
+
+/** A stop written in a GPX file, as a waypoint beside the track. */
+export interface GpxStop {
+  name: string;
+  lat: number;
+  lon: number;
+  /** GPS symbol name (« Drinking Water »). */
+  sym: string;
+  /** French label of its kind. */
+  type: string;
+}
+
+/** The stops of a trace, ready for a GPX file. */
+export function gpxStops(points: readonly KeyPoint[] | null | undefined): GpxStop[] {
+  return (points ?? []).map((p) => ({ name: p.name, lat: p.lat, lon: p.lon, sym: KEY_POINT_META[p.kind].sym, type: KEY_POINT_META[p.kind].label }));
+}
+
+/** GPX 1.1 waypoints (`<wpt>`), which come before the track in a file. */
+export function gpxWaypoints(stops: readonly GpxStop[]): string {
+  return stops
+    .map(
+      (s) =>
+        `<wpt lat="${s.lat.toFixed(6)}" lon="${s.lon.toFixed(6)}"><name>${escapeXml(s.name)}</name><sym>${escapeXml(s.sym)}</sym><type>${escapeXml(s.type)}</type></wpt>`
+    )
+    .join('');
+}
+
+/** A GPX file written elsewhere with the stops added before its first route or track; unchanged when it has none. */
+export function withWaypoints(gpx: string, stops: readonly GpxStop[]): string {
+  const at = stops.length ? gpx.search(/<(?:rte|trk)[\s>]/) : -1;
+  return at < 0 ? gpx : gpx.slice(0, at) + gpxWaypoints(stops) + gpx.slice(at);
+}
 
 /** Builds a GPX 1.1 document with a single track from [lon, lat] or [lon, lat, ele] points. */
 export function buildGpx(name: string, lonLat: number[][]): string {

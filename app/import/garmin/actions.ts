@@ -41,6 +41,7 @@ export async function importGpxTraceAction(input: unknown): Promise<ImportGpxTra
         description: trace.description || '',
         polyline: trace.polyline || undefined,
         elevationProfile: trace.elevationProfile,
+        keyPoints: trace.keyPoints,
         mapUrl: trace.mapUrl || undefined,
     });
 

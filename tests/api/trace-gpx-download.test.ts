@@ -111,6 +111,34 @@ describe('GET /api/traces/[id]/gpx', () => {
     expect(await res.text()).toContain('<name>Komoot Loop</name>');
   });
 
+  it('serves the line edited in the planner, not the file it came from, with its stops', async () => {
+    const trace = {
+      id: 't5',
+      name: 'Retouché',
+      distance: 10,
+      surface: 'Road',
+      quality: 3,
+      description: '',
+      gpxContent: '<gpx><trk><name>Ancien tracé</name></trk></gpx>',
+      polyline: '_p~iF~ps|U_ulLnnqC',
+      keyPoints: [{ id: 'a', kind: 'cafe' as const, name: 'Chez Léa', lat: 50.6, lon: 4.6 }],
+    };
+    const download = async (): Promise<string> =>
+      (await GET(new NextRequest('http://localhost/api/traces/t5/gpx'), { params: Promise.resolve({ id: 't5' }) })).text();
+
+    vi.spyOn(firebaseRoot, 'getTrace').mockResolvedValue({ ...trace, lineEditedAt: '2026-12-22T10:00:00.000Z' });
+    const edited = await download();
+    expect(edited).not.toContain('Ancien tracé');
+    expect(edited).toContain('<trkpt lat="38.5"');
+    expect(edited).toContain('<name>Chez Léa</name>');
+
+    // Stops alone leave the original file in place.
+    vi.spyOn(firebaseRoot, 'getTrace').mockResolvedValue(trace);
+    const original = await download();
+    expect(original).toContain('Ancien tracé');
+    expect(original).toContain('<name>Chez Léa</name>');
+  });
+
   it('returns 404 when trace has neither GPX nor polyline', async () => {
     vi.spyOn(firebaseRoot, 'getTrace').mockResolvedValue({
       id: 't4',

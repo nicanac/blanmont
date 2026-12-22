@@ -17,6 +17,8 @@ import { WIND_SIDES, type RouteWindReading, type WindArrow } from '../lib/wind-a
 import { inkColor, sheetInk } from '@/app/lib/inks';
 import { useDarkSheet } from '@/app/hooks/useDarkSheet';
 import { gradeColor, gradeSegments } from '../lib/route-charts';
+import { keyPointIconHtml } from '@/app/features/planner/components/KeyPointIcon';
+import type { PlacedKeyPoint } from '@/app/features/planner/lib/key-points';
 import { TILE_LAYERS, TileSwitch, type BaseLayer } from './map-tiles';
 
 export interface TraceDetailMapProps {
@@ -33,6 +35,13 @@ export interface TraceDetailMapProps {
   windReading?: Streamed<RouteWindReading>;
   /** Outbound bearing of the route, to say whether the wind helps going out or coming home. */
   routeBearing?: number | null;
+  /** Stops of the route (water, food, coffee). */
+  keyPoints?: PlacedKeyPoint[];
+}
+
+function stopIcon({ kind }: PlacedKeyPoint): L.DivIcon {
+  const { html, size } = keyPointIconHtml(kind);
+  return L.divIcon({ className: 'planner-stop', iconSize: [size, size], iconAnchor: [size / 2, size / 2], html });
 }
 
 const NO_WIND: RouteWindReading = { wind: null, arrows: [], shares: null };
@@ -193,6 +202,7 @@ export default function TraceDetailMap({
   elevationProfile,
   windReading = NO_WIND,
   routeBearing = null,
+  keyPoints,
 }: TraceDetailMapProps): React.ReactElement {
   const [layer, setLayer] = useState<BaseLayer>('osm');
   const [resetSignal, setResetSignal] = useState(0);
@@ -344,6 +354,14 @@ export default function TraceDetailMap({
             </Tooltip>
           </CircleMarker>
         )}
+
+        {keyPoints?.map((p) => (
+          <Marker key={p.id} position={[p.lat, p.lon]} icon={stopIcon(p)} title={p.name}>
+            <Tooltip direction="top" offset={[0, -14]}>
+              {p.name} · km&nbsp;{formatNumber(Math.round(p.atM / 1000))}
+            </Tooltip>
+          </Marker>
+        ))}
 
         {activePoint && (
           <CircleMarker

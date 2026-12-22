@@ -26,6 +26,12 @@ export const DEFAULT_PROFILE: RouteProfile = 'fastbike-lowtraffic';
 
 const BROUTER = process.env.BROUTER_URL ?? 'https://brouter.de/brouter';
 
+const BUSY = /watchdog/i;
+const BUSY_RETRY_MS = 1200;
+
+/** BRouter explains itself in plain text ("from-position not mapped in existing datafile" …). */
+const refusal = async (res: Response): Promise<string> => (await res.text().catch(() => '')).trim().slice(0, 160);
+
 /** Asks BRouter for the line through `waypoints`. Throws a French message the planner shows as is. */
 export async function brouterRoute(
   waypoints: readonly LatLon[],
@@ -38,10 +44,16 @@ export async function brouterRoute(
   url.searchParams.set('profile', ROUTE_PROFILES.some((p) => p.id === profile) ? profile : DEFAULT_PROFILE);
   url.searchParams.set('alternativeidx', '0');
   url.searchParams.set('format', 'geojson');
-  const res = await fetcher(url, { signal: AbortSignal.timeout(30_000) });
+  let res = await fetcher(url, { signal: AbortSignal.timeout(30_000) });
+  let why = res.ok ? '' : await refusal(res);
+  // The public server drops requests when it is busy (« killed by thread-priority-watchdog »): once more, a moment later.
+  if (BUSY.test(why)) {
+    await new Promise((resolve) => setTimeout(resolve, BUSY_RETRY_MS));
+    res = await fetcher(url, { signal: AbortSignal.timeout(30_000) });
+    why = res.ok ? '' : await refusal(res);
+  }
   if (!res.ok) {
-    // BRouter explains itself in plain text ("from-position not mapped in existing datafile" …).
-    const why = (await res.text().catch(() => '')).trim().slice(0, 160);
+    if (BUSY.test(why)) throw new Error('le calculateur d’itinéraire est surchargé, réessayez dans un instant');
     throw new Error(`le calculateur d’itinéraire a refusé ce parcours${why ? ` : ${why}` : ` (${res.status})`}`);
   }
   const feature = ((await res.json()) as { features?: { geometry?: { coordinates?: unknown }; properties?: Record<string, unknown> }[] })

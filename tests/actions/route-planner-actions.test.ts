@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import polylineCodec from '@mapbox/polyline';
 import * as adminAccessModule from '@/app/lib/auth/admin-access';
 import * as tracesModule from '@/app/lib/firebase/traces';
-import { loadPlannerTraceAction, planRouteAction } from '@/app/admin/traces/planificateur/actions';
+import { loadPlannerTraceAction, planRouteAction, routeLegAction, savePlannerTraceAction } from '@/app/admin/traces/planificateur/actions';
 import type { Trace } from '@/app/types';
 
 vi.mock('next/headers', () => ({ cookies: vi.fn() }));
@@ -23,6 +23,8 @@ describe('route planner actions', () => {
     const guard = vi.spyOn(adminAccessModule, 'requireSectionAccess').mockRejectedValue(new Error('Accès refusé'));
     await expect(planRouteAction({})).rejects.toThrow('Accès refusé');
     await expect(loadPlannerTraceAction('abc')).rejects.toThrow('Accès refusé');
+    await expect(routeLegAction({})).rejects.toThrow('Accès refusé');
+    await expect(savePlannerTraceAction({})).rejects.toThrow('Accès refusé');
     expect(guard).toHaveBeenCalledWith('traces');
   });
 
@@ -58,6 +60,35 @@ describe('route planner actions', () => {
     expect(res.ele).toHaveLength(3);
     expect(res.ele?.[0]).toBe(120);
     expect(res.ele?.[2]).toBe(150);
+  });
+
+  describe('savePlannerTraceAction', () => {
+    const stop = { id: 'node/12', kind: 'cafe', name: 'Chez Léa', lat: 50.63, lon: 4.64 };
+    const stored = { id: 't1', name: 'Les Mazuis', distance: 60, direction: 'Nord', polyline: polylineCodec.encode(line) } as Trace;
+
+    it('saves the stops alone when the line was not edited', async () => {
+      vi.spyOn(tracesModule, 'getTrace').mockResolvedValue(stored);
+      const update = vi.spyOn(tracesModule, 'updateTrace').mockResolvedValue({ success: true });
+      expect(await savePlannerTraceAction({ id: 't1', keyPoints: [stop] })).toEqual({ ok: true });
+      expect(update).toHaveBeenCalledWith('t1', { keyPoints: [stop] });
+    });
+
+    it('saves an edited line with its figures, marks it and keeps the direction', async () => {
+      vi.spyOn(tracesModule, 'getTrace').mockResolvedValue(stored);
+      const update = vi.spyOn(tracesModule, 'updateTrace').mockResolvedValue({ success: true });
+      const edited = { polyline: polylineCodec.encode([...line, [50.65, 4.65]]), distance: 61.2, elevation: 410, elevationProfile: null };
+      expect(await savePlannerTraceAction({ id: 't1', keyPoints: [], line: edited })).toEqual({ ok: true });
+      expect(update.mock.calls[0][1]).toMatchObject({ ...edited, keyPoints: [], direction: 'Nord', lineEditedAt: expect.stringMatching(/^\d{4}-/) });
+    });
+
+    it('writes nothing for a bad stop, a bad id or a trace that is gone', async () => {
+      vi.spyOn(tracesModule, 'getTrace').mockResolvedValue(null);
+      const update = vi.spyOn(tracesModule, 'updateTrace');
+      expect(await savePlannerTraceAction({ id: 't1', keyPoints: [{ ...stop, name: ' ' }] })).toMatchObject({ ok: false });
+      expect(await savePlannerTraceAction({ id: 'a/b', keyPoints: [] })).toMatchObject({ ok: false });
+      expect(await savePlannerTraceAction({ id: 't1', keyPoints: [stop] })).toEqual({ ok: false, error: 'Ce parcours n’existe plus dans le catalogue.' });
+      expect(update).not.toHaveBeenCalled();
+    });
   });
 
   it('say when a trace has no line', async () => {

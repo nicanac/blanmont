@@ -14,6 +14,7 @@ import {
   BookmarkSquareIcon,
   HomeIcon,
   MapPinIcon,
+  PencilSquareIcon,
   TrashIcon,
   XMarkIcon,
 } from '@heroicons/react/24/outline';
@@ -28,10 +29,22 @@ import { encodeTrackPolyline } from '@/app/lib/polyline';
 import { cn } from '@/app/utils/cn';
 import { formatNumber } from '@/app/utils/format';
 import { cumulativeM, profileSamples, thinLine, type LatLon } from '@/app/features/planner/lib/geo';
-import { gpxFileName, lineFromGpx, toGpx } from '@/app/features/planner/lib/gpx';
+import { gpxFileName, keyPointsFromGpx, lineFromGpx, toGpx } from '@/app/features/planner/lib/gpx';
+import { KEY_POINT_META, MAX_KEY_POINTS, placeAlong, type KeyPoint, type KeyPointKind } from '@/app/features/planner/lib/key-points';
 import { CLUB_PACE_KMH, planPoints, type PlanResult } from '@/app/features/planner/lib/plan';
 import { MAX_LINE_POINTS } from '@/app/features/planner/lib/plan-input';
+import {
+  MAX_HANDLES,
+  addHandle,
+  initialHandles,
+  legWaypoints,
+  replaceLeg,
+  trimEnd,
+  waypointInsertIndex,
+  type EditableLine,
+} from '@/app/features/planner/lib/route-edit';
 import { DEFAULT_PROFILE, ROUTE_PROFILES, brouterWebLink } from '@/app/features/planner/lib/routing';
+import { suggestStops, type StopSuggestion } from '@/app/features/planner/lib/stops';
 import { CLUB_HOURS, brusselsParts, clubDeparture, clubHour, departurePresets } from '@/app/features/planner/lib/time';
 import { compassPoint, type WindQuarter } from '@/app/features/planner/lib/wind';
 import AdminPageHeader from '../../../components/AdminPageHeader';
@@ -43,9 +56,12 @@ import {
   adminStatValueClass,
   adminTextLinkClass,
 } from '../../../components/admin-ui';
-import { loadPlannerTraceAction, planRouteAction } from '../actions';
+import { loadPlannerTraceAction, planRouteAction, routeLegAction, savePlannerTraceAction } from '../actions';
+import KeyPointsPanel, { filterSuggestions, type SuggestionFilter } from './KeyPointsPanel';
 import type { MapArrow, MapRun } from './PlannerMap';
 import { WindCompass, WindSplit, WindStrip } from './WindPanels';
+import { useHistory } from './useHistory';
+import { useStopCandidates } from './useStopCandidates';
 import { QUARTER_STYLE } from './wind-style';
 
 const PlannerMap = dynamic(() => import('./PlannerMap'), {
@@ -61,14 +77,26 @@ export interface PlannerTraceOption {
 }
 
 /** A line taken as it is: an imported GPX or a catalogue trace. */
-interface FixedLine {
+interface FixedLine extends EditableLine {
   source: 'gpx' | 'trace';
   name: string;
-  points: LatLon[];
-  ele: number[] | null;
-  ascentM: number | null;
   traceId?: string;
+  /** Points of the line that can be moved, null until the admin asks to edit it. */
+  handles: number[] | null;
+  /** The line is no longer the one that was loaded. */
+  edited: boolean;
 }
+
+/** What the admin is drawing, in one value so that « Annuler » covers every edit. */
+interface RouteDraft {
+  waypoints: LatLon[];
+  fixed: FixedLine | null;
+  keyPoints: KeyPoint[];
+}
+
+const EMPTY: RouteDraft = { waypoints: [], fixed: null, keyPoints: [] };
+const MAX_WAYPOINTS = 40;
+const NO_ARROWS: MapArrow[] = [];
 
 type View = 'wind' | 'plain';
 
@@ -144,15 +172,19 @@ export default function RoutePlanner({
   initialTraceId?: string;
 }): React.ReactElement {
   const [presets] = useState(() => departurePresets());
-  const [waypoints, setWaypoints] = useState<LatLon[]>([]);
-  const [fixed, setFixed] = useState<FixedLine | null>(null);
+  const { present: route, canUndo, update, amend, reset, undo } = useHistory<RouteDraft>(EMPTY);
+  const { waypoints, fixed, keyPoints } = route;
   const [date, setDate] = useState(presets[0].date);
   const [time, setTime] = useState(presets[0].time);
   const [speed, setSpeed] = useState(String(CLUB_PACE_KMH));
   const [profile, setProfile] = useState<string>(DEFAULT_PROFILE);
   const [plan, setPlan] = useState<PlanResult | null>(null);
+  /** The points `plan` was made for: a plan kept on screen while the next one is pending, or failed, is not saved. */
+  const [planOf, setPlanOf] = useState<LatLon[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Why the last edit of the line failed; kept apart, or the next plan to arrive would wipe it. */
+  const [editError, setEditError] = useState<string | null>(null);
   const [view, setView] = useState<View>('wind');
   const [hover, setHover] = useState<number | null>(null);
   const [fitSignal, setFitSignal] = useState(0);
@@ -160,16 +192,27 @@ export default function RoutePlanner({
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState<{ id: string; name: string } | null>(null);
   const seeded = useRef(false);
+  const [placing, setPlacing] = useState<KeyPointKind | null>(null);
+  const [stopFilter, setStopFilter] = useState<SuggestionFilter>('choix');
+  /** Stops of the loaded catalogue trace as they are stored, to know whether there is something to save. */
+  const [storedStops, setStoredStops] = useState<KeyPoint[]>([]);
+  /** A stretch is being routed: the next edit waits for it. */
+  const [editing, setEditing] = useState(false);
+  const [revision, setRevision] = useState(0);
 
   const points = useMemo(() => (plan ? planPoints(plan) : []), [plan]);
   const speedKmh = Number(speed.replace(',', '.'));
   const speedOk = Number.isFinite(speedKmh) && speedKmh >= 10 && speedKmh <= 45;
-  const fixedPolyline = useMemo(() => (fixed ? polylineCodec.encode(fixed.points) : ''), [fixed]);
+  // The line alone, not its handles: opening « Modifier le tracé » must not ask for the same plan again.
+  const fixedPoints = fixed?.points ?? null;
+  const fixedEle = fixed?.ele ?? null;
+  const fixedAscentM = fixed?.ascentM ?? null;
+  const fixedPolyline = useMemo(() => (fixedPoints ? polylineCodec.encode(fixedPoints) : ''), [fixedPoints]);
   const showWind = view === 'wind' && Boolean(plan?.wind);
 
   // The plan is asked again (after a short pause) whenever the line or a setting changes.
   useEffect(() => {
-    if (!fixed && waypoints.length < 2) {
+    if (!fixedPoints && waypoints.length < 2) {
       queueMicrotask(() => {
         setPlan(null);
         setError(null);
@@ -184,14 +227,15 @@ export default function RoutePlanner({
         date,
         time,
         speedKmh,
-        line: fixed
-          ? { kind: 'polyline', polyline: fixedPolyline, ele: fixed.ele, ascentM: fixed.ascentM }
+        line: fixedPoints
+          ? { kind: 'polyline', polyline: fixedPolyline, ele: fixedEle, ascentM: fixedAscentM }
           : { kind: 'waypoints', waypoints, profile },
       })
         .then((res) => {
           if (!alive) return;
           if (res.ok) {
             setPlan(res.plan);
+            setPlanOf(fixedPoints ?? waypoints);
             setError(null);
           } else setError(res.error);
         })
@@ -202,12 +246,13 @@ export default function RoutePlanner({
       alive = false;
       clearTimeout(timer);
     };
-  }, [waypoints, fixed, fixedPolyline, date, time, speedKmh, speedOk, profile]);
+  }, [waypoints, fixedPoints, fixedEle, fixedAscentM, fixedPolyline, date, time, speedKmh, speedOk, profile]);
 
   const loadTrace = useCallback(async (id: string) => {
     setTraceId(id);
     if (!id) return;
     setError(null);
+    setEditError(null);
     setBusy(true);
     try {
       const res = await loadPlannerTraceAction(id);
@@ -217,17 +262,21 @@ export default function RoutePlanner({
       }
       const decoded = polylineCodec.decode(res.polyline) as LatLon[];
       const thin = thinLine(decoded, res.ele, MAX_LINE_POINTS);
-      setWaypoints([]);
       setSaved(null);
       setPlan(null);
-      setFixed({ source: 'trace', traceId: id, name: res.name, points: thin.points, ele: thin.ele, ascentM: res.ascentM });
+      setStoredStops(res.keyPoints);
+      reset({
+        waypoints: [],
+        fixed: { source: 'trace', traceId: id, name: res.name, points: thin.points, ele: thin.ele, ascentM: res.ascentM, handles: null, edited: false },
+        keyPoints: res.keyPoints,
+      });
       setFitSignal((n) => n + 1);
     } catch {
       setError('Ce parcours n’a pas pu être chargé.');
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [reset]);
 
   // A trace handed over in the address (?trace=<id>), loaded once.
   useEffect(() => {
@@ -242,14 +291,27 @@ export default function RoutePlanner({
     if (!file) return;
     try {
       if (file.size > 25_000_000) throw new Error('Ce fichier est trop lourd (25 Mo au plus).');
-      const line = lineFromGpx(parseGpx(await file.text()));
+      const parsed = parseGpx(await file.text());
+      const line = lineFromGpx(parsed);
       if (!line) throw new Error('Aucune trace trouvée dans ce fichier GPX.');
       const thin = thinLine(line.points, line.ele, MAX_LINE_POINTS);
-      setWaypoints([]);
       setTraceId('');
       setSaved(null);
       setPlan(null);
-      setFixed({ source: 'gpx', name: line.name ?? file.name.replace(/\.gpx$/i, ''), points: thin.points, ele: thin.ele, ascentM: null });
+      setEditError(null);
+      reset({
+        waypoints: [],
+        fixed: {
+          source: 'gpx',
+          name: line.name ?? file.name.replace(/\.gpx$/i, ''),
+          points: thin.points,
+          ele: thin.ele,
+          ascentM: null,
+          handles: null,
+          edited: false,
+        },
+        keyPoints: keyPointsFromGpx(parsed, () => crypto.randomUUID()),
+      });
       setFitSignal((n) => n + 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Ce fichier ne se lit pas.');
@@ -257,7 +319,8 @@ export default function RoutePlanner({
   };
 
   const clearFixed = (): void => {
-    setFixed(null);
+    setEditError(null);
+    reset(EMPTY);
     setTraceId('');
     setPlan(null);
     setSaved(null);
@@ -265,8 +328,111 @@ export default function RoutePlanner({
 
   const reverse = (): void => {
     setSaved(null);
-    if (fixed) setFixed({ ...fixed, points: [...fixed.points].reverse(), ele: fixed.ele ? [...fixed.ele].reverse() : null });
-    else setWaypoints((w) => [...w].reverse());
+    update((d) => {
+      if (!d.fixed) return { ...d, waypoints: [...d.waypoints].reverse() };
+      const last = d.fixed.points.length - 1;
+      return {
+        ...d,
+        fixed: {
+          ...d.fixed,
+          points: [...d.fixed.points].reverse(),
+          ele: d.fixed.ele ? [...d.fixed.ele].reverse() : null,
+          handles: d.fixed.handles ? d.fixed.handles.map((i) => last - i).reverse() : null,
+          edited: true,
+        },
+      };
+    });
+  };
+
+  const setWaypoints = (next: (w: LatLon[]) => LatLon[]): void => {
+    setSaved(null);
+    update((d) => ({ ...d, waypoints: next(d.waypoints) }));
+  };
+
+  /** Moves (or, with `to` null, removes) a numbered point; on a loaded line only the road around it changes. */
+  const editPoint = async (n: number, to: LatLon | null): Promise<void> => {
+    if (!fixed) {
+      setWaypoints((w) => (to ? w.map((q, j) => (j === n ? to : q)) : w.filter((_, j) => j !== n)));
+      return;
+    }
+    const base = fixed;
+    const { handles } = base;
+    if (!handles || editing) {
+      setRevision((r) => r + 1);
+      return;
+    }
+    const apply = (next: { line: EditableLine; handles: number[] }): void => {
+      setSaved(null);
+      // Another line loaded meanwhile: the answer is not for it.
+      update((d) => (d.fixed === base ? { ...d, fixed: { ...base, ...next.line, handles: next.handles, edited: true } } : d));
+    };
+    if (!to && (n === 0 || n === handles.length - 1)) {
+      if (handles.length > 2) apply(trimEnd(base, handles, n));
+      else setEditError('Il faut garder au moins un départ et une arrivée.');
+      return;
+    }
+    setEditing(true);
+    setEditError(null);
+    try {
+      const leg = await routeLegAction({ waypoints: legWaypoints(base.points, handles, n, to), profile });
+      if (leg.ok) apply(replaceLeg(base, handles, n, leg, to));
+      else setEditError(leg.error);
+    } catch {
+      setEditError('Le calculateur d’itinéraire ne répond pas. Réessayez.');
+    } finally {
+      setEditing(false);
+      setRevision((r) => r + 1);
+    }
+  };
+
+  const insertPoint = (p: LatLon): void => {
+    if (!fixed) {
+      setWaypoints((w) => (w.length >= MAX_WAYPOINTS ? w : w.toSpliced(waypointInsertIndex(points, w, p), 0, p)));
+      return;
+    }
+    update((d) => {
+      if (!d.fixed) return d;
+      const handles = d.fixed.handles ?? initialHandles(d.fixed.points);
+      if (handles.length >= MAX_HANDLES) return d;
+      return { ...d, fixed: { ...d.fixed, handles: addHandle(d.fixed.points, handles, p) } };
+    });
+  };
+
+  const addKeyPoints = (added: KeyPoint[]): void => {
+    setSaved(null);
+    update((d) => {
+      const fresh = added.filter((p) => !d.keyPoints.some((q) => q.id === p.id));
+      return fresh.length ? { ...d, keyPoints: [...d.keyPoints, ...fresh].slice(0, MAX_KEY_POINTS) } : d;
+    });
+  };
+  const placeKeyPoint = (kind: KeyPointKind, [lat, lon]: LatLon): void => {
+    addKeyPoints([{ id: crypto.randomUUID(), kind, name: KEY_POINT_META[kind].name, lat, lon }]);
+    setPlacing(null);
+  };
+  const acceptStops = (stops: StopSuggestion[]): void =>
+    addKeyPoints(stops.map(({ id, kind, name: label, lat, lon }) => ({ id, kind, name: label, lat, lon })));
+  /** Changes a key point; `patch` null removes it. */
+  const changeKeyPoint = (id: string, patch: Partial<KeyPoint> | null): void => {
+    setSaved(null);
+    update((d) => ({
+      ...d,
+      keyPoints: patch ? d.keyPoints.map((p) => (p.id === id ? { ...p, ...patch } : p)) : d.keyPoints.filter((p) => p.id !== id),
+    }));
+  };
+
+  // Stops: looked for again when the line changes, chosen again when the departure or the pace does.
+  const search = useStopCandidates(plan?.polyline ?? null);
+  const placed = useMemo(() => placeAlong(points, keyPoints), [points, keyPoints]);
+  const suggestions = useMemo(
+    () => (plan ? suggestStops(search.stops, plan, placed) : []),
+    [plan, search.stops, placed]
+  );
+  const shownSuggestions = useMemo(() => filterSuggestions(suggestions, stopFilter), [suggestions, stopFilter]);
+  /** Hour the group reaches a place, to five minutes: a ride is not a train. */
+  const hourAt = (atM: number): string => {
+    if (!plan) return '';
+    const at = Date.parse(plan.depart) + (atM / 1000 / plan.speedKmh) * 3_600_000;
+    return clubHour(new Date(Math.round(at / 300_000) * 300_000));
   };
 
   // The line on the map: one run per wind stretch, or the plain route red.
@@ -299,6 +465,58 @@ export default function RoutePlanner({
         }
       : null;
 
+  // 150 samples, like a GPX import, so the route sheet and the planner draw the profile.
+  const elevationProfile = plan?.ele && plan.ele.length === points.length ? profileSamples(points, plan.ele, 150).samples : [];
+
+  const catalogueId = fixed?.source === 'trace' ? fixed.traceId : undefined;
+  /** Something the catalogue trace does not have yet: a new line, or other stops. */
+  const planIsCurrent = planOf === (fixed ? fixed.points : waypoints);
+  const unsaved = Boolean(catalogueId) && (Boolean(fixed?.edited) || keyPoints !== storedStops);
+  // A catalogue trace is saved as a new one only once its line differs from the stored one.
+  const canSaveNew = !catalogueId || Boolean(fixed?.edited);
+
+  /** Saves the stops, and the line when it was edited, on the catalogue trace itself. */
+  const updateCatalogueTrace = async (): Promise<void> => {
+    if (!catalogueId || !fixed || !plan || !draft) return;
+    const base = fixed;
+    const stops = keyPoints;
+    const newLine = base.edited;
+    if (
+      newLine &&
+      !window.confirm(
+        `Remplacer le tracé de « ${base.name} » dans le catalogue ?\n\nLa carte et le GPX du site suivront le nouveau tracé. Le lien Garmin ou Komoot de la fiche, lui, montrera toujours l’ancien.`
+      )
+    ) {
+      return;
+    }
+    setSaving(true);
+    try {
+      const res = await savePlannerTraceAction({
+        id: catalogueId,
+        keyPoints: stops,
+        ...(newLine
+          ? {
+              line: {
+                polyline: draft.map.summary_polyline,
+                distance: Math.round(plan.lengthM / 100) / 10,
+                ...(plan.ascentM === null ? {} : { elevation: plan.ascentM }),
+                elevationProfile: elevationProfile.length >= 2 ? elevationProfile : null,
+              },
+            }
+          : {}),
+      });
+      if (res.ok) {
+        setStoredStops(stops);
+        if (newLine) amend((d) => (d.fixed === base ? { ...d, fixed: { ...base, edited: false } } : d));
+        toast.success(newLine ? 'Parcours mis à jour.' : 'Arrêts enregistrés.');
+      } else toast.error(res.error);
+    } catch {
+      toast.error('Le parcours n’a pas pu être enregistré.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const saveTrace = async (details: {
     name: string;
     direction: string;
@@ -311,12 +529,11 @@ export default function RoutePlanner({
     if (!draft) return;
     setSaving(true);
     try {
-      // 150 samples, like a GPX import, so the route sheet and the planner draw the profile.
-      const elevationProfile = plan?.ele && plan.ele.length === points.length ? profileSamples(points, plan.ele, 150).samples : [];
       const res = await importGpxTraceAction({
         ...details,
         polyline: draft.map.summary_polyline,
         ...(elevationProfile.length >= 2 ? { elevationProfile } : {}),
+        keyPoints,
       });
       if (res.success) {
         setSaved({ id: res.traceId, name: details.name });
@@ -354,18 +571,25 @@ export default function RoutePlanner({
         <div className="relative h-[60dvh] min-h-[340px] overflow-hidden rounded-md border border-line dark:border-night-line lg:sticky lg:top-20 lg:h-[calc(100dvh-7rem)]">
           <PlannerMap
             home={home}
-            waypoints={waypoints}
-            editable={!fixed}
-            onAdd={(p) => {
-              setSaved(null);
-              setWaypoints((w) => (w.length >= 40 ? w : [...w, p]));
-            }}
-            onMove={(i, p) => {
-              setSaved(null);
-              setWaypoints((w) => w.map((q, j) => (j === i ? p : q)));
-            }}
+            waypoints={fixed ? (fixed.handles ?? []).map((i) => fixed.points[i]) : waypoints}
+            editable={!fixed || fixed.handles !== null}
+            extendable={!fixed}
+            onAdd={(p) => setWaypoints((w) => (w.length >= MAX_WAYPOINTS ? w : [...w, p]))}
+            onMove={(i, p) => void editPoint(i, p)}
+            onRemove={(i) => void editPoint(i, null)}
+            onInsert={insertPoint}
+            placing={placing}
+            onPlace={placeKeyPoint}
+            keyPoints={placed}
+            onKeyPointMove={(id, [lat, lon]) => changeKeyPoint(id, { lat, lon })}
+            onKeyPointRemove={(id) => changeKeyPoint(id, null)}
+            suggestions={shownSuggestions}
+            onAccept={(s) => acceptStops([s])}
+            hourAt={hourAt}
+            revision={revision}
             runs={runs}
-            arrows={arrows}
+            // Twelve handles and twenty arrows on one line hide each other: the colours still tell the wind.
+            arrows={fixed?.handles ? NO_ARROWS : arrows}
             cursor={cursor}
             fitSignal={fitSignal}
             line={points}
@@ -383,7 +607,7 @@ export default function RoutePlanner({
               Cliquez le départ sur la carte, puis chaque endroit où passe la sortie
             </p>
           ) : null}
-          {busy ? (
+          {busy || editing ? (
             <p role="status" className="absolute bottom-7 right-3 z-[400] rounded-md border border-line bg-paper/95 px-2.5 py-1 text-xs font-semibold text-ink-2 dark:border-night-line dark:bg-night-2/95 dark:text-snow-2">
               Calcul…
             </p>
@@ -393,16 +617,23 @@ export default function RoutePlanner({
         <aside className="space-y-6" aria-label="Panneau du parcours">
           <AdminSection title="Parcours" tone="band" id="planner-route">
             {fixed ? (
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <p className="text-sm text-ink dark:text-snow">
-                  {fixed.source === 'trace' ? 'Parcours du catalogue' : 'Fichier GPX'} :{' '}
-                  <strong>{fixed.name}</strong>{' '}
-                  <span className="tabular-nums text-ink-3 dark:text-snow-3">({formatNumber(fixed.points.length)} points)</span>
+              <>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <p className="text-sm text-ink dark:text-snow">
+                    {fixed.source === 'trace' ? 'Parcours du catalogue' : 'Fichier GPX'} :{' '}
+                    <strong>{fixed.name}</strong>{' '}
+                    <span className="tabular-nums text-ink-3 dark:text-snow-3">({formatNumber(fixed.points.length)} points)</span>
+                  </p>
+                  <Button variant="admin-secondary" size="sm" leftIcon={XMarkIcon} onClick={clearFixed}>
+                    Retirer
+                  </Button>
+                </div>
+                <p className="mt-2 text-sm text-ink-2 dark:text-snow-2">
+                  {fixed.handles
+                    ? 'Faites glisser un numéro : seule la route entre ses deux voisins change. Cliquez un numéro pour le retirer, le tracé pour en ajouter un.'
+                    : 'Cliquez le tracé pour y ajouter un point de passage ou un arrêt.'}
                 </p>
-                <Button variant="admin-secondary" size="sm" leftIcon={XMarkIcon} onClick={clearFixed}>
-                  Retirer
-                </Button>
-              </div>
+              </>
             ) : (
               <>
                 <p className="text-sm text-ink-2 dark:text-snow-2">
@@ -410,27 +641,57 @@ export default function RoutePlanner({
                     ? 'Cliquez la carte pour placer le départ, puis chaque endroit de passage.'
                     : waypoints.length === 1
                       ? 'Un point placé. Cliquez le prochain endroit de passage.'
-                      : `${waypoints.length} points. Faites glisser un numéro pour le déplacer.`}
+                      : `${waypoints.length} points. Faites glisser un numéro pour le déplacer, cliquez-le pour le retirer, cliquez le tracé pour insérer un point.`}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {!waypoints.length ? (
-                    <Button variant="admin-primary" size="sm" leftIcon={HomeIcon} onClick={() => setWaypoints([home])}>
+                    <Button variant="admin-primary" size="sm" leftIcon={HomeIcon} onClick={() => setWaypoints(() => [home])}>
                       Départ Place de la Féchère
                     </Button>
                   ) : null}
-                  <Button variant="admin-secondary" size="sm" leftIcon={ArrowUturnLeftIcon} disabled={!waypoints.length} onClick={() => setWaypoints((w) => w.slice(0, -1))}>
-                    Annuler le dernier
-                  </Button>
                   <Button variant="admin-secondary" size="sm" leftIcon={HomeIcon} disabled={waypoints.length < 2} onClick={() => setWaypoints((w) => [...w, w[0]])}>
                     Retour au départ
                   </Button>
-                  <Button variant="admin-secondary" size="sm" leftIcon={TrashIcon} disabled={!waypoints.length} onClick={() => setWaypoints([])}>
+                  <Button
+                    variant="admin-secondary"
+                    size="sm"
+                    leftIcon={TrashIcon}
+                    disabled={!waypoints.length}
+                    onClick={() => {
+                      setSaved(null);
+                      update(() => EMPTY);
+                    }}
+                  >
                     Effacer
                   </Button>
                 </div>
               </>
             )}
             <div className="mt-3 flex flex-wrap gap-2">
+              {fixed ? (
+                <Button
+                  variant={fixed.handles ? 'admin-secondary' : 'admin-primary'}
+                  size="sm"
+                  leftIcon={PencilSquareIcon}
+                  onClick={() =>
+                    amend((d) => (d.fixed ? { ...d, fixed: { ...d.fixed, handles: d.fixed.handles ? null : initialHandles(d.fixed.points) } } : d))
+                  }
+                >
+                  {fixed.handles ? 'Terminer la modification' : 'Modifier le tracé'}
+                </Button>
+              ) : null}
+              <Button
+                variant="admin-secondary"
+                size="sm"
+                leftIcon={ArrowUturnLeftIcon}
+                disabled={!canUndo || editing}
+                onClick={() => {
+                  setSaved(null);
+                  undo();
+                }}
+              >
+                Annuler le dernier geste
+              </Button>
               <Button variant="admin-secondary" size="sm" leftIcon={ArrowsRightLeftIcon} disabled={!fixed && waypoints.length < 2} onClick={reverse}>
                 Inverser le sens
               </Button>
@@ -540,7 +801,7 @@ export default function RoutePlanner({
                     aria-labelledby="planner-profile-label"
                     value={profile}
                     onValueChange={setProfile}
-                    disabled={Boolean(fixed)}
+                    disabled={Boolean(fixed && !fixed.handles)}
                     className={fieldClass}
                     options={ROUTE_PROFILES.map((p) => ({ value: p.id, label: p.label }))}
                   />
@@ -549,9 +810,9 @@ export default function RoutePlanner({
               {!speedOk ? <p className="text-xs font-semibold text-brand-strong dark:text-brand-soft">Allure entre 10 et 45 km/h.</p> : null}
             </fieldset>
 
-            {error ? (
+            {error || editError ? (
               <p role="alert" className="mt-4 rounded-md border border-brand/30 bg-brand-tint px-3 py-2 text-sm font-semibold text-brand-strong">
-                {error}
+                {error ?? editError}
               </p>
             ) : null}
           </AdminSection>
@@ -573,6 +834,22 @@ export default function RoutePlanner({
                   <dd className="text-xs tabular-nums text-ink-3 dark:text-snow-3">à {formatNumber(plan.speedKmh, 1)} km/h</dd>
                 </div>
               </dl>
+
+              <KeyPointsPanel
+                points={placed}
+                hourAt={hourAt}
+                placing={placing}
+                onPlacing={setPlacing}
+                onRename={(id, label) => changeKeyPoint(id, { name: label })}
+                onRemove={(id) => changeKeyPoint(id, null)}
+                suggestions={suggestions}
+                filter={stopFilter}
+                onFilter={setStopFilter}
+                loading={search.loading}
+                error={search.error}
+                onRetry={search.retry}
+                onAccept={acceptStops}
+              />
 
               <AdminSection
                 title="Sur la carte"
@@ -721,10 +998,19 @@ export default function RoutePlanner({
               ) : null}
 
               <div className="flex flex-wrap gap-2">
-                <Button variant="admin-primary" leftIcon={ArrowDownTrayIcon} onClick={() => download(gpxFileName(name), toGpx(name, points, plan.ele))}>
+                {unsaved ? (
+                  <Button variant="admin-primary" leftIcon={BookmarkSquareIcon} isLoading={saving} disabled={editing || !planIsCurrent} onClick={() => void updateCatalogueTrace()}>
+                    {fixed?.edited ? 'Mettre à jour ce parcours' : 'Enregistrer les arrêts'}
+                  </Button>
+                ) : null}
+                <Button
+                  variant={unsaved ? 'admin-secondary' : 'admin-primary'}
+                  leftIcon={ArrowDownTrayIcon}
+                  onClick={() => download(gpxFileName(name), toGpx(name, points, plan.ele, placed))}
+                >
                   Télécharger le GPX
                 </Button>
-                {fixed?.source !== 'trace' ? (
+                {canSaveNew ? (
                   <Button variant="admin-secondary" leftIcon={BookmarkSquareIcon} onClick={() => document.getElementById('planner-save')?.scrollIntoView({ behavior: 'smooth' })}>
                     Enregistrer comme trace
                   </Button>
@@ -745,7 +1031,7 @@ export default function RoutePlanner({
         </aside>
       </div>
 
-      {draft && fixed?.source !== 'trace' ? (
+      {draft && canSaveNew ? (
         <AdminSection
           id="planner-save"
           title="Enregistrer comme nouvelle trace"
@@ -764,7 +1050,7 @@ export default function RoutePlanner({
             </div>
           ) : (
             // Keyed on the line: a new route resets the form with its own name and figures.
-            <TracePreviewForm key={draft.map.summary_polyline.slice(0, 64) + draft.distance} data={draft} onImport={saveTrace} isLoading={saving} />
+            <TracePreviewForm key={draft.map.summary_polyline.slice(0, 64) + draft.distance} data={draft} onImport={saveTrace} isLoading={saving || editing || !planIsCurrent} />
           )}
         </AdminSection>
       ) : null}

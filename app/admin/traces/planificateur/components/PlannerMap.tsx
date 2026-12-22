@@ -1,14 +1,19 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CircleMarker, MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
+import { CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { TILE_LAYERS, TileSwitch, type BaseLayer } from '@/app/features/traces/components/map-tiles';
+import { Button } from '@/app/components/ui/Button';
+import { keyPointIconHtml } from '@/app/features/planner/components/KeyPointIcon';
 import type { LatLon } from '@/app/features/planner/lib/geo';
+import { KEY_POINT_KINDS, KEY_POINT_META, type KeyPointKind, type PlacedKeyPoint } from '@/app/features/planner/lib/key-points';
+import type { StopSuggestion } from '@/app/features/planner/lib/stops';
 import type { WindQuarter } from '@/app/features/planner/lib/wind';
 import { inkColor, sheetInk } from '@/app/lib/inks';
 import { useDarkSheet } from '@/app/hooks/useDarkSheet';
+import { OpenMark, whereLine } from './KeyPointsPanel';
 import { QUARTER_STYLE } from './wind-style';
 
 /** One coloured run of the planned line. */
@@ -28,16 +33,33 @@ export interface MapArrow {
 export interface PlannerMapProps {
   /** Where an empty map opens (the Place de la Féchère). */
   home: LatLon;
+  /** Numbered points on the route: those of a drawn route, or the handles of a loaded one being edited. */
   waypoints: LatLon[];
-  /** False while an imported line is shown: clicks no longer add points. */
+  /** The numbered points can be moved and removed. */
   editable: boolean;
+  /** A click beside the route continues it there (a drawn route only). */
+  extendable: boolean;
   onAdd: (p: LatLon) => void;
   onMove: (index: number, p: LatLon) => void;
+  onRemove: (index: number) => void;
+  /** A new point on the route itself, between its neighbours. */
+  onInsert: (p: LatLon) => void;
+  /** Kind of key point the next click places, wherever it lands. */
+  placing: KeyPointKind | null;
+  onPlace: (kind: KeyPointKind, p: LatLon) => void;
+  keyPoints: PlacedKeyPoint[];
+  onKeyPointMove: (id: string, p: LatLon) => void;
+  onKeyPointRemove: (id: string) => void;
+  suggestions: StopSuggestion[];
+  onAccept: (stop: StopSuggestion) => void;
+  hourAt: (atM: number) => string;
   runs: MapRun[];
   arrows: MapArrow[];
   cursor: LatLon | null;
   /** Bumped to frame the whole line (an imported or loaded trace, « Recentrer »). */
   fitSignal: number;
+  /** Bumped when an edit settles: a marker dragged for nothing goes back where it was. */
+  revision: number;
   line: LatLon[];
 }
 
@@ -58,8 +80,14 @@ function arrowIcon(arrow: MapArrow): L.DivIcon {
   });
 }
 
+/** One icon object per look: Leaflet rebuilds a marker whose icon changes, which would end a drag in progress. */
+const waypointIcons = new Map<string, L.DivIcon>();
+
 function waypointIcon(n: number, last: boolean): L.DivIcon {
-  return L.divIcon({
+  const key = `${n}${last ? '-last' : ''}`;
+  const known = waypointIcons.get(key);
+  if (known) return known;
+  const icon = L.divIcon({
     className: 'planner-waypoint',
     iconSize: [26, 26],
     iconAnchor: [13, 13],
@@ -68,13 +96,24 @@ function waypointIcon(n: number, last: boolean): L.DivIcon {
         n === 1 ? 'bg-vert' : last ? 'bg-ink' : 'bg-brand'
       } dark:border-night">${n}</span>`,
   });
+  waypointIcons.set(key, icon);
+  return icon;
 }
 
-/** Clicks on the map add a point; the cursor says so. */
+function stopIcon(kind: KeyPointKind, proposed: boolean): L.DivIcon {
+  const { html, size } = keyPointIconHtml(kind, proposed);
+  return L.divIcon({ className: 'planner-stop', iconSize: [size, size], iconAnchor: [size / 2, size / 2], popupAnchor: [0, -size / 2], html });
+}
+
+/** Clicks on the map add a point; the cursor says so. The click that closes a popup only closes it. */
 function ClickToAdd({ enabled, onAdd }: { enabled: boolean; onAdd: (p: LatLon) => void }): null {
+  const closedAt = useRef(0);
   const map = useMapEvents({
+    popupclose() {
+      closedAt.current = performance.now();
+    },
     click(e) {
-      if (enabled) onAdd([e.latlng.lat, e.latlng.lng]);
+      if (enabled && performance.now() - closedAt.current > 60) onAdd([e.latlng.lat, e.latlng.lng]);
     },
   });
   useEffect(() => {
@@ -95,7 +134,8 @@ function FitLine({ line, signal }: { line: LatLon[]; signal: number }): null {
 }
 
 /**
- * The planner's Leaflet map: OSM or relief base, numbered waypoints (click to add, drag to move),
+ * The planner's Leaflet map: OSM or relief base, numbered points (click to add, drag to move, open
+ * to remove), the stops of the route and the proposed ones, a menu on the route to add either there,
  * the planned line coloured by the side the wind hits the riders, wind arrows along it and the
  * cursor of the elevation profile.
  */
@@ -103,12 +143,24 @@ export default function PlannerMap({
   home,
   waypoints,
   editable,
+  extendable,
   onAdd,
   onMove,
+  onRemove,
+  onInsert,
+  placing,
+  onPlace,
+  keyPoints,
+  onKeyPointMove,
+  onKeyPointRemove,
+  suggestions,
+  onAccept,
+  hourAt,
   runs,
   arrows,
   cursor,
   fitSignal,
+  revision,
   line,
 }: PlannerMapProps): React.ReactElement {
   const [layer, setLayer] = useState<BaseLayer>('osm');
@@ -118,6 +170,18 @@ export default function PlannerMap({
   const routeRed = inkColor('brand-vif');
   const arrowIcons = useMemo(() => arrows.map(arrowIcon), [arrows]);
   const active = TILE_LAYERS[layer];
+  const icons = useMemo(() => {
+    const byKind = (proposed: boolean): Map<KeyPointKind, L.DivIcon> => new Map(KEY_POINT_KINDS.map((k) => [k, stopIcon(k, proposed)]));
+    return { placed: byKind(false), proposed: byKind(true) };
+  }, []);
+  /** Where the route was clicked: the menu « what to add here » opens there. */
+  const [menuAt, setMenuAt] = useState<LatLon | null>(null);
+  const pick =
+    (action: (p: LatLon) => void) =>
+    (): void => {
+      if (menuAt) action(menuAt);
+      setMenuAt(null);
+    };
 
   return (
     <div className="relative isolate z-0 h-full w-full bg-paper-2 dark:bg-night-3">
@@ -129,10 +193,10 @@ export default function PlannerMap({
         zoom={11}
         scrollWheelZoom
         className="z-0 h-full w-full"
-        aria-label="Carte du planificateur. Cliquez pour ajouter un point du parcours ; faites glisser un point numéroté pour le déplacer."
+        aria-label="Carte du planificateur. Cliquez pour ajouter un point ; cliquez le tracé pour y insérer un point de passage ou un arrêt ; faites glisser un point pour le déplacer."
       >
         <TileLayer key={layer} attribution={active.attribution} url={active.url} maxZoom={active.maxZoom} />
-        <ClickToAdd enabled={editable} onAdd={onAdd} />
+        <ClickToAdd enabled={extendable || placing !== null} onAdd={(p) => (placing ? onPlace(placing, p) : onAdd(p))} />
         <FitLine line={line} signal={fitSignal} />
 
         {line.length > 1 && <Polyline positions={line} pathOptions={{ color: casing, weight: 8, opacity: 0.9 }} interactive={false} />}
@@ -150,6 +214,42 @@ export default function PlannerMap({
           />
         ))}
 
+        {/* An invisible wide line takes the clicks: 4.5 px is too thin for a finger. */}
+        {line.length > 1 && (
+          <Polyline
+            positions={line}
+            bubblingMouseEvents={false}
+            pathOptions={{ color: casing, weight: 24, opacity: 0 }}
+            eventHandlers={{
+              click: (e) => {
+                const at: LatLon = [e.latlng.lat, e.latlng.lng];
+                if (placing) onPlace(placing, at);
+                else setMenuAt(at);
+              },
+            }}
+          />
+        )}
+        {menuAt && (
+          <Popup position={menuAt} eventHandlers={{ remove: () => setMenuAt(null) }}>
+            <div className="grid w-52 gap-1.5">
+              <p className="font-narrow text-xs font-bold uppercase tracking-wider">Ajouter ici</p>
+              <Button variant="admin-primary" size="sm" onClick={pick(onInsert)}>
+                Point de passage
+              </Button>
+              {extendable && (
+                <Button variant="admin-secondary" size="sm" onClick={pick(onAdd)}>
+                  Continuer jusqu’ici
+                </Button>
+              )}
+              {KEY_POINT_KINDS.map((kind) => (
+                <Button key={kind} variant="admin-secondary" size="sm" onClick={pick((p) => onPlace(kind, p))}>
+                  {KEY_POINT_META[kind].label}
+                </Button>
+              ))}
+            </div>
+          </Popup>
+        )}
+
         {arrows.map((arrow, i) => (
           <Marker key={`${i}-${arrow.at[0]}`} position={arrow.at} icon={arrowIcons[i]} keyboard={false} zIndexOffset={-100}>
             <Tooltip direction="top" offset={[0, -12]}>
@@ -161,19 +261,73 @@ export default function PlannerMap({
         {editable &&
           waypoints.map((p, i) => (
             <Marker
-              key={`wp-${i}`}
+              key={`wp-${revision}-${i}`}
               position={p}
               draggable
               icon={waypointIcon(i + 1, i === waypoints.length - 1 && waypoints.length > 1)}
-              title={`Point ${i + 1} : faites glisser pour le déplacer`}
+              title={`Point ${i + 1} : faites glisser pour le déplacer, cliquez pour le retirer`}
               eventHandlers={{
                 dragend: (e) => {
                   const at = (e.target as L.Marker).getLatLng();
                   onMove(i, [at.lat, at.lng]);
                 },
               }}
-            />
+            >
+              <Popup offset={[0, -8]}>
+                <div className="grid w-44 gap-1.5">
+                  <p className="font-narrow text-xs font-bold uppercase tracking-wider">Point {i + 1}</p>
+                  <Button variant="admin-secondary" size="sm" onClick={() => onRemove(i)}>
+                    Retirer ce point
+                  </Button>
+                </div>
+              </Popup>
+            </Marker>
           ))}
+
+        {suggestions.map((s) => (
+          <Marker key={s.id} position={[s.lat, s.lon]} icon={icons.proposed.get(s.kind)} title={`${s.name} (proposé)`} zIndexOffset={100}>
+            <Popup>
+              <div className="grid w-52 gap-1.5 text-xs">
+                <p className="text-sm font-semibold">{s.name}</p>
+                <p className="tabular-nums">{whereLine(s, hourAt)}</p>
+                <p>
+                  {s.type !== s.name ? `${s.type} ` : ''}
+                  <OpenMark stop={s} />
+                </p>
+                <Button variant="admin-primary" size="sm" onClick={() => onAccept(s)}>
+                  Ajouter au parcours
+                </Button>
+              </div>
+            </Popup>
+          </Marker>
+        ))}
+
+        {keyPoints.map((p) => (
+          <Marker
+            key={p.id}
+            position={[p.lat, p.lon]}
+            icon={icons.placed.get(p.kind)}
+            draggable
+            title={`${p.name} : faites glisser pour le déplacer`}
+            zIndexOffset={200}
+            eventHandlers={{
+              dragend: (e) => {
+                const at = (e.target as L.Marker).getLatLng();
+                onKeyPointMove(p.id, [at.lat, at.lng]);
+              },
+            }}
+          >
+            <Popup>
+              <div className="grid w-52 gap-1.5 text-xs">
+                <p className="text-sm font-semibold">{p.name}</p>
+                <p className="tabular-nums">{whereLine(p, hourAt)}</p>
+                <Button variant="admin-secondary" size="sm" onClick={() => onKeyPointRemove(p.id)}>
+                  Retirer
+                </Button>
+              </div>
+            </Popup>
+          </Marker>
+        ))}
 
         {cursor && (
           <CircleMarker
