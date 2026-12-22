@@ -10,6 +10,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.158.0] - 2026-12-22
+
+### Added
+- feat(admin): the route planner edits any trace point by point, adds water, food and coffee stops, and proposes them along the way (#642) (`12f6e225`)
 ## [0.157.2] - 2026-12-22
 
 ### Fixed
