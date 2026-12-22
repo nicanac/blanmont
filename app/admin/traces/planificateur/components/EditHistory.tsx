@@ -35,7 +35,8 @@ function useUndoKeys(onUndo: () => void, onRedo: () => void): void {
 
 const hour = new Intl.DateTimeFormat('fr-BE', { hour: '2-digit', minute: '2-digit' });
 
-const toolClass =
+/** Square button drawn on the map. */
+export const mapToolClass =
   'grid size-9 place-items-center text-ink transition-colors hover:bg-paper-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand disabled:text-ink-3 disabled:opacity-50 dark:text-snow dark:hover:bg-night-3 dark:disabled:text-snow-3';
 
 /**
@@ -84,15 +85,15 @@ export default function EditHistory<T>({
         aria-label="Historique des modifications"
         className="absolute left-3 top-[90px] z-[400] grid divide-y divide-line overflow-hidden rounded-md border border-line bg-paper/95 dark:divide-night-line dark:border-night-line dark:bg-night-2/95"
       >
-        <button type="button" className={toolClass} disabled={!canUndo} onClick={undo} aria-label="Annuler le dernier geste" aria-keyshortcuts="Control+Z Meta+Z" title="Annuler (Ctrl+Z)">
+        <button type="button" className={mapToolClass} disabled={!canUndo} onClick={undo} aria-label="Annuler le dernier geste" aria-keyshortcuts="Control+Z Meta+Z" title="Annuler (Ctrl+Z)">
           <ArrowUturnLeftIcon className="size-4" aria-hidden="true" />
         </button>
-        <button type="button" className={toolClass} disabled={!canRedo} onClick={redo} aria-label="Rétablir le geste annulé" aria-keyshortcuts="Control+Y Control+Shift+Z Meta+Shift+Z" title="Rétablir (Ctrl+Y)">
+        <button type="button" className={mapToolClass} disabled={!canRedo} onClick={redo} aria-label="Rétablir le geste annulé" aria-keyshortcuts="Control+Y Control+Shift+Z Meta+Shift+Z" title="Rétablir (Ctrl+Y)">
           <ArrowUturnRightIcon className="size-4" aria-hidden="true" />
         </button>
         <button
           type="button"
-          className={cn(toolClass, open && 'bg-ink text-paper hover:bg-ink dark:bg-snow dark:text-night dark:hover:bg-snow')}
+          className={cn(mapToolClass, open && 'bg-ink text-paper hover:bg-ink dark:bg-snow dark:text-night dark:hover:bg-snow')}
           aria-expanded={open}
           aria-controls={listId}
           onClick={() => setOpen((o) => !o)}
@@ -113,7 +114,7 @@ export default function EditHistory<T>({
       >
         <div className="flex items-center justify-between border-b border-line pl-3 dark:border-night-line">
           <h3 className={adminEyebrowClass}>Historique</h3>
-          <button type="button" className={toolClass} onClick={() => setOpen(false)} aria-label="Fermer l’historique">
+          <button type="button" className={mapToolClass} onClick={() => setOpen(false)} aria-label="Fermer l’historique">
             <XMarkIcon className="size-4" aria-hidden="true" />
           </button>
         </div>

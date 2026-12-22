@@ -10,6 +10,8 @@ import {
   ArrowsRightLeftIcon,
   ArrowDownTrayIcon,
   ArrowTopRightOnSquareIcon,
+  ArrowsPointingInIcon,
+  ArrowsPointingOutIcon,
   BookmarkSquareIcon,
   HomeIcon,
   MapPinIcon,
@@ -25,6 +27,7 @@ import TracePreviewForm, { type TraceImportData } from '@/app/features/import/co
 import { importGpxTraceAction } from '@/app/import/garmin/actions';
 import { parseGpx } from '@/app/lib/gpx-parse';
 import { encodeTrackPolyline } from '@/app/lib/polyline';
+import { useFocusTrap } from '@/app/hooks/useFocusTrap';
 import { cn } from '@/app/utils/cn';
 import { formatNumber } from '@/app/utils/format';
 import { cumulativeM, lengthM, profileSamples, thinLine, type LatLon } from '@/app/features/planner/lib/geo';
@@ -57,10 +60,11 @@ import {
   adminTextLinkClass,
 } from '../../../components/admin-ui';
 import { loadPlannerTraceAction, planRouteAction, routeLegAction, savePlannerTraceAction } from '../actions';
-import EditHistory from './EditHistory';
+import EditHistory, { mapToolClass } from './EditHistory';
 import KeyPointsPanel, { filterSuggestions, type SuggestionFilter } from './KeyPointsPanel';
 import type { MapArrow, MapRun } from './PlannerMap';
 import { WindCompass, WindSplit, WindStrip } from './WindPanels';
+import { useFullScreen } from './useFullScreen';
 import { useHistory } from './useHistory';
 import { useStopCandidates } from './useStopCandidates';
 import { QUARTER_STYLE } from './wind-style';
@@ -223,6 +227,11 @@ export default function RoutePlanner({
   const [editing, setEditing] = useState(false);
   /** Rank of the last stretch asked for: an answer to another one is dropped. */
   const legAsked = useRef(0);
+  const { full, enter, leave } = useFullScreen();
+  /** In full screen the map is alone until the panel is asked for. */
+  const [panel, setPanel] = useState(false);
+  const fullButton = useRef<HTMLButtonElement>(null);
+  const planner = useFocusTrap<HTMLDivElement>({ isOpen: full, onClose: leave, initialFocusRef: fullButton });
   const [revision, setRevision] = useState(0);
 
   const points = useMemo(() => (plan ? planPoints(plan) : []), [plan]);
@@ -670,6 +679,34 @@ export default function RoutePlanner({
         : 'border-line bg-white text-ink-2 hover:text-ink dark:border-night-line dark:bg-night-2 dark:text-snow-2 dark:hover:text-snow'
     );
 
+  const editToggle = fixed ? (
+    <Button
+      variant={fixed.handles ? 'admin-secondary' : 'admin-primary'}
+      size="sm"
+      leftIcon={PencilSquareIcon}
+      onClick={() => amend((d) => (d.fixed ? { ...d, fixed: { ...d.fixed, handles: d.fixed.handles ? null : initialHandles(d.fixed.points) } } : d))}
+    >
+      {fixed.handles ? 'Terminer la modification' : 'Modifier le tracé'}
+    </Button>
+  ) : null;
+  const recentre =
+    points.length > 1 ? (
+      <Button variant="admin-secondary" size="sm" leftIcon={ArrowPathIcon} onClick={() => setFitSignal((n) => n + 1)}>
+        Recentrer
+      </Button>
+    ) : null;
+  const problem = (className: string): React.ReactElement | null =>
+    error || editError ? (
+      <p role="alert" className={cn('rounded-md border border-brand/30 bg-brand-tint px-3 py-2 text-sm font-semibold text-brand-strong', className)}>
+        {error ?? editError}
+      </p>
+    ) : null;
+  /** The form is on the page, under the planner: full screen has to go first. */
+  const goToSave = (): void => {
+    leave();
+    setTimeout(() => document.getElementById('planner-save')?.scrollIntoView({ behavior: 'smooth' }), full ? 300 : 0);
+  };
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
@@ -682,9 +719,26 @@ export default function RoutePlanner({
         description="Tracez un parcours ou reprenez-en un, puis lisez le vent qu’il rencontrera au départ choisi."
       />
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_440px]">
+      <div
+        ref={planner}
+        {...(full ? { role: 'dialog', 'aria-modal': true, 'aria-label': 'Planificateur en plein écran' } : {})}
+        className={cn(
+          'grid grid-cols-[minmax(0,1fr)]',
+          // m-0: the page's own spacing would leave a strip of it under the map.
+          full ? 'fixed inset-0 z-50 m-0 bg-paper dark:bg-night' : 'gap-6',
+          full && panel && 'grid-rows-[45dvh_minmax(0,1fr)] lg:grid-rows-1',
+          (!full || panel) && 'lg:grid-cols-[minmax(0,1fr)_440px]'
+        )}
+      >
         {/* The map stays in view while the panel scrolls. */}
-        <div className="relative h-[60dvh] min-h-[340px] overflow-hidden rounded-md border border-line dark:border-night-line lg:sticky lg:top-20 lg:h-[calc(100dvh-7rem)]">
+        <div
+          className={cn(
+            'relative overflow-hidden',
+            full
+              ? 'h-full min-h-0'
+              : 'h-[60dvh] min-h-[340px] rounded-md border border-line dark:border-night-line lg:sticky lg:top-20 lg:h-[calc(100dvh-7rem)]'
+          )}
+        >
           <PlannerMap
             home={home}
             waypoints={fixed ? (fixed.handles ?? []).map((i) => fixed.points[i]) : waypoints}
@@ -722,7 +776,39 @@ export default function RoutePlanner({
             onCancel={cancelLeg}
             figureOf={lengthOf}
           />
-          {showWind && plan?.wind ? (
+          <button
+            ref={fullButton}
+            type="button"
+            onClick={full ? leave : enter}
+            aria-label={full ? 'Quitter le plein écran' : 'Plein écran'}
+            title={full ? 'Quitter le plein écran (Échap)' : 'Plein écran'}
+            className={cn(mapToolClass, 'absolute left-3 top-[208px] z-[400] rounded-md border border-line bg-paper/95 dark:border-night-line dark:bg-night-2/95')}
+          >
+            {full ? <ArrowsPointingInIcon className="size-4" aria-hidden="true" /> : <ArrowsPointingOutIcon className="size-4" aria-hidden="true" />}
+          </button>
+          {full ? (
+            // What the panel would say, short enough to leave the map alone.
+            <div
+              className={cn(
+                panel ? 'bottom-7' : 'bottom-36 sm:bottom-7',
+                'absolute right-3 z-[460] flex max-w-[calc(100%-1.5rem)] flex-wrap items-center justify-end gap-x-4 gap-y-2 rounded-md border border-line bg-paper/95 py-1.5 pl-3 pr-1.5 dark:border-night-line dark:bg-night-2/95'
+              )}
+            >
+              {plan && !panel ? (
+                <p aria-busy={busy} className={cn(adminStatValueClass, 'text-sm')}>
+                  {km(plan.lengthM)}&nbsp;km{plan.ascentM === null ? '' : ` · ${formatNumber(plan.ascentM)} m D+`} · {duration(plan.durationS)}
+                </p>
+              ) : null}
+              {panel ? null : editToggle}
+              {panel ? null : recentre}
+              <Button variant="admin-secondary" size="sm" aria-expanded={panel} onClick={() => setPanel((p) => !p)}>
+                {panel ? 'Masquer le panneau' : 'Afficher le panneau'}
+              </Button>
+            </div>
+          ) : null}
+          {full && !panel ? problem('absolute inset-x-14 top-16 z-[400] mx-auto w-fit') : null}
+          {/* The panel, when it is open in full screen, has the same figures. */}
+          {showWind && plan?.wind && !(full && panel) ? (
             <WindCompass
               from={plan.wind.meanFrom}
               kmh={plan.wind.meanWindKmh}
@@ -736,13 +822,17 @@ export default function RoutePlanner({
             </p>
           ) : null}
           {busy || editing ? (
-            <p role="status" className="absolute bottom-7 right-3 z-[400] rounded-md border border-line bg-paper/95 px-2.5 py-1 text-xs font-semibold text-ink-2 dark:border-night-line dark:bg-night-2/95 dark:text-snow-2">
+            <p role="status" className={cn(full ? (panel ? 'bottom-24' : 'bottom-64 sm:bottom-24') : 'bottom-7', 'absolute right-3 z-[400] rounded-md border border-line bg-paper/95 px-2.5 py-1 text-xs font-semibold text-ink-2 dark:border-night-line dark:bg-night-2/95 dark:text-snow-2')}>
               Calcul…
             </p>
           ) : null}
         </div>
 
-        <aside className="space-y-6" aria-label="Panneau du parcours">
+        {!full || panel ? (
+        <aside
+          className={cn('space-y-6', full && 'min-h-0 overflow-y-auto overscroll-contain border-t border-line p-4 dark:border-night-line lg:border-l lg:border-t-0')}
+          aria-label="Panneau du parcours"
+        >
           <AdminSection title="Parcours" tone="band" id="planner-route">
             {fixed ? (
               <>
@@ -796,26 +886,11 @@ export default function RoutePlanner({
               </>
             )}
             <div className="mt-3 flex flex-wrap gap-2">
-              {fixed ? (
-                <Button
-                  variant={fixed.handles ? 'admin-secondary' : 'admin-primary'}
-                  size="sm"
-                  leftIcon={PencilSquareIcon}
-                  onClick={() =>
-                    amend((d) => (d.fixed ? { ...d, fixed: { ...d.fixed, handles: d.fixed.handles ? null : initialHandles(d.fixed.points) } } : d))
-                  }
-                >
-                  {fixed.handles ? 'Terminer la modification' : 'Modifier le tracé'}
-                </Button>
-              ) : null}
+              {editToggle}
               <Button variant="admin-secondary" size="sm" leftIcon={ArrowsRightLeftIcon} disabled={!fixed && waypoints.length < 2} onClick={reverse}>
                 Inverser le sens
               </Button>
-              {points.length > 1 ? (
-                <Button variant="admin-secondary" size="sm" leftIcon={ArrowPathIcon} onClick={() => setFitSignal((n) => n + 1)}>
-                  Recentrer
-                </Button>
-              ) : null}
+              {recentre}
             </div>
 
             <div className="mt-5 grid gap-4 border-t border-line pt-4 dark:border-night-line">
@@ -926,11 +1001,7 @@ export default function RoutePlanner({
               {!speedOk ? <p className="text-xs font-semibold text-brand-strong dark:text-brand-soft">Allure entre 10 et 45 km/h.</p> : null}
             </fieldset>
 
-            {error || editError ? (
-              <p role="alert" className="mt-4 rounded-md border border-brand/30 bg-brand-tint px-3 py-2 text-sm font-semibold text-brand-strong">
-                {error ?? editError}
-              </p>
-            ) : null}
+            {problem('mt-4')}
           </AdminSection>
 
           {plan ? (
@@ -1127,7 +1198,7 @@ export default function RoutePlanner({
                   Télécharger le GPX
                 </Button>
                 {canSaveNew ? (
-                  <Button variant="admin-secondary" leftIcon={BookmarkSquareIcon} onClick={() => document.getElementById('planner-save')?.scrollIntoView({ behavior: 'smooth' })}>
+                  <Button variant="admin-secondary" leftIcon={BookmarkSquareIcon} onClick={goToSave}>
                     Enregistrer comme trace
                   </Button>
                 ) : null}
@@ -1145,6 +1216,7 @@ export default function RoutePlanner({
             </p>
           ) : null}
         </aside>
+        ) : null}
       </div>
 
       {draft && canSaveNew ? (
