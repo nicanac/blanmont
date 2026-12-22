@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
+import { CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { TILE_LAYERS, TileSwitch, type BaseLayer } from '@/app/features/traces/components/map-tiles';
@@ -14,20 +14,22 @@ import type { WindQuarter } from '@/app/features/planner/lib/wind';
 import { inkColor, sheetInk } from '@/app/lib/inks';
 import { useDarkSheet } from '@/app/hooks/useDarkSheet';
 import { OpenMark, whereLine } from './KeyPointsPanel';
+import { LineGrab, startBand, type Band } from './LineGrab';
 import { QUARTER_STYLE } from './wind-style';
 
 /** One coloured run of the planned line. */
 export interface MapRun {
   points: LatLon[];
   quarter: WindQuarter | null;
+  /** The road is known, its wind not yet: drawn in ink, not in the red of a headwind. */
+  pending?: boolean;
 }
 
-/** One wind arrow on the line: where it sits, where the wind comes from, and its reading. */
+/** One wind arrow on the line: where it sits and where the wind comes from. */
 export interface MapArrow {
   at: LatLon;
   windFrom: number;
   quarter: WindQuarter;
-  label: string;
 }
 
 export interface PlannerMapProps {
@@ -40,10 +42,19 @@ export interface PlannerMapProps {
   /** A click beside the route continues it there (a drawn route only). */
   extendable: boolean;
   onAdd: (p: LatLon) => void;
-  onMove: (index: number, p: LatLon) => void;
+  /** Settles once the road around the point is there (or refused). */
+  onMove: (index: number, p: LatLon) => Promise<void>;
   onRemove: (index: number) => void;
   /** A new point on the route itself, between its neighbours. */
   onInsert: (p: LatLon) => void;
+  /** The route, grabbed at `from`, must pass at `to`. */
+  onReshape: (from: LatLon, to: LatLon) => Promise<void>;
+  /** The route can be grabbed: no stretch is being routed. */
+  grabbable: boolean;
+  /** The numbered points on both sides of a place of the route. */
+  neighboursOf: (p: LatLon) => [LatLon | undefined, LatLon | undefined];
+  /** Kilometre, hour and wind at a place of the route. */
+  readingAt: (p: LatLon) => string | null;
   /** Kind of key point the next click places, wherever it lands. */
   placing: KeyPointKind | null;
   onPlace: (kind: KeyPointKind, p: LatLon) => void;
@@ -133,10 +144,66 @@ function FitLine({ line, signal }: { line: LatLon[]; signal: number }): null {
   return null;
 }
 
+/** A numbered point: drag to move, click to remove. */
+function Waypoint({
+  p,
+  n,
+  prev,
+  next,
+  last,
+  color,
+  onMove,
+  onRemove,
+}: {
+  p: LatLon;
+  n: number;
+  prev: LatLon | undefined;
+  next: LatLon | undefined;
+  last: boolean;
+  color: string;
+  onMove: (p: LatLon) => Promise<void>;
+  onRemove: () => void;
+}): React.ReactElement {
+  const map = useMap();
+  const band = useRef<Band | null>(null);
+  useEffect(() => () => band.current?.remove(), []);
+  return (
+    <Marker
+      position={p}
+      draggable
+      icon={waypointIcon(n, last)}
+      title={`Point ${n} : faites glisser pour le déplacer, cliquez pour le retirer`}
+      eventHandlers={{
+        dragstart: () => {
+          band.current = startBand(map, prev, next, color);
+        },
+        drag: (e) => {
+          const at = (e.target as L.Marker).getLatLng();
+          band.current?.to([at.lat, at.lng]);
+        },
+        dragend: (e) => {
+          const at = (e.target as L.Marker).getLatLng();
+          const drawn = band.current;
+          void onMove([at.lat, at.lng]).finally(() => drawn?.remove());
+        },
+      }}
+    >
+      <Popup offset={[0, -8]}>
+        <div className="grid w-44 gap-1.5">
+          <p className="font-narrow text-xs font-bold uppercase tracking-wider">Point {n}</p>
+          <Button variant="admin-secondary" size="sm" onClick={onRemove}>
+            Retirer ce point
+          </Button>
+        </div>
+      </Popup>
+    </Marker>
+  );
+}
+
 /**
  * The planner's Leaflet map: OSM or relief base, numbered points (click to add, drag to move, open
- * to remove), the stops of the route and the proposed ones, a menu on the route to add either there,
- * the planned line coloured by the side the wind hits the riders, wind arrows along it and the
+ * to remove), the route itself (drag it to make it pass elsewhere, click it for the menu of what to
+ * add there), its stops and the proposed ones, the planned line coloured by the side the wind hits the riders, wind arrows along it and the
  * cursor of the elevation profile.
  */
 export default function PlannerMap({
@@ -148,6 +215,10 @@ export default function PlannerMap({
   onMove,
   onRemove,
   onInsert,
+  onReshape,
+  grabbable,
+  neighboursOf,
+  readingAt,
   placing,
   onPlace,
   keyPoints,
@@ -193,7 +264,7 @@ export default function PlannerMap({
         zoom={11}
         scrollWheelZoom
         className="z-0 h-full w-full"
-        aria-label="Carte du planificateur. Cliquez pour ajouter un point ; cliquez le tracé pour y insérer un point de passage ou un arrêt ; faites glisser un point pour le déplacer."
+        aria-label="Carte du planificateur. Cliquez pour ajouter un point ; faites glisser le tracé ou un point pour le déplacer ; cliquez le tracé pour y insérer un point de passage ou un arrêt."
       >
         <TileLayer key={layer} attribution={active.attribution} url={active.url} maxZoom={active.maxZoom} />
         <ClickToAdd enabled={extendable || placing !== null} onAdd={(p) => (placing ? onPlace(placing, p) : onAdd(p))} />
@@ -206,7 +277,7 @@ export default function PlannerMap({
             positions={run.points}
             interactive={false}
             pathOptions={{
-              color: run.quarter ? inkColor(QUARTER_STYLE[run.quarter].ink) : routeRed,
+              color: run.pending ? ink : run.quarter ? inkColor(QUARTER_STYLE[run.quarter].ink) : routeRed,
               weight: 4.5,
               opacity: 0.95,
               lineCap: 'butt',
@@ -214,24 +285,23 @@ export default function PlannerMap({
           />
         ))}
 
-        {/* An invisible wide line takes the clicks: 4.5 px is too thin for a finger. */}
         {line.length > 1 && (
-          <Polyline
-            positions={line}
-            bubblingMouseEvents={false}
-            pathOptions={{ color: casing, weight: 24, opacity: 0 }}
-            eventHandlers={{
-              click: (e) => {
-                const at: LatLon = [e.latlng.lat, e.latlng.lng];
-                if (placing) onPlace(placing, at);
-                else setMenuAt(at);
-              },
-            }}
+          <LineGrab
+            // An edit settled or given up: the grip lets go.
+            key={`grab-${revision}`}
+            line={line}
+            enabled={grabbable && placing === null && menuAt === null}
+            readingAt={readingAt}
+            neighboursOf={neighboursOf}
+            onReshape={onReshape}
+            onClick={(at) => (placing ? onPlace(placing, at) : setMenuAt(at))}
+            color={ink}
           />
         )}
         {menuAt && (
           <Popup position={menuAt} eventHandlers={{ remove: () => setMenuAt(null) }}>
             <div className="grid w-52 gap-1.5">
+              <p className="text-xs tabular-nums">{readingAt(menuAt)}</p>
               <p className="font-narrow text-xs font-bold uppercase tracking-wider">Ajouter ici</p>
               <Button variant="admin-primary" size="sm" onClick={pick(onInsert)}>
                 Point de passage
@@ -250,38 +320,24 @@ export default function PlannerMap({
           </Popup>
         )}
 
+        {/* The route under an arrow stays within reach: its grip tells the wind there. */}
         {arrows.map((arrow, i) => (
-          <Marker key={`${i}-${arrow.at[0]}`} position={arrow.at} icon={arrowIcons[i]} keyboard={false} zIndexOffset={-100}>
-            <Tooltip direction="top" offset={[0, -12]}>
-              {arrow.label}
-            </Tooltip>
-          </Marker>
+          <Marker key={`${i}-${arrow.at[0]}`} position={arrow.at} icon={arrowIcons[i]} interactive={false} keyboard={false} zIndexOffset={-100} />
         ))}
 
         {editable &&
           waypoints.map((p, i) => (
-            <Marker
+            <Waypoint
               key={`wp-${revision}-${i}`}
-              position={p}
-              draggable
-              icon={waypointIcon(i + 1, i === waypoints.length - 1 && waypoints.length > 1)}
-              title={`Point ${i + 1} : faites glisser pour le déplacer, cliquez pour le retirer`}
-              eventHandlers={{
-                dragend: (e) => {
-                  const at = (e.target as L.Marker).getLatLng();
-                  onMove(i, [at.lat, at.lng]);
-                },
-              }}
-            >
-              <Popup offset={[0, -8]}>
-                <div className="grid w-44 gap-1.5">
-                  <p className="font-narrow text-xs font-bold uppercase tracking-wider">Point {i + 1}</p>
-                  <Button variant="admin-secondary" size="sm" onClick={() => onRemove(i)}>
-                    Retirer ce point
-                  </Button>
-                </div>
-              </Popup>
-            </Marker>
+              p={p}
+              n={i + 1}
+              prev={waypoints[i - 1]}
+              next={waypoints[i + 1]}
+              last={i === waypoints.length - 1 && waypoints.length > 1}
+              color={ink}
+              onMove={(to) => onMove(i, to)}
+              onRemove={() => onRemove(i)}
+            />
           ))}
 
         {suggestions.map((s) => (

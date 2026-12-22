@@ -124,7 +124,7 @@ Une fois connecté, le nouvel administrateur a accès à tous les modules de ges
 | **Articles & Blog** | `/admin/blog` | Rédaction et publication d'articles avec photos et mise en avant. |
 | **Boutique Équipements** | `/admin/equipements` | Gestion des maillots, cuissards et équipements officiels. |
 | **Challenge Carré Vert** | `/admin/carre-vert` | Pointage des présences et synchronisation du classement annuel. |
-| **Traces GPS** *(interne)* | `/admin/traces` | Gestion de la bibliothèque GPX, profils altimétriques et liens Komoot. Le **planificateur** (`/admin/traces/planificateur`) trace un parcours ou modifie celui du catalogue (« Modifier le tracé » : glisser, ajouter ou retirer un point), y place les arrêts (eau, ravitaillement, pause café) et en propose le long du tracé selon l’heure de passage. |
+| **Traces GPS** *(interne)* | `/admin/traces` | Gestion de la bibliothèque GPX, profils altimétriques et liens Komoot. Le **planificateur** (`/admin/traces/planificateur`) trace un parcours ou modifie celui du catalogue (glisser le tracé lui-même ou un point numéroté, ajouter ou retirer un point ; Ctrl+Z annule, Ctrl+Y rétablit, et l’historique sur la carte ramène à n’importe quelle étape de la session), y place les arrêts (eau, ravitaillement, pause café) et en propose le long du tracé selon l’heure de passage. |
 
 ### Personnaliser le tableau de bord
 
