@@ -82,6 +82,20 @@ describe('SeasonRibbon', () => {
     expect(onJump).toHaveBeenCalledWith(2);
   });
 
+  // jsdom has no layout, so this pins the rule instead of the pixels. Each month button holds an
+  // absolutely positioned `sr-only` span; inside a sideways scroller that is not positioned, that
+  // span escapes the clip and widens the whole page. A phone then stretches its layout viewport
+  // and the fixed ride sheet (right-0) lands partly off screen. The scroller must contain them.
+  it('contains its screen reader texts: the sideways scroller is their containing block', () => {
+    const { container } = render(
+      <SeasonRibbon data={seasonRibbon(events, 2026, isDone, null)} currentMonth={null} onJump={() => {}} />
+    );
+    const scroller = container.querySelector('ol');
+    expect(scroller).toHaveClass('overflow-x-auto');
+    expect(scroller).toHaveClass('relative');
+    expect(scroller?.querySelectorAll('.sr-only')).toHaveLength(12);
+  });
+
   it('shows nothing for a year without rides', () => {
     const { container } = render(
       <SeasonRibbon data={seasonRibbon(events, 2030, isDone, null)} currentMonth={0} onJump={() => {}} />
