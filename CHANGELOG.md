@@ -12,6 +12,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.160.0] - 2026-12-22
+
+### Added
+- feat(admin): the route planner opens in full screen, with the map edge to edge and the panel on demand (#644) (`ee024df1`)
 ## [0.159.0] - 2026-12-22
 
 ### Added
