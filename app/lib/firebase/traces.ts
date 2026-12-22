@@ -1,6 +1,7 @@
 import { unstable_cache } from 'next/cache';
 import polylineCodec from '@mapbox/polyline';
 import { Trace, TraceCatalogueItem } from '../../types';
+import type { KeyPoint } from '../../features/planner/lib/key-points';
 import { elevationSpark } from '../../features/traces/lib/route-charts';
 import {
   isMockMode,
@@ -263,6 +264,7 @@ export function toCatalogueItem(t: Trace): TraceCatalogueItem {
     photoPreviews: _omitPreviews,
     elevationProfile,
     bounds: _omitBounds,
+    keyPoints: _omitKeyPoints,
     photoAlbumUrl: _omitAlbum,
     gpxStorageUrl,
     ratingColor: _omitColor,
@@ -379,6 +381,7 @@ export const createTrace = async (traceData: Partial<Trace> & {
     };
     // A profile sent with the line (the route planner has the elevations) spares the lookup.
     if (validData.elevationProfile) traceRecord.elevationProfile = validData.elevationProfile;
+    if (validData.keyPoints?.length) traceRecord.keyPoints = validData.keyPoints;
 
     // Handle photos array
     if (traceData.photos && traceData.photos.length > 0) {
@@ -445,6 +448,10 @@ export const updateTrace = async (
     status?: string;
     polyline?: string;
     gpxContent?: string;
+    elevationProfile?: [number, number][] | null;
+    keyPoints?: KeyPoint[];
+    /** Set by the route planner when it saves an edited line (see `Trace.lineEditedAt`). */
+    lineEditedAt?: string;
   }
 ) => {
   if (isMockMode) {
@@ -467,17 +474,25 @@ export const updateTrace = async (
       updates.quality = traceData.rating.replace(/[^⭐]/g, '').length || 0;
     }
 
+    // A line edited in the planner is the route: saving the trace's form again must not bring back
+    // the profile of the Garmin course it came from. A new line or GPX file ends that.
+    const edited =
+      traceData.lineEditedAt === undefined && (gpxContent || traceData.polyline || traceData.mapUrl || traceData.gpxUrl)
+        ? await getTraceUncached(traceId)
+        : null;
+    const keepsEditedLine = Boolean(
+      edited?.lineEditedAt && !gpxContent && (!traceData.polyline || traceData.polyline === edited.polyline)
+    );
+    if (edited?.lineEditedAt && !keepsEditedLine) updates.lineEditedAt = null;
+
     if (gpxContent) {
       const derived = await extractGpxMetadata(traceId, gpxContent);
       Object.assign(updates, derived);
     }
 
     if (
-      gpxContent ||
-      traceData.mapUrl ||
-      traceData.gpxUrl ||
-      traceData.polyline ||
-      traceData.photoUrl
+      !keepsEditedLine &&
+      (gpxContent || traceData.mapUrl || traceData.gpxUrl || traceData.polyline || traceData.photoUrl)
     ) {
       const { enrichTraceFromSources } = await import('../trace-enrichment');
       const derivedPolyline = typeof updates.polyline === 'string' ? updates.polyline : undefined;
@@ -492,7 +507,7 @@ export const updateTrace = async (
           elevation: typeof updates.elevation === 'number' ? updates.elevation : traceData.elevation,
           direction: traceData.direction,
           polyline: derivedPolyline,
-          elevationProfile: updates.elevationProfile as [number, number][] | undefined,
+          elevationProfile: (updates.elevationProfile ?? undefined) as [number, number][] | undefined,
           startCoords: updates.startCoords as [number, number] | undefined,
           bounds: updates.bounds as [[number, number], [number, number]] | undefined,
           mapUrl: traceData.mapUrl,

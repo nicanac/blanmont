@@ -8,6 +8,7 @@ import { formatKm, formatMeters } from '@/app/utils/format';
 import { cn } from '@/app/utils/cn';
 import { SkeletonMap, SkeletonRegion } from '@/app/components/carte/SheetSkeleton';
 import type { Streamed } from '@/app/components/carte/Streamed';
+import type { PlacedKeyPoint } from '@/app/features/planner/lib/key-points';
 import TraceArtwork from './TraceArtwork';
 import ElevationProfile from './ElevationProfile';
 import type { RouteWindReading } from '../lib/wind-along';
@@ -46,6 +47,8 @@ export interface TraceInteractiveRouteProps {
    * page streams in after the map: the map never waits for the forecast.
    */
   windReading?: Streamed<RouteWindReading>;
+  /** Stops of the route (water, food, coffee), drawn on the map. */
+  keyPoints?: PlacedKeyPoint[];
 }
 
 /**
@@ -66,6 +69,7 @@ export default function TraceInteractiveRoute({
   endpoints,
   routeBearing = null,
   windReading,
+  keyPoints,
 }: TraceInteractiveRouteProps): React.ReactElement {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [viewMode, setViewMode] = useState<'map' | 'photo'>(encoded ? 'map' : 'photo');
@@ -153,6 +157,7 @@ export default function TraceInteractiveRoute({
           elevationProfile={hasElevation ? elevationProfile : undefined}
           windReading={windReading}
           routeBearing={routeBearing}
+          keyPoints={keyPoints}
         />
       ) : (hasPhoto || hasPolyline) ? (
         <TraceArtwork

@@ -611,6 +611,33 @@ time {
 .dark .leaflet-container .leaflet-control-attribution a {
   color: var(--color-snow-2);
 }
+/* Popups are small sheets: crisp corners and the page's type instead of Leaflet's rounded card. */
+.leaflet-container .leaflet-popup-content-wrapper {
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  box-shadow: none;
+}
+.leaflet-container .leaflet-popup-tip {
+  background: var(--color-paper);
+  box-shadow: none;
+}
+.leaflet-container .leaflet-popup-content {
+  margin: 12px;
+  font-family: var(--font-archivo), sans-serif;
+}
+.leaflet-container .leaflet-popup-content p {
+  margin: 0;
+}
+.dark .leaflet-container .leaflet-popup-content-wrapper {
+  border-color: var(--color-night-line-strong);
+  background: var(--color-night-2);
+  color: var(--color-snow);
+}
+.dark .leaflet-container .leaflet-popup-tip {
+  background: var(--color-night-2);
+}
 .dark .leaflet-tooltip {
   background-color: var(--color-night-2);
   border-color: var(--color-night-line-strong);

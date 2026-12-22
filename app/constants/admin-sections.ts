@@ -17,7 +17,7 @@ export const ADMIN_SECTIONS = [
     label: 'Traces & Parcours GPS',
     group: 'Rituels & Sorties',
     pages: ['/admin/traces', '/admin/add-trace'],
-    apis: ['/api/admin/add-trace', '/api/admin/parse-gpx', '/api/admin/fetch-metadata'],
+    apis: ['/api/admin/add-trace', '/api/admin/parse-gpx', '/api/admin/fetch-metadata', '/api/admin/planner'],
   },
   {
     id: 'pointage-express',

@@ -12,6 +12,17 @@ export interface ParsedGpx {
   lines: TrackLine[];
   /** Name of the first track or route, when the file has one. */
   name?: string;
+  /** Waypoints (`<wpt>`) written beside the track; absent when the file has none. */
+  waypoints?: GpxWaypoint[];
+}
+
+/** A `<wpt>` of a file, as written. */
+export interface GpxWaypoint {
+  lat: number;
+  lon: number;
+  name?: string;
+  sym?: string;
+  type?: string;
 }
 
 /** Parses GPX text into its track lines. Returns null when the XML does not parse. */
@@ -20,9 +31,17 @@ export function parseGpx(gpxText: string): ParsedGpx | null {
   if (doc.getElementsByTagName('parsererror').length > 0) return null;
 
   const lines: TrackLine[] = [];
+  const waypoints: GpxWaypoint[] = [];
+  const text = (v: unknown): string | undefined => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
   let name: string | undefined;
   gpx(doc).features.forEach((feature) => {
     if (!feature.geometry) return;
+    if (feature.geometry.type === 'Point') {
+      const [lon, lat] = feature.geometry.coordinates as number[];
+      const { name: label, sym, type } = feature.properties ?? {};
+      waypoints.push({ lat, lon, name: text(label), sym: text(sym), type: text(type) });
+      return;
+    }
     if (feature.geometry.type === 'LineString') {
       lines.push(feature.geometry.coordinates as TrackLine);
     } else if (feature.geometry.type === 'MultiLineString') {
@@ -33,7 +52,7 @@ export function parseGpx(gpxText: string): ParsedGpx | null {
     const featureName = feature.properties?.name;
     if (!name && typeof featureName === 'string' && featureName.trim()) name = featureName.trim();
   });
-  return { lines, name };
+  return { lines, name, ...(waypoints.length ? { waypoints } : {}) };
 }
 
 /** Great-circle distance in metres between two [lon, lat] points. */

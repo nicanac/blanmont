@@ -119,10 +119,16 @@ Stores all club routes, GPS statistics, and GPX/Komoot metadata.
     "description": "Belle sortie vallonnée avec passages bucoliques.",
     "isFavorite": false,
     "lastDone": "2024-06-05",
-    "createdAt": "2022-11-02T12:21:00.000Z"
+    "createdAt": "2022-11-02T12:21:00.000Z",
+    "keyPoints": [
+      { "id": "node/123456", "kind": "cafe", "name": "Taverne du Centre", "lat": 50.62585, "lon": 4.8107 }
+    ],
+    "lineEditedAt": "2026-12-22T10:00:00.000Z"
   }
 }
 ```
+- `keyPoints` (optional, 30 at most): stops set in the planner (`/admin/traces/planificateur`). `kind` is `eau`, `ravito`, `cafe` or `autre`; `id` is the OpenStreetMap object of a proposed stop, or a uuid. Their kilometre is never stored: it is read from the line. Shown on `/traces/[id]` and written as `<wpt>` in the GPX.
+- `lineEditedAt` (optional): the line was redrawn in the planner, so `polyline` is the route. Enrichment and the GPX download stop reading the older GPX file or Garmin/Komoot link. A new GPX or link on the trace clears it.
 
 ### 3.2. `/members` — Club Members & Profiles
 Contains all registered cyclos, their contact information, club roles, and linked Firebase Auth accounts.

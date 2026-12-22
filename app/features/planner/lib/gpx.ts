@@ -2,8 +2,10 @@
  * GPX in and out of the route planner (browser side): the track of a file to check against the
  * wind, and the planned line written back as a GPX track.
  */
+import { gpxStops, gpxWaypoints } from '@/app/lib/gpx-build';
 import type { ParsedGpx } from '@/app/lib/gpx-parse';
 import type { LatLon } from './geo';
+import { KEY_POINT_KINDS, KEY_POINT_META, KEY_POINT_NAME_MAX, MAX_KEY_POINTS, type KeyPoint } from './key-points';
 
 /** A line imported from a GPX file: its points and, when every point has one, their elevations. */
 export interface ImportedLine {
@@ -28,11 +30,34 @@ export function lineFromGpx(parsed: ParsedGpx | null): ImportedLine | null {
   return { name: parsed?.name?.trim() || null, points, ele: ele.length === points.length ? ele : null };
 }
 
+/**
+ * The stops of a GPX file: its waypoints, with the kind read from the symbol or type `toGpx` writes.
+ * A file from elsewhere keeps its waypoints as « Autre » unless their symbol says more.
+ */
+export function keyPointsFromGpx(parsed: ParsedGpx | null, newId: () => string): KeyPoint[] {
+  const same = (a: string | undefined, b: string): boolean => a?.toLowerCase() === b.toLowerCase();
+  return (parsed?.waypoints ?? [])
+    .filter((w) => Number.isFinite(w.lat) && Number.isFinite(w.lon) && Math.abs(w.lat) <= 90 && Math.abs(w.lon) <= 180)
+    .slice(0, MAX_KEY_POINTS)
+    .map((w) => {
+      const kind =
+        KEY_POINT_KINDS.find((k) => same(w.type, KEY_POINT_META[k].label)) ??
+        KEY_POINT_KINDS.find((k) => same(w.sym, KEY_POINT_META[k].sym)) ??
+        'autre';
+      return { id: newId(), kind, name: (w.name ?? KEY_POINT_META[kind].name).slice(0, KEY_POINT_NAME_MAX), lat: w.lat, lon: w.lon };
+    });
+}
+
 const esc = (s: string): string =>
   s.replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[c] ?? c);
 
-/** The line as a GPX 1.1 track, with elevations when known. */
-export function toGpx(name: string, points: readonly LatLon[], ele?: readonly number[] | null): string {
+/** The line as a GPX 1.1 track, with elevations when known and the stops as waypoints. */
+export function toGpx(
+  name: string,
+  points: readonly LatLon[],
+  ele?: readonly number[] | null,
+  keyPoints?: readonly KeyPoint[]
+): string {
   const pts = points
     .map(([lat, lon], i) => {
       const e = ele && typeof ele[i] === 'number' ? `<ele>${ele[i].toFixed(1)}</ele>` : '';
@@ -41,7 +66,7 @@ export function toGpx(name: string, points: readonly LatLon[], ele?: readonly nu
     .join('\n      ');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="CC Saint-Martin Blanmont" xmlns="http://www.topografix.com/GPX/1/1">
-  <metadata><name>${esc(name)}</name></metadata>
+  <metadata><name>${esc(name)}</name></metadata>${gpxWaypoints(gpxStops(keyPoints))}
   <trk>
     <name>${esc(name)}</name>
     <trkseg>

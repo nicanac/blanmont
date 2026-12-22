@@ -3,7 +3,7 @@ import { safeFetch } from '@/app/lib/safe-fetch';
 import { RecordIdSchema } from '@/app/lib/validation';
 import polylineCodec from '@mapbox/polyline';
 import { getTrace } from '@/app/lib/firebase';
-import { buildGpx, gpxFileName, interpolateElevation } from '@/app/lib/gpx-build';
+import { buildGpx, gpxFileName, gpxStops, interpolateElevation, withWaypoints } from '@/app/lib/gpx-build';
 import { isAllowedGpxUrl, isWebPageUrl, readTextCapped } from '@/app/lib/gpx-track';
 import { fetchGarminCourseGpx, fetchKomootTourGpx, garminCourseId, komootTourId } from '@/app/lib/trace-route';
 
@@ -40,6 +40,8 @@ async function fetchExternalGpx(url: string): Promise<string | null> {
  * Unified GPX download endpoint for `/traces/[id]` and `/traces` cards.
  * Priority: inline `gpxContent` -> `gpxStorageUrl` / `gpxUrl` (with Garmin course fallback) ->
  * reconstructed GPX from `polyline` (+ interpolated `elevationProfile`).
+ * A line edited in the route planner (`lineEditedAt`) comes first: the files hold the old route.
+ * The stops of the trace (`keyPoints`) are added to the file as waypoints.
  */
 export async function GET(
   _request: NextRequest,
@@ -57,11 +59,14 @@ export async function GET(
 
     let gpxBody: string | null = null;
 
-    if (trace.gpxContent && trace.gpxContent.trim()) {
+    // The files of the source are read only while they still are the route.
+    const fromSource = !(trace.lineEditedAt && trace.polyline);
+
+    if (fromSource && trace.gpxContent && trace.gpxContent.trim()) {
       gpxBody = trace.gpxContent;
     }
 
-    if (!gpxBody) {
+    if (!gpxBody && fromSource) {
       const candidates = [trace.gpxStorageUrl, trace.gpxUrl].filter((u): u is string =>
         Boolean(u?.trim())
       );
@@ -71,7 +76,7 @@ export async function GET(
       }
     }
 
-    if (!gpxBody && trace.mapUrl?.trim()) {
+    if (!gpxBody && fromSource && trace.mapUrl?.trim()) {
       const mapUrl = trace.mapUrl.trim();
       const courseId = garminCourseId(mapUrl);
       if (courseId) {
@@ -94,7 +99,7 @@ export async function GET(
       return NextResponse.json({ error: 'Fichier GPX indisponible pour ce parcours' }, { status: 404 });
     }
 
-    return new NextResponse(gpxBody, {
+    return new NextResponse(withWaypoints(gpxBody, gpxStops(trace.keyPoints)), {
       status: 200,
       headers: {
         ...GPX_CACHE_HEADERS,

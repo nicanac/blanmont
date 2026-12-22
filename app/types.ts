@@ -1,4 +1,5 @@
 import type { CyclingGroup } from './constants/cycling';
+import type { KeyPoint } from '@/app/features/planner/lib/key-points';
 
 /**
  * Represents an authenticated user in the auth context.
@@ -114,6 +115,13 @@ export interface Trace {
   gpxContent?: string;
   /** Sampled elevation profile points: [distanceKm, elevationM]. */
   elevationProfile?: [number, number][];
+  /** Stops of the route (water, food, coffee), placed in the route planner. */
+  keyPoints?: KeyPoint[];
+  /**
+   * When the line was last edited in the route planner. From then on the stored line is the route:
+   * the GPX file and the Garmin/Komoot course it came from describe the old one.
+   */
+  lineEditedAt?: string;
   /** Route departure coordinates [lat, lon] for map plotting. */
   startCoords?: [number, number];
   /** Geographic bounding box [[south, west], [north, east]]. */

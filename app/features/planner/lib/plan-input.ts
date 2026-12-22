@@ -68,6 +68,25 @@ async function lineOf(line: PlanRequest['line'], fetcher: typeof fetch): Promise
   return { points: thin.points, ele: thin.ele, lengthM: 0, ascentM: line.ascentM ?? null };
 }
 
+const LegRequestSchema = z.object({
+  waypoints: z.array(LatLonSchema).min(2).max(3),
+  profile: z.string().max(40).optional(),
+});
+
+export type LegResponse = { ok: true; points: LatLon[]; ele: number[] | null } | { ok: false; error: string };
+
+/** The road through the two or three points around an edited point of a loaded line. */
+export async function legFromRequest(input: unknown, fetcher: typeof fetch = fetch): Promise<LegResponse> {
+  const parsed = LegRequestSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: 'Demande invalide.' };
+  try {
+    const { points, ele } = await brouterRoute(parsed.data.waypoints as LatLon[], parsed.data.profile, fetcher);
+    return { ok: true, points, ele };
+  } catch (e) {
+    return { ok: false, error: `Itinéraire impossible : ${e instanceof Error ? e.message : 'le calculateur ne répond pas'}.` };
+  }
+}
+
 /** Answers a planner request: a plan, or the French reason there is none. */
 export async function planFromRequest(input: unknown, deps: PlanDeps = {}): Promise<PlanResponse> {
   const parsed = PlanRequestSchema.safeParse(input);

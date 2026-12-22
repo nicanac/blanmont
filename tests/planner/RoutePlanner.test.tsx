@@ -2,19 +2,24 @@
  * @vitest-environment jsdom
  */
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import polylineCodec from '@mapbox/polyline';
 
 const planRouteAction = vi.hoisted(() => vi.fn());
 const loadPlannerTraceAction = vi.hoisted(() => vi.fn());
-vi.mock('@/app/admin/traces/planificateur/actions', () => ({ planRouteAction, loadPlannerTraceAction }));
-vi.mock('@/app/import/garmin/actions', () => ({ importGpxTraceAction: vi.fn() }));
+const routeLegAction = vi.hoisted(() => vi.fn());
+const savePlannerTraceAction = vi.hoisted(() => vi.fn());
+const importGpxTraceAction = vi.hoisted(() => vi.fn());
+vi.mock('@/app/admin/traces/planificateur/actions', () => ({ planRouteAction, loadPlannerTraceAction, routeLegAction, savePlannerTraceAction }));
+vi.mock('@/app/import/garmin/actions', () => ({ importGpxTraceAction }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-// The Leaflet map is not what is under test: a stub that says what it was given.
+// The Leaflet map is not what is under test: a stub that says what it was given, and hands its callbacks over.
+const map = vi.hoisted(() => ({ props: null as unknown }));
 vi.mock('next/dynamic', () => ({
   default: () =>
     function PlannerMapStub(props: { editable: boolean; waypoints: unknown[] }): React.ReactElement {
+      map.props = props;
       return <div data-testid="planner-map" data-editable={String(props.editable)} data-waypoints={props.waypoints.length} />;
     },
 }));
@@ -28,6 +33,10 @@ vi.mock('next/link', () => ({
 vi.mock('@/app/features/import/components/TracePreviewForm', () => ({ default: () => null }));
 
 import RoutePlanner from '@/app/admin/traces/planificateur/components/RoutePlanner';
+import type { PlannerMapProps } from '@/app/admin/traces/planificateur/components/PlannerMap';
+import type { PlanResult } from '@/app/features/planner/lib/plan';
+
+const onMap = (): PlannerMapProps => map.props as PlannerMapProps;
 
 const HOME: [number, number] = [50.6231, 4.6422];
 
@@ -145,11 +154,148 @@ describe('RoutePlanner (back-office route planner)', () => {
       ele: [100, 120, 110],
       ascentM: 40,
       distanceKm: 12,
+      keyPoints: [],
     });
     mount({ initialTraceId: 'trace_1' });
     expect(await screen.findByText('Blanmont Namur')).toBeInTheDocument();
     expect(screen.getByText(/Parcours du catalogue/)).toBeInTheDocument();
     expect(screen.getByTestId('planner-map')).toHaveAttribute('data-editable', 'false');
+  });
+
+  describe('editing and stops', () => {
+    const north: [number, number][] = Array.from({ length: 361 }, (_, i) => [50.6 + i * 0.001, 4.64]); // 40 km
+    const stop = { id: 'node/1', kind: 'ravito', name: 'Chez Léa', lat: 50.8, lon: 4.64 };
+    const candidate = { ...stop, id: 'node/2', kind: 'cafe', name: 'Le Peloton', type: 'Café', atM: 22_000, offM: 30, hours: 'Su 08:00-13:00' };
+    const closed = { ...stop, id: 'node/3', kind: 'cafe', name: 'Le 6 heures', type: 'Café', atM: 21_000, offM: 10, hours: 'We 14:00-18:00' };
+    const planOf = (polyline: string): PlanResult =>
+      ({
+        polyline, ele: null, lengthM: 40_000, ascentM: 200, durationS: 5760, speedKmh: 25, depart: '2026-12-20T08:00:00.000Z',
+        wind: null, reverse: null, weather: null, kit: null, slots: [], notes: [], weatherError: null,
+      }) as PlanResult;
+    const search = vi.fn();
+
+    beforeEach(() => {
+      for (const mock of [routeLegAction, savePlannerTraceAction, importGpxTraceAction, search]) mock.mockReset();
+      planRouteAction.mockImplementation(async ({ line }) => ({
+        ok: true,
+        plan: planOf(line.kind === 'polyline' ? line.polyline : polylineCodec.encode(line.waypoints)),
+      }));
+      loadPlannerTraceAction.mockResolvedValue({
+        ok: true, name: 'Blanmont Nord', polyline: polylineCodec.encode(north), ele: null, ascentM: 200, distanceKm: 40, keyPoints: [stop],
+      });
+      search.mockImplementation(async () => new Response(JSON.stringify({ stops: [closed, candidate] })));
+      vi.stubGlobal('fetch', search);
+      savePlannerTraceAction.mockResolvedValue({ ok: true });
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    const load = async (): Promise<void> => {
+      mount({ initialTraceId: 'trace_1' });
+      expect(await screen.findByText('Chez Léa', {}, { timeout: 3000 })).toBeInTheDocument();
+    };
+
+    it('proposes the stops open when the group rides by, and saves the accepted ones on the trace', async () => {
+      await load();
+      expect(screen.queryByRole('button', { name: 'Enregistrer les arrêts' })).not.toBeInTheDocument();
+      const add = await screen.findByRole('button', { name: 'Ajouter Le Peloton' }, { timeout: 3000 });
+      expect(screen.getByText('Ouvert à cette heure')).toBeInTheDocument();
+      expect(screen.queryByText('Le 6 heures')).not.toBeInTheDocument();
+      fireEvent.click(add);
+
+      const own = within(screen.getByRole('list', { name: 'Points clés du parcours' }));
+      expect(own.getAllByRole('listitem')).toHaveLength(2);
+      expect(search).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByRole('button', { name: 'Enregistrer les arrêts' }));
+      await waitFor(() => expect(savePlannerTraceAction).toHaveBeenCalledTimes(1));
+      expect(savePlannerTraceAction.mock.calls[0][0]).toEqual({
+        id: 'trace_1',
+        keyPoints: [stop, { id: 'node/2', kind: 'cafe', name: 'Le Peloton', lat: 50.8, lon: 4.64 }],
+      });
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Enregistrer les arrêts' })).not.toBeInTheDocument());
+    });
+
+    it('lists every café of the line on demand, the closed one marked', async () => {
+      await load();
+      await screen.findByRole('button', { name: 'Ajouter Le Peloton' }, { timeout: 3000 });
+      fireEvent.click(screen.getByRole('button', { name: /^Café/ }));
+      expect(screen.getByText('Le 6 heures')).toBeInTheDocument();
+      expect(screen.getByText('Fermé à cette heure')).toBeInTheDocument();
+    });
+
+    it('reroutes only the stretch of a moved point, undoes it, and replaces the trace after a confirmation', async () => {
+      await load();
+      fireEvent.click(screen.getByRole('button', { name: 'Modifier le tracé' }));
+      const before = onMap().waypoints;
+      expect(before.length).toBeGreaterThan(5);
+      expect(onMap()).toMatchObject({ editable: true, extendable: false });
+
+      const to: [number, number] = [before[2][0], 4.67];
+      routeLegAction.mockResolvedValue({ ok: true, points: [before[1], to, before[3]], ele: null });
+      await act(async () => onMap().onMove(2, to));
+      expect(routeLegAction).toHaveBeenCalledWith(expect.objectContaining({ waypoints: [before[1], to, before[3]] }));
+      expect(onMap().waypoints).toEqual([...before.slice(0, 2), to, ...before.slice(3)]);
+
+      fireEvent.click(screen.getByRole('button', { name: /Annuler le dernier/ }));
+      expect(onMap().waypoints).toEqual(before);
+      await act(async () => onMap().onMove(2, to));
+
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+      const save = screen.getByRole('button', { name: 'Mettre à jour ce parcours' });
+      // Not before the plan of the new line is there: the figures would be those of the old one.
+      expect(save).toBeDisabled();
+      await waitFor(() => expect(save).toBeEnabled(), { timeout: 3000 });
+      fireEvent.click(save);
+      await waitFor(() => expect(savePlannerTraceAction).toHaveBeenCalledTimes(1));
+      expect(confirm).toHaveBeenCalledTimes(1);
+      const { line } = savePlannerTraceAction.mock.calls[0][0];
+      expect(polylineCodec.decode(line.polyline)).toContainEqual(to);
+      expect(line).toMatchObject({ distance: 40, elevation: 200 });
+    });
+
+    it('keeps the line and says why when the stretch cannot be routed', async () => {
+      await load();
+      fireEvent.click(screen.getByRole('button', { name: 'Modifier le tracé' }));
+      const before = onMap().waypoints;
+      routeLegAction.mockResolvedValue({ ok: false, error: 'Itinéraire impossible : hors carte.' });
+      await act(async () => onMap().onMove(1, [0, 0]));
+      expect(onMap().waypoints).toEqual(before);
+      expect(await screen.findByRole('alert')).toHaveTextContent('hors carte');
+    });
+
+    it('places, renames and removes a stop of one’s own', async () => {
+      await load();
+      fireEvent.click(screen.getByRole('button', { name: 'Eau' }));
+      expect(onMap().placing).toBe('eau');
+      act(() => onMap().onPlace('eau', [50.65, 4.641]));
+      expect(onMap().placing).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: /Point d’eau.*renommer/ }));
+      const input = screen.getByRole('textbox', { name: /Nom du point clé/ });
+      fireEvent.change(input, { target: { value: 'Fontaine de Nil' } });
+      fireEvent.blur(input);
+      expect(onMap().keyPoints.map((p) => p.name)).toEqual(['Fontaine de Nil', 'Chez Léa']);
+      fireEvent.click(screen.getByRole('button', { name: 'Retirer Fontaine de Nil' }));
+      expect(onMap().keyPoints.map((p) => p.name)).toEqual(['Chez Léa']);
+    });
+
+    it('says when the stops cannot be looked up and tries again', async () => {
+      search.mockResolvedValueOnce(new Response(JSON.stringify({ error: 'OpenStreetMap ne répond pas pour le moment.' }), { status: 503 }));
+      await load();
+      expect(await screen.findByText('OpenStreetMap ne répond pas pour le moment.', {}, { timeout: 3000 })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
+      expect(await screen.findByRole('button', { name: 'Ajouter Le Peloton' }, { timeout: 3000 })).toBeInTheDocument();
+    });
+
+    it('inserts a point in a drawn route between its neighbours, and removes one', async () => {
+      mount();
+      act(() => onMap().onAdd([50.6, 4.64]));
+      act(() => onMap().onAdd([50.7, 4.64]));
+      act(() => onMap().onAdd([50.8, 4.64]));
+      await waitFor(() => expect(onMap().line).toHaveLength(3), { timeout: 3000 });
+      act(() => onMap().onInsert([50.75, 4.64]));
+      expect(onMap().waypoints.map((p) => p[0])).toEqual([50.6, 50.7, 50.75, 50.8]);
+      act(() => onMap().onRemove(1));
+      expect(onMap().waypoints.map((p) => p[0])).toEqual([50.6, 50.75, 50.8]);
+    });
   });
 
   it('disables the catalogue picker when no trace has a line', () => {

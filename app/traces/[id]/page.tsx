@@ -20,6 +20,8 @@ import {
 } from '../../features/traces/lib/catalogue';
 import TraceActions from '../../features/traces/components/TraceActions';
 import TraceInteractiveRoute from '../../features/traces/components/TraceInteractiveRoute';
+import TraceKeyPoints from '../../features/traces/components/TraceKeyPoints';
+import { placeAlong } from '../../features/planner/lib/key-points';
 import BackToCatalogue from '../../features/traces/components/BackToCatalogue';
 import RatingDistribution from '../../features/traces/components/RatingDistribution';
 import TraceRides from '../../features/traces/components/TraceRides';
@@ -125,7 +127,9 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
 
   const todayIso = todayBrusselsIso();
   // Started now, read by the parts below: none of them holds the sheet.
-  const windReading = loadRouteWind(decodeRoute(trace.polyline), todayIso);
+  const line = decodeRoute(trace.polyline);
+  const windReading = loadRouteWind(line, todayIso);
+  const keyPoints = placeAlong(line, trace.keyPoints ?? []);
   const links = loadTraceLinks(trace, todayIso);
   const reviews = loadTraceReviews(trace.id);
 
@@ -193,7 +197,10 @@ export default async function TraceDetailPage(props: { params: Promise<{ id: str
               endpoints={endpoints}
               routeBearing={direction?.bearing ?? null}
               windReading={windReading}
+              keyPoints={keyPoints}
             />
+
+            <TraceKeyPoints points={keyPoints} titleClass={sectionTitle} />
 
             {groupDurations.length > 0 && (
               <section aria-labelledby="trace-temps-groupes" className="space-y-3">

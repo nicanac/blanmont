@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import polylineCodec from '@mapbox/polyline';
-import { planFromRequest } from '@/app/features/planner/lib/plan-input';
+import { legFromRequest, planFromRequest } from '@/app/features/planner/lib/plan-input';
 import { planPoints } from '@/app/features/planner/lib/plan';
-import { gpxFileName, lineFromGpx, toGpx } from '@/app/features/planner/lib/gpx';
+import { gpxFileName, keyPointsFromGpx, lineFromGpx, toGpx } from '@/app/features/planner/lib/gpx';
+import { parseGpx } from '@/app/lib/gpx-parse';
 import { brouterRoute, brouterWebLink } from '@/app/features/planner/lib/routing';
 import { hours, openMeteoHourly, outAndBack, START } from './fixtures';
 
@@ -33,6 +34,20 @@ function network(opts: { brouter?: Response | (() => Response); meteo?: () => Re
 }
 
 const request = (line: unknown, extra: Record<string, unknown> = {}) => ({ date: '2026-12-19', time: '13:00', speedKmh: 26, line, ...extra });
+
+describe('legFromRequest', () => {
+  it('routes the points around an edited one and says why when it cannot', async () => {
+    const ok = await legFromRequest({ waypoints: [START, [50.7, 4.7]] }, network() as unknown as typeof fetch);
+    expect(ok).toMatchObject({ ok: true });
+    if (ok.ok) expect(ok.ele).toHaveLength(ok.points.length);
+    const refused = network({ brouter: new Response('to-position not mapped', { status: 400 }) });
+    expect(await legFromRequest({ waypoints: [START, [0, 0]] }, refused as unknown as typeof fetch)).toMatchObject({
+      ok: false,
+      error: expect.stringContaining('not mapped'),
+    });
+    expect(await legFromRequest({ waypoints: [START] })).toEqual({ ok: false, error: 'Demande invalide.' });
+  });
+});
 
 describe('planFromRequest', () => {
   it('routes the clicked points and reads the wind for a Brussels departure', async () => {
@@ -132,6 +147,26 @@ describe('BRouter and GPX', () => {
     expect(new URL(String(fetcher.mock.calls[0][0])).searchParams.get('profile')).toBe('fastbike-lowtraffic');
   });
 
+  it('asks once more when the router is busy, then says so in French', async () => {
+    vi.useFakeTimers();
+    try {
+      const busy = (): Response => new Response('operation killed by thread-priority-watchdog after 0 seconds', { status: 400 });
+      const good = new Response(JSON.stringify({ features: [{ geometry: { coordinates: [[4.6, 50.6], [4.61, 50.61]] }, properties: {} }] }));
+      const back = vi.fn().mockResolvedValueOnce(busy()).mockResolvedValueOnce(good);
+      const route = brouterRoute([START, [50.61, 4.61]], 'gravel', back as unknown as typeof fetch);
+      await vi.runAllTimersAsync();
+      expect((await route).points).toHaveLength(2);
+
+      const down = vi.fn().mockImplementation(async () => busy());
+      const failed = expect(brouterRoute([START, [50.61, 4.61]], 'gravel', down as unknown as typeof fetch)).rejects.toThrow(/surchargé/);
+      await vi.runAllTimersAsync();
+      await failed;
+      expect(down).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('links to brouter-web for a fine-tuning by hand', () => {
     expect(brouterWebLink([START, [50.7, 4.6]], 'gravel')).toBe(
       'https://brouter.de/brouter-web/#map=12/50.7000/4.6000/standard&lonlats=4.64223,50.62302;4.60000,50.70000&profile=gravel'
@@ -147,5 +182,26 @@ describe('BRouter and GPX', () => {
     expect(gpx).toContain('<trkpt lat="50.620000" lon="4.640000"><ele>101.0</ele></trkpt>');
     expect(gpxFileName('Boucle des Mazuis — 72 km')).toBe('boucle-des-mazuis-72-km.gpx');
     expect(gpxFileName('***')).toBe('parcours.gpx');
+  });
+
+  it('gives the stops back when the exported file is loaded again', () => {
+    const stops = [
+      { id: 'a', kind: 'cafe' as const, name: 'Chez Léon & fils', lat: 50.621, lon: 4.641 },
+      { id: 'b', kind: 'eau' as const, name: 'Point d’eau', lat: 50.622, lon: 4.642 },
+    ];
+    const parsed = parseGpx(toGpx('Boucle', [[50.62, 4.64], [50.63, 4.65]], null, stops));
+    let n = 0;
+    expect(keyPointsFromGpx(parsed, () => ['a', 'b'][n++])).toEqual(stops);
+    expect(parsed?.lines).toHaveLength(1);
+  });
+
+  it('keeps the waypoints of another tool, and reads their kind from the symbol when it is known', () => {
+    const wpt = '<wpt lat="50.6" lon="4.6"><sym>drinking water</sym></wpt><wpt lat="50.7" lon="4.7"><name>Barrage</name></wpt>';
+    const parsed = parseGpx(`<gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">${wpt}</gpx>`);
+    expect(keyPointsFromGpx(parsed, () => 'x').map((k) => [k.kind, k.name])).toEqual([
+      ['eau', 'Point d’eau'],
+      ['autre', 'Barrage'],
+    ]);
+    expect(keyPointsFromGpx(null, () => 'x')).toEqual([]);
   });
 });

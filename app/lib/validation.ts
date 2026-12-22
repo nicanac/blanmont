@@ -7,6 +7,7 @@ import {
 } from '@/app/constants/groups';
 import { CONTACT_STATUS_IDS, CONTACT_TOPIC_IDS } from '@/app/constants/contact';
 import { APP_WIDGET_IDS, type AppWidgetId } from '@/app/lib/app-dashboard';
+import { KEY_POINT_KINDS, KEY_POINT_NAME_MAX, MAX_KEY_POINTS } from '@/app/features/planner/lib/key-points';
 import {
   RIDE_KUDOS_MAX_REASONS,
   RIDE_KUDOS_NOTE_MAX,
@@ -51,6 +52,19 @@ const elevationProfileSchema = z
   .min(2)
   .max(600, 'Profil d’altitude trop long.');
 
+/** Stops of a trace (water, food, coffee), placed in the route planner. */
+export const KeyPointsSchema = z
+  .array(
+    z.object({
+      id: z.string().regex(/^[\w/-]{1,80}$/, 'Point clé invalide.'),
+      kind: z.enum(KEY_POINT_KINDS),
+      name: z.string().trim().min(1, 'Donnez un nom à chaque point clé.').max(KEY_POINT_NAME_MAX, 'Nom de point clé trop long.'),
+      lat: z.number().min(-90).max(90),
+      lon: z.number().min(-180).max(180),
+    })
+  )
+  .max(MAX_KEY_POINTS, `Pas plus de ${MAX_KEY_POINTS} points clés.`);
+
 export const CreateTraceSchema = z.object({
   name: z.string().min(1, 'Name is required').max(100, 'Name must be less than 100 characters'),
   distance: z.number().positive('Distance must be positive').max(1000, 'Distance must be less than 1000km'),
@@ -84,6 +98,7 @@ export const CreateTraceSchema = z.object({
   photos: z.array(urlSchema).max(10, 'Maximum 10 photos allowed').optional(),
   polyline: z.string().max(100000, 'Polyline too long').optional(),
   elevationProfile: elevationProfileSchema.optional(),
+  keyPoints: KeyPointsSchema.optional(),
   start: z.string().max(100).optional(),
   end: z.string().max(100).optional(),
 });
@@ -262,10 +277,25 @@ export const ImportGpxTraceSchema = z.object({
   description: z.string().max(2000, 'La description doit faire moins de 2000 caractères.').optional(),
   polyline: z.string().max(100000, 'Le tracé est trop long.').optional(),
   elevationProfile: elevationProfileSchema.optional(),
+  keyPoints: KeyPointsSchema.optional(),
   mapUrl: z.string().url('Le lien du parcours est invalide.').optional().or(z.literal('')),
 });
 
 export type ImportGpxTraceInput = z.infer<typeof ImportGpxTraceSchema>;
+
+/** A catalogue trace saved back from the route planner: its stops and, when it was edited, its line. */
+export const SavePlannerTraceSchema = z.object({
+  id: RecordIdSchema,
+  keyPoints: KeyPointsSchema,
+  line: ImportGpxTraceSchema.pick({ distance: true, elevation: true })
+    .extend({
+      polyline: z.string().min(4, 'Le tracé est vide.').max(100000, 'Le tracé est trop long.'),
+      elevationProfile: elevationProfileSchema.nullable(),
+    })
+    .optional(),
+});
+
+export type SavePlannerTraceInput = z.infer<typeof SavePlannerTraceSchema>;
 
 // === Admin API validation ===
 

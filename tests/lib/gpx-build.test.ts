@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { buildGpx, gpxFileName, interpolateElevation } from '@/app/lib/gpx-build';
+import { buildGpx, gpxFileName, gpxStops, interpolateElevation, withWaypoints } from '@/app/lib/gpx-build';
+
+describe('withWaypoints', () => {
+  const stops = gpxStops([{ id: 'a', kind: 'eau', name: 'Fontaine <A & B>', lat: 50.61, lon: 4.71 }]);
+
+  it('adds the stops before the track, escaped, with a GPS symbol', () => {
+    const gpx = withWaypoints(buildGpx('Boucle', [[4.7, 50.6]]), stops);
+    expect(gpx).toMatch(/<wpt lat="50.610000" lon="4.710000"><name>Fontaine &lt;A &amp; B&gt;<\/name><sym>Drinking Water<\/sym><type>Eau<\/type><\/wpt><trk>/);
+  });
+
+  it('leaves a file alone when there is no stop, or no track to put them before', () => {
+    expect(withWaypoints('<gpx><trk/></gpx>', [])).toBe('<gpx><trk/></gpx>');
+    expect(withWaypoints('<gpx></gpx>', stops)).toBe('<gpx></gpx>');
+    expect(gpxStops(undefined)).toEqual([]);
+  });
+});
 
 describe('buildGpx', () => {
   it('writes one track point per [lon, lat] pair', () => {

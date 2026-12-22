@@ -392,6 +392,35 @@ describe('Firebase Traces Service (app/lib/firebase/traces.ts)', () => {
       );
     });
 
+    describe('a line edited in the route planner', () => {
+      const stored = { polyline: '_p~iF~ps|U_ulLnnqC', lineEditedAt: '2026-12-22T10:00:00.000Z', elevationProfile: [[0, 1], [1, 2]], photoUrl: 'https://res.cloudinary.com/demo/p.webp' };
+      const withStored = (): ReturnType<typeof mockAdminWrites> => {
+        const db = mockAdminWrites();
+        db.ref.mockReturnValue({ ...db.ref(), once: vi.fn().mockResolvedValue({ exists: () => true, val: () => stored }) } as never);
+        return db;
+      };
+
+      it('survives saving the trace form again: nothing is fetched from its Garmin course', async () => {
+        const db = withStored();
+        global.fetch = vi.fn();
+        const result = await updateTrace('trace-1', { name: 'Nouveau nom', polyline: stored.polyline, mapUrl: 'https://connect.garmin.com/modern/course/1' });
+        expect(result.success).toBe(true);
+        expect(global.fetch).not.toHaveBeenCalled();
+        const payload = db.update.mock.calls[0][0];
+        expect(payload).not.toHaveProperty('elevationProfile');
+        expect(payload).not.toHaveProperty('lineEditedAt');
+      });
+
+      it('gives way to a new GPX file', async () => {
+        const db = withStored();
+        vi.spyOn(mapImageModule, 'ensureTraceMapPhoto').mockResolvedValue(undefined);
+        await updateTrace('trace-1', {
+          gpxContent: '<gpx><trk><trkseg><trkpt lat="50.6" lon="4.6"><ele>1</ele></trkpt><trkpt lat="50.7" lon="4.7"><ele>2</ele></trkpt></trkseg></trk></gpx>',
+        });
+        expect(db.update.mock.calls[0][0].lineEditedAt).toBeNull();
+      });
+    });
+
     it('removes trace and revalidates cache', async () => {
       const db = mockAdminWrites();
 
