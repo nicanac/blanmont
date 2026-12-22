@@ -13,6 +13,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.160.1] - 2026-12-22
+
+### Chores
+- chore(tooling): enable Understand-Anything and add the project knowledge graph (#637) (`770ad45e`)
 ## [0.160.0] - 2026-12-22
 
 ### Added
