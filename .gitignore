@@ -100,3 +100,10 @@ leaderboard.csv
 real_leaderboard.csv
 scraped_albums.json
 /video/
+
+# Understand-Anything: scratch only (the graph itself in .ua/ is kept)
+.ua/intermediate/
+.ua/cache/
+.ua/tmp/
+.ua/.trash-*/
+.ua/diff-overlay.json

@@ -13,3 +13,4 @@ design-system
 memory
 *.log
 build*.txt
+.ua
