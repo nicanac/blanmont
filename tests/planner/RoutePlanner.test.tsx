@@ -252,6 +252,96 @@ describe('RoutePlanner (back-office route planner)', () => {
       expect(line).toMatchObject({ distance: 40, elevation: 200 });
     });
 
+    it('reshapes a loaded line pulled straight from the map, without opening the edition first', async () => {
+      await load();
+      expect(onMap().editable).toBe(false);
+      const from = north[100];
+      const to: [number, number] = [from[0], 4.67];
+      const [prev, next] = onMap().neighboursOf(from);
+      routeLegAction.mockResolvedValue({ ok: true, points: [prev, to, next], ele: null });
+      await act(async () => onMap().onReshape(from, to));
+      expect(routeLegAction).toHaveBeenCalledWith(expect.objectContaining({ waypoints: [prev, to, next] }));
+      // The numbered points show up, the new one among them, and the new road is drawn before its plan is there.
+      expect(onMap().editable).toBe(true);
+      expect(onMap().waypoints).toContainEqual(to);
+      expect(onMap().line).toContainEqual(to);
+      expect(onMap().runs).toEqual([expect.objectContaining({ pending: true })]);
+    });
+
+    it('goes back and forward with the keyboard, and straight to a step from the list', async () => {
+      await load();
+      act(() => onMap().onPlace('eau', [50.65, 4.641]));
+      act(() => onMap().onPlace('cafe', [50.7, 4.641]));
+      const stops = (): number => onMap().keyPoints.length;
+      expect(stops()).toBe(3);
+
+      fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true });
+      expect(stops()).toBe(2);
+      expect(screen.getByText('Annulé : Arrêt ajouté : Pause café')).toBeInTheDocument();
+      fireEvent.keyDown(document.body, { key: 'z', metaKey: true });
+      expect(stops()).toBe(1);
+      fireEvent.keyDown(document.body, { key: 'Z', ctrlKey: true, shiftKey: true });
+      expect(stops()).toBe(2);
+      fireEvent.keyDown(document.body, { key: 'y', ctrlKey: true });
+      expect(stops()).toBe(3);
+      fireEvent.keyDown(document.body, { key: 'y', ctrlKey: true });
+      expect(stops()).toBe(3);
+
+      // A text field keeps its own undo.
+      fireEvent.keyDown(screen.getByLabelText('Allure (km/h)'), { key: 'z', ctrlKey: true });
+      expect(stops()).toBe(3);
+
+      fireEvent.click(screen.getByRole('button', { name: /Voir l’historique/ }));
+      const list = within(screen.getByRole('region', { name: 'Historique' }));
+      expect(list.getAllByRole('listitem')).toHaveLength(3);
+      fireEvent.click(list.getByRole('button', { name: /« Blanmont Nord » ouvert/ }));
+      expect(stops()).toBe(1);
+      expect(list.getByRole('button', { name: /« Blanmont Nord » ouvert/ })).toHaveAttribute('aria-current', 'step');
+      expect(screen.queryByRole('button', { name: 'Enregistrer les arrêts' })).not.toBeInTheDocument();
+      // The undone steps stay until the next edit takes their place.
+      expect(list.getAllByRole('listitem')).toHaveLength(3);
+      act(() => onMap().onPlace('autre', [50.7, 4.641]));
+      expect(list.getAllByRole('listitem')).toHaveLength(2);
+    });
+
+    it('brings a trace taken off by mistake back at once, without asking for its plan again', async () => {
+      await load();
+      const asked = planRouteAction.mock.calls.length;
+      fireEvent.click(screen.getByRole('button', { name: 'Retirer' }));
+      expect(onMap().line).toHaveLength(0);
+      fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true });
+      expect(await screen.findByText('Chez Léa')).toBeInTheDocument();
+      expect(onMap().line.length).toBeGreaterThan(300);
+      await new Promise((r) => setTimeout(r, 600));
+      expect(planRouteAction).toHaveBeenCalledTimes(asked);
+    });
+
+    it('drops the stretch being routed when it is undone', async () => {
+      await load();
+      fireEvent.click(screen.getByRole('button', { name: 'Modifier le tracé' }));
+      const before = onMap().waypoints;
+      let answer: (leg: unknown) => void = () => {};
+      routeLegAction.mockReturnValue(new Promise((r) => (answer = r)));
+      act(() => void onMap().onMove(2, [before[2][0], 4.67]));
+      expect(onMap().grabbable).toBe(false);
+      fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true });
+      expect(onMap().grabbable).toBe(true);
+      await act(async () => answer({ ok: true, points: [before[1], [before[2][0], 4.67], before[3]], ele: null }));
+      expect(onMap().waypoints).toEqual(before);
+    });
+
+    it('offers to save again when a saved edit is undone', async () => {
+      await load();
+      act(() => onMap().onPlace('eau', [50.65, 4.641]));
+      const save = (): HTMLElement | null => screen.queryByRole('button', { name: 'Enregistrer les arrêts' });
+      fireEvent.click(save()!);
+      await waitFor(() => expect(save()).not.toBeInTheDocument());
+      fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true });
+      expect(save()).toBeInTheDocument();
+      fireEvent.keyDown(document.body, { key: 'y', ctrlKey: true });
+      expect(save()).not.toBeInTheDocument();
+    });
+
     it('keeps the line and says why when the stretch cannot be routed', async () => {
       await load();
       fireEvent.click(screen.getByRole('button', { name: 'Modifier le tracé' }));
@@ -295,6 +385,16 @@ describe('RoutePlanner (back-office route planner)', () => {
       expect(onMap().waypoints.map((p) => p[0])).toEqual([50.6, 50.7, 50.75, 50.8]);
       act(() => onMap().onRemove(1));
       expect(onMap().waypoints.map((p) => p[0])).toEqual([50.6, 50.75, 50.8]);
+    });
+
+    it('reshapes a drawn route pulled from the map', async () => {
+      mount();
+      act(() => onMap().onAdd([50.6, 4.64]));
+      act(() => onMap().onAdd([50.7, 4.64]));
+      await waitFor(() => expect(onMap().line).toHaveLength(2), { timeout: 3000 });
+      await act(async () => onMap().onReshape([50.65, 4.64], [50.65, 4.7]));
+      expect(onMap().waypoints).toEqual([[50.6, 4.64], [50.65, 4.7], [50.7, 4.64]]);
+      expect(routeLegAction).not.toHaveBeenCalled();
     });
   });
 

@@ -42,6 +42,25 @@ export function addHandle(points: readonly LatLon[], handles: readonly number[],
   return [...handles, at.index].sort((a, b) => a - b);
 }
 
+/** Nearer than this to a grabbed place, a handle nobody has seen yet gives way to it. */
+const GRAB_CLEAR_M = 1000;
+
+/**
+ * The line grabbed at `p`, to be pulled elsewhere: the handles with a new one there, and its rank
+ * `n`. It always goes between two handles, so pulling the line near its end never moves the end.
+ * `handles` null: none is on screen, they are set now, and one that happens to fall beside `p` is
+ * dropped, or the road would run to it and come straight back.
+ */
+export function grabLine(points: readonly LatLon[], handles: readonly number[] | null, p: LatLon): { handles: number[]; n: number } | null {
+  const d = cumulativeM(points);
+  const at = placeOnLine(points, d, p);
+  if (!at || points.length < 2) return null;
+  const last = points.length - 1;
+  const around = handles ?? initialHandles(points).filter((h) => h === 0 || h === last || Math.abs(d[h] - at.atM) > GRAB_CLEAR_M);
+  const n = Math.max(1, Math.min(around.length - 1, around.filter((h) => d[h] <= at.atM).length));
+  return { handles: around.toSpliced(n, 0, at.index), n };
+}
+
 /** The points the router must join when handle `n` moves to `to`, or goes away (`to` null). */
 export function legWaypoints(points: readonly LatLon[], handles: readonly number[], n: number, to: LatLon | null): LatLon[] {
   const prev = n > 0 ? [points[handles[n - 1]]] : [];

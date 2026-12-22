@@ -3,6 +3,7 @@ import { cumulativeM, lengthM, type LatLon } from '@/app/features/planner/lib/ge
 import { placeAlong, placeOnLine } from '@/app/features/planner/lib/key-points';
 import {
   addHandle,
+  grabLine,
   initialHandles,
   legWaypoints,
   replaceLeg,
@@ -54,6 +55,23 @@ describe('editing a loaded line', () => {
     const handles = addHandle(points, [0, 45, 90], [START[0] + 0.0201, START[1]]);
     expect(handles).toEqual([0, 20, 45, 90]);
     expect(addHandle(points, handles, points[20])).toEqual(handles);
+  });
+
+  it('grabs the line between two handles, never by one of its ends', () => {
+    const points = north(90);
+    expect(grabLine(points, [0, 45, 90], points[20])).toEqual({ handles: [0, 20, 45, 90], n: 1 });
+    expect(grabLine(points, [0, 45, 90], points[0])?.n).toBe(1);
+    expect(grabLine(points, [0, 45, 90], points[90])?.n).toBe(2);
+    expect(grabLine([START], null, START)).toBeNull();
+  });
+
+  it('sets the handles when the line is first grabbed, none right beside the grabbed place', () => {
+    const points = north(270); // 30 km, a handle every 45 points or so
+    const [, second, ...others] = initialHandles(points);
+    expect(Math.abs(second - 47)).toBeLessThan(3);
+    expect(grabLine(points, null, points[47])).toEqual({ handles: [0, 47, ...others], n: 1 });
+    // A handle on screen stays, however close: the admin put it there.
+    expect(grabLine(points, [0, 45, 270], points[47])).toEqual({ handles: [0, 45, 47, 270], n: 2 });
   });
 
   it('replaces only the road between the two neighbours of a moved handle', () => {
