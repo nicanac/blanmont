@@ -11,6 +11,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.159.0] - 2026-12-22
+
+### Added
+- feat(admin): in the route planner, drag the route itself to make it pass elsewhere, undo with Ctrl+Z, redo with Ctrl+Y, and go back to any step from the history (#643) (`18a1dffb`)
 ## [0.158.0] - 2026-12-22
 
 ### Added
