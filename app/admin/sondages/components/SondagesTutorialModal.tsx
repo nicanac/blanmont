@@ -21,7 +21,7 @@ interface SondagesTutorialModalProps {
   onStartTour: () => void;
 }
 
-/** Pace of a group code, straight from PACE_GROUPS ("> 30 km/h"). */
+/** Pace of a group code, straight from PACE_GROUPS ("> 28 km/h"). */
 const paceOf = (code: string): string => PACE_GROUPS.find((g) => g.id === code)?.speed ?? '';
 
 export default function SondagesTutorialModal({

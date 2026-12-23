@@ -59,7 +59,7 @@ export interface PollGroupOption {
 }
 
 export const POLL_GROUP_OPTIONS: readonly PollGroupOption[] = [
-  { key: 'A', group: 'Groupe A', detail: '> 30 km/h · parcours le plus long' },
+  { key: 'A', group: 'Groupe A', detail: '> 28 km/h · parcours le plus long' },
   { key: 'B+', group: 'Groupe B', variant: 'plus', detail: '25–28 km/h · même parcours que {GR1}', sameRouteAs: 'A' },
   { key: 'B-', group: 'Groupe B', variant: 'moins', detail: '25–28 km/h · parcours plus court' },
   { key: 'BC', group: 'Groupe BC', detail: '24–27 km/h · route de liaison' },

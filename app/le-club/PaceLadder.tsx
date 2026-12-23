@@ -7,7 +7,7 @@ import { paceLadder, paceOverlaps, paceText, type PaceRung } from '@/app/lib/pac
  * The group paces on one km/h axis: each group is a stretch of its own road class
  * (A the red main road, B the amber secondary road, BC the amber-cased link road, C the
  * cased local road, as in RoadSwatch), so a visitor sees where the groups sit and where they
- * overlap. Open ranges ("> 30", "< 25") run dashed to the edge of the axis.
+ * overlap. Open ranges ("> 28", "< 25") run dashed to the edge of the axis.
  * Server-rendered SVG: positions are attributes, never inline styles.
  */
 
