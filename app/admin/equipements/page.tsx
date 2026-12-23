@@ -100,6 +100,12 @@ export default function AdminEquipementsPage() {
     [equipment, searchTerm, selectedCategory]
   );
 
+  // Two articles with one name cannot be told apart on an order.
+  const sharedNames = useMemo(() => {
+    const names = equipment.map((e) => foldSearchText(e.name));
+    return new Set(names.filter((name, i) => names.indexOf(name) !== i));
+  }, [equipment]);
+
   const table = useTableSort({ rows: filteredEquipment, columns: EQUIPMENT_SORT_COLUMNS });
 
   // Headline facts live in the cartouche legend, not in a row of stat cards.
@@ -242,6 +248,9 @@ export default function AdminEquipementsPage() {
                       </div>
                       <div className="min-w-0">
                         <p className="font-bold text-ink dark:text-snow">{item.name}</p>
+                        {sharedNames.has(foldSearchText(item.name)) && (
+                          <p className="text-ambre-ink dark:text-ambre">Un autre article porte ce nom</p>
+                        )}
                         <p className="max-w-xs truncate text-ink-3 dark:text-snow-3">
                           {item.description}
                         </p>

@@ -2,10 +2,8 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
 import EquipmentPhoto from '@/app/components/equipment/EquipmentPhoto';
 import {
-    ArrowLeftIcon,
     CheckIcon,
     CloudArrowUpIcon,
     PhotoIcon,
@@ -13,12 +11,13 @@ import {
 } from '@heroicons/react/24/outline';
 import { JerseyIcon } from '@/app/components/ui/CyclingIcons';
 import { Equipment } from '../../../types/equipment';
-import { EQUIPMENT_DATA, EQUIPMENT_CATEGORIES } from '../../../data/equipment';
+import { EQUIPMENT_CATEGORIES } from '../../../data/equipment';
 import { useImageUpload } from '@/app/hooks/useImageUpload';
 import { UploadProgress } from '@/app/components/ui/UploadProgress';
 import { Spinner } from '@/app/components/ui/Spinner';
 import AdminPageHeader from '../../components/AdminPageHeader';
 import AdminFormActions from '../../components/AdminFormActions';
+import AdminRecordUnavailable, { type RecordLoadFailure } from '../../components/AdminRecordUnavailable';
 import { ADMIN_SECTION_HEADING } from '../../components/AdminSection';
 import { adminInputClass, adminLabelClass, adminTextareaClass } from '../../components/AdminFields';
 import { cn } from '@/app/utils/cn';
@@ -35,7 +34,7 @@ export default function EquipmentForm({ equipmentId }: { equipmentId?: string })
     const fileInputRef = useRef<HTMLInputElement>(null);
     const { uploadImage, isUploading, progress, error: uploadError } = useImageUpload();
     const [isLoading, setIsLoading] = useState(!isNew);
-    const [notFound, setNotFound] = useState(false);
+    const [failure, setFailure] = useState<RecordLoadFailure | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState(false);
@@ -59,7 +58,6 @@ export default function EquipmentForm({ equipmentId }: { equipmentId?: string })
         if (!id) return;
         const fetchEquipment = async () => {
             try {
-                // Try to fetch from API first
                 const response = await fetch(`/api/admin/equipements/${id}`);
                 if (response.ok) {
                     const data = await response.json();
@@ -76,44 +74,10 @@ export default function EquipmentForm({ equipmentId }: { equipmentId?: string })
                         productCode: data.productCode || '',
                     });
                 } else {
-                    // Fallback to local data
-                    const found = EQUIPMENT_DATA.find(e => e.id === id);
-                    if (found) {
-                        setFormData({
-                            name: found.name,
-                            category: found.category,
-                            description: found.description,
-                            price: found.price,
-                            sizes: [...found.sizes],
-                            stock: { ...found.stock },
-                            imageUrl: found.imageUrl,
-                            isAvailable: found.isAvailable,
-                            gobikReference: found.gobikReference || '',
-                            productCode: found.productCode || '',
-                        });
-                    } else {
-                        setNotFound(true);
-                    }
+                    setFailure(response.status === 404 ? 'missing' : 'failed');
                 }
             } catch {
-                // Fallback to local data on error
-                const found = EQUIPMENT_DATA.find(e => e.id === id);
-                if (found) {
-                    setFormData({
-                        name: found.name,
-                        category: found.category,
-                        description: found.description,
-                        price: found.price,
-                        sizes: [...found.sizes],
-                        stock: { ...found.stock },
-                        imageUrl: found.imageUrl,
-                        isAvailable: found.isAvailable,
-                        gobikReference: found.gobikReference || '',
-                        productCode: found.productCode || '',
-                    });
-                } else {
-                    setNotFound(true);
-                }
+                setFailure('failed');
             } finally {
                 setIsLoading(false);
             }
@@ -254,20 +218,14 @@ export default function EquipmentForm({ equipmentId }: { equipmentId?: string })
         );
     }
 
-    if (notFound) {
+    if (failure) {
         return (
-            <div className="rounded-xl bg-white dark:bg-night-2 p-12 text-center shadow-sm border border-line dark:border-night-line">
-                <JerseyIcon className="mx-auto h-16 w-16 text-line-strong dark:text-ink-3" />
-                <h2 className="mt-4 text-lg font-semibold text-ink dark:text-snow dark:text-white">Équipement non trouvé</h2>
-                <p className="mt-2 text-ink-3 dark:text-snow-3">L&apos;équipement demandé n&apos;existe pas.</p>
-                <Link
-                    href="/admin/equipements"
-                    className="mt-6 inline-flex items-center gap-2 rounded-md bg-brand px-4 py-2 text-white hover:bg-brand-strong transition-colors duration-150"
-                >
-                    <ArrowLeftIcon className="h-4 w-4" />
-                    Retour à la liste
-                </Link>
-            </div>
+            <AdminRecordUnavailable
+                failure={failure}
+                missingTitle="Cet équipement n’existe plus"
+                backHref="/admin/equipements"
+                backLabel="Retour aux équipements"
+            />
         );
     }
 

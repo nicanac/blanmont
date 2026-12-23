@@ -54,7 +54,7 @@ describe('EquipmentForm', () => {
     render(<EquipmentForm equipmentId="eq1" />);
     const name = await screen.findByLabelText(/Nom du produit/);
     fireEvent.change(name, { target: { value: '' } });
-    expect(screen.queryByText(/Équipement non trouvé/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Cet équipement n’existe plus')).not.toBeInTheDocument();
     fireEvent.change(name, { target: { value: 'Maillot été' } });
     submit(/Enregistrer/);
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
@@ -63,8 +63,8 @@ describe('EquipmentForm', () => {
   });
 
   it('says so when the article does not exist', async () => {
-    fetchMock.mockResolvedValue({ ok: false, json: async () => ({}) });
+    fetchMock.mockResolvedValue({ ok: false, status: 404, json: async () => ({}) });
     render(<EquipmentForm equipmentId="nope" />);
-    expect(await screen.findByText(/Équipement non trouvé/)).toBeInTheDocument();
+    expect(await screen.findByText('Cet équipement n’existe plus')).toBeInTheDocument();
   });
 });

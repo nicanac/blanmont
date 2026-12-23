@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { Spinner } from '@/app/components/ui/Spinner';
 import { buttonVariants } from '@/app/components/ui/Button';
 import AdminPageHeader from '../../../components/AdminPageHeader';
+import AdminRecordUnavailable, { type RecordLoadFailure } from '../../../components/AdminRecordUnavailable';
 import AdminFormActions from '../../../components/AdminFormActions';
 import AdminSection from '../../../components/AdminSection';
 import { adminInputClass, adminLabelClass } from '../../../components/AdminFields';
@@ -18,6 +19,7 @@ interface ResetPasswordPageProps {
 export default function ResetPasswordPage({ params }: ResetPasswordPageProps): React.ReactElement {
   const { id } = use(params);
   const [isLoading, setIsLoading] = useState(true);
+  const [failure, setFailure] = useState<RecordLoadFailure | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [memberName, setMemberName] = useState('');
@@ -33,9 +35,12 @@ export default function ResetPasswordPage({ params }: ResetPasswordPageProps): R
           const data = await response.json();
           setMemberName(data.name);
           setLoginEmail(typeof data.email === 'string' ? data.email.trim().toLowerCase() : '');
+        } else {
+          setFailure(response.status === 404 ? 'missing' : 'failed');
         }
       } catch (error) {
         console.error('Error fetching member:', error);
+        setFailure('failed');
       } finally {
         setIsLoading(false);
       }
@@ -77,6 +82,17 @@ export default function ResetPasswordPage({ params }: ResetPasswordPageProps): R
       <div className="flex items-center justify-center py-12">
         <Spinner size="md" />
       </div>
+    );
+  }
+
+  if (failure) {
+    return (
+      <AdminRecordUnavailable
+        failure={failure}
+        missingTitle="Ce membre n’existe plus"
+        backHref="/admin/members"
+        backLabel="Retour aux membres"
+      />
     );
   }
 

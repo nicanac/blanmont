@@ -78,24 +78,21 @@ export const getEquipment = unstable_cache(getEquipmentUncached, ['equipment'], 
 });
 
 /**
- * Fetches a single equipment item by ID
+ * The stored item, null when there is none. Throws when the read fails. The back office uses this one:
+ * a sample item in its place would be saved over the real one.
+ */
+export async function readEquipmentById(id: string): Promise<Equipment | null> {
+  if (isMockMode) return getMockEquipment().find((item) => item.id === id) ?? null;
+  const snapshot = await getAdminDatabase().ref(`equipment/${id}`).once('value');
+  return snapshot.exists() ? withLists({ id, ...snapshot.val() } as Equipment) : null;
+}
+
+/**
+ * Fetches a single equipment item by ID for the shop, with the sample catalogue as a fallback.
  */
 export const getEquipmentById = async (id: string): Promise<Equipment | null> => {
-  if (isMockMode) {
-    return getMockEquipment().find((item) => item.id === id) || null;
-  }
-
   try {
-    const db = getAdminDatabase();
-    const itemRef = db.ref(`equipment/${id}`);
-    const snapshot = await itemRef.once('value');
-
-    if (!snapshot.exists()) {
-      const mockItem = getMockEquipment().find((item) => item.id === id);
-      return mockItem || null;
-    }
-
-    return withLists({ id, ...snapshot.val() } as Equipment);
+    return (await readEquipmentById(id)) ?? getMockEquipment().find((item) => item.id === id) ?? null;
   } catch (error) {
     console.error('Error fetching equipment by ID:', error);
     const mockItem = getMockEquipment().find((item) => item.id === id);

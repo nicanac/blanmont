@@ -27,6 +27,7 @@ import { cn } from '@/app/utils/cn';
 import { AdminField, AdminFileInput, AdminInput, AdminSelect, AdminTextarea } from '../../../components/AdminFields';
 import { TraceLinkFeedback, useTraceLinkCheck } from '../../../components/TraceLinkValidator';
 import { classifyTraceLink, isBlockingTraceLink } from '@/app/lib/trace-link-validation';
+import { formatNumber } from '@/app/utils/format';
 
 // Leaflet needs the browser.
 const MapPreview = dynamic(() => import('@/app/components/ui/MapPreview'), { ssr: false });
@@ -138,7 +139,7 @@ export default function AdminTraceEditPage({
   const [surfaceType, setSurfaceType] = useState<SurfaceType | ''>('');
   const [roadCondition, setRoadCondition] = useState('');
   const [rating, setRating] = useState('');
-  const [status, setStatus] = useState<TraceStatus>('Done');
+  const [status, setStatus] = useState<TraceStatus | ''>('');
   const [lastDone, setLastDone] = useState('');
   const [mapUrl, setMapUrl] = useState('');
   const [gpxUrl, setGpxUrl] = useState('');
@@ -178,7 +179,7 @@ export default function AdminTraceEditPage({
         setSurfaceType(data.surfaceType ?? '');
         setRoadCondition(typeof data.roadCondition === 'number' ? String(data.roadCondition) : '');
         setRating(data.rating || '');
-        setStatus((data.status as TraceStatus) || 'Done');
+        setStatus((data.status as TraceStatus) || '');
         setLastDone(data.lastDone || '');
         setMapUrl(data.mapUrl || '');
         setGpxUrl(data.gpxUrl || '');
@@ -224,7 +225,7 @@ export default function AdminTraceEditPage({
         const computedDir = computeDirectionFromCoords(stats.latLngs);
         if (computedDir) setDirection(computedDir.label);
         setGpxSummary(
-          `GPX chargé (${stats.latLngs.length} pts · ${stats.distanceKm} km · ${stats.elevationM} m D+)`
+          `GPX chargé (${formatNumber(stats.latLngs.length)} points · ${formatNumber(stats.distanceKm, 1)} km · ${formatNumber(stats.elevationM)} m D+)`
         );
       } catch {
         setError('Impossible de lire ce fichier GPX.');
@@ -265,13 +266,16 @@ export default function AdminTraceEditPage({
         elevation: elevation !== '' ? Number(elevation) : 0,
         direction: direction.trim(),
         rating,
-        status,
         lastDone: lastDone.trim(),
         mapUrl: mapUrl.trim(),
         gpxUrl: gpxUrl.trim(),
         photoUrl: photoUrl.trim(),
         description,
       };
+      // A route without a status keeps none until the admin picks one.
+      if (status) {
+        payload.status = status;
+      }
       if (surfaceType) {
         payload.surfaceType = surfaceType;
       }
@@ -356,8 +360,8 @@ export default function AdminTraceEditPage({
   }
 
   const directionOptions = Object.values(LABELS);
-  const distanceLabel = distance !== '' ? `${distance} km` : '—';
-  const elevationLabel = elevation !== '' ? `${elevation} m` : '—';
+  const distanceLabel = distance !== '' ? `${formatNumber(Number(distance), 1)} km` : '—';
+  const elevationLabel = elevation !== '' ? `${formatNumber(Number(elevation))} m` : '—';
 
   return (
     <div className="space-y-6">
@@ -542,6 +546,7 @@ export default function AdminTraceEditPage({
                       value={status}
                       onChange={(e) => setStatus(e.target.value as TraceStatus)}
                     >
+                      {!trace?.status && <option value="">Sans statut</option>}
                       <option value="Done">Validé</option>
                       <option value="To Do">À faire</option>
                       <option value="To rate">À évaluer</option>

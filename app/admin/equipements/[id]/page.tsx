@@ -2,9 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
-import Link from 'next/link';
 import {
-    ArrowLeftIcon,
     PencilIcon,
     CheckCircleIcon,
     XCircleIcon,
@@ -12,12 +10,11 @@ import {
 } from '@heroicons/react/24/outline';
 import { JerseyIcon } from '@/app/components/ui/CyclingIcons';
 import Badge from '@/app/components/ui/Badge';
-import { buttonVariants } from '@/app/components/ui/Button';
 import { formatEuro, pluralize } from '@/app/utils/format';
 import AdminPageHeader from '../../components/AdminPageHeader';
+import AdminRecordUnavailable, { type RecordLoadFailure } from '../../components/AdminRecordUnavailable';
 import { ADMIN_SECTION_HEADING } from '../../components/AdminSection';
 import { Equipment } from '../../../types/equipment';
-import { EQUIPMENT_DATA } from '../../../data/equipment';
 import EquipmentPhoto from '@/app/components/equipment/EquipmentPhoto';
 import { availabilityOf, totalStock } from '@/app/utils/equipment';
 
@@ -27,27 +24,21 @@ export default function ViewEquipmentPage() {
     const id = Array.isArray(params?.id) ? params.id[0] : params?.id;
     const [equipment, setEquipment] = useState<Equipment | null>(null);
     const [isLoading, setIsLoading] = useState(true);
+    const [failure, setFailure] = useState<RecordLoadFailure | null>(null);
 
     useEffect(() => {
         const fetchEquipment = async () => {
             setIsLoading(true);
             try {
-                // Try to fetch from API first (which has its own fallback to mock data)
                 const response = await fetch(`/api/admin/equipements/${id}`);
-
                 if (response.ok) {
-                    const data = await response.json();
-                    setEquipment(data);
+                    setEquipment(await response.json());
                 } else {
-                    // If API returns 404/500, fallback to local mock data
-                    console.warn('API error, using fallback data');
-                    const found = EQUIPMENT_DATA.find(e => e.id === id);
-                    setEquipment(found || null);
+                    setFailure(response.status === 404 ? 'missing' : 'failed');
                 }
             } catch (error) {
-                console.error('Network error, using fallback data:', error);
-                const found = EQUIPMENT_DATA.find(e => e.id === params.id);
-                setEquipment(found || null);
+                console.error('Error fetching equipment:', error);
+                setFailure('failed');
             } finally {
                 setIsLoading(false);
             }
@@ -68,18 +59,12 @@ export default function ViewEquipmentPage() {
 
     if (!equipment) {
         return (
-            <div className="rounded-xl bg-white p-12 text-center shadow-sm dark:bg-night-2">
-                <JerseyIcon className="mx-auto h-16 w-16 text-line-strong" />
-                <h2 className="mt-4 text-lg font-semibold text-ink dark:text-snow">Équipement non trouvé</h2>
-                <p className="mt-2 text-ink-3 dark:text-snow-3">L&apos;équipement demandé n&apos;existe pas.</p>
-                <Link
-                    href="/admin/equipements"
-                    className={`${buttonVariants({ variant: 'admin-primary' })} mt-6`}
-                >
-                    <ArrowLeftIcon className="h-4 w-4" />
-                    Retour à la liste
-                </Link>
-            </div>
+            <AdminRecordUnavailable
+                failure={failure ?? 'missing'}
+                missingTitle="Cet équipement n’existe plus"
+                backHref="/admin/equipements"
+                backLabel="Retour aux équipements"
+            />
         );
     }
 
