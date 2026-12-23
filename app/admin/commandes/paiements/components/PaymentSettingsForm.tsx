@@ -21,6 +21,7 @@ import {
 } from '@/app/lib/payments/settings';
 import type { OgmPlacement } from '@/app/types/equipment';
 import { savePaymentSettingsAction } from '../actions';
+import { TEST_PAYMENT_REFERENCE } from '@/app/lib/payments/ogm';
 
 /** Form state: every field as typed (the deadline stays a string until it is parsed). */
 export interface PaymentFormValues {
@@ -41,7 +42,6 @@ type Field = keyof PaymentFormValues;
 type Errors = Partial<Record<Field, string>>;
 
 // Valid OGM used only for the 1,00 EUR test QR of the preview.
-const TEST_REFERENCE = '100000001246';
 
 // Groups of the settings band, cut by hairlines like the dashboard rows. Floated legend: it sits in
 // the group instead of on its top border.
@@ -120,7 +120,7 @@ export default function PaymentSettingsForm({
       ...toInput(values),
       paymentDeadlineDays: Number(values.paymentDeadlineDays) || 0,
     });
-    return { info, epc: epcPayloadFor(info, 1, TEST_REFERENCE) };
+    return { info, epc: epcPayloadFor(info, 1, TEST_PAYMENT_REFERENCE) };
   }, [values]);
 
   const focusField = (field: string | undefined): void => {
@@ -375,7 +375,7 @@ export default function PaymentSettingsForm({
         className="lg:sticky lg:top-24 lg:col-span-4"
       >
         <PaymentCard
-          reference={TEST_REFERENCE}
+          reference={TEST_PAYMENT_REFERENCE}
           amountEur={1}
           epcPayload={preview.epc}
           info={preview.info}

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
-import { sizeGrid } from '@/app/admin/commandes/campagnes/components/size-grid';
+import { articleLabels, sizeGrid } from '@/app/admin/commandes/campagnes/components/size-grid';
 
 const line = (equipmentId: string, size: string, total: number) => ({
   equipmentId,
@@ -9,6 +9,25 @@ const line = (equipmentId: string, size: string, total: number) => ({
   members: total,
   extra: 0,
   total,
+});
+
+describe('articleLabels', () => {
+  const lines = [
+    { equipmentId: 'a', equipmentName: 'Maillot' },
+    { equipmentId: 'b', equipmentName: 'Maillot' },
+    { equipmentId: 'c', equipmentName: 'Cuissard' },
+  ];
+
+  it('adds the Gobik reference to articles that share a name, and only to them', () => {
+    const label = articleLabels(lines, { a: 'CX PRO 2', b: 'CX PRO 3', c: 'BIB' });
+    expect(['a', 'b', 'c'].map(label)).toEqual(['Maillot (CX PRO 2)', 'Maillot (CX PRO 3)', 'Cuissard']);
+  });
+
+  it('falls back to the id when the references are the same or missing', () => {
+    expect(['a', 'b'].map(articleLabels(lines, { a: 'CX', b: 'CX' }))).toEqual(['Maillot (a)', 'Maillot (b)']);
+    // The page passes the name when an article has no reference.
+    expect(articleLabels(lines, { a: 'Maillot', b: 'CX' })('a')).toBe('Maillot (a)');
+  });
 });
 
 describe('sizeGrid', () => {

@@ -72,7 +72,7 @@ export async function getOpenCampaign(now: Date = new Date()): Promise<Equipment
 }
 
 /**
- * Moves a campaign one step: open → closed → ordered (sets supplierOrderedAt) → received
+ * Moves a campaign one step: open → closed (sets closedAt) → ordered (sets supplierOrderedAt) → received
  * (sets receivedAt and adds extraStock to the equipment stock). The status guard runs in
  * the transaction, so the stock is added once even if two admins click together.
  */
@@ -89,6 +89,7 @@ export async function transitionEquipmentCampaign(
       ...current,
       status: next,
       updatedAt: now,
+      ...(next === 'closed' ? { closedAt: now } : {}),
       ...(next === 'ordered' ? { supplierOrderedAt: now } : {}),
       ...(next === 'received' ? { receivedAt: now } : {}),
     };

@@ -11,6 +11,26 @@ export interface SizeGrid {
 }
 
 /**
+ * Name of each article as printed in the campaign. Two articles that share a name get their Gobik
+ * reference after it, or their id when the reference does not tell them apart either.
+ */
+export function articleLabels(
+  lines: ReadonlyArray<Pick<SizeMatrixLine, 'equipmentId' | 'equipmentName'>>,
+  gobikReferences: Readonly<Record<string, string>>
+): (equipmentId: string) => string {
+  const names = new Map(lines.map((l) => [l.equipmentId, l.equipmentName]));
+  const same = (values: (string | undefined)[], value: string | undefined): boolean =>
+    values.filter((v) => v === value).length > 1;
+  return (id) => {
+    const name = names.get(id) ?? id;
+    if (!same([...names.values()], name)) return name;
+    const twins = [...names].filter(([, n]) => n === name).map(([twin]) => gobikReferences[twin]);
+    const reference = gobikReferences[id];
+    return `${name} (${reference && reference !== name && !same(twins, reference) ? reference : id})`;
+  };
+}
+
+/**
  * The supplier lines pivoted to article × size: articles keep the campaign order of the
  * lines, sizes follow the size run (XS → 3XL) then the sizes it does not know. Values are
  * the line totals (member orders + club stock), what goes on the supplier order.

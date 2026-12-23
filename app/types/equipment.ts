@@ -100,6 +100,8 @@ export interface EquipmentCampaign {
     /** Member orders are refused after this instant (ISO). */
     closesAt: string;
     status: CampaignStatus;
+    /** Set when the campaign moves to 'closed' (ISO). Missing on campaigns closed before December 2026. */
+    closedAt?: string;
     /** Set when the campaign moves to 'ordered' (ISO). */
     supplierOrderedAt?: string;
     /** Set when the campaign moves to 'received' (ISO). */

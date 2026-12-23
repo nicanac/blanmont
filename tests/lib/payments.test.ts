@@ -4,6 +4,7 @@ import {
   formatPaymentReference,
   isValidPaymentReference,
   makePaymentReference,
+  TEST_PAYMENT_REFERENCE,
 } from '@/app/lib/payments/ogm';
 import { buildEpcPayload, isValidBic, isValidIban } from '@/app/lib/payments/epc';
 import { CodaError, parseCoda } from '@/app/lib/payments/coda';
@@ -14,6 +15,11 @@ const REF_12 = '100000001246'; // base 1000000012, 1000000012 mod 97 = 46
 const REF_13 = makePaymentReference(13);
 
 describe('OGM payment reference', () => {
+  it('keeps for the test QR code a valid reference that the order counter, from 1, never gives', () => {
+    expect(isValidPaymentReference(TEST_PAYMENT_REFERENCE)).toBe(true);
+    expect(TEST_PAYMENT_REFERENCE).toBe(makePaymentReference(0));
+  });
+
   it('builds prefix 1 + 9-digit counter + mod-97 check', () => {
     expect(makePaymentReference(12)).toBe(REF_12);
     expect(REF_13).toBe('100000001347');
