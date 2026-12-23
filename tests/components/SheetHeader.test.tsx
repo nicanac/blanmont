@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
-import { SheetHeader, minSheetWidthCqi } from '@/app/components/carte/SheetHeader';
+import { SheetHeader, longWordTitleCqi, minSheetWidthCqi } from '@/app/components/carte/SheetHeader';
 
 describe('SheetHeader Component (app/components/carte/SheetHeader.tsx)', () => {
   it('renders title, description and sheet name in cartouche', () => {
@@ -19,6 +19,23 @@ describe('SheetHeader Component (app/components/carte/SheetHeader.tsx)', () => {
     expect(screen.getByText('Les Parcours du Peloton')).toBeDefined();
     expect(screen.getByText('Catalogue officiel des traces du club.')).toBeDefined();
     expect(screen.getByText(/Parcours & GPX/)).toBeDefined();
+  });
+
+  it('sizes a title with a very long word so that the word fits on one line', () => {
+    expect(longWordTitleCqi('Calendrier des sorties')).toBeNull();
+    // « Confidentialité » is about 11.8 em wide in the display face: 7.6 % of the column fits it.
+    const cqi = longWordTitleCqi('Confidentialité')!;
+    expect(cqi * 11.8).toBeLessThanOrEqual(100);
+    render(<SheetHeader sheet="Confidentialité" title="Confidentialité" />);
+    expect(screen.getByRole('heading', { level: 1 }).style.getPropertyValue('--title-fit')).toBe(
+      `${cqi}cqi`
+    );
+  });
+
+  it('keeps « week-end » on one line', () => {
+    render(<SheetHeader sheet="Sondage" title="Votre week-end à vélo" />);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Votre week-end à vélo');
+    expect(screen.getByText('week-end')).toHaveClass('whitespace-nowrap');
   });
 
   it('prints the title badge beside the h1, outside the heading', () => {
