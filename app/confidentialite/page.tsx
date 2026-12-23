@@ -91,7 +91,7 @@ const DATA_ROWS: DataRow[] = [
     data: 'Sécurité du compte',
     who: 'Membres authentifiés (espace membre)',
     purpose: 'Mots de passe hashés avec des algorithmes modernes irréversibles et cookies de session sécurisés (HTTP-Only).',
-    retention: 'Témoin de session 30 jours',
+    retention: 'Témoin de session 14 jours',
     basis: 'Espace membre',
     consent: false,
   },
@@ -259,7 +259,7 @@ export default function ConfidentialitePage(): React.JSX.Element {
                     <td data-label="Finalité" className="p-3 text-ink-2 dark:text-snow-2">
                       Permet l&apos;authentification et la persistance de session membre.
                     </td>
-                    <td data-label="Durée de conservation" className="p-3 text-ink-3 dark:text-snow-3">Session (30 jours)</td>
+                    <td data-label="Durée de conservation" className="p-3 text-ink-3 dark:text-snow-3">Session (14 jours)</td>
                   </tr>
                   <tr className="bg-white/70 dark:bg-night-2/40">
                     <td className="p-3 font-narrow tabular-nums font-bold text-ink dark:text-snow">
