@@ -19,6 +19,12 @@ describe('RideWeatherBadge component', () => {
     expect(screen.getByText('Météo…')).toBeInTheDocument();
   });
 
+  it('says the forecast is unavailable when it could not be read', async () => {
+    vi.spyOn(weatherLib, 'getRideWeather').mockResolvedValue(null);
+    render(<RideWeatherBadge isoDate="2026-05-16" departure="8h30" />);
+    expect(await screen.findByText('Météo indisponible')).toBeInTheDocument();
+  });
+
   it('renders fallback badge when weather is not yet available (> J-14)', async () => {
     vi.spyOn(weatherLib, 'getRideWeather').mockResolvedValue({
       isAvailable: false,

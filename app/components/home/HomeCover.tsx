@@ -370,7 +370,7 @@ export default function HomeCover({
                     )}
                   </>
                 ) : (
-                  'Prévisions disponibles à J-14'
+                  weather ? 'Prévisions disponibles à J-14' : 'Prévisions indisponibles pour le moment'
                 )}
               </dd>
             </div>

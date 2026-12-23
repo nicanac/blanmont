@@ -225,11 +225,28 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
     expect(screen.getByText(/Partir face au vent, vers le sud-ouest/)).toBeInTheDocument();
   });
 
-  it('says when the forecast is not out yet', () => {
+  it('says that the forecast is missing when it failed to load, not that it is too early', () => {
     render(
       <HomeCover
         nextRide={sampleRide}
         weather={null}
+        heroSettings={sampleSettings}
+        schedule={sampleSchedule}
+        groupNames="GR1, GR2 & VTT"
+        activePoll={null}
+        ridersAnnounced={0}
+      />
+    );
+
+    expect(screen.getByText('Prévisions indisponibles pour le moment')).toBeInTheDocument();
+    expect(screen.queryByText('Prévisions disponibles à J-14')).toBeNull();
+  });
+
+  it('says when the forecast is not out yet', () => {
+    render(
+      <HomeCover
+        nextRide={sampleRide}
+        weather={{ isAvailable: false } as never}
         heroSettings={sampleSettings}
         schedule={sampleSchedule}
         groupNames="GR1, GR2 & VTT"
