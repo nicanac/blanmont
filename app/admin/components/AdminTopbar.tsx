@@ -266,7 +266,8 @@ export default function AdminTopbar({
         <button
           type="button"
           onClick={onOpenHelpModal}
-          className={`${CONTROL_BOX} ${CONTROL_FRAME}`}
+          // On phones the menu holds it: the page title needs the room.
+          className={`${CONTROL_BOX} ${CONTROL_FRAME} max-sm:hidden`}
           title="Guide & Raccourcis d'administration"
           aria-label="Guide et raccourcis d’administration"
         >
@@ -279,7 +280,8 @@ export default function AdminTopbar({
         {/* Public Site Link: icon square below xl, labelled from xl (search too): the breadcrumb keeps its room */}
         <Link
           href="/"
-          className={`${CONTROL_BOX} ${CONTROL_FRAME} gap-1.5 xl:px-3`}
+          // On phones the menu holds it too (« Retour au site public »).
+          className={`${CONTROL_BOX} ${CONTROL_FRAME} gap-1.5 max-sm:hidden xl:px-3`}
           title="Voir le site public"
           aria-label="Voir le site public"
         >
