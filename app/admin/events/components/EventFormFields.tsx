@@ -9,6 +9,9 @@ import {
 } from '@/app/admin/components/admin-field-classes';
 import EventTraceFields, { type EventTraceValue } from './EventTraceFields';
 import { Select } from '@/app/components/ui/Select';
+import { withStoredValue } from '@/app/utils/stored-option';
+
+const EVENT_GROUPS = ['Blanmont', 'Gravel', 'VTT', 'Spécial'] as const;
 
 /** The stored fields of a ride, as the new and edit forms send them. */
 export interface EventFormData {
@@ -128,10 +131,12 @@ export default function EventFormFields({
               onChange={set('group')}
               className={adminInputClass}
             >
-              <option value="Blanmont">Blanmont</option>
-              <option value="Gravel">Gravel</option>
-              <option value="VTT">VTT</option>
-              <option value="Spécial">Spécial</option>
+              {/* An imported ride may carry another group (« Tous groupes »): it stays visible and chosen. */}
+              {withStoredValue(EVENT_GROUPS, value.group).map((group) => (
+                <option key={group} value={group}>
+                  {group}
+                </option>
+              ))}
             </Select>
           </div>
 
@@ -159,7 +164,7 @@ export default function EventFormFields({
               value={value.address}
               onChange={set('address')}
               className={adminInputClass}
-              placeholder="Place de Blanmont, 1315 Incourt"
+              placeholder="Place de la Féchère, 1450 Chastre"
             />
           </div>
 

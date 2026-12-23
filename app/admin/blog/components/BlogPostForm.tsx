@@ -23,6 +23,7 @@ import {
 } from '@/app/admin/components/AdminFields';
 import { canOptimizeImage } from '@/app/lib/image-optimizable';
 import { getBrusselsTodayIso } from '@/app/utils/date';
+import { withStoredValue } from '@/app/utils/stored-option';
 
 export interface BlogPostFormData {
   title: string;
@@ -160,7 +161,7 @@ export default function BlogPostForm({
                 value={value.category}
                 onChange={(e) => set({ category: e.target.value })}
               >
-                {BLOG_CATEGORIES.map((cat) => (
+                {withStoredValue(BLOG_CATEGORIES, value.category).map((cat) => (
                   <option key={cat} value={cat}>
                     {cat}
                   </option>
