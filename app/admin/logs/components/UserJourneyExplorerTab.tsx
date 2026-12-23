@@ -160,28 +160,28 @@ export default function UserJourneyExplorerTab({
     switch (intent) {
       case 'gpx':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-narrow font-bold uppercase tracking-wider bg-hydro/15 border border-hydro/35 text-hydro">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-narrow font-bold uppercase tracking-wider bg-hydro/15 border border-hydro/35 text-hydro dark:text-hydro-soft">
             <ArrowDownTrayIcon className="w-3 h-3" />
             Téléchargeur GPX
           </span>
         );
       case 'member':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-narrow font-bold uppercase tracking-wider bg-vert/15 border border-vert/35 text-vert">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-narrow font-bold uppercase tracking-wider bg-vert/15 border border-vert/35 text-vert-strong dark:text-vert-vif">
             <UserCircleIcon className="w-3 h-3" />
             Cyclo Membre
           </span>
         );
       case 'prospect':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-narrow font-bold uppercase tracking-wider bg-ambre/15 border border-ambre/35 text-ambre font-extrabold">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-narrow font-bold uppercase tracking-wider bg-ambre/15 border border-ambre/35 text-ambre-ink dark:text-ambre font-extrabold">
             <SparklesIcon className="w-3 h-3" />
             Essai / Candidat
           </span>
         );
       case 'security':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-narrow font-bold uppercase tracking-wider bg-brand/15 border border-brand/35 text-brand dark:text-brand-vif font-extrabold">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-narrow font-bold uppercase tracking-wider bg-brand/15 border border-brand/35 text-brand-strong dark:text-brand-soft font-extrabold">
             <ShieldExclamationIcon className="w-3 h-3" />
             Alerte Sécurité
           </span>
@@ -337,7 +337,7 @@ export default function UserJourneyExplorerTab({
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="text-micro font-narrow tabular-nums uppercase text-brand tracking-widest font-bold">
+                      <span className="text-micro font-narrow tabular-nums uppercase text-brand-strong dark:text-brand-soft tracking-widest font-bold">
                         50°37′23″ N · 4°38′32″ E
                       </span>
                       {getIntentBadge(activeSession.intent)}
@@ -395,7 +395,7 @@ export default function UserJourneyExplorerTab({
                       {/* Step Card */}
                       <div className="p-3.5 rounded-lg border border-line dark:border-night-line bg-paper-2/60 dark:bg-night-2/60 hover:bg-paper-2 dark:hover:bg-night-2 transition-colors">
                         <div className="flex items-center justify-between gap-2 mb-1">
-                          <span className="font-narrow text-micro font-bold text-vert tabular-nums">
+                          <span className="font-narrow text-micro font-bold text-vert-strong dark:text-vert-vif tabular-nums">
                             {formatDeltaTime(deltaMs)}
                           </span>
                           <span className="text-micro font-narrow font-bold uppercase tracking-wider text-ink-3">
@@ -417,10 +417,10 @@ export default function UserJourneyExplorerTab({
                             </span>
                           )}
                           {event.review?.status === 'reviewed' && (
-                            <span className="text-vert font-sans font-bold">Modéré</span>
+                            <span className="text-vert-strong dark:text-vert-vif font-sans font-bold">Modéré</span>
                           )}
                           {event.review?.status === 'flagged' && (
-                            <span className="text-brand font-sans font-bold">Signalé</span>
+                            <span className="text-brand-strong dark:text-brand-soft font-sans font-bold">Signalé</span>
                           )}
                         </div>
 

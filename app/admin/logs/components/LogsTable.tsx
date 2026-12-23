@@ -125,14 +125,14 @@ export default function LogsTable({
     switch (cat) {
       case 'auth':
       case 'participation':
-        return 'text-vert bg-vert/10 border-vert/25';
+        return 'text-vert-strong dark:text-vert-vif bg-vert/10 border-vert/25';
       case 'admin':
-        return 'text-ambre bg-ambre/10 border-ambre/25';
+        return 'text-ambre-ink dark:text-ambre bg-ambre/10 border-ambre/25';
       case 'security':
-        return 'text-brand dark:text-brand-vif bg-brand/10 border-brand/25';
+        return 'text-brand-strong dark:text-brand-soft bg-brand/10 border-brand/25';
       case 'navigation':
       default:
-        return 'text-hydro bg-hydro/10 border-hydro/25';
+        return 'text-hydro dark:text-hydro-soft bg-paper dark:bg-hydro/8 border-hydro/25';
     }
   };
 
@@ -141,14 +141,14 @@ export default function LogsTable({
       case 'security':
       case 'error':
         return (
-          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-micro font-narrow font-bold uppercase tracking-wider bg-brand/15 text-brand dark:text-brand-vif border border-brand/30">
+          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-micro font-narrow font-bold uppercase tracking-wider bg-brand/15 text-brand-strong dark:text-brand-soft border border-brand/30">
             <ShieldExclamationIcon className="h-3 w-3" />
             {logSeverityLabel(severity)}
           </span>
         );
       case 'warn':
         return (
-          <span className="inline-flex items-center px-1.5 py-0.5 rounded-xs text-micro font-narrow font-bold uppercase tracking-wider bg-ambre/15 text-ambre border border-ambre/30">
+          <span className="inline-flex items-center px-1.5 py-0.5 rounded-xs text-micro font-narrow font-bold uppercase tracking-wider bg-ambre/15 text-ambre-ink dark:text-ambre border border-ambre/30">
             Alerte
           </span>
         );
@@ -187,7 +187,7 @@ export default function LogsTable({
               onClick={onToggleLive}
               className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-narrow font-bold uppercase tracking-wider border transition-colors ${
                 isLive
-                  ? 'bg-vert/10 text-vert border-vert/40'
+                  ? 'bg-vert/10 text-vert-strong dark:text-vert-vif border-vert/40'
                   : 'bg-paper dark:bg-night text-ink-3 border-line dark:border-night-line hover:text-ink dark:hover:text-white'
               }`}
             >
@@ -309,7 +309,7 @@ export default function LogsTable({
               setSelectedUserSegment('all');
               setTimeFilter('all');
             }}
-            className="text-brand hover:underline"
+            className="text-brand-strong dark:text-brand-soft hover:underline"
           >
             Réinitialiser les filtres
           </button>
@@ -408,7 +408,7 @@ export default function LogsTable({
                       <td data-label="Action &amp; Détails" className="py-2.5 px-3 min-w-0">
                         <p className="font-semibold text-ink dark:text-snow truncate">{log.title}</p>
                         <div className="flex items-center gap-2 text-legend text-ink-3 dark:text-snow-3 font-narrow tabular-nums truncate mt-0.5">
-                          <span className="text-brand dark:text-brand-vif">{log.action}</span>
+                          <span className="text-brand-strong dark:text-brand-soft">{log.action}</span>
                           {log.context.path && (
                             <>
                               <span>·</span>

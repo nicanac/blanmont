@@ -129,9 +129,9 @@ export default function AdminTutorialModal({
                     className={cn(
                       'shrink-0 ml-1 rounded-full px-1.5 py-0.2 text-micro font-narrow font-bold uppercase tracking-wider border',
                       tab.badge === 'Débutant' || tab.badge === 'Essentiel'
-                        ? 'bg-vert/10 text-vert dark:text-vert-strong border-vert/30'
+                        ? 'bg-vert/10 text-vert-strong dark:text-vert-vif border-vert/30'
                         : tab.badge === 'Confirmé'
-                        ? 'bg-hydro/10 text-hydro border-hydro/30'
+                        ? 'bg-hydro/8 text-hydro dark:text-hydro-soft border-hydro/30'
                         : tab.badge === 'Avancé'
                         ? 'bg-ambre/15 text-ambre border-ambre/30'
                         : 'bg-paper-2 dark:bg-night-3 text-ink-3 dark:text-snow-3 border-line dark:border-night-line'

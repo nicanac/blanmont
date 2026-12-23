@@ -41,7 +41,7 @@ export default function PointageExpressHeader({
         className="inline-flex items-baseline gap-1 rounded-full border border-vert/30 bg-vert/10 px-2.5 py-0.5 font-narrow text-xs font-bold uppercase tracking-wider tabular-nums text-vert-strong dark:text-vert-vif"
       >
         <span className="font-semiwide text-sm">{present}</span>
-        <span className="font-semibold opacity-70">/ {total}</span>
+        <span className="font-semibold">/ {total}</span>
         <span>{present > 1 ? 'présents' : 'présent'}</span>
       </span>
     ) : undefined;

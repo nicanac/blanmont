@@ -7,7 +7,7 @@ export const COTISATION_STATUS_CONFIG = {
     label: 'Cotisation En ordre',
     shortLabel: 'Payée',
     variant: 'success' as const,
-    bgClass: 'bg-vert/10 text-vert dark:text-vert-vif border-vert/20',
+    bgClass: 'bg-vert/10 text-vert-strong dark:text-vert-vif border-vert/20',
   },
   pending: {
     label: 'Cotisation En attente',
@@ -25,7 +25,7 @@ export const COTISATION_STATUS_CONFIG = {
     label: "Membre d'Honneur",
     shortLabel: "Membre d'Honneur",
     variant: 'brand' as const,
-    bgClass: 'bg-brand/10 text-brand dark:text-brand-soft border-brand/20',
+    bgClass: 'bg-brand/10 text-brand-strong dark:text-brand-soft border-brand/20',
   },
 } as const;
 
@@ -33,7 +33,7 @@ export const POLL_STATUS_CONFIG = {
   active: {
     label: 'Actif',
     variant: 'success' as const,
-    bgClass: 'bg-vert/10 text-vert border-vert/20',
+    bgClass: 'bg-vert/10 text-vert-strong dark:text-vert-vif border-vert/20',
   },
   draft: {
     label: 'Brouillon',

@@ -66,7 +66,7 @@ function Lexicon(): React.ReactElement {
             className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line bg-white px-3.5 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-2 transition-colors hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white dark:border-night-line dark:bg-night-2 dark:text-snow-2 dark:hover:border-snow-3 dark:aria-pressed:border-snow dark:aria-pressed:bg-snow dark:aria-pressed:text-night"
           >
             {f.label}
-            <span className="tabular-nums opacity-70">{f.count}</span>
+            <span className="tabular-nums opacity-80">{f.count}</span>
           </button>
         ))}
       </div>

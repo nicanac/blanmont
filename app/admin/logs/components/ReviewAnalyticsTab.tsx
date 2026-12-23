@@ -188,7 +188,7 @@ export default function ReviewAnalyticsTab({ logs }: Props): React.ReactElement 
                   className="flex items-center justify-between p-2 rounded-md bg-paper-2 dark:bg-night-2 border border-line/60 dark:border-night-line/60 text-xs"
                 >
                   <div className="flex items-center gap-2 truncate pr-2">
-                    <span className="w-5 h-5 rounded-full bg-vert/15 text-vert font-narrow tabular-nums font-bold text-micro flex items-center justify-center shrink-0">
+                    <span className="w-5 h-5 rounded-full bg-vert/15 text-vert-strong dark:text-vert-vif font-narrow tabular-nums font-bold text-micro flex items-center justify-center shrink-0">
                       {idx + 1}
                     </span>
                     <span className="font-medium text-ink dark:text-snow truncate">

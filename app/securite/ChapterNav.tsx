@@ -69,7 +69,7 @@ export default function ChapterNav(): React.ReactElement {
               data-chapter={chapter.id}
               className="group relative inline-flex min-h-12 shrink-0 items-center gap-2 px-3 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 transition-colors hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand dark:text-snow-3 dark:hover:text-snow [&.target-current]:text-ink dark:[&.target-current]:text-snow"
             >
-              <span className="tabular-nums text-ink-3/70 group-[.target-current]:text-brand dark:text-snow-3/70">
+              <span className="tabular-nums text-ink-3 group-[.target-current]:text-brand-strong dark:text-snow-3 dark:group-[.target-current]:text-brand-soft">
                 {String(index + 1).padStart(2, '0')}
               </span>
               {chapter.label}

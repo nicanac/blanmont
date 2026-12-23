@@ -221,27 +221,27 @@ export default function ReviewTriageTab({
     switch (cat) {
       case 'auth':
       case 'participation':
-        return 'text-vert bg-vert/10 border-vert/25';
+        return 'text-vert-strong dark:text-vert-vif bg-vert/10 border-vert/25';
       case 'admin':
-        return 'text-ambre bg-ambre/10 border-ambre/25';
+        return 'text-ambre-ink dark:text-ambre bg-ambre/10 border-ambre/25';
       case 'security':
-        return 'text-brand dark:text-brand-vif bg-brand/10 border-brand/25';
+        return 'text-brand-strong dark:text-brand-soft bg-brand/10 border-brand/25';
       case 'navigation':
       default:
-        return 'text-hydro bg-hydro/10 border-hydro/25';
+        return 'text-hydro dark:text-hydro-soft bg-paper dark:bg-hydro/8 border-hydro/25';
     }
   };
 
   const getSeverityBadgeClass = (severity: LogSeverity) => {
     switch (severity) {
       case 'security':
-        return 'bg-brand/10 text-brand dark:text-brand-vif border-brand/30';
+        return 'bg-brand/10 text-brand-strong dark:text-brand-soft border-brand/30';
       case 'error':
-        return 'bg-brand-vif/10 text-brand-vif border-brand-vif/30';
+        return 'bg-brand-vif/10 text-brand-strong dark:text-brand-soft border-brand-vif/30';
       case 'warn':
-        return 'bg-ambre/10 text-ambre border-ambre/30';
+        return 'bg-ambre/10 text-ambre-ink dark:text-ambre border-ambre/30';
       default:
-        return 'bg-vert/10 text-vert border-vert/30';
+        return 'bg-vert/10 text-vert-strong dark:text-vert-vif border-vert/30';
     }
   };
 
@@ -249,7 +249,7 @@ export default function ReviewTriageTab({
     const st = status || 'unreviewed';
     if (st === 'reviewed') {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-narrow font-extrabold uppercase tracking-wider bg-vert/15 border border-vert/35 text-vert">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-narrow font-extrabold uppercase tracking-wider bg-vert/15 border border-vert/35 text-vert-strong dark:text-vert-vif">
           <CheckCircleIcon className="w-3 h-3" />
           Examiné
         </span>
@@ -257,7 +257,7 @@ export default function ReviewTriageTab({
     }
     if (st === 'flagged') {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-narrow font-extrabold uppercase tracking-wider bg-brand/15 border border-brand/35 text-brand dark:text-brand-vif">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-micro font-narrow font-extrabold uppercase tracking-wider bg-brand/15 border border-brand/35 text-brand-strong dark:text-brand-soft">
           <FlagIcon className="w-3 h-3" />
           Signalé
         </span>
@@ -285,7 +285,7 @@ export default function ReviewTriageTab({
               aria-pressed={isLive}
               className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-narrow font-bold uppercase tracking-wider border transition-colors ${
                 isLive
-                  ? 'bg-vert/10 border-vert/30 text-vert'
+                  ? 'bg-vert/10 border-vert/30 text-vert-strong dark:text-vert-vif'
                   : 'bg-paper dark:bg-night border-line dark:border-night-line text-ink-3'
               }`}
             >
@@ -343,7 +343,7 @@ export default function ReviewTriageTab({
         {selectedIds.size > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand/30 bg-brand-tint px-5 py-2.5 dark:bg-brand/15">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-narrow font-bold uppercase tracking-wider text-brand dark:text-brand-vif">
+              <span className="text-xs font-narrow font-bold uppercase tracking-wider text-brand-strong dark:text-brand-soft">
                 {selectedIds.size} événement(s) sélectionné(s)
               </span>
             </div>
@@ -527,7 +527,7 @@ export default function ReviewTriageTab({
                           : isFlagged
                             ? 'bg-brand/5'
                             : isReviewed
-                              ? 'opacity-80'
+                              ? 'bg-paper-2/60 dark:bg-night/60'
                               : ''
                       }`}
                     >

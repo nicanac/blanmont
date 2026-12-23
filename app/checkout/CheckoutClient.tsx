@@ -264,6 +264,7 @@ function CheckoutContent({ memberName, equipment, campaign, payment }: CheckoutP
         {lines.length === 0 ? (
           <EmptyState
             icon={ShoppingBagIcon}
+            headingLevel={2}
             title="Votre bon est vide"
             description="Choisissez vos articles dans le catalogue : taille, quantité, puis « Ajouter au bon de commande »."
             primaryAction={{ label: 'Voir l’équipement', href: '/le-club/equipement' }}

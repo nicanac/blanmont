@@ -653,12 +653,11 @@ function MonthCard({
         </span>
       </div>
       <div role="grid" aria-labelledby={titleId} className="space-y-1">
-        <div role="row" className="grid grid-cols-7 gap-1">
+        {/* Single letters mean nothing read aloud, and each day's name is in its own label. */}
+        <div aria-hidden="true" className="grid grid-cols-7 gap-1">
           {WEEKDAY_LETTERS.map((letter, i) => (
             <div
               key={i}
-              role="columnheader"
-              aria-hidden="true"
               className="text-center font-narrow text-legend font-bold uppercase text-ink-3 dark:text-snow-3"
             >
               {letter}

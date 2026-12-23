@@ -171,7 +171,7 @@ export default function VisualFeedbackCard(): React.ReactElement {
                 Dépôt cible : <span className="font-narrow tabular-nums font-bold text-ink dark:text-white">{data.repo}</span>
               </p>
               {data.token.source === 'none' && (
-                <p role="alert" className="text-xs font-semibold text-brand">
+                <p role="alert" className="text-xs font-semibold text-brand-strong dark:text-brand-soft">
                   Aucun jeton GitHub : les retours ne peuvent pas être envoyés. Collez-en un ci-dessous.
                 </p>
               )}
@@ -212,7 +212,7 @@ export default function VisualFeedbackCard(): React.ReactElement {
                 />
               </label>
               {tokenError && (
-                <p role="alert" className="text-xs font-semibold text-brand">
+                <p role="alert" className="text-xs font-semibold text-brand-strong dark:text-brand-soft">
                   {tokenError}
                 </p>
               )}
@@ -252,7 +252,7 @@ export default function VisualFeedbackCard(): React.ReactElement {
             </form>
 
             {data.killed && (
-              <p role="alert" className="text-xs font-semibold text-brand">
+              <p role="alert" className="text-xs font-semibold text-brand-strong dark:text-brand-soft">
                 NEXT_PUBLIC_FEEDBACK_ENABLED=false : l’outil est coupé globalement.
               </p>
             )}

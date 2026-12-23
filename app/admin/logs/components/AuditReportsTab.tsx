@@ -274,7 +274,7 @@ Sur la période de référence, la plateforme du club a enregistré **${reportMe
           <span className="text-micro font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
             Visiteurs
           </span>
-          <p className="font-narrow tabular-nums text-xl font-bold text-hydro">
+          <p className="font-narrow tabular-nums text-xl font-bold text-hydro dark:text-hydro-soft">
             {reportMetrics.uniqueVisitors}
           </p>
         </div>
@@ -283,7 +283,7 @@ Sur la période de référence, la plateforme du club a enregistré **${reportMe
           <span className="text-micro font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
             Membres Actifs
           </span>
-          <p className="font-narrow tabular-nums text-xl font-bold text-vert">
+          <p className="font-narrow tabular-nums text-xl font-bold text-vert-strong dark:text-vert-vif">
             {reportMetrics.activeMembers}
           </p>
         </div>
@@ -301,7 +301,7 @@ Sur la période de référence, la plateforme du club a enregistré **${reportMe
           <span className="text-micro font-narrow font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">
             Mutations Admin
           </span>
-          <p className="font-narrow tabular-nums text-xl font-bold text-ambre">
+          <p className="font-narrow tabular-nums text-xl font-bold text-ambre-ink dark:text-ambre">
             {reportMetrics.adminMutations}
           </p>
         </div>
@@ -311,7 +311,7 @@ Sur la période de référence, la plateforme du club a enregistré **${reportMe
             Alertes Sécurité
           </span>
           <p className={`font-narrow tabular-nums text-xl font-bold ${
-            reportMetrics.securityAlerts > 0 ? 'text-brand dark:text-brand-vif' : 'text-ink dark:text-snow'
+            reportMetrics.securityAlerts > 0 ? 'text-brand-strong dark:text-brand-soft' : 'text-ink dark:text-snow'
           }`}>
             {reportMetrics.securityAlerts}
           </p>

@@ -70,7 +70,7 @@ export default function MembershipCard({
         {/* Identity Information */}
         <div className="flex-1 min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center rounded-full bg-brand/10 text-brand px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider">
+            <span className="inline-flex items-center rounded-full bg-brand/10 text-brand-strong dark:text-brand-soft px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider">
               {roles}
             </span>
             <span className="inline-flex items-center rounded-full bg-paper dark:bg-night text-ink-3 dark:text-snow-3 border border-line dark:border-night-line px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider">
@@ -145,7 +145,7 @@ export default function MembershipCard({
               <button
                 type="button"
                 onClick={onEdit}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-brand-strong dark:text-brand-soft hover:underline"
               >
                 <PencilSquareIcon className="h-3.5 w-3.5" />
                 <span>Renseigner mon n° de licence</span>

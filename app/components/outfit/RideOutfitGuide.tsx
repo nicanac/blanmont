@@ -71,7 +71,7 @@ const COMFORT_OPTIONS: { id: ComfortProfile; label: string; hint: string }[] = [
 const alertTone: Record<OutfitAlert['tone'], string> = {
   ambre: 'border-ambre/60 bg-ambre/10 text-ambre-ink dark:text-ambre',
   brand: 'border-brand/50 bg-brand/5 text-brand-strong dark:text-brand-soft',
-  hydro: 'border-hydro/50 bg-hydro-tint text-hydro dark:bg-hydro/15 dark:text-hydro-soft',
+  hydro: 'border-hydro/50 bg-hydro/8 text-hydro dark:bg-hydro/15 dark:text-hydro-soft',
 };
 
 function ItemRow({

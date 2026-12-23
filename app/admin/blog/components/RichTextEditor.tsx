@@ -274,7 +274,7 @@ export default function RichTextEditor({
         <button
           type="button"
           onClick={() => execCommand('bold')}
-          className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded px-2.5 py-1.5 font-bold hover:bg-white hover:text-brand transition-colors"
+          className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded px-2.5 py-1.5 font-bold hover:bg-white dark:hover:bg-night-2 hover:text-brand transition-colors"
           title="Gras (Ctrl+B)"
           aria-label="Mettre en gras"
         >
@@ -283,7 +283,7 @@ export default function RichTextEditor({
         <button
           type="button"
           onClick={() => execCommand('italic')}
-          className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded px-2.5 py-1.5 italic font-serif hover:bg-white hover:text-brand transition-colors"
+          className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded px-2.5 py-1.5 italic font-serif hover:bg-white dark:hover:bg-night-2 hover:text-brand transition-colors"
           title="Italique (Ctrl+I)"
           aria-label="Mettre en italique"
         >
@@ -292,7 +292,7 @@ export default function RichTextEditor({
         <button
           type="button"
           onClick={() => execCommand('underline')}
-          className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded px-2.5 py-1.5 underline hover:bg-white hover:text-brand transition-colors"
+          className="min-h-[32px] min-w-[32px] inline-flex items-center justify-center rounded px-2.5 py-1.5 underline hover:bg-white dark:hover:bg-night-2 hover:text-brand transition-colors"
           title="Souligné (Ctrl+U)"
           aria-label="Souligner le texte"
         >
@@ -305,7 +305,7 @@ export default function RichTextEditor({
         <button
           type="button"
           onClick={() => execCommand('formatBlock', '<h2>')}
-          className="min-h-[32px] inline-flex items-center justify-center rounded px-2.5 py-1.5 font-extrabold uppercase text-xs tracking-wider hover:bg-white hover:text-brand transition-colors"
+          className="min-h-[32px] inline-flex items-center justify-center rounded px-2.5 py-1.5 font-extrabold uppercase text-xs tracking-wider hover:bg-white dark:hover:bg-night-2 hover:text-brand transition-colors"
           title="Titre de section H2"
           aria-label="Format Titre H2"
         >
@@ -314,7 +314,7 @@ export default function RichTextEditor({
         <button
           type="button"
           onClick={() => execCommand('formatBlock', '<h3>')}
-          className="min-h-[32px] inline-flex items-center justify-center rounded px-2.5 py-1.5 font-bold uppercase text-xs tracking-wider hover:bg-white hover:text-brand transition-colors"
+          className="min-h-[32px] inline-flex items-center justify-center rounded px-2.5 py-1.5 font-bold uppercase text-xs tracking-wider hover:bg-white dark:hover:bg-night-2 hover:text-brand transition-colors"
           title="Sous-titre H3"
           aria-label="Format Sous-titre H3"
         >
@@ -323,7 +323,7 @@ export default function RichTextEditor({
         <button
           type="button"
           onClick={() => execCommand('formatBlock', '<p>')}
-          className="min-h-[32px] inline-flex items-center justify-center rounded px-2.5 py-1.5 text-xs font-semibold hover:bg-white transition-colors"
+          className="min-h-[32px] inline-flex items-center justify-center rounded px-2.5 py-1.5 text-xs font-semibold hover:bg-white dark:hover:bg-night-2 transition-colors"
           title="Paragraphe standard"
           aria-label="Format Paragraphe"
         >
@@ -332,7 +332,7 @@ export default function RichTextEditor({
         <button
           type="button"
           onClick={() => execCommand('formatBlock', '<blockquote>')}
-          className="min-h-[32px] inline-flex items-center justify-center gap-1 rounded px-2.5 py-1.5 text-xs font-medium hover:bg-white transition-colors"
+          className="min-h-[32px] inline-flex items-center justify-center gap-1 rounded px-2.5 py-1.5 text-xs font-medium hover:bg-white dark:hover:bg-night-2 transition-colors"
           title="Citation en encadré"
           aria-label="Insérer une citation"
         >
@@ -346,7 +346,7 @@ export default function RichTextEditor({
         <button
           type="button"
           onClick={() => execCommand('insertUnorderedList')}
-          className="min-h-[32px] inline-flex items-center justify-center gap-1 rounded px-2.5 py-1.5 hover:bg-white transition-colors"
+          className="min-h-[32px] inline-flex items-center justify-center gap-1 rounded px-2.5 py-1.5 hover:bg-white dark:hover:bg-night-2 transition-colors"
           title="Liste à puces"
           aria-label="Liste à puces"
         >
@@ -356,7 +356,7 @@ export default function RichTextEditor({
         <button
           type="button"
           onClick={() => execCommand('insertOrderedList')}
-          className="min-h-[32px] inline-flex items-center justify-center gap-1 rounded px-2.5 py-1.5 hover:bg-white transition-colors"
+          className="min-h-[32px] inline-flex items-center justify-center gap-1 rounded px-2.5 py-1.5 hover:bg-white dark:hover:bg-night-2 transition-colors"
           title="Liste numérotée"
           aria-label="Liste numérotée"
         >
@@ -381,7 +381,7 @@ export default function RichTextEditor({
               execCommand('createLink', url.trim());
             }
           }}
-          className="min-h-[32px] inline-flex items-center justify-center gap-1 rounded px-2.5 py-1.5 font-semibold text-brand hover:bg-white transition-colors"
+          className="min-h-[32px] inline-flex items-center justify-center gap-1 rounded px-2.5 py-1.5 font-semibold text-brand-strong dark:text-brand-soft hover:bg-white dark:hover:bg-night-2 transition-colors"
           title="Insérer un lien hypertexte"
           aria-label="Insérer un lien"
         >
@@ -394,7 +394,7 @@ export default function RichTextEditor({
           type="button"
           onClick={openImageModal}
           disabled={isUploading}
-          className="min-h-[32px] inline-flex items-center justify-center gap-1.5 rounded bg-white px-3 py-1.5 font-bold text-brand border border-line hover:border-brand shadow-2xs hover:bg-paper transition-colors disabled:opacity-50 dark:bg-night-2 dark:border-night-line"
+          className="min-h-[32px] inline-flex items-center justify-center gap-1.5 rounded bg-white px-3 py-1.5 font-bold text-brand-strong dark:text-brand-soft border border-line hover:border-brand shadow-2xs hover:bg-paper transition-colors disabled:opacity-50 dark:bg-night-2 dark:border-night-line"
           title="Insérer ou téléverser une image (Cloudinary)"
           aria-label="Insérer une image Cloudinary"
         >
@@ -408,7 +408,7 @@ export default function RichTextEditor({
         <button
           type="button"
           onClick={() => execCommand('insertHorizontalRule')}
-          className="min-h-[32px] inline-flex items-center justify-center rounded px-2 py-1.5 text-ink-3 hover:bg-white transition-colors dark:text-snow-3"
+          className="min-h-[32px] inline-flex items-center justify-center rounded px-2 py-1.5 text-ink-3 hover:bg-white dark:hover:bg-night-2 transition-colors dark:text-snow-3"
           title="Ligne de séparation"
           aria-label="Insérer une ligne de séparation"
         >
@@ -417,7 +417,7 @@ export default function RichTextEditor({
         <button
           type="button"
           onClick={() => execCommand('undo')}
-          className="min-h-[32px] inline-flex items-center justify-center rounded px-2 py-1.5 text-ink-3 hover:bg-white transition-colors dark:text-snow-3"
+          className="min-h-[32px] inline-flex items-center justify-center rounded px-2 py-1.5 text-ink-3 hover:bg-white dark:hover:bg-night-2 transition-colors dark:text-snow-3"
           title="Annuler (Ctrl+Z)"
           aria-label="Annuler la dernière action"
         >
@@ -426,7 +426,7 @@ export default function RichTextEditor({
         <button
           type="button"
           onClick={() => execCommand('redo')}
-          className="min-h-[32px] inline-flex items-center justify-center rounded px-2 py-1.5 text-ink-3 hover:bg-white transition-colors dark:text-snow-3"
+          className="min-h-[32px] inline-flex items-center justify-center rounded px-2 py-1.5 text-ink-3 hover:bg-white dark:hover:bg-night-2 transition-colors dark:text-snow-3"
           title="Rétablir (Ctrl+Y)"
           aria-label="Rétablir la dernière action"
         >
@@ -462,7 +462,7 @@ export default function RichTextEditor({
 
       {/* Drag overlay hint */}
       {isDraggingOver && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-brand/10 py-2 text-center text-xs font-bold text-brand">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-brand/10 py-2 text-center text-xs font-bold text-brand-strong dark:text-brand-soft">
           Déposez l&apos;image ici pour la téléverser directement sur Cloudinary
         </div>
       )}
@@ -479,7 +479,7 @@ export default function RichTextEditor({
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-line bg-paper px-5 py-3.5 dark:bg-night dark:border-night-line">
               <div className="flex items-center gap-2">
-                <div className="p-1 rounded bg-brand-tint text-brand">
+                <div className="p-1 rounded bg-brand-tint text-brand-strong">
                   <PhotoIcon className="h-4 w-4" />
                 </div>
                 <h3 id="image-modal-title" className="text-sm font-bold uppercase tracking-wider text-ink dark:text-snow">
@@ -508,7 +508,7 @@ export default function RichTextEditor({
                 onClick={() => setImageTab('upload')}
                 className={`min-h-[44px] flex-1 py-2.5 px-4 text-center transition-colors border-b-2 ${
                   imageTab === 'upload'
-                    ? 'border-brand bg-white text-brand font-bold'
+                    ? 'border-brand bg-white text-brand-strong font-bold dark:bg-night-2 dark:text-brand-soft'
                     : 'border-transparent text-ink-3 hover:text-ink'
                 } dark:bg-night-2 dark:text-snow-3`}
               >
@@ -519,7 +519,7 @@ export default function RichTextEditor({
                 onClick={() => setImageTab('url')}
                 className={`min-h-[44px] flex-1 py-2.5 px-4 text-center transition-colors border-b-2 ${
                   imageTab === 'url'
-                    ? 'border-brand bg-white text-brand font-bold'
+                    ? 'border-brand bg-white text-brand-strong font-bold dark:bg-night-2 dark:text-brand-soft'
                     : 'border-transparent text-ink-3 hover:text-ink'
                 } dark:bg-night-2 dark:text-snow-3`}
               >

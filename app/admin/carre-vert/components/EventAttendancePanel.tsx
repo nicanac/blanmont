@@ -209,12 +209,12 @@ export default function EventAttendancePanel({
         />
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrer par groupe">
           <button type="button" onClick={() => setGroupFilter('all')} aria-pressed={groupFilter === 'all'} className={chipClass(groupFilter === 'all')}>
-            Tous <span className="tabular-nums opacity-70">{rows.length}</span>
+            Tous <span className="tabular-nums opacity-80">{rows.length}</span>
           </button>
           {groups.map((g) => (
             <button key={g} type="button" onClick={() => setGroupFilter(g)} aria-pressed={groupFilter === g} className={chipClass(groupFilter === g)}>
               {groupLabel(g)}{' '}
-              <span className="tabular-nums opacity-70">{rows.filter((m) => groupBucket(m.group) === g).length}</span>
+              <span className="tabular-nums opacity-80">{rows.filter((m) => groupBucket(m.group) === g).length}</span>
             </button>
           ))}
         </div>

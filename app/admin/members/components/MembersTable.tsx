@@ -489,7 +489,7 @@ function roleBadgeVariant(role: string): BadgeVariant | undefined {
 /** Secrétaire keeps its hydro ink so the three bureau roles stay apart. */
 function roleBadgeExtra(role: string): string | undefined {
   return /secrétaire|secretaire|secretary/i.test(role)
-    ? 'border-hydro/30 bg-hydro-tint text-hydro dark:bg-hydro/15 dark:text-hydro'
+    ? 'border-hydro/30 bg-hydro/8 text-hydro dark:bg-hydro/15 dark:text-hydro-soft'
     : undefined;
 }
 

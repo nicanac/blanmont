@@ -28,7 +28,7 @@ export function SizeRun({ cells }: { cells: SizeCell[] }): React.ReactElement {
           key={cell.size}
           className={cn(
             CELL,
-            cell.state === 'stock' && 'border-vert bg-vert-tint text-vert-strong dark:border-vert-vif dark:bg-night-line dark:text-vert-vif',
+            cell.state === 'stock' && 'border-vert bg-vert-tint text-vert-strong dark:border-vert-vif dark:bg-night-3 dark:text-vert-vif',
             cell.state === 'order' && 'border-brand text-brand-strong dark:text-brand-soft',
             cell.state === 'out' && 'border-line text-ink-3 dark:border-night-line dark:text-snow-3',
             cell.state === 'none' && 'border-dashed border-line text-ink-3 dark:border-night-line dark:text-snow-3'

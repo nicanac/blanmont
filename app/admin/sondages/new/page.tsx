@@ -282,31 +282,31 @@ function NewWeekendPollForm() {
           ) : sortieInfo && sortieInfo.found ? (
             <div className="space-y-4">
               <dl className={adminLedgerClass}>
-                <div className="flex items-start gap-2.5 py-2.5 text-xs first:pt-0">
-                  <MapPinIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-                  <div className="min-w-0">
-                    <dt className={adminEyebrowClass}>Lieu &amp; RDV</dt>
-                    <dd className="truncate font-bold text-ink dark:text-snow">{sortieInfo.location}</dd>
-                    {sortieInfo.address && <dd className="truncate text-ink-3 dark:text-snow-3">{sortieInfo.address}</dd>}
-                  </div>
+                <div className="py-2.5 text-xs first:pt-0">
+                  <dt className={cn(adminEyebrowClass, 'flex items-center gap-2.5')}>
+                    <MapPinIcon className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+                    Lieu &amp; RDV
+                  </dt>
+                  <dd className="ml-6.5 truncate font-bold text-ink dark:text-snow">{sortieInfo.location}</dd>
+                  {sortieInfo.address && <dd className="ml-6.5 truncate text-ink-3 dark:text-snow-3">{sortieInfo.address}</dd>}
                 </div>
-                <div className="flex items-start gap-2.5 py-2.5 text-xs">
-                  <ClockIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-                  <div className="min-w-0">
-                    <dt className={adminEyebrowClass}>Départ</dt>
-                    <dd className="font-bold tabular-nums text-ink dark:text-snow">{sortieInfo.departure}</dd>
-                    <dd className="text-ink-3 dark:text-snow-3">{sortieInfo.formattedDate}</dd>
-                  </div>
+                <div className="py-2.5 text-xs">
+                  <dt className={cn(adminEyebrowClass, 'flex items-center gap-2.5')}>
+                    <ClockIcon className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+                    Départ
+                  </dt>
+                  <dd className="ml-6.5 font-bold tabular-nums text-ink dark:text-snow">{sortieInfo.departure}</dd>
+                  <dd className="ml-6.5 text-ink-3 dark:text-snow-3">{sortieInfo.formattedDate}</dd>
                 </div>
-                <div className="flex items-start gap-2.5 py-2.5 text-xs">
-                  <CalendarDaysIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-                  <div className="min-w-0">
-                    <dt className={adminEyebrowClass}>Distances prévues</dt>
-                    <dd className="font-bold tabular-nums text-brand-strong dark:text-brand-soft">{distancesLabel}</dd>
-                    <dd className="text-ink-3 dark:text-snow-3">
-                      {sortieInfo.distanceOptions.length} option{sortieInfo.distanceOptions.length > 1 ? 's' : ''} de distance
-                    </dd>
-                  </div>
+                <div className="py-2.5 text-xs">
+                  <dt className={cn(adminEyebrowClass, 'flex items-center gap-2.5')}>
+                    <CalendarDaysIcon className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+                    Distances prévues
+                  </dt>
+                  <dd className="ml-6.5 font-bold tabular-nums text-brand-strong dark:text-brand-soft">{distancesLabel}</dd>
+                  <dd className="ml-6.5 text-ink-3 dark:text-snow-3">
+                    {sortieInfo.distanceOptions.length} option{sortieInfo.distanceOptions.length > 1 ? 's' : ''} de distance
+                  </dd>
                 </div>
               </dl>
 

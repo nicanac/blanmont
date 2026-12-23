@@ -305,7 +305,7 @@ export default function ProfilePage(): React.ReactElement | null {
             </MemberAvatar>
 
             <div className="text-center space-y-2">
-              <span className="inline-flex items-center rounded-full bg-brand/10 text-brand px-3 py-0.5 text-xs font-bold uppercase tracking-wider">
+              <span className="inline-flex items-center rounded-full bg-brand/10 text-brand-strong dark:text-brand-soft px-3 py-0.5 text-xs font-bold uppercase tracking-wider">
                 {roleText}
               </span>
               <p className="text-xs text-ink-3 dark:text-snow-3">
@@ -318,11 +318,11 @@ export default function ProfilePage(): React.ReactElement | null {
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">Cotisation annuelle</span>
                 {cotisation === 'a-jour' ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-vert-tint text-vert-strong border border-vert/30 dark:bg-vert-strong/40 dark:text-vert-vif dark:border-vert/40">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-vert-tint text-vert-strong border border-vert/30 dark:bg-vert/15 dark:text-vert-vif dark:border-vert/40">
                     <CheckCircleIcon className="h-3.5 w-3.5" /> En règle
                   </span>
                 ) : cotisation === 'honneur' ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-vert-tint text-vert-strong border border-vert/30 dark:bg-vert-strong/40 dark:text-vert-vif dark:border-vert/40">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-vert-tint text-vert-strong border border-vert/30 dark:bg-vert/15 dark:text-vert-vif dark:border-vert/40">
                     <CheckCircleIcon className="h-3.5 w-3.5" /> Membre d&apos;Honneur
                   </span>
                 ) : cotisation === 'non-affilie' ? (
@@ -514,7 +514,7 @@ export default function ProfilePage(): React.ReactElement | null {
                   <button
                     type="button"
                     onClick={() => setIsEditingEmergency(true)}
-                    className="mt-2 inline-flex items-center text-xs font-bold text-brand underline hover:text-brand-strong"
+                    className="mt-2 inline-flex items-center text-xs font-bold text-brand-strong dark:text-brand-soft underline hover:text-brand-strong"
                   >
                     Renseigner mes coordonnées d&apos;urgence maintenant &rarr;
                   </button>
@@ -650,7 +650,7 @@ export default function ProfilePage(): React.ReactElement | null {
                   <span className="text-ink-3 dark:text-snow-3">Téléphone d&apos;urgence</span>
                   <span className="font-narrow font-semibold text-ink dark:text-snow tabular-nums">
                     {profileData?.iceContactPhone ? (
-                      <a href={`tel:${profileData.iceContactPhone}`} className="text-brand hover:underline">
+                      <a href={`tel:${profileData.iceContactPhone}`} className="text-brand-strong dark:text-brand-soft hover:underline">
                         {profileData.iceContactPhone}
                       </a>
                     ) : (

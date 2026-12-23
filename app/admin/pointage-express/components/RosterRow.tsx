@@ -94,7 +94,7 @@ export default function RosterRow({
             )}
             {respondent && (
               <span
-                className="shrink-0 rounded-full border border-hydro/30 bg-hydro/10 px-1.5 py-px font-narrow text-micro font-bold uppercase tracking-wide tabular-nums text-hydro dark:text-hydro-soft"
+                className="shrink-0 rounded-full border border-hydro/30 bg-white dark:bg-night-2 px-1.5 py-px font-narrow text-micro font-bold uppercase tracking-wide tabular-nums text-hydro dark:text-hydro-soft"
                 title={`A répondu au sondage : ${respondent.slotsLabel}`}
               >
                 Sondage

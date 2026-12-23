@@ -132,7 +132,8 @@ export function RideKudosForm({
                   required
                   className="size-4 shrink-0 accent-brand"
                 />
-                <span className="min-w-0 flex-1 truncate font-semibold">{r.name}</span>
+                <span className="min-w-0 flex-1 truncate font-semibold">{r.name}</span>{' '}
+                {/* The space above keeps « Bob GR2 » as two words for screen readers. */}
                 {r.group && (
                   <span className="shrink-0 font-narrow text-legend font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
                     {groupLabel(r.group)}

@@ -190,7 +190,7 @@ export default function ReportsBoard(): React.ReactElement {
       {error && (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-sm border border-brand/40 bg-brand/5 p-4 text-sm">
           <ExclamationTriangleIcon className="h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
-          <p className="flex-1 font-semibold text-brand">
+          <p className="flex-1 font-semibold text-brand-strong dark:text-brand-soft">
             {error.status === 403 ? 'Cette page est réservée aux responsables et administrateurs.' : error.message}
             {error.tokenMissing && !error.canConfigure && (
               <span className="mt-1 block font-normal text-ink-2 dark:text-snow-2">
@@ -201,13 +201,13 @@ export default function ReportsBoard(): React.ReactElement {
           {error.tokenMissing && error.canConfigure && (
             <Link
               href="/admin/settings#settings-feedback-section"
-              className="rounded-sm border border-brand px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-brand"
+              className="rounded-sm border border-brand px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-brand-strong dark:text-brand-soft"
             >
               Ajouter le jeton dans Paramètres
             </Link>
           )}
           {error.status !== 403 && !error.tokenMissing && (
-            <button type="button" onClick={() => load()} className="rounded-sm border border-brand px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-brand">
+            <button type="button" onClick={() => load()} className="rounded-sm border border-brand px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-brand-strong dark:text-brand-soft">
               Réessayer
             </button>
           )}

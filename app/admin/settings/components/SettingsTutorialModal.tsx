@@ -106,7 +106,7 @@ export default function SettingsTutorialModal({
                 </h4>
               </div>
               <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-                Coordonnées officielles du siège : <span className="font-narrow tabular-nums text-xs font-bold text-ink dark:text-white">50°37′23″ N · 4°38′32″ E</span> (Place de la Féchère, 1450 Blanmont, Belgique).
+                Coordonnées officielles du siège : <span className="font-narrow tabular-nums text-xs font-bold text-ink dark:text-white">50°37′23″ N · 4°38′32″ E</span> (Place de la Féchère, 1450 Chastre, Belgique).
               </p>
             </div>
 
@@ -115,16 +115,16 @@ export default function SettingsTutorialModal({
                 Palette des 5 Encres Cartographiques
               </h4>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
-                <div className="p-2 rounded border border-brand/40 bg-brand/10 text-brand font-bold text-center">
+                <div className="p-2 rounded border border-brand/40 bg-brand/10 text-brand-strong dark:text-brand-soft font-bold text-center">
                   Route Red
                 </div>
                 <div className="p-2 rounded border border-bistre/40 bg-bistre/10 text-bistre font-bold text-center">
                   Relief Bistre
                 </div>
-                <div className="p-2 rounded border border-hydro/40 bg-hydro/10 text-hydro font-bold text-center">
+                <div className="p-2 rounded border border-hydro/40 bg-hydro/8 text-hydro dark:text-hydro-soft font-bold text-center">
                   Hydro Blue
                 </div>
-                <div className="p-2 rounded border border-vert/40 bg-vert/10 text-vert dark:text-vert-strong font-bold text-center">
+                <div className="p-2 rounded border border-vert/40 bg-vert/10 text-vert-strong dark:text-vert-vif font-bold text-center">
                   Woodland Vert
                 </div>
                 <div className="p-2 rounded border border-ambre/40 bg-ambre/10 text-ambre font-bold text-center">
@@ -158,7 +158,7 @@ export default function SettingsTutorialModal({
             </div>
 
             <div className="p-3.5 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night space-y-1.5">
-              <span className="rounded-full bg-vert/20 text-vert dark:text-vert-strong border border-vert/30 px-2 py-0.5 text-xs font-bold uppercase tracking-wider font-narrow">
+              <span className="rounded-full bg-vert/20 text-vert-strong dark:text-vert-vif border border-vert/30 px-2 py-0.5 text-xs font-bold uppercase tracking-wider font-narrow">
                 Sécurité &amp; Fiches ICE
               </span>
               <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">

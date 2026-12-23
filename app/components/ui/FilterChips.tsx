@@ -60,7 +60,7 @@ export default function FilterChips<T extends string = string>({
               <>
                 {/* A real space keeps the accessible name « Pointés 2 » (the flex gap is invisible to readers). */}
                 {' '}
-                <span className="font-semibold tabular-nums opacity-70">{option.count}</span>
+                <span className="font-semibold tabular-nums opacity-80">{option.count}</span>
               </>
             )}
           </button>

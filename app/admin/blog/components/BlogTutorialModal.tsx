@@ -142,7 +142,7 @@ export default function BlogTutorialModal({
             </div>
 
             <div className="p-3.5 rounded-md border border-vert/30 bg-vert/5 space-y-1.5">
-              <span className="rounded-full bg-vert/20 text-vert dark:text-vert-strong border border-vert/30 px-2 py-0.5 text-xs font-bold uppercase tracking-wider font-narrow">
+              <span className="rounded-full bg-vert/20 text-vert-strong dark:text-vert-vif border border-vert/30 px-2 py-0.5 text-xs font-bold uppercase tracking-wider font-narrow">
                 Récits de sortie
               </span>
               <h4 className="font-bold text-ink dark:text-white text-xs uppercase font-narrow">Chroniques du Weekend</h4>
