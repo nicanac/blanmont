@@ -10,7 +10,6 @@ import {
   sheetPath,
   withGpsCourses,
 } from '@/app/lib/year-review';
-import { CLOCK_RADIUS, buildStorySteps, dayAngle, monthSpan, rideClock, sceneShot } from '@/app/lib/year-review-story';
 import { computeClubStatistics } from '@/app/lib/clubStatistics';
 import { loopCourse, seasonFixture } from './year-review-fixture';
 
@@ -50,6 +49,8 @@ describe('pathCentre', () => {
 describe('dates and years', () => {
   it('prints Brussels days in French', () => {
     expect(frenchDay('2026-06-14')).toBe('14 juin');
+    expect(frenchDay('2026-08-01')).toBe('1er août');
+    expect(frenchDay('2026-08-11')).toBe('11 août');
     expect(frenchDay('not-a-date')).toBe('not-a-date');
   });
 
@@ -119,116 +120,6 @@ describe('buildYearReview', () => {
     expect(Object.keys(r.routes)).toHaveLength(0);
     expect(r.rides.every((ride) => ride.routeId === null)).toBe(true);
   });
-});
-
-describe('story', () => {
-  const review = buildYearReview(seasonFixture(2026));
-  const steps = buildStorySteps(review);
-
-  it('opens on the intro, tells every month with rides, ends on next season', () => {
-    expect(steps[0].kind).toBe('intro');
-    expect(steps.at(-1)!.kind).toBe('end');
-    const months = steps.filter((s) => s.kind === 'month').map((s) => (s.kind === 'month' ? s.month : 0));
-    expect(months).toEqual(review.months.filter((m) => m.rides > 0).map((m) => m.index));
-    expect(steps.filter((s) => s.kind === 'record')).toHaveLength(3);
-  });
-
-  it('inks the season month by month, never backwards', () => {
-    let last = -1;
-    steps.forEach((_, i) => {
-      for (const t of [0, 0.5, 1]) {
-        const shot = sceneShot(review, steps, i, t);
-        expect(shot.revealed).toBeGreaterThanOrEqual(last);
-        last = shot.revealed;
-      }
-    });
-    expect(last).toBe(review.rides.length);
-    expect(sceneShot(review, steps, 0, 0).revealed).toBe(0);
-  });
-
-  it('frames the record course and the favourites', () => {
-    const recordIndex = steps.findIndex((s) => s.kind === 'record');
-    const step = steps[recordIndex];
-    const shot = sceneShot(review, steps, recordIndex, 0.5);
-    if (step.kind !== 'record') throw new Error('expected a record step');
-    expect(shot.highlight).toEqual([review.rides[step.ride].routeId]);
-    const routesIndex = steps.findIndex((s) => s.kind === 'routes');
-    expect(sceneShot(review, steps, routesIndex, 0).highlight).toEqual(review.favouriteRoutes);
-  });
-
-  it('clamps out-of-range positions', () => {
-    expect(() => sceneShot(review, steps, -3, -1)).not.toThrow();
-    expect(sceneShot(review, steps, 999, 4).revealed).toBe(review.rides.length);
-  });
-});
-
-describe('season clock', () => {
-  const review = buildYearReview(seasonFixture(2026));
-
-  it('starts January at the top and turns clockwise through the year', () => {
-    expect(dayAngle('2026-01-01', 2026)).toBeCloseTo((0.5 / 365) * Math.PI * 2, 5);
-    expect(monthSpan(1, 2026)[0]).toBe(0);
-    expect(monthSpan(12, 2026)[1]).toBeCloseTo(Math.PI * 2, 6);
-    expect(dayAngle('2026-07-02', 2026)).toBeCloseTo(Math.PI, 1);
-  });
-
-  it('stands one column per ride on the ring, as tall as its peloton', () => {
-    const marks = rideClock(review);
-    expect(marks).toHaveLength(review.rides.length);
-    const most = Math.max(...review.rides.map((r) => r.riders));
-    marks.forEach((m, i) => {
-      expect(Math.hypot(m.x - 50, m.y - 50)).toBeGreaterThanOrEqual(CLOCK_RADIUS - 1e-6);
-      expect(m.height).toBeCloseTo(review.rides[i].riders / most, 6);
-      if (i > 0) expect(m.angle).toBeGreaterThanOrEqual(marks[i - 1].angle);
-    });
-  });
-
-  it('opens close on Blanmont, scales out as the network grows to all of Belgium, north up, never tilted past 65°', async () => {
-    const { HUB, MAX_TILT, COUNTRY } = await import('@/app/lib/year-review-story');
-    const steps = buildStorySteps(review);
-    const intro = sceneShot(review, steps, 0, 0);
-    expect(Math.hypot(intro.focus.x - HUB.x, intro.focus.y - HUB.y)).toBeLessThan(0.01);
-    let last = intro.distance;
-    steps.forEach((s, i) => {
-      for (const t of [0, 0.15, 0.5, 1]) {
-        const shot = sceneShot(review, steps, i, t);
-        expect(shot.polar).toBeLessThanOrEqual(MAX_TILT);
-        expect(Math.abs(shot.azimuth)).toBeLessThan(0.5);
-      }
-      if (s.kind === 'month') {
-        const held = sceneShot(review, steps, i, 1).distance;
-        expect(held).toBeGreaterThanOrEqual(last * 0.9);
-        last = held;
-      }
-    });
-    const overview = sceneShot(review, steps, steps.findIndex((s) => s.kind === 'carre-vert'), 1);
-    expect(overview.distance).toBeCloseTo(COUNTRY.distance, 5);
-    // Belgium is some 270 km wide: the overview stands far further out than the 32 km sheet.
-    expect(overview.distance).toBeGreaterThan(100);
-    const record = steps.findIndex((s) => s.kind === 'record');
-    expect(sceneShot(review, steps, record, 0).spot).not.toBeNull();
-  });
-
-  it('keeps every course inked so far inside the frame of each month', async () => {
-    const steps = buildStorySteps(review);
-    steps.forEach((s, i) => {
-      if (s.kind !== 'month') return;
-      for (const t of [0.5, 1]) {
-        const shot = sceneShot(review, steps, i, t);
-        // Half the ground seen across at fov 32° (square stage), in sheet %.
-        const half = (shot.distance / 3.49) * 10;
-        review.rides.slice(0, Math.ceil(shot.revealed)).forEach((ride) => {
-          const path = ride.routeId ? review.routes[ride.routeId]?.path : undefined;
-          for (let k = 0; path && k + 1 < path.length; k += 2) {
-            expect(Math.abs(path[k] - shot.focus.x)).toBeLessThanOrEqual(half);
-            expect(Math.abs(path[k + 1] - shot.focus.y)).toBeLessThanOrEqual(half);
-          }
-        });
-      }
-    });
-  });
-
-
 });
 
 describe('withGpsCourses', () => {

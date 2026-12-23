@@ -102,10 +102,10 @@ const dayFormat = new Intl.DateTimeFormat('fr-BE', {
   timeZone: 'Europe/Brussels',
 });
 
-/** "14 juin" for an ISO date, read at noon so the Brussels day never shifts. */
+/** "14 juin", "1er août" for an ISO date, read at noon so the Brussels day never shifts. */
 export function frenchDay(isoDate: string): string {
   const date = new Date(`${isoDate}T12:00:00Z`);
-  return Number.isNaN(date.getTime()) ? isoDate : dayFormat.format(date);
+  return Number.isNaN(date.getTime()) ? isoDate : dayFormat.format(date).replace(/^1 /, '1er ');
 }
 
 /**

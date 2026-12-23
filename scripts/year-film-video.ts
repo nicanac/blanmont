@@ -1,24 +1,28 @@
 /**
- * Builds the HyperFrames project that renders « Le film de l'année » to MP4: the same film
- * (`app/annee/[year]/film/mount-film.ts`) the year page scrubs with the scroll, seeked by
- * HyperFrames frame by frame through `hf-seek`.
+ * Renders « Le film de l'année » to MP4: the same film (`app/annee/[year]/film/mount-film.ts`) the
+ * year page plays, painted frame by frame in a headless Chromium and encoded by ffmpeg.
  *
- *   npx tsx scripts/year-film-video.ts --year 2026                      # data from the live site
+ *   npx tsx scripts/year-film-video.ts --year 2026                       # data from the live site
  *   npx tsx scripts/year-film-video.ts --year 2026 --from http://localhost:3000
- *   npx tsx scripts/year-film-video.ts --year 2026 --fixture            # synthetic season, no member data
+ *   npx tsx scripts/year-film-video.ts --year 2026 --fixture             # synthetic season, no member data
  *
- * Then, in the printed folder: `npx hyperframes check --json`, `npx hyperframes preview`,
- * `npx hyperframes render`. The folder is generated (git-ignored): rebuild it, don't edit it.
+ * Options: `--size 1080x1920` (default 1920x1080), `--fps 30`, `--workers 4`, `--stills 5,20.5,60`
+ * (PNG frames at those seconds instead of a video), `--data season.json`, `--build` (build the page only).
+ * Needs Playwright's Chromium and ffmpeg. Output: `video/annee-<year>/` (git-ignored).
  */
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import path from 'node:path';
+import { chromium } from '@playwright/test';
 import { build } from 'esbuild';
 import postcss from 'postcss';
 import tailwind from '@tailwindcss/postcss';
 import { buildFilmTimeline, toFilmData, type YearFilmData } from '../app/lib/year-film';
 
 const ROOT = path.resolve(__dirname, '..');
-const LIVE = 'https://blanmont.vercel.app';
+const LIVE = 'https://blanmont.nicode.eu';
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
@@ -28,6 +32,8 @@ function arg(name: string): string | undefined {
 }
 
 async function filmData(year: number): Promise<YearFilmData> {
+  const file = arg('data');
+  if (file) return JSON.parse(await readFile(file, 'utf8')) as YearFilmData;
   if (arg('fixture') !== undefined) {
     const { seasonFixture } = await import('../tests/lib/year-review-fixture');
     const { buildYearReview } = await import('../app/lib/year-review');
@@ -39,23 +45,19 @@ async function filmData(year: number): Promise<YearFilmData> {
   return (await res.json()) as YearFilmData;
 }
 
-/**
- * The film bundle: mounts the stage at 1920 × 1080 and paints the frame HyperFrames asks for,
- * through a paused GSAP timeline (one linear tween whose progress is the film's time) and `hf-seek`.
- */
-async function bundle(duration: number): Promise<string> {
+/** The film bundle: mounts the film on the whole window and exposes `seek`. */
+async function bundle(): Promise<string> {
   const out = await build({
     stdin: {
       contents: `
-        import { gsap } from 'gsap';
         import { mountFilm } from './app/annee/[year]/film/mount-film';
-        const film = mountFilm(document.getElementById('stage'), window.FILM_DATA, 1920);
-        const clock = { t: 0 };
-        const tl = gsap.timeline({ paused: true });
-        tl.to(clock, { t: ${duration}, duration: ${duration}, ease: 'none', onUpdate: () => film.seek(clock.t) }, 0);
-        window.__yearFilm = tl;
-        window.addEventListener('hf-seek', (e) => film.seek(e.detail.time));
-        film.seek(0);
+        window.filmReady = document.fonts.load("800 expanded 100px Archivo", '0123456789').then(async () => {
+          const film = mountFilm(document.getElementById('stage'), window.FILM_DATA, { assets: 'assets/carte', phone: false });
+          film.resize(innerWidth, innerHeight, devicePixelRatio);
+          await film.ready;
+          window.seekFilm = (t) => new Promise((done) => { film.seek(t); requestAnimationFrame(() => done()); });
+          return film.duration;
+        });
       `,
       resolveDir: ROOT,
       loader: 'ts',
@@ -109,8 +111,7 @@ async function stylesheet(): Promise<string> {
     '@layer theme, utilities;',
     "@import 'tailwindcss/theme.css' layer(theme);",
     "@import 'tailwindcss/utilities.css' layer(utilities) source(none);",
-    "@source './app/annee/*/film/mount-film.ts';",
-    "@source './app/lib/year-film-sheet.ts';",
+    "@source './app/annee/*/film/*.ts';",
     keepBlocks(globals, ['@custom-variant', '@theme', '@utility']),
   ].join('\n');
   const from = path.join(ROOT, 'film-video.css');
@@ -131,17 +132,91 @@ async function archivo(dir: string): Promise<void> {
   await writeFile(path.join(dir, 'archivo.woff2'), Buffer.from(await (await fetch(url)).arrayBuffer()));
 }
 
+const TYPES: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.json': 'application/json',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2',
+};
+
+/** The built folder over HTTP: the map files are fetched, which a file:// page may not do. */
+async function serve(dir: string): Promise<{ server: Server; url: string }> {
+  const server = createServer((req, res) => {
+    const name = decodeURIComponent((req.url ?? '/').split('?')[0]);
+    const file = path.join(dir, name === '/' ? 'index.html' : name);
+    if (!file.startsWith(dir)) return void res.writeHead(403).end();
+    readFile(file).then(
+      (body) => res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream' }).end(body),
+      () => res.writeHead(404).end()
+    );
+  });
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  return { server, url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/` };
+}
+
+type FilmWindow = { filmReady: Promise<number>; seekFilm: (t: number) => Promise<void> };
+
+async function render(dir: string, year: number): Promise<void> {
+  const [width, height] = (arg('size') || '1920x1080').split('x').map(Number);
+  const fps = Number(arg('fps') || 30);
+  const stills = arg('stills')?.split(',').map(Number);
+  const workers = Math.max(1, Number(arg('workers') || 4));
+  const { server, url } = await serve(dir);
+  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const frames = path.join(dir, 'frames');
+  await rm(frames, { recursive: true, force: true });
+  await mkdir(frames, { recursive: true });
+  try {
+    const open = async (): Promise<{ page: import('@playwright/test').Page; duration: number }> => {
+      const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+      page.on('pageerror', (e) => console.error('page:', e.message));
+      page.on('console', (m) => m.type() === 'error' && console.error('page:', m.text()));
+      await page.goto(url);
+      const duration = await page.evaluate(() => (window as unknown as FilmWindow).filmReady);
+      return { page, duration };
+    };
+    const first = await open();
+    const times = stills ?? Array.from({ length: Math.ceil(first.duration * fps) }, (_, i) => i / fps);
+    const pages = [first.page, ...(await Promise.all(Array.from({ length: Math.min(workers, times.length) - 1 }, () => open()))).map((p) => p.page)];
+    let next = 0;
+    await Promise.all(
+      pages.map(async (page) => {
+        for (let i = next++; i < times.length; i = next++) {
+          await page.evaluate((t) => (window as unknown as FilmWindow).seekFilm(t), times[i]);
+          const name = stills ? `still-${times[i]}.png` : `${String(i).padStart(5, '0')}.jpg`;
+          await page.screenshot({ path: path.join(frames, name), ...(stills ? {} : { type: 'jpeg' as const, quality: 94 }) });
+        }
+      })
+    );
+    if (stills) return void console.log(`Stills: ${path.relative(ROOT, frames)}`);
+  } finally {
+    await browser.close();
+    server.close();
+  }
+  const out = path.join(dir, `annee-${year}-${width}x${height}.mp4`);
+  await new Promise<void>((done, fail) => {
+    const ffmpeg = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(fps), '-i', path.join(frames, '%05d.jpg'), '-c:v', 'libx264', '-preset', 'slow', '-crf', '19', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', out], { stdio: 'inherit' });
+    ffmpeg.on('error', fail);
+    ffmpeg.on('exit', (code) => (code === 0 ? done() : fail(new Error(`ffmpeg: ${code}`))));
+  });
+  await rm(frames, { recursive: true, force: true });
+  console.log(`Video: ${path.relative(ROOT, out)}`);
+}
+
 async function main(): Promise<void> {
   const year = Number(arg('year') || new Date().getFullYear());
   const data = await filmData(year);
   const { duration } = buildFilmTimeline(data);
-  const dir = path.join(ROOT, 'video', `annee-${year}`);
+  const dir = path.join(ROOT, 'video', arg('out') || `annee-${year}`);
   await mkdir(path.join(dir, 'assets', 'fonts'), { recursive: true });
+  await cp(path.join(ROOT, 'public', 'carte'), path.join(dir, 'assets', 'carte'), { recursive: true });
 
-  const [js, css] = await Promise.all([bundle(duration), stylesheet(), archivo(path.join(dir, 'assets', 'fonts'))]);
+  const [js, css] = await Promise.all([bundle(), stylesheet(), archivo(path.join(dir, 'assets', 'fonts'))]);
   await writeFile(path.join(dir, 'assets', 'film.js'), js);
   await writeFile(path.join(dir, 'assets', 'app.css'), css);
-  // Inline, not fetched: a render reads nothing from the network.
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
 
   await writeFile(
@@ -162,26 +237,20 @@ async function main(): Promise<void> {
       }
       :root { --font-archivo: 'Archivo'; --font-sans: 'Archivo'; }
       *, ::before, ::after { box-sizing: border-box; border: 0 solid; }
-      html, body { margin: 0; background: #fbfbf8; font-family: 'Archivo'; }
-      #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
-      #stage { position: absolute; inset: 0; }
+      html, body { margin: 0; height: 100%; background: #0d1013; font-family: 'Archivo'; }
+      #stage { position: fixed; inset: 0; }
     </style>
   </head>
   <body>
-    <div id="root" data-composition-id="main" data-start="0" data-duration="${duration}" data-width="1920" data-height="1080">
-      <div id="stage"></div>
-    </div>
+    <div id="stage"></div>
     <script>window.FILM_DATA = ${json};</script>
     <script src="assets/film.js"></script>
-    <script>
-      window.__timelines = window.__timelines || {};
-      window.__timelines["main"] = window.__yearFilm;
-    </script>
   </body>
 </html>
 `
   );
-  console.log(`HyperFrames project: ${path.relative(ROOT, dir)} (${duration} s, ${data.rides.length} sorties)`);
+  console.log(`Film: ${path.relative(ROOT, dir)} (${duration.toFixed(1)} s, ${data.rides.length} sorties)`);
+  if (arg('build') === undefined) await render(dir, year);
 }
 
 main().catch((err) => {

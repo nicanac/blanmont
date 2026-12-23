@@ -1,44 +1,60 @@
 import { describe, expect, it } from 'vitest';
 import { buildYearReview } from '@/app/lib/year-review';
 import {
+  COURSE_SAMPLES,
   DUR,
+  RIDE_FALL,
+  RIDE_RUN,
   buildFilmTimeline,
-  cameraAt,
-  cameraKeys,
+  buildGrains,
+  dayBearing,
   filmChapters,
-  recordFocusAt,
+  grainUnit,
+  monthDuration,
+  resample,
+  rideCourses,
   sceneAt,
-  stageFor,
-  stageLayout,
+  seasonReach,
   toFilmData,
+  track,
   type YearFilmData,
 } from '@/app/lib/year-film';
-import { KNOTS, ROUTE, STOPS, dayKnot, lengthAtKnot, pointAtLength, sheetMarkup } from '@/app/lib/year-film-sheet';
 import { seasonFixture } from './year-review-fixture';
 
 const review = buildYearReview(seasonFixture(2026));
 const data = toFilmData(review);
 const timeline = buildFilmTimeline(data);
+const empty: YearFilmData = {
+  ...data,
+  totals: { ...data.totals, rides: 0, attendances: 0, pelotonKm: 0 },
+  rides: [],
+  courses: [],
+  records: [],
+  podium: [],
+  favourites: [],
+  months: data.months.map((m) => ({ ...m, rides: 0, attendance: 0, pelotonKm: 0 })),
+};
 
 describe('toFilmData', () => {
-  it('keeps what the film shows and drops course geometry', () => {
+  it('keeps what the film shows, with each course once and no member id', () => {
     expect(data.year).toBe(2026);
     expect(data.rides).toHaveLength(review.rides.length);
     expect(data.months).toHaveLength(12);
-    expect(JSON.stringify(data)).not.toContain('"path"');
+    expect(data.courses).toHaveLength(Object.keys(review.routes).length);
+    expect(JSON.stringify(data)).not.toContain('member_');
     expect(data.podium.length).toBeLessThanOrEqual(3);
     expect(data.favourites.map((f) => f.name)).toEqual(review.favouriteRoutes.map((id) => review.routes[id].name));
   });
 
   it('names a ride by its course, or by its meeting point without one', () => {
     review.rides.forEach((r, i) => {
-      const expected = r.routeId ? review.routes[r.routeId].name : r.location;
-      expect(data.rides[i].name).toBe(expected);
+      expect(data.rides[i].name).toBe(r.routeId ? review.routes[r.routeId].name : r.location);
+      expect(data.rides[i].course === null).toBe(r.routeId === null);
     });
   });
 
   it('lists the records the season has, in film order', () => {
-    expect(data.records.map((r) => r.key)).toEqual(['biggestPeloton', 'longest', 'toughest'].filter((k) => review.records[k as 'longest']));
+    expect(data.records.map((r) => r.key)).toEqual(['biggestPeloton', 'toughest', 'longest']);
   });
 });
 
@@ -51,28 +67,37 @@ describe('buildFilmTimeline', () => {
     expect(kinds.indexOf('carre')).toBeGreaterThan(kinds.lastIndexOf('month'));
   });
 
-  it('opens a sheet only for months with rides, and passes the others quickly', () => {
-    for (const s of timeline.scenes) {
-      if (s.kind !== 'month') continue;
-      const rides = data.months[s.month - 1].rides;
-      expect(s.open).toBe(rides > 0);
-      expect(s.dur).toBe(rides > 0 ? DUR.month : DUR.quietMonth);
-    }
+  it('gives a busy month more time and turns the page on a quiet one', () => {
+    expect(monthDuration(0)).toBe(DUR.quietMonth);
+    expect(monthDuration(4)).toBeGreaterThan(monthDuration(1));
+    expect(monthDuration(50)).toBe(DUR.monthMax);
   });
 
-  it('chains the scenes without gaps and rides home after December', () => {
+  it('chains the scenes without gaps', () => {
     let t = 0;
     for (const s of timeline.scenes) {
-      expect(s.start).toBeCloseTo(t, 3);
+      expect(s.start).toBeCloseTo(t, 2);
       t += s.dur;
     }
-    expect(timeline.duration).toBeCloseTo(t, 3);
-    const december = timeline.scenes.find((s) => s.kind === 'month' && s.month === 12)!;
-    expect(timeline.homeAt).toBeCloseTo(december.start + december.dur, 3);
+    expect(timeline.duration).toBeCloseTo(t, 2);
+  });
+
+  it('sends every ride off during its own month, in order, and lands the last one before the records', () => {
+    data.rides.forEach((ride, i) => {
+      const month = timeline.scenes.find((s) => s.kind === 'month' && s.month === ride.month)!;
+      expect(timeline.rideStarts[i]).toBeGreaterThanOrEqual(month.start);
+      expect(timeline.rideStarts[i]).toBeLessThan(month.start + month.dur);
+      if (i > 0) expect(timeline.rideStarts[i]).toBeGreaterThan(timeline.rideStarts[i - 1]);
+    });
+    expect(timeline.seasonEnd).toBeGreaterThanOrEqual(timeline.rideStarts.at(-1)! + RIDE_FALL + RIDE_RUN);
+  });
+
+  it('stays under two minutes for a season of 120 rides', () => {
+    const busy = { ...data, rides: Array.from({ length: 120 }, (_, i) => ({ ...data.rides[0], month: (i % 12) + 1 })) };
+    expect(buildFilmTimeline(busy).duration).toBeLessThan(120);
   });
 
   it('still makes a film from an empty season', () => {
-    const empty: YearFilmData = { ...data, rides: [], records: [], podium: [], favourites: [], topRated: [], months: data.months.map((m) => ({ ...m, rides: 0 })) };
     const t = buildFilmTimeline(empty);
     expect(t.scenes.map((s) => s.kind)).toEqual(['depart', ...Array(12).fill('month'), 'arrivee']);
   });
@@ -90,76 +115,96 @@ describe('sceneAt and chapters', () => {
   it('offers one chapter per month and one for the records', () => {
     const chapters = filmChapters(timeline, data);
     expect(chapters.filter((c) => c.id.startsWith('m'))).toHaveLength(12);
-    expect(chapters.filter((c) => c.id === 'records')).toHaveLength(data.records.length > 0 ? 1 : 0);
+    expect(chapters.filter((c) => c.id === 'records')).toHaveLength(1);
     expect(chapters.map((c) => c.start)).toEqual([...chapters.map((c) => c.start)].sort((a, b) => a - b));
     expect(chapters[1].short).toBe('J');
   });
 });
 
-describe('camera', () => {
-  const stop = (k: number): [number, number] => STOPS[k];
-  const keys = cameraKeys(timeline, stop, () => [100, 100], [3000, 1950]);
-
-  it('opens on the whole sheet and lands on each open month with its sheet beside it', () => {
-    expect(cameraAt(keys, 0, 0.25)).toMatchObject({ x: 3000, y: 1950, z: 0.25 });
-    const march = timeline.scenes.find((s) => s.kind === 'month' && s.open)!;
-    const cam = cameraAt(keys, march.start + 3, 0.25);
-    expect(cam.x).toBeCloseTo(STOPS[(march as { month: number }).month][0], 0);
-    expect(cam.side).toBeCloseTo(1, 3);
-  });
-
-  it('reaches each record before its chip comes in', () => {
-    for (const s of timeline.scenes) {
-      if (s.kind !== 'record') continue;
-      const at = recordFocusAt(s);
-      expect(at).toBeGreaterThan(s.start);
-      expect(at).toBeLessThan(s.start + s.dur);
-      expect(cameraAt(keys, at, 0.25)).toMatchObject({ x: 100, y: 100 });
+describe('track', () => {
+  it('passes through its keys, never overshoots, and holds before and after', () => {
+    const f = track([
+      [0, 0],
+      [1, 10],
+      [2, 10],
+      [3, 4],
+    ]);
+    expect([f(-1), f(0), f(1), f(2), f(3), f(9)]).toEqual([0, 0, 10, 10, 4, 4]);
+    for (let t = 0; t <= 3; t += 0.05) {
+      expect(f(t)).toBeGreaterThanOrEqual(-1e-9);
+      expect(f(t)).toBeLessThanOrEqual(10 + 1e-9);
     }
   });
+});
 
-  it('ends on the whole loop', () => {
-    expect(cameraAt(keys, timeline.duration, 0.2).z).toBeCloseTo(0.2, 5);
+describe('rideCourses', () => {
+  it('samples a line at even distances', () => {
+    const flat = Array.from(resample([0, 0, 1, 0, 10, 0], 11));
+    flat.filter((_, i) => i % 2 === 0).forEach((x, i) => expect(x).toBeCloseTo(i, 4));
+  });
+
+  it('draws a known course in km around Blanmont', () => {
+    const courses = rideCourses(data);
+    expect(courses).toHaveLength(data.rides.length);
+    const [c] = courses;
+    expect(c.known).toBe(true);
+    expect(c.points).toHaveLength(COURSE_SAMPLES * 2);
+    expect(Math.hypot(c.points[0], c.points[1])).toBeLessThan(0.5);
+  });
+
+  it('stands a circle of the true length, through Blanmont, for a ride without a course', () => {
+    const lost: YearFilmData = { ...data, rides: [{ ...data.rides[0], isoDate: '2026-07-02', distance: 60, course: null }] };
+    const [{ points, known }] = rideCourses(lost);
+    expect(known).toBe(false);
+    let length = 0;
+    for (let i = 2; i < points.length; i += 2) length += Math.hypot(points[i] - points[i - 2], points[i + 1] - points[i - 1]);
+    expect(length).toBeCloseTo(60, 0);
+    expect(Math.hypot(points[0], points[1])).toBeCloseTo(0, 3);
+    expect(Math.hypot(points.at(-2)!, points.at(-1)!)).toBeCloseTo(0, 3);
+    // Early July is half a year round: due south, z grows southward.
+    expect(dayBearing('2026-07-02', 2026)).toBeCloseTo(Math.PI, 1);
+    expect(Math.max(...points.filter((_, i) => i % 2 === 1))).toBeGreaterThan(18);
+  });
+
+  it('frames the season between 9 and 60 km around Blanmont', () => {
+    const reach = seasonReach(data, rideCourses(data));
+    expect(reach).toBeGreaterThanOrEqual(9);
+    expect(reach).toBeLessThanOrEqual(60);
+    expect(seasonReach(empty, [])).toBeGreaterThan(0);
   });
 });
 
-describe('stage', () => {
-  it('is 16:9 on a wide screen and a phone column on a narrow one', () => {
-    expect(stageFor(1920, 1080)).toEqual({ w: 1920, scale: 1 });
-    expect(stageFor(375, 700).w).toBe(720);
-    expect(stageFor(1600, 700).w).toBe(1920);
+describe('buildGrains', () => {
+  it('prints exactly one point per kilometre ridden together', () => {
+    const grains = buildGrains(data, 150_000);
+    expect(grains.unit).toBe(1);
+    expect(grains.count).toBe(data.totals.pelotonKm);
+    expect(grains.offsets).toHaveLength(data.rides.length + 1);
+    expect(grains.offsets.at(-1)).toBe(grains.count);
   });
 
-  it('opens sheets beside the map when wide, below it when narrow', () => {
-    const wide = stageLayout(1920);
-    expect(wide.narrow).toBe(false);
-    expect(wide.panel.x + wide.panel.w).toBeLessThanOrEqual(1920);
-    expect(wide.side.x).toBeLessThan(wide.panel.x);
-    const narrow = stageLayout(720);
-    expect(narrow.narrow).toBe(true);
-    expect(narrow.side.y).toBeLessThan(narrow.panel.y);
-  });
-});
-
-describe('sheet', () => {
-  it('places the year on the loop: Blanmont on 1 January, each month at its stop, home on 31 December', () => {
-    expect(dayKnot('2026-01-01', 2026)).toBeLessThan(0.1);
-    expect(dayKnot('2026-03-16', 2026)).toBeCloseTo(3, 0);
-    expect(dayKnot('2026-12-31', 2026)).toBeGreaterThan(12.5);
-    expect(dayKnot('2026-12-31', 2026)).toBeLessThanOrEqual(KNOTS);
-    expect(dayKnot('2026-06-01', 2026)).toBeLessThan(dayKnot('2026-06-20', 2026));
+  it('shares them out by ride and by rider', () => {
+    const { ride, offsets } = buildGrains(data, 150_000);
+    data.rides.forEach((r, i) => {
+      expect(Math.abs(offsets[i + 1] - offsets[i] - r.riders * r.distance)).toBeLessThanOrEqual(r.riders * r.distance * 0.02 + 2);
+      for (let k = offsets[i]; k < offsets[i + 1]; k += 97) {
+        expect(ride[4 * k]).toBe(i);
+        expect(ride[4 * k + 1]).toBeGreaterThanOrEqual(0);
+        expect(ride[4 * k + 1]).toBeLessThanOrEqual(1);
+        expect(ride[4 * k + 2]).toBeLessThan(r.riders);
+      }
+    });
   });
 
-  it('measures the road knot by knot, and closes the loop', () => {
-    for (let k = 1; k <= KNOTS; k++) expect(lengthAtKnot(k)).toBeGreaterThan(lengthAtKnot(k - 1));
-    expect(lengthAtKnot(KNOTS)).toBeCloseTo(ROUTE.total, 3);
-    const home = pointAtLength(ROUTE.total);
-    expect(home[0]).toBeCloseTo(STOPS[0][0], 3);
-    expect(home[1]).toBeCloseTo(STOPS[0][1], 3);
+  it('prints one point for several kilometres when the season is too big for the screen', () => {
+    expect(grainUnit(80_000, 80_000)).toBe(1);
+    expect(grainUnit(80_001, 80_000)).toBe(2);
+    expect(grainUnit(300_000, 80_000)).toBe(5);
+    expect(grainUnit(700_000, 80_000)).toBe(10);
+    expect(buildGrains(data, 5000).count).toBeLessThanOrEqual(5000);
   });
 
-  it('draws the same sheet every time', () => {
-    expect(sheetMarkup('a')).toBe(sheetMarkup('a'));
-    expect(sheetMarkup('a')).toContain('id="a-grid"');
+  it('prints nothing for an empty season', () => {
+    expect(buildGrains(empty, 1000).count).toBe(0);
   });
 });
