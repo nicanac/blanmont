@@ -19,7 +19,11 @@ export interface Segment {
   muted?: boolean;
 }
 
-/** Whole-number shares that add up to 100 (largest remainder), for the legend and the label. */
+/**
+ * Whole-number shares that add up to 100 (largest remainder), for the legend and the label.
+ * Equal values always read the same share: when the points left cannot serve all of them, none
+ * gets one, and the shares then add up to a little under 100.
+ */
 export function segmentShares(values: ReadonlyArray<number>): number[] {
   const total = values.reduce((acc, v) => acc + Math.max(0, v), 0);
   if (total <= 0) return values.map(() => 0);
@@ -27,10 +31,15 @@ export function segmentShares(values: ReadonlyArray<number>): number[] {
   const floors = raw.map(Math.floor);
   let left = 100 - floors.reduce((acc, v) => acc + v, 0);
   const order = raw.map((v, i) => ({ i, rest: v - floors[i] })).sort((a, b) => b.rest - a.rest);
+  const seen = new Set<number>();
   for (const { i } of order) {
     if (left <= 0) break;
-    floors[i] += 1;
-    left -= 1;
+    if (seen.has(values[i])) continue;
+    seen.add(values[i]);
+    const equals = order.filter((o) => values[o.i] === values[i]);
+    if (equals.length > left) continue;
+    for (const o of equals) floors[o.i] += 1;
+    left -= equals.length;
   }
   return floors;
 }
