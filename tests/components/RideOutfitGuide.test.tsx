@@ -55,7 +55,7 @@ describe('RideOutfitGuide', () => {
     const summary = await screen.findByText('Tenue conseillée');
     expect(summary.closest('details')).not.toHaveAttribute('open');
     // 3 − 2 = 1 °C: glacial.
-    expect(screen.getByText('Glacial · 1 °C')).toBeInTheDocument();
+    expect(screen.getByText('Glacial · ressenti 1 °C')).toBeInTheDocument();
     expect(weatherLib.getRideConditions).toHaveBeenCalledWith('2026-12-12', '8h30', 4);
   });
 
@@ -76,9 +76,9 @@ describe('RideOutfitGuide', () => {
 
   it('remembers the comfort setting and dresses accordingly', () => {
     render(<RideOutfitGuide conditions={{ ...cold, feelsMin: 17, feelsMax: 17, precipitationProb: 0, precipitationMm: 0, weatherCode: 3 }} />);
-    expect(screen.getByText('Tempéré · 15 °C')).toBeInTheDocument();
+    expect(screen.getByText('Tempéré · ressenti 15 °C')).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText("J'ai chaud"));
     expect(window.localStorage.getItem('blanmont:tenue-confort')).toBe('chaud');
-    expect(screen.getByText('Doux · 18 °C')).toBeInTheDocument();
+    expect(screen.getByText('Doux · ressenti 18 °C')).toBeInTheDocument();
   });
 });

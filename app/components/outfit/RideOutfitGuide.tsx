@@ -267,7 +267,7 @@ export default function RideOutfitGuide({
     >
       <summary
         className={cn(
-          'flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs [&::-webkit-details-marker]:hidden',
+          'flex min-h-[44px] cursor-pointer list-none flex-wrap items-center gap-2 px-3 py-2 sm:flex-nowrap text-xs [&::-webkit-details-marker]:hidden',
           'rounded-md hover:bg-paper-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:hover:bg-night-3'
         )}
       >
@@ -281,7 +281,7 @@ export default function RideOutfitGuide({
           {subheading && <span className="ml-1.5 font-normal normal-case tracking-normal text-ink-3 dark:text-snow-3">{subheading}</span>}
         </span>
         <span className="shrink-0 rounded-full border border-bistre/40 px-2 py-0.5 font-semibold tabular-nums text-bistre-ink dark:border-bistre-soft/40 dark:text-bistre-soft">
-          {advice.bandLabel} · {deg(advice.effective)}
+          {advice.bandLabel} · ressenti {deg(advice.effective)}
         </span>
         <span className="hidden min-w-0 flex-1 text-ink-2 sm:block dark:text-snow-2">
           {!open && <Highlights key={requestKey} items={advice.highlights} play />}
