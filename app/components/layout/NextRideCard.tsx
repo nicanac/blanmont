@@ -37,8 +37,9 @@ export default function NextRideCard({ nextRide, defaultExpanded = false }: Next
   const { resolvedTheme } = useTheme();
   const traceLinks = rideTraceLinks(nextRide);
 
-  // On the homepage the next departure is already the cover of the sheet
-  if (pathname === '/') {
+  // On the homepage the next departure is already the cover of the sheet. The server renders the
+  // visitors' homepage as `/accueil-visiteur` (proxy.ts rewrites `/`): both sides must skip it.
+  if (pathname === '/' || pathname === '/accueil-visiteur') {
     return null;
   }
 
