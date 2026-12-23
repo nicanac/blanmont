@@ -65,6 +65,8 @@ interface TerritoryMapProps {
   develop?: boolean;
   marker?: 'hero' | 'point' | 'none';
   layers?: 'full' | 'relief';
+  /** False when the sheet is not the first thing seen (footer, pages that may hide it). */
+  preloaded?: boolean;
   className?: string;
   /** Classes of the ink layers only (e.g. `opacity-70` to fade the sheet behind a card while
    *  the lettering keeps its contrast). */
@@ -87,13 +89,14 @@ export default function TerritoryMap({
   develop = false,
   marker = 'point',
   layers = 'full',
+  preloaded = true,
   className,
   layersClassName,
   underlay,
   children,
 }: TerritoryMapProps): React.ReactElement {
   const layerKeys = layers === 'full' ? FULL_LAYERS : RELIEF_LAYERS;
-  preloadSheet(layerKeys);
+  if (preloaded) preloadSheet(layerKeys);
   const lettering = labels > 0 ? getMapLabels(labels as 1 | 2 | 3) : [];
   const riverLabels = rivers && labels > 0 ? getRiverLabels() : [];
 

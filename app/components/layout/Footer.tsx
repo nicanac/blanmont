@@ -41,6 +41,7 @@ export default async function Footer(): Promise<React.JSX.Element> {
         <TerritoryMap
           labels={2}
           marker="point"
+          preloaded={false}
           sheetClassName="w-(--sheet) left-[calc(62%-var(--sheet)/2)] top-[calc(46%-var(--sheet)/2)] sm:left-[calc(64%-var(--sheet)/2)]"
         />
         <div className="relative mx-auto flex h-full max-w-7xl items-end justify-between gap-6 px-4 pb-5 sm:px-6 lg:px-8">
