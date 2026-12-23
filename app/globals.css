@@ -884,11 +884,12 @@ time {
       animation-range: entry 0% entry 70%;
     }
 
-    /* The other plates slide in from the margin, one after the other. */
+    /* The other plates slide in from the margin, one after the other. At most the 1rem page gutter:
+       a longer slide makes a phone page scroll sideways. */
     @keyframes plate-slide {
       from {
         opacity: 0;
-        transform: translateX(1.25rem);
+        transform: translateX(1rem);
       }
     }
     .reveal-slide {

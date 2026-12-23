@@ -19,8 +19,55 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 ## [0.162.1] - 2026-12-23
 
+### Changed
+- perf(admin): the dashboard no longer loads every attendance sheet for nothing (`165e8b4c`)
+
 ### Fixed
-- fix: the 68 findings of the review of all screens (#647) (`165e8b4c`)
+- fix(profile): a cotisation paid for an earlier season shows as « Expirée » on the pass, the profile, the members list, the check-in and the statistics (`165e8b4c`)
+- fix(app): the message « Nouvelle version disponible » appears again after each update of the site (`165e8b4c`)
+- fix(admin): a role gives full access only with the exact name Président, Vice-Président, Admin or WebMaster, no longer with any name that contains one (`165e8b4c`)
+- fix(galerie): albums reserved for members show a lock instead of a broken picture (`165e8b4c`)
+- fix(sondage): the form warns before a new poll closes the open poll of the same weekend and its answers (`165e8b4c`)
+- fix(privacy): the names of the season's top three on the year page are shown to signed-in members only (`165e8b4c`)
+- fix(admin): the season table of the Carré Vert scrolls inside its card and no longer widens the whole page (`165e8b4c`)
+- fix(profile): a phone number that cannot be dialled is refused, for the member and for the emergency contact (`165e8b4c`)
+- fix(home): without a ride in the calendar, the next Saturday shows its winter departure at 13h00 instead of 8h30 (`165e8b4c`)
+- fix(calendar): a new ride needs a date and a real departure time, and the form asks before a second ride on the same day (`165e8b4c`)
+- fix(admin): the edit page of a deleted ride or member says so instead of showing an empty form (`165e8b4c`)
+- fix(leaderboard): riders ticked ahead of a ride count from the ride's day on, the new season has its tab from 1 January and visitors no longer read « 0 membres » (`165e8b4c`)
+- fix(sondage): the poll list in the administration no longer counts absent members as participants (`165e8b4c`)
+- fix(traces): a route without a linked ride no longer says that it was never ridden (`165e8b4c`)
+- fix(ui): routes with the same number of votes show the same percentage (`165e8b4c`)
+- fix(home): the weather says « indisponible » when the forecast could not be loaded, and « J-14 » only when it is too early (`165e8b4c`)
+- fix(sondage): the outfit advice says that its temperature is the felt one (`165e8b4c`)
+- fix(landing): the FAQ of Rejoindre names the insurances of the FFBC affiliation: civil liability and bodily injury (`165e8b4c`)
+- fix(privacy): the privacy page gives the real length of a session: 14 days (`165e8b4c`)
+- fix(admin): the settings, tours and poll guide give the rules of the Sécurité page for groups of 15 riders and more, and the real hour of the automatic poll (`165e8b4c`)
+- fix(ui): the list of the « Coureur du jour » shows the groups as GR1 to GR4 (`165e8b4c`)
+- fix(le-club): the captains of each group come from the members' records, so Gravel and GR3 can have theirs (`165e8b4c`)
+- fix(nav): the menu no longer covers the icons on small laptops: below 1280 px it becomes the phone menu, and « Mon compte » stays on one line (`165e8b4c`)
+- fix(admin): the dashboard and the top bar fit on a phone, and the low stock tile has the right colour (`165e8b4c`)
+- fix(sondage): the slots and groups table shows every club group, Gravel included, and says when it scrolls on a phone (`165e8b4c`)
+- fix(calendrier): on a phone the season strip opens on the current month (`165e8b4c`)
+- fix(nav): messages appear under the menu bar and no longer hide the buttons at the bottom of the page (`165e8b4c`)
+- fix(nav): page titles no longer break inside a long word, nor in « week-end » (`165e8b4c`)
+- fix(ui): every page has its own name in the browser tab, in the back office too (`165e8b4c`)
+- fix(leaderboard): on a phone the seasons, « Panthéon » and the month letters are no longer cut or on top of each other (`165e8b4c`)
+- fix(mobile): « Gravel » no longer covers its title on Le Club, and Members, the route albums and the route comparison fit a small phone (`165e8b4c`)
+- fix(home): once you have answered the poll, the button says « Ma réponse » or « Modifier ma réponse » instead of « J'ai voté » (`165e8b4c`)
+- fix(admin): editing a ride or an article shows its stored group or category instead of « Sélectionner… » (`165e8b4c`)
+- fix(admin): an unknown record or address keeps the back-office menu and says how to go back (`165e8b4c`)
+- fix(admin): the address of the club, dates, poll titles, activity labels and terrain are written as on the rest of the site (`165e8b4c`)
+- fix(changelog): every part of the site has a French name on this page, and a technical version says so (`165e8b4c`)
+- fix(annee): a year without rides no longer describes a film, and the number of routes is left out when none is linked (`165e8b4c`)
+- fix(retours): members who cannot see the reports get the usual page header and the way to send a remark (`165e8b4c`)
+- fix(admin): the marks of the season are wide enough to touch, and the buttons and switch of the equipment pages read well in dark mode (`165e8b4c`)
+- fix(a11y): badges, labels and links that were too pale are easier to read, in light and dark mode, and lists and titles are announced in the right order (`165e8b4c`)
+
+### Chores
+- test(repo): type-check all the tests again, freeze their season, and match the e2e suite to the current site (`165e8b4c`)
+- chore(super-board): build tickets from master, the staging branch is abandoned (`165e8b4c`)
+- docs(pwa): how the new version prompt compares builds (`165e8b4c`)
 ## [0.162.0] - 2026-12-23
 
 ### Added

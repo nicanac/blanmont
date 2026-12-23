@@ -35,6 +35,12 @@ describe('Sheet choreography (home page motion)', () => {
     expect(block.slice(0, supportsAt)).toContain('.rise-in {');
   });
 
+  it('slides in from inside the 1rem page gutter, so a phone page never scrolls sideways', () => {
+    const offsets = [...block.matchAll(/translateX\((-?[\d.]+)rem\)/g)].map((m) => Math.abs(Number(m[1])));
+    expect(offsets.length).toBeGreaterThan(0);
+    for (const offset of offsets) expect(offset).toBeLessThanOrEqual(1);
+  });
+
   it('only moves transform and opacity (compositor properties)', () => {
     const keyframes = [...block.matchAll(/@keyframes [\w-]+ \{([\s\S]*?)\n    \}|@keyframes [\w-]+ \{([\s\S]*?)\n  \}/g)]
       .map((m) => m[1] ?? m[2] ?? '')
