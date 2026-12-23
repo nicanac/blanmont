@@ -13,6 +13,22 @@ One timeline, two outputs:
 | The page | Scroll: the film section is `duration × 100 px` tall, its sticky stage plays the second the scroll has reached. Reduced motion: the last frame, no scrubbing. |
 | MP4 | HyperFrames seeks the same renderer frame by frame (`hf-seek` and a paused GSAP timeline). |
 
+## A season with a finished video
+
+A season listed in `app/lib/year-video.ts` opens on its video (`film/YearVideo.tsx`, files in
+`public/films/`) in place of the scroll-driven film; the season's detail follows either one. 2026 has
+one: 52 s, 1080p, with sound. It is a HyperFrames project kept outside this repository.
+
+- The player never starts by itself, and loads only the poster and the file's header before that.
+- A video's figures do not follow the season: `figuresAsOf` is printed under it.
+- To replace one, export H.264 at 30 fps with `-movflags +faststart` and no metadata, under 16 MB, and give
+  it a new file name: `/films/*` is cached for a year.
+
+```bash
+ffmpeg -i master.mp4 -vf fps=30 -c:v libx264 -preset slower -crf 30 -pix_fmt yuv420p \
+  -c:a aac -b:a 128k -movflags +faststart -map_metadata -1 public/films/annee-2026-v2.mp4
+```
+
 ## Files
 
 | File | Role |

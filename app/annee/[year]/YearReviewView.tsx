@@ -6,8 +6,10 @@ import { ArrowRightIcon } from '@heroicons/react/24/outline';
 import type { YearReview, YearReviewRide } from '@/app/lib/year-review';
 import type { YearFilmData } from '@/app/lib/year-film';
 import { buildStorySteps, type StoryStep } from '@/app/lib/year-review-story';
+import type { YearVideoFile } from '@/app/lib/year-video';
 import { cn } from '@/app/utils/cn';
 import YearFilm from './film/YearFilm';
+import YearVideo from './film/YearVideo';
 
 const nf = new Intl.NumberFormat('fr-BE');
 const nf1 = new Intl.NumberFormat('fr-BE', { maximumFractionDigits: 1 });
@@ -211,11 +213,15 @@ function StepContent({ step, review, firstOfKind }: { step: StoryStep; review: Y
         </>
       );
     }
-    case 'routes':
+    case 'routes': {
+      // Every course ridden once is a season without a favourite: nothing is ranked then.
+      const ranked = review.favouriteRoutes.some((id) => review.routes[id].rides > 1);
       return (
         <>
-          <h2 className={sectionTitle}>Les parcours préférés</h2>
-          <p className={cn(body, 'mt-4')}>Les routes que le peloton a le plus roulées, en rouge plein sur la feuille.</p>
+          <h2 className={sectionTitle}>{ranked ? 'Les parcours préférés' : 'Les parcours'}</h2>
+          <p className={cn(body, 'mt-4')}>
+            {ranked ? 'Les routes que le peloton a le plus roulées, en rouge plein sur la feuille.' : 'Des routes de la saison, roulées une fois chacune.'}
+          </p>
           <ol className="mt-8 border-t-2 border-ink dark:border-snow-2">
             {review.favouriteRoutes.map((id) => {
               const route = review.routes[id];
@@ -255,6 +261,7 @@ function StepContent({ step, review, firstOfKind }: { step: StoryStep; review: Y
           </Link>
         </>
       );
+    }
     case 'end':
       return (
         <>
@@ -283,12 +290,19 @@ function StepContent({ step, review, firstOfKind }: { step: StoryStep; review: Y
   }
 }
 
-export default function YearReviewView({ review, film }: { review: YearReview; film: YearFilmData }): React.ReactElement {
+type YearReviewViewProps = {
+  review: YearReview;
+  film: YearFilmData;
+  /** The season's video, when one was made: it opens the page in place of the scroll-driven film. */
+  video?: YearVideoFile | null;
+};
+
+export default function YearReviewView({ review, film, video }: YearReviewViewProps): React.ReactElement {
   const steps = useMemo(() => buildStorySteps(review), [review]);
 
   return (
     <>
-      <YearFilm data={film} />
+      {video ? <YearVideo year={review.year} video={video} /> : <YearFilm data={film} />}
       <section aria-label={`La saison ${review.year} en détail`} className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
         <p className={label}>La saison en détail</p>
         <div className="mt-6">

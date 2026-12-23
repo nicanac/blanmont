@@ -3,6 +3,7 @@ import polyline from '@mapbox/polyline';
 import {
   MAX_PATH_POINTS,
   buildYearReview,
+  courseName,
   defaultReviewYear,
   frenchDay,
   isReviewYear,
@@ -50,6 +51,8 @@ describe('pathCentre', () => {
 describe('dates and years', () => {
   it('prints Brussels days in French', () => {
     expect(frenchDay('2026-06-14')).toBe('14 juin');
+    expect(frenchDay('2026-08-01')).toBe('1er août');
+    expect(frenchDay('2026-08-11')).toBe('11 août');
     expect(frenchDay('not-a-date')).toBe('not-a-date');
   });
 
@@ -94,7 +97,14 @@ describe('buildYearReview', () => {
     const { biggestPeloton, longest, toughest } = review.records;
     expect(review.rides[biggestPeloton!.ride].riders).toBe(Math.max(...review.rides.map((r) => r.riders)));
     expect(review.rides[longest!.ride].distance).toBe(Math.max(...review.rides.map((r) => r.distance)));
-    expect(review.rides[toughest!.ride].elevation).toBe(Math.max(...review.rides.map((r) => r.elevation)));
+    expect(review.rides[toughest!.ride].elevation).toBe(Math.max(...review.rides.filter((r) => r.routeId).map((r) => r.elevation)));
+  });
+
+  it('gives no climbing record to a ride whose climb is only estimated', () => {
+    const untraced = buildYearReview({ ...data, traces: [] });
+    expect(untraced.rides.some((r) => r.elevation > 0)).toBe(true);
+    expect(untraced.records.toughest).toBeNull();
+    expect(untraced.records.longest).not.toBeNull();
   });
 
   it('orders favourite courses by rides and rates only this season', () => {
@@ -118,6 +128,20 @@ describe('buildYearReview', () => {
     expect(r.totals.rides).toBe(review.totals.rides);
     expect(Object.keys(r.routes)).toHaveLength(0);
     expect(r.rides.every((ride) => ride.routeId === null)).toBe(true);
+  });
+});
+
+describe('courseName', () => {
+  it.each([
+    ['Copie de TOUR DE THUDINIE FFBC 2026 133 KMS 1343 m-15556897-25152540', 'TOUR DE THUDINIE FFBC 2026'],
+    ['La bleue 124 2026-23785558', 'La bleue 124 2026'],
+    ['116k Minsart 2026', 'Minsart 2026'],
+    ['NordEst Tirlemont 105km', 'NordEst Tirlemont'],
+    ['GR 53 Meerdael', 'GR 53 Meerdael'],
+    ['Les 3 vallées', 'Les 3 vallées'],
+    ['100 km', '100 km'],
+  ])('%s reads « %s »', (raw, name) => {
+    expect(courseName(raw)).toBe(name);
   });
 });
 
