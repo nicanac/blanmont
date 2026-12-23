@@ -14,7 +14,7 @@ import GroupShareBar from './GroupShareBar';
 interface WeekendBoardProps {
   poll: WeekendPoll | null;
   tally: PollTally;
-  /** The signed-in member already answered the open poll: the action reads "J'ai voté". */
+  /** The signed-in member already answered the open poll: the action reads « Modifier ma réponse ». */
   hasVoted?: boolean;
 }
 
@@ -111,7 +111,7 @@ export default function WeekendBoard({
               href="/sondage"
               className="group inline-flex min-h-[48px] items-center gap-2.5 rounded-md bg-brand px-6 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] transition-colors hover:bg-brand-strong"
             >
-              {open ? (hasVoted ? "J'ai voté" : 'Répondre au sondage') : 'Voir le sondage'}
+              {open ? (hasVoted ? 'Modifier ma réponse' : 'Répondre au sondage') : 'Voir le sondage'}
               <ArrowRightIcon
                 className="size-4 transition-transform duration-300 ease-(--ease-plot) group-hover:translate-x-1"
                 aria-hidden="true"

@@ -14,7 +14,6 @@ const samplePoll: WeekendPoll = {
   weekendIsoDate: '2026-09-26',
   status: 'active',
   createdAt: '2026-09-21T08:00:00Z',
-  createdBy: 'admin',
 };
 
 const sampleTally: PollTally = {
@@ -30,6 +29,8 @@ const sampleTally: PollTally = {
     C: 1,
     VTT: 0,
     Gravel: 1,
+    BC: 0,
+    Autre: 0,
   },
 };
 
@@ -82,10 +83,10 @@ describe('WeekendBoard Component (app/components/home/WeekendBoard.tsx)', () => 
     expect(screen.getByText('Week-end du 26 septembre')).toBeInTheDocument();
   });
 
-  it('turns "Répondre au sondage" into "J\'ai voté" once the member has answered', () => {
+  it('turns "Répondre au sondage" into « Modifier ma réponse » once the member has answered', () => {
     render(<WeekendBoard poll={samplePoll} tally={sampleTally} hasVoted />);
 
-    expect(screen.getByRole('link', { name: /J'ai voté/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Modifier ma réponse/i })).toHaveAttribute(
       'href',
       '/sondage'
     );
@@ -116,7 +117,7 @@ describe('WeekendBoard Component (app/components/home/WeekendBoard.tsx)', () => 
       both: 0,
       absent: 0,
       riders: 0,
-      byGroup: { A: 0, B: 0, C: 0, VTT: 0, Gravel: 0 },
+      byGroup: { A: 0, B: 0, C: 0, VTT: 0, Gravel: 0, BC: 0, Autre: 0 },
     };
 
     render(<WeekendBoard poll={samplePoll} tally={emptyTally} />);
