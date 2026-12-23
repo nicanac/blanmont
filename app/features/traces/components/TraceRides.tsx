@@ -159,7 +159,7 @@ export default function TraceRides({ rides, todayIso }: TraceRidesProps): React.
       {total === 0 ? (
         <p className="flex items-center gap-2 rounded-sm border border-dashed border-line px-4 py-3 text-sm text-ink-3 dark:border-night-line dark:text-snow-3">
           <CalendarDaysIcon className="size-4 shrink-0" aria-hidden="true" />
-          Ce parcours n’a pas encore été programmé au calendrier du club.
+          Aucune sortie du calendrier du club n’est liée à ce parcours.
         </p>
       ) : (
         <>
