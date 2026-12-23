@@ -52,6 +52,12 @@ describe('NextRideCard component', () => {
     expect(container.firstChild).toBeNull();
   });
 
+  it('renders null on the visitors’ homepage as the server sees it (rewritten to /accueil-visiteur)', () => {
+    vi.mocked(usePathname).mockReturnValue('/accueil-visiteur');
+    const { container } = render(<NextRideCard nextRide={sampleRide} />);
+    expect(container.firstChild).toBeNull();
+  });
+
   it('renders summary information when collapsed', () => {
     render(<NextRideCard nextRide={sampleRide} />);
 
