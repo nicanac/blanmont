@@ -14,6 +14,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.161.0] - 2026-12-23
+
+### Added
+- feat(le-club): the 2026 year page opens on a 52-second film of the season (#645) (`2fc9f0d0`)
 ## [0.160.1] - 2026-12-22
 
 ### Chores
