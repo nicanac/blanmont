@@ -4,6 +4,7 @@ import React, { use, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import AdminPageHeader from '../../../components/AdminPageHeader';
+import AdminRecordUnavailable, { type RecordLoadFailure } from '../../../components/AdminRecordUnavailable';
 import AdminFormActions from '../../../components/AdminFormActions';
 import MemberBadgePanel from './MemberBadgePanel';
 import MemberFormFields, {
@@ -21,6 +22,7 @@ export default function EditMemberPage({ params }: EditMemberPageProps): React.R
   const { id } = use(params);
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
+  const [failure, setFailure] = useState<RecordLoadFailure | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState<MemberFormData>(EMPTY_MEMBER_FORM);
 
@@ -43,16 +45,20 @@ export default function EditMemberPage({ params }: EditMemberPageProps): React.R
             stravaId: data.stravaId || '',
             role: data.role || ['Member'],
             cotisation2026Status: data.cotisation2026Status || 'pending',
-            cotisation2026PaidAt: data.cotisation2026PaidAt || '',
+            // A date field shows nothing for a full timestamp, which older records hold.
+            cotisation2026PaidAt: (data.cotisation2026PaidAt || '').slice(0, 10),
             ffbcLicenseNumber: data.ffbcLicenseNumber || '',
             iceContactName: data.iceContactName || '',
             iceContactPhone: data.iceContactPhone || '',
             iceRelationship: data.iceRelationship || '',
             preferredGroup: data.preferredGroup || '',
           });
+        } else {
+          setFailure(response.status === 404 ? 'missing' : 'failed');
         }
       } catch (error) {
         console.error('Error fetching member:', error);
+        setFailure('failed');
       } finally {
         setIsLoading(false);
       }
@@ -91,7 +97,9 @@ export default function EditMemberPage({ params }: EditMemberPageProps): React.R
         router.push('/admin/members');
         router.refresh();
       } else {
-        toast.error('Erreur lors de la mise à jour du membre');
+        // 400/403/404 carry a French reason, e.g. a member deleted meanwhile.
+        const body = [400, 403, 404].includes(response.status) ? await response.json().catch(() => null) : null;
+        toast.error(body?.error || 'Erreur lors de la mise à jour du membre');
       }
     } catch (error) {
       console.error('Error updating member:', error);
@@ -106,6 +114,17 @@ export default function EditMemberPage({ params }: EditMemberPageProps): React.R
       <div className="flex items-center justify-center py-12">
         <Spinner size="md" />
       </div>
+    );
+  }
+
+  if (failure) {
+    return (
+      <AdminRecordUnavailable
+        failure={failure}
+        missingTitle="Ce membre n’existe plus"
+        backHref="/admin/members"
+        backLabel="Retour à l’annuaire"
+      />
     );
   }
 

@@ -80,6 +80,8 @@ export async function PUT(request: NextRequest, context: RouteContext): Promise<
     }
     const db = getAdminDatabase();
     const stored = (await db.ref(`members/${id}`).once('value')).val();
+    // `update` on a missing record would create a half-empty member.
+    if (!stored) return NextResponse.json({ error: 'Ce membre n’existe plus.' }, { status: 404 });
     const denial = delegatedMemberChangeError(authCheck.user, stored, data);
     if (denial) {
       // An owner or admin account stays shielded from a delegate, except for its cotisation (the Secrétaire
@@ -99,7 +101,7 @@ export async function PUT(request: NextRequest, context: RouteContext): Promise<
 
     const nextRoles = Array.isArray(data.role) ? uniqueRoles(data.role) : null;
     // Decided before the write: the roles the member signed in with are the ones on record right now.
-    const rolesChanged = Boolean(nextRoles && stored && !sameRoles(stored.role, nextRoles));
+    const rolesChanged = Boolean(nextRoles && !sameRoles(stored.role, nextRoles));
     await db.ref(`members/${id}`).update({
       ...data,
       ...(nameFromParts ? { name: nameFromParts } : {}),
