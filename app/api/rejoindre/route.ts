@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { CYCLING_GROUPS } from '@/app/constants/cycling';
 import { createTrialRequest } from '@/app/lib/firebase/trial-requests';
 import { composeMemberName, splitMemberName } from '@/app/lib/member-name';
+import { getBrusselsTodayIso } from '@/app/utils/date';
 
 const namePart = (label: string): z.ZodString =>
   z.string().trim().min(1, `${label} requis`).max(80, `${label} trop long`);
@@ -15,7 +16,13 @@ const TrialRequestSchema = z.object({
   preferredGroup: z.enum(CYCLING_GROUPS),
   bikeType: z.enum(['Route', 'VTT', 'Gravel', 'VAE']),
   experienceLevel: z.enum(['Débutant', 'Intermédiaire', 'Confirmé', 'Compétiteur']),
-  firstRideDate: z.string().optional(),
+  // The field is optional: the form sends an empty string when it is left blank.
+  firstRideDate: z
+    .union([
+      z.literal(''),
+      z.iso.date('Date invalide').refine((day) => day >= getBrusselsTodayIso(), 'Choisissez une date à venir'),
+    ])
+    .optional(),
   message: z.string().max(1000).optional(),
 });
 

@@ -1,10 +1,14 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { POST } from '@/app/api/rejoindre/route';
 import * as trialRequestsDb from '@/app/lib/firebase/trial-requests';
 
 describe('POST /api/rejoindre', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.useFakeTimers({ now: new Date('2026-04-20T10:00:00Z'), toFake: ['Date'] });
   });
 
   it('rejects incomplete payload with 400 and validation errors', async () => {
@@ -26,6 +30,32 @@ describe('POST /api/rejoindre', () => {
     const json = await response.json();
     expect(json.error).toBe('Données invalides');
     expect(json.details).toBeDefined();
+  });
+
+  it.each([
+    ['1984-06-01', 400],
+    ['2026-04-19', 400],
+    ['01/05/2026', 400],
+    ['2026-04-20', 200],
+    ['', 200],
+  ])('first ride on « %s »: %i', async (firstRideDate, status) => {
+    vi.spyOn(trialRequestsDb, 'createTrialRequest').mockResolvedValue({ id: 't' } as any);
+    const response = await POST(
+      new Request('http://localhost:3000/api/rejoindre', {
+        method: 'POST',
+        body: JSON.stringify({
+          firstName: 'Pierre',
+          lastName: 'Dupont',
+          email: 'pierre.dupont@example.com',
+          phone: '+32475123456',
+          preferredGroup: 'B',
+          bikeType: 'Route',
+          experienceLevel: 'Confirmé',
+          firstRideDate,
+        }),
+      })
+    );
+    expect(response.status).toBe(status);
   });
 
   it('saves valid trial request and returns 200 with confirmation message', async () => {
