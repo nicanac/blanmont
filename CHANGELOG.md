@@ -17,6 +17,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.162.2] - 2026-12-23
+
+### Fixed
+- fix(home): the home and year pages fit a phone, and one changelog line per fix of 0.162.1 (#648) (`3702dad4`)
 ## [0.162.1] - 2026-12-23
 
 ### Changed
