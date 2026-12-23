@@ -37,7 +37,7 @@ export default function CoverGroups({ traces, counts }: CoverGroupsProps): React
         return (
           <li
             key={g.id}
-            className="flex min-h-11 items-center gap-3.5 border-b border-line last:border-b-0 lg:min-h-10 dark:border-night-line"
+            className="flex min-h-11 items-center gap-2 border-b border-line last:border-b-0 sm:gap-3.5 lg:min-h-10 dark:border-night-line"
           >
             <RoadSwatch group={g.id} className="w-8" />
             <span className="min-w-12 font-bold text-ink dark:text-snow">
