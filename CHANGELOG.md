@@ -15,6 +15,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.162.0] - 2026-12-23
+
+### Added
+- feat(leaderboard): the ranking counts only the check-ins made on the website, the Google Sheet is no longer read (`e5c27b0a`)
+
+### Fixed
+- fix(home): the footer no longer flashes the next ride card when a visitor opens the home page (`0e8fbebd`)
+- fix(equipment): « Ajouter un équipement » opens the new article form instead of a not-found page (`3f0ccb7c`)
 ## [0.161.0] - 2026-12-23
 
 ### Added
