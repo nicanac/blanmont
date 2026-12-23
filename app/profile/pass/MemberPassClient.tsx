@@ -198,7 +198,11 @@ END:VCARD`;
     const toastId = toast.loading('Mise à jour de votre carte de membre...');
 
     try {
-      await updateMemberEmergencyAction(editForm);
+      const result = await updateMemberEmergencyAction(editForm);
+      if (!result.success) {
+        toast.error(result.error, { id: toastId });
+        return;
+      }
 
       setMemberData((prev) => (prev ? { ...prev, ...editForm } : null));
 

@@ -445,6 +445,21 @@ describe('Server Actions (app/actions.ts)', () => {
       );
     });
 
+    it('refuses a phone number nobody could dial, and says which field', async () => {
+      vi.spyOn(sessionModule, 'getSessionUser').mockResolvedValue({ id: 'mem-1', name: 'Julien' } as any);
+      const update = vi.fn();
+      const once = vi.fn().mockResolvedValue({ val: () => ({ phone: 'ancien numéro' }) });
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: vi.fn().mockReturnValue({ update, once }) } as any);
+
+      const ice = await updateMemberEmergencyAction({ phone: '0470 12 34 56', iceContactPhone: 'abc' });
+      expect(ice).toEqual({ success: false, error: expect.stringContaining('Contact d’urgence') });
+      expect(await updateMemberEmergencyAction({ phone: '12' })).toEqual({ success: false, error: expect.stringContaining('Votre GSM') });
+      expect(update).not.toHaveBeenCalled();
+
+      // A number stored before the check does not block the rest of the form, nor does an empty one.
+      expect(await updateMemberEmergencyAction({ phone: 'ancien numéro', iceContactPhone: '' })).toEqual({ success: true });
+    });
+
     it('throws if user is not authenticated', async () => {
       vi.spyOn(sessionModule, 'getSessionUser').mockResolvedValue(null);
 

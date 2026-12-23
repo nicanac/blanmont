@@ -8,6 +8,7 @@ import { getSessionUser } from '../lib/auth/session';
 import { signMemberTag } from '../lib/pointage-tag-server';
 import { getTagEpoch } from '../lib/badge';
 import { isBloodGroup } from '../lib/blood-group';
+import { isPhoneNumber, PHONE_ERROR } from '../lib/phone';
 import {
   UpdateMemberPhotoSchema,
   AppDashboardSchema,
@@ -134,7 +135,7 @@ export async function updateMemberEmergencyAction(payload: {
   preferredGroup?: CyclingGroup;
   phone?: string;
   ffbcLicenseNumber?: string;
-}) {
+}): Promise<{ success: true } | { success: false; error: string }> {
   const session = await getSessionUser();
   if (!session) {
     throw new Error('Vous devez être connecté.');
@@ -147,6 +148,16 @@ export async function updateMemberEmergencyAction(payload: {
   const changes = Object.fromEntries(
     allowed.filter((k) => typeof payload?.[k] === 'string').map((k) => [k, (payload[k] as string).slice(0, 200)])
   );
+  // Returned, not thrown: production hides the message of an error thrown by an action.
+  const wrongPhone = (['phone', 'iceContactPhone'] as const).filter((k) => changes[k]?.trim() && !isPhoneNumber(changes[k]));
+  if (wrongPhone.length > 0) {
+    // A number stored before this check stays: only a new wrong one is refused.
+    const stored = ((await db.ref(`members/${session.id}`).once('value')).val() ?? {}) as Record<string, unknown>;
+    const refused = wrongPhone.find((k) => changes[k] !== stored[k]);
+    if (refused) {
+      return { success: false, error: refused === 'phone' ? `Votre GSM : ${PHONE_ERROR}` : `Contact d’urgence : ${PHONE_ERROR}` };
+    }
+  }
   // Blood group: only a known value is kept; anything else (including "") clears it.
   const bloodGroup = typeof payload?.bloodGroup === 'string' ? (isBloodGroup(payload.bloodGroup) ? payload.bloodGroup : '') : undefined;
   await db.ref(`members/${session.id}`).update({

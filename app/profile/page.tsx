@@ -212,7 +212,11 @@ export default function ProfilePage(): React.ReactElement | null {
     e.preventDefault();
     setIsSavingEmergency(true);
     try {
-      await updateMemberEmergencyAction(emergencyForm);
+      const result = await updateMemberEmergencyAction(emergencyForm);
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
       setProfileData((prev) => ({ ...prev, ...emergencyForm }));
       setIsEditingEmergency(false);
       toast.success('Coordonnées d’urgence mises à jour.');
