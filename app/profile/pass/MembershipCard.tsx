@@ -3,8 +3,8 @@ import { CheckCircleIcon, ClockIcon, IdentificationIcon, PencilSquareIcon } from
 import { PHOTO_WIDTH } from '@/app/lib/cloudinary-url';
 import { MemberAvatar } from '@/app/components/ui/MemberAvatar';
 import { ClubCrestIcon } from '@/app/components/ui/CyclingIcons';
-import { formatPassDate, passValidityLabel } from '@/app/lib/member-pass';
-import type { CotisationStatus, MemberPassData } from './pass-types';
+import { cotisationValidity, formatPassDate, passValidityLabel, type CotisationState } from '@/app/lib/member-pass';
+import type { MemberPassData } from './pass-types';
 
 /** The official membership card: club band, photo and identity, cotisation and FFBC licence, validity. */
 export default function MembershipCard({
@@ -12,7 +12,7 @@ export default function MembershipCard({
   season,
   roles,
   groupName,
-  cotisationStatus,
+  cotisation,
   hasLicense,
   onEdit,
 }: {
@@ -20,7 +20,7 @@ export default function MembershipCard({
   season: number;
   roles: string;
   groupName: string;
-  cotisationStatus: CotisationStatus;
+  cotisation: CotisationState;
   hasLicense: boolean;
   onEdit: () => void;
 }): React.ReactElement {
@@ -97,17 +97,17 @@ export default function MembershipCard({
             Cotisation annuelle
           </span>
           <div>
-            {cotisationStatus === 'paid' ? (
+            {cotisation === 'a-jour' ? (
               <div className="flex items-center gap-1.5 text-vert-strong dark:text-vert-vif font-bold">
                 <CheckCircleIcon className="h-4 w-4 shrink-0 text-vert dark:text-vert-vif" />
                 <span>En règle pour la saison</span>
               </div>
-            ) : cotisationStatus === 'honorary' ? (
+            ) : cotisation === 'honneur' ? (
               <div className="flex items-center gap-1.5 text-vert-strong dark:text-vert-vif font-bold">
                 <CheckCircleIcon className="h-4 w-4 shrink-0 text-vert dark:text-vert-vif" />
                 <span>Membre d&apos;Honneur</span>
               </div>
-            ) : cotisationStatus === 'exempt' ? (
+            ) : cotisation === 'non-affilie' ? (
               <div className="flex items-center gap-1.5 text-ink-2 dark:text-snow-2 font-bold">
                 <CheckCircleIcon className="h-4 w-4 shrink-0 text-ink-3" />
                 <span>Statut : Non affilié</span>
@@ -115,10 +115,15 @@ export default function MembershipCard({
             ) : (
               <div className="flex items-center gap-1.5 text-ambre-ink dark:text-ambre font-bold">
                 <ClockIcon className="h-4 w-4 shrink-0 text-ambre-ink dark:text-ambre" />
-                <span>Cotisation en attente</span>
+                <span>{cotisation === 'expiree' ? 'Cotisation expirée' : 'Cotisation en attente'}</span>
               </div>
             )}
           </div>
+          {cotisation === 'expiree' && (
+            <p className="text-xs text-ink-3 dark:text-snow-3 tabular-nums">
+              {cotisationValidity(cotisation, memberData.cotisation2026PaidAt, season)}
+            </p>
+          )}
           {memberData.cotisation2026PaidAt && (
             <p className="text-xs text-ink-3 dark:text-snow-3 tabular-nums">
               Enregistrée le {formatPassDate(memberData.cotisation2026PaidAt)}
@@ -159,7 +164,9 @@ export default function MembershipCard({
           <IdentificationIcon className="h-4 w-4 text-brand" />
           Carte de membre numérique
         </span>
-        <span className="tabular-nums">{passValidityLabel(season)}</span>
+        <span className="tabular-nums">
+          {cotisation === 'expiree' ? `À renouveler pour ${season}` : passValidityLabel(season)}
+        </span>
       </div>
     </div>
   );

@@ -14,6 +14,7 @@ import {
 import { PHOTO_WIDTH } from '../lib/cloudinary-url';
 import { MemberAvatar } from '../components/ui/MemberAvatar';
 import { rolesLabel } from '../constants/roles';
+import { memberCotisationState } from '../lib/member-pass';
 import { SheetHeader } from '../components/carte/SheetHeader';
 import Link from 'next/link';
 import {
@@ -142,6 +143,7 @@ export default function ProfilePage(): React.ReactElement | null {
 
   const [profileData, setProfileData] = useState<{
     cotisation2026Status?: 'paid' | 'pending' | 'exempt' | 'honorary';
+    cotisation2026PaidAt?: string;
     ffbcLicenseNumber?: string;
     iceContactName?: string;
     iceContactPhone?: string;
@@ -227,7 +229,7 @@ export default function ProfilePage(): React.ReactElement | null {
   };
 
   const roleText = rolesLabel(user.role);
-  const cotisationStatus = profileData?.cotisation2026Status || 'pending';
+  const cotisation = memberCotisationState(profileData ?? {});
   const hasIce = Boolean(profileData?.iceContactName && profileData?.iceContactPhone);
   const completeness = profileCompleteness({
     photoUrl: user.avatarUrl,
@@ -311,21 +313,21 @@ export default function ProfilePage(): React.ReactElement | null {
             <div className="pt-4 border-t border-paper-2 dark:border-night-line space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">Cotisation annuelle</span>
-                {cotisationStatus === 'paid' ? (
+                {cotisation === 'a-jour' ? (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-vert-tint text-vert-strong border border-vert/30 dark:bg-vert-strong/40 dark:text-vert-vif dark:border-vert/40">
                     <CheckCircleIcon className="h-3.5 w-3.5" /> En règle
                   </span>
-                ) : cotisationStatus === 'honorary' ? (
+                ) : cotisation === 'honneur' ? (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-vert-tint text-vert-strong border border-vert/30 dark:bg-vert-strong/40 dark:text-vert-vif dark:border-vert/40">
                     <CheckCircleIcon className="h-3.5 w-3.5" /> Membre d&apos;Honneur
                   </span>
-                ) : cotisationStatus === 'exempt' ? (
+                ) : cotisation === 'non-affilie' ? (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-paper-2 text-ink-2 border border-line dark:bg-night-3 dark:text-snow-2 dark:border-night-line">
                     Non affilié
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-ambre/10 text-ambre-ink border border-ambre/40 dark:bg-ambre-ink/40 dark:text-ambre dark:border-ambre/40">
-                    <ClockIcon className="h-3.5 w-3.5" /> En attente
+                    <ClockIcon className="h-3.5 w-3.5" /> {cotisation === 'expiree' ? 'Expirée' : 'En attente'}
                   </span>
                 )}
               </div>

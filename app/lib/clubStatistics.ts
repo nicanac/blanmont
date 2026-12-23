@@ -7,6 +7,7 @@ import {
   getPossibleCarresCount,
 } from './carreVert';
 import { carreVertStandings } from './carre-vert-attendance';
+import { clubSeasonYear, memberCotisationState } from './member-pass';
 import { csvCell, escapeCsvFormula } from './csv';
 
 export interface ProcessedMemberRank {
@@ -846,11 +847,14 @@ export function computeClubStatistics(params: {
   let ffbcLicensedCount = 0;
   let stravaLinkedCount = 0;
   const rolesMap = new Map<string, number>();
+  const cotisationSeason = clubSeasonYear();
 
   members.forEach((m) => {
-    if (m.cotisation2026Status === 'paid') cotisationPaid++;
-    else if (m.cotisation2026Status === 'exempt') cotisationExempt++;
-    else if (m.cotisation2026Status === 'honorary') cotisationHonorary++;
+    // A payment for an earlier season is still to renew: it counts with the pending ones.
+    const cotisation = memberCotisationState(m, cotisationSeason);
+    if (cotisation === 'a-jour') cotisationPaid++;
+    else if (cotisation === 'non-affilie') cotisationExempt++;
+    else if (cotisation === 'honneur') cotisationHonorary++;
     else cotisationPending++;
 
     if (m.ffbcLicenseNumber && m.ffbcLicenseNumber.trim().length > 0) {

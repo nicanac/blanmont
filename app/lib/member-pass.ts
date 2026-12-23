@@ -45,28 +45,51 @@ export const COTISATION_STATE_LABEL: Record<CotisationState, string> = {
   'non-affilie': 'Non affilié',
 };
 
-/** Year of a stored date (ISO « 2026-01-16… » or typed « 16/01/2026 »), null when none. */
-function yearOf(raw?: string | null): number | null {
-  const match = raw ? /\b(\d{4})\b/.exec(raw) : null;
-  return match ? Number(match[1]) : null;
+/** Season of a payment stored without a date: those records predate the 2027 season. */
+const UNDATED_PAYMENT_SEASON = 2026;
+
+/** From this month on, a payment is for the next season (the next year's bulletin is open). */
+const NEXT_SEASON_FROM_MONTH = 11;
+
+/** Year and month of a stored date (ISO « 2026-01-16… » or typed « 16/01/2026 »), null when none. */
+function paymentMonth(raw?: string | null): { year: number; month: number } | null {
+  const text = raw?.trim() ?? '';
+  const iso = /^(\d{4})-(\d{2})/.exec(text);
+  if (iso) return { year: Number(iso[1]), month: Number(iso[2]) };
+  const typed = /^\d{1,2}[/.-](\d{1,2})[/.-](\d{4})$/.exec(text);
+  if (typed) return { year: Number(typed[2]), month: Number(typed[1]) };
+  const year = /\b(\d{4})\b/.exec(text);
+  return year ? { year: Number(year[1]), month: 1 } : null;
+}
+
+/** Last season a payment covers: its own year, or the next one when it is made in November or December. */
+export function cotisationPaidThrough(paidAt?: string | null): number {
+  const paid = paymentMonth(paidAt);
+  if (!paid) return UNDATED_PAYMENT_SEASON;
+  return paid.month >= NEXT_SEASON_FROM_MONTH ? paid.year + 1 : paid.year;
 }
 
 /**
- * The cotisation for `season`: paid in an earlier season (the stored key keeps its 2026 name)
- * is « expirée », a payment with no date counts for the season, nothing recorded is « en attente ».
+ * The cotisation for `season`: a payment that only covers an earlier season (the stored key keeps
+ * its 2026 name) is « expirée », nothing recorded is « en attente ».
  */
 export function cotisationState(
-  status: CotisationStatus | undefined,
-  paidAt: string | undefined,
+  status: string | null | undefined,
+  paidAt: string | null | undefined,
   season: number
 ): CotisationState {
   if (status === 'honorary') return 'honneur';
   if (status === 'exempt') return 'non-affilie';
-  if (status === 'paid') {
-    const year = yearOf(paidAt);
-    return year !== null && year < season ? 'expiree' : 'a-jour';
-  }
+  if (status === 'paid') return cotisationPaidThrough(paidAt) < season ? 'expiree' : 'a-jour';
   return 'en-attente';
+}
+
+/** `cotisationState` of a member record, for the season in progress unless told otherwise. */
+export function memberCotisationState(
+  member: { cotisation2026Status?: string | null; cotisation2026PaidAt?: string | null },
+  season: number = clubSeasonYear()
+): CotisationState {
+  return cotisationState(member.cotisation2026Status, member.cotisation2026PaidAt, season);
 }
 
 /** One line under the chip: the validity of a paid cotisation, or what is missing. */
@@ -77,7 +100,7 @@ export function cotisationValidity(state: CotisationState, paidAt: string | unde
     case 'honneur':
       return passValidityLabel(season);
     case 'expiree':
-      return `Dernière cotisation : ${yearOf(paidAt)}. À renouveler pour ${season}.`;
+      return `Dernière cotisation : ${cotisationPaidThrough(paidAt)}. À renouveler pour ${season}.`;
     case 'en-attente':
       return `Cotisation ${season} pas encore enregistrée par le trésorier.`;
     case 'non-affilie':

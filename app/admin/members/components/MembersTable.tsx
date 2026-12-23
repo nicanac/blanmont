@@ -36,6 +36,7 @@ import FilterChips from '../../components/FilterChips';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import MembersCsvActions from './MembersCsvActions';
 import { memberNameParts } from '@/app/lib/member-name';
+import { memberCotisationState, type CotisationState } from '@/app/lib/member-pass';
 import { foldSearchText } from '@/app/lib/search-fold';
 import { useTableSort } from '../../components/useTableSort';
 import { SortableTh, TableSortPicker, TableSortStatus } from '../../components/SortableTable';
@@ -50,7 +51,19 @@ type MemberTabFilter = 'all' | 'capitaines' | 'bureau' | 'admin' | 'paid' | 'pen
 type MemberSortKey = 'nom' | 'prenom' | 'email' | 'roles' | 'groupe' | 'cotisation' | 'ice';
 
 /** Cotisation order: settled first, then honorary, not affiliated, still to pay. */
-const COTISATION_RANK: Record<string, number> = { paid: 0, honorary: 1, exempt: 2 };
+const COTISATION_RANK: Record<CotisationState, number> = {
+  'a-jour': 0,
+  honneur: 1,
+  'non-affilie': 2,
+  expiree: 3,
+  'en-attente': 4,
+};
+
+/** Still to pay for the season in progress: nothing recorded, or paid for an earlier season only. */
+function owesCotisation(member: Member): boolean {
+  const state = memberCotisationState(member);
+  return state === 'en-attente' || state === 'expiree';
+}
 
 function nameKey(member: Member): [string, string] {
   const { firstName, lastName } = memberNameParts(member);
@@ -66,7 +79,7 @@ const MEMBER_SORT_COLUMNS: SortColumns<Member, MemberSortKey> = {
   groupe: { label: 'Groupe', value: (m) => [m.preferredGroup ? 0 : 1, m.preferredGroup ?? '', ...nameKey(m)] },
   cotisation: {
     label: 'Cotisation',
-    value: (m) => [COTISATION_RANK[m.cotisation2026Status ?? ''] ?? 3, ...nameKey(m)],
+    value: (m) => [COTISATION_RANK[memberCotisationState(m)], ...nameKey(m)],
   },
   // Filled-in emergency contacts first (by contact name), missing ones last.
   ice: { label: 'Sécurité ICE', value: (m) => [m.iceContactPhone ? 0 : 1, m.iceContactName, ...nameKey(m)] },
@@ -133,11 +146,11 @@ export default function MembersTable({ initialMembers }: MembersTableProps): Rea
   }, [initialMembers]);
 
   const paidCount = useMemo(() => {
-    return initialMembers.filter((m) => m.cotisation2026Status === 'paid').length;
+    return initialMembers.filter((m) => memberCotisationState(m) === 'a-jour').length;
   }, [initialMembers]);
 
   const pendingCount = useMemo(() => {
-    return initialMembers.filter((m) => !m.cotisation2026Status || m.cotisation2026Status === 'pending').length;
+    return initialMembers.filter(owesCotisation).length;
   }, [initialMembers]);
 
   const noIceCount = useMemo(() => {
@@ -179,10 +192,10 @@ export default function MembersTable({ initialMembers }: MembersTableProps): Rea
         return /admin|webmaster/i.test(rolesStr);
       }
       if (tabFilter === 'paid') {
-        return member.cotisation2026Status === 'paid';
+        return memberCotisationState(member) === 'a-jour';
       }
       if (tabFilter === 'pending') {
-        return !member.cotisation2026Status || member.cotisation2026Status === 'pending';
+        return owesCotisation(member);
       }
       if (tabFilter === 'no-ice') {
         return !member.iceContactPhone;
@@ -285,7 +298,7 @@ export default function MembersTable({ initialMembers }: MembersTableProps): Rea
                 const hasPhoto = isValidPhotoUrl(member.photoUrl) && !imgErrors[member.id];
                 const { firstName, lastName } = memberNameParts(member);
                 const roles = (Array.isArray(member.role) ? member.role : [member.role].filter(Boolean)).map(String);
-                const cotisation = cotisationBadge(member.cotisation2026Status);
+                const cotisation = COTISATION_BADGE[memberCotisationState(member)];
 
                 return (
                   <tr key={member.id} className={cn('group', adminRowClass)}>
@@ -480,12 +493,13 @@ function roleBadgeExtra(role: string): string | undefined {
     : undefined;
 }
 
-function cotisationBadge(status?: string): { variant: BadgeVariant; label: string } {
-  if (status === 'paid') return { variant: 'success', label: 'À jour' };
-  if (status === 'honorary') return { variant: 'brand', label: 'Membre d’honneur' };
-  if (status === 'exempt') return { variant: 'paper', label: 'Non affilié' };
-  return { variant: 'warning', label: 'En attente' };
-}
+const COTISATION_BADGE: Record<CotisationState, { variant: BadgeVariant; label: string }> = {
+  'a-jour': { variant: 'success', label: 'À jour' },
+  honneur: { variant: 'brand', label: 'Membre d’honneur' },
+  'non-affilie': { variant: 'paper', label: 'Non affilié' },
+  expiree: { variant: 'warning', label: 'Expirée' },
+  'en-attente': { variant: 'warning', label: 'En attente' },
+};
 
 /** Emergency sheet of a member (ICE), a native modal dialog: Esc, focus return and backdrop for free. */
 function IceSheetDialog({ member, onClose }: { member: Member | null; onClose: () => void }): React.ReactElement {

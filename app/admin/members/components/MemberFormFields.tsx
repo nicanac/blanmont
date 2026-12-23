@@ -10,6 +10,8 @@ import { PACE_GROUPS, type CyclingGroup } from '@/app/constants/cycling';
 import MemberPhotoField from './MemberPhotoField';
 import MemberRoleSelector from './MemberRoleSelector';
 import { Select } from '@/app/components/ui/Select';
+import { clubSeasonYear, cotisationPaidThrough } from '@/app/lib/member-pass';
+import { brusselsTodayIso } from '@/app/lib/poll-selection';
 
 export type CotisationStatus = 'paid' | 'pending' | 'exempt' | 'honorary';
 
@@ -76,6 +78,20 @@ export default function MemberFormFields({
   const { fullName: groupFullName } = useGroupLabels();
   const id = (name: string): string => `member-${mode}-${name}`;
   const isNew = mode === 'new';
+  const season = clubSeasonYear();
+  const isExpired =
+    value.cotisation2026Status === 'paid' && cotisationPaidThrough(value.cotisation2026PaidAt) < season;
+
+  /** « À jour » without a date for this season is stamped with today's: the date decides the season. */
+  const changeCotisation = (status: CotisationStatus): void => {
+    const needsDate = status === 'paid' && cotisationPaidThrough(value.cotisation2026PaidAt) < season;
+    onChange({
+      cotisation2026Status: status,
+      ...(needsDate || (status === 'paid' && !value.cotisation2026PaidAt)
+        ? { cotisation2026PaidAt: brusselsTodayIso() }
+        : {}),
+    });
+  };
 
   return (
     <div className="space-y-6">
@@ -190,9 +206,7 @@ export default function MemberFormFields({
               <Select
                 id={id('cotisation')}
                 value={value.cotisation2026Status}
-                onChange={(e) =>
-                  onChange({ cotisation2026Status: e.target.value as CotisationStatus })
-                }
+                onChange={(e) => changeCotisation(e.target.value as CotisationStatus)}
                 className={adminInputClass}
               >
                 <option value="pending">En attente de paiement</option>
@@ -210,8 +224,14 @@ export default function MemberFormFields({
                 type="date"
                 value={value.cotisation2026PaidAt}
                 onChange={(e) => onChange({ cotisation2026PaidAt: e.target.value })}
+                aria-describedby={isExpired ? id('cotisation-expired') : undefined}
                 className={adminInputClass}
               />
+              {isExpired && (
+                <p id={id('cotisation-expired')} className="mt-1 text-xs text-ambre-ink dark:text-ambre">
+                  Payée pour {cotisationPaidThrough(value.cotisation2026PaidAt)}. Indiquez la date du paiement {season}.
+                </p>
+              )}
             </div>
             <div>
               <label htmlFor={id('licence')} className={adminLabelClass}>

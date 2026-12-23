@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { SheetHeader } from '@/app/components/carte/SheetHeader';
 import { Button, buttonVariants } from '@/app/components/ui/Button';
 import { rolesLabel } from '@/app/constants/roles';
-import { clubSeasonYear } from '@/app/lib/member-pass';
+import { clubSeasonYear, memberCotisationState } from '@/app/lib/member-pass';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/app/context/AuthContext';
 import { loginUrlFor } from '@/app/lib/auth/safe-redirect';
@@ -303,7 +303,7 @@ END:VCARD`;
   }
 
   const season = clubSeasonYear();
-  const cotisationStatus = memberData.cotisation2026Status || 'pending';
+  const cotisation = memberCotisationState(memberData, season);
   const hasIce = Boolean(memberData.iceContactName && memberData.iceContactPhone);
   const hasLicense = Boolean(memberData.ffbcLicenseNumber);
   const roles = rolesLabel(memberData.role);
@@ -316,7 +316,7 @@ END:VCARD`;
         description={`Votre carte officielle d’adhésion au CC Saint-Martin Blanmont pour la saison ${season} : licence FFBC, contact d’urgence (ICE) en un appel et QR code de pointage express au départ.`}
         legend={[
           { term: 'Saison', value: String(season) },
-          { term: 'Cotisation', value: COTISATION_LABEL[cotisationStatus] },
+          { term: 'Cotisation', value: COTISATION_LABEL[cotisation] },
           { term: 'Groupe', value: groupFullName(memberData.preferredGroup || 'B') },
         ]}
         actions={
@@ -365,7 +365,7 @@ END:VCARD`;
               season={season}
               roles={roles}
               groupName={groupFullName(memberData.preferredGroup || 'B')}
-              cotisationStatus={cotisationStatus}
+              cotisation={cotisation}
               hasLicense={hasLicense}
               onEdit={() => setIsEditingData(true)}
             />

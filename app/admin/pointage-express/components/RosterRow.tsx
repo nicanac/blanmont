@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { ShieldCheckIcon } from '@heroicons/react/24/outline';
 import { CheckIcon } from '@heroicons/react/24/solid';
 import type { Member } from '@/app/types';
+import { memberCotisationState } from '@/app/lib/member-pass';
 import type { PollRespondent } from '@/app/lib/poll-attendance';
 import { cn } from '@/app/utils/cn';
 
@@ -77,7 +78,7 @@ export default function RosterRow({
             >
               {member.name}
             </span>
-            {member.cotisation2026Status === 'paid' && (
+            {memberCotisationState(member) === 'a-jour' && (
               <span
                 className="h-1.5 w-1.5 shrink-0 rounded-full bg-vert"
                 role="img"
