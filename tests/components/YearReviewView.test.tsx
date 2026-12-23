@@ -10,10 +10,14 @@ import { render, screen } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import YearReviewView from '@/app/annee/[year]/YearReviewView';
 import { toFilmData } from '@/app/lib/year-film';
-import { buildYearReview, type YearReview } from '@/app/lib/year-review';
+import { buildYearReview, HIDDEN_PODIUM_NAME, withoutPodiumNames, type YearReview } from '@/app/lib/year-review';
 import { yearVideo } from '@/app/lib/year-video';
 import { seasonFixture } from '../lib/year-review-fixture';
 
+const auth = vi.hoisted(() => ({ isAuthenticated: false }));
+const podiumNames = vi.hoisted(() => vi.fn());
+vi.mock('@/app/context/AuthContext', () => ({ useAuth: () => auth }));
+vi.mock('@/app/actions/year-review', () => ({ getYearPodiumNamesAction: podiumNames }));
 vi.mock('@/app/annee/[year]/film/YearFilm', () => ({ default: () => <div data-testid="scroll-film" /> }));
 
 const review = buildYearReview(seasonFixture(2026));
@@ -50,6 +54,24 @@ describe('the season’s video', () => {
     show(review, null);
     expect(screen.getByTestId('scroll-film')).toBeTruthy();
     expect(document.querySelector('video')).toBeNull();
+  });
+});
+
+describe('the podium', () => {
+  it('names nobody to a visitor, and does not ask for the names', () => {
+    auth.isAuthenticated = false;
+    show(withoutPodiumNames(review));
+    expect(screen.getAllByText(HIDDEN_PODIUM_NAME)).toHaveLength(review.podium.length);
+    expect(podiumNames).not.toHaveBeenCalled();
+  });
+
+  it('names the three riders to a signed-in member', async () => {
+    auth.isAuthenticated = true;
+    podiumNames.mockResolvedValue(review.podium.map((p) => p.name));
+    show(withoutPodiumNames(review));
+    expect(await screen.findByText(review.podium[0].name)).toBeTruthy();
+    expect(screen.queryByText(HIDDEN_PODIUM_NAME)).toBeNull();
+    auth.isAuthenticated = false;
   });
 });
 

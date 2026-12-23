@@ -338,6 +338,14 @@ export function buildYearReview(params: {
   };
 }
 
+/** What a visitor reads in place of a member's name on the podium. */
+export const HIDDEN_PODIUM_NAME = 'Membre du club';
+
+/** The review with the podium's names taken out, for the public page and its film. */
+export function withoutPodiumNames(review: YearReview): YearReview {
+  return { ...review, podium: review.podium.map((p) => ({ ...p, name: HIDDEN_PODIUM_NAME })) };
+}
+
 /** First year the review can show, and the season to open on a given day (January still tells last year). */
 export const FIRST_REVIEW_YEAR = 2015;
 export function defaultReviewYear(now: Date = new Date()): number {

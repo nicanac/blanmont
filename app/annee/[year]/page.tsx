@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { ArrowDownIcon, ArrowRightIcon, CalendarDaysIcon } from '@heroicons/react/24/outline';
 import { SheetHeader } from '@/app/components/carte/SheetHeader';
 import EmptyState from '@/app/components/ui/EmptyState';
-import { isReviewYear } from '@/app/lib/year-review';
+import { isReviewYear, withoutPodiumNames } from '@/app/lib/year-review';
 import { toFilmData } from '@/app/lib/year-film';
 import { yearVideo } from '@/app/lib/year-video';
 import { loadYearReview } from './load-review';
@@ -32,7 +32,8 @@ export default async function YearReviewPage({ params }: Props): Promise<React.R
   const { year } = await params;
   if (!isReviewYear(year)) notFound();
 
-  const review = await loadYearReview(Number(year));
+  // Public and cached for everyone: the podium's names are asked by the member's browser afterwards.
+  const review = withoutPodiumNames(await loadYearReview(Number(year)));
   const { totals } = review;
   const hasRides = totals.rides > 0;
   const video = hasRides ? yearVideo(review.year) : null;
