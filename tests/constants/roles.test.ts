@@ -112,6 +112,15 @@ describe('roles constants & utils', () => {
     expect(isAdminRole('president')).toBe(true);
     expect(isAdminRole('webmaster')).toBe(true);
     expect(isAdminRole('WebMaster')).toBe(true);
+    expect(isAdminRole('Admin / WebMaster')).toBe(true);
+
+    // The Vice-Président keeps every right of the Président.
+    expect(isAdminRole('Vice-Président')).toBe(true);
+    expect(isAdminRole('vice president')).toBe(true);
+
+    // A name that only contains an admin title, or a piece of one, gives no admin rights.
+    expect(isAdminRole('Aide administratif')).toBe(false);
+    expect(isAdminRole('web')).toBe(false);
 
     expect(isAdminRole('Member')).toBe(false);
     expect(isAdminRole('Capitaine de Route')).toBe(false);

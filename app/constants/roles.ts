@@ -178,22 +178,20 @@ export function hasClubRole(roles: string[] | string | undefined | null, roleKey
   return normalized.some((r) => r.toLowerCase() === targetLower);
 }
 
+/** Titles outside CLUB_ROLES that also have every admin right (club decision, December 2026). */
+const EXTRA_ADMIN_TITLES = ['Vice-Président', 'Vice-Présidente'];
+
 /**
- * Checks if a specific role matches any admin role definition or synonym.
+ * Checks if a role is an admin role: its whole name, label or synonym, or an extra admin title. A role
+ * that only contains one ("Aide administratif") has no more rights than the sections ticked for it on
+ * /admin/acces.
  */
 export function isAdminRole(role: string): boolean {
   if (!role) return false;
-  const lower = role.toLowerCase().trim();
-  const adminDefs = CLUB_ROLES.filter((r) => r.isAdmin);
-  return adminDefs.some(
-    (def) =>
-      lower === def.key.toLowerCase() ||
-      lower === def.label.toLowerCase() ||
-      def.synonyms.some((syn) => {
-        const synLower = syn.toLowerCase();
-        return lower === synLower || lower.includes(synLower) || synLower.includes(lower);
-      })
-  );
+  // An older import may hold two titles in one role ("Admin / WebMaster"): each is read on its own.
+  const titles = role.split(/[/,;+&]/).map(foldRole).filter(Boolean);
+  const adminTitles = CLUB_ROLES.filter((r) => r.isAdmin).flatMap((def) => [def.key, def.label, ...def.synonyms]);
+  return [...adminTitles, ...EXTRA_ADMIN_TITLES].some((name) => titles.includes(foldRole(name)));
 }
 
 /**

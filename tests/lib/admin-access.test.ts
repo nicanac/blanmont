@@ -232,7 +232,7 @@ describe('created and removed roles', () => {
   it.each([
     ['a club role name', [{ key: 'custom-a', label: 'Trésorier' }], /déjà un rôle du club/],
     ['a club role synonym', [{ key: 'custom-a', label: 'captain' }], /déjà un rôle du club/],
-    ['an admin look-alike', [{ key: 'custom-a', label: 'Admin adjoint' }], /droits administrateur/],
+    ['a name holding an admin title', [{ key: 'custom-a', label: 'Admin / WebMaster' }], /droits administrateur/],
     ['two roles with the same name', [{ key: 'custom-a', label: 'Traceur' }, { key: 'custom-b', label: 'traceur' }], /existe déjà/],
     ['the same key twice', [{ key: 'custom-a', label: 'Traceur' }, { key: 'custom-a', label: 'Resp.' }], /en double/],
     ['a malformed key', [{ key: 'Traceur', label: 'Traceur' }], /invalide/],

@@ -37,9 +37,10 @@ L'accès à l'espace d'administration du Club de Blanmont (`/admin`) repose sur 
 Un utilisateur est automatiquement reconnu comme administrateur s'il remplit **au moins l'une des deux conditions suivantes** (défini dans [`app/utils/auth.ts`](/app/utils/auth.ts)) :
 
 ### A. Rôles autorisés dans la base de données
-Dans la table des membres (`members`), la propriété `role` (tableau de chaînes) contient l'un des rôles suivants (insensible à la casse) :
+Dans la table des membres (`members`), la propriété `role` (tableau de chaînes) contient l'un des rôles suivants (nom entier, insensible à la casse et aux accents ; « Aide administratif » n'en est pas un) :
 - `Admin` ou `admin`
 - `President` ou `president`
+- `Vice-Président` (mêmes droits que le Président)
 - `WebMaster` ou `webmaster`
 
 ### B. Adresses emails privilégiées

@@ -148,11 +148,14 @@ describe('canOpenAdminPath (sidebar, palette, dashboard)', () => {
 });
 
 describe('created role names', () => {
-  it('accepts a new name, refuses club roles, admin look-alikes, duplicates and bad lengths', () => {
+  it('accepts a new name, refuses club roles, admin titles, duplicates and bad lengths', () => {
     expect(matrixRoleNameError('Traceur', [])).toBeNull();
     expect(matrixRoleNameError('Secretaire', [])).toMatch(/déjà un rôle du club/);
     expect(matrixRoleNameError('Président', [])).toMatch(/déjà un rôle du club/);
-    expect(matrixRoleNameError('Webmaster adjoint', [])).toMatch(/droits administrateur/);
+    expect(matrixRoleNameError('Webmaster / Traceur', [])).toMatch(/droits administrateur/);
+    // Names that only contain an admin word have no admin rights: they can be created and given sections.
+    expect(matrixRoleNameError('Webmaster adjoint', [])).toBeNull();
+    expect(matrixRoleNameError('Vice-Président', [])).toMatch(/droits administrateur/);
     // The member form matches whole names only, so a name that merely contains a club role name is fine.
     expect(matrixRoleNameError('Capitaine adjoint', [])).toBeNull();
     expect(matrixRoleNameError('Membre du comité', [])).toBeNull();
