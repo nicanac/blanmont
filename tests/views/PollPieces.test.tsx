@@ -22,7 +22,7 @@ const RES = {
   slots: ['samedi-matin'],
   groupChoice: 'Groupe A',
   comment: 'Je prends le café',
-  createdAt: '2026-09-23T12:00:00Z',
+  updatedAt: '2026-09-23T12:00:00Z',
 } as PollResponse;
 
 describe('pieces split out of WeekendPollView', () => {

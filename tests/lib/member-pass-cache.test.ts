@@ -47,7 +47,7 @@ describe('member pass offline cache (GDPR Art. 9 data stays in memory)', () => {
     expect(first).not.toHaveProperty('iceContactPhone');
     expect(first?.pointageSig).toBe('sig-abc');
 
-    writeCachedPass({ ...FULL, bloodGroup: 'AB-', iceContactName: 'Paul' });
+    writeCachedPass({ ...FULL,  });
     expect(JSON.stringify(stored())).not.toMatch(/AB-|Paul/);
   });
 

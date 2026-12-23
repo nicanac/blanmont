@@ -269,7 +269,7 @@ describe('prefillTraceFromLink — Strava activity', () => {
     expect(result.prefill.sourceName).toBe('Morning Ride');
     expect(result.prefill.polyline).toBeTruthy();
     expect(result.prefill.gpxContent).toBeUndefined();
-    const [stravaUrl, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const [stravaUrl, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(stravaUrl).toBe('https://www.strava.com/api/v3/activities/42');
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer tok');
   });

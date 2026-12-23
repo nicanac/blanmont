@@ -578,20 +578,22 @@ describe('Server Actions (app/actions.ts)', () => {
     it('getSaturdaySortieInfoAction delegates to getSaturdaySortieDetails', async () => {
       vi.spyOn(adminAccessModule, 'requireSectionAccess').mockResolvedValue({ id: 'admin-1', isAdmin: true } as any);
       vi.spyOn(sondageHelpers, 'getSaturdaySortieDetails').mockResolvedValue({
-        hasSaturdaySortie: true,
+        found: true,
         isoDate: '2026-05-16',
       } as any);
 
       const details = await getSaturdaySortieInfoAction('2026-05-16');
-      expect(details.hasSaturdaySortie).toBe(true);
+      expect(details.found).toBe(true);
       expect(sondageHelpers.getSaturdaySortieDetails).toHaveBeenCalledWith('2026-05-16');
     });
 
     it('triggerAutoCreateWeekendPollAction executes automation and revalidates paths', async () => {
       vi.spyOn(adminAccessModule, 'requireSectionAccess').mockResolvedValue({ id: 'admin-1', isAdmin: true } as any);
       vi.spyOn(sondageAuto, 'autoCreateUpcomingWeekendPoll').mockResolvedValue({
+        created: false,
+        weekendIsoDate: '2026-05-16',
+        message: '',
         success: true,
-        action: 'created',
         pollId: 'poll-auto-1',
       });
 
@@ -689,7 +691,7 @@ describe('Server Actions (app/actions.ts)', () => {
           public_id: 'profile-mem-10',
           overwrite: true,
         });
-        expect(uploadOptions?.transformation).toBeUndefined();
+        expect((uploadOptions as { transformation?: unknown }).transformation).toBeUndefined();
       } finally {
         process.env = origEnv;
       }

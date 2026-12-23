@@ -44,6 +44,7 @@ vi.mock('@/app/hooks/useImageUpload', () => ({
 
 const mockMembers: Member[] = [
   {
+    bio: '',
     id: 'm-1',
     name: 'Jérôme Galle',
     email: 'jerome@example.com',

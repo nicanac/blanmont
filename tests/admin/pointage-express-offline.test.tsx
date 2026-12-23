@@ -22,7 +22,7 @@ vi.mock('sonner', () => ({
 }));
 
 const events: CalendarEvent[] = [
-  { id: 'ev1', isoDate: '2026-12-05', dateFormatted: 'Samedi 5 décembre 2026', location: 'Blanmont', departure: '8h30', distances: '80 km' },
+  { address: '', remarks: '', alternative: '', group: '', id: 'ev1', isoDate: '2026-12-05', location: 'Blanmont', departure: '8h30', distances: '80 km' },
 ];
 const members: Member[] = [
   { id: 'm1', name: 'Ana Rider', role: ['Membre'], bio: '', photoUrl: '', preferredGroup: 'A' },

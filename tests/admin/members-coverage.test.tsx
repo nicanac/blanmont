@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { membersCoverage, cotisationSegments } from '@/app/admin/members/cotisation-split';
 import MembersCoverageBar from '@/app/admin/members/components/MembersCoverageBar';
+
+// The fixtures are paid for 2026: read them in 2026, whatever the day the suite runs.
+beforeAll(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-18T10:00:00Z') }));
+afterAll(() => void vi.useRealTimers());
 
 const members = [
   { cotisation2026Status: 'paid', iceContactPhone: '+32 470', badge: { epoch: 1 }, tagEpoch: 1 },

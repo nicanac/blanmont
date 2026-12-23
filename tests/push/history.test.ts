@@ -43,7 +43,7 @@ describe('push notification history & scheduling (#515)', () => {
 
   it('builds the scheduled weekly poll notification with subscribed device count', () => {
     const items = buildScheduledNotifications(
-      { message: 3, sondage: 5, trace: 2 },
+      { message: 3, sondage: 5, trace: 2, avis: 0, prive: 0 },
       new Date('2026-12-07T07:00:00Z'),
     );
     expect(items).toHaveLength(1);

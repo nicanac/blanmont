@@ -101,16 +101,16 @@ describe('affiliation estimate', () => {
 
   it('charges a single adult, a youth and a sympathisant', () => {
     const c = config();
-    expect(quoteAffiliation(c, { applicant: { birthDate: '1980-01-01' }, family: [], jerseys: 0 })).toMatchObject({ tariff: 'single', total: 5000 });
-    expect(quoteAffiliation(c, { applicant: { birthDate: '2012-03-01' }, family: [], jerseys: 0 })).toMatchObject({ tariff: 'youth', total: 2500 });
+    expect(quoteAffiliation(c, { applicant: { firstName: 'Ana', birthDate: '1980-01-01' }, family: [], jerseys: 0 })).toMatchObject({ tariff: 'single', total: 5000 });
+    expect(quoteAffiliation(c, { applicant: { firstName: 'Ana', birthDate: '2012-03-01' }, family: [], jerseys: 0 })).toMatchObject({ tariff: 'youth', total: 2500 });
     expect(
-      quoteAffiliation(c, { applicant: { birthDate: '1980-01-01', membershipType: 'supporter' }, family: [], jerseys: 0 })
+      quoteAffiliation(c, { applicant: { firstName: 'Ana', birthDate: '1980-01-01', membershipType: 'supporter' }, family: [], jerseys: 0 })
     ).toMatchObject({ tariff: 'supporter', total: 1000 });
   });
 
   it('charges a family base + 10 € per extra member, and caps jerseys at one per person', () => {
     const q = quoteAffiliation(config(), {
-      applicant: { birthDate: '1980-01-01' },
+      applicant: { firstName: 'Ana', birthDate: '1980-01-01' },
       family: [{ firstName: 'Léa' }, { firstName: 'Tom' }],
       jerseys: 5,
     });
@@ -122,7 +122,7 @@ describe('affiliation estimate', () => {
   it('sums single tariffs when the family tariff is off', () => {
     const c = config();
     c.tariffs = { ...c.tariffs, family: { ...c.tariffs.family, enabled: false } };
-    const q = quoteAffiliation(c, { applicant: { birthDate: '1980-01-01' }, family: [{ firstName: 'Tom', birthDate: '2014-01-01' }], jerseys: 0 });
+    const q = quoteAffiliation(c, { applicant: { firstName: 'Ana', birthDate: '1980-01-01' }, family: [{ firstName: 'Tom', birthDate: '2014-01-01' }], jerseys: 0 });
     expect(q.total).toBe(5000 + 2500);
   });
 

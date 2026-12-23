@@ -36,7 +36,8 @@ test.describe('Navigation and Public Pages', () => {
     await page.goto('/calendrier');
 
     // Check heading
-    const heading = page.locator('h1');
+    // By role: while the page streams in, React keeps a hidden second copy of the heading.
+    const heading = page.getByRole('heading', { level: 1 });
     await expect(heading).toBeVisible();
     await expect(heading).toContainText(/calendrier/i);
 

@@ -10,6 +10,7 @@ vi.mock('@/app/lib/firebase/group-settings', async () => {
   return { getCachedGroupSettings: vi.fn(async () => DEFAULT_GROUP_SETTINGS) };
 });
 vi.mock('@/app/lib/firebase', () => ({
+  getMembers: vi.fn(async () => []),
   getBlogPostBySlug: vi.fn(async () => ({
     slug: 'recit',
     title: 'Récit de sortie',

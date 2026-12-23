@@ -28,9 +28,12 @@ vi.mock('sonner', () => ({
 describe('PointageExpressClient QR Code Scan Integration', () => {
   const mockEvents: CalendarEvent[] = [
     {
+      address: '',
+      remarks: '',
+      alternative: '',
+      group: '',
       id: 'event-2026-05-16',
       isoDate: '2026-05-16',
-      dateFormatted: 'Samedi 16 Mai 2026',
       location: 'Blanmont',
       departure: '8h30',
       distances: '80 km',

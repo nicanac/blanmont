@@ -41,6 +41,7 @@ const ride: CalendarEvent = {
 };
 
 const review = (memberId: string, rating: number): EventReview => ({
+  createdAt: '2026-09-22T12:00:00Z',
   id: memberId,
   eventId: ride.id,
   memberId,

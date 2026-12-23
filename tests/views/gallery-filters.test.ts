@@ -27,7 +27,7 @@ const albums = [
   album({ id: 'a', title: 'Boucle de Liège', year: 2025, category: 'Sorties', createdAt: '2025-05-01', photoCount: 12 }),
   album({ id: 'b', title: 'Stage Ardennes', year: 2024, category: 'Ardennes & Stages', createdAt: '2024-07-01', photoCount: 40, featured: true }),
   album({ id: 'c', title: 'Souper du club', year: 2025, category: 'Événements', createdAt: '2025-11-01', photoCount: 3, featured: true }),
-  album({ id: 'd', title: 'Ancien', year: 2023, category: 'Autre', createdAt: '2023-03-01' }),
+  album({ id: 'd', title: 'Ancien', year: 2023, category: 'Autre' as never, createdAt: '2023-03-01' }),
 ];
 
 const all = { year: 'all' as const, category: 'all', query: '', sortBy: 'recent' as const };

@@ -3,7 +3,7 @@
  */
 import React from 'react';
 import { render, screen, fireEvent, within } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import StatsCharts from '@/app/admin/statistics/components/StatsCharts';
 import { GroupLabelsProvider } from '@/app/context/GroupLabelsContext';
 import StatsAgSummary from '@/app/admin/statistics/components/StatsAgSummary';
@@ -19,6 +19,10 @@ import { computeClubStatistics } from '@/app/lib/clubStatistics';
 import type { LeaderboardEntry } from '@/app/lib/firebase/leaderboard';
 import type { CalendarEvent, Member, Trace } from '@/app/types';
 import type { EventAttendance } from '@/app/lib/firebase/attendance';
+
+// The fixtures are paid for 2026: read them in 2026, whatever the day the suite runs.
+beforeAll(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-18T10:00:00Z') }));
+afterAll(() => void vi.useRealTimers());
 
 vi.mock('react-chartjs-2', () => ({
   Line: (props: { 'aria-label'?: string }) => (
@@ -42,8 +46,8 @@ vi.mock('react-chartjs-2', () => ({
 const rankingTable = () => within(screen.getByRole('table'));
 
 const mockEntries: LeaderboardEntry[] = [
-  { id: 'm1', name: 'Laurent Cyclo', totalRides: 10, dates: ['04/04/2026'], group: 'A' },
-  { id: 'm2', name: 'Alice Grimpeur', totalRides: 8, dates: ['04/04/2026'], group: 'B' },
+  { id: 'm1', name: 'Laurent Cyclo', rides: 10, dates: ['04/04/2026'], group: 'A' },
+  { id: 'm2', name: 'Alice Grimpeur', rides: 8, dates: ['04/04/2026'], group: 'B' },
 ];
 
 const mockEvents: CalendarEvent[] = [
@@ -62,7 +66,7 @@ const mockEvents: CalendarEvent[] = [
 
 const mockAttendance: EventAttendance[] = [
   {
-    id: 'evt-1',
+    eventId: 'evt-1',
     isoDate: '2026-04-04',
     members: {
       m1: { memberId: 'm1', name: 'Laurent Cyclo', group: 'A', markedAt: '2026-04-04T10:00:00Z' },
@@ -130,7 +134,7 @@ describe('StatsCharts component', () => {
       <StatsCharts
         entries={[
           ...mockEntries,
-          { id: 'm5', name: 'Hélène Grimpeuse', totalRides: 4, dates: ['04/04/2026'], group: 'A' },
+          { id: 'm5', name: 'Hélène Grimpeuse', rides: 4, dates: ['04/04/2026'], group: 'A' },
         ]}
         events={mockEvents}
         allAttendance={mockAttendance}
@@ -152,7 +156,7 @@ describe('StatsCharts component', () => {
       <StatsCharts
         entries={[
           ...mockEntries,
-          { id: 'm3', name: 'Gina Gravel', totalRides: 5, dates: ['04/04/2026'], group: 'Gravel' },
+          { id: 'm3', name: 'Gina Gravel', rides: 5, dates: ['04/04/2026'], group: 'Gravel' },
         ]}
         events={mockEvents}
         allAttendance={mockAttendance}
@@ -189,8 +193,8 @@ describe('StatsCharts component', () => {
         <StatsCharts
           entries={[
             ...mockEntries,
-            { id: 'm3', name: 'Gina Gravel', totalRides: 5, dates: ['04/04/2026'], group: 'Gravel' },
-            { id: 'm4', name: 'Gus Gravier', totalRides: 2, dates: ['04/04/2026'], group: 'gravel' },
+            { id: 'm3', name: 'Gina Gravel', rides: 5, dates: ['04/04/2026'], group: 'Gravel' },
+            { id: 'm4', name: 'Gus Gravier', rides: 2, dates: ['04/04/2026'], group: 'gravel' },
           ]}
           events={mockEvents}
           allAttendance={mockAttendance}
@@ -481,9 +485,9 @@ describe('StatsAgSummary component', () => {
 describe('clubStatistics computation and edge-case formatting', () => {
   it('correctly maps English and duplicate directions to Belgian regional denominations', () => {
     const tracesWithVariousDirections: Trace[] = [
-      { id: 't1', name: 'Trace 1', distance: 80, elevation: 500, direction: 'North' as any },
-      { id: 't2', name: 'Trace 2', distance: 90, elevation: 600, direction: 'South' as any },
-      { id: 't3', name: 'Trace 3', distance: 100, elevation: 700, direction: 'Nord (Dyle / Flandre)' },
+      { surface: 'Road', quality: 0, description: '', id: 't1', name: 'Trace 1', distance: 80, elevation: 500, direction: 'North' as any },
+      { surface: 'Road', quality: 0, description: '', id: 't2', name: 'Trace 2', distance: 90, elevation: 600, direction: 'South' as any },
+      { surface: 'Road', quality: 0, description: '', id: 't3', name: 'Trace 3', distance: 100, elevation: 700, direction: 'Nord (Dyle / Flandre)' },
     ];
 
     const stats = computeClubStatistics({
@@ -513,8 +517,8 @@ describe('clubStatistics computation and edge-case formatting', () => {
 
   it('rounds totalCatalogKm and totalCatalogElevation integers without floating decimals', () => {
     const tracesWithFloats: Trace[] = [
-      { id: 't1', name: 'Trace 1', distance: 90.460185011756, elevation: 500.8 },
-      { id: 't2', name: 'Trace 2', distance: 45.3, elevation: 250.4 },
+      { surface: 'Road', quality: 0, description: '', id: 't1', name: 'Trace 1', distance: 90.460185011756, elevation: 500.8 },
+      { surface: 'Road', quality: 0, description: '', id: 't2', name: 'Trace 2', distance: 45.3, elevation: 250.4 },
     ];
 
     const stats = computeClubStatistics({

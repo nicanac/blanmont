@@ -18,7 +18,7 @@ const bulletin = (firstName: string) => ({
   family: [],
   jerseys: 0,
   parentalConsent: false,
-});
+}) as unknown as Parameters<typeof createAffiliationRequest>[1];
 
 describe('QG ledger: affiliation bulletins', () => {
   beforeEach(() => resetAffiliationMockStore());

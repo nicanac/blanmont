@@ -52,7 +52,7 @@ describe('push handler', () => {
     for (const url of ['https://evil.example', '//evil.example', 42, undefined]) {
       worker.showNotification.mockClear();
       await fire(worker.listeners.push, pushEvent({ title: 'T', url }));
-      expect(worker.showNotification.mock.calls[0][1]).toMatchObject({ data: { url: '/' } });
+      expect((worker.showNotification.mock.calls[0] as unknown[])[1]).toMatchObject({ data: { url: '/' } });
     }
   });
 

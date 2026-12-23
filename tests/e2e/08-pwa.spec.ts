@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { devices, type Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 
@@ -44,6 +45,8 @@ test.describe('PWA flag off (local build or rollback)', () => {
 
   test('kill switch: a worker left by an enabled build is removed on the next visit', async ({ page }) => {
     await page.goto('/');
+    // The page removes workers once, after load: register only after that, or it removes this one too.
+    await page.waitForLoadState('networkidle');
     await page.evaluate(() => navigator.serviceWorker.register('/sw.js', { scope: '/' }));
     expect(await activeWorker(page)).toMatch(/\/sw\.js$/);
     await page.reload();
@@ -86,9 +89,14 @@ test.describe('PWA flag on (VPS deployments)', () => {
       );
       return { keys, entries: entries.flat() };
     });
-    expect(cached.keys).toEqual(['blanmont-offline-v1']);
+    // Read from the worker itself: the version changes each time the offline page does.
+    const version = /VERSION = '([^']+)'/.exec(readFileSync('public/sw.js', 'utf8'))?.[1];
+    expect(cached.keys).toEqual([`blanmont-offline-${version}`]);
     expect(cached.entries).toEqual(['/offline.html']);
   });
+
+  // A request cut by the test itself is logged by the browser as an error.
+  test.use({ allowedConsoleErrors: /ERR_INTERNET_DISCONNECTED|ERR_FAILED|Failed to fetch/ });
 
   test('online pages come from the network; offline shows the offline page, then recovers', async ({ page, context }) => {
     await page.goto('/');

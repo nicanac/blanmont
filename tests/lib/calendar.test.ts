@@ -87,8 +87,12 @@ describe('Firebase Calendar Service (app/lib/firebase/calendar.ts)', () => {
       vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
 
       const result = await createCalendarEvent({
+        distances: '',
+        address: '',
+        remarks: '',
+        alternative: '',
+        group: '',
         isoDate: '2026-07-20',
-        title: 'Sortie d’été',
         location: 'Place de Blanmont',
         departure: '8h30',
       });
@@ -108,8 +112,13 @@ describe('Firebase Calendar Service (app/lib/firebase/calendar.ts)', () => {
       });
 
       const result = await createCalendarEvent({
+        alternative: '',
+        group: '',
+        distances: '',
+        departure: '',
+        address: '',
+        remarks: '',
         isoDate: '2026-07-20',
-        title: 'Sortie',
         location: 'Blanmont',
       });
 
@@ -156,9 +165,10 @@ describe('Firebase Calendar Service (app/lib/firebase/calendar.ts)', () => {
 
       const events: CalendarEvent[] = [
         {
+          address: '',
+          alternative: '',
           id: 'sat-ev',
           isoDate: satIso,
-          title: 'Sortie Samedi',
           location: 'Gare de Chastre',
           departure: '08:45',
           distances: '75',
@@ -186,9 +196,12 @@ describe('Firebase Calendar Service (app/lib/firebase/calendar.ts)', () => {
 
       const events: CalendarEvent[] = [
         {
+          address: '',
+          remarks: '',
+          alternative: '',
+          group: '',
           id: 'sun-ev',
           isoDate: sunIso,
-          title: 'Rando Dimanche',
           location: 'Place Communale',
           departure: '09:00',
           distances: '60 km', // Already contains km
@@ -208,9 +221,13 @@ describe('Firebase Calendar Service (app/lib/firebase/calendar.ts)', () => {
 
       const events: CalendarEvent[] = [
         {
+          distances: '',
+          address: '',
+          remarks: '',
+          alternative: '',
+          group: '',
           id: 'fut-ev',
           isoDate: futureIso,
-          title: 'Brevet Longue Distance',
           location: 'Namur',
           departure: '07:00',
         },
@@ -225,17 +242,29 @@ describe('Firebase Calendar Service (app/lib/firebase/calendar.ts)', () => {
     it('falls back to default weekly ride when no future events are scheduled', () => {
       const pastEvents: CalendarEvent[] = [
         {
+          remarks: '',
+          alternative: '',
+          group: '',
+          location: '',
+          distances: '',
+          departure: '',
+          address: '',
           id: 'past-ev',
           isoDate: '2020-01-01',
-          title: 'Ancienne sortie',
         },
       ];
 
+      // Summer time: the club leaves at 8h30, and at 13h00 on Saturdays in winter.
+      vi.useFakeTimers({ now: new Date('2026-06-03T10:00:00Z') });
       const ride = getNextScheduledRide(pastEvents);
       expect(ride.isCustomEvent).toBe(false);
       expect(ride.location).toBe('Place de Blanmont (Chastre)');
       expect(ride.departure).toBe('8h30');
       expect(ride.distances).toBe('Groupes A, B, C, VTT & Gravel');
+
+      vi.setSystemTime(new Date('2026-12-02T10:00:00Z'));
+      expect(getNextScheduledRide(pastEvents).departure).toBe('13h00');
+      vi.useRealTimers();
     });
   });
 });

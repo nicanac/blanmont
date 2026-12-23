@@ -135,9 +135,9 @@ describe('Route sheet: rides and albums', () => {
     expect(calendarLinks).toEqual(['/calendrier?event=e_next', '/calendrier?event=e_past']);
   });
 
-  it('says so when the trace was never on the calendar', async () => {
+  it('says so when no ride of the calendar is linked to the trace', async () => {
     await renderPage();
-    expect(screen.getByText(/pas encore été programmé au calendrier/)).toBeInTheDocument();
+    expect(screen.getByText(/Aucune sortie du calendrier du club n’est liée à ce parcours/)).toBeInTheDocument();
   });
 
   it('shows the albums of its rides and suggests albums from the same place', async () => {

@@ -67,12 +67,16 @@ const mockProspects: TrialRideRequest[] = [
 
 const mockCaptains: Member[] = [
   {
+    bio: '',
+    photoUrl: '',
     id: 'cap-1',
     name: 'Marc Vandevelde',
     email: 'marc@blanmont.be',
     role: ['Capitaine'],
   },
   {
+    bio: '',
+    photoUrl: '',
     id: 'cap-2',
     name: 'Philippe Baert',
     email: 'philippe@blanmont.be',

@@ -3,11 +3,15 @@
  */
 import React from 'react';
 import { render, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, beforeAll, afterAll } from 'vitest';
 import MemberPassClient from '@/app/profile/pass/MemberPassClient';
 import { getMemberProfileAction, updateMemberEmergencyAction } from '@/app/actions';
 import * as authContext from '@/app/context/AuthContext';
 import { pick, selectValue } from '@/tests/utils/select';
+
+// The fixtures are paid for 2026: read them in 2026, whatever the day the suite runs.
+beforeAll(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-18T10:00:00Z') }));
+afterAll(() => void vi.useRealTimers());
 
 const mockPush = vi.fn();
 const mockReplace = vi.fn();
@@ -83,6 +87,7 @@ describe('MemberPassClient (/profile/pass)', () => {
     localStorage.clear();
 
     vi.spyOn(authContext, 'useAuth').mockReturnValue({
+      loginWithReason: vi.fn(),
       user: mockUser,
       isAuthenticated: true,
       isLoading: false,
@@ -341,6 +346,7 @@ describe('MemberPassClient (/profile/pass)', () => {
       cotisation2026PaidAt: '2026-01-16',
     });
     vi.spyOn(authContext, 'useAuth').mockReturnValue({
+      loginWithReason: vi.fn(),
       user: { ...mockUser, id: 'm-julie-renard-1', role: ['Member'] },
       isAuthenticated: true,
       isLoading: false,

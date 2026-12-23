@@ -1,8 +1,8 @@
 /** Builds CODA v2 records (128 chars) for tests: text placed at 1-based positions. */
-export function codaRecord(fields: Record<number, string>): string {
+export function codaRecord(fields: Record<number, string | undefined>): string {
   const chars = Array<string>(128).fill(' ');
   for (const [pos, text] of Object.entries(fields)) {
-    [...text].forEach((ch, i) => {
+    [...(text ?? '')].forEach((ch, i) => {
       chars[Number(pos) - 1 + i] = ch;
     });
   }

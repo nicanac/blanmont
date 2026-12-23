@@ -56,14 +56,14 @@ const mockPoll: WeekendPoll = {
   id: 'poll-123',
   title: 'Sorties du week-end du 26-27 Septembre',
   description: 'Votez pour vos disponibilités et vos groupes préférés.',
-  startDate: '2026-09-26',
-  endDate: '2026-09-27',
-  status: 'open',
+  weekendIsoDate: '2026-09-26',
+  status: 'active',
   createdAt: '2026-09-22T10:00:00Z',
 };
 
 const mockResponses: PollResponse[] = [
   {
+    updatedAt: '2026-09-22T12:00:00Z',
     id: 'res-1',
     pollId: 'poll-123',
     memberId: 'm1',
@@ -71,34 +71,33 @@ const mockResponses: PollResponse[] = [
     dayChoice: 'samedi',
     groupChoice: 'Groupe A',
     comment: 'Départ 8h30 à la Place.',
-    createdAt: '2026-09-23T12:00:00Z',
   },
   {
+    updatedAt: '2026-09-22T12:00:00Z',
     id: 'res-2',
     pollId: 'poll-123',
     memberId: 'm2',
     memberName: 'Laurent Cycliste',
     dayChoice: 'dimanche',
     groupChoice: 'Groupe B',
-    createdAt: '2026-09-23T13:00:00Z',
   },
   {
+    updatedAt: '2026-09-22T12:00:00Z',
     id: 'res-3',
     pollId: 'poll-123',
     memberId: 'm3',
     memberName: 'Alain D',
     dayChoice: 'les-deux',
     groupChoice: 'Groupe B',
-    createdAt: '2026-09-23T14:00:00Z',
   },
   {
+    updatedAt: '2026-09-22T12:00:00Z',
     id: 'res-4',
     pollId: 'poll-123',
     memberId: 'm4',
     memberName: 'Bernard C',
     dayChoice: 'absent',
     groupChoice: 'Autre',
-    createdAt: '2026-09-23T15:00:00Z',
   },
 ];
 
@@ -222,6 +221,8 @@ describe('WeekendPollView Component (app/features/sondage/components/WeekendPoll
         members={mockMembers}
         traces={[
           {
+            index: 0,
+            label: '',
             eventId: 'evt-thyle',
             isoDate: '2026-09-26',
             url: 'https://connect.garmin.com/app/course/532374522',

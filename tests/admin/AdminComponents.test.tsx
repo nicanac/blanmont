@@ -32,6 +32,8 @@ describe('AdminGuard component', () => {
 
   it('renders loading state when auth is loading', () => {
     vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      loginWithReason: vi.fn(),
+      updateUser: vi.fn(),
       user: null,
       isAuthenticated: false,
       isAdmin: false,
@@ -52,6 +54,8 @@ describe('AdminGuard component', () => {
 
   it('redirects to login when unauthenticated', () => {
     vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      loginWithReason: vi.fn(),
+      updateUser: vi.fn(),
       user: null,
       isAuthenticated: false,
       isAdmin: false,
@@ -72,6 +76,8 @@ describe('AdminGuard component', () => {
 
   it('renders access denied when authenticated user is not admin', () => {
     vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      loginWithReason: vi.fn(),
+      updateUser: vi.fn(),
       user: { id: 'mem-1', name: 'Member', role: ['Member'] } as any,
       isAuthenticated: true,
       isAdmin: false,
@@ -92,6 +98,8 @@ describe('AdminGuard component', () => {
 
   it('renders children when user is an administrator', () => {
     vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      loginWithReason: vi.fn(),
+      updateUser: vi.fn(),
       user: { id: 'admin-1', name: 'Admin User', role: ['Admin'] } as any,
       isAuthenticated: true,
       isAdmin: true,
@@ -115,6 +123,8 @@ describe('AdminGuard delegated roles', () => {
     vi.restoreAllMocks();
     vi.mocked(useRouter).mockReturnValue({ push: vi.fn() } as any);
     vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      loginWithReason: vi.fn(),
+      updateUser: vi.fn(),
       user: { id: 'tres-1', name: 'Trésorier', role: ['Trésorier'] } as any,
       isAuthenticated: true,
       isAdmin: false,
