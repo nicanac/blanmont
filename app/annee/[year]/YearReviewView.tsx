@@ -112,7 +112,7 @@ function StepContent({ step, review, firstOfKind }: { step: StoryStep; review: Y
             ].map(([term, value]) => (
               <div key={term}>
                 <dt className={label}>{term}</dt>
-                <dd className="mt-1 font-semiwide text-xl font-bold tabular-nums text-ink dark:text-snow">{value}</dd>
+                <dd className="mt-1 font-semiwide text-base min-[360px]:text-lg sm:text-xl font-bold tabular-nums text-ink dark:text-snow">{value}</dd>
               </div>
             ))}
           </dl>
