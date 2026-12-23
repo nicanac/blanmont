@@ -15,6 +15,8 @@ import { isAbsent } from '@/app/lib/poll-slots';
 import { humanizePollTitle } from '@/app/components/home/homeData';
 import { formatDateWeekday, pluralize } from '@/app/utils/format';
 
+export const metadata = { title: 'Sondages Week-end · Admin' };
+
 export const dynamic = 'force-dynamic';
 
 const STATUS: Record<'active' | 'draft' | 'closed', { label: string; variant: BadgeVariant }> = {

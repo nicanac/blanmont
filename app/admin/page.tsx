@@ -7,6 +7,8 @@ import { loadAdminDashboardData } from './lib/dashboard-data';
 import { loadDelegatedDashboardData } from './lib/delegated-dashboard-data';
 import { getAdminDashboardLayout } from '../lib/firebase/admin-dashboard-layout';
 
+export const metadata = { title: 'Tableau de bord · Admin' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function AdminDashboardPage({

@@ -6,6 +6,8 @@ import { compareMembersByLastName } from '@/app/lib/member-name';
 import MembersCoverageBar from './components/MembersCoverageBar';
 import { membersCoverage } from './cotisation-split';
 
+export const metadata = { title: 'Membres du Club · Admin' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function AdminMembersPage(): Promise<React.ReactElement> {

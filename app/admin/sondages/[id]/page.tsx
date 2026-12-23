@@ -17,6 +17,8 @@ import { cn } from '@/app/utils/cn';
 import AdminSection from '../../components/AdminSection';
 import { adminEyebrowClass, adminInsetClass, adminLedgerClass } from '../../components/admin-ui';
 
+export const metadata = { title: 'Résultats du sondage · Admin' };
+
 /** The weekend groups in the dashboard order. */
 const GROUP_CODES: readonly PaceGroupCode[] = CYCLING_GROUPS;
 

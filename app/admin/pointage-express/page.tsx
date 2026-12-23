@@ -9,6 +9,8 @@ import { allWithMemberIds } from '@/app/lib/ride-members';
 import { getTodayIso } from '@/app/utils/date';
 import PointageExpressClient from './PointageExpressClient';
 
+export const metadata = { title: 'Pointage Express · Admin' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function PointageExpressPage(): Promise<React.ReactElement> {
