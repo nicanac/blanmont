@@ -13,6 +13,7 @@ import {
 } from '@/app/types/logging';
 import { isSecurityAlert } from './activity-report';
 import { anonymizeIp } from './ipAnonymizer';
+import { requestContext } from './request-context';
 import { isSimulationDryRunError } from '../auth/simulation-guard';
 
 // In-memory mock store for tests / local development without Firebase credentials
@@ -52,7 +53,9 @@ export async function recordActivity(input: RecordActivityInput): Promise<string
   const randomSuffix = Math.random().toString(36).substring(2, 7);
   const id = `log_${timestampMs}_${randomSuffix}`;
 
-  const sanitizedIp = anonymizeIp(input.context?.ip);
+  // Server actions and route handlers rarely pass a context: the request in progress fills the gaps.
+  const context = input.context?.ip ? input.context : { ...(await requestContext()), ...input.context };
+  const sanitizedIp = anonymizeIp(context.ip);
 
   const logEntry: ActivityLog = {
     id,
@@ -72,10 +75,10 @@ export async function recordActivity(input: RecordActivityInput): Promise<string
       visitorId: input.user?.visitorId,
     },
     context: {
-      path: input.context?.path || '/',
-      referrer: input.context?.referrer || null,
-      userAgent: input.context?.userAgent || null,
-      deviceType: input.context?.deviceType || 'desktop',
+      path: context.path || '/',
+      referrer: context.referrer || null,
+      userAgent: context.userAgent || null,
+      deviceType: context.deviceType || 'desktop',
       ip: sanitizedIp,
     },
     metadata: input.metadata || {},
@@ -121,6 +124,17 @@ export async function getActivityLogs(filters: ActivityLogFilter = {}): Promise<
       logs = Array.from(mockLogStore.values()).filter((l) => l.yearMonth === yearMonth);
     }
   }
+
+  // Apply limit (default 100)
+  return filterActivityLogs(logs, filters).slice(0, filters.limit || 100);
+}
+
+/** The events that match the filters, newest first. `yearMonth` and `limit` are the caller's business. */
+export function filterActivityLogs(
+  all: readonly ActivityLog[],
+  filters: ActivityLogFilter
+): ActivityLog[] {
+  let logs = [...all];
 
   // Filter by category
   if (filters.category && filters.category !== 'all') {
@@ -184,11 +198,35 @@ export async function getActivityLogs(filters: ActivityLogFilter = {}): Promise<
   }
 
   // Sort descending by timestamp (newest first)
-  logs.sort((a, b) => b.timestampMs - a.timestampMs);
+  return logs.sort((a, b) => b.timestampMs - a.timestampMs);
+}
 
-  // Apply limit (default 100)
-  const limit = filters.limit || 100;
-  return logs.slice(0, limit);
+export interface ActivityLogPage {
+  /** Newest first, at most `limit` events. */
+  logs: ActivityLog[];
+  /** Events that match every filter, whether or not they fit in this page. */
+  total: number;
+  /** Matching events per review status, the review filter left out: the counts of its own chips. */
+  counts: Record<ReviewStatus, number>;
+}
+
+/**
+ * One page of the review list, over every event since `sinceMs`. `beforeMs` continues a list: the
+ * page then holds the events up to that instant (the last row comes again, the caller merges by id).
+ */
+export async function getActivityLogPage(
+  filters: ActivityLogFilter,
+  { sinceMs, beforeMs, limit }: { sinceMs: number; beforeMs?: number; limit: number }
+): Promise<ActivityLogPage> {
+  const { reviewStatus, ...others } = filters;
+  const matching = filterActivityLogs(await getActivityLogsSince(sinceMs), others);
+
+  const counts: Record<ReviewStatus, number> = { unreviewed: 0, reviewed: 0, flagged: 0 };
+  for (const log of matching) counts[log.review?.status ?? 'unreviewed'] += 1;
+
+  const listed = filterActivityLogs(matching, { reviewStatus });
+  const rest = beforeMs === undefined ? listed : listed.filter((l) => l.timestampMs <= beforeMs);
+  return { logs: rest.slice(0, limit), total: listed.length, counts };
 }
 
 /** The YYYY-MM partitions that hold the events from `sinceMs` to `nowMs`, oldest first. */
@@ -216,7 +254,10 @@ export async function getActivityLogsSince(
 
   const db = getAdminDatabase();
   const months = await Promise.all(
-    yearMonthsSince(sinceMs, nowMs).map((month) => db.ref(`activity-logs/${month}`).once('value'))
+    yearMonthsSince(sinceMs, nowMs).map((month) =>
+      // Ids start with the time (log_<ms>_…): only the period is downloaded, not the whole month.
+      db.ref(`activity-logs/${month}`).orderByKey().startAt(`log_${sinceMs}`).once('value')
+    )
   );
   return months.flatMap((snapshot) => snapshotToArray<ActivityLog>(snapshot)).filter(inRange);
 }

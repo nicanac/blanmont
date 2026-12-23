@@ -18,7 +18,9 @@ function containsUndefined(value: unknown): boolean {
 describe('getActivityLogsSince on the Realtime Database', () => {
   it('fails when a month cannot be read, so an audit never reports « no alert » on no data', async () => {
     const once = vi.fn().mockRejectedValue(new Error('RTDB down'));
-    vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: () => ({ once }) } as never);
+    vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({
+      ref: () => ({ orderByKey: () => ({ startAt: () => ({ once }) }) }),
+    } as never);
     await expect(getActivityLogsSince(Date.now() - 1000)).rejects.toThrow('RTDB down');
   });
 });

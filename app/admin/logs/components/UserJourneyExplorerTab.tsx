@@ -13,10 +13,17 @@ import {
   MapPinIcon,
 } from '@heroicons/react/24/outline';
 import { ActivityLog, ReviewStatus } from '@/app/types/logging';
+import { isGpxDownload } from '@/app/lib/logging/activity-report';
+import { elapsed, splitSessions } from '@/app/lib/logging/sessions';
+import { pluralize } from '@/app/utils/format';
 import LogDetailModal from './LogDetailModal';
+import LoadMoreLogs from './LoadMoreLogs';
 
 interface Props {
   logs: ActivityLog[];
+  /** Events of the period, loaded or not. */
+  total?: number;
+  onLoadMore?: () => Promise<void>;
   onUpdateReview: (logId: string, status: ReviewStatus, notes?: string) => Promise<void>;
 }
 
@@ -29,7 +36,7 @@ export type SessionIntent =
   | 'browse';      // General browsing
 
 export interface SessionJourney {
-  id: string;                    // Grouping key (userId or visitorId or IP)
+  id: string;                    // Person (userId, visitorId or IP) and start time
   userDisplayName: string;
   userEmail?: string | null;
   isAuthenticated: boolean;
@@ -45,6 +52,8 @@ export interface SessionJourney {
 
 export default function UserJourneyExplorerTab({
   logs,
+  total,
+  onLoadMore,
   onUpdateReview,
 }: Props): React.ReactElement {
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
@@ -73,10 +82,10 @@ export default function UserJourneyExplorerTab({
 
     const result: SessionJourney[] = [];
 
-    for (const [key, sessionLogs] of sessionMap.entries()) {
-      // Sort chronologically (oldest first for journey playback)
-      sessionLogs.sort((a, b) => a.timestampMs - b.timestampMs);
-
+    const visits = [...sessionMap].flatMap(([key, personLogs]) =>
+      splitSessions(personLogs).map((sessionLogs) => [key, sessionLogs] as const)
+    );
+    for (const [key, sessionLogs] of visits) {
       const firstLog = sessionLogs[0];
       const lastLog = sessionLogs[sessionLogs.length - 1];
       const durationMs = lastLog.timestampMs - firstLog.timestampMs;
@@ -86,9 +95,7 @@ export default function UserJourneyExplorerTab({
       const hasSecurity = sessionLogs.some(
         (l) => l.category === 'security' || l.severity === 'security' || l.severity === 'error'
       );
-      const hasGpx = sessionLogs.some(
-        (l) => l.action === 'traces:gpx_download' || l.title.toLowerCase().includes('gpx')
-      );
+      const hasGpx = sessionLogs.some(isGpxDownload);
       const hasProspect = sessionLogs.some(
         (l) =>
           l.context.path?.includes('/le-club') ||
@@ -104,7 +111,7 @@ export default function UserJourneyExplorerTab({
       else if (hasTraces) intent = 'traces';
 
       result.push({
-        id: key,
+        id: `${key}_${firstLog.timestampMs}`,
         userDisplayName: firstLog.user.userName || (firstLog.user.isAuthenticated ? 'Membre' : 'Visiteur anonyme'),
         userEmail: firstLog.user.userEmail,
         isAuthenticated: firstLog.user.isAuthenticated,
@@ -203,26 +210,13 @@ export default function UserJourneyExplorerTab({
     }
   };
 
-  const formatDuration = (ms: number) => {
-    if (ms < 1000) return 'Ponctuel';
-    const totalSec = Math.floor(ms / 1000);
-    if (totalSec < 60) return `${totalSec}s`;
-    const min = Math.floor(totalSec / 60);
-    const sec = totalSec % 60;
-    return `${min}m ${sec}s`;
-  };
-
-  const formatDeltaTime = (diffMs: number) => {
-    if (diffMs < 1000) return 'Départ (0s)';
-    const totalSec = Math.floor(diffMs / 1000);
-    if (totalSec < 60) return `+${totalSec}s`;
-    const min = Math.floor(totalSec / 60);
-    const sec = totalSec % 60;
-    return `+${min}m ${sec}s`;
-  };
+  const formatDuration = (ms: number): string => (ms < 1000 ? 'Ponctuel' : elapsed(ms));
+  const formatDeltaTime = (ms: number): string => (ms < 1000 ? 'Départ' : `+${elapsed(ms)}`);
 
   return (
     <div className="space-y-4">
+      <LoadMoreLogs loaded={logs.length} total={total} onLoadMore={onLoadMore} />
+
       {/* Session Filter Bar */}
       <div className="flex flex-col sm:flex-row gap-3 p-3 rounded-lg bg-paper-2 dark:bg-night-2 border border-line dark:border-night-line">
         <div className="relative flex-1">
@@ -306,7 +300,9 @@ export default function UserJourneyExplorerTab({
                   <div className="flex items-center justify-between text-legend font-narrow text-ink-3 dark:text-snow-3 tabular-nums mt-1">
                     <span className="flex items-center gap-1">
                       <ClockIcon className="w-3.5 h-3.5" />
-                      {new Date(session.startTime).toLocaleTimeString('fr-BE', {
+                      {new Date(session.startTime).toLocaleString('fr-BE', {
+                        day: '2-digit',
+                        month: '2-digit',
                         hour: '2-digit',
                         minute: '2-digit',
                       })}
@@ -314,7 +310,7 @@ export default function UserJourneyExplorerTab({
                       {formatDuration(session.durationMs)}
                     </span>
                     <span className="font-semibold text-ink dark:text-snow">
-                      {session.events.length} étape(s)
+                      {pluralize(session.events.length, 'étape')}
                     </span>
                   </div>
 
@@ -354,7 +350,7 @@ export default function UserJourneyExplorerTab({
 
                   <div className="text-right text-xs font-narrow tabular-nums text-ink-3 dark:text-snow-3">
                     <div>Durée totale : <strong className="text-ink dark:text-snow">{formatDuration(activeSession.durationMs)}</strong></div>
-                    <div className="text-legend mt-0.5">{activeSession.events.length} actions enregistrées</div>
+                    <div className="text-legend mt-0.5">{pluralize(activeSession.events.length, 'action enregistrée', 'actions enregistrées')}</div>
                   </div>
                 </div>
 
@@ -370,7 +366,7 @@ export default function UserJourneyExplorerTab({
                   <div>
                     <span>Début : </span>
                     <strong className="font-narrow tabular-nums text-ink dark:text-snow">
-                      {new Date(activeSession.startTime).toLocaleTimeString('fr-BE')}
+                      {new Date(activeSession.startTime).toLocaleString('fr-BE')}
                     </strong>
                   </div>
                 </div>

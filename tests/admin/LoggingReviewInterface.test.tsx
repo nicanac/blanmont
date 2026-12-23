@@ -296,7 +296,7 @@ describe('Logging Review Interface', () => {
       fireEvent.click(selectAllCheckbox);
 
       // Bulk action bar appears
-      expect(screen.getByText(/3 événement\(s\) sélectionné\(s\)/i)).toBeInTheDocument();
+      expect(screen.getByText('3 événements sélectionnés')).toBeInTheDocument();
 
       const markAllReviewedBtn = screen.getByText('Marquer examinés');
       fireEvent.click(markAllReviewedBtn);
@@ -316,8 +316,9 @@ describe('Logging Review Interface', () => {
       expect(within(grid).getByRole('rowheader', { name: 'Jeu' })).toBeInTheDocument();
       expect(within(grid).getByText(/^Jeudi, 11 h : \d+ événements?$/)).toBeInTheDocument();
       expect(screen.getByRole('img', { name: /^Activité par typologie : / })).toBeInTheDocument();
-      expect(screen.getByText(/Palmarès Traces & Téléchargements GPX/i)).toBeInTheDocument();
+      expect(screen.getByText('Parcours les plus demandés')).toBeInTheDocument();
       expect(screen.getByText('Namur Citadelle')).toBeInTheDocument();
+      expect(screen.getByText('1 téléchargement')).toBeInTheDocument();
     });
   });
 
@@ -340,7 +341,7 @@ describe('Logging Review Interface', () => {
       // Timeline has coordinate cartouche
       expect(screen.getAllByText(/50°37′23″ N · 4°38′32″ E/).length).toBeGreaterThan(0);
       // Step indicator rendered
-      expect(screen.getByText('Départ (0s)')).toBeInTheDocument();
+      expect(screen.getByText('Départ')).toBeInTheDocument();
     });
   });
 

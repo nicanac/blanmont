@@ -3,6 +3,7 @@ import {
   safeValidate,
   ActivityClientLogSchema,
   ActivityLogFilterSchema,
+  ActivityLogPageSchema,
   ActivityReviewUpdateSchema,
   ActivityBatchReviewSchema,
   type ActivityLogFilterInput,
@@ -10,6 +11,7 @@ import {
 import {
   recordActivity,
   getActivityLogs,
+  getActivityLogPage,
   getActivityLogsSince,
   getActivityStats,
   pruneActivityLogs,
@@ -141,6 +143,24 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       return NextResponse.json({ error: 'Filtres invalides', details: validation.errors }, { status: 400 });
     }
 
+    // days=30: a page of the review list, over every event of the period (`before` continues it).
+    if (searchParams.has('days')) {
+      const page = safeValidate(ActivityLogPageSchema, {
+        days: Number(searchParams.get('days')),
+        before: searchParams.has('before') ? Number(searchParams.get('before')) : undefined,
+      });
+      if (!page.success) {
+        return NextResponse.json({ error: 'Période invalide', details: page.errors }, { status: 400 });
+      }
+      return NextResponse.json(
+        await getActivityLogPage(validation.data, {
+          sinceMs: Date.now() - page.data.days * 24 * 60 * 60 * 1000,
+          beforeMs: page.data.before,
+          limit: validation.data.limit ?? 100,
+        })
+      );
+    }
+
     const logs = await getActivityLogs(validation.data);
     return NextResponse.json({ logs, count: logs.length });
   } catch (error: unknown) {
@@ -189,7 +209,9 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
 
       return NextResponse.json({
         success: true,
-        message: `${result.updatedCount} entrée(s) mise(s) à jour avec succès.`,
+        message: result.updatedCount > 1
+          ? `${result.updatedCount} événements mis à jour.`
+          : `${result.updatedCount} événement mis à jour.`,
         updatedCount: result.updatedCount,
       });
     }

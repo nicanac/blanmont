@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { foldSearchText } from '@/app/lib/search-fold';
 import {
   MagnifyingGlassIcon,
@@ -16,13 +16,16 @@ import {
 } from '@heroicons/react/24/outline';
 import {
   ActivityLog,
-  ActivityStats,
   LogCategory,
   LogSeverity,
   ReviewStatus,
   UserSegment,
 } from '@/app/types/logging';
 import LogDetailModal from './LogDetailModal';
+import LoadMoreLogs from './LoadMoreLogs';
+import JournalFiguresStatus from './JournalFiguresStatus';
+import type { JournalQuery } from './useJournalLogs';
+import { formatNumber, pluralize } from '@/app/utils/format';
 import FilterChips from '../../components/FilterChips';
 import AdminSection from '@/app/admin/components/AdminSection';
 import { logCategoryLabel, logSeverityLabel } from '../labels';
@@ -48,12 +51,23 @@ const TRIAGE_SORT_COLUMNS: SortColumns<ActivityLog, TriageSortKey> = {
   utilisateur: { label: 'Utilisateur', value: (l) => [l.user.userName, -l.timestampMs] },
 };
 
+/** Periods of the list; the journal keeps 90 days. */
+const PERIOD_DAYS = { '24h': 1, '7d': 7, '30d': 30, '90d': 90 } as const;
+
 /** Newest first, the order the journal loads in. */
 const TRIAGE_DEFAULT_SORT: SortState<TriageSortKey> = { key: 'date', direction: 'desc' };
 
 interface Props {
+  /** The loaded rows, already filtered by the server for the last query sent. */
   logs: ActivityLog[];
-  stats?: ActivityStats | null;
+  /** Matching events of the period, loaded or not. */
+  total?: number;
+  /** Matching events per review status. */
+  counts?: Record<ReviewStatus, number>;
+  /** The journal could not be read. */
+  failed?: boolean;
+  onQueryChange?: (query: JournalQuery) => void;
+  onLoadMore?: () => Promise<void>;
   isLoading: boolean;
   isLive: boolean;
   onToggleLive: () => void;
@@ -64,6 +78,11 @@ interface Props {
 
 export default function ReviewTriageTab({
   logs,
+  total,
+  counts,
+  failed = false,
+  onQueryChange,
+  onLoadMore,
   isLoading,
   isLive,
   onToggleLive,
@@ -81,10 +100,30 @@ export default function ReviewTriageTab({
   const [selectedCategory, setSelectedCategory] = useState<LogCategory | 'all'>('all');
   const [selectedSeverity, setSelectedSeverity] = useState<LogSeverity | 'all'>('all');
   const [selectedUserSegment, setSelectedUserSegment] = useState<UserSegment | 'all'>('all');
-  const [timeFilter, setTimeFilter] = useState<'all' | 'today' | '7d' | '30d'>('all');
+  const [timeFilter, setTimeFilter] = useState<keyof typeof PERIOD_DAYS>('7d');
 
-  // Compute live review counts from logs
+  // The server filters the whole period; typing waits a little so it is not asked at each letter.
+  useEffect(() => {
+    const timer = setTimeout(
+      () =>
+        onQueryChange?.({
+          days: PERIOD_DAYS[timeFilter],
+          reviewStatus: reviewFilter,
+          category: selectedCategory,
+          severity: selectedSeverity,
+          userType: selectedUserSegment,
+          q: searchQuery.trim(),
+        }),
+      searchQuery ? 300 : 0
+    );
+    return () => clearTimeout(timer);
+  }, [onQueryChange, timeFilter, reviewFilter, selectedCategory, selectedSeverity, selectedUserSegment, searchQuery]);
+
+  // Counts of the whole period when the server gave them, else of the rows received
   const reviewCounts = useMemo(() => {
+    if (counts) {
+      return { ...counts, all: counts.unreviewed + counts.reviewed + counts.flagged };
+    }
     let unreviewed = 0;
     let reviewed = 0;
     let flagged = 0;
@@ -102,9 +141,9 @@ export default function ReviewTriageTab({
       reviewed,
       flagged,
     };
-  }, [logs]);
+  }, [logs, counts]);
 
-  // Filtered logs
+  // The same filters on the rows received: an event just reviewed leaves the « À examiner » list at once
   const filteredLogs = useMemo(() => {
     let result = [...logs];
 
@@ -114,18 +153,6 @@ export default function ReviewTriageTab({
         const st = l.review?.status || 'unreviewed';
         return st === reviewFilter;
       });
-    }
-
-    // Time filter
-    if (timeFilter !== 'all') {
-      // eslint-disable-next-line react-hooks/purity -- the time window is relative to the moment the filter is applied
-      const now = Date.now();
-      let windowMs = 0;
-      if (timeFilter === 'today') windowMs = 24 * 60 * 60 * 1000;
-      else if (timeFilter === '7d') windowMs = 7 * 24 * 60 * 60 * 1000;
-      else if (timeFilter === '30d') windowMs = 30 * 24 * 60 * 60 * 1000;
-
-      result = result.filter((l) => now - l.timestampMs <= windowMs);
     }
 
     // Category filter
@@ -174,7 +201,6 @@ export default function ReviewTriageTab({
   }, [
     logs,
     reviewFilter,
-    timeFilter,
     selectedCategory,
     selectedSeverity,
     selectedUserSegment,
@@ -344,7 +370,7 @@ export default function ReviewTriageTab({
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand/30 bg-brand-tint px-5 py-2.5 dark:bg-brand/15">
             <div className="flex items-center gap-2">
               <span className="text-xs font-narrow font-bold uppercase tracking-wider text-brand-strong dark:text-brand-soft">
-                {selectedIds.size} événement(s) sélectionné(s)
+                {pluralize(selectedIds.size, 'événement sélectionné', 'événements sélectionnés')}
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -410,10 +436,10 @@ export default function ReviewTriageTab({
               value={timeFilter}
               onChange={setTimeFilter}
               options={[
-                { value: 'all', label: 'Tout' },
-                { value: 'today', label: '24h' },
-                { value: '7d', label: '7j' },
-                { value: '30d', label: '30j' },
+                { value: '24h', label: '24 h' },
+                { value: '7d', label: '7 j' },
+                { value: '30d', label: '30 j' },
+                { value: '90d', label: '90 j' },
               ]}
             />
           </div>
@@ -468,10 +494,16 @@ export default function ReviewTriageTab({
             </Select>
 
             <span className="text-legend font-sans text-ink-3 dark:text-snow-3 ml-auto tabular-nums">
-              {filteredLogs.length} sur {logs.length} affichés
+              {formatNumber(filteredLogs.length)} sur {formatNumber(total ?? logs.length)} affichés
             </span>
           </div>
         </div>
+
+        {failed && logs.length === 0 && (
+          <div className="px-5 py-4">
+            <JournalFiguresStatus failed onRetry={onRefresh} />
+          </div>
+        )}
 
         {/* Main Triage Table */}
         <div className="overflow-x-auto table-stack">
@@ -661,6 +693,7 @@ export default function ReviewTriageTab({
           </table>
           <TableSortStatus table={table} />
         </div>
+        <LoadMoreLogs loaded={logs.length} total={total} onLoadMore={onLoadMore} />
       </AdminSection>
 
       {/* Log Detail Modal with Moderation */}
