@@ -16,6 +16,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.162.1] - 2026-12-23
+
+### Fixed
+- fix: the 68 findings of the review of all screens (#647) (`165e8b4c`)
 ## [0.162.0] - 2026-12-23
 
 ### Added
