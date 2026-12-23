@@ -42,7 +42,8 @@ export default function RosterRow({
   return (
     <div
       className={cn(
-        'flex select-none items-center justify-between gap-3 px-5 py-2 transition-colors',
+        // scroll-mb: a row reached with the keyboard stops above the sticky validation bar.
+        'flex select-none scroll-mb-28 items-center justify-between gap-3 px-5 py-2 transition-colors [&_button]:scroll-mb-28',
         isPresent ? 'bg-vert/10 dark:bg-vert/15' : 'hover:bg-paper-2 dark:hover:bg-night-3'
       )}
     >

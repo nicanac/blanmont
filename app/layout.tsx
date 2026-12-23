@@ -161,6 +161,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
               <Toaster
                 position="top-right"
+                // Under the header of the site and of the administration (4rem), never over it.
+                offset={{ top: 76, right: 16 }}
+                mobileOffset={{ top: 72, left: 16, right: 16 }}
                 richColors
                 closeButton
                 toastOptions={{ className: 'font-sans' }}
