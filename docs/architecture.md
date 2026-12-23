@@ -119,8 +119,8 @@ Sidereal Satellite is a web application for the **Club de Blanmont**. It serves 
   - **Weekend**: Participation on Saturday and/or Sunday gives **1 Carré Vert point max** per weekend. Both individual dates are preserved in the member's history.
   - **Weekdays**: Each ride on Monday-Friday (including public holidays) gives **+1 Carré Vert point**.
   - **Fidelity Rate**: $\frac{\text{Member Carrés}}{\text{Total Possible Carrés to Date}} \times 100$.
-- **Source of Truth**: Google Sheets CSV export (`/api/admin/import-csv` & `/api/cron/sync-leaderboard`) with fallback to local `public/CC Blanmont - sorties 2026 - SORTiES.csv`, plus real-time admin toggles (`/admin/carre-vert` -> `/api/admin/attendance`).
-- **Engine**: Centralized in `app/lib/carreVert.ts` (`calculateMemberCarres`, `getPossibleCarresCount`, `calculateLeaderboardFromAttendance`).
+- **Source of Truth**: the check-ins made on the website, in `attendance/{eventId}`: Pointage Express, the poll pre-check, the NFC/QR badge and the Carré Vert page, all through `/api/admin/attendance`. No spreadsheet is read (the Google Sheets sync was removed in December 2026); `/admin/carre-vert/import` only accepts seasons before 2026 (`FIRST_WEBSITE_SEASON`).
+- **Engine**: Centralized in `app/lib/carreVert.ts` (`calculateMemberCarres`, `getPossibleCarresCount`, `calculateLeaderboardFromAttendance`). Every reader passes its data through `carreVertStandings` (`app/lib/carre-vert-attendance.ts`) first: check-ins carry `/members` or `/leaderboard` ids, and it matches both to the same rider, so a tick counts whichever screen made it.
 - **Data Model**: Firebase Realtime Database `attendance/{eventId}` and `leaderboard/{memberId}`. Detailed documentation in `memory/CARRE_VERT_PROCESS.md`.
 
 ## Key Technical Conventions

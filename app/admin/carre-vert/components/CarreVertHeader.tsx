@@ -3,10 +3,10 @@
 import React, { useState } from 'react';
 import { DevicePhoneMobileIcon, DocumentArrowUpIcon } from '@heroicons/react/24/outline';
 import { TrophySquareIcon } from '@/app/components/ui/CyclingIcons';
-import SyncCarreVertButton from './SyncCarreVertButton';
 import CarreVertTutorialModal from './CarreVertTutorialModal';
 import { useAdminTours } from '../../components/tours/adminTours';
 import AdminPageHeader from '@/app/admin/components/AdminPageHeader';
+import { clubSeasonYear } from '@/app/lib/member-pass';
 
 interface CarreVertHeaderProps {
   eventCount?: number;
@@ -23,13 +23,13 @@ export default function CarreVertHeader({
   const legend = [
     {
       term: 'Challenge',
-      value: 'Challenge Club 2026',
+      value: `Challenge Club ${clubSeasonYear()}`,
       hint: '1 pt / sortie (max 1 / WE)',
     },
     {
-      term: 'Synchro',
-      value: 'Google Sheets & Cron',
-      hint: 'Mise à jour automatique',
+      term: 'Source',
+      value: 'Pointages du site',
+      hint: 'Classement calculé en direct',
     },
     ...(memberCount !== undefined && eventCount !== undefined
       ? [
@@ -52,7 +52,6 @@ export default function CarreVertHeader({
         legend={legend}
         onOpenTutorial={() => setModalOpen(true)}
         tutorialLabel="Guide & Règles"
-        rightExtra={<SyncCarreVertButton />}
         actions={[
           {
             id: 'carre-vert-import-season-link',

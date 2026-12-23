@@ -257,7 +257,7 @@ export async function applySeasonImport(input: ApplySeasonInput): Promise<ApplyS
     log(`Présences écrites pour ${stats.ridesWithAttendance} sorties.`);
   }
 
-  // 3. The members' dates and rides (all seasons: same rule as the Google Sheet import).
+  // 3. The members' dates and rides (all seasons: same rule as a tick).
   for (const { row, entry } of targets) {
     const kept = (entry.dates ?? []).filter((d) => !d.endsWith(`/${year}`));
     const dates = [...kept, ...row.rides.map((r) => toLeaderboardDate(r.isoDate))];

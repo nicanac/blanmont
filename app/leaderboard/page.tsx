@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { getCalendarEvents, getLeaderboardEntries } from '../lib/firebase';
 import { withMemberTraceLinks } from '../lib/member-trace';
 import { getAllAttendance } from '../lib/firebase/attendance';
+import { getMembers } from '../lib/firebase/members';
+import { carreVertStandings } from '../lib/carre-vert-attendance';
 import {
     calculateLeaderboardFromAttendance,
     getPossibleCarresCount,
@@ -54,12 +56,15 @@ export default async function LeaderboardPage(
     const currentYear = new Date().getFullYear();
 
     // Fetch from Firebase & session
-    const [rawEntries, events, allAttendance, sessionUser] = await Promise.all([
+    const [leaderboard, events, rawAttendance, members, sessionUser] = await Promise.all([
         getLeaderboardEntries(),
         getCalendarEvents(),
         getAllAttendance(),
+        getMembers(),
         getSessionUser(),
     ]);
+    // Every tick made on the website counts, whichever screen made it.
+    const { entries: rawEntries, allAttendance } = carreVertStandings(leaderboard, rawAttendance, members);
 
     const isAuthenticated = Boolean(sessionUser);
 

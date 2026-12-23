@@ -1,7 +1,7 @@
 import { getCalendarEvents, getLeaderboardEntries } from '@/app/lib/firebase';
 import { getAllAttendance } from '@/app/lib/firebase/attendance';
 import { getMembers } from '@/app/lib/firebase/members';
-import { attendanceByLeaderboardEntry, type CarreVertAttendee } from '@/app/lib/carre-vert-attendance';
+import { attendanceByLeaderboardEntry, carreVertPeople, type CarreVertAttendee } from '@/app/lib/carre-vert-attendance';
 import CarreVertView from './components/CarreVertView';
 import CarreVertHeader from './components/CarreVertHeader';
 
@@ -18,8 +18,11 @@ export default async function CarreVertPage(): Promise<React.ReactElement> {
     }),
   ]);
 
+  // The ranking's riders, plus the club members who are not in it yet: a new member can be ticked too.
+  const people = carreVertPeople(leaderboardEntries, roster);
+
   // eventId -> { leaderboard entry id -> rider }. Pointage Express and the poll pre-check store
-  // `/members` ids, the sheet sync `/leaderboard` ids: both land on the leaderboard entry listed here.
+  // `/members` ids, this page the ids it lists: both land on the rider listed here.
   const attendanceMap: Record<string, Record<string, CarreVertAttendee>> = {};
   allAttendance.forEach((att) => {
     attendanceMap[att.eventId] = attendanceByLeaderboardEntry(att.members, leaderboardEntries, roster);
@@ -30,15 +33,15 @@ export default async function CarreVertPage(): Promise<React.ReactElement> {
 
   return (
     <div className="space-y-6">
-      {/* Header with Tutorial, Legend & Sync Button */}
+      {/* Header with Tutorial & Legend */}
       <CarreVertHeader
         eventCount={sortedEvents.length}
-        memberCount={leaderboardEntries.length}
+        memberCount={people.length}
       />
 
       <CarreVertView
         events={sortedEvents}
-        members={leaderboardEntries}
+        members={people}
         attendanceMap={attendanceMap}
       />
     </div>

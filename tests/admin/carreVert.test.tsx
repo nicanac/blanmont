@@ -5,9 +5,8 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import CarreVertView from '@/app/admin/carre-vert/components/CarreVertView';
+import { clubSeasonYear } from '@/app/lib/member-pass';
 import CarreVertHeader from '@/app/admin/carre-vert/components/CarreVertHeader';
-import SyncCarreVertButton from '@/app/admin/carre-vert/components/SyncCarreVertButton';
-import { toast } from 'sonner';
 
 // Mock useRouter
 vi.mock('next/navigation', () => ({
@@ -100,14 +99,13 @@ describe('Carré Vert Admin Components', () => {
       expect(screen.getByText(/Feuille · Challenge d’assiduité/)).toBeInTheDocument();
 
       // Topographic cartouche legend facts
-      expect(screen.getByText('Challenge Club 2026')).toBeInTheDocument();
-      expect(screen.getByText('Google Sheets & Cron')).toBeInTheDocument();
+      expect(screen.getByText(`Challenge Club ${clubSeasonYear()}`)).toBeInTheDocument();
+      expect(screen.getByText('Pointages du site')).toBeInTheDocument();
       expect(screen.getByText('3 membres')).toBeInTheDocument();
 
-      // Tour anchor button
-      const syncBtn = document.getElementById('carre-vert-sync-btn');
-      expect(syncBtn).toBeInTheDocument();
-      expect(syncBtn).toHaveTextContent(/synchroniser/i);
+      // The spreadsheet is no longer read: nothing offers to sync it.
+      expect(screen.queryByText(/synchroniser/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/google sheet/i)).not.toBeInTheDocument();
 
       // Pointage Express Mobile link
       const expressLink = screen.getByRole('link', { name: /pointage express mobile/i });
@@ -116,30 +114,6 @@ describe('Carré Vert Admin Components', () => {
 
       // Tutorial guide button
       expect(screen.getByRole('button', { name: /guide/i })).toBeInTheDocument();
-    });
-  });
-
-  describe('SyncCarreVertButton', () => {
-    it('calls API and triggers toast on sync', async () => {
-      global.fetch = vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({
-          success: true,
-          stats: { eventsProcessed: 12, membersUpdated: 45 },
-        }),
-      } as any);
-
-      render(<SyncCarreVertButton />);
-
-      const button = screen.getByRole('button', { name: /synchroniser/i });
-      fireEvent.click(button);
-
-      await waitFor(() => {
-        expect(global.fetch).toHaveBeenCalledWith('/api/admin/import-csv', { method: 'POST' });
-        expect(toast.success).toHaveBeenCalledWith(
-          expect.stringContaining('12 sorties traitées, 45 membres mis à jour')
-        );
-      });
     });
   });
 

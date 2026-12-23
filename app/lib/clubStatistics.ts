@@ -6,6 +6,7 @@ import {
   calculateLeaderboardFromAttendance,
   getPossibleCarresCount,
 } from './carreVert';
+import { carreVertStandings } from './carre-vert-attendance';
 import { csvCell, escapeCsvFormula } from './csv';
 
 export interface ProcessedMemberRank {
@@ -303,9 +304,9 @@ export function computeClubStatistics(params: {
   selectedYear: string;
 }): ClubAggregatedStatistics {
   const {
-    entries = [],
+    entries: leaderboard = [],
     events = [],
-    allAttendance = [],
+    allAttendance: rawAttendance = [],
     traces = [],
     members = [],
     saturdayRides = [],
@@ -313,6 +314,9 @@ export function computeClubStatistics(params: {
     feedback = [],
     selectedYear,
   } = params;
+
+  // Every tick made on the website counts, whichever screen made it, and once per rider.
+  const { entries, allAttendance } = carreVertStandings(leaderboard, rawAttendance, members);
 
   const yearNum = parseInt(selectedYear, 10) || new Date().getFullYear();
 

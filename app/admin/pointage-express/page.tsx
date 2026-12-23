@@ -5,6 +5,7 @@ import { getAllAttendance } from '@/app/lib/firebase/attendance';
 import { pollRespondentsByEvent } from '@/app/lib/poll-attendance-loader';
 import { prefilledMemberIds } from '@/app/lib/poll-attendance';
 import { buildLeaderboardGroupMap } from '@/app/lib/pointage-groups';
+import { allWithMemberIds } from '@/app/lib/ride-members';
 import { getTodayIso } from '@/app/utils/date';
 import PointageExpressClient from './PointageExpressClient';
 
@@ -38,7 +39,8 @@ export default async function PointageExpressPage(): Promise<React.ReactElement>
   // Rides whose end-of-event email went out (ISO date of the send), per ride.
   const endMailSent: Record<string, string> = {};
 
-  allAttendance.forEach((att) => {
+  // Keyed by `/members` id, so a rider ticked on the Carré Vert page shows ticked here too.
+  allWithMemberIds(allAttendance, members).forEach((att) => {
     if (att.pollPrefill) pollPrefilled[att.eventId] = prefilledMemberIds(att.pollPrefill);
     if (att.endMail?.at) endMailSent[att.eventId] = att.endMail.at;
     attendanceMap[att.eventId] = {};

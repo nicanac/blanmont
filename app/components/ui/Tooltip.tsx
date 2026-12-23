@@ -16,7 +16,7 @@ import { useIsMounted } from '@/app/utils/useIsMounted';
 export interface TooltipProps {
   /** The text or custom node to display in the tooltip */
   content?: React.ReactNode;
-  /** Optional badge displayed next to the text (e.g. "Départ", "Google Sheet") */
+  /** Optional badge displayed next to the text (e.g. "Départ") */
   badge?: string;
   /** Preferred placement relative to the trigger element */
   side?: 'top' | 'bottom' | 'left' | 'right';

@@ -1,4 +1,4 @@
-import type { CalendarEvent } from '@/app/types';
+import type { CalendarEvent, Member } from '@/app/types';
 import type { LeaderboardEntry } from './firebase/leaderboard';
 import type { EventAttendance } from './firebase/attendance';
 import type { SessionUser } from './auth/session-token';
@@ -19,8 +19,11 @@ import {
   getAllAttendance,
   getPhotoAlbums,
   getMemberCotisation,
+  getMembers,
 } from './firebase';
 import { seasonAttendance } from './member-pass';
+import { carreVertStandings } from './carre-vert-attendance';
+import { allWithMemberIds } from './ride-members';
 import { getNextScheduledRide, type ScheduledRideInfo } from './firebase/calendar';
 import { getRideWeather } from './weather';
 import { calculateLeaderboardFromAttendance, getPossibleCarresCount } from './carreVert';
@@ -50,12 +53,14 @@ export function nextRideSchedule(nextRide: ScheduledRideInfo, now: Date = new Da
 export function carreVertSummary(
   rawEntries: LeaderboardEntry[],
   events: CalendarEvent[],
-  allAttendance: EventAttendance[],
+  rawAttendance: EventAttendance[],
+  members: Member[],
   year: number,
   limit = 8
 ): { possible: number; riders: Array<{ id: string; name: string; group: string; rides: number }> } {
+  const { entries, allAttendance } = carreVertStandings(rawEntries, rawAttendance, members);
   const possible = getPossibleCarresCount(events, year, { includeOnlyPastOrAttended: true, allAttendance });
-  const riders = calculateLeaderboardFromAttendance(rawEntries, events, allAttendance, year)
+  const riders = calculateLeaderboardFromAttendance(entries, events, allAttendance, year)
     .filter((entry) => entry.rides > 0)
     .slice(0, limit)
     .map((entry) => ({ id: entry.id, name: entry.name, group: entry.group, rides: entry.rides }));
@@ -94,7 +99,7 @@ export async function loadAppDashboardSections(
   // The pass shows the member's cotisation and its attendance against last season (members only).
   const needsPass = want('pass') && !!session;
 
-  const [rawEvents, activePoll, heroSettings, posts, albums, rawEntries, allAttendance, cotisation] = await Promise.all([
+  const [rawEvents, activePoll, heroSettings, posts, albums, rawEntries, allAttendance, members, cotisation] = await Promise.all([
     needsEvents ? getCalendarEvents() : none([] as CalendarEvent[]),
     needsPoll ? getActiveWeekendPoll() : none(null),
     needsHero ? getHeroSettings() : none(null),
@@ -102,6 +107,7 @@ export async function loadAppDashboardSections(
     want('photos') ? getPhotoAlbums() : none([]),
     needsCarre ? getLeaderboardEntries() : none([] as LeaderboardEntry[]),
     needsCarre || needsPass ? getAllAttendance() : none([] as EventAttendance[]),
+    needsCarre || needsPass ? getMembers() : none([] as Member[]),
     needsPass && session ? getMemberCotisation(session.id) : none(null),
   ]);
 
@@ -150,14 +156,14 @@ export async function loadAppDashboardSections(
   }
   if (want('traces') && session) sections.traces = { traces };
   if (needsCarre) {
-    sections['carre-vert'] = { year, ...carreVertSummary(rawEntries, events, allAttendance, year), isAuthenticated: !!session };
+    sections['carre-vert'] = { year, ...carreVertSummary(rawEntries, events, allAttendance, members, year), isAuthenticated: !!session };
   }
   if (needsPass && session) {
     sections.pass = {
       memberName: session.name ?? '',
       cotisationStatus: cotisation?.status,
       cotisationPaidAt: cotisation?.paidAt,
-      attendance: seasonAttendance(allAttendance, session.id, today),
+      attendance: seasonAttendance(allWithMemberIds(allAttendance, members), session.id, today),
     };
   }
   if (want('actualites')) sections.actualites = { posts };

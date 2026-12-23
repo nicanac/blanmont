@@ -25,7 +25,7 @@ export function cleanGroupCode(raw: string | null | undefined): string {
 }
 
 /**
- * Maps each member ID to its group code found in `/leaderboard` (Carré Vert sheet).
+ * Maps each member ID to its group code found in `/leaderboard` (Carré Vert).
  * Matches by exact ID first, then by accent-folded name (`name`, `firstName lastName`,
  * `lastName firstName`). When duplicate normalized names exist in the leaderboard,
  * the entry with the higher ride count wins.

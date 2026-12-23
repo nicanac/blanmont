@@ -10,6 +10,7 @@
  */
 import type { Database } from 'firebase-admin/database';
 import { getMembers } from './firebase/members';
+import { withMemberIds } from './ride-members';
 import type { AttendanceMember } from './firebase/attendance';
 import {
   buildEventEndMessage,
@@ -66,7 +67,7 @@ export async function sendEventEndMail(
 
   const [members, respondents] = await Promise.all([getMembers(), pollRespondentsForRide(event.isoDate)]);
 
-  const ticked = Object.values(attendance.members ?? {});
+  const ticked = Object.values(withMemberIds(attendance, members).members ?? {});
   const fromPoll = new Set(prefilledMemberIds(attendance.pollPrefill));
   const riders: EventEndRider[] = ticked.map((m) => ({
     memberId: m.memberId,

@@ -51,6 +51,5 @@ export const ROUTES = {
     ADMIN_ATTENDANCE: '/api/admin/attendance',
     CALENDAR_ICS: '/api/calendar/ics',
     CALENDAR_SUBSCRIBE_ICS: '/api/calendar/subscribe.ics',
-    CRON_SYNC_LEADERBOARD: '/api/cron/sync-leaderboard',
   },
 } as const;

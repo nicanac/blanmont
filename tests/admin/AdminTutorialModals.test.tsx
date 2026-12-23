@@ -403,7 +403,7 @@ describe('SondagesTutorialModal', () => {
 });
 
 describe('CarreVertTutorialModal', () => {
-  it('renders Carré Vert rules, Sheets sync, and multi-season archives', () => {
+  it('renders Carré Vert rules, the website check-ins, and multi-season archives', () => {
     render(
       <CarreVertTutorialModal
         isOpen={true}
@@ -415,9 +415,9 @@ describe('CarreVertTutorialModal', () => {
     expect(screen.getByText(/Guide du Carré Vert/i)).toBeInTheDocument();
     expect(screen.getByText(/1 Point par Sortie/i)).toBeInTheDocument();
 
-    // Switch to Sheets Cron tab
-    fireEvent.click(screen.getByRole('button', { name: /Synchronisation Sheets & Cron/i }));
-    expect(screen.getByText(/La Tâche Cron Automatique/i)).toBeInTheDocument();
+    // Switch to the check-ins tab
+    fireEvent.click(screen.getByRole('button', { name: /Pointer les présences/i }));
+    expect(screen.getByText(/Seuls les pointages faits sur le site comptent/i)).toBeInTheDocument();
 
     // Switch to Seasons tab
     fireEvent.click(screen.getByRole('button', { name: /Multi-Saisons & Hall of Fame/i }));

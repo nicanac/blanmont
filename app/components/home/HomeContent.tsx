@@ -8,6 +8,7 @@ import {
   getLeaderboardEntries,
   getAllAttendance,
   getPhotoAlbums,
+  getMembers,
 } from '@/app/lib/firebase';
 import { getNextScheduledRide } from '@/app/lib/firebase/calendar';
 import { getRideWeather } from '@/app/lib/weather';
@@ -47,7 +48,7 @@ export default async function HomeContent({
 }: {
   sessionUser: SessionUser | null;
 }): Promise<React.ReactElement> {
-  const [posts, activePoll, rawEvents, heroSettings, albums, rawEntries, allAttendance] =
+  const [posts, activePoll, rawEvents, heroSettings, albums, rawEntries, allAttendance, members] =
     await Promise.all([
       getBlogPosts(),
       getActiveWeekendPoll(),
@@ -56,6 +57,7 @@ export default async function HomeContent({
       getPhotoAlbums(),
       getLeaderboardEntries(),
       getAllAttendance(),
+      getMembers(),
     ]);
 
   const isMember = Boolean(sessionUser);
@@ -82,7 +84,7 @@ export default async function HomeContent({
   const upcoming = upcomingEvents(events, today, 6);
   const seasonTotal = events.filter((e) => e.isoDate?.startsWith(String(year))).length;
 
-  const { possible, riders } = carreVertSummary(rawEntries, events, allAttendance, year);
+  const { possible, riders } = carreVertSummary(rawEntries, events, allAttendance, members, year);
 
   const photoTotal = albums.reduce((sum, album) => sum + (album.photoCount || 0), 0);
 

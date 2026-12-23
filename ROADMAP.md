@@ -95,8 +95,8 @@ This master roadmap establishes the next evolutionary leap: transforming the pla
 │                          │ 1-click .ics feed sync     │ under-utilized by riders.   │            │
 ├──────────────────────────┼────────────────────────────┼─────────────────────────────┼────────────┤
 │ 6. Carré Vert & Classement│ 1 pt/weekend + 1 pt/weekday│ Hardcoded 2026 references;  │ 🟢 Active  │
-│    `/leaderboard`        │ fidelity %, Google Sheets  │ no multi-year historical    │            │
-│                          │ CSV cron synchronization   │ season archive tab.         │            │
+│    `/leaderboard`        │ fidelity %, from website   │ no multi-year historical    │            │
+│                          │ check-ins only             │ season archive tab.         │            │
 ├──────────────────────────┼────────────────────────────┼─────────────────────────────┼────────────┤
 │ 7. Équipements & Boutique│ Gobik gear catalog, size   │ Orders saved in DB;         │  🟢 Active │
 │    `/le-club/equipement` │ guide modal, paper ticket  │ admin tracking at           │            │
