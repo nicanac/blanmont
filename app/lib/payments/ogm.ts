@@ -20,6 +20,9 @@ export function makePaymentReference(seq: number): string {
   return base + checkDigits(base);
 }
 
+/** Reference of the test QR code. The order counter starts at 1, so no order can ever carry it. */
+export const TEST_PAYMENT_REFERENCE = makePaymentReference(0);
+
 export function isValidPaymentReference(ref: string): boolean {
   return /^\d{12}$/.test(ref) && checkDigits(ref.slice(0, 10)) === ref.slice(10);
 }

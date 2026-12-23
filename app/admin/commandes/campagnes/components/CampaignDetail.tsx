@@ -32,7 +32,7 @@ import type { CampaignStatus, EquipmentCampaign, EquipmentOrder } from '@/app/ty
 import { downloadCsv, formatDate, formatEuro } from '../../components/format';
 import { markCampaignOrderDeliveredAction, transitionCampaignAction } from '../actions';
 import { CAMPAIGN_STATUS_LABELS } from './campaign-labels';
-import { sizeGrid } from './size-grid';
+import { articleLabels, sizeGrid } from './size-grid';
 import { HeatGrid } from '@/app/components/carte/HeatGrid';
 
 const STEPS: CampaignStatus[] = ['open', 'closed', 'ordered', 'received'];
@@ -42,6 +42,16 @@ const NEXT_LABELS: Record<'closed' | 'ordered' | 'received', string> = {
   ordered: 'Marquer commandée chez Gobik',
   received: 'Marquer reçue',
 };
+
+/**
+ * Day the orders were closed. Older campaigns only hold the planned day, which is left out when it falls
+ * after the next step: the campaign was closed earlier, on a day nobody recorded.
+ */
+function closedOn(campaign: EquipmentCampaign): string | undefined {
+  if (campaign.closedAt) return campaign.closedAt;
+  const nextStep = campaign.supplierOrderedAt ?? campaign.receivedAt ?? campaign.updatedAt;
+  return !nextStep || Date.parse(campaign.closesAt) <= Date.parse(nextStep) ? campaign.closesAt : undefined;
+}
 
 export default function CampaignDetail({
   campaign,
@@ -61,7 +71,7 @@ export default function CampaignDetail({
   const next = STEPS[current + 1] as 'closed' | 'ordered' | 'received' | undefined;
   const stepDates: Record<CampaignStatus, string | undefined> = {
     open: campaign.createdAt,
-    closed: current >= 1 ? campaign.closesAt : undefined,
+    closed: current >= 1 ? closedOn(campaign) : undefined,
     ordered: campaign.supplierOrderedAt,
     received: campaign.receivedAt,
   };
@@ -111,11 +121,12 @@ export default function CampaignDetail({
       ['Article', 'Référence Gobik', 'Taille', 'Quantité'],
       ...matrix.lines
         .filter((l) => l.total > 0)
-        .map((l) => [l.equipmentName, gobikReferences[l.equipmentId] ?? '', l.size, l.total]),
+        .map((l) => [labelOf(l.equipmentId), gobikReferences[l.equipmentId] ?? '', l.size, l.total]),
     ]);
 
   const unpaidCount = matrix.unpaidOrders.length;
   const grid = sizeGrid(matrix.lines);
+  const labelOf = articleLabels(matrix.lines, gobikReferences);
 
   return (
     <div className="space-y-6">
@@ -127,7 +138,11 @@ export default function CampaignDetail({
         sheet="Commande groupée"
         title={campaign.title}
         badge={{ icon: UserGroupIcon, label: CAMPAIGN_STATUS_LABELS[campaign.status] }}
-        description={`Clôture le ${formatDate(campaign.closesAt)}`}
+        description={
+          current >= 1 && closedOn(campaign)
+            ? `Clôturée le ${formatDate(closedOn(campaign))}`
+            : `Clôture prévue le ${formatDate(campaign.closesAt)}`
+        }
       />
 
       {/* Dashboard split: what to order (and, once received, what to hand over) is the sheet; the
@@ -167,7 +182,7 @@ export default function CampaignDetail({
                   <HeatGrid
                     caption="Unités à commander par article et par taille"
                     ink="hydro"
-                    rows={grid.articles.map((a) => ({ key: a.id, label: a.name }))}
+                    rows={grid.articles.map((a) => ({ key: a.id, label: labelOf(a.id) }))}
                     cols={grid.sizes.map((size) => ({ key: size, label: size }))}
                     value={grid.value}
                     cellLabel={(r, c, n) =>
@@ -183,7 +198,7 @@ export default function CampaignDetail({
                       className="flex items-start justify-between gap-4 px-5 py-3 text-xs tabular-nums text-ink dark:text-snow"
                     >
                       <div className="min-w-0">
-                        <p className="font-bold">{l.equipmentName}</p>
+                        <p className="font-bold">{labelOf(l.equipmentId)}</p>
                         <p className="text-ink-3 dark:text-snow-3">
                           Taille {l.size} · {l.members} membre{l.members > 1 ? 's' : ''} · stock
                           club {l.extra}
@@ -228,7 +243,7 @@ export default function CampaignDetail({
                       {matrix.lines.map((l) => (
                         <tr key={`${l.equipmentId}-${l.size}`} className={adminRowClass}>
                           <th scope="row" className={cn(adminTdClass, 'text-left font-bold')}>
-                            {l.equipmentName}
+                            {labelOf(l.equipmentId)}
                           </th>
                           <td className={adminTdClass}>{l.size}</td>
                           <td className={cn(adminTdClass, 'text-right')}>{l.members}</td>

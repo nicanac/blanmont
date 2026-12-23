@@ -66,6 +66,22 @@ describe('CampaignDetail', () => {
     expect(screen.queryByText('Remise aux membres')).toBeNull();
   });
 
+  it('shows the day the orders were really closed', () => {
+    const show = (over: Partial<EquipmentCampaign>): string => {
+      const { container, unmount } = render(
+        <CampaignDetail campaign={{ ...campaign, ...over }} matrix={matrix} toHandOver={[]} gobikReferences={{}} />
+      );
+      const text = container.textContent ?? '';
+      unmount();
+      return text;
+    };
+    expect(show({ status: 'open' })).toContain('Clôture prévue le 1 déc. 2026');
+    expect(show({ closedAt: '2026-11-25T10:00:00.000Z' })).toContain('Clôturée le 25 nov. 2026');
+    // Older campaign, received before its planned closing day: that day never was the closing day.
+    const early = { status: 'received', supplierOrderedAt: '2026-11-22T10:00:00.000Z', receivedAt: '2026-11-24T10:00:00.000Z' } as const;
+    expect(show(early)).not.toContain('Clôturée le');
+  });
+
   it('shades the size run per article, sizes in run order, with a reading per cell', () => {
     render(<CampaignDetail campaign={campaign} matrix={matrix} toHandOver={[]} gobikReferences={{}} />);
     const grid = screen.getByRole('table', { name: 'Unités à commander par article et par taille' });
