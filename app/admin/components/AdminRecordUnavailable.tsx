@@ -26,7 +26,7 @@ export default function AdminRecordUnavailable({
     return (
       <EmptyState
         icon={ExclamationTriangleIcon}
-        headingLevel={2}
+        headingLevel={1}
         title={missingTitle}
         description="La fiche a été supprimée, ou l’adresse de la page est incomplète."
         primaryAction={back}
@@ -36,7 +36,7 @@ export default function AdminRecordUnavailable({
   return (
     <EmptyState
       icon={ExclamationTriangleIcon}
-      headingLevel={2}
+      headingLevel={1}
       title="La fiche n’a pas pu être chargée"
       description="Rien n’a été modifié. Vérifiez votre connexion, puis réessayez."
       primaryAction={{ label: 'Réessayer', onClick: () => window.location.reload() }}

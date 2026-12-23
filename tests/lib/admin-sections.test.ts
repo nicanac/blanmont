@@ -37,7 +37,10 @@ function urlOf(file: string): string {
   return '/' + segments.join('/');
 }
 
-const pageUrls = filesNamed(path.join(APP, 'admin'), ['page.tsx', 'page.ts']).map(urlOf);
+// The catch-all only shows « Page introuvable »: it belongs to no section.
+const pageUrls = filesNamed(path.join(APP, 'admin'), ['page.tsx', 'page.ts'])
+  .filter((file) => !file.includes('[...'))
+  .map(urlOf);
 const apiUrls = filesNamed(path.join(APP, 'api', 'admin'), ['route.ts', 'route.tsx']).map(urlOf);
 
 describe('admin section registry', () => {
