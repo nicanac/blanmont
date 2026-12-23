@@ -18,6 +18,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.162.3] - 2026-12-23
+
+### Fixed
+- fix(logging): the committee report and the « Analyse » charts count every event of the period instead of the last 400, and a security alert counts once (`855ed604`)
+- fix(app): notifications that stopped arriving after the move to blanmont.nicode.eu can be turned on again, and « Mon profil » says when a device no longer receives them (`ce3347df`)
 ## [0.162.2] - 2026-12-23
 
 ### Fixed
