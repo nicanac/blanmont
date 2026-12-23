@@ -307,7 +307,6 @@ export default function RichTextEditor({
           onClick={() => execCommand('formatBlock', '<h2>')}
           className="min-h-[32px] inline-flex items-center justify-center rounded px-2.5 py-1.5 font-extrabold uppercase text-xs tracking-wider hover:bg-white dark:hover:bg-night-2 hover:text-brand transition-colors"
           title="Titre de section H2"
-          aria-label="Format Titre H2"
         >
           Titre H2
         </button>
@@ -316,7 +315,6 @@ export default function RichTextEditor({
           onClick={() => execCommand('formatBlock', '<h3>')}
           className="min-h-[32px] inline-flex items-center justify-center rounded px-2.5 py-1.5 font-bold uppercase text-xs tracking-wider hover:bg-white dark:hover:bg-night-2 hover:text-brand transition-colors"
           title="Sous-titre H3"
-          aria-label="Format Sous-titre H3"
         >
           Sous-titre H3
         </button>
@@ -325,7 +323,6 @@ export default function RichTextEditor({
           onClick={() => execCommand('formatBlock', '<p>')}
           className="min-h-[32px] inline-flex items-center justify-center rounded px-2.5 py-1.5 text-xs font-semibold hover:bg-white dark:hover:bg-night-2 transition-colors"
           title="Paragraphe standard"
-          aria-label="Format Paragraphe"
         >
           Texte
         </button>
@@ -358,7 +355,7 @@ export default function RichTextEditor({
           onClick={() => execCommand('insertOrderedList')}
           className="min-h-[32px] inline-flex items-center justify-center gap-1 rounded px-2.5 py-1.5 hover:bg-white dark:hover:bg-night-2 transition-colors"
           title="Liste numérotée"
-          aria-label="Liste numérotée"
+          aria-label="1. Liste numérotée"
         >
           <NumberedListIcon className="h-3.5 w-3.5 text-brand" />
           <span>1. Liste</span>

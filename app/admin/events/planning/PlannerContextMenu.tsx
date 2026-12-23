@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState
 import { createPortal } from 'react-dom';
 import { flip, offset, shift, useFloating } from '@floating-ui/react-dom';
 import { cn } from '@/app/utils/cn';
+import { useIsMac } from '@/app/hooks/useIsMac';
 
 export interface PlannerMenuItem {
   id: string;
@@ -194,7 +195,7 @@ export default function PlannerContextMenu({
 
   const side = placement.split('-')[0];
   const origin = `${side === 'top' ? 'bottom' : 'top'} ${placement.endsWith('end') ? 'right' : 'left'}`;
-  const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent);
+  const isMac = useIsMac();
 
   return createPortal(
     <div

@@ -14,9 +14,15 @@ export function useFocusTrap<T extends HTMLElement = HTMLDivElement>({
   initialFocusRef,
 }: UseFocusTrapOptions) {
   const containerRef = useRef<T>(null);
+  // Callers often pass a new function at each render: that must not restart the trap.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!isOpen) return;
+    const opener = document.activeElement;
 
     const timer = setTimeout(() => {
       if (initialFocusRef?.current) {
@@ -34,7 +40,7 @@ export function useFocusTrap<T extends HTMLElement = HTMLDivElement>({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose?.();
+        onCloseRef.current?.();
         return;
       }
 
@@ -69,8 +75,10 @@ export function useFocusTrap<T extends HTMLElement = HTMLDivElement>({
       clearTimeout(timer);
       document.body.style.overflow = originalOverflow;
       window.removeEventListener('keydown', handleKeyDown);
+      // Back to the button that opened it, unless that is gone or was inside the dialog.
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
     };
-  }, [isOpen, onClose, initialFocusRef]);
+  }, [isOpen, initialFocusRef]);
 
   return containerRef;
 }

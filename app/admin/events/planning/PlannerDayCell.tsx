@@ -68,7 +68,6 @@ export default function PlannerDayCell({
       ref={cellRef}
       role="gridcell"
       tabIndex={isActive ? 0 : -1}
-      aria-label={dayAccessibleName(day)}
       title={day.holiday}
       data-iso={day.iso}
       data-copied={isCopied ? '' : undefined}
@@ -90,6 +89,8 @@ export default function PlannerDayCell({
             : 'bg-white dark:bg-night-2',
       )}
     >
+      {/* The name of the cell; what is printed below is its short form. */}
+      <span className="sr-only">{dayAccessibleName(day)}</span>
       <span
         aria-hidden="true"
         className={cn(

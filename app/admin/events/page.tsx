@@ -169,7 +169,7 @@ export default async function AdminEventsPage(): Promise<React.ReactElement> {
                             href={trace.href}
                             target="_blank"
                             rel="noopener noreferrer"
-                            aria-label={`${trace.title || 'Trace GPS'} de la sortie du ${day} (nouvel onglet)`}
+                            aria-label={`${trace.title || 'GPX'}, trace de la sortie du ${day} (nouvel onglet)`}
                             className="inline-flex items-center gap-0.5 font-semibold text-brand-strong hover:underline dark:text-brand-soft"
                           >
                             <span aria-hidden="true">·</span>
@@ -193,7 +193,7 @@ export default async function AdminEventsPage(): Promise<React.ReactElement> {
                       ) : (
                         <Link
                           href="/admin/traces"
-                          aria-label={`Lier une trace à la sortie du ${day}`}
+                          aria-label={`À lier : trace de la sortie du ${day}`}
                         >
                           <Badge variant="warning" size="sm" interactive>
                             À lier
