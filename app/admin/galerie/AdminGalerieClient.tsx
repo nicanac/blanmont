@@ -41,6 +41,7 @@ import { useTableSort } from '../components/useTableSort';
 import { SortableTh, TableSortPicker, TableSortStatus } from '../components/SortableTable';
 import type { SortColumns } from '../components/table-sort';
 import { canOptimizeImage } from '@/app/lib/image-optimizable';
+import { pluralize } from '@/app/utils/format';
 
 /** Cover thumbnail; a dead URL shows a placeholder instead of a broken-image icon. */
 function AlbumCover({ src, title }: { src: string; title: string }): React.ReactElement {
@@ -119,12 +120,12 @@ export default function AdminGalerieClient({
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || 'Lecture des dates impossible.');
         dated += Number(data.dated) || 0;
-        toast.loading(`Lecture des dates des photos… ${data.remaining} album(s) restant(s)`, { id: toastId });
+        toast.loading(`Lecture des dates des photos… encore ${pluralize(Number(data.remaining) || 0, 'album')}`, { id: toastId });
         if (!data.remaining || !data.checked) break;
       }
       const list = await fetch('/api/admin/galerie').then((r) => r.json());
       if (Array.isArray(list.albums)) setAlbums(list.albums);
-      toast.success(`${dated} album(s) datés : ils sont proposés sur les sorties du même jour.`, { id: toastId });
+      toast.success(`${pluralize(dated, 'album daté', 'albums datés')}. Un album daté est proposé sur les sorties du même jour.`, { id: toastId });
     } catch (error) {
       toast.error((error as Error).message, { id: toastId });
     } finally {

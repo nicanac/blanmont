@@ -3,6 +3,7 @@
 import React from 'react';
 import type { ClubAggregatedStatistics } from '@/app/lib/clubStatistics';
 import { DemocracyPopularChart, GroupCompositionChart } from '../StatsChartsVisualizations';
+import { formatNumber, pluralize } from '@/app/utils/format';
 
 interface DemocracyTabProps {
   stats: ClubAggregatedStatistics;
@@ -75,7 +76,7 @@ export default function DemocracyTab({
               Moyenne Votants
             </span>
             <p className="mt-1 text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-narrow">
-              {stats.democracy.avgVotesPerRide}
+              {formatNumber(stats.democracy.avgVotesPerRide, 1)}
             </p>
             <p className="mt-1 text-legend text-ink-3 dark:text-snow-3">votes / sortie</p>
           </div>
@@ -101,7 +102,7 @@ export default function DemocracyTab({
           <div className="rounded-md border border-line dark:border-night-line bg-paper-2/60 dark:bg-night-3/60 p-4">
             <div className="flex items-center justify-between">
               <p className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 font-narrow">
-                Cotisations {selectedYear} en Règle
+                Cotisations {stats.administration.cotisationSeason} payées
               </p>
               <span className="rounded-full bg-vert/15 px-2 py-0.5 text-xs font-bold font-narrow tabular-nums text-vert border border-vert/20">
                 {stats.administration.cotisationComplianceRate}%
@@ -109,12 +110,10 @@ export default function DemocracyTab({
             </div>
             <div className="mt-2 flex items-baseline gap-1.5 font-narrow tabular-nums">
               <span className="text-2xl font-extrabold text-ink dark:text-snow tabular-nums">
-                {stats.administration.cotisationPaid +
-                  stats.administration.cotisationExempt +
-                  stats.administration.cotisationHonorary}
+                {stats.administration.cotisationPaid}
               </span>
               <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 font-sans">
-                / {stats.administration.totalMembers} membres
+                / {stats.administration.cotisationPaid + stats.administration.cotisationPending} à payer
               </span>
             </div>
             <div className="mt-3 h-2 overflow-hidden rounded-xs bg-paper dark:bg-night border border-line dark:border-night-line">
@@ -123,6 +122,12 @@ export default function DemocracyTab({
                 style={{ width: `${stats.administration.cotisationComplianceRate}%` }}
               />
             </div>
+            <p className="mt-2 text-xs text-ink-3 dark:text-snow-3">
+              Sans cotisation : {pluralize(stats.administration.cotisationHonorary, 'membre d’honneur', 'membres d’honneur')},{' '}
+              {pluralize(stats.administration.cotisationExempt, 'non affilié')}.
+              {selectedYear !== String(stats.administration.cotisationSeason) &&
+                ' Les cotisations des saisons passées ne sont pas conservées.'}
+            </p>
           </div>
 
           <div className="rounded-md border border-line dark:border-night-line bg-paper-2/60 dark:bg-night-3/60 p-4">

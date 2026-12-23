@@ -65,6 +65,10 @@ describe('admin breadcrumbs', () => {
     }
   });
 
+  it('names the season import', () => {
+    expect(labels('/admin/carre-vert/import').at(-1)).toBe('Import de la saison');
+  });
+
   it('uses the sidebar label for the section', () => {
     expect(labels('/admin')).toEqual(['Admin', 'Tableau de bord']);
     expect(labels('/admin/blog')).toEqual(['Admin', 'Articles & Blog']);

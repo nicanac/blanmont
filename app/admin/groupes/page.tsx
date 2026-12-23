@@ -483,7 +483,7 @@ export default function AdminGroupesPage(): React.ReactElement {
                             <span className="font-semiwide text-sm font-bold text-ink tabular-nums dark:text-snow">
                               {count}
                             </span>{' '}
-                            {count > 1 ? 'fiches' : 'fiche'}
+                            {count > 1 ? 'personnes' : 'personne'}
                           </p>
 
                           {/* Remove */}

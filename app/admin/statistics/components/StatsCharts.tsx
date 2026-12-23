@@ -29,6 +29,7 @@ import TelemetryTab from './tabs/TelemetryTab';
 import CarreVertTab from './tabs/CarreVertTab';
 import TracesTab from './tabs/TracesTab';
 import DemocracyTab from './tabs/DemocracyTab';
+import { formatNumber } from '@/app/utils/format';
 
 interface StatsChartsProps {
   entries: LeaderboardEntry[];
@@ -159,9 +160,9 @@ export default function StatsCharts({
   }, [stats.carreVert.processedEntries, selectedGroupFilter, searchQuery, groupBucket]);
 
   const tabHints: Record<StatsTabKey, string> = {
-    telemetrie: `${stats.telemetry.officialRidesCount} sorties · ${stats.telemetry.avgPelotonSize} moy.`,
+    telemetrie: `${stats.telemetry.officialRidesCount} sorties · ${formatNumber(stats.telemetry.avgPelotonSize, 1)} en moy.`,
     carre_vert: `${stats.carreVert.activeMembers} actifs · ${stats.carreVert.totalPossibleCarres} max`,
-    traces: `${stats.traces.totalTraces} tracés · ${stats.traces.avgTraceDistance} km moy.`,
+    traces: `${stats.traces.totalTraces} tracés · ${formatNumber(stats.traces.avgTraceDistance, 1)} km en moy.`,
     groupes_democratie: `${stats.democracy.totalVotes} votes · ${
       new Set(stats.groupDynamics.groupStats.map((g) => groupBucket(g.group))).size
     } groupes`,
@@ -245,7 +246,6 @@ export default function StatsCharts({
                 key={tab.key}
                 type="button"
                 onClick={() => setActiveTab(tab.key)}
-                aria-label={`${i + 1}. ${tab.label}`}
                 aria-pressed={active}
                 className={cn(
                   'flex min-h-11 cursor-pointer flex-col items-start border-t-2 pt-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',

@@ -23,6 +23,7 @@ import {
   type SeasonAssignments,
   type SeasonImportPlan,
 } from '@/app/lib/carre-vert-season-import';
+import { pluralize } from '@/app/utils/format';
 
 /** A season workbook is a few dozen KB; anything near this is not one. */
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
@@ -164,7 +165,7 @@ export async function applySeasonImportAction(formData: FormData): Promise<Seaso
     }
     const open = unresolvedRows(sheet, entries, assignments);
     if (open.length > 0) {
-      throw new Error(`${open.length} ligne(s) sans membre ni décision : choisissez-en un, créez-le ou ignorez la ligne.`);
+      throw new Error(`${pluralize(open.length, 'ligne')} sans membre ni décision : choisissez-en un, créez-le ou ignorez la ligne.`);
     }
 
     const stats = await applySeasonImport({ sheet, events, entries, assignments });

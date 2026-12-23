@@ -21,6 +21,7 @@ import {
 import { toast } from 'sonner';
 import { adminInputClass, adminLabelClass, adminTextareaClass } from '../../../components/AdminFields';
 import { Select } from '@/app/components/ui/Select';
+import { pluralize } from '@/app/utils/format';
 
 interface EditPollFormProps {
   poll: WeekendPoll;
@@ -64,7 +65,7 @@ export default function EditPollForm({ poll }: EditPollFormProps): React.ReactEl
           });
         }
         toast.success(
-          `Informations de la sortie appliquées : ${info.location} (${info.distanceOptions.length} option(s) de distance).`
+          `Informations de la sortie appliquées : ${info.location} (${pluralize(info.distanceOptions.length, 'distance proposée', 'distances proposées')}).`
         );
       } else {
         toast.info(

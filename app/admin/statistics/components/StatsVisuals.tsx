@@ -7,7 +7,7 @@ import type {
   TracesCatalogStats,
   WeeklyTimelinePoint,
 } from '@/app/lib/clubStatistics';
-import { formatLooseDate } from '@/app/utils/format';
+import { formatLooseDate, pluralize } from '@/app/utils/format';
 import { cn } from '@/app/utils/cn';
 import { monthIntensityClass } from '@/app/lib/inks';
 import type { SeasonDelta } from '@/app/components/carte/DeltaChip';
@@ -73,7 +73,7 @@ export function RideCalendar({ rides }: { rides: WeeklyTimelinePoint[] }): React
         return (
           <li
             key={MONTHS_SHORT_FR[i]}
-            aria-label={`${MONTHS_SHORT_FR[i]} : ${monthRides.length} sorties, ${total} présences`}
+            aria-label={`${MONTHS_SHORT_FR[i]} : ${pluralize(monthRides.length, 'sortie')}, ${pluralize(total, 'présence')}`}
             className="flex flex-col gap-2 rounded-md border border-line bg-paper-2 p-2.5 dark:border-night-line dark:bg-night-3"
           >
             <span className="font-narrow text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">{MONTHS_SHORT_FR[i]}</span>

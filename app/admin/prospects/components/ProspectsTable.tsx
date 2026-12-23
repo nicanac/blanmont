@@ -78,7 +78,7 @@ const PROSPECT_SORT_COLUMNS: SortColumns<TrialRideRequest, ProspectSortKey> = {
   // ISO dates from the form sort as text; « À convenir » (empty) goes last.
   sortie: { label: '1ère Sortie Voulue', value: (p) => [p.firstRideDate, ...candidateName(p)] },
   mentor: { label: 'Capitaine Mentor', value: (p) => [p.mentorCaptainName, ...candidateName(p)] },
-  statut: { label: 'Statut CRM', value: (p) => [STATUS_RANK[p.status] ?? 7, ...candidateName(p)] },
+  statut: { label: 'Suivi', value: (p) => [STATUS_RANK[p.status] ?? 7, ...candidateName(p)] },
 };
 
 const PROSPECT_DEFAULT_SORT: SortState<ProspectSortKey> = { key: 'recu', direction: 'desc' };
@@ -518,7 +518,7 @@ export default function ProspectsTable({
                         )}
                       </td>
 
-                      <td data-label="Statut CRM" className={cn(CELL, 'whitespace-nowrap')}>
+                      <td data-label="Suivi" className={cn(CELL, 'whitespace-nowrap')}>
                         <Badge variant={statusInfo.variant} size="sm" className={statusInfo.className}>
                           {statusInfo.label}
                         </Badge>

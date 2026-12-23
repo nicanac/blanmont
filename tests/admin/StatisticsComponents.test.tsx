@@ -95,11 +95,11 @@ describe('StatsCharts component', () => {
       />
     );
 
-    expect(screen.getByRole('button', { name: /1\. Télémétrie & Affluence/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /2\. Carré Vert & Assiduité/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /3\. Traces & Parcours GPS/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /4\. Groupes & Démocratie/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /5\. Bilan AG & Synthèse/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Télémétrie & Affluence/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Carré Vert & Assiduité/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Traces & Parcours GPS/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Groupes & Démocratie/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Bilan AG & Synthèse/i })).toBeInTheDocument();
   });
 
   it('switches to Carré Vert tab and displays rankings and search filter', () => {
@@ -113,7 +113,7 @@ describe('StatsCharts component', () => {
       />
     );
 
-    const carreVertTabBtn = screen.getByRole('button', { name: /2\. Carré Vert & Assiduité/i });
+    const carreVertTabBtn = screen.getByRole('button', { name: /Carré Vert & Assiduité/i });
     fireEvent.click(carreVertTabBtn);
 
     expect(screen.getByText(/Paliers d'Honneur du Carré Vert/i)).toBeInTheDocument();
@@ -142,7 +142,7 @@ describe('StatsCharts component', () => {
         members={mockMembers}
       />
     );
-    fireEvent.click(screen.getByRole('button', { name: /2\. Carré Vert & Assiduité/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Carré Vert & Assiduité/i }));
 
     fireEvent.change(screen.getByPlaceholderText(/Rechercher un cycliste/i), {
       target: { value: 'helene' },
@@ -164,7 +164,7 @@ describe('StatsCharts component', () => {
         members={mockMembers}
       />
     );
-    fireEvent.click(screen.getByRole('button', { name: /2\. Carré Vert & Assiduité/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Carré Vert & Assiduité/i }));
     expect(rankingTable().getByText('Gina Gravel')).toBeInTheDocument();
 
     // 'gravel' contains an "a": a substring match would keep Gina under the A filter.
@@ -203,7 +203,7 @@ describe('StatsCharts component', () => {
         />
       </GroupLabelsProvider>
     );
-    fireEvent.click(screen.getByRole('button', { name: /2\. Carré Vert & Assiduité/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Carré Vert & Assiduité/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Gravel' }));
     expect(rankingTable().getByText('Gina Gravel')).toBeInTheDocument();
     expect(rankingTable().getByText('Gus Gravier')).toBeInTheDocument();
@@ -220,7 +220,7 @@ describe('StatsCharts component', () => {
       />
     );
 
-    const tracesTabBtn = screen.getByRole('button', { name: /3\. Traces & Parcours GPS/i });
+    const tracesTabBtn = screen.getByRole('button', { name: /Traces & Parcours GPS/i });
     fireEvent.click(tracesTabBtn);
 
     expect(screen.getByText(/Catalogue des Traces/i)).toBeInTheDocument();
@@ -238,11 +238,11 @@ describe('StatsCharts component', () => {
       />
     );
 
-    const democracyTabBtn = screen.getByRole('button', { name: /4\. Groupes & Démocratie/i });
+    const democracyTabBtn = screen.getByRole('button', { name: /Groupes & Démocratie/i });
     fireEvent.click(democracyTabBtn);
 
     expect(screen.getByText(/Santé Administrative & Adhésions/i)).toBeInTheDocument();
-    expect(screen.getByText(/Cotisations 2026 en Règle/i)).toBeInTheDocument();
+    expect(screen.getByText(/Cotisations \d{4} payées/i)).toBeInTheDocument();
   });
 
   it('switches to Bilan AG tab and displays summary document', () => {
@@ -256,7 +256,7 @@ describe('StatsCharts component', () => {
       />
     );
 
-    const agTabBtn = screen.getByRole('button', { name: /5\. Bilan AG & Synthèse/i });
+    const agTabBtn = screen.getByRole('button', { name: /Bilan AG & Synthèse/i });
     fireEvent.click(agTabBtn);
 
     expect(screen.getByText(/Synthèse de l'Assemblée Générale/i)).toBeInTheDocument();
@@ -554,7 +554,7 @@ describe('clubStatistics computation and edge-case formatting', () => {
       />
     );
 
-    const tracesTabBtn = screen.getByRole('button', { name: /3\. Traces & Parcours GPS/i });
+    const tracesTabBtn = screen.getByRole('button', { name: /Traces & Parcours GPS/i });
     fireEvent.click(tracesTabBtn);
 
     expect(screen.getByText('Boucle Méhaigne')).toBeInTheDocument();

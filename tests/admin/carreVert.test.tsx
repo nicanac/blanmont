@@ -101,7 +101,7 @@ describe('Carré Vert Admin Components', () => {
       // Topographic cartouche legend facts
       expect(screen.getByText(`Challenge Club ${clubSeasonYear()}`)).toBeInTheDocument();
       expect(screen.getByText('Pointages du site')).toBeInTheDocument();
-      expect(screen.getByText('3 membres')).toBeInTheDocument();
+      expect(screen.getByText('3 personnes au classement')).toBeInTheDocument();
 
       // The spreadsheet is no longer read: nothing offers to sync it.
       expect(screen.queryByText(/synchroniser/i)).not.toBeInTheDocument();
@@ -135,13 +135,13 @@ describe('Carré Vert Admin Components', () => {
 
       // Left panel elements
       expect(screen.getByPlaceholderText(/rechercher un lieu ou une date/i)).toBeInTheDocument();
-      expect(rideList().getByText('Passés')).toBeInTheDocument();
+      expect(rideList().getByText('Passées')).toBeInTheDocument();
       expect(rideList().getByText('À venir')).toBeInTheDocument();
-      expect(rideList().getByText('Tous')).toBeInTheDocument();
+      expect(rideList().getByText('Toutes')).toBeInTheDocument();
 
       // Initial empty right panel message
       expect(
-        screen.getByText(/Sélectionnez un événement pour gérer les présences/i)
+        screen.getByText(/Sélectionnez une sortie pour gérer les présences/i)
       ).toBeInTheDocument();
     });
 
@@ -177,8 +177,8 @@ describe('Carré Vert Admin Components', () => {
         />
       );
 
-      // Switch to 'Tous' to see both events
-      fireEvent.click(rideList().getByText('Tous'));
+      // Switch to 'Toutes' to see both events
+      fireEvent.click(rideList().getByText('Toutes'));
 
       // Click on Gembloux
       const gemblouxBtn = rideList().getByRole('button', { name: /gembloux/i });
@@ -206,7 +206,7 @@ describe('Carré Vert Admin Components', () => {
           }}
         />
       );
-      fireEvent.click(rideList().getByText('Tous'));
+      fireEvent.click(rideList().getByText('Toutes'));
       fireEvent.click(rideList().getByRole('button', { name: /gembloux/i }));
 
       expect(panel().getByRole('button', { name: 'Retirer Pascal Jacquemin' })).toHaveAttribute('aria-pressed', 'true');
@@ -229,7 +229,7 @@ describe('Carré Vert Admin Components', () => {
         />
       );
 
-      fireEvent.click(rideList().getByText('Tous'));
+      fireEvent.click(rideList().getByText('Toutes'));
       expect(rideList().getByRole('button', { name: /gembloux/i })).toBeInTheDocument();
       expect(rideList().getByRole('button', { name: /blanmont/i })).toBeInTheDocument();
 

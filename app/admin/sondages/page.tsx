@@ -117,7 +117,8 @@ export default async function AdminSondagesPage(): Promise<React.ReactElement> {
                       <strong className="font-bold text-ink dark:text-snow">
                         {p.attendeeCount}
                       </strong>{' '}
-                      participants déclarés · {p.responseCount} réponses totales
+                      {p.attendeeCount > 1 ? 'participants déclarés' : 'participant déclaré'} ·{' '}
+                      {pluralize(p.responseCount, 'réponse')} au total
                       {p.customQuestions && p.customQuestions.length > 0 && (
                         <> · {pluralize(p.customQuestions.length, 'question')} QCM</>
                       )}

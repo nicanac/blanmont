@@ -19,6 +19,7 @@ import { GeodeticMark } from '@/app/components/carte/GeodeticMark';
 import Badge from '@/app/components/ui/Badge';
 import { cn } from '@/app/utils/cn';
 import { formatDashboardDate, type AdminDashboardData } from '../../../lib/dashboard-data';
+import { pluralize } from '@/app/utils/format';
 
 export function SeasonSection({
   currentYear,
@@ -41,15 +42,15 @@ export function SeasonSection({
           </h2>
         </div>
         <Badge variant="success" size="sm">
-          <span className="tabular-nums">{possibleCarres} validées</span>
+          <span className="tabular-nums">{pluralize(possibleCarres, 'carré possible', 'carrés possibles')}</span>
         </Badge>
       </div>
 
       <p className="text-xs leading-relaxed text-ink-2 dark:text-snow-2">
         <strong className="tabular-nums font-bold text-ink dark:text-snow">{possibleCarres}</strong>{' '}
-        sorties comptabilisées pour le challenge annuel sur{' '}
+        {possibleCarres > 1 ? 'carrés possibles' : 'carré possible'} à ce jour (1 par week-end, 1 par jour férié), pour{' '}
         <strong className="tabular-nums font-bold text-ink dark:text-snow">{seasonEventsCount}</strong>{' '}
-        programmées cette saison.
+        {seasonEventsCount > 1 ? 'sorties programmées' : 'sortie programmée'} cette saison.
       </p>
 
       <div className="space-y-2 text-xs">
@@ -317,7 +318,7 @@ export function BackofficeIndexSection({
                   <span>Retours visuels</span>
                 </span>
                 <span className="tabular-nums text-ink-3 dark:text-snow-3">
-                  {openReportsCount} ouvert(s)
+                  {pluralize(openReportsCount, 'ouvert')}
                 </span>
               </Link>
             </li>

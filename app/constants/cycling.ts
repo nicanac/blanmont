@@ -27,33 +27,6 @@ export const POLL_DAY_LABELS: Record<string, string> = {
   absent: 'Absent ce week-end',
 };
 
-export const GROUP_DESCRIPTIONS: Record<CyclingGroup, { speed: string; description: string }> = {
-  A: {
-    speed: '28–32+\u00a0km/h',
-    description: 'Peloton rapide, sorties rythmées et dénivelé soutenu.',
-  },
-  B: {
-    speed: '25–28\u00a0km/h',
-    description: 'Peloton régulier, allure soutenue et dynamique.',
-  },
-  BC: {
-    speed: '24–27\u00a0km/h',
-    description: 'Allure intermédiaire et régulière, pour progresser sans brûler les étapes.',
-  },
-  C: {
-    speed: '22–25\u00a0km/h',
-    description: 'Peloton convivial, accent sur le plaisir et l’esprit de groupe.',
-  },
-  VTT: {
-    speed: 'Tout-terrain',
-    description: 'Sorties chemins, sous-bois et sentiers techniques.',
-  },
-  Gravel: {
-    speed: 'Chemins & routes',
-    description: 'Routes de campagne et chemins empierrés.',
-  },
-};
-
 export const BIKE_TYPES = ['Route', 'VTT', 'Gravel', 'VAE'] as const;
 export type BikeType = (typeof BIKE_TYPES)[number];
 

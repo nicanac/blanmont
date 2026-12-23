@@ -32,7 +32,7 @@ export default function ProspectsTutorialModal({
       content: (
         <div className="space-y-4">
           <div className="rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 p-4 text-xs sm:text-sm text-ink dark:text-snow leading-relaxed">
-            Le CRM des candidatures centralise les demandes de cyclistes ayant rempli le formulaire public <span className="font-narrow tabular-nums text-brand text-xs">/rejoindre</span> pour découvrir le peloton du CC Saint-Martin Blanmont.
+            Cette page centralise les demandes de cyclistes ayant rempli le formulaire public <span className="font-narrow tabular-nums text-brand text-xs">/rejoindre</span> pour découvrir le peloton du CC Saint-Martin Blanmont.
           </div>
 
           <div className="space-y-3">
@@ -182,8 +182,8 @@ export default function ProspectsTutorialModal({
         onClose();
         onStartTour();
       } : undefined}
-      title="Guide du CRM Candidatures & Sorties d’Essai"
-      badge="CRM Recrutement"
+      title="Guide des Candidatures & Sorties d’Essai"
+      badge="Nouveaux membres"
       subtitle="Accompagnez les nouveaux cyclistes, assignez des parrains et convertissez les essais en adhésions."
       icon={UserPlusIcon}
       iconColorClass="bg-ambre/10 text-ambre border-ambre/30"
