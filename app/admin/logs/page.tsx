@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { toast } from 'sonner';
 import {
   ShieldCheckIcon,
@@ -15,50 +15,56 @@ import ReviewTriageTab from './components/ReviewTriageTab';
 import ReviewAnalyticsTab from './components/ReviewAnalyticsTab';
 import UserJourneyExplorerTab from './components/UserJourneyExplorerTab';
 import AuditReportsTab from './components/AuditReportsTab';
-import { ActivityLog, ActivityStats, ReviewStatus } from '@/app/types/logging';
+import { useJournalLogs, type JournalQuery } from './components/useJournalLogs';
+import { ActivityReview, ActivityStats, ReviewStatus } from '@/app/types/logging';
+import { pluralize } from '@/app/utils/format';
 import { csvCell } from '@/app/lib/csv';
 import { getBrusselsTodayIso } from '@/app/utils/date';
 
 export type LogReviewTab = 'triage' | 'analytics' | 'journeys' | 'reports';
 
+/** What the page opens on: the last seven days, no filter. */
+const DEFAULT_QUERY: JournalQuery = { days: 7 };
+/** Reviews sent per request (ActivityBatchReviewSchema). */
+const BATCH_SIZE = 200;
+
+const ownReview = (status: ReviewStatus, notes?: string): ActivityReview => ({
+  status,
+  notes,
+  reviewedBy: 'Moi',
+  reviewedAt: new Date().toISOString(),
+});
+
 export default function AdminLogsPage(): React.ReactElement {
   const [activeTab, setActiveTab] = useState<LogReviewTab>('triage');
-  const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [stats, setStats] = useState<ActivityStats | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
   const [isLive, setIsLive] = useState(true);
   const [isPurging, setIsPurging] = useState(false);
   const [purgeConfirmOpen, setPurgeConfirmOpen] = useState(false);
 
-  // Fetch data
-  const fetchData = useCallback(async () => {
+  // The session view reads the latest events of the week, whatever the filters of the review list.
+  const [triageQuery, setTriageQuery] = useState<JournalQuery>(DEFAULT_QUERY);
+  const journal = useJournalLogs(activeTab === 'journeys' ? DEFAULT_QUERY : triageQuery);
+  const { logs, refresh, fetchAll, applyReview } = journal;
+
+  const fetchStats = useCallback(async () => {
     try {
-      const [logsRes, statsRes] = await Promise.all([
-        fetch('/api/logs?limit=400'),
-        fetch('/api/logs?stats=true'),
-      ]);
-
-      if (logsRes.ok) {
-        const data = await logsRes.json();
-        setLogs(data.logs || []);
-      }
-
-      if (statsRes.ok) {
-        const data = await statsRes.json();
-        setStats(data.stats || null);
-      }
+      const res = await fetch('/api/logs?stats=true');
+      if (res.ok) setStats((await res.json()).stats || null);
     } catch (err) {
-      console.error('Error fetching logs:', err);
-    } finally {
-      setIsLoading(false);
+      console.error('Error fetching log stats:', err);
     }
   }, []);
 
-  // Initial load
+  const fetchData = useCallback(async () => {
+    await Promise.all([refresh(), fetchStats()]);
+  }, [refresh, fetchStats]);
+
+  // Initial load (the hook loads the events itself)
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data fetch on mount
-    fetchData();
-  }, [fetchData]);
+    fetchStats();
+  }, [fetchStats]);
 
   // Live polling (every 8 seconds when active)
   useEffect(() => {
@@ -75,21 +81,7 @@ export default function AdminLogsPage(): React.ReactElement {
   const handleUpdateReview = useCallback(
     async (logId: string, status: ReviewStatus, notes?: string) => {
       // Optimistic update
-      setLogs((prev) =>
-        prev.map((l) =>
-          l.id === logId
-            ? {
-                ...l,
-                review: {
-                  status,
-                  notes: notes !== undefined ? notes : l.review?.notes,
-                  reviewedBy: 'Moi',
-                  reviewedAt: new Date().toISOString(),
-                },
-              }
-            : l
-        )
-      );
+      applyReview(new Set([logId]), ownReview(status, notes));
 
       try {
         const res = await fetch('/api/logs', {
@@ -110,6 +102,7 @@ export default function AdminLogsPage(): React.ReactElement {
                 ? 'Événement marqué comme examiné.'
                 : 'Événement remis en attente.'
           );
+          fetchData();
         } else {
           toast.error('Erreur lors de la mise à jour du statut.');
           fetchData(); // Rollback on failure
@@ -120,7 +113,7 @@ export default function AdminLogsPage(): React.ReactElement {
         fetchData();
       }
     },
-    [fetchData]
+    [fetchData, applyReview]
   );
 
   // Batch review update handler
@@ -128,38 +121,28 @@ export default function AdminLogsPage(): React.ReactElement {
     async (logIds: string[], status: ReviewStatus, notes?: string) => {
       if (logIds.length === 0) return;
 
-      const logIdSet = new Set(logIds);
       // Optimistic update
-      setLogs((prev) =>
-        prev.map((l) =>
-          logIdSet.has(l.id)
-            ? {
-                ...l,
-                review: {
-                  status,
-                  notes: notes !== undefined ? notes : l.review?.notes,
-                  reviewedBy: 'Moi',
-                  reviewedAt: new Date().toISOString(),
-                },
-              }
-            : l
-        )
-      );
+      applyReview(new Set(logIds), ownReview(status, notes));
 
       try {
-        const res = await fetch('/api/logs', {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            logIds,
-            status,
-            notes: notes || null,
-          }),
-        });
+        // The server takes 200 events at a time.
+        let ok = true;
+        for (let i = 0; ok && i < logIds.length; i += BATCH_SIZE) {
+          const res = await fetch('/api/logs', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              logIds: logIds.slice(i, i + BATCH_SIZE),
+              status,
+              notes: notes || null,
+            }),
+          });
+          ok = res.ok;
+        }
 
-        if (res.ok) {
-          const data = await res.json();
-          toast.success(data.message || `${logIds.length} événements mis à jour.`);
+        if (ok) {
+          toast.success(`${pluralize(logIds.length, 'événement')} mis à jour.`);
+          fetchData();
         } else {
           toast.error('Erreur lors de la mise à jour par lot.');
           fetchData();
@@ -170,17 +153,17 @@ export default function AdminLogsPage(): React.ReactElement {
         fetchData();
       }
     },
-    [fetchData]
+    [fetchData, applyReview]
   );
 
   // Export CSV handler
-  const handleExportCsv = useCallback(() => {
-    if (logs.length === 0) {
-      toast.info('Aucun événement à exporter.');
-      return;
-    }
-
+  const handleExportCsv = useCallback(async () => {
     try {
+      const exported = await fetchAll();
+      if (exported.length === 0) {
+        toast.info('Aucun événement à exporter.');
+        return;
+      }
       const headers = [
         'ID',
         'Horodatage (ISO)',
@@ -201,7 +184,7 @@ export default function AdminLogsPage(): React.ReactElement {
         'Appareil',
       ];
 
-      const rows = logs.map((l) => [
+      const rows = exported.map((l) => [
         csvCell(l.id),
         csvCell(l.timestamp),
         csvCell(l.category),
@@ -237,7 +220,7 @@ export default function AdminLogsPage(): React.ReactElement {
       console.error('Failed to export CSV:', err);
       toast.error('Erreur lors de la génération du fichier CSV.');
     }
-  }, [logs]);
+  }, [fetchAll]);
 
   // Purge handler
   const handleConfirmPurge = async () => {
@@ -262,9 +245,7 @@ export default function AdminLogsPage(): React.ReactElement {
   };
 
   // Compute unreviewed count for triage badge
-  const unreviewedCount = useMemo(() => {
-    return logs.filter((l) => (l.review?.status || 'unreviewed') === 'unreviewed').length;
-  }, [logs]);
+  const unreviewedCount = stats?.byReviewStatus?.unreviewed ?? 0;
 
   const tabs: {
     id: LogReviewTab;
@@ -321,8 +302,12 @@ export default function AdminLogsPage(): React.ReactElement {
       {activeTab === 'triage' && (
         <ReviewTriageTab
           logs={logs}
-          stats={stats}
-          isLoading={isLoading}
+          total={journal.total}
+          counts={journal.counts}
+          failed={journal.failed}
+          onQueryChange={setTriageQuery}
+          onLoadMore={journal.loadMore}
+          isLoading={journal.isLoading}
           isLive={isLive}
           onToggleLive={() => setIsLive((prev) => !prev)}
           onRefresh={fetchData}
@@ -334,7 +319,12 @@ export default function AdminLogsPage(): React.ReactElement {
       {activeTab === 'analytics' && <ReviewAnalyticsTab />}
 
       {activeTab === 'journeys' && (
-        <UserJourneyExplorerTab logs={logs} onUpdateReview={handleUpdateReview} />
+        <UserJourneyExplorerTab
+          logs={logs}
+          total={journal.total}
+          onLoadMore={journal.loadMore}
+          onUpdateReview={handleUpdateReview}
+        />
       )}
 
       {activeTab === 'reports' && <AuditReportsTab />}

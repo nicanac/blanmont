@@ -13,6 +13,7 @@ import { SegmentBar } from '@/app/components/carte/SegmentBar';
 import type { ChartInk } from '@/app/lib/inks';
 import { DAY_LABELS, DAY_SHORT, peakSlot } from '@/app/lib/logging/activity-heat';
 import type { ActivityAnalytics } from '@/app/lib/logging/activity-report';
+import { pluralize } from '@/app/utils/format';
 import JournalFiguresStatus from './JournalFiguresStatus';
 import { useJournalFigures } from './useJournalFigures';
 
@@ -39,8 +40,49 @@ export default function ReviewAnalyticsTab(): React.ReactElement {
   return <AnalyticsCharts data={data} />;
 }
 
+/** Ranked routes with their count in words: « 12 téléchargements ». */
+function TopRoutes({
+  title,
+  routes,
+  unit,
+  empty,
+}: {
+  title: string;
+  routes: { title: string; count: number }[];
+  unit: string;
+  empty: string;
+}): React.ReactElement {
+  return (
+    <section className="space-y-2">
+      <h5 className="text-xs font-bold text-ink-2 dark:text-snow-2">{title}</h5>
+      {routes.length === 0 ? (
+        <p className="text-xs text-ink-3 dark:text-snow-3">{empty}</p>
+      ) : (
+        <ol className="space-y-2">
+          {routes.map((route, idx) => (
+            <li
+              key={route.title}
+              className="flex items-center justify-between gap-2 p-2 rounded-md bg-paper-2 dark:bg-night-2 border border-line/60 dark:border-night-line/60 text-xs"
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="w-5 h-5 rounded-full bg-vert/15 text-vert-strong dark:text-vert-vif font-narrow tabular-nums font-bold text-micro flex items-center justify-center shrink-0">
+                  {idx + 1}
+                </span>
+                <span className="font-medium text-ink dark:text-snow truncate">{route.title}</span>
+              </span>
+              <span className="font-narrow tabular-nums font-bold text-ink dark:text-snow shrink-0">
+                {pluralize(route.count, unit)}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
 function AnalyticsCharts({ data }: { data: ActivityAnalytics }): React.ReactElement {
-  const { daily: dailyDistribution, weekHours, topRoutes: topGpxRoutes } = data;
+  const { daily: dailyDistribution, weekHours, topDownloads, topVisits } = data;
   const dailyMax = Math.max(1, ...dailyDistribution.map((d) => d.count));
   const peak = peakSlot(weekHours);
   const weekend = weekHours.slice(5).flat().reduce((a, n) => a + n, 0);
@@ -145,36 +187,22 @@ function AnalyticsCharts({ data }: { data: ActivityAnalytics }): React.ReactElem
           <div className="flex items-center gap-2 mb-2">
             <ArrowDownTrayIcon className="w-4 h-4 text-vert" />
             <h4 className="font-narrow font-bold uppercase tracking-wider text-xs text-ink dark:text-snow">
-              Palmarès Traces &amp; Téléchargements GPX
+              Parcours les plus demandés
             </h4>
           </div>
 
-          {topGpxRoutes.length === 0 ? (
-            <p className="text-xs text-ink-3 dark:text-snow-3 italic py-4 text-center">
-              Aucun téléchargement GPX enregistré sur les 14 derniers jours.
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {topGpxRoutes.map((route, idx) => (
-                <div
-                  key={route.title}
-                  className="flex items-center justify-between p-2 rounded-md bg-paper-2 dark:bg-night-2 border border-line/60 dark:border-night-line/60 text-xs"
-                >
-                  <div className="flex items-center gap-2 truncate pr-2">
-                    <span className="w-5 h-5 rounded-full bg-vert/15 text-vert-strong dark:text-vert-vif font-narrow tabular-nums font-bold text-micro flex items-center justify-center shrink-0">
-                      {idx + 1}
-                    </span>
-                    <span className="font-medium text-ink dark:text-snow truncate">
-                      {route.title}
-                    </span>
-                  </div>
-                  <span className="font-narrow tabular-nums font-bold text-ink dark:text-snow shrink-0">
-                    {route.count} DL
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
+          <TopRoutes
+            title="GPX téléchargés"
+            routes={topDownloads}
+            unit="téléchargement"
+            empty="Aucun téléchargement GPX sur les 14 derniers jours."
+          />
+          <TopRoutes
+            title="Fiches consultées"
+            routes={topVisits}
+            unit="visite"
+            empty="Aucune fiche de parcours consultée sur les 14 derniers jours."
+          />
         </div>
 
         {/* Category Breakdown */}

@@ -16,7 +16,9 @@ import {
 } from '@/app/lib/logging/activity-report';
 import { csvCell } from '@/app/lib/csv';
 import { getBrusselsTodayIso } from '@/app/utils/date';
+import { pluralize } from '@/app/utils/format';
 import JournalFiguresStatus from './JournalFiguresStatus';
+import MarkdownText from './MarkdownText';
 import { useJournalFigures } from './useJournalFigures';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -88,7 +90,7 @@ Sur la période de référence, la plateforme du club a enregistré **${report.t
         ? 'Aucune tentative d’intrusion ou anomalie critique à signaler. Système nominal.'
         : 'Ces événements sont à examiner par les administrateurs dans le journal d’activité.'
     }
-- **Modération interne :** **${report.reviewedCount} logs audités** (${report.moderationRate}% de couverture de revue), dont **${report.flaggedCount} événement(s) sous surveillance**.
+- **Modération interne :** **${report.reviewedCount} logs audités** (${report.moderationRate}% de couverture de revue), dont **${pluralize(report.flaggedCount, 'événement')} sous surveillance**.
 
 ---
 *Document certifié conforme à la politique de confidentialité RGPD du CC Blanmont (anonymisation des adresses IP et purge automatique à 90 jours).*`;
@@ -294,7 +296,7 @@ Sur la période de référence, la plateforme du club a enregistré **${report.t
               </div>
               <p className="text-legend font-sans text-ink-3 dark:text-snow-3">
                 {report.reviewedCount} événements examinés sur {report.totalLogs} (
-                {report.moderationRate}%). {report.flaggedCount} événement(s) signalé(s).
+                {report.moderationRate}%). {pluralize(report.flaggedCount, 'événement signalé', 'événements signalés')}.
               </p>
             </div>
             <div className="w-full sm:w-48 h-3 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden shrink-0">
@@ -320,9 +322,7 @@ Sur la période de référence, la plateforme du club a enregistré **${report.t
             </div>
 
             {/* Narrative Prose Display */}
-            <div className="prose dark:prose-invert max-w-none text-xs text-ink dark:text-snow leading-relaxed whitespace-pre-wrap font-sans">
-              {narrativeSummary}
-            </div>
+            <MarkdownText text={narrativeSummary} />
           </div>
         </>
       )}

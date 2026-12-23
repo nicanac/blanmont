@@ -85,6 +85,14 @@ describe('computeActivityAnalytics', () => {
     expect(data.daily.reduce((n, d) => n + d.count, 0)).toBe(2);
     expect(data.weekHours.flat().reduce((n, c) => n + c, 0)).toBe(2);
     expect(data.byCategory.navigation).toBe(2);
-    expect(data.topRoutes).toEqual([{ title: 'Namur', count: 1 }]);
+    expect(data.topDownloads).toEqual([{ title: 'Namur', count: 1 }]);
+  });
+
+  it('lists a visited route sheet as a visit, not as a download', () => {
+    const visit = log('2026-12-22T10:00:00Z', { title: 'Visite de page : Boucle GPX de Namur', context: { path: '/traces/namur' } });
+    const data = computeActivityAnalytics([visit], new Date(NOW));
+    expect(data.topDownloads).toEqual([]);
+    expect(data.topVisits).toEqual([{ title: 'Boucle GPX de Namur', count: 1 }]);
+    expect(computeAuditReport([visit]).gpxDownloads).toBe(0);
   });
 });

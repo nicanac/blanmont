@@ -24,6 +24,15 @@ export const ActivityLogFilterSchema = z.object({
   limit: z.number().int().min(1).max(500).optional(),
 });
 
+/** Longest window of the review list, in days: the journal's own retention. */
+export const REVIEW_MAX_DAYS = 90;
+
+/** Page of the review list: the last `days` days, from `before` (epoch ms) back. */
+export const ActivityLogPageSchema = z.object({
+  days: z.number().int().min(1).max(REVIEW_MAX_DAYS),
+  before: z.number().int().positive().optional(),
+});
+
 export type ActivityLogFilterInput = z.infer<typeof ActivityLogFilterSchema>;
 
 export const ActivityReviewUpdateSchema = z.object({

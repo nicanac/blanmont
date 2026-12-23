@@ -23,6 +23,11 @@ export function isSecurityAlert(log: Pick<ActivityLog, 'category' | 'severity'>)
   return log.category === 'security' || log.severity === 'security' || log.severity === 'error';
 }
 
+/** A GPX file taken from the site. A visit of a page whose title says « GPX » is not one. */
+export function isGpxDownload(log: Pick<ActivityLog, 'action'>): boolean {
+  return log.action === 'traces:gpx_download';
+}
+
 /** First instant of an audit period (« month » is the UTC month, like the journal's partitions). */
 export function auditPeriodStart(period: AuditPeriod, now: number): number {
   if (period === 'month') {
@@ -72,9 +77,7 @@ export function computeAuditReport(logs: readonly ActivityLog[]): AuditReport {
     totalLogs: logs.length,
     uniqueVisitors: visitors.size,
     activeMembers: members.size,
-    gpxDownloads: count(
-      (l) => l.action === 'traces:gpx_download' || l.title.toLowerCase().includes('gpx')
-    ),
+    gpxDownloads: count(isGpxDownload),
     rideParticipations: count((l) => l.category === 'participation'),
     adminMutations: count((l) => l.category === 'admin'),
     securityAlerts: count(isSecurityAlert),
@@ -91,7 +94,10 @@ export interface ActivityAnalytics {
   daily: { date: string; count: number }[];
   /** Day of week (Monday first) × hour, Brussels time. */
   weekHours: number[][];
-  topRoutes: { title: string; count: number }[];
+  /** Routes whose GPX was downloaded most. */
+  topDownloads: { title: string; count: number }[];
+  /** Route sheets opened most. */
+  topVisits: { title: string; count: number }[];
   byCategory: Record<LogCategory, number>;
 }
 
@@ -115,29 +121,33 @@ export function computeActivityAnalytics(
     admin: 0,
     security: 0,
   };
-  const routes = new Map<string, number>();
+  const downloads = new Map<string, number>();
+  const visits = new Map<string, number>();
+  const add = (map: Map<string, number>, title: string): void => {
+    map.set(title, (map.get(title) ?? 0) + 1);
+  };
   for (const log of inWindow) {
     if (byCategory[log.category] !== undefined) byCategory[log.category] += 1;
-    const isRoute =
-      log.action === 'traces:gpx_download' ||
-      (log.category === 'navigation' && log.context.path?.startsWith('/traces/'));
-    if (!isRoute) continue;
     const title =
       (log.metadata?.traceName as string) ||
-      log.title.replace(/^Téléchargement GPX : /, '').replace(/^Consultation trace : /, '') ||
+      log.title.replace(/^(Téléchargement GPX|Consultation trace|Visite de page) : /, '') ||
       log.context.path ||
       'Trace Blanmont';
-    routes.set(title, (routes.get(title) ?? 0) + 1);
+    if (isGpxDownload(log)) add(downloads, title);
+    else if (log.action === 'page:view' && log.context.path?.startsWith('/traces/')) add(visits, title);
   }
+  const top = (map: Map<string, number>): { title: string; count: number }[] =>
+    [...map]
+      .map(([title, count]) => ({ title, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
 
   return {
     total: inWindow.length,
     daily,
     weekHours: weekHourCounts(inWindow),
-    topRoutes: [...routes]
-      .map(([title, count]) => ({ title, count }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 5),
+    topDownloads: top(downloads),
+    topVisits: top(visits),
     byCategory,
   };
 }
