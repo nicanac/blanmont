@@ -55,7 +55,7 @@ const FAQS: Array<{ q: string; a: React.ReactNode }> = [
   },
   {
     q: "Comment fonctionne l'assurance pendant les sorties d'essai ?",
-    a: "Pendant vos sorties d'essai, vous êtes couvert par votre responsabilité civile familiale / vie privée. Dès votre adhésion officielle au club, vous bénéficiez de l'assurance omnium corporelle et matérielle de la Fédération Francophone Belge du Cyclotourisme (FFBC).",
+    a: "Pendant vos sorties d'essai, vous êtes couvert par votre responsabilité civile familiale / vie privée. Dès votre affiliation à la Fédération Francophone Belge du Cyclotourisme (FFBC) par le club, vous êtes couvert par ses assurances responsabilité civile et dommages corporels, comprises dans la cotisation.",
   },
   {
     q: 'Dois-je acheter la tenue officielle Gobik du club immédiatement ?',
