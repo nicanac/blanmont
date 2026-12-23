@@ -54,6 +54,17 @@ describe('Route sheet editor in the back office', () => {
     vi.unstubAllGlobals();
   });
 
+  it('does not give a status to a route that has none', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) => ({ ok: true, json: async () => ({ ...trace, status: undefined }) }));
+    vi.stubGlobal('fetch', fetchMock);
+    render(<AdminTraceEditPage params={resolvedParams('trace_01')} />);
+    expect(await screen.findByLabelText('Statut')).toHaveTextContent('Sans statut');
+    fireEvent.click(screen.getAllByRole('button', { name: /Enregistrer/ })[0]);
+    await waitFor(() => expect(fetchMock.mock.calls.some(([, init]) => init?.method === 'PATCH')).toBe(true));
+    const patch = fetchMock.mock.calls.find(([, init]) => init?.method === 'PATCH');
+    expect(JSON.parse(String(patch?.[1]?.body))).not.toHaveProperty('status');
+  });
+
   it('uses the admin compact header, the sheet band with its field groups and the track panel', async () => {
     render(<AdminTraceEditPage params={resolvedParams('trace_01')} />);
     await screen.findByRole('heading', { level: 1, name: 'Modifier le parcours' });

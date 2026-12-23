@@ -63,6 +63,12 @@ function mount(props: Partial<React.ComponentProps<typeof RoutePlanner>> = {}) {
 }
 
 describe('RoutePlanner (back-office route planner)', () => {
+  it('says so when the address asks for an unknown route', async () => {
+    mount({ unknownTrace: true });
+    expect(await screen.findByText(/Ce parcours n’existe pas dans le catalogue/)).toBeInTheDocument();
+    expect(loadPlannerTraceAction).not.toHaveBeenCalled();
+  });
+
   beforeEach(() => {
     planRouteAction.mockReset();
     loadPlannerTraceAction.mockReset();

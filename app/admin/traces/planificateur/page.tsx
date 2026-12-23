@@ -23,12 +23,14 @@ export default async function RoutePlannerPage({
     .map((t) => ({ id: t.id, name: t.name, distanceKm: Number(t.distance) || 0 }))
     .sort((a, b) => a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' }));
   const asked = typeof params.trace === 'string' ? params.trace : undefined;
+  const known = asked !== undefined && options.some((t) => t.id === asked);
   const home: LatLon = [territory.center.lat, territory.center.lon];
   return (
     <RoutePlanner
       home={home}
       traces={options}
-      initialTraceId={asked && options.some((t) => t.id === asked) ? asked : undefined}
+      initialTraceId={known ? asked : undefined}
+      unknownTrace={Boolean(asked) && !known}
     />
   );
 }

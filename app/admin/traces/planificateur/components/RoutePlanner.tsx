@@ -194,10 +194,13 @@ export default function RoutePlanner({
   home,
   traces,
   initialTraceId,
+  unknownTrace = false,
 }: {
   home: LatLon;
   traces: PlannerTraceOption[];
   initialTraceId?: string;
+  /** The address asked for a route the catalogue does not have, or that has no line. */
+  unknownTrace?: boolean;
 }): React.ReactElement {
   const [presets] = useState(() => departurePresets());
   const { present: route, steps, index, update, amend, load, goTo } = useHistory<RouteDraft>(EMPTY, 'Carte vide');
@@ -212,7 +215,9 @@ export default function RoutePlanner({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** Why the last edit of the line failed; kept apart, or the next plan to arrive would wipe it. */
-  const [editError, setEditError] = useState<string | null>(null);
+  const [editError, setEditError] = useState<string | null>(
+    unknownTrace ? 'Ce parcours n’existe pas dans le catalogue, ou n’a pas de tracé. Choisissez-en un autre.' : null
+  );
   const [view, setView] = useState<View>('wind');
   const [hover, setHover] = useState<number | null>(null);
   const [fitSignal, setFitSignal] = useState(0);
@@ -817,7 +822,7 @@ export default function RoutePlanner({
             />
           ) : null}
           {!waypoints.length && !fixed ? (
-            <p className="pointer-events-none absolute inset-x-0 top-14 z-[400] mx-auto w-fit max-w-[80%] rounded-md border border-line border-l-4 border-l-brand bg-paper/95 px-3 py-1.5 text-sm font-semibold text-ink dark:border-night-line dark:bg-night-2/95 dark:text-snow">
+            <p className="pointer-events-none absolute inset-x-14 top-14 z-[400] mx-auto w-fit rounded-md border border-line border-l-4 border-l-brand bg-paper/95 px-3 py-1.5 text-sm font-semibold text-ink dark:border-night-line dark:bg-night-2/95 dark:text-snow">
               Cliquez le départ sur la carte, puis chaque endroit où passe la sortie
             </p>
           ) : null}

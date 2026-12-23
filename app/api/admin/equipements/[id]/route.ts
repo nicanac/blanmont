@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { deleteEquipment, updateEquipment, getEquipmentById } from '@/app/lib/firebase/equipment';
+import { deleteEquipment, updateEquipment, readEquipmentById } from '@/app/lib/firebase/equipment';
 import { verifySectionRequest } from '@/app/lib/auth/admin-access';
 import { RecordIdSchema } from '@/app/lib/validation';
 
@@ -21,7 +21,7 @@ export async function GET(
         if (!RecordIdSchema.safeParse(id).success) {
             return NextResponse.json({ error: 'Identifiant invalide' }, { status: 400 });
         }
-        const item = await getEquipmentById(id);
+        const item = await readEquipmentById(id);
 
         if (!item) {
             return NextResponse.json({ error: 'Equipment not found' }, { status: 404 });
