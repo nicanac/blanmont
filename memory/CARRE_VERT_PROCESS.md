@@ -23,13 +23,10 @@ Le **Carré Vert** est le système officiel de suivi des présences et de fidél
 
 ## 2. Provenance des Données (Sources of Truth)
 
-### A. Google Sheets (Feuille officielle des sorties)
-- **Export CSV direct** : `https://docs.google.com/spreadsheets/d/1iKk938MCgkKn7CXconmZpjmy0xmSFaEPhYOqf0Nis84/export?format=csv&gid=1551990117`
-- **Copie locale de secours** : `public/CC Blanmont - sorties 2026 - SORTiES.csv`
-- **Format du CSV** :
-  - Ligne 1 (En-tête) : `groupe(s),prénom,Nom,∑,01/01,03/01,04/01,10/01,11/01...`
-  - Lignes suivantes : `A,Sébastien,Baeyens,6,,1,,1,,,1,,1,,1,,1...`
-  - Valeur `1` = présence enregistrée à cette date.
+### A. Le site, et lui seul
+- Depuis décembre 2026, **seuls les pointages faits sur le site comptent**. Le tableur Google Sheets n'est plus lu : la tâche `/api/cron/sync-leaderboard`, la route `/api/admin/import-csv`, le bouton « Synchroniser Google Sheet » et la variable `LEADERBOARD_SHEET_CSV_URL` ont été supprimés.
+- Écrans qui pointent, tous via `POST /api/admin/attendance` : Pointage Express (à la main, pré-cochage du sondage, badge NFC/QR) et la page Pointage Carré Vert.
+- Les présences reprises du tableur avant l'arrêt restent en base.
 
 ### B. Panneau d'administration en temps réel
 - Accessible aux administrateurs sur `/admin/carre-vert` (`app/admin/carre-vert/page.tsx`).
@@ -68,16 +65,10 @@ Pour éviter toute divergence entre les pages et les routes API, toute la logiqu
 
 ## 5. Endpoints & Synchronisation
 
-1. **Importation manuelle / API** :
-   - `GET /api/admin/import-csv` : Télécharge le CSV Google Sheets, réinitialise l'année courante dans `attendance`, crée les nouveaux membres et recalcule les `rides` avec la règle du Carré Vert.
-2. **Cron Job automatique** :
-   - `GET /api/cron/sync-leaderboard` : Même processus d'ingestion automatisable via tâche planifiée (Vercel Cron).
-   - **Ce que la synchro ne touche pas** : `import-csv` et le cron (tous les jours à 05:00 UTC) reconstruisent l'année depuis la feuille. Les coureurs **pré-cochés depuis le sondage** (Pointage Express, `attendance/{eventId}/pollPrefill`) n'y figurent pas : ils sont conservés (présence + date dans `leaderboard/{id}/dates`) tant qu'un admin ne les décoche pas (`app/lib/attendance-sync-keep.ts`). `setEventAttendance` met à jour `isoDate`, `members` et `updatedAt` sans effacer les marqueurs `pollPrefill` et `endMail`.
-3. **Mise à jour unitaire en direct** :
-   - `POST /api/admin/attendance` : Modifie la table `attendance` et synchronise instantanément le tableau `dates` et le score `rides` de l'entrée `leaderboard` du membre.
-4. **Script Node local** :
-   - `node scripts/sync-carre-vert.js` (nécessite le serveur dev `npm run dev` actif).
-5. **Charger une ancienne saison (classeur Excel « SORTIES »)** :
+1. **Pointage** :
+   - `POST /api/admin/attendance` : Modifie la table `attendance` et met à jour le tableau `dates` et le score `rides` de l'entrée `leaderboard` du même coureur (retrouvée par son nom quand le pointage porte un id `/members`). Décocher un coureur retire toutes ses copies.
+   - **Lecture** : `carreVertStandings` (`app/lib/carre-vert-attendance.ts`) rapproche les deux sortes d'ids (`/members` et `/leaderboard`) avant tout calcul. Un membre sans entrée `leaderboard` est classé sous son id `/members`.
+2. **Charger une ancienne saison, avant 2026 (classeur Excel « SORTIES »)** :
    - **Depuis l’application** : `/admin/carre-vert/import` (bouton « Importer une saison » de la page Pointage Carré Vert, section `carre-vert`). L’admin choisit le CSV (virgule ou point-virgule, UTF-8 ou Windows-1252) et la saison, vérifie, puis valide : dates d’en-tête suspectes à corriger (jour de semaine hors férié, date qui recule ou en double, avec suggestion), chaque ligne sans membre reconnu à relier à un membre, créer (groupe A) ou ignorer, case à cocher si la base contient déjà des données de la saison. Rien n’est écrit avant « Charger la saison ». Code : `app/admin/carre-vert/import/` (actions serveur `previewSeasonImportAction` / `applySeasonImportAction`), logique commune dans `app/lib/carre-vert-season-import.ts`.
    - **En ligne de commande** (même logique) :
    - `npx tsx scripts/import-carre-vert-season.ts "<fichier.csv>" --year 2023 --fix 22/02=22/01 --fix 19/03=18/03 --fix 20/03=19/03 [--env <fichier>]` : *dry-run* par défaut, il lit la base et affiche le plan (membres trouvés / introuvables, sorties à créer). `--apply` écrit ; `--create-missing` crée les membres introuvables (groupe A) ; `--dates-only` n'écrit que `leaderboard/{id}/dates` et `rides`.

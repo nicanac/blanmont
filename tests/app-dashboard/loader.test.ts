@@ -14,9 +14,11 @@ const firebase = vi.hoisted(() => ({
   getLeaderboardEntries: vi.fn(async () => []),
   getAllAttendance: vi.fn(async () => [
     { eventId: 'e1', isoDate: '2026-03-07', members: { member_42: {} } },
-    { eventId: 'e0', isoDate: '2025-03-08', members: { member_42: {} } },
+    // Ticked on the Carré Vert page: stored under the leaderboard id.
+    { eventId: 'e0', isoDate: '2025-03-08', members: { entry_julie: { name: 'Julie Martin' } } },
   ]),
   getMemberCotisation: vi.fn(async () => ({ status: 'paid', paidAt: '2026-01-16' })),
+  getMembers: vi.fn(async () => [{ id: 'member_42', name: 'Julie Martin' }]),
   getPhotoAlbums: vi.fn(async () => [{ id: 'a1', photoCount: 12 }]),
 }));
 const withTraceRoutes = vi.hoisted(() => vi.fn(async (traces: unknown[]) => traces.map((t) => ({ ...(t as object), route: null }))));
@@ -52,7 +54,7 @@ describe('loadAppDashboardSections', () => {
     expect(sections.sondage?.hasVoted).toBe(true);
     expect(firebase.getActiveWeekendPoll).toHaveBeenCalledOnce();
     expect(firebase.getPollResponses).toHaveBeenCalledWith('poll-1');
-    for (const fn of ['getCalendarEvents', 'getHeroSettings', 'getBlogPosts', 'getPhotoAlbums', 'getLeaderboardEntries', 'getAllAttendance'] as const) {
+    for (const fn of ['getCalendarEvents', 'getHeroSettings', 'getBlogPosts', 'getPhotoAlbums', 'getLeaderboardEntries', 'getAllAttendance', 'getMembers'] as const) {
       expect(firebase[fn]).not.toHaveBeenCalled();
     }
   });

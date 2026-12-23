@@ -4,6 +4,7 @@ import { getCalendarEvents, getNextScheduledRide } from '../lib/firebase/calenda
 import { getAllAttendance } from '../lib/firebase/attendance';
 import { getAllEventReviews } from '../lib/firebase/event-reviews';
 import { getMembers } from '../lib/firebase/members';
+import { allWithMemberIds } from '../lib/ride-members';
 import { getPhotoAlbums } from '../lib/firebase/galleries';
 import { getTraceCatalogue } from '../lib/firebase/traces';
 import { rideRoutes, type RideRoute } from './ride-routes';
@@ -55,16 +56,15 @@ export default async function CalendarPage() {
   });
 
   // Current member photos; the drawer falls back to initials when this read fails.
-  const photoById = await getMembers()
-    .then((members) => new Map(members.map((m) => [m.id, m.photoUrl])))
-    .catch((error) => {
-      console.error('Members not loaded for the calendar photos:', error);
-      return new Map<string, string | undefined>();
-    });
+  const members = await getMembers().catch((error) => {
+    console.error('Members not loaded for the calendar photos:', error);
+    return [];
+  });
+  const photoById = new Map(members.map((m) => [m.id, m.photoUrl]));
 
   // Build attendance map: eventId -> { name, group, photoUrl }[] (check-in list completed by the poll).
   const attendanceMap: Record<string, CalendarAttendee[]> = {};
-  const attendanceByEvent = new Map(allAttendance.map((att) => [att.eventId, att]));
+  const attendanceByEvent = new Map(allWithMemberIds(allAttendance, members).map((att) => [att.eventId, att]));
   // A ride is over the day after it: until then, late poll voters still join the list.
   const todayIso = getTodayIso();
   const isoDateById = new Map(events.map((e) => [e.id, e.isoDate]));

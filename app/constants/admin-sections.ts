@@ -27,7 +27,7 @@ export const ADMIN_SECTIONS = [
     // Also called by the Carré Vert attendance panel: a role needs this section to edit attendance there.
     apis: ['/api/admin/attendance'],
   },
-  { id: 'carre-vert', label: 'Pointage Carré Vert', group: 'Rituels & Sorties', pages: ['/admin/carre-vert'], apis: ['/api/admin/import-csv'] },
+  { id: 'carre-vert', label: 'Pointage Carré Vert', group: 'Rituels & Sorties', pages: ['/admin/carre-vert'], apis: [] },
   { id: 'blog', label: 'Articles & Blog', group: 'Contenu & Médias', pages: ['/admin/blog'], apis: ['/api/admin/blog'] },
   { id: 'galerie', label: 'Galeries Photos', group: 'Contenu & Médias', pages: ['/admin/galerie'], apis: ['/api/admin/galerie'] },
   { id: 'hero', label: 'Bannière Accueil', group: 'Contenu & Médias', pages: ['/admin/hero'], apis: ['/api/admin/hero'] },

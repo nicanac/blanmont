@@ -69,7 +69,7 @@ export async function rideReviewRequestsFor(
 
   try {
     const byEvent = new Map(attendance.map((a) => [a.eventId, a]));
-    // Sheet check-ins carry /leaderboard ids: re-keyed to the member's id (app/lib/ride-members).
+    // Ticks of the Carré Vert page carry /leaderboard ids: re-keyed to the member's id (app/lib/ride-members).
     const members = await getMembers();
     const requests = await Promise.all(
       recent.map(async (event): Promise<RideReviewRequest | null> => {

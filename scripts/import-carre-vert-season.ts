@@ -33,6 +33,7 @@ const envFlag = process.argv.indexOf('--env');
 dotenv.config({ path: resolve(process.cwd(), envFlag !== -1 ? process.argv[envFlag + 1] : '.env.local') });
 
 import { parseSeasonSheet } from '../app/lib/carre-vert-season-sheet';
+import { FIRST_WEBSITE_SEASON } from '../app/lib/carre-vert-season-assign';
 
 interface Args {
   file: string;
@@ -64,6 +65,9 @@ function parseArgs(argv: string[]): Args {
   if (!args.file && !args.purge) throw new Error('Give the CSV file as the first argument.');
   if (!Number.isInteger(args.year) || args.year < 2000 || args.year > 2100) {
     throw new Error('Give the season with --year <YYYY>.');
+  }
+  if (!args.purge && args.year >= FIRST_WEBSITE_SEASON) {
+    throw new Error(`From ${FIRST_WEBSITE_SEASON} on, only the check-ins made on the website count: this season is not imported.`);
   }
   return args;
 }

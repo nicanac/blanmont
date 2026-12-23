@@ -191,11 +191,11 @@ export function useAdminTours(): {
         },
       },
       {
-        element: '#carre-vert-sync-btn',
+        element: '#carre-vert-express-link',
         popover: {
-          title: 'Synchronisation & Scraping Excel / Google Sheets',
+          title: 'Pointage Express au départ',
           description:
-            'Ce bouton lance le scraping immédiat du tableur officiel du club. Un cron automatique (/api/cron/sync-leaderboard) synchronise également les données en tâche de fond.',
+            'Le jour de la sortie, pointez le peloton depuis votre téléphone. Ces pointages et ceux de cette page alimentent directement le classement : aucun tableur n’est relu.',
           side: 'bottom',
           align: 'end',
         },

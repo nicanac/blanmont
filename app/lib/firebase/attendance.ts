@@ -109,7 +109,7 @@ export const getAllAttendance = async (): Promise<EventAttendance[]> => {
 };
 
 /**
- * Sets the full attendance for an event (used by admin and the Google Sheet sync).
+ * Sets the full attendance for an event (used by the past-season import).
  *
  * Replaces `isoDate`, `members` and `updatedAt` only: the markers beside them (`pollPrefill`,
  * `endMail`) stay. Setting the whole node dropped them, so the poll pre-check came back as "never

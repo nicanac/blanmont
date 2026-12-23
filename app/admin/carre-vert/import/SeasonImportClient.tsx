@@ -22,7 +22,7 @@ import {
   adminThClass,
   adminTheadClass,
 } from '@/app/admin/components/admin-ui';
-import { ASSIGN_CREATE, ASSIGN_SKIP } from '@/app/lib/carre-vert-season-assign';
+import { ASSIGN_CREATE, ASSIGN_SKIP, FIRST_WEBSITE_SEASON } from '@/app/lib/carre-vert-season-assign';
 import type { ColumnIssueReason } from '@/app/lib/carre-vert-season-sheet';
 import {
   applySeasonImportAction,
@@ -52,11 +52,10 @@ const tdClass = 'px-3 py-2';
 
 export default function SeasonImportClient(): React.ReactElement {
   const formId = useId();
-  const currentYear = new Date().getFullYear();
 
   const [step, setStep] = useState<Step>('upload');
   const [file, setFile] = useState<File | null>(null);
-  const [year, setYear] = useState<number>(currentYear - 1);
+  const [year, setYear] = useState<number>(FIRST_WEBSITE_SEASON - 1);
   /** What the admin typed for a header column: label → `JJ/MM`. Only filled entries are sent. */
   const [fixes, setFixes] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<SeasonPreview | null>(null);
@@ -113,7 +112,7 @@ export default function SeasonImportClient(): React.ReactElement {
         // Unreadable here: the admin types the season.
       }
     }
-    if (guessed && guessed <= currentYear) setYear(guessed);
+    if (guessed && guessed < FIRST_WEBSITE_SEASON) setYear(guessed);
   };
 
   const unresolved = useMemo(
@@ -232,14 +231,14 @@ export default function SeasonImportClient(): React.ReactElement {
                 type="number"
                 inputMode="numeric"
                 min={2000}
-                max={currentYear}
+                max={FIRST_WEBSITE_SEASON - 1}
                 value={year}
                 onChange={(e) => setYear(Number(e.target.value))}
                 className={cn(adminInputClass, 'tabular-nums')}
                 aria-describedby={`${formId}-year-hint`}
               />
               <p id={`${formId}-year-hint`} className="mt-1 text-xs text-ink-3 dark:text-snow-3">
-                Les en-têtes du fichier n’ont pas d’année : toutes les dates sont lues dans celle-ci.
+                Les en-têtes du fichier n’ont pas d’année : toutes les dates sont lues dans celle-ci. Depuis {FIRST_WEBSITE_SEASON}, seuls les pointages faits sur le site comptent.
               </p>
             </div>
 

@@ -7,6 +7,7 @@ import { getCalendarEvents } from '@/app/lib/firebase/calendar';
 import { getLeaderboardEntries } from '@/app/lib/firebase/leaderboard';
 import { getAllAttendance } from '@/app/lib/firebase/attendance';
 import { revalidateCalendarPages } from '@/app/lib/revalidate-calendar';
+import { FIRST_WEBSITE_SEASON } from '@/app/lib/carre-vert-season-assign';
 import {
   parseSeasonSheet,
   type ColumnIssue,
@@ -73,8 +74,13 @@ async function readForm(formData: FormData): Promise<ReadInput> {
   if (file.size > MAX_FILE_BYTES) throw new Error('Fichier trop volumineux pour un tableau de sorties (2 Mo maximum).');
 
   const year = Number.parseInt(String(formData.get('year') ?? ''), 10);
-  if (!Number.isInteger(year) || year < FIRST_SEASON || year > new Date().getFullYear()) {
-    throw new Error('Saison invalide : indiquez une année passée ou en cours.');
+  if (!Number.isInteger(year) || year < FIRST_SEASON) {
+    throw new Error(`Saison invalide : indiquez une année entre ${FIRST_SEASON} et ${FIRST_WEBSITE_SEASON - 1}.`);
+  }
+  if (year >= FIRST_WEBSITE_SEASON) {
+    throw new Error(
+      `Depuis ${FIRST_WEBSITE_SEASON}, seuls les pointages faits sur le site comptent : cette saison ne s’importe plus.`
+    );
   }
 
   let fixes: Record<string, string> = {};

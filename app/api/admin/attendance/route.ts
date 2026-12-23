@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { Database } from 'firebase-admin/database';
 import { getAdminDatabase } from '@/app/lib/firebase/admin';
 import { getMembers } from '@/app/lib/firebase/members';
+import { leaderboardEntryMatcher, type EntryMatcher } from '@/app/lib/carre-vert-attendance';
+import { withMemberIds } from '@/app/lib/ride-members';
 import { calculateMemberCarres, parseDateInfo } from '@/app/lib/carreVert';
 import { verifySectionRequest } from '@/app/lib/auth/admin-access';
 import { recordActivity } from '@/app/lib/logging/activityLogger';
@@ -18,6 +20,7 @@ import { verifyMemberTag } from '@/app/lib/pointage-tag-server';
 import { getTagEpoch } from '@/app/lib/badge';
 import type { AttendanceMember } from '@/app/lib/firebase/attendance';
 import type { SessionUser } from '@/app/lib/auth/session';
+import type { Member } from '@/app/types';
 
 /**
  * GET /api/admin/attendance?eventId=xxx
@@ -57,55 +60,79 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 }
 
-/** Adds the ride's day to a member's leaderboard entry (Carré Vert), when they have one. */
-async function addLeaderboardDate(db: Database, memberId: string, isoDate: string): Promise<void> {
+type RawLeaderboard = Record<string, { name?: string; group?: string; rides?: number; dates?: unknown } | null>;
+
+/** The whole ranking and the club roster: what is needed to know whose Carré Vert a tick is. */
+async function loadRanking(
+  db: Database
+): Promise<{ raw: RawLeaderboard; members: Member[]; entryOf: EntryMatcher }> {
+  const [members, snapshot] = await Promise.all([getMembers(), db.ref('leaderboard').once('value')]);
+  const raw = (snapshot.exists() ? snapshot.val() : {}) as RawLeaderboard;
+  const entries = Object.entries(raw).map(([id, entry]) => ({ id, name: entry?.name ?? '' }));
+  return { raw, members, entryOf: leaderboardEntryMatcher(entries, members) };
+}
+
+/**
+ * Adds the ride's day to (or takes it off) the leaderboard entry of each rider. A rider ticked in
+ * Pointage Express comes with their `/members` id: the entry is found by name, like the ranking
+ * does. A member with no entry has nothing to update: the ranking reads their check-ins directly.
+ * Never throws: the check-in itself is saved, and the ranking is computed from it.
+ */
+async function syncLeaderboardDates(
+  db: Database,
+  riders: readonly { id: string; name?: string }[],
+  isoDate: string,
+  ridden: boolean
+): Promise<void> {
+  const day = parseDateInfo(isoDate);
+  if (!day || riders.length === 0) return;
   try {
-    const memberSnap = await db.ref(`leaderboard/${memberId}`).once('value');
-    if (!memberSnap.exists()) return;
-    const memberData = memberSnap.val() || {};
-    const currentDates: string[] = Array.isArray(memberData.dates) ? memberData.dates : [];
-    const dateInfo = parseDateInfo(isoDate);
-    if (!dateInfo) return;
-
-    const dateStrWithYear = `${String(dateInfo.day).padStart(2, '0')}/${String(dateInfo.month).padStart(2, '0')}/${dateInfo.year}`;
-    const alreadyHasDate = currentDates.some((d) => {
-      const info = parseDateInfo(d);
-      return info && info.isoDate === dateInfo.isoDate;
-    });
-    if (alreadyHasDate) return;
-
-    const updatedDates = [...currentDates, dateStrWithYear];
-    await db.ref(`leaderboard/${memberId}`).update({
-      dates: updatedDates,
-      rides: calculateMemberCarres(updatedDates).carres,
-      updatedAt: new Date().toISOString(),
-    });
-  } catch (leaderboardError) {
-    console.warn('Could not update leaderboard for member:', memberId, leaderboardError);
+    const { raw, entryOf } = await loadRanking(db);
+    const entryIds = new Set(riders.flatMap((r) => entryOf(r.id, r.name ?? '') ?? []));
+    await Promise.all(
+      [...entryIds].map(async (entryId) => {
+        const stored = raw[entryId]?.dates;
+        const current: string[] = Array.isArray(stored) ? stored : [];
+        const others = current.filter((d) => parseDateInfo(d)?.isoDate !== day.isoDate);
+        if (ridden === others.length < current.length) return; // already as wanted
+        const label = `${String(day.day).padStart(2, '0')}/${String(day.month).padStart(2, '0')}/${day.year}`;
+        const dates = ridden ? [...current, label] : others;
+        await db.ref(`leaderboard/${entryId}`).update({
+          dates,
+          rides: calculateMemberCarres(dates).carres,
+          updatedAt: new Date().toISOString(),
+        });
+      })
+    );
+  } catch (error) {
+    console.warn('Could not update the leaderboard dates of:', riders.map((r) => r.id).join(', '), error);
   }
 }
 
-/** Removes the ride's day from a member's leaderboard entry, when they have one. */
-async function removeLeaderboardDate(db: Database, memberId: string, isoDate: string): Promise<void> {
+/**
+ * Every key of the ride's check-ins that holds the rider: the same person can be stored under
+ * their `/members` id and under their `/leaderboard` id. Falls back to the given ids.
+ */
+async function storedKeysOf(
+  db: Database,
+  eventId: string,
+  memberId: string,
+  name: string
+): Promise<string[]> {
   try {
-    const memberSnap = await db.ref(`leaderboard/${memberId}`).once('value');
-    if (!memberSnap.exists()) return;
-    const memberData = memberSnap.val() || {};
-    const currentDates: string[] = Array.isArray(memberData.dates) ? memberData.dates : [];
-    const dateInfo = parseDateInfo(isoDate);
-    if (!dateInfo) return;
-
-    const updatedDates = currentDates.filter((d) => {
-      const info = parseDateInfo(d);
-      return !info || info.isoDate !== dateInfo.isoDate;
-    });
-    await db.ref(`leaderboard/${memberId}`).update({
-      dates: updatedDates,
-      rides: calculateMemberCarres(updatedDates).carres,
-      updatedAt: new Date().toISOString(),
-    });
-  } catch (leaderboardError) {
-    console.warn('Could not update leaderboard for member:', memberId, leaderboardError);
+    const [{ entryOf }, snapshot] = await Promise.all([
+      loadRanking(db),
+      db.ref(`attendance/${eventId}/members`).once('value'),
+    ]);
+    const entryId = entryOf(memberId, name);
+    if (!entryId || !snapshot.exists()) return [];
+    const stored = snapshot.val() as Record<string, AttendanceMember | null>;
+    return Object.entries(stored)
+      .filter(([key, row]) => entryOf(key, row?.name ?? '') === entryId)
+      .map(([key]) => key);
+  } catch (error) {
+    console.warn('Could not look up the check-ins of:', memberId, error);
+    return [];
   }
 }
 
@@ -161,10 +188,14 @@ async function prefillFromPoll(
     rides: entry?.rides,
   }));
   const leaderboardGroups = buildLeaderboardGroupMap(members, leaderboardEntries);
-  const attendance = (attendanceSnap.val() ?? {}) as {
-    members?: Record<string, AttendanceMember>;
-    pollPrefill?: PollPrefillRecord;
-  };
+  // By `/members` id: a rider already ticked on the Carré Vert page is not ticked a second time.
+  const attendance = withMemberIds(
+    (attendanceSnap.val() ?? {}) as {
+      members?: Record<string, AttendanceMember>;
+      pollPrefill?: PollPrefillRecord;
+    },
+    members
+  );
   const present = Object.keys(attendance.members ?? {});
   const membersById = new Map(members.map((m) => [m.id, m]));
   // Only club members the roster shows (a deleted member's old answer is skipped).
@@ -214,7 +245,7 @@ async function prefillFromPoll(
       updatedAt: now,
       ...Object.fromEntries(added.map((m) => [`members/${m.memberId}`, m])),
     });
-    await Promise.all(added.map((m) => addLeaderboardDate(db, m.memberId, isoDate)));
+    await syncLeaderboardDates(db, added.map((m) => ({ id: m.memberId, name: m.name })), isoDate, true);
     await recordActivity({
       category: 'admin',
       action: 'admin:attendance_prefilled',
@@ -258,7 +289,7 @@ async function undoPollPrefill(
       ...Object.fromEntries(removed.flatMap((id) => [[`members/${id}`, null], [`pollPrefill/memberIds/${id}`, null]])),
     });
     if (attendance.isoDate) {
-      await Promise.all(removed.map((id) => removeLeaderboardDate(db, id, attendance.isoDate as string)));
+      await syncLeaderboardDates(db, removed.map((id) => ({ id })), attendance.isoDate, false);
     }
     await recordActivity({
       category: 'admin',
@@ -404,7 +435,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       await db.ref(`attendance/${eventId}/updatedAt`).set(new Date().toISOString());
 
       // Also keep leaderboard entry in sync
-      await addLeaderboardDate(db, memberId, isoDate);
+      await syncLeaderboardDates(db, [{ id: memberId, name }], isoDate, true);
 
       await recordActivity({
         category: 'admin',
@@ -426,7 +457,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       ) {
         return NextResponse.json({ error: 'Liste de membres invalide' }, { status: 400 });
       }
-      const storedIds = [...new Set([memberId as string, ...((extra as string[] | undefined) ?? [])])];
+      const storedIds = [
+        ...new Set([
+          memberId as string,
+          ...((extra as string[] | undefined) ?? []),
+          ...(await storedKeysOf(db, eventId, memberId, typeof name === 'string' ? name : '')),
+        ]),
+      ];
       await Promise.all(storedIds.map((id) => db.ref(`attendance/${eventId}/members/${id}`).remove()));
       await db.ref(`attendance/${eventId}/updatedAt`).set(new Date().toISOString());
 
@@ -440,7 +477,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           console.warn('Could not read the attendance date of event:', eventId, lookupError);
         }
       }
-      if (targetIso) await removeLeaderboardDate(db, memberId, targetIso);
+      if (targetIso) await syncLeaderboardDates(db, [{ id: memberId, name }], targetIso, false);
 
       await recordActivity({
         category: 'admin',

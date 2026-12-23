@@ -5,9 +5,9 @@ import React from 'react';
 import {
   TrophyIcon,
   CheckBadgeIcon,
-  TableCellsIcon,
+  DevicePhoneMobileIcon,
   UserGroupIcon,
-  ArrowPathIcon,
+  PencilSquareIcon,
   ShieldCheckIcon,
   LightBulbIcon,
   CalendarDaysIcon,
@@ -80,38 +80,38 @@ export default function CarreVertTutorialModal({
       ),
     },
     {
-      id: 'cron_sheets',
-      label: '2. Synchronisation Sheets & Cron',
+      id: 'website_ticks',
+      label: '2. Pointer les présences',
       badge: 'Confirmé',
-      icon: TableCellsIcon,
+      icon: PencilSquareIcon,
       content: (
         <div className="space-y-4">
           <div className="rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 p-4 text-xs sm:text-sm text-ink dark:text-snow leading-relaxed">
-            Le club maintient un tableur Google Sheets pour le suivi des présences. La plateforme dispose d&apos;une <strong>double passerelle d&apos;ingestion</strong> : cron automatique et synchronisation manuelle instantanée.
+            <strong>Seuls les pointages faits sur le site comptent.</strong> Le tableur Google Sheets du club n&apos;est plus relu : une présence qui n&apos;est pas pointée ici ne rapporte pas de Carré Vert.
           </div>
 
           <div className="space-y-3">
             <div className="p-3.5 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night space-y-1">
               <div className="flex items-center gap-2">
-                <ArrowPathIcon className="h-4 w-4 text-vert" />
+                <DevicePhoneMobileIcon className="h-4 w-4 text-vert" aria-hidden="true" />
                 <span className="font-bold text-ink dark:text-white text-xs uppercase tracking-wider font-narrow">
-                  La Tâche Cron Automatique (/api/cron/sync-leaderboard)
+                  Au départ : Pointage Express
                 </span>
               </div>
               <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-                Un job cron s&apos;exécute périodiquement. Il télécharge le flux CSV exporté de la feuille de calcul Google Sheets, extrait les colonnes de dates formatées <span className="font-narrow tabular-nums text-xs font-bold text-ink dark:text-white">JJ/MM</span> pour la saison 2026, et associe chaque coche aux membres correspondants.
+                Le jour de la sortie, les membres qui ont répondu présent au sondage sont déjà cochés. Décochez les absents et ajoutez les autres depuis votre téléphone.
               </p>
             </div>
 
             <div className="p-3.5 rounded-md border border-line dark:border-night-line bg-paper dark:bg-night space-y-1">
               <div className="flex items-center gap-2">
-                <TableCellsIcon className="h-4 w-4 text-hydro" />
+                <PencilSquareIcon className="h-4 w-4 text-hydro" aria-hidden="true" />
                 <span className="font-bold text-ink dark:text-white text-xs uppercase tracking-wider font-narrow">
-                  Bouton « Synchroniser le Carré Vert »
+                  Après coup : cette page
                 </span>
               </div>
               <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-                Si le secrétaire ou le président vient de modifier le tableur Google Sheets, vous n&apos;avez pas besoin d&apos;attendre le cron : cliquez sur le bouton vert <strong>« Synchroniser »</strong> en haut de page pour lancer l&apos;ingestion immédiate.
+                Un oubli ou une erreur ? Choisissez la sortie dans la liste, puis cochez ou décochez les membres. La correction est définitive, rien ne l&apos;efface pendant la nuit.
               </p>
             </div>
 
@@ -119,11 +119,11 @@ export default function CarreVertTutorialModal({
               <div className="flex items-center gap-2">
                 <ShieldCheckIcon className="h-4 w-4 text-ambre" />
                 <span className="font-bold text-ink dark:text-white text-xs uppercase tracking-wider font-narrow">
-                  Recalcul Automatique &amp; Déduplication
+                  Un seul classement
                 </span>
               </div>
               <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-                Lors de chaque synchronisation, les doublons sont éliminés, les totaux de points sont recalculés de manière déterministe et le classement en ligne est rafraîchi instantanément.
+                Un membre pointé sur les deux écrans ne compte qu&apos;une fois. Le classement, l&apos;accueil et les statistiques se calculent directement à partir des pointages.
               </p>
             </div>
           </div>
@@ -175,7 +175,7 @@ export default function CarreVertTutorialModal({
               </h4>
             </div>
             <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-              En plus du tableur Sheets, vous pouvez pointer les cyclistes directement depuis le panneau latéral de cette page ou via le <strong>Pointage Express</strong> sur smartphone au départ.
+              Pointez les cyclistes directement depuis le panneau latéral de cette page ou via le <strong>Pointage Express</strong> sur smartphone au départ.
             </p>
           </div>
         </div>
@@ -191,9 +191,9 @@ export default function CarreVertTutorialModal({
         onClose();
         onStartTour();
       }}
-      title="Guide du Carré Vert & Synchronisation"
+      title="Guide du Carré Vert"
       badge="Challenge Club"
-      subtitle="Maîtrisez le challenge d'assiduité du club, le scraping Google Sheets et l'historique multi-saisons."
+      subtitle="Maîtrisez le challenge d'assiduité du club, le pointage des présences et l'historique multi-saisons."
       icon={TrophyIcon}
       iconColorClass="bg-vert/10 text-vert border-vert/30"
       tabs={tabs}

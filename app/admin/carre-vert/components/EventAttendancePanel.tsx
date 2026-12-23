@@ -43,7 +43,7 @@ export default function EventAttendancePanel({
   const { label: groupLabel, compare: compareGroups, key: groupBucket } = useGroupLabels();
 
   // The Carré Vert ranking, plus the riders checked in on this ride who match no ranking entry
-  // (a new member not on the sheet yet): they are listed too, so they can be seen and removed.
+  // (a member deleted since): they are listed too, so they can be seen and removed.
   const rows = useMemo<LeaderboardEntry[]>(() => {
     const listed = new Set(members.map((m) => m.id));
     const extra = Object.entries(initialAttendees)

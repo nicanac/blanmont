@@ -95,7 +95,9 @@ describe('previewSeasonImportAction', () => {
 
   it.each([
     ['no file', { year: '2023' }, /Aucun fichier/],
-    ['a future season', { csv: CSV, year: String(new Date().getFullYear() + 1) }, /Saison invalide/],
+    ['a season kept on the website', { csv: CSV, year: '2026' }, /seuls les pointages faits sur le site comptent/],
+    ['a later season', { csv: CSV, year: '2027' }, /seuls les pointages faits sur le site comptent/],
+    ['a year that is no season', { csv: CSV, year: '1999' }, /Saison invalide/],
     ['a text that is no season sheet', { csv: 'a,b\n1,2' }, /Aucune ligne de dates/],
     ['bad corrections', { csv: CSV, fixes: JSON.stringify({ x: 'y' }) }, /Corrections d’en-tête invalides/],
   ])('refuses %s', async (_label, fields, message) => {

@@ -3,9 +3,9 @@
  *
  * `attendance/<eventId>/members` holds two kinds of keys: Pointage Express, the NFC badge and the
  * poll pre-check write `/members` ids (`member_…`, the id of the session and of a poll answer),
- * while the Carré Vert sheet sync (`/api/cron/sync-leaderboard`, every morning) writes
- * `/leaderboard` ids (`entry_…`). Who rode a ride (memberRodeRide, rideRiders) compares ids, so a
- * rider the sheet ticked was never « the member » and got no review request, push or
+ * while the admin Carré Vert page writes `/leaderboard` ids (`entry_…`), as did the spreadsheet
+ * sync removed in December 2026. Who rode a ride (memberRodeRide, rideRiders) compares ids, so a
+ * rider ticked there was never « the member » and got no review request, push or
  * « Coureur du jour » ballot. Re-keying those entries to the `/members` id of the same name (the
  * match Pointage Express already makes, app/lib/pointage-groups) fixes every reader at once.
  */
@@ -56,12 +56,36 @@ export function withMemberIds<T extends { members?: Record<string, unknown> }>(
   attendance: T | null | undefined,
   members: readonly MemberIdentity[]
 ): T | null | undefined {
-  if (!attendance?.members || members.length === 0) return attendance;
-  const memberIds = new Set(members.map((m) => m?.id).filter(Boolean));
-  const byName = memberIdsByName(members);
+  return rekey(attendance, memberIndex(members));
+}
+
+/** `withMemberIds` for a list of rides: the roster is indexed once. */
+export function allWithMemberIds<T extends { members?: Record<string, unknown> }>(
+  records: readonly T[],
+  members: readonly MemberIdentity[]
+): T[] {
+  const index = memberIndex(members);
+  return records.map((record) => rekey(record, index) as T);
+}
+
+interface MemberIndex {
+  memberIds: ReadonlySet<string>;
+  byName: ReadonlyMap<string, string | null>;
+}
+
+const memberIndex = (members: readonly MemberIdentity[]): MemberIndex => ({
+  memberIds: new Set(members.map((m) => m?.id).filter(Boolean)),
+  byName: memberIdsByName(members),
+});
+
+function rekey<T extends { members?: Record<string, unknown> }>(
+  attendance: T | null | undefined,
+  { memberIds, byName }: MemberIndex
+): T | null | undefined {
+  if (!attendance?.members || memberIds.size === 0) return attendance;
 
   const entries = Object.entries(attendance.members);
-  // Entries already under a member id win over a sheet entry of the same person.
+  // Entries already under a member id win over a leaderboard-id entry of the same person.
   const rekeyed: Record<string, unknown> = Object.fromEntries(
     entries.filter(([key]) => memberIds.has(key))
   );

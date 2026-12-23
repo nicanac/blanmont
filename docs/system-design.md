@@ -80,12 +80,12 @@ The platform is the digital hub of the **CC Saint-Martin Blanmont** road-cycling
 │  ├─ Route Handlers  app/api/**     (admin CRUD, uploads, ics, logs, crons)                             │
 │  └─ Domain libs     carreVert · sondage-automation · calendar-ics · weather · strava · validation(Zod) │
 │                                                                                                        │
-│  Vercel Cron: 04:00 sync-elevation · 05:00 sync-leaderboard · Mon 06:00 create-weekend-poll (UTC)      │
+│  Vercel Cron: 04:00 sync-elevation · Mon 06:00 create-weekend-poll (UTC)                               │
 └───────┬──────────────┬───────────────┬───────────────┬───────────────┬───────────────┬────────────────┘
-        │ Admin SDK    │ Auth (email/pw)│ upload        │ CSV export    │ forecast      │ OAuth/API
+        │ Admin SDK    │ Auth (email/pw)│ upload        │               │ forecast      │ OAuth/API
         ▼              ▼                ▼               ▼               ▼               ▼
-  Firebase RTDB   Firebase Auth     Cloudinary     Google Sheets    Open-Meteo      Strava / Komoot
-  (europe-west1)  (+ Storage rules) (images)       (attendance)     (weather)       (route import)
+  Firebase RTDB   Firebase Auth     Cloudinary                      Open-Meteo      Strava / Komoot
+  (europe-west1)  (+ Storage rules) (images)                        (weather)       (route import)
                                                                         Sentry (errors, 10 % traces)
 ```
 
@@ -111,9 +111,9 @@ Single JSON tree; every collection is a top-level node keyed by a string id (`tr
 |---|---|---|---|
 | `traces` | `trace_<id>` | Routes: distance, elevation, surface, direction, Komoot/GPX URLs | admin |
 | `members` | `member_<id>` | Profile, `role[]`, `authUid`, Strava id | admin, member (own profile) |
-| `calendar-events` | `event_<id>` | Season calendar (`isoDate`, departure, distances, group, `gpxUrl`, `traceId` = catalog trace the ride follows, #255; `traceLabel` + `extraTraces` = one trace per group or distance, `app/lib/ride-traces.ts`) | admin, PDF import, leaderboard sync |
-| `attendance` | `<eventId>/members/<memberId>` | Carré Vert presence + group (V/J/B/R); `pollPrefill` = members the weekend poll pre-checked (`app/lib/poll-attendance.ts`) | admin, pointage-express, sync |
-| `leaderboard` | `entry_<id>` | Aggregated `totalRides`, `dates[]` | cron sync-leaderboard, CSV import |
+| `calendar-events` | `event_<id>` | Season calendar (`isoDate`, departure, distances, group, `gpxUrl`, `traceId` = catalog trace the ride follows, #255; `traceLabel` + `extraTraces` = one trace per group or distance, `app/lib/ride-traces.ts`) | admin, PDF import, past-season import |
+| `attendance` | `<eventId>/members/<memberId>` | Carré Vert presence + group (V/J/B/R); `pollPrefill` = members the weekend poll pre-checked (`app/lib/poll-attendance.ts`) | admin, pointage-express |
+| `leaderboard` | `entry_<id>` | Aggregated `totalRides`, `dates[]` | `/api/admin/attendance`, past-season import |
 | `saturday-rides` | `ride_<id>` | Candidate traces, status, selected trace | admin |
 | `votes` | `vote_<id>` | (ride, member, trace) | member |
 | `weekend-polls` | poll id | Weekly poll definition, status `active/closed`, custom questions | cron, admin |
@@ -177,7 +177,6 @@ equipment ──n:m (items[])── equipment-orders
 | `/api/cron/event-end-mail` | GET/POST | `CRON_SECRET` | evening: mails the admins and road captains the Carré Vert of each ride of the day to check (`docs/database.md` §3.4, SMTP env vars in §2) |
 | `/api/cron/ride-review-push` | GET/POST | `CRON_SECRET` | the day after a ride: pushes « Comment était le parcours ? » (topic `avis`) to its riders with a trace left to review, once per ride and member, kept on the phone until the closing weekday of `/ride-review-settings` (`docs/pwa.md` « Notifications », `docs/database.md` `/ride-review-push`) |
 | `/api/cron/sync-elevation` | GET | `CRON_SECRET` if set | **still targets Notion** (see §12) |
-| `/api/cron/sync-leaderboard` | GET | **none** (see §12) | Google Sheet CSV → attendance + leaderboard |
 
 ---
 
@@ -202,13 +201,13 @@ Mon–Fri        members answer /sondage · admin opens Saturday vote (saturday-
 Fri            admin closes vote ─► selectedTraceId ─► WhatsApp summary export
 Sat/Sun        ride ─► pointage-express: poll respondents of the day start ticked (prefill-poll),
                captain unticks no-shows, ticks the others (QR / taps) ─► attendance/{eventId}
-Daily 05:00    cron sync-leaderboard ─► Google Sheet CSV ─► attendance + leaderboard (carreVert.ts)
+               ─► ranking computed from attendance at each read (carreVert.ts)
 ```
 
 ### 6.3 Carré Vert scoring (`app/lib/carreVert.ts`)
 - Weekend (Sat and/or Sun) = max **1** point; each weekday ride = **+1**.
 - Fidelity = member carrés / possible carrés to date × 100.
-- Two inputs (Sheet CSV via cron, live admin toggles) converge on `attendance`; leaderboard is derived.
+- One input: the check-ins made on the website (`attendance`); the leaderboard is derived.
 
 ### 6.4 Equipment order
 Client cart ─► `submitEquipmentOrderAction` ─► prices/availability **re-read from `/equipment`** server-side ─► `equipment-orders` (Admin SDK only) ─► `/admin/commandes` status workflow + CSV export. No payment processing.
@@ -254,7 +253,6 @@ Reads fetch **whole nodes** (`ref('x').once('value')`) and filter in memory. Fin
 **Where it breaks first (in order):**
 1. Whole-node reads on `activity-logs` and `attendance` as years accumulate → payload size, not QPS.
 2. Function cold starts on Vercel Hobby at the Saturday peak (perceived latency, not failure).
-3. Cron fragility: Google Sheet format change silently breaks leaderboard sync.
 
 **Failure modes**
 
@@ -263,7 +261,6 @@ Reads fetch **whole nodes** (`ref('x').once('value')`) and filter in memory. Fin
 | Firebase outage | Site read-only/empty | Mock mode only in dev | No static fallback |
 | Cloudinary down | Missing images | — | acceptable |
 | Open-Meteo down | No weather badge | Badge degrades | — |
-| Sheet CSV changed | Wrong leaderboard | Manual CSV import route | No schema check / alert |
 | Bad admin write | Data loss | `scripts/backup-db.ts` (manual) | No scheduled backup |
 
 **Observability.** Sentry for errors, `activity-logs` for behaviour, Vercel logs for crons. No alert on cron failure.
@@ -278,7 +275,7 @@ Reads fetch **whole nodes** (`ref('x').once('value')`) and filter in memory. Fin
 | Writes | Server Actions + Admin SDK | Client SDK + rules | Validation and secrets stay server-side; rules stay simple | Every write is a function invocation |
 | Session | Custom HMAC cookie | Firebase ID tokens / session cookies, Auth.js | Edge-verifiable without Firebase in middleware bundle | Own crypto code; role change needs re-login; no server-side revocation |
 | Hosting | Vercel | nicode VPS (Dokploy) | Edge middleware, cron for free | Vendor features (cron, `unstable_cache`) tie code to Vercel |
-| Attendance source | Google Sheet + live toggles | App-only | Committee already works in the sheet | Two writers on one node, sync ordering |
+| Attendance source | App-only (since December 2026) | Google Sheet + live toggles | One writer: nothing erases a tick overnight | Every presence must be ticked on the website |
 | Media | Cloudinary | Firebase Storage only | Transformations, free CDN | Third vendor |
 | Caching | 60 s tagged cache | Realtime listeners everywhere | Cheap, SSR-friendly | Up to 60 s staleness outside revalidated paths |
 
@@ -303,12 +300,12 @@ Ranked by risk. Status is tracked here; update the line when the fix lands.
 
 | # | Issue | Status |
 |---|---|---|
-| 1 | `/api/cron/sync-leaderboard` had no auth; other crons checked `CRON_SECRET` only if set | Fix in [nicanac/blanmont#188](https://github.com/nicanac/blanmont/pull/188): shared `verifyCronRequest`, fails closed in production |
+| 1 | Crons checked `CRON_SECRET` only if set | Fix in [nicanac/blanmont#188](https://github.com/nicanac/blanmont/pull/188): shared `verifyCronRequest`, fails closed in production |
 | 2 | Session secret fell back to `FIREBASE_SERVICE_ACCOUNT_KEY`, then to a committed string | Fix in #188: `SESSION_SECRET` (≥ 32 chars) required in production |
 | 3 | RTDB rules not in the repo | Fix in #188: `database.rules.json` = live rules (deny all client access) |
 | 4 | `/api/cron/sync-elevation` wrote to the legacy Notion DB | Fix in #188: ported to Firebase `/traces` |
 | 5 | Admin e-mail allow-list hard-coded (incl. a personal address) | Fix in #188: `ADMIN_EMAILS` env; client uses the session's `isAdmin` |
-| 6 | Google Sheet URL hard-coded | Fix in #188: `LEADERBOARD_SHEET_CSV_URL` env |
+| 6 | Google Sheet URL hard-coded | Closed: the sheet sync was removed in December 2026 |
 | 7 | No scheduled RTDB backup | Fix in #188: daily `/api/cron/backup-db` → Storage `backups/`, 30 days |
 | 8 | Doc drift in `architecture.md` (Notion data layer, old branch convention) and `database.md` (`AdminGuard` as perimeter) | Fixed in this PR |
 | 9 | Some server-side helpers went through the Web SDK (`getFirebaseDatabase`); under the live deny-all rules those writes are rejected | Traces fixed in #254: every write in `app/lib/firebase/traces.ts` (create, update, delete, map preview; used by the GPX / Strava import, `/api/admin/add-trace` and `PATCH /api/traces/[id]`) goes through `rtdbService` (Admin SDK on the server). Open: check the remaining modules |

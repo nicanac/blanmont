@@ -38,7 +38,7 @@ Unlike generic cycling apps (Strava/Garmin Connect) or static club websites, Sid
   - Member Directory & Profiles: Searchable member list, role-based authorization (President, Admin, Member), password reset, and profile management with Cloudinary photo uploads.
   - Club Gear & Equipment ("Équipements"): Catalog of club apparel, size availability, stock status, and order requests with dedicated admin inventory management.
   - Club Blog: Markdown article publishing with `react-markdown` and Cloudinary-backed media assets.
-  - Leaderboard & Statistics: Annual Carré Vert attendance tracking and club activity metrics with Google Sheets sync.
+  - Leaderboard & Statistics: Annual Carré Vert attendance tracking and club activity metrics from the check-ins made on the website.
 - **Constraints**:
   - Primary UI language must strictly be French (Français) for all user-facing copy.
   - Strict data validation using Zod and Firebase Admin/Client SDKs.
