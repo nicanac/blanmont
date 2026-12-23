@@ -115,7 +115,7 @@ export function lettering(data: YearFilmData, timeline: FilmTimeline, unit: numb
     `<p data-first class="absolute inset-x-[7cqw] top-[62cqh] m-0 text-balance text-center font-semiwide text-[min(5cqh,6cqw)] font-bold leading-[1.15] ${INK}">${esc(`Un point rouge, c’est ${per} par l’un de nous.`)}</p>` +
     `<p data-year class="absolute inset-x-[5cqw] m-0 text-center font-semiwide text-[min(5cqh,5.6cqw)] font-bold leading-tight ${INK} opacity-0">En ${data.year}, nous en avons roulé</p>` +
     `<p data-unit class="absolute inset-x-[5cqw] m-0 text-center font-semiwide text-[min(5cqh,5.6cqw)] font-bold leading-tight ${INK} opacity-0">kilomètres à plusieurs</p>` +
-    `<div data-go class="${CORNER}"><p data-wide class="${DISPLAY} ${INK} ${HALO} text-[min(12cqh,6.2cqw)]">Regardez-les partir</p></div>` +
+    `<div data-go class="${CORNER}"><p data-wide class="${DISPLAY} ${INK} ${HALO} text-[min(12cqh,5.9cqw)]">Regardez-les partir</p></div>` +
     // Gauge under the docked figures.
     `<p data-gauge class="absolute inset-x-[5cqw] m-0 text-center ${LABEL} tabular-nums ${INK2} ${HALO} opacity-0"></p>` +
     // Months.
@@ -127,7 +127,7 @@ export function lettering(data: YearFilmData, timeline: FilmTimeline, unit: numb
           (data.peakMonth === s.month
             ? '<p data-peak class="m-0 mb-[1.6cqh] inline-block rounded-full bg-vert px-[1.6em] py-[0.35em] font-narrow text-[max(11px,min(2cqh,3cqw))] font-bold uppercase tracking-[0.08em] text-white">Mois le plus fréquenté</p>'
             : '') +
-          `<p data-wide class="${DISPLAY} ${INK} ${HALO} text-[min(16cqh,6.4cqw)] group-data-[narrow=true]/film:text-[11.4cqw]">${esc(m.name)}</p>` +
+          `<p data-wide class="${DISPLAY} ${INK} ${HALO} text-[min(16cqh,6.4cqw)] group-data-[narrow=true]/film:text-[11cqw]">${esc(m.name)}</p>` +
           `<p data-stats class="${BODY} ${INK2} ${HALO} mt-[1.4cqh] tabular-nums">${
             s.open ? `${plural(m.rides, 'sortie', 'sorties')} · ${plural(m.attendance, 'présence', 'présences')} · ${km(m.pelotonKm)} à plusieurs` : 'Pas de sortie pointée'
           }</p></div>`
@@ -263,7 +263,7 @@ export function lettering(data: YearFilmData, timeline: FilmTimeline, unit: numb
       const seasonOn = rideStarts.length > 0 ? seg(t, rideStarts[0], rideStarts[0] + 0.3) * (1 - seg(t, seasonEnd - 0.5, seasonEnd - 0.1)) : 0;
       const ticker = el.ticker[0];
       show(ticker, seasonOn);
-      if (ticker) ticker.style.bottom = layout.narrow ? '19cqh' : '5cqh';
+      if (ticker) ticker.style.bottom = layout.narrow ? 'max(22cqh, 9.7rem)' : '5cqh';
       const rows = layout.narrow ? 2 : TICKER;
       el.row.forEach((row, i) => {
         // Row 0 is the oldest.
