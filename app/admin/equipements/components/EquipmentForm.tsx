@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import EquipmentPhoto from '@/app/components/equipment/EquipmentPhoto';
 import {
@@ -12,29 +12,30 @@ import {
     XMarkIcon,
 } from '@heroicons/react/24/outline';
 import { JerseyIcon } from '@/app/components/ui/CyclingIcons';
-import { Equipment } from '../../../../types/equipment';
-import { EQUIPMENT_DATA, EQUIPMENT_CATEGORIES } from '../../../../data/equipment';
+import { Equipment } from '../../../types/equipment';
+import { EQUIPMENT_DATA, EQUIPMENT_CATEGORIES } from '../../../data/equipment';
 import { useImageUpload } from '@/app/hooks/useImageUpload';
 import { UploadProgress } from '@/app/components/ui/UploadProgress';
 import { Spinner } from '@/app/components/ui/Spinner';
-import AdminPageHeader from '../../../components/AdminPageHeader';
-import AdminFormActions from '../../../components/AdminFormActions';
-import { ADMIN_SECTION_HEADING } from '../../../components/AdminSection';
-import { adminInputClass, adminLabelClass, adminTextareaClass } from '../../../components/AdminFields';
+import AdminPageHeader from '../../components/AdminPageHeader';
+import AdminFormActions from '../../components/AdminFormActions';
+import { ADMIN_SECTION_HEADING } from '../../components/AdminSection';
+import { adminInputClass, adminLabelClass, adminTextareaClass } from '../../components/AdminFields';
 import { cn } from '@/app/utils/cn';
 import { Select } from '@/app/components/ui/Select';
 import { getBrusselsTodayIso } from '@/app/utils/date';
 
 const SIZE_OPTIONS = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'S/M', 'L/XL', 'Unique'];
 
-export default function EditEquipmentPage() {
-    const params = useParams();
+/** The article form of the club shop: edits `equipmentId`, or adds an article when there is none. */
+export default function EquipmentForm({ equipmentId }: { equipmentId?: string }): React.ReactElement {
     const router = useRouter();
-    // Safely handle params.id which can be string or string[]
-    const id = (Array.isArray(params?.id) ? params.id[0] : params?.id) || '';
+    const id = equipmentId ?? '';
+    const isNew = !equipmentId;
     const fileInputRef = useRef<HTMLInputElement>(null);
     const { uploadImage, isUploading, progress, error: uploadError } = useImageUpload();
-    const [isLoading, setIsLoading] = useState(true);
+    const [isLoading, setIsLoading] = useState(!isNew);
+    const [notFound, setNotFound] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState(false);
@@ -55,6 +56,7 @@ export default function EditEquipmentPage() {
     });
 
     useEffect(() => {
+        if (!id) return;
         const fetchEquipment = async () => {
             try {
                 // Try to fetch from API first
@@ -89,11 +91,13 @@ export default function EditEquipmentPage() {
                             gobikReference: found.gobikReference || '',
                             productCode: found.productCode || '',
                         });
+                    } else {
+                        setNotFound(true);
                     }
                 }
             } catch {
                 // Fallback to local data on error
-                const found = EQUIPMENT_DATA.find(e => e.id === params.id);
+                const found = EQUIPMENT_DATA.find(e => e.id === id);
                 if (found) {
                     setFormData({
                         name: found.name,
@@ -107,6 +111,8 @@ export default function EditEquipmentPage() {
                         gobikReference: found.gobikReference || '',
                         productCode: found.productCode || '',
                     });
+                } else {
+                    setNotFound(true);
                 }
             } finally {
                 setIsLoading(false);
@@ -208,12 +214,17 @@ export default function EditEquipmentPage() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        setIsSaving(true);
         setError(null);
+        // Members order by size: an article without one could never be ordered.
+        if (!formData.sizes?.length) {
+            setError('Choisissez au moins une taille (« Unique » pour un article sans taille).');
+            return;
+        }
+        setIsSaving(true);
 
         try {
-            const response = await fetch(`/api/admin/equipements/${id}`, {
-                method: 'PUT',
+            const response = await fetch(isNew ? '/api/admin/equipements' : `/api/admin/equipements/${id}`, {
+                method: isNew ? 'POST' : 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(formData),
             });
@@ -243,7 +254,7 @@ export default function EditEquipmentPage() {
         );
     }
 
-    if (!formData.name && !isLoading) {
+    if (notFound) {
         return (
             <div className="rounded-xl bg-white dark:bg-night-2 p-12 text-center shadow-sm border border-line dark:border-night-line">
                 <JerseyIcon className="mx-auto h-16 w-16 text-line-strong dark:text-ink-3" />
@@ -266,21 +277,21 @@ export default function EditEquipmentPage() {
                 variant="compact"
                 backHref="/admin/equipements"
                 backLabel="Retour à la liste des équipements"
-                title="Modifier l’équipement"
-                description={formData.name}
+                title={isNew ? 'Ajouter un équipement' : 'Modifier l’équipement'}
+                description={isNew ? 'Nouvel article du catalogue officiel.' : formData.name}
             />
 
             {/* Success Message */}
             {success && (
-                <div className="rounded-lg bg-vert-tint border border-vert/30 p-4 flex items-center gap-3">
+                <div role="status" className="rounded-lg bg-vert-tint border border-vert/30 p-4 flex items-center gap-3">
                     <CheckIcon className="h-5 w-5 text-vert" />
-                    <p className="text-vert-strong">Équipement modifié avec succès! Redirection...</p>
+                    <p className="text-vert-strong">{isNew ? 'Équipement ajouté.' : 'Équipement modifié.'} Retour à la liste…</p>
                 </div>
             )}
 
             {/* Error Message */}
             {(error || uploadError) && (
-                <div className="rounded-lg bg-brand-tint border border-brand/30 p-4">
+                <div role="alert" className="rounded-lg bg-brand-tint border border-brand/30 p-4">
                     <p className="text-brand-strong">{error || uploadError}</p>
                 </div>
             )}
@@ -572,9 +583,9 @@ export default function EditEquipmentPage() {
 
                         <AdminFormActions
                             cancelHref="/admin/equipements"
-                            submitLabel="Enregistrer"
+                            submitLabel={isNew ? 'Ajouter l’article' : 'Enregistrer'}
                             submittingLabel={isUploading ? 'Téléversement…' : 'Enregistrement…'}
-                            isSubmitting={isSaving || isUploading}
+                            isSubmitting={isSaving || isUploading || success}
                         />
                     </div>
                 </div>

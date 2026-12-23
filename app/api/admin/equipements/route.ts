@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getEquipment, createEquipment } from '@/app/lib/firebase/equipment';
+import { getEquipmentLive, createEquipment } from '@/app/lib/firebase/equipment';
 import { verifySectionRequest } from '@/app/lib/auth/admin-access';
 
 export async function GET(request: NextRequest) {
@@ -9,7 +9,8 @@ export async function GET(request: NextRequest) {
     }
 
     try {
-        const equipment = await getEquipment();
+        // Live, not the 60 s cache: an article just added or edited shows at once.
+        const equipment = await getEquipmentLive();
         return NextResponse.json(equipment);
     } catch (error) {
         console.error('Error fetching equipment:', error);
@@ -25,6 +26,9 @@ export async function POST(request: NextRequest) {
 
     try {
         const data = await request.json();
+        if (typeof data?.name !== 'string' || !data.name.trim()) {
+            return NextResponse.json({ error: 'Donnez un nom à l’article.' }, { status: 400 });
+        }
         const newEquipment = await createEquipment(data);
         return NextResponse.json(newEquipment);
     } catch (error) {
