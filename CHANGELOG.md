@@ -19,6 +19,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.162.4] - 2026-12-23
+
+### Fixed
+- fix(groups): GR1 now rides from 28 km/h, right after GR2 (25–28 km/h), on every page (`4a6bf138`)
+- fix(a11y): on a ride form, « Ajouter une trace » always moves the cursor to the new line (`7f120363`)
+- fix(admin): the statistics count paid fees only among members who owe one, the groups count each person once, and figures and labels read correctly in French (`7c9a7890`)
+- fix(a11y): in the admin, Escape closes « Nouveau », closing a window returns to the button that opened it, and the shortcuts shown match the computer in use (`f3d3764c`)
+- fix(mobile): on a phone, the admin portraits, save bars and feedback button no longer overlap, and the menu closes at once (`e6b2cd3c`)
+- fix(footer): pages no longer download the footer map before a visitor reaches it (`b28458af`)
+- fix(rejoindre): the first ride of a trial request can no longer be a past date (`91793f82`)
+- fix(admin): an article, member, equipment or route that does not exist says so instead of opening an empty form, and saving a route sheet no longer gives it a status it did not have (`2b0c8559`)
+- fix(commandes): the order run tells apart two articles with the same name and shows the day orders were really closed, and the test QR code no longer uses the reference of a real order (`27fd499d`)
+- fix(logging): the activity log counts and shows every event of the chosen period, up to 90 days, splits visits after 30 minutes without activity, and keeps the page and device of each sign-in (`f0358196`)
 ## [0.162.3] - 2026-12-23
 
 ### Fixed
