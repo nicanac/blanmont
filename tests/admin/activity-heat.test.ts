@@ -4,7 +4,7 @@ import {
   dailyCounts,
   peakSlot,
   weekHourCounts,
-} from '@/app/admin/logs/components/activity-heat';
+} from '@/app/lib/logging/activity-heat';
 
 describe('activity heat (Brussels time)', () => {
   it('reads a timestamp as the Brussels day and hour', () => {

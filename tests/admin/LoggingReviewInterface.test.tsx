@@ -10,6 +10,7 @@ import ReviewAnalyticsTab from '@/app/admin/logs/components/ReviewAnalyticsTab';
 import UserJourneyExplorerTab from '@/app/admin/logs/components/UserJourneyExplorerTab';
 import AuditReportsTab from '@/app/admin/logs/components/AuditReportsTab';
 import { ActivityLog } from '@/app/types/logging';
+import { computeActivityAnalytics, computeAuditReport } from '@/app/lib/logging/activity-report';
 
 // Mock Sonner toast
 vi.mock('sonner', () => ({
@@ -89,6 +90,8 @@ const mockSampleLogs: ActivityLog[] = [
   },
 ];
 
+const json = (body: unknown) => Promise.resolve({ ok: true, json: () => Promise.resolve(body) });
+
 describe('Logging Review Interface', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -111,10 +114,13 @@ describe('Logging Review Interface', () => {
             }),
         });
       }
-      return Promise.resolve({
-        ok: true,
-        json: () => Promise.resolve({ logs: mockSampleLogs }),
-      });
+      if (url.includes('report=')) return json({ report: computeAuditReport(mockSampleLogs) });
+      if (url.includes('analytics=true')) {
+        return json({
+          analytics: computeActivityAnalytics(mockSampleLogs, new Date('2026-10-08T12:00:00Z')),
+        });
+      }
+      return json({ logs: mockSampleLogs });
     });
   });
 
@@ -300,10 +306,11 @@ describe('Logging Review Interface', () => {
   });
 
   describe('ReviewAnalyticsTab Component', () => {
-    it('renders 14-day histogram, the day × hour heat grid, and top GPX leaderboard', () => {
-      render(<ReviewAnalyticsTab logs={mockSampleLogs} />);
+    it('renders 14-day histogram, the day × hour heat grid, and top GPX leaderboard', async () => {
+      render(<ReviewAnalyticsTab />);
 
-      expect(screen.getByText(/Fréquentation Quotidienne/i)).toBeInTheDocument();
+      expect(await screen.findByText(/Fréquentation Quotidienne/i)).toBeInTheDocument();
+      expect(screen.getByText('Total : 3 événements')).toBeInTheDocument();
       // 2026-10-08 09:00 UTC is a Thursday, 11 h in Brussels (summer time).
       const grid = screen.getByRole('table', { name: /par jour de la semaine et par heure/ });
       expect(within(grid).getByRole('rowheader', { name: 'Jeu' })).toBeInTheDocument();
@@ -360,7 +367,7 @@ describe('Logging Review Interface', () => {
   });
 
   describe('AuditReportsTab Component', () => {
-    it('renders period selection, KPI metrics, and allows copying markdown synthesis', () => {
+    it('renders period selection, KPI metrics, and allows copying markdown synthesis', async () => {
       // Mock clipboard
       const writeTextMock = vi.fn().mockResolvedValue(undefined);
       Object.assign(navigator, {
@@ -369,7 +376,7 @@ describe('Logging Review Interface', () => {
         },
       });
 
-      render(<AuditReportsTab logs={mockSampleLogs} />);
+      render(<AuditReportsTab />);
 
       // Period pills
       expect(screen.getByText('7 jours')).toBeInTheDocument();
@@ -377,7 +384,7 @@ describe('Logging Review Interface', () => {
       expect(screen.getByText('Trimestre (90j)')).toBeInTheDocument();
 
       // KPI metrics rendered
-      expect(screen.getByText('Couverture de Modération du Journal')).toBeInTheDocument();
+      expect(await screen.findByText('Couverture de Modération du Journal')).toBeInTheDocument();
 
       // Copy Markdown button
       const copyBtn = screen.getByText('Copier Markdown');
@@ -385,6 +392,25 @@ describe('Logging Review Interface', () => {
 
       expect(writeTextMock).toHaveBeenCalled();
       expect(writeTextMock.mock.calls[0][0]).toContain('Synthèse du Comité — Journal d\'Activité & Audit');
+      expect(writeTextMock.mock.calls[0][0]).toContain('**1 alertes ou accès non autorisés** relevés. Ces événements sont à examiner');
+    });
+
+    it('asks the server for the chosen period', async () => {
+      render(<AuditReportsTab />);
+      await screen.findByText('Couverture de Modération du Journal');
+      expect(global.fetch).toHaveBeenCalledWith('/api/logs?report=30d');
+      fireEvent.click(screen.getByText('Trimestre (90j)'));
+      await screen.findByText('Couverture de Modération du Journal');
+      expect(global.fetch).toHaveBeenLastCalledWith('/api/logs?report=quarter');
+    });
+
+    it('shows no figure and blocks the exports when the journal cannot be read', async () => {
+      global.fetch = vi.fn().mockResolvedValue({ ok: false, json: () => Promise.resolve({}) });
+      render(<AuditReportsTab />);
+      expect(await screen.findByRole('alert')).toHaveTextContent('aucun chiffre n’est affiché');
+      expect(screen.queryByText(/Aucune tentative d’intrusion/)).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Copier Markdown' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Bilan CSV' })).toBeDisabled();
     });
   });
 });

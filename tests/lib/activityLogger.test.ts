@@ -2,7 +2,9 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import {
   recordActivity,
   getActivityLogs,
+  getActivityLogsSince,
   getActivityStats,
+  yearMonthsSince,
   pruneActivityLogs,
   getYearMonthKey,
   updateLogReview,
@@ -168,7 +170,37 @@ describe('activityLogger', () => {
     expect(stats.byCategory.security).toBe(1);
     expect(stats.activeMembers).toBe(2);
     expect(stats.uniqueVisitors).toBe(1);
-    expect(stats.securityAlertsCount).toBeGreaterThan(0);
+    // An event of category and severity « security » is one alert, not two.
+    expect(stats.securityAlertsCount).toBe(1);
+  });
+
+  it('counts every event of the month, past 2000', async () => {
+    const now = Date.now();
+    for (let i = 0; i < 2100; i += 1) {
+      await recordActivity({ category: 'navigation', action: 'page:view', title: 'Vue', timestampMs: now + i });
+    }
+    expect((await getActivityStats()).total).toBe(2100);
+  });
+
+  it('reads every event since a date, across months and without a limit', async () => {
+    const at = async (timestamp: string): Promise<string> =>
+      recordActivity({ category: 'navigation', action: 'page:view', title: timestamp, timestamp });
+    await at('2026-10-31T10:00:00Z');
+    await at('2026-11-30T10:00:00Z');
+    for (let i = 0; i < 600; i += 1) await at(`2026-12-01T10:00:00.${String(i).padStart(3, '0')}Z`);
+    const logs = await getActivityLogsSince(
+      Date.parse('2026-11-15T00:00:00Z'),
+      Date.parse('2026-12-02T00:00:00Z')
+    );
+    expect(logs).toHaveLength(601);
+  });
+
+  it('lists the monthly partitions of a period, across a year end', () => {
+    expect(yearMonthsSince(Date.parse('2026-11-30T23:00:00Z'), Date.parse('2027-01-01T00:00:00Z'))).toEqual([
+      '2026-11',
+      '2026-12',
+      '2027-01',
+    ]);
   });
 
   it('prunes activity logs older than retention cutoff', async () => {
