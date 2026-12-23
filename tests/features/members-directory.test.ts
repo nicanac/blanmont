@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import type { Member } from '@/app/types';
+import { DEFAULT_GROUP_SETTINGS } from '@/app/constants/groups';
 import {
   badgeRoles,
   directorySection,
   getInitials,
+  groupCaptains,
   groupDirectory,
   isValidPhotoUrl,
   orderedRoleLabels,
@@ -65,5 +67,22 @@ describe('members directory', () => {
     expect(isValidPhotoUrl('https://placehold.co/400x400')).toBe(false);
     expect(isValidPhotoUrl('undefined')).toBe(false);
     expect(isValidPhotoUrl('https://res.cloudinary.com/x/image/upload/a.jpg')).toBe(true);
+  });
+});
+
+describe('groupCaptains', () => {
+  const rider = (name: string, role: string[], preferredGroup?: string): Member =>
+    ({ ...m(name, role), name, ...(preferredGroup ? { preferredGroup } : {}) }) as Member;
+
+  it('lists the first names of the captains of a group, from the members’ records', () => {
+    const members = [
+      rider('Zoé Exemple', ['Capitaine de Route'], 'B'),
+      rider('Anne Exemple', ['Membre', 'captain'], 'B'),
+      rider('Bruno Exemple', ['Capitaine de Route'], 'C'),
+      rider('Claire Exemple', ['Membre'], 'B'),
+      rider('Denis Exemple', ['Capitaine de Route']),
+    ];
+    expect(groupCaptains(members, 'B', DEFAULT_GROUP_SETTINGS)).toEqual(['Anne', 'Zoé']);
+    expect(groupCaptains(members, 'Gravel', DEFAULT_GROUP_SETTINGS)).toEqual([]);
   });
 });

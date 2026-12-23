@@ -10,6 +10,19 @@ vi.mock('@/app/lib/firebase/group-settings', async () => {
   return { getCachedGroupSettings: vi.fn(async () => DEFAULT_GROUP_SETTINGS) };
 });
 
+vi.mock('@/app/lib/firebase', () => ({
+  getMembers: vi.fn(async () => [{ id: 'm1', name: 'Anne Exemple', role: ['Capitaine de Route'], preferredGroup: 'Gravel' }]),
+}));
+
+describe('/le-club captains', () => {
+  it('names the captains found in the members’ records', async () => {
+    render(await LeClubPage());
+    expect(screen.getByText('Capitaine')).toBeInTheDocument();
+    expect(screen.getByText('Anne')).toBeInTheDocument();
+    cleanup();
+  });
+});
+
 describe('/le-club CTA links', () => {
   afterEach(() => {
     cleanup();
