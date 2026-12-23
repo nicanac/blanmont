@@ -76,6 +76,24 @@ describe('PwaRegistrar', () => {
     expect(toast.mock.calls[0][0]).toBe('Nouvelle version disponible (v0.89.0)');
   });
 
+  it('without a commit on the server (VPS builds), compares the versions', async () => {
+    stubServer(null);
+    vi.stubEnv('NEXT_PUBLIC_APP_VERSION', '0.88.0');
+    await mountWithFlag('1');
+    resume();
+    await waitFor(() => expect(toast).toHaveBeenCalledOnce());
+    expect(toast.mock.calls[0][0]).toBe('Nouvelle version disponible (v0.89.0)');
+  });
+
+  it('same version and no commit: no prompt', async () => {
+    const fetchMock = stubServer(null);
+    vi.stubEnv('NEXT_PUBLIC_APP_VERSION', '0.89.0');
+    await mountWithFlag('1');
+    resume();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    expect(toast).not.toHaveBeenCalled();
+  });
+
   it('same build, no build id, or within the cooldown: no prompt', async () => {
     const now = vi.spyOn(Date, 'now').mockReturnValue(10_000_000);
     const fetchMock = stubServer('aaaaaaa');
