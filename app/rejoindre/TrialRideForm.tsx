@@ -13,6 +13,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
 import { Button } from '../components/ui/Button';
+import { getBrusselsTodayIso } from '../utils/date';
 import { TRIAL_RIDES_WORD_CAPITAL } from '../constants/trial-rides';
 import {
   BIKE_TYPES,
@@ -385,6 +386,7 @@ export default function TrialRideForm({
             <input
               id="trial-firstRideDate"
               type="date"
+              min={getBrusselsTodayIso()}
               value={formData.firstRideDate}
               onChange={(e) => setFormData({ ...formData, firstRideDate: e.target.value })}
               className={fieldClass}
