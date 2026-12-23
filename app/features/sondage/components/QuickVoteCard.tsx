@@ -237,9 +237,9 @@ export default function QuickVoteCard({
 
       <fieldset disabled={isClosed} className="flex flex-col gap-2 sm:gap-3">
         <legend className="contents">
-          <span className="flex items-center justify-between gap-4">
+          <span className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <span className={`shrink-0 ${questionHeadingClass}`}>Avec quel groupe ?</span>
-            <span className="text-right text-xs text-ink-3 dark:text-snow-3">
+            <span className="text-xs text-ink-3 dark:text-snow-3">
               Choix conservé pour la prochaine fois
             </span>
           </span>

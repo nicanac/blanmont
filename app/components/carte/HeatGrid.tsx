@@ -1,6 +1,7 @@
 import React from 'react';
 import { INK_BG_CLASS, monthIntensityClass, type ChartInk } from '@/app/lib/inks';
 import { cn } from '@/app/utils/cn';
+import ScrollArea from '@/app/components/ui/ScrollArea';
 
 /**
  * Rows × columns of counts as a heat grid (poll slot × group, member × ride, hour × day).
@@ -46,7 +47,7 @@ export function HeatGrid({
   const max = Math.max(1, ...values.flat());
   const text = (a: HeatAxis): string => a.text ?? (typeof a.label === 'string' ? a.label : a.key);
   return (
-    <div className={cn('overflow-x-auto', className)}>
+    <ScrollArea label={caption} className={className}>
       <table className={cn('w-full border-separate text-xs', dense ? 'border-spacing-px' : 'border-spacing-1')}>
         <caption className="sr-only">{caption}</caption>
         <thead>
@@ -119,6 +120,6 @@ export function HeatGrid({
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollArea>
   );
 }

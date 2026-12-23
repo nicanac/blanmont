@@ -3,12 +3,12 @@
 import React from 'react';
 import { HeatGrid } from '@/app/components/carte/HeatGrid';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
-import { NO_GROUP_KEY, tallySlotsByGroup, type PollSlotInfo } from '@/app/lib/poll-slots';
+import { NO_GROUP_KEY, POLL_GROUP_OPTIONS, tallySlotsByGroup, type PollSlotInfo } from '@/app/lib/poll-slots';
 import type { PollResponse } from '@/app/types';
 
 /**
  * Which slot, which group, in one view: riders of the weekend poll per slot (rows) and per
- * group (columns, in the club's group order, "Sans groupe" last), as the kit's heat grid.
+ * group (columns, in the club's group order, "Sans groupe" last when any), as the kit's heat grid.
  * Shared by the member page /sondage and the admin poll detail; group names follow the
  * admin's labels (GroupLabels). Nothing when nobody rides yet.
  */
@@ -30,8 +30,10 @@ export default function SlotGroupHeatGrid({
   const { label, compare, key } = useGroupLabels();
   const { groups, cells } = tallySlotsByGroup(responses, (choice) => key(choice));
   if (groups.length === 0) return null;
+  // Every group the poll offers has its column, so an empty one reads as « personne » and not as missing.
+  const columns = new Set([...POLL_GROUP_OPTIONS.map((o) => key(o.group)), ...groups]);
   const ordered = [
-    ...groups.filter((g) => g !== NO_GROUP_KEY).sort(compare),
+    ...[...columns].filter((g) => g !== NO_GROUP_KEY).sort(compare),
     ...(groups.includes(NO_GROUP_KEY) ? [NO_GROUP_KEY] : []),
   ];
   const colText = (g: string): string => (g === NO_GROUP_KEY ? 'Sans groupe' : label(g));

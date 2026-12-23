@@ -49,7 +49,7 @@ describe('tallySlotsByGroup', () => {
 });
 
 describe('SlotGroupHeatGrid', () => {
-  it('prints slot rows, group columns named by the admin labels and a reading per cell', () => {
+  it('prints slot rows, one column per club group even without a rider, named by the admin labels and a reading per cell', () => {
     render(
       <GroupLabelsProvider initialSettings={SETTINGS}>
         <SlotGroupHeatGrid responses={ANSWERS} slots={POLL_SLOTS} />
@@ -58,7 +58,7 @@ describe('SlotGroupHeatGrid', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Créneaux × groupes' })).toBeInTheDocument();
     const table = screen.getByRole('table', { name: 'Membres inscrits par créneau et par groupe' });
     const headers = within(table).getAllByRole('columnheader').map((h) => h.textContent);
-    expect(headers).toEqual(['GR1', 'GR2', 'Sans groupe']);
+    expect(headers).toEqual(['GR1', 'GR2', 'GR3', 'GR4', 'VTT', 'Gravel', 'Sans groupe']);
     expect(within(table).getByRole('rowheader', { name: 'Dimanche matin' })).toBeInTheDocument();
     expect(within(table).getByText('Dimanche matin, GR2 : 2 membres')).toBeInTheDocument();
     expect(within(table).getByText('Samedi après-midi, GR1 : 0 membre')).toBeInTheDocument();
