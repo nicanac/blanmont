@@ -58,7 +58,7 @@ export default function MobileNavDrawer({
         leaveFrom="opacity-100"
         leaveTo="opacity-0"
       >
-        <PopoverBackdrop className="fixed inset-0 top-16 z-40 bg-ink/40 lg:hidden" />
+        <PopoverBackdrop className="fixed inset-0 top-16 z-40 bg-ink/40 xl:hidden" />
       </Transition>
 
       <Transition
@@ -70,7 +70,7 @@ export default function MobileNavDrawer({
         leaveFrom="opacity-100 translate-y-0"
         leaveTo="opacity-0 -translate-y-2"
       >
-        <PopoverPanel className="absolute inset-x-0 top-16 z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-b border-ink/80 bg-paper shadow-2xl lg:hidden dark:border-night-line-strong dark:bg-night">
+        <PopoverPanel className="absolute inset-x-0 top-16 z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-b border-ink/80 bg-paper shadow-2xl xl:hidden dark:border-night-line-strong dark:bg-night">
           <div className="space-y-5 p-4 sm:p-5">
             <div>
               <p className="px-1 pb-2 font-narrow text-xs font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
