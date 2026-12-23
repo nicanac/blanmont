@@ -12,6 +12,7 @@ import {
 import type { PhotoAlbum } from '../types';
 import { loginUrlFor } from '../lib/auth/safe-redirect';
 import { canSeeAlbum, googlePhotoLoader, photoLabel } from './photo';
+import LockedCover from './LockedCover';
 
 /** Prints shown by the cover when it is hovered: the cover, then the first photos of the album. */
 const PREVIEW_PRINTS = 5;
@@ -73,14 +74,18 @@ export default function AlbumCard({ album, isAuthed, onOpen }: AlbumCardProps): 
         onClick={open}
         className="relative aspect-16/10 w-full cursor-pointer overflow-hidden border-b border-line bg-paper-2 dark:border-night-line dark:bg-night-3"
       >
-        <Image
-          src={album.coverUrl}
-          loader={googlePhotoLoader}
-          alt={album.title}
-          fill
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-          className="object-cover object-center transition-transform duration-700 ease-(--ease-plot) motion-safe:group-hover:scale-[1.04]"
-        />
+        {album.coverUrl ? (
+          <Image
+            src={album.coverUrl}
+            loader={googlePhotoLoader}
+            alt={album.title}
+            fill
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            className="object-cover object-center transition-transform duration-700 ease-(--ease-plot) motion-safe:group-hover:scale-[1.04]"
+          />
+        ) : (
+          <LockedCover />
+        )}
 
         {armed &&
           prints.slice(1).map((src, i) => (
