@@ -23,6 +23,7 @@ import {
 } from './firebase';
 import { seasonAttendance } from './member-pass';
 import { carreVertStandings } from './carre-vert-attendance';
+import { brusselsTodayIso } from './poll-selection';
 import { allWithMemberIds } from './ride-members';
 import { getNextScheduledRide, type ScheduledRideInfo } from './firebase/calendar';
 import { getRideWeather } from './weather';
@@ -59,7 +60,7 @@ export function carreVertSummary(
   limit = 8
 ): { possible: number; riders: Array<{ id: string; name: string; group: string; rides: number }> } {
   const { entries, allAttendance } = carreVertStandings(rawEntries, rawAttendance, members);
-  const possible = getPossibleCarresCount(events, year, { includeOnlyPastOrAttended: true, allAttendance });
+  const possible = getPossibleCarresCount(events, year, { maxIsoDate: brusselsTodayIso() });
   const riders = calculateLeaderboardFromAttendance(entries, events, allAttendance, year)
     .filter((entry) => entry.rides > 0)
     .slice(0, limit)

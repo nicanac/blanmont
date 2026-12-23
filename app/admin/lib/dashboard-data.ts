@@ -272,10 +272,7 @@ export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
   const seasonEventsCount = events.filter((e) =>
     e.isoDate?.startsWith(String(currentYear))
   ).length;
-  const possibleCarres = getPossibleCarresCount(events, currentYear, {
-    includeOnlyPastOrAttended: true,
-    allAttendance,
-  });
+  const possibleCarres = getPossibleCarresCount(events, currentYear, { maxIsoDate: core.todayIso });
 
   // New bulletins wait for the treasurer's total, paid ones for their members to be created.
   const pendingAffiliations = affiliationRequests.filter((r) => r.status === 'new' || r.status === 'paid');

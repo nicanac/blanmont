@@ -388,9 +388,6 @@ export default function LeaderboardView({
                                 <p className="font-bold text-ink dark:text-snow">
                                     {isHallOfFame ? 'Palmarès et Panthéon' : `Saison ${selectedYear} · ${totalPossibleRides} sorties éligibles`}
                                 </p>
-                                <p>
-                                    {isHallOfFame ? `${hallOfFame.length} cyclistes classés dans l'histoire du club` : `${entries.length} membres inscrits au challenge cette saison`}
-                                </p>
                             </div>
                             <div className="pt-2">
                                 <Link
@@ -568,7 +565,7 @@ export default function LeaderboardView({
                                         >
                                             Consulter le Panthéon
                                         </Link>
-                                        {availableYears.filter((y) => y !== selectedYear).slice(0, 1).map((fallbackYear) => (
+                                        {availableYears.filter((y) => y !== selectedYear).slice(-1).map((fallbackYear) => (
                                             <Link
                                                 key={fallbackYear}
                                                 href={`/leaderboard?year=${fallbackYear}`}

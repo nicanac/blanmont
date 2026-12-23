@@ -7,6 +7,7 @@ import {
   getPossibleCarresCount,
 } from './carreVert';
 import { carreVertStandings } from './carre-vert-attendance';
+import { brusselsTodayIso } from './poll-selection';
 import { clubSeasonYear, memberCotisationState } from './member-pass';
 import { csvCell, escapeCsvFormula } from './csv';
 
@@ -358,10 +359,7 @@ export function computeClubStatistics(params: {
     yearNum
   );
 
-  const totalPossibleCarres = getPossibleCarresCount(events, yearNum, {
-    includeOnlyPastOrAttended: true,
-    allAttendance,
-  });
+  const totalPossibleCarres = getPossibleCarresCount(events, yearNum, { maxIsoDate: brusselsTodayIso() });
 
   const processedEntries: ProcessedMemberRank[] = processedRaw
     .map((e) => {

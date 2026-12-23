@@ -70,10 +70,14 @@ describe('Carré Vert season grid', () => {
     expect(grid.rows.map((r) => r.name)).toEqual(['Anne', 'Bruno', 'Claire']);
   });
 
-  it('counts a member pre-ticked on a ride to come as present', () => {
+  it('does not count a member pre-ticked on a ride to come: nobody has ridden it', () => {
     const g = buildSeasonGrid(events, members, { dec: { m3: {} } }, 2026, '2026-06-01');
-    expect(g.rows[0]).toMatchObject({ name: 'Claire', carres: 1 });
-    expect(g.rows[0].cells[3]).toBe('present');
+    const claire = g.rows.find((r) => r.id === 'm3')!;
+    expect(claire.cells[3]).toBe('future');
+    expect(claire.carres).toBe(0);
+    // On the day itself the tick counts.
+    const onTheDay = buildSeasonGrid(events, members, { dec: { m3: {} } }, 2026, g.rides[3].isoDate);
+    expect(onTheDay.rows.find((r) => r.id === 'm3')!.carres).toBe(1);
   });
 
   it('lists the seasons and opens today’s, else the newest', () => {
