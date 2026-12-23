@@ -328,7 +328,8 @@ export function buildYearReview(params: {
     records: {
       biggestPeloton: record((r) => r.riders),
       longest: record((r) => r.distance),
-      toughest: record((r) => r.elevation),
+      // Without a trace the climb is only 8 m per km of a planned distance: an estimate holds no record.
+      toughest: record((r) => (r.routeId ? r.elevation : 0)),
     },
     podium: stats.carreVert.podium,
     possibleCarres: stats.carreVert.totalPossibleCarres,

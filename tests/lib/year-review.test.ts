@@ -96,7 +96,14 @@ describe('buildYearReview', () => {
     const { biggestPeloton, longest, toughest } = review.records;
     expect(review.rides[biggestPeloton!.ride].riders).toBe(Math.max(...review.rides.map((r) => r.riders)));
     expect(review.rides[longest!.ride].distance).toBe(Math.max(...review.rides.map((r) => r.distance)));
-    expect(review.rides[toughest!.ride].elevation).toBe(Math.max(...review.rides.map((r) => r.elevation)));
+    expect(review.rides[toughest!.ride].elevation).toBe(Math.max(...review.rides.filter((r) => r.routeId).map((r) => r.elevation)));
+  });
+
+  it('gives no climbing record to a ride whose climb is only estimated', () => {
+    const untraced = buildYearReview({ ...data, traces: [] });
+    expect(untraced.rides.some((r) => r.elevation > 0)).toBe(true);
+    expect(untraced.records.toughest).toBeNull();
+    expect(untraced.records.longest).not.toBeNull();
   });
 
   it('orders favourite courses by rides and rates only this season', () => {
