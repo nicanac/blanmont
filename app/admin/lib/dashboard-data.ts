@@ -14,7 +14,6 @@ import { getOpenCampaign } from '@/app/lib/firebase/equipment-campaigns';
 import { listBankTransactions } from '@/app/lib/firebase/bank-transactions';
 import { getTraceCatalogue } from '@/app/lib/firebase/traces';
 import { getPhotoAlbums } from '@/app/lib/firebase/galleries';
-import { getAllAttendance } from '@/app/lib/firebase/attendance';
 import { getActivityLogs } from '@/app/lib/logging/activityLogger';
 import { listReports } from '@/app/lib/feedback/reports';
 import { getAffiliationRequests } from '@/app/lib/firebase/affiliation';
@@ -229,7 +228,6 @@ export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
     unmatchedBank,
     catalogue,
     albums,
-    allAttendance,
     recentLogs,
     reports,
     affiliationRequests,
@@ -242,7 +240,6 @@ export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
     listBankTransactions('unmatched').catch(() => []),
     getTraceCatalogue().catch(() => ({ traces: [] })),
     getPhotoAlbums().catch(() => []),
-    getAllAttendance().catch(() => []),
     getActivityLogs({ limit: 5 }).catch(() => []),
     listReports().catch(() => []),
     getAffiliationRequests().catch(() => []),
