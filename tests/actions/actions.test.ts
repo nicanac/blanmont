@@ -5,6 +5,7 @@ import {
   submitWeekendPollResponseAction,
   deleteWeekendPollResponseAction,
   createWeekendPollAction,
+  getPollsReplacedAction,
   updateWeekendPollAction,
   deleteWeekendPollAction,
   loginAction,
@@ -263,6 +264,22 @@ describe('Server Actions (app/actions.ts)', () => {
       } as any);
 
       expect(result.success).toBe(true);
+    });
+
+    it('getPollsReplacedAction counts the answers of the open polls of that weekend only', async () => {
+      const guard = vi.spyOn(adminAccessModule, 'requireSectionAccess').mockResolvedValue({ id: 'admin-1', isAdmin: true } as any);
+      vi.spyOn(pollsModule, 'getAllWeekendPolls').mockResolvedValue([
+        { id: 'open', title: 'Ouvert', status: 'active', weekendIsoDate: '2026-04-18' },
+        { id: 'closed', title: 'Clos', status: 'closed', weekendIsoDate: '2026-04-18' },
+        { id: 'other', title: 'Autre', status: 'active', weekendIsoDate: '2026-04-25' },
+      ] as any);
+      vi.spyOn(pollsModule, 'getPollResponses').mockResolvedValue([{}, {}, {}] as any);
+
+      expect(await getPollsReplacedAction('2026-04-18')).toEqual([{ id: 'open', title: 'Ouvert', answers: 3 }]);
+      expect(guard).toHaveBeenCalledWith('sondages');
+
+      guard.mockRejectedValue(new Error('Non autorisé'));
+      await expect(getPollsReplacedAction('2026-04-18')).rejects.toThrow('Non autorisé');
     });
 
     it('updateWeekendPollAction requires admin and calls updateWeekendPoll', async () => {

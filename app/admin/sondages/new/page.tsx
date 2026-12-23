@@ -3,8 +3,10 @@
 import GroupList from '@/app/components/shared/GroupList';
 
 import React, { useState, useEffect, useTransition, Suspense } from 'react';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { createWeekendPollAction, getSaturdaySortieInfoAction } from '@/app/actions';
+import { createWeekendPollAction, getPollsReplacedAction, getSaturdaySortieInfoAction } from '@/app/actions';
+import type { ReplacedPoll } from '@/app/actions/polls';
 import { PollCustomQuestion } from '@/app/types';
 import type { SaturdaySortieInfo } from '@/app/lib/sondage-helpers';
 import { weekendPollTitle } from '@/app/lib/pollTitle';
@@ -51,6 +53,13 @@ function getNextSaturdayIso(): string {
   return `${y}-${m}-${d}`;
 }
 
+/** "3 réponses déjà reçues", for the warning about an open poll of the same weekend. */
+function answersLabel(polls: ReplacedPoll[]): string {
+  const n = polls.reduce((sum, p) => sum + p.answers, 0);
+  if (n === 0) return 'aucune réponse reçue';
+  return n > 1 ? `${n} réponses déjà reçues` : '1 réponse déjà reçue';
+}
+
 function NewWeekendPollForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -72,6 +81,12 @@ function NewWeekendPollForm() {
   const [sortieInfo, setSortieInfo] = useState<SaturdaySortieInfo | null>(null);
   const [isLoadingSortie, setIsLoadingSortie] = useState(false);
   const [hasAppliedInfo, setHasAppliedInfo] = useState(false);
+
+  // Open polls of the same weekend, which this one would close.
+  const [openPolls, setOpenPolls] = useState<{ weekendIsoDate: string; polls: ReplacedPoll[] }>({
+    weekendIsoDate: '',
+    polls: [],
+  });
 
 
   // Apply Saturday Sortie details to the form
@@ -119,6 +134,23 @@ function NewWeekendPollForm() {
       isCancelled = true;
     };
   }, [weekendIsoDate]);
+
+  // Creating an active poll closes the open poll of the same weekend: say so before it happens.
+  useEffect(() => {
+    let isCancelled = false;
+    if (!weekendIsoDate) return;
+    getPollsReplacedAction(weekendIsoDate)
+      .then((polls) => {
+        if (!isCancelled) setOpenPolls({ weekendIsoDate, polls });
+      })
+      .catch((err) => console.error('Failed to look for an open poll of this weekend:', err));
+    return () => {
+      isCancelled = true;
+    };
+  }, [weekendIsoDate]);
+
+  const replaced = openPolls.weekendIsoDate === weekendIsoDate ? openPolls.polls : [];
+  const willReplace = status === 'active' && replaced.length > 0;
 
   // Add a new blank custom question
   const handleAddQuestion = () => {
@@ -180,6 +212,18 @@ function NewWeekendPollForm() {
 
     startTransition(async () => {
       try {
+        // Asked again now: members may have answered since the page was opened.
+        const open = status === 'active' ? await getPollsReplacedAction(weekendIsoDate) : [];
+        setOpenPolls({ weekendIsoDate, polls: open });
+        if (
+          open.length > 0 &&
+          !window.confirm(
+            `Un sondage est déjà ouvert pour ce week-end (${answersLabel(open)}). Le nouveau sondage le clôturera et les membres devront répondre à nouveau. Continuer ?`
+          )
+        ) {
+          return;
+        }
+
         const res = await createWeekendPollAction({
           title,
           weekendIsoDate,
@@ -352,6 +396,23 @@ function NewWeekendPollForm() {
                   </Select>
                 </div>
               </div>
+
+              {willReplace && (
+                <div
+                  role="status"
+                  className="rounded-md border border-ambre/40 bg-ambre/10 px-4 py-3 text-xs text-ink dark:text-snow"
+                >
+                  <p className="font-bold">Un sondage est déjà ouvert pour ce week-end ({answersLabel(replaced)}).</p>
+                  <p className="mt-1">
+                    Le créer clôturera l’ancien et les membres devront répondre à nouveau. Pour changer un texte ou une
+                    question,{' '}
+                    <Link href={`/admin/sondages/${replaced[0].id}`} className={adminTextLinkClass}>
+                      modifiez plutôt le sondage ouvert
+                    </Link>
+                    .
+                  </p>
+                </div>
+              )}
 
               <div>
                 <label htmlFor="poll-title" className={adminLabelClass}>

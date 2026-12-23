@@ -7,6 +7,8 @@ import {
   createWeekendPoll,
   updateWeekendPoll,
   deleteWeekendPoll,
+  getAllWeekendPolls,
+  getPollResponses,
 } from '../lib/firebase/polls';
 import { getSaturdaySortieDetails, type SaturdaySortieInfo } from '../lib/sondage-helpers';
 import { autoCreateUpcomingWeekendPoll, type AutoCreatePollResult } from '../lib/sondage-automation';
@@ -182,6 +184,27 @@ export async function createWeekendPollAction(data: Omit<WeekendPoll, 'id' | 'cr
   revalidatePollPages();
   revalidatePath('/admin/sondages');
   return result;
+}
+
+export interface ReplacedPoll {
+  id: string;
+  title: string;
+  /** Members who already answered it: their answers leave the public page when it closes. */
+  answers: number;
+}
+
+/**
+ * Admin Server Action: the open polls a new active poll of this weekend would close, with how many
+ * members answered each. The form warns before it creates.
+ */
+export async function getPollsReplacedAction(weekendIsoDate: string): Promise<ReplacedPoll[]> {
+  await requireSectionAccess('sondages');
+  const open = (await getAllWeekendPolls()).filter(
+    (p) => p.status === 'active' && p.weekendIsoDate === weekendIsoDate
+  );
+  return Promise.all(
+    open.map(async (p) => ({ id: p.id, title: p.title, answers: (await getPollResponses(p.id)).length }))
+  );
 }
 
 /**
