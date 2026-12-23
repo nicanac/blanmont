@@ -98,7 +98,7 @@ function AlbumPlate({ match, suggestion = false }: { match: TraceAlbumMatch; sug
         ) : (
           <CameraIcon className="absolute inset-0 m-auto size-8 text-ink-3 dark:text-snow-3" aria-hidden="true" />
         )}
-        <span className="absolute left-2 top-2 flex gap-1.5">
+        <span className="absolute inset-x-2 top-2 flex flex-wrap gap-1.5">
           {suggestion ? (
             <Badge variant="paper" size="sm">
               Suggestion

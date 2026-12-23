@@ -140,7 +140,7 @@ export default function ConfidentialitePage(): React.JSX.Element {
           {/* Section 1: Introduction */}
           <section id="responsable" aria-labelledby="responsable-titre" className="scroll-mt-24 border border-line bg-paper-2 p-6 dark:border-night-line dark:bg-night-2 sm:rounded-sm">
             <div className="flex items-center gap-3 border-b border-line pb-3 dark:border-night-line">
-              <ShieldCheckIcon className="size-6 text-brand dark:text-brand-soft" />
+              <ShieldCheckIcon className="shrink-0 size-6 text-brand dark:text-brand-soft" />
               <h2 id="responsable-titre" className={SECTION_HEADLINE}>
                 1. Responsable de traitement et engagements
               </h2>
@@ -157,7 +157,7 @@ export default function ConfidentialitePage(): React.JSX.Element {
           {/* Section 2: Data categories */}
           <section id="donnees" aria-labelledby="donnees-titre" className="scroll-mt-24 border border-line bg-white p-6 dark:border-night-line dark:bg-night-2/70 sm:rounded-sm">
             <div className="flex items-center gap-3 border-b border-line pb-3 dark:border-night-line">
-              <CircleStackIcon className="size-6 text-hydro" />
+              <CircleStackIcon className="shrink-0 size-6 text-hydro" />
               <h2 id="donnees-titre" className={SECTION_HEADLINE}>
                 2. Données collectées et finalités
               </h2>
@@ -210,7 +210,7 @@ export default function ConfidentialitePage(): React.JSX.Element {
           {/* Section 3: Cookies Table */}
           <section id="cookies" aria-labelledby="cookies-titre" className="scroll-mt-24 border border-line bg-paper-2 p-6 dark:border-night-line dark:bg-night-2 sm:rounded-sm">
             <div className="flex items-center gap-3 border-b border-line pb-3 dark:border-night-line">
-              <ClockIcon className="size-6 text-ambre" />
+              <ClockIcon className="shrink-0 size-6 text-ambre" />
               <h2 id="cookies-titre" className={SECTION_HEADLINE}>
                 3. Tableau des témoins de connexion (cookies)
               </h2>
@@ -284,7 +284,7 @@ export default function ConfidentialitePage(): React.JSX.Element {
           {/* Section 4: Rights & Action */}
           <section id="droits" aria-labelledby="droits-titre" className="scroll-mt-24 border border-line bg-white p-6 dark:border-night-line dark:bg-night-2/70 sm:rounded-sm">
             <div className="flex items-center gap-3 border-b border-line pb-3 dark:border-night-line">
-              <UserGroupIcon className="size-6 text-vert" />
+              <UserGroupIcon className="shrink-0 size-6 text-vert" />
               <h2 id="droits-titre" className={SECTION_HEADLINE}>
                 4. Vos droits et gestion de vos préférences
               </h2>

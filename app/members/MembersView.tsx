@@ -54,8 +54,8 @@ interface SectionHeadProps {
 function SectionHead({ id, title, intro, ink, count }: SectionHeadProps): React.ReactElement {
   return (
     <div className="grid gap-4 border-t-2 border-ink pt-5 lg:grid-cols-12 lg:items-end dark:border-snow-2">
-      <h2 id={`${id}-title`} className={cn(SECTION_HEADLINE, 'flex items-baseline gap-4 lg:col-span-7')}>
-        <span aria-hidden="true" className={cn('inline-block h-2.5 w-10 shrink-0 self-center', ink)} />
+      <h2 id={`${id}-title`} className={cn(SECTION_HEADLINE, 'flex items-baseline gap-2.5 max-sm:text-[clamp(1.2rem,6.4vw,1.5rem)] sm:gap-4 lg:col-span-7')}>
+        <span aria-hidden="true" className={cn('inline-block h-2.5 w-6 shrink-0 self-center sm:w-10', ink)} />
         <span>{title}</span>
         <span className="font-narrow text-lg font-bold tabular-nums text-ink-3 dark:text-snow-3">
           <span className="sr-only">, </span>

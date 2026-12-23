@@ -15,6 +15,7 @@ import { groupCaptains } from '../features/members/lib/directory';
 import { groupSummaryText } from '../lib/groupSummary';
 import { weekendSchedule, weekendTimes } from '../lib/weekendSchedule';
 import { TRIAL_RIDES_WORD } from '../constants/trial-rides';
+import { cn } from '../utils/cn';
 
 /** Static page, so the season behind the printed times is refreshed hourly (summer ↔ winter time). */
 export const revalidate = 3600;
@@ -141,7 +142,13 @@ export default async function LeClubPage(): Promise<React.ReactElement> {
               className="grid gap-x-8 gap-y-4 border-b border-line py-8 md:grid-cols-[10rem_minmax(0,1fr)] lg:grid-cols-[10rem_minmax(0,1.1fr)_minmax(0,1fr)_13rem] dark:border-night-line"
             >
               <div className="flex items-center gap-4 md:block">
-                <span className="font-wide text-5xl font-extrabold leading-none text-ink dark:text-snow">
+                <span
+                  className={cn(
+                    'font-wide font-extrabold leading-none text-ink dark:text-snow',
+                    // The column is 10rem wide: a name longer than « GR1 » takes a smaller size.
+                    label.length > 4 ? 'text-[1.75rem]' : 'text-5xl'
+                  )}
+                >
                   {label}
                 </span>
                 <RoadSwatch group={g.id} className="w-16 md:mt-4 md:w-20" />

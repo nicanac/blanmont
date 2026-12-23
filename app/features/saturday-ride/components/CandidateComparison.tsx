@@ -1,4 +1,5 @@
 import React from 'react';
+import ScrollArea from '@/app/components/ui/ScrollArea';
 import { RouteThumb } from '@/app/components/carte/RouteThumb';
 import { SegmentBar } from '@/app/components/carte/SegmentBar';
 import { formatKm, formatMeters, formatNumber } from '@/app/utils/format';
@@ -63,12 +64,7 @@ export default function CandidateComparison({
         <p className="text-xs text-ink-3 dark:text-snow-3">Aucun vote pour l’instant : soyez le premier à choisir.</p>
       )}
 
-      <div
-        tabIndex={0}
-        role="region"
-        aria-label={`Tableau comparatif — ${rideLabel}`}
-        className="overflow-x-auto rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-      >
+      <ScrollArea label={`Tableau comparatif : ${rideLabel}`} className="rounded-sm">
         <table className="w-full min-w-[32rem] text-left text-xs">
           <caption className="sr-only">Comparaison des parcours proposés</caption>
           <thead>
@@ -118,13 +114,13 @@ export default function CandidateComparison({
                       </span>
                     </span>
                   </th>
-                  <td className="px-3 py-2 text-right align-middle">
+                  <td className="px-3 py-2 text-right align-middle whitespace-nowrap">
                     {km ? `${km} km` : '—'}
                     {f.traceId === shortest && tag('Le plus court')}
                     {f.traceId === longest && tag('Le plus long')}
                   </td>
-                  <td className="px-3 py-2 text-right align-middle">{dplus ? `${dplus} m` : '—'}</td>
-                  <td className="px-3 py-2 text-right align-middle">
+                  <td className="px-3 py-2 text-right align-middle whitespace-nowrap">{dplus ? `${dplus} m` : '—'}</td>
+                  <td className="px-3 py-2 text-right align-middle whitespace-nowrap">
                     {f.climbPerKm !== null ? formatNumber(f.climbPerKm, 1) : '—'}
                     {f.traceId === flattest && tag('Le plus plat')}
                     {f.traceId === hilliest && tag('Le plus vallonné')}
@@ -134,7 +130,7 @@ export default function CandidateComparison({
                       {f.direction ? (parseDirection(f.direction)?.label ?? f.direction) : '—'}
                     </td>
                   )}
-                  <td className={cn('py-2 pl-3 text-right align-middle font-bold')}>
+                  <td className={cn('py-2 pl-3 text-right align-middle font-bold whitespace-nowrap')}>
                     {share && total > 0 ? `${share.votes} · ${share.percent} %` : '0'}
                   </td>
                 </tr>
@@ -142,7 +138,7 @@ export default function CandidateComparison({
             })}
           </tbody>
         </table>
-      </div>
+      </ScrollArea>
     </section>
   );
 }
