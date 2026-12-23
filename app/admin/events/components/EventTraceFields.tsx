@@ -311,9 +311,11 @@ export default function EventTraceFields({
   useEffect(() => {
     const target = pendingFocus.current;
     if (target === null) return;
+    const field = target === 'add' ? addButton.current : document.getElementById(`traceLabel${target === 0 ? '' : `-${target}`}`);
+    // An earlier render's effect can run first, before the new row is there: keep the request for the next one.
+    if (!field) return;
     pendingFocus.current = null;
-    if (target === 'add') addButton.current?.focus();
-    else document.getElementById(`traceLabel${target === 0 ? '' : `-${target}`}`)?.focus();
+    field.focus();
   });
 
   const update = (index: number, row: EventTraceValue): void =>
