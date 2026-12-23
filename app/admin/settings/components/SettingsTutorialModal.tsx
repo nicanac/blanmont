@@ -153,7 +153,7 @@ export default function SettingsTutorialModal({
                 Règle des 15 Cyclistes
               </span>
               <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-                Le code de la route belge autorise les pelotons jusqu&apos;à 14 cyclistes à rouler sans capitaine désigné ni véhicule suiveur. Dès 15 coureurs, le groupe doit obligatoirement être scindé en sous-groupes ou encadré par 2 capitaines de route.
+                Jusqu&apos;à 14 cyclistes, les règles du cycliste seul s&apos;appliquent. De 15 à 50, le code de la route belge donne le statut de groupe : deux de front, capitaines de route permis mais pas obligatoires. De 51 à 150, deux capitaines et deux véhicules d&apos;accompagnement sont obligatoires.
               </p>
             </div>
 

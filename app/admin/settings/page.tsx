@@ -21,7 +21,7 @@ const CLUB_FACTS: { term: string; value: string; id?: string }[] = [
     value: 'FFBC · Fédération Francophone Belge du Cyclotourisme',
     id: 'settings-federation-section',
   },
-  { term: 'Peloton', value: '15 cyclistes maximum par groupe sur voie publique' },
+  { term: 'Peloton', value: 'Statut de groupe dès 15 cyclistes ; au-delà de 50, deux capitaines et deux véhicules obligatoires' },
   { term: 'Sécurité', value: 'Casque rigide obligatoire, fiche ICE accessible aux capitaines' },
 ];
 
