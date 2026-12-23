@@ -14,7 +14,7 @@ const SETTINGS: GroupSettings = {
 
 describe('groupChip (#328)', () => {
   it('names the group from the settings and prints its pace from PACE_GROUPS', () => {
-    expect(groupChip('A', SETTINGS).label).toBe('GR1 (>\u00a030\u00a0km/h)');
+    expect(groupChip('A', SETTINGS).label).toBe('GR1 (>\u00a028\u00a0km/h)');
     expect(groupChip('B', SETTINGS).label).toBe('GR2 (25–28\u00a0km/h)');
     expect(groupChip('C', SETTINGS).label).toBe('GR4 (<\u00a025\u00a0km/h)');
   });
@@ -27,7 +27,7 @@ describe('groupChip (#328)', () => {
     const renamed: GroupSettings = {
       groups: [{ code: 'A', label: 'Rapides', aliases: ['A-'] }, ...SETTINGS.groups.slice(1)],
     };
-    expect(groupChip('A-', renamed).label).toBe('Rapides (>\u00a030\u00a0km/h)');
+    expect(groupChip('A-', renamed).label).toBe('Rapides (>\u00a028\u00a0km/h)');
   });
 
   it('gives VTT its name without a km/h pace', () => {

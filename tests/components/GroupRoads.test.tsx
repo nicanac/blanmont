@@ -40,7 +40,7 @@ describe('GroupRoads Component (app/components/home/GroupRoads.tsx)', () => {
 
     // The default text matcher folds no-break spaces; the unit still never separates from its figure.
     expect(screen.getByText('A')).toBeInTheDocument();
-    expect(screen.getByText('> 30 km/h')).toBeInTheDocument();
+    expect(screen.getByText('> 28 km/h')).toBeInTheDocument();
 
     expect(screen.getByText('B')).toBeInTheDocument();
     expect(screen.getByText('25–28 km/h')).toBeInTheDocument();

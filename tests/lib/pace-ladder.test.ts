@@ -14,10 +14,10 @@ describe('pace ladder', () => {
 
   it('puts every road group on one even axis with room past the open ends', () => {
     const { axis, rungs } = paceLadder(PACE_GROUPS);
-    expect(axis).toEqual({ min: 20, max: 34 });
+    expect(axis).toEqual({ min: 20, max: 32 });
     expect(rungs.map((r) => r.id)).toEqual(['A', 'B', 'BC', 'C']);
     const a = rungs.find((r) => r.id === 'A');
-    expect(a).toMatchObject({ min: 30, max: null, from: 30, to: 34 });
+    expect(a).toMatchObject({ min: 28, max: null, from: 28, to: 32 });
     expect(paceAxis([])).toEqual({ min: 20, max: 34 });
   });
 

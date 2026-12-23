@@ -12,7 +12,7 @@ describe('PaceLadder', () => {
     const { container } = render(<PaceLadder groups={PACE_GROUPS} label={(id) => id} />);
     expect(
       screen.getByRole('img', {
-        name: 'Allures des groupes, en km/h : A plus de 30 km/h, B de 25 à 28 km/h, BC de 24 à 27 km/h, C moins de 25 km/h',
+        name: 'Allures des groupes, en km/h : A plus de 28 km/h, B de 25 à 28 km/h, BC de 24 à 27 km/h, C moins de 25 km/h',
       })
     ).toBeInTheDocument();
     expect(container.querySelectorAll('[data-rung]')).toHaveLength(4);

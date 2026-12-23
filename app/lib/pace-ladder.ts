@@ -1,7 +1,7 @@
 /**
  * Group paces as ranges on one km/h axis, for the pace ladder of /le-club.
  * The ranges are read from the printed speeds of PACE_GROUPS (one fact, one place):
- * "25–28 km/h" is a closed range, "> 30 km/h" is open upward, "< 25 km/h" open downward.
+ * "25–28 km/h" is a closed range, "> 28 km/h" is open upward, "< 25 km/h" open downward.
  * Terrain groups ("Sentiers", "Chemins & routes") carry no pace and are left out.
  */
 
@@ -22,7 +22,7 @@ export interface PaceRung<Id extends string = string> extends PaceRange {
 const NUM = String.raw`(\d+(?:[.,]\d+)?)`;
 const toNumber = (s: string): number => Number(s.replace(',', '.'));
 
-/** Parses a printed pace ("25–28 km/h", "> 30 km/h", "< 25 km/h"); null for a terrain label. */
+/** Parses a printed pace ("25–28 km/h", "> 28 km/h", "< 25 km/h"); null for a terrain label. */
 export function parsePace(speed: string): PaceRange | null {
   if (!/km\/h/i.test(speed)) return null;
   const text = speed.replace(/ /g, ' ');
@@ -78,7 +78,7 @@ export function paceOverlaps<Id extends string>(
   return out;
 }
 
-/** Spoken range: "de 25 à 28 km/h", "plus de 30 km/h", "moins de 25 km/h". */
+/** Spoken range: "de 25 à 28 km/h", "plus de 28 km/h", "moins de 25 km/h". */
 export function paceText(r: PaceRange): string {
   if (r.min != null && r.max != null) return `de ${r.min} à ${r.max} km/h`;
   if (r.min != null) return `plus de ${r.min} km/h`;

@@ -18,16 +18,20 @@ import { TRIAL_RIDES_WORD_CAPITAL } from '../constants/trial-rides';
 import {
   BIKE_TYPES,
   EXPERIENCE_LEVELS,
+  PACE_GROUPS,
   type BikeType,
   type ExperienceLevel,
   type CyclingGroup,
 } from '@/app/constants/cycling';
 
+/** The published speed of a road group: one list for the whole site. */
+const paceOf = (id: CyclingGroup): string => PACE_GROUPS.find((g) => g.id === id)?.speed ?? '';
+
 const GROUPS = [
-  { id: 'A', name: 'Groupe A', speed: '>\u00a030\u00a0km/h', desc: 'Sportif et rythmé' },
-  { id: 'B', name: 'Groupe B', speed: '25–28\u00a0km/h', desc: 'Cœur du peloton' },
-  { id: 'BC', name: 'Groupe BC', speed: '24–27\u00a0km/h', desc: 'Allure intermédiaire' },
-  { id: 'C', name: 'Groupe C', speed: '<\u00a025\u00a0km/h', desc: 'Rando et progression' },
+  { id: 'A', name: 'Groupe A', speed: paceOf('A'), desc: 'Sportif et rythmé' },
+  { id: 'B', name: 'Groupe B', speed: paceOf('B'), desc: 'Cœur du peloton' },
+  { id: 'BC', name: 'Groupe BC', speed: paceOf('BC'), desc: 'Allure intermédiaire' },
+  { id: 'C', name: 'Groupe C', speed: paceOf('C'), desc: 'Rando et progression' },
   { id: 'VTT', name: 'Groupe VTT', speed: 'Chemins et bois', desc: 'Sentiers techniques' },
   { id: 'Gravel', name: 'Groupe Gravel', speed: 'Chemins & routes', desc: 'Chemins empierrés' },
 ] as const;

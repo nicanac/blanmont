@@ -52,7 +52,7 @@ export const PACE_GROUPS: readonly PaceGroup[] = [
   {
     id: 'A',
     name: 'Groupe A',
-    speed: '>\u00a030\u00a0km/h',
+    speed: '>\u00a028\u00a0km/h',
     roadClass: 'Route principale',
     description:
       'Sportif, rythmé et soutenu. Pour les cyclistes aguerris habitués aux relais dynamiques.',
