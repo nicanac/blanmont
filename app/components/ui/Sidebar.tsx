@@ -122,8 +122,10 @@ function Sidebar({
     return (
       <SheetPrimitive.Root open={openMobile} onOpenChange={setOpenMobile}>
         <SheetPrimitive.Portal>
-          <SheetPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/60" />
+          {/* The default spring keeps the closed sheet on screen for most of a second. */}
+          <SheetPrimitive.Backdrop className="fixed inset-0 z-50 bg-black/60" exitTransition={{ duration: 0.15 }} />
           <SheetPrimitive.Popup
+            exitTransition={{ duration: 0.15 }}
             data-sidebar="sidebar"
             data-slot="sidebar"
             data-mobile="true"
@@ -241,6 +243,8 @@ function SidebarContent({ className, ...props }: React.ComponentProps<'div'>): R
       data-sidebar="content"
       className={cn(
         'flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain',
+        // Folded, the rail is as wide as its icons: a scrollbar would cut them. It still scrolls.
+        'group-data-[collapsible=icon]:[scrollbar-width:none] group-data-[collapsible=icon]:[&::-webkit-scrollbar]:hidden',
         className
       )}
       {...props}

@@ -41,6 +41,7 @@ import { foldSearchText } from '@/app/lib/search-fold';
 import { useTableSort } from '../../components/useTableSort';
 import { SortableTh, TableSortPicker, TableSortStatus } from '../../components/SortableTable';
 import type { SortColumns, SortState } from '../../components/table-sort';
+import { isValidPhotoUrl } from '@/app/features/members/lib/directory';
 
 interface MembersTableProps {
   initialMembers: Member[];
@@ -87,23 +88,6 @@ const MEMBER_SORT_COLUMNS: SortColumns<Member, MemberSortKey> = {
 
 /** The page already sends the directory by Nom, then Prénom (#362). */
 const MEMBER_DEFAULT_SORT: SortState<MemberSortKey> = { key: 'nom', direction: 'asc' };
-
-function isValidPhotoUrl(url?: string): boolean {
-  if (!url) return false;
-  const trimmed = url.trim().toLowerCase();
-  if (
-    !trimmed ||
-    trimmed.includes('placehold.co') ||
-    trimmed.includes('via.placeholder') ||
-    trimmed.includes('placeholder') ||
-    trimmed.includes('default-avatar') ||
-    trimmed === 'null' ||
-    trimmed === 'undefined'
-  ) {
-    return false;
-  }
-  return true;
-}
 
 function getInitials(name: string): string {
   if (!name) return 'CC';

@@ -342,7 +342,8 @@ function AdminShell({
         />
 
         {/* Main workspace */}
-        <div className="w-full flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">{children}</div>
+        {/* The bottom space lets the last row scroll clear of the floating feedback button. */}
+        <div className="w-full flex-1 px-4 pt-6 pb-20 sm:px-6 sm:pt-8 lg:px-8">{children}</div>
       </div>
 
       {/* Command Palette Modal (Ctrl+K / Cmd+K) */}

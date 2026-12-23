@@ -428,7 +428,7 @@ export default function AdminHeroPage(): React.ReactElement {
       )}
 
       {hasChanges && (
-        <div className="fixed bottom-6 right-6 z-40 flex items-center gap-3 rounded-md border border-brand bg-ink dark:bg-night-2 p-4 text-white shadow-lg transition-all">
+        <div data-bottom-bar className="fixed bottom-6 right-6 z-40 flex items-center gap-3 rounded-md border border-brand bg-ink dark:bg-night-2 p-4 text-white shadow-lg transition-all">
           <div className="space-y-0.5">
             <p className="text-xs font-bold uppercase tracking-wider text-white font-narrow">
               Modifications non enregistrées
