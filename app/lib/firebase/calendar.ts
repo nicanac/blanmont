@@ -11,6 +11,7 @@ import {
 } from './client';
 // Admin SDK for server-side access (bypasses security rules)
 import { getAdminDatabase } from './admin';
+import { standingDeparture } from '../weekendSchedule';
 
 /**
  * Fetches all calendar events.
@@ -210,7 +211,7 @@ export function getNextScheduledRide(events: CalendarEvent[]): ScheduledRideInfo
       isoDate: satEvent.isoDate,
       dateFormatted: formatFrenchDate(satEvent.isoDate),
       location: satEvent.location || 'Place de Blanmont',
-      departure: satEvent.departure || '8h30',
+      departure: satEvent.departure || standingDeparture(satEvent.isoDate),
       distances: formatDistances(satEvent.distances),
       address: satEvent.address,
       remarks: satEvent.remarks,
@@ -229,7 +230,7 @@ export function getNextScheduledRide(events: CalendarEvent[]): ScheduledRideInfo
       isoDate: sunEvent.isoDate,
       dateFormatted: formatFrenchDate(sunEvent.isoDate),
       location: sunEvent.location || 'Place de Blanmont',
-      departure: sunEvent.departure || '8h30',
+      departure: sunEvent.departure || standingDeparture(sunEvent.isoDate),
       distances: formatDistances(sunEvent.distances),
       address: sunEvent.address,
       remarks: sunEvent.remarks,
@@ -251,7 +252,7 @@ export function getNextScheduledRide(events: CalendarEvent[]): ScheduledRideInfo
       isoDate: nextEvent.isoDate,
       dateFormatted: formatFrenchDate(nextEvent.isoDate),
       location: nextEvent.location || 'Place de Blanmont',
-      departure: nextEvent.departure || '8h30',
+      departure: nextEvent.departure || standingDeparture(nextEvent.isoDate),
       distances: formatDistances(nextEvent.distances),
       address: nextEvent.address,
       remarks: nextEvent.remarks,
@@ -268,7 +269,7 @@ export function getNextScheduledRide(events: CalendarEvent[]): ScheduledRideInfo
     isoDate: nextSatIso,
     dateFormatted: formatFrenchDate(nextSatIso),
     location: 'Place de Blanmont (Chastre)',
-    departure: '8h30',
+    departure: standingDeparture(nextSatIso),
     distances: 'Groupes A, B, C, VTT & Gravel',
     isCustomEvent: false,
   };
