@@ -75,6 +75,20 @@ describe('Equipments API Endpoints (Public & Admin)', () => {
       const data = await res.json();
       expect(data.name).toBe('Chaussettes Blanmont');
     });
+
+    it('POST refuses an article without a name', async () => {
+      vi.spyOn(adminAccessModule, 'verifySectionRequest').mockResolvedValue({
+        authorized: true,
+        user: { id: 'admin-1', isAdmin: true },
+      } as any);
+      const create = vi.spyOn(equipmentModule, 'createEquipment');
+      const req = new NextRequest('http://localhost:3000/api/admin/equipements', {
+        method: 'POST',
+        body: JSON.stringify({ name: '  ' }),
+      });
+      expect((await createAdminEquipment(req)).status).toBe(400);
+      expect(create).not.toHaveBeenCalled();
+    });
   });
 
   describe('Admin Equipment Detail Routes (/api/admin/equipements/[id])', () => {

@@ -30,6 +30,9 @@ export const revalidateEquipmentItemCache = async (id: string): Promise<void> =>
 
 // === CRUD Operations ===
 
+/** The database drops empty lists: an article saved without sizes or stock comes back without them. */
+const withLists = (item: Equipment): Equipment => ({ ...item, sizes: item.sizes ?? [], stock: item.stock ?? {} });
+
 /**
  * Fetches all equipment items (uncached version)
  */
@@ -47,7 +50,7 @@ const getEquipmentUncached = async (): Promise<Equipment[]> => {
       return getMockEquipment();
     }
 
-    const items = snapshotToArray<Equipment>(snapshot);
+    const items = snapshotToArray<Equipment>(snapshot).map(withLists);
     return items.sort((a, b) => {
       if (a.order !== undefined && b.order !== undefined) {
         return a.order - b.order;
@@ -92,7 +95,7 @@ export const getEquipmentById = async (id: string): Promise<Equipment | null> =>
       return mockItem || null;
     }
 
-    return { id, ...snapshot.val() } as Equipment;
+    return withLists({ id, ...snapshot.val() } as Equipment);
   } catch (error) {
     console.error('Error fetching equipment by ID:', error);
     const mockItem = getMockEquipment().find((item) => item.id === id);
@@ -110,6 +113,11 @@ export const createEquipment = async (item: Omit<Equipment, 'id'>): Promise<Equi
 
   const db = getAdminDatabase();
   const equipmentRef = db.ref('equipment');
+  // The built-in catalogue shows only while the database holds no article: keep it beside the first one.
+  const existing = await equipmentRef.once('value');
+  if (!existing.exists()) {
+    await equipmentRef.set(Object.fromEntries(getMockEquipment().map((e) => [e.id, e])));
+  }
   const newItemRef = equipmentRef.push();
 
   const newItem: Equipment = {

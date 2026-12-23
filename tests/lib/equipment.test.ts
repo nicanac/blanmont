@@ -123,13 +123,26 @@ describe('Firebase Equipment Service (app/lib/firebase/equipment.ts)', () => {
   });
 
   describe('createEquipment', () => {
+    it('keeps the built-in catalogue when the first article is added to an empty database', async () => {
+      const rootSet = vi.fn().mockResolvedValue(undefined);
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({
+        ref: () => ({
+          once: async () => ({ exists: () => false }),
+          set: rootSet,
+          push: () => ({ key: 'new-eq', set: vi.fn().mockResolvedValue(undefined) }),
+        }),
+      } as any);
+      await createEquipment({ name: 'Bonnet' } as any);
+      expect(Object.keys(rootSet.mock.calls[0][0]).length).toBeGreaterThan(0);
+    });
+
     it('pushes a new equipment item to database with timestamps', async () => {
       const setMock = vi.fn().mockResolvedValue(undefined);
       const pushMock = vi.fn().mockReturnValue({
         key: 'new-eq-123',
         set: setMock,
       });
-      const refMock = vi.fn().mockReturnValue({ push: pushMock });
+      const refMock = vi.fn().mockReturnValue({ push: pushMock, once: vi.fn().mockResolvedValue({ exists: () => true }) });
       vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
 
       const created = await createEquipment({
