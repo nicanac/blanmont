@@ -44,7 +44,9 @@ export default async function YearReviewPage({ params }: Props): Promise<React.R
         sheet={`Année ${year}`}
         title={`L’année ${year}`}
         description={
-          video
+          !hasRides
+            ? 'La saison du club en chiffres : les sorties, les mois, les records et le Carré Vert.'
+            : video
             ? `La saison du club en un film de ${video.seconds} secondes, au rythme du cœur. Dessous, le détail : les mois, les records et le Carré Vert.`
             : 'La saison du club en un film : faites défiler, la boucle rouge part de Blanmont le 1er janvier et y revient le 31 décembre, avec un arrêt par mois.'
         }

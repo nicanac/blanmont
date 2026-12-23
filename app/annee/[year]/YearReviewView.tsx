@@ -107,7 +107,8 @@ function StepContent({ step, review, firstOfKind }: { step: StoryStep; review: Y
               ['Peloton moyen', plural(totals.avgPeloton, 'coureur', 'coureurs')],
               ['Dénivelé cumulé', `${nf.format(totals.pelotonElevation)}${NBSP}m${NBSP}D+`],
               ['Membres actifs', `${nf.format(totals.activeMembers)} sur ${nf.format(totals.totalMembers)}`],
-              ['Parcours différents', nf.format(totals.courses)],
+              // Zero only means that no route is linked to the season's rides.
+              ...(totals.courses > 0 ? [['Parcours différents', nf.format(totals.courses)]] : []),
             ].map(([term, value]) => (
               <div key={term}>
                 <dt className={label}>{term}</dt>
