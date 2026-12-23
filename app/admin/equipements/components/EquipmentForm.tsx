@@ -502,8 +502,8 @@ export default function EquipmentForm({ equipmentId }: { equipmentId?: string })
                                 </div>
 
                                 {/* Availability Toggle */}
-                                <div className="flex items-center justify-between rounded-lg bg-paper dark:bg-night-2 border border-line dark:border-night-line p-4">
-                                    <div>
+                                <div className="flex items-center justify-between gap-4 rounded-lg bg-paper dark:bg-night-2 border border-line dark:border-night-line p-4">
+                                    <div className="min-w-0">
                                         <p className="font-medium text-ink dark:text-snow">Visible à la commande</p>
                                         <p className="text-sm text-ink-3 dark:text-snow-3">Désactivé : l’article est masqué et non commandable, même avec du stock</p>
                                     </div>
@@ -513,11 +513,11 @@ export default function EquipmentForm({ equipmentId }: { equipmentId?: string })
                                         role="switch"
                                         aria-checked={formData.isAvailable}
                                         aria-label="Visible à la commande"
-                                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-150 ${formData.isAvailable ? 'bg-ink dark:bg-snow' : 'bg-line-strong dark:bg-night-line'
+                                        className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-150 ${formData.isAvailable ? 'bg-ink dark:bg-snow' : 'bg-line-strong dark:bg-night-line'
                                             }`}
                                     >
                                         <span
-                                            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform duration-150 ${formData.isAvailable ? 'translate-x-6' : 'translate-x-1'
+                                            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform dark:bg-night duration-150 ${formData.isAvailable ? 'translate-x-6' : 'translate-x-1'
                                                 }`}
                                         />
                                     </button>
