@@ -12,7 +12,7 @@ courses and the Heart Line mark.
 | Twelve months | Each ride's points drop on Blanmont and run its course. The sheet turns to day in April and back to night in October. |
 | Records | Behind the biggest peloton; the toughest ride in storeys of 100 m; every course pulled straight, the longest on top. |
 | Carré Vert | One green square per attendance, one column per ride, then the podium. |
-| Parcours | The favourite courses, one storey per passage. |
+| Parcours | The favourite courses, one storey per passage. Left out when no course was ridden twice. |
 | Arrivée | The Heart Line mark beats twice, then « Rendez-vous en <year + 1> ». |
 
 A ride without a known course is a circle of its true length through Blanmont, turned toward its

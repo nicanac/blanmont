@@ -156,4 +156,16 @@ describe('SeasonSheet', () => {
     review.podium.slice(0, 3).forEach((p) => expect(podium.getAllByText(p.name).length).toBeGreaterThan(0));
     review.favouriteRoutes.forEach((id) => expect(container.querySelector(`a[href="/traces/${id}"]`)).not.toBeNull());
   });
+
+  it('ranks no course when none was ridden twice, and keeps the best rated ones', () => {
+    render(<SeasonSheet review={{ ...review, favouriteRoutes: [] }} />);
+    const routes = within(screen.getByRole('region', { name: 'Les parcours' }));
+    expect(routes.queryByText(/le plus roulées/)).toBeNull();
+    review.topRated.forEach((r) => expect(routes.getByText(r.name)).not.toBeNull());
+  });
+
+  it('says nothing about courses when there is nothing to say', () => {
+    render(<SeasonSheet review={{ ...review, favouriteRoutes: [], topRated: [] }} />);
+    expect(screen.queryByRole('region', { name: /parcours/ })).toBeNull();
+  });
 });

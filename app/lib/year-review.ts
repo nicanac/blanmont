@@ -180,6 +180,20 @@ export function pathCentre(path: number[]): { x: number; y: number } {
   return { x: clamp((minX + maxX) / 2), y: clamp((minY + maxY) / 2) };
 }
 
+/**
+ * A course's name as a person would say it: trace files arrive with export numbers, « Copie de » and
+ * their own distance and climb glued on (« Copie de TOUR … 133 KMS 1343 m-15556897-25152540 »).
+ */
+export function courseName(raw: string): string {
+  const clean = raw
+    .replace(/(?:[-_ ]\d{7,})+$/, '')
+    .replace(/^copie de\s+/i, '')
+    .replace(/(?:^|\s)\d+(?:[.,]\d+)?\s*(?:km?s?|m)(?:\s*d?\+)?(?=\s|$)/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return clean || raw.trim();
+}
+
 function inYear(iso: string | undefined, year: number): boolean {
   return typeof iso === 'string' && iso.startsWith(`${year}-`);
 }
@@ -214,7 +228,7 @@ export function buildYearReview(params: {
         if (path) {
           routes[trace.id] = {
             id: trace.id,
-            name: trace.name,
+            name: courseName(trace.name),
             distance: Math.round(trace.distance || pt.distance),
             elevation: Math.round(trace.elevation || pt.elevation),
             rides: 0,
@@ -263,7 +277,9 @@ export function buildYearReview(params: {
     null
   );
 
+  // A course ridden once is nobody's favourite: with no return visit there is no ranking to show.
   const favouriteRoutes = Object.values(routes)
+    .filter((r) => r.rides > 1)
     .sort((a, b) => b.rides - a.rides || a.name.localeCompare(b.name, 'fr'))
     .slice(0, 5)
     .map((r) => r.id);
@@ -278,7 +294,7 @@ export function buildYearReview(params: {
   const topRated = Array.from(ratings.entries())
     .map(([id, list]) => ({
       id,
-      name: tracesById.get(id)!.name,
+      name: courseName(tracesById.get(id)!.name),
       rating: Math.round((list.reduce((s, v) => s + v, 0) / list.length) * 10) / 10,
       reviews: list.length,
     }))

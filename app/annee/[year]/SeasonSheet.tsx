@@ -220,27 +220,30 @@ function CarreVert({ review }: { review: YearReview }): React.ReactElement {
 }
 
 function Routes({ review }: { review: YearReview }): React.ReactElement {
+  const ranked = review.favouriteRoutes.length > 0;
   return (
     <section aria-labelledby="annee-parcours">
       <h2 id="annee-parcours" className={sectionTitle}>
-        Les parcours préférés
+        {ranked ? 'Les parcours préférés' : 'Les parcours'}
       </h2>
-      <p className={cn(body, 'mt-3')}>Les routes que le peloton a le plus roulées.</p>
-      <ol className="mt-6 border-t-2 border-ink dark:border-snow-2">
-        {review.favouriteRoutes.map((id) => {
-          const route = review.routes[id];
-          return (
-            <li key={id} className={cn('grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-b', rule)}>
-              <Link href={`/traces/${id}`} className="flex min-h-[48px] min-w-0 items-center font-semibold text-ink hover:text-brand dark:text-snow dark:hover:text-brand-soft">
-                <span className="truncate">{route.name}</span>
-              </Link>
-              <span className="text-sm tabular-nums text-ink-2 dark:text-snow-2">
-                {plural(route.rides, 'fois', 'fois')} · {km(route.distance)}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
+      {ranked && <p className={cn(body, 'mt-3')}>Les routes que le peloton a le plus roulées.</p>}
+      {ranked && (
+        <ol className="mt-6 border-t-2 border-ink dark:border-snow-2">
+          {review.favouriteRoutes.map((id) => {
+            const route = review.routes[id];
+            return (
+              <li key={id} className={cn('grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-b', rule)}>
+                <Link href={`/traces/${id}`} className="flex min-h-[48px] min-w-0 items-center font-semibold text-ink hover:text-brand dark:text-snow dark:hover:text-brand-soft">
+                  <span className="truncate">{route.name}</span>
+                </Link>
+                <span className="text-sm tabular-nums text-ink-2 dark:text-snow-2">
+                  {plural(route.rides, 'fois', 'fois')} · {km(route.distance)}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
       {review.topRated.length > 0 && (
         <>
           <h3 className={cn(label, 'mt-6')}>Les mieux notés de la saison</h3>
@@ -267,15 +270,16 @@ function Routes({ review }: { review: YearReview }): React.ReactElement {
 /** The season in text and figures, under the film: everything the film shows can be read here. */
 export default function SeasonSheet({ review }: { review: YearReview }): React.ReactElement {
   const next = review.year + 1;
+  const routes = review.favouriteRoutes.length > 0 || review.topRated.length > 0;
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-16 px-4 py-16 sm:px-6 lg:gap-20 lg:px-8">
       <Totals review={review} />
       <Months review={review} />
       <Records review={review} />
-      {(review.podium.length > 0 || review.favouriteRoutes.length > 0) && (
+      {(review.podium.length > 0 || routes) && (
         <div className="grid gap-x-12 gap-y-16 lg:grid-cols-2">
           {review.podium.length > 0 && <CarreVert review={review} />}
-          {review.favouriteRoutes.length > 0 && <Routes review={review} />}
+          {routes && <Routes review={review} />}
         </div>
       )}
       <section aria-labelledby="annee-suite">

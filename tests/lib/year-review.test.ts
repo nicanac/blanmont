@@ -3,6 +3,7 @@ import polyline from '@mapbox/polyline';
 import {
   MAX_PATH_POINTS,
   buildYearReview,
+  courseName,
   defaultReviewYear,
   frenchDay,
   isReviewYear,
@@ -101,6 +102,7 @@ describe('buildYearReview', () => {
   it('orders favourite courses by rides and rates only this season', () => {
     const counts = review.favouriteRoutes.map((id) => review.routes[id].rides);
     expect(counts).toEqual([...counts].sort((a, b) => b - a));
+    expect(counts.every((n) => n > 1)).toBe(true);
     expect(review.topRated.length).toBeLessThanOrEqual(3);
     const lastYear = buildYearReview({ ...data, year: 2025 });
     expect(lastYear.topRated).toEqual([]);
@@ -119,6 +121,21 @@ describe('buildYearReview', () => {
     expect(r.totals.rides).toBe(review.totals.rides);
     expect(Object.keys(r.routes)).toHaveLength(0);
     expect(r.rides.every((ride) => ride.routeId === null)).toBe(true);
+  });
+});
+
+describe('courseName', () => {
+  it.each([
+    ['Copie de TOUR DE THUDINIE FFBC 2026 133 KMS 1343 m-15556897-25152540', 'TOUR DE THUDINIE FFBC 2026'],
+    ['La bleue 124 2026-23785558', 'La bleue 124 2026'],
+    ['116k Minsart 2026', 'Minsart 2026'],
+    ['NordEst Tirlemont 105km', 'NordEst Tirlemont'],
+    ['GR 53 Meerdael', 'GR 53 Meerdael'],
+    ['Saint-Nicolas 2026', 'Saint-Nicolas 2026'],
+    ['Les 3 vallées', 'Les 3 vallées'],
+    ['100 km', '100 km'],
+  ])('%s reads « %s »', (raw, name) => {
+    expect(courseName(raw)).toBe(name);
   });
 });
 
