@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, beforeAll, afterAll } from 'vitest';
 
 /**
  * loadAppDashboardSections (app/lib/home-sections.ts): loads only what the chosen blocks need, and
@@ -36,6 +36,10 @@ vi.mock('@/app/lib/ride-route', () => ({ loadRideRoute }));
 vi.mock('@/app/lib/poll-share', () => ({ weekendTraces: vi.fn(() => [{ eventId: 'evt-1', index: 0, url: 'https://x/1.gpx' }]) }));
 
 import { loadAppDashboardSections } from '@/app/lib/home-sections';
+
+// The fixtures are paid for 2026: read them in 2026, whatever the day the suite runs.
+beforeAll(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-18T10:00:00Z') }));
+afterAll(() => void vi.useRealTimers());
 
 const member = { id: 'member_42', name: 'Julie Martin' } as never;
 

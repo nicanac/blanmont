@@ -20,6 +20,7 @@ const mockStats: ActivityStats = {
   total: 54,
   byCategory: { auth: 12, navigation: 25, participation: 10, admin: 5, security: 2 },
   bySeverity: { info: 48, warn: 4, error: 1, security: 1 },
+  byReviewStatus: { unreviewed: 54, reviewed: 0, flagged: 0 },
   uniqueVisitors: 19,
   activeMembers: 14,
   adminActionsCount: 5,

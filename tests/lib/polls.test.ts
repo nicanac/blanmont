@@ -172,7 +172,7 @@ describe('Firebase Polls Service (app/lib/firebase/polls.ts)', () => {
         pollId: 'poll-1',
         memberId: 'mem-10',
         memberName: 'Julien',
-        dayChoice: 'Samedi',
+        dayChoice: 'samedi',
         groupChoice: 'Groupe B',
         comment: 'Présent en forme',
       });
@@ -183,7 +183,7 @@ describe('Firebase Polls Service (app/lib/firebase/polls.ts)', () => {
         expect.objectContaining({
           memberId: 'mem-10',
           memberName: 'Julien',
-          dayChoice: 'Samedi',
+          dayChoice: 'samedi',
           groupChoice: 'Groupe B',
           comment: 'Présent en forme',
         })

@@ -17,6 +17,7 @@ import {
 import { JerseyIcon } from '@/app/components/ui/CyclingIcons';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { groupSummaryText } from '@/app/lib/groupSummary';
+import { humanizePollTitle } from '@/app/lib/pollTitle';
 import { CheckCircleIcon as CheckCircleSolidIcon } from '@heroicons/react/24/solid';
 
 export interface AdminOnboardingChecklistProps {
@@ -80,7 +81,7 @@ export default function AdminOnboardingChecklist({
       autoCompleted: hasActivePoll,
       statusBadge: hasActivePoll
         ? activePollTitle
-          ? `Actif : ${activePollTitle}`
+          ? `Actif : ${humanizePollTitle(activePollTitle)}`
           : 'Sondage en cours'
         : 'À lancer chaque semaine',
     },

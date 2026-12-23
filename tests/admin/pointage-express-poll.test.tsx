@@ -3,11 +3,15 @@
  */
 import React from 'react';
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, beforeAll, afterAll } from 'vitest';
 import PointageExpressClient from '@/app/admin/pointage-express/PointageExpressClient';
 import type { CalendarEvent, Member } from '@/app/types';
 import type { PollRespondent } from '@/app/lib/poll-attendance';
 import { toast } from 'sonner';
+
+// The fixtures are paid for 2026: read them in 2026, whatever the day the suite runs.
+beforeAll(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-18T10:00:00Z') }));
+afterAll(() => void vi.useRealTimers());
 
 vi.mock('next/link', () => ({
   default: ({ children, href, ...props }: any) => (

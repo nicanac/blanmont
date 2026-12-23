@@ -11,8 +11,11 @@ import {
   adminQuietLinkClass,
   adminTextLinkClass,
 } from '../components/admin-ui';
+import { isAbsent } from '@/app/lib/poll-slots';
 import { humanizePollTitle } from '@/app/components/home/homeData';
 import { formatDateWeekday, pluralize } from '@/app/utils/format';
+
+export const metadata = { title: 'Sondages Week-end · Admin' };
 
 export const dynamic = 'force-dynamic';
 
@@ -35,7 +38,7 @@ export default async function AdminSondagesPage(): Promise<React.ReactElement> {
       return {
         ...p,
         responseCount: responses.length,
-        attendeeCount: responses.filter((r) => r.dayChoice !== 'absent').length,
+        attendeeCount: responses.filter((r) => !isAbsent(r)).length,
       };
     })
   );

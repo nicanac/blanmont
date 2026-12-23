@@ -9,8 +9,10 @@ import type { CalendarEvent } from '@/app/types';
 
 const sampleEvents: CalendarEvent[] = [
   {
+    remarks: '',
+    alternative: '',
+    group: '',
     id: 'event-1',
-    date: '26/09/2026',
     isoDate: '2026-09-26',
     departure: '08h30',
     location: 'Blanmont',
@@ -18,8 +20,11 @@ const sampleEvents: CalendarEvent[] = [
     address: 'Place de la Féchère, 1450 Chastre',
   },
   {
+    address: '',
+    remarks: '',
+    alternative: '',
+    group: '',
     id: 'event-2',
-    date: '03/10/2026',
     isoDate: '2026-09-27',
     departure: '09h00',
     location: 'Villers-la-Ville',

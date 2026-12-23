@@ -5,6 +5,7 @@ import {
   submitWeekendPollResponseAction,
   deleteWeekendPollResponseAction,
   createWeekendPollAction,
+  getPollsReplacedAction,
   updateWeekendPollAction,
   deleteWeekendPollAction,
   loginAction,
@@ -265,6 +266,22 @@ describe('Server Actions (app/actions.ts)', () => {
       expect(result.success).toBe(true);
     });
 
+    it('getPollsReplacedAction counts the answers of the open polls of that weekend only', async () => {
+      const guard = vi.spyOn(adminAccessModule, 'requireSectionAccess').mockResolvedValue({ id: 'admin-1', isAdmin: true } as any);
+      vi.spyOn(pollsModule, 'getAllWeekendPolls').mockResolvedValue([
+        { id: 'open', title: 'Ouvert', status: 'active', weekendIsoDate: '2026-04-18' },
+        { id: 'closed', title: 'Clos', status: 'closed', weekendIsoDate: '2026-04-18' },
+        { id: 'other', title: 'Autre', status: 'active', weekendIsoDate: '2026-04-25' },
+      ] as any);
+      vi.spyOn(pollsModule, 'getPollResponses').mockResolvedValue([{}, {}, {}] as any);
+
+      expect(await getPollsReplacedAction('2026-04-18')).toEqual([{ id: 'open', title: 'Ouvert', answers: 3 }]);
+      expect(guard).toHaveBeenCalledWith('sondages');
+
+      guard.mockRejectedValue(new Error('Non autorisé'));
+      await expect(getPollsReplacedAction('2026-04-18')).rejects.toThrow('Non autorisé');
+    });
+
     it('updateWeekendPollAction requires admin and calls updateWeekendPoll', async () => {
       vi.spyOn(adminAccessModule, 'requireSectionAccess').mockResolvedValue({ id: 'admin-1', isAdmin: true } as any);
       vi.spyOn(pollsModule, 'updateWeekendPoll').mockResolvedValue({ success: true } as any);
@@ -428,6 +445,21 @@ describe('Server Actions (app/actions.ts)', () => {
       );
     });
 
+    it('refuses a phone number nobody could dial, and says which field', async () => {
+      vi.spyOn(sessionModule, 'getSessionUser').mockResolvedValue({ id: 'mem-1', name: 'Julien' } as any);
+      const update = vi.fn();
+      const once = vi.fn().mockResolvedValue({ val: () => ({ phone: 'ancien numéro' }) });
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: vi.fn().mockReturnValue({ update, once }) } as any);
+
+      const ice = await updateMemberEmergencyAction({ phone: '0470 12 34 56', iceContactPhone: 'abc' });
+      expect(ice).toEqual({ success: false, error: expect.stringContaining('Contact d’urgence') });
+      expect(await updateMemberEmergencyAction({ phone: '12' })).toEqual({ success: false, error: expect.stringContaining('Votre GSM') });
+      expect(update).not.toHaveBeenCalled();
+
+      // A number stored before the check does not block the rest of the form, nor does an empty one.
+      expect(await updateMemberEmergencyAction({ phone: 'ancien numéro', iceContactPhone: '' })).toEqual({ success: true });
+    });
+
     it('throws if user is not authenticated', async () => {
       vi.spyOn(sessionModule, 'getSessionUser').mockResolvedValue(null);
 
@@ -546,20 +578,22 @@ describe('Server Actions (app/actions.ts)', () => {
     it('getSaturdaySortieInfoAction delegates to getSaturdaySortieDetails', async () => {
       vi.spyOn(adminAccessModule, 'requireSectionAccess').mockResolvedValue({ id: 'admin-1', isAdmin: true } as any);
       vi.spyOn(sondageHelpers, 'getSaturdaySortieDetails').mockResolvedValue({
-        hasSaturdaySortie: true,
+        found: true,
         isoDate: '2026-05-16',
       } as any);
 
       const details = await getSaturdaySortieInfoAction('2026-05-16');
-      expect(details.hasSaturdaySortie).toBe(true);
+      expect(details.found).toBe(true);
       expect(sondageHelpers.getSaturdaySortieDetails).toHaveBeenCalledWith('2026-05-16');
     });
 
     it('triggerAutoCreateWeekendPollAction executes automation and revalidates paths', async () => {
       vi.spyOn(adminAccessModule, 'requireSectionAccess').mockResolvedValue({ id: 'admin-1', isAdmin: true } as any);
       vi.spyOn(sondageAuto, 'autoCreateUpcomingWeekendPoll').mockResolvedValue({
+        created: false,
+        weekendIsoDate: '2026-05-16',
+        message: '',
         success: true,
-        action: 'created',
         pollId: 'poll-auto-1',
       });
 
@@ -657,7 +691,7 @@ describe('Server Actions (app/actions.ts)', () => {
           public_id: 'profile-mem-10',
           overwrite: true,
         });
-        expect(uploadOptions?.transformation).toBeUndefined();
+        expect((uploadOptions as { transformation?: unknown }).transformation).toBeUndefined();
       } finally {
         process.env = origEnv;
       }

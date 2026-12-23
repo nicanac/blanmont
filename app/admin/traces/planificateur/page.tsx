@@ -4,6 +4,8 @@ import { getTraces } from '@/app/lib/firebase/traces';
 import type { LatLon } from '@/app/features/planner/lib/geo';
 import RoutePlanner, { type PlannerTraceOption } from './components/RoutePlanner';
 
+export const metadata = { title: 'Planificateur de parcours · Admin' };
+
 export const dynamic = 'force-dynamic';
 
 /**

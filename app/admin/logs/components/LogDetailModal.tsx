@@ -53,13 +53,13 @@ export default function LogDetailModal({ log, onClose, onUpdateReview }: Props):
   const getSeverityBadgeClass = (severity: ActivityLog['severity']) => {
     switch (severity) {
       case 'security':
-        return 'bg-brand/10 text-brand dark:text-brand-vif border-brand/30';
+        return 'bg-brand/10 text-brand-strong dark:text-brand-soft border-brand/30';
       case 'error':
-        return 'bg-brand-vif/10 text-brand-vif border-brand-vif/30';
+        return 'bg-brand-vif/10 text-brand-strong dark:text-brand-soft border-brand-vif/30';
       case 'warn':
-        return 'bg-ambre/10 text-ambre border-ambre/30';
+        return 'bg-ambre/10 text-ambre-ink dark:text-ambre border-ambre/30';
       default:
-        return 'bg-vert/10 text-vert border-vert/30';
+        return 'bg-vert/10 text-vert-strong dark:text-vert-vif border-vert/30';
     }
   };
 
@@ -220,7 +220,7 @@ export default function LogDetailModal({ log, onClose, onUpdateReview }: Props):
                 onClick={() => setReviewStatus('reviewed')}
                 className={`px-3 py-1.5 rounded-md text-xs font-narrow font-bold uppercase tracking-wider border transition-colors ${
                   reviewStatus === 'reviewed'
-                    ? 'bg-vert/15 border-vert/40 text-vert font-extrabold'
+                    ? 'bg-vert/15 border-vert/40 text-vert-strong dark:text-vert-vif font-extrabold'
                     : 'border-transparent text-vert/70 hover:text-vert'
                 }`}
               >
@@ -231,7 +231,7 @@ export default function LogDetailModal({ log, onClose, onUpdateReview }: Props):
                 onClick={() => setReviewStatus('flagged')}
                 className={`px-3 py-1.5 rounded-md text-xs font-narrow font-bold uppercase tracking-wider border transition-colors ${
                   reviewStatus === 'flagged'
-                    ? 'bg-brand/15 border-brand/40 text-brand font-extrabold'
+                    ? 'bg-brand/15 border-brand/40 text-brand-strong dark:text-brand-soft font-extrabold'
                     : 'border-transparent text-brand/70 hover:text-brand'
                 }`}
               >
@@ -278,7 +278,7 @@ export default function LogDetailModal({ log, onClose, onUpdateReview }: Props):
                 <button
                   type="button"
                   onClick={handleCopyJson}
-                  className="flex items-center gap-1 text-legend font-narrow font-bold uppercase text-brand hover:underline"
+                  className="flex items-center gap-1 text-legend font-narrow font-bold uppercase text-brand-strong dark:text-brand-soft hover:underline"
                 >
                   {copied ? (
                     <>

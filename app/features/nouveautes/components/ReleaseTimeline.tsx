@@ -169,7 +169,7 @@ function ReleaseItem({
           ))
         ) : (
           <p className="text-sm text-ink-3 dark:text-snow-3">
-            Aucun détail publié pour cette version.
+            Réglages techniques, sans changement visible sur le site.
           </p>
         )}
       </div>

@@ -20,7 +20,7 @@ vi.mock('sonner', () => ({ toast: { loading: vi.fn(), success: vi.fn(), error: v
 
 // A past ride: the poll is not pre-checked automatically, so the sheet starts as given.
 const events: CalendarEvent[] = [
-  { id: 'ev1', isoDate: '2020-05-16', dateFormatted: 'Samedi 16 mai 2020', location: 'Blanmont', departure: '8h30', distances: '80 km' },
+  { address: '', remarks: '', alternative: '', group: '', id: 'ev1', isoDate: '2020-05-16', location: 'Blanmont', departure: '8h30', distances: '80 km' },
 ];
 const members: Member[] = [
   { id: 'm1', name: 'Ana Rider', role: ['Membre'], bio: '', photoUrl: '', preferredGroup: 'A' },

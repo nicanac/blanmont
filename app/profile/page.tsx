@@ -14,6 +14,7 @@ import {
 import { PHOTO_WIDTH } from '../lib/cloudinary-url';
 import { MemberAvatar } from '../components/ui/MemberAvatar';
 import { rolesLabel } from '../constants/roles';
+import { memberCotisationState } from '../lib/member-pass';
 import { SheetHeader } from '../components/carte/SheetHeader';
 import Link from 'next/link';
 import {
@@ -142,6 +143,7 @@ export default function ProfilePage(): React.ReactElement | null {
 
   const [profileData, setProfileData] = useState<{
     cotisation2026Status?: 'paid' | 'pending' | 'exempt' | 'honorary';
+    cotisation2026PaidAt?: string;
     ffbcLicenseNumber?: string;
     iceContactName?: string;
     iceContactPhone?: string;
@@ -210,7 +212,11 @@ export default function ProfilePage(): React.ReactElement | null {
     e.preventDefault();
     setIsSavingEmergency(true);
     try {
-      await updateMemberEmergencyAction(emergencyForm);
+      const result = await updateMemberEmergencyAction(emergencyForm);
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
       setProfileData((prev) => ({ ...prev, ...emergencyForm }));
       setIsEditingEmergency(false);
       toast.success('Coordonnées d’urgence mises à jour.');
@@ -227,7 +233,7 @@ export default function ProfilePage(): React.ReactElement | null {
   };
 
   const roleText = rolesLabel(user.role);
-  const cotisationStatus = profileData?.cotisation2026Status || 'pending';
+  const cotisation = memberCotisationState(profileData ?? {});
   const hasIce = Boolean(profileData?.iceContactName && profileData?.iceContactPhone);
   const completeness = profileCompleteness({
     photoUrl: user.avatarUrl,
@@ -299,7 +305,7 @@ export default function ProfilePage(): React.ReactElement | null {
             </MemberAvatar>
 
             <div className="text-center space-y-2">
-              <span className="inline-flex items-center rounded-full bg-brand/10 text-brand px-3 py-0.5 text-xs font-bold uppercase tracking-wider">
+              <span className="inline-flex items-center rounded-full bg-brand/10 text-brand-strong dark:text-brand-soft px-3 py-0.5 text-xs font-bold uppercase tracking-wider">
                 {roleText}
               </span>
               <p className="text-xs text-ink-3 dark:text-snow-3">
@@ -311,21 +317,21 @@ export default function ProfilePage(): React.ReactElement | null {
             <div className="pt-4 border-t border-paper-2 dark:border-night-line space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-ink-3 dark:text-snow-3">Cotisation annuelle</span>
-                {cotisationStatus === 'paid' ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-vert-tint text-vert-strong border border-vert/30 dark:bg-vert-strong/40 dark:text-vert-vif dark:border-vert/40">
+                {cotisation === 'a-jour' ? (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-vert-tint text-vert-strong border border-vert/30 dark:bg-vert/15 dark:text-vert-vif dark:border-vert/40">
                     <CheckCircleIcon className="h-3.5 w-3.5" /> En règle
                   </span>
-                ) : cotisationStatus === 'honorary' ? (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-vert-tint text-vert-strong border border-vert/30 dark:bg-vert-strong/40 dark:text-vert-vif dark:border-vert/40">
+                ) : cotisation === 'honneur' ? (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-vert-tint text-vert-strong border border-vert/30 dark:bg-vert/15 dark:text-vert-vif dark:border-vert/40">
                     <CheckCircleIcon className="h-3.5 w-3.5" /> Membre d&apos;Honneur
                   </span>
-                ) : cotisationStatus === 'exempt' ? (
+                ) : cotisation === 'non-affilie' ? (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-paper-2 text-ink-2 border border-line dark:bg-night-3 dark:text-snow-2 dark:border-night-line">
                     Non affilié
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-ambre/10 text-ambre-ink border border-ambre/40 dark:bg-ambre-ink/40 dark:text-ambre dark:border-ambre/40">
-                    <ClockIcon className="h-3.5 w-3.5" /> En attente
+                    <ClockIcon className="h-3.5 w-3.5" /> {cotisation === 'expiree' ? 'Expirée' : 'En attente'}
                   </span>
                 )}
               </div>
@@ -508,7 +514,7 @@ export default function ProfilePage(): React.ReactElement | null {
                   <button
                     type="button"
                     onClick={() => setIsEditingEmergency(true)}
-                    className="mt-2 inline-flex items-center text-xs font-bold text-brand underline hover:text-brand-strong"
+                    className="mt-2 inline-flex items-center text-xs font-bold text-brand-strong dark:text-brand-soft underline hover:text-brand-strong"
                   >
                     Renseigner mes coordonnées d&apos;urgence maintenant &rarr;
                   </button>
@@ -644,7 +650,7 @@ export default function ProfilePage(): React.ReactElement | null {
                   <span className="text-ink-3 dark:text-snow-3">Téléphone d&apos;urgence</span>
                   <span className="font-narrow font-semibold text-ink dark:text-snow tabular-nums">
                     {profileData?.iceContactPhone ? (
-                      <a href={`tel:${profileData.iceContactPhone}`} className="text-brand hover:underline">
+                      <a href={`tel:${profileData.iceContactPhone}`} className="text-brand-strong dark:text-brand-soft hover:underline">
                         {profileData.iceContactPhone}
                       </a>
                     ) : (

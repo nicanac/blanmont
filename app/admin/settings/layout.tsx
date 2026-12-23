@@ -1,8 +1,10 @@
 import React from 'react';
 import { LockClosedIcon } from '@heroicons/react/24/outline';
 import { getSessionUser, isSessionOwner } from '@/app/lib/auth/session';
+import { adminLayoutTitle } from '@/app/lib/page-title';
 import AdminEmptyState from '../components/AdminEmptyState';
 
+export const metadata = adminLayoutTitle('Paramètres');
 export const dynamic = 'force-dynamic';
 
 /** Paramètres is owner-only (OWNER_EMAILS, verified login email); proxy.ts lets other admins reach this notice. */

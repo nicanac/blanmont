@@ -1,5 +1,6 @@
 import path from 'path';
 import type { NextConfig } from 'next';
+import packageJson from './package.json';
 import { withSentryConfig } from '@sentry/nextjs/config';
 
 // Dev-only allowance so impeccable live mode can load.
@@ -24,6 +25,8 @@ const nextConfig: NextConfig = {
       process.env.SOURCE_COMMIT ||
       ''
     ).slice(0, 7),
+    // Version of this build: the same comparison when no commit is passed (the VPS builds).
+    NEXT_PUBLIC_APP_VERSION: packageJson.version,
   },
   turbopack: {
     root: path.resolve(__dirname, __dirname.includes('.claude') ? '../../..' : '.'),

@@ -15,13 +15,13 @@ import { useAdminTours } from '../components/tours/adminTours';
 /** What an officer may need to quote from the settings page; the rest lives in the tutorial. */
 const CLUB_FACTS: { term: string; value: string; id?: string }[] = [
   { term: 'Club', value: 'Cyclo Club Saint-Martin Blanmont (CC Blanmont)' },
-  { term: 'Rendez-vous', value: 'Place de la Féchère, 1450 Blanmont' },
+  { term: 'Rendez-vous', value: 'Place de la Féchère, 1450 Chastre' },
   {
     term: 'Fédération',
     value: 'FFBC · Fédération Francophone Belge du Cyclotourisme',
     id: 'settings-federation-section',
   },
-  { term: 'Peloton', value: '15 cyclistes maximum par groupe sur voie publique' },
+  { term: 'Peloton', value: 'Statut de groupe dès 15 cyclistes ; au-delà de 50, deux capitaines et deux véhicules obligatoires' },
   { term: 'Sécurité', value: 'Casque rigide obligatoire, fiche ICE accessible aux capitaines' },
 ];
 

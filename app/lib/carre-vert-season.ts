@@ -131,11 +131,13 @@ export function buildSeasonGrid(
   const rows: SeasonRow[] = members.map((m) => {
     const attended: string[] = [];
     const cells = rides.map((ride): SeasonCellState => {
+      // Riders ticked ahead of a ride (the poll's respondents) have not ridden it yet.
+      if (ride.future) return 'future';
       if (attendanceMap[ride.id]?.[m.id]) {
         attended.push(ride.isoDate);
         return 'present';
       }
-      return ride.future ? 'future' : 'absent';
+      return 'absent';
     });
     const stats = calculateMemberCarres(attended, year);
     return {

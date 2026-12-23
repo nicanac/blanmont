@@ -13,6 +13,7 @@ import EventFormFields, { EMPTY_EVENT_FORM, type EventFormData } from '../../com
 import { emptyRideTraceRow, rideTraceRows } from '@/app/lib/ride-traces';
 import { Spinner } from '@/app/components/ui/Spinner';
 import AdminPageHeader from '../../../components/AdminPageHeader';
+import AdminRecordUnavailable, { type RecordLoadFailure } from '../../../components/AdminRecordUnavailable';
 import AdminFormActions from '../../../components/AdminFormActions';
 
 interface EditEventPageProps {
@@ -23,6 +24,7 @@ export default function EditEventPage({ params }: EditEventPageProps): React.Rea
   const { id } = use(params);
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
+  const [failure, setFailure] = useState<RecordLoadFailure | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState<EventFormData>(EMPTY_EVENT_FORM);
   // One trace per group or distance; the first is the ride's main trace.
@@ -46,9 +48,12 @@ export default function EditEventPage({ params }: EditEventPageProps): React.Rea
             group: data.group || 'Blanmont',
           });
           setTraces(rideTraceRows(data));
+        } else {
+          setFailure(response.status === 404 ? 'missing' : 'failed');
         }
       } catch (error) {
         console.error('Error fetching event:', error);
+        setFailure('failed');
       } finally {
         setIsLoading(false);
       }
@@ -98,6 +103,17 @@ export default function EditEventPage({ params }: EditEventPageProps): React.Rea
       <div className="flex items-center justify-center py-12">
         <Spinner size="md" />
       </div>
+    );
+  }
+
+  if (failure) {
+    return (
+      <AdminRecordUnavailable
+        failure={failure}
+        missingTitle="Cette sortie n’existe plus"
+        backHref="/admin/events"
+        backLabel="Retour aux sorties"
+      />
     );
   }
 

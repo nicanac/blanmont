@@ -45,11 +45,12 @@ export interface Member {
   /** Firebase Auth UID. */
   authUid?: string;
   /**
-   * Annual cotisation status. The stored key keeps its 2026 name; `exempt` is shown as "Non affilié"
+   * Annual cotisation status, read for a season with `memberCotisationState` (app/lib/member-pass.ts),
+   * never on its own: a payment expires with its season. The stored key keeps its 2026 name; `exempt` is shown as "Non affilié"
    * and `honorary` as "Membre d'Honneur".
    */
   cotisation2026Status?: 'paid' | 'pending' | 'exempt' | 'honorary';
-  /** Date when 2026 cotisation was recorded as paid. */
+  /** Date of the last cotisation payment: it decides the season the payment covers. */
   cotisation2026PaidAt?: string;
   /** FFBC Belgian cycling federation license number. */
   ffbcLicenseNumber?: string;

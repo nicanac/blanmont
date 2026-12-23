@@ -31,15 +31,22 @@ export function weekendSchedule(now: Date, saturdayEventDeparture?: string): Wee
   };
 }
 
+/** Standing departure of the ride of this day (YYYY-MM-DD), when the calendar gives no time. */
+export function standingDeparture(isoDate: string): string {
+  const noon = new Date(`${isoDate}T12:00:00Z`);
+  const { saturday, sunday } = weekendSchedule(noon);
+  return noon.getUTCDay() === 0 ? sunday.value : saturday.value;
+}
+
 /** Riders meet this long before the departure. */
 export const MEETING_LEAD_MINUTES = 15;
 
-/** Parses « 8h30 », « 08h30 », « 8 h 30 » or « 9h » (also with a non-breaking space) into minutes since midnight. */
+/** Parses « 8h30 », « 08h30 », « 8 h 30 », « 9h » or « 08:30 » (also with a non-breaking space) into minutes since midnight. */
 function parseClock(time: string): number | null {
-  const match = /^\s*(\d{1,2})\s*h\s*(\d{2})?\s*$/i.exec(time.replace(/[  ]/g, ' '));
+  const match = /^\s*(\d{1,2})\s*(?:h\s*(\d{2})?|:\s*(\d{2}))\s*$/i.exec(time.replace(/[  ]/g, ' '));
   if (!match) return null;
   const hours = Number(match[1]);
-  const minutes = match[2] ? Number(match[2]) : 0;
+  const minutes = Number(match[2] ?? match[3] ?? 0);
   return hours < 24 && minutes < 60 ? hours * 60 + minutes : null;
 }
 
@@ -52,6 +59,12 @@ function formatClock(totalMinutes: number): string {
 export function clockLabel(time: string): string {
   const minutes = parseClock(time);
   return minutes === null ? time.trim() : formatClock(minutes);
+}
+
+/** « Heure de départ » an officer types: one or several clock times, words around them allowed (« 8h30 ou 13h »). */
+export function isDepartureText(text: string): boolean {
+  const times = text.match(/\d+\s*(?:h(?:\s*\d+)?|:\s*\d+)/gi) ?? [];
+  return times.length > 0 && times.every((time) => parseClock(time) !== null);
 }
 
 /** Meeting time = departure − 15 min (« 13h00 » → « 12h45 »), or null when the departure is not a clock time. */

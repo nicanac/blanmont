@@ -133,7 +133,7 @@ export default function AdminHelpModal({
                 <div className="relative pl-6 border-l-2 border-brand space-y-1">
                   <div className="flex items-center gap-2">
                     <span className="font-narrow font-extrabold uppercase tracking-wider text-white text-xs bg-brand px-2 py-0.5 rounded-xs">
-                      Lundi 08h
+                      Lundi matin
                     </span>
                     <h4 className="font-bold text-ink dark:text-white text-sm">Ouverture Automatique du Sondage</h4>
                   </div>
@@ -187,7 +187,7 @@ export default function AdminHelpModal({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 p-4 space-y-2">
                   <div className="flex items-center gap-2">
-                    <span className="rounded-full bg-brand/10 text-brand border border-brand/30 px-2.5 py-0.5 text-xs font-narrow font-bold uppercase tracking-wider">
+                    <span className="rounded-full bg-brand/10 text-brand-strong dark:text-brand-soft border border-brand/30 px-2.5 py-0.5 text-xs font-narrow font-bold uppercase tracking-wider">
                       Administrateur / Président
                     </span>
                   </div>
@@ -203,7 +203,7 @@ export default function AdminHelpModal({
 
                 <div className="rounded-md border border-line dark:border-night-line bg-paper-2 dark:bg-night-2 p-4 space-y-2">
                   <div className="flex items-center gap-2">
-                    <span className="rounded-full bg-vert/10 text-vert dark:text-vert-strong border border-vert/30 px-2.5 py-0.5 text-xs font-narrow font-bold uppercase tracking-wider">
+                    <span className="rounded-full bg-vert/10 text-vert-strong dark:text-vert-vif border border-vert/30 px-2.5 py-0.5 text-xs font-narrow font-bold uppercase tracking-wider">
                       Capitaine de Route
                     </span>
                   </div>

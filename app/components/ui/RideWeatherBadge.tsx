@@ -49,7 +49,9 @@ export default function RideWeatherBadge({
         }
       })
       .catch(() => {
-        if (isMounted) setSettledKey(requestKey);
+        if (!isMounted) return;
+        setWeather(null);
+        setSettledKey(requestKey);
       });
 
     return () => {
@@ -93,7 +95,7 @@ export default function RideWeatherBadge({
         )}
       >
         <WeatherGlyph className="size-4" />
-        <span>Météo disponible J-14</span>
+        <span>{weather ? 'Météo disponible J-14' : 'Météo indisponible'}</span>
       </div>
     );
   }

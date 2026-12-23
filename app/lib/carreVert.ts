@@ -183,34 +183,21 @@ export function calculateMemberCarres(dates: string[], year?: number): MemberCar
  * Rules:
  * - A weekend with at least 1 calendar event counts as 1 possible Carré Vert.
  * - Each weekday date with at least 1 calendar event counts as 1 possible Carré Vert.
- * - For past fidelity calculations, only events up to today (or with recorded attendance) are counted.
+ * - With `maxIsoDate`, later rides are left out even when ticked: Pointage Express ticks the poll's
+ *   respondents on a ride that nobody has ridden yet.
  */
 export function getPossibleCarresCount(
   events: CalendarEvent[],
   year: number,
   options?: {
+    /** Rides after this day are left out: pass the club's today to count what could be ridden so far. */
     maxIsoDate?: string;
-    includeOnlyPastOrAttended?: boolean;
-    allAttendance?: EventAttendance[];
   }
 ): number {
   if (!events || events.length === 0) return 0;
 
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const todayISO = now.toISOString().split('T')[0];
   const startOfYear = `${year}-01-01`;
   const endOfYear = `${year}-12-31`;
-
-  // Find all event IDs with recorded attendance
-  const attendedEventIds = new Set<string>();
-  if (options?.allAttendance) {
-    options.allAttendance.forEach((att) => {
-      if (att.members && Object.keys(att.members).length > 0) {
-        attendedEventIds.add(att.eventId);
-      }
-    });
-  }
 
   const possibleWeekends = new Set<string>();
   const possibleWeekdays = new Set<string>();
@@ -221,14 +208,6 @@ export function getPossibleCarresCount(
 
     if (options?.maxIsoDate && event.isoDate > options.maxIsoDate) {
       return;
-    }
-
-    if (options?.includeOnlyPastOrAttended && year === currentYear) {
-      const isPast = event.isoDate <= todayISO;
-      const hasAttendance = attendedEventIds.has(event.id);
-      if (!isPast && !hasAttendance) {
-        return;
-      }
     }
 
     const info = parseDateInfo(event.isoDate);

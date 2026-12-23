@@ -105,19 +105,19 @@ export default function Navbar(): React.ReactElement {
           <>
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
               <div className="flex h-16 items-center justify-between gap-2">
-                <div className="flex h-full min-w-0 items-center lg:min-w-auto">
+                <div className="flex h-full min-w-0 items-center xl:min-w-auto">
                   {/* Inside the installed app the mark leads to « Mon tableau », the app's home (docs/pwa.md). */}
                   <Wordmark
-                    className="min-w-0 whitespace-nowrap lg:shrink-0"
+                    className="min-w-0 whitespace-nowrap xl:shrink-0"
                     href={isApp ? '/mon-tableau' : '/'}
                   />
 
                   <div
-                    className="mx-3 hidden h-6 w-px self-center bg-line lg:block xl:mx-6 dark:bg-night-line"
+                    className="mx-4 hidden h-6 w-px self-center bg-line xl:block dark:bg-night-line"
                     aria-hidden="true"
                   />
 
-                  <div className="hidden h-full items-center lg:flex lg:gap-3 xl:gap-6">
+                  <div className="hidden h-full items-center gap-4 xl:flex">
                     <DesktopClubMenu
                       clubMenu={clubMenu}
                       isClubActive={isClubActive}
@@ -146,8 +146,8 @@ export default function Navbar(): React.ReactElement {
                   </div>
                 </div>
 
-                <div className="hidden items-center gap-3 lg:flex xl:gap-4">
-                  <InstallAppButton variant="nav" className="hidden min-[90rem]:inline-flex" />
+                <div className="hidden items-center gap-3 xl:flex">
+                  <InstallAppButton variant="nav" className="hidden min-[100rem]:inline-flex" />
                   <HeaderCart />
                   <CustomizeDashboardLink isAuthenticated={isAuthenticated} />
                   <ThemeToggle variant="icon" />
@@ -162,7 +162,7 @@ export default function Navbar(): React.ReactElement {
                   />
                 </div>
 
-                <div className="-mr-2 flex shrink-0 items-center gap-1 lg:hidden">
+                <div className="-mr-2 flex shrink-0 items-center gap-1 xl:hidden">
                   <InstallAppButton variant="nav" />
                   <HeaderCart />
                   <CustomizeDashboardLink isAuthenticated={isAuthenticated} />

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import {
   parseEventDistance,
   getCarreVertTier,
@@ -10,6 +10,10 @@ import {
 import type { CalendarEvent, Member, Trace, Feedback, SaturdayRide, Vote } from '@/app/types';
 import type { LeaderboardEntry } from '@/app/lib/firebase/leaderboard';
 import type { EventAttendance } from '@/app/lib/firebase/attendance';
+
+// The fixtures are paid for 2026: read them in 2026, whatever the day the suite runs.
+beforeAll(() => void vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-18T10:00:00Z') }));
+afterAll(() => void vi.useRealTimers());
 
 describe('clubStatistics library', () => {
   describe('parseEventDistance', () => {
@@ -74,7 +78,7 @@ describe('clubStatistics library', () => {
 
     const mockAttendance: EventAttendance[] = [
       {
-        id: 'evt-1',
+        eventId: 'evt-1',
         isoDate: '2026-04-04',
         members: {
           m1: { memberId: 'm1', name: 'Laurent Cyclo', group: 'A', markedAt: '2026-04-04T10:00:00Z' },
@@ -83,7 +87,7 @@ describe('clubStatistics library', () => {
         },
       },
       {
-        id: 'evt-2',
+        eventId: 'evt-2',
         isoDate: '2026-04-11',
         members: {
           m1: { memberId: 'm1', name: 'Laurent Cyclo', group: 'A', markedAt: '2026-04-11T10:00:00Z' },
@@ -93,10 +97,10 @@ describe('clubStatistics library', () => {
     ];
 
     const mockEntries: LeaderboardEntry[] = [
-      { id: 'm1', name: 'Laurent Cyclo', totalRides: 2, dates: ['04/04/2026', '11/04/2026'], group: 'A' },
-      { id: 'm2', name: 'Alice Grimpeur', totalRides: 2, dates: ['04/04/2026', '11/04/2026'], group: 'A' },
-      { id: 'm3', name: 'Bob Sprinter', totalRides: 1, dates: ['04/04/2026'], group: 'B' },
-      { id: 'm4', name: 'Charlie Rando', totalRides: 0, dates: [], group: 'C' },
+      { id: 'm1', name: 'Laurent Cyclo', rides: 2, dates: ['04/04/2026', '11/04/2026'], group: 'A' },
+      { id: 'm2', name: 'Alice Grimpeur', rides: 2, dates: ['04/04/2026', '11/04/2026'], group: 'A' },
+      { id: 'm3', name: 'Bob Sprinter', rides: 1, dates: ['04/04/2026'], group: 'B' },
+      { id: 'm4', name: 'Charlie Rando', rides: 0, dates: [], group: 'C' },
     ];
 
     const mockMembers: Member[] = [

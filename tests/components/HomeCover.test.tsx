@@ -22,6 +22,9 @@ const sampleRide: ScheduledRideInfo = {
 };
 
 const sampleWeather: RideWeather = {
+  date: '2026-05-16',
+  icon: 'sun',
+  windDescription: '',
   isAvailable: true,
   temperature: 18,
   condition: 'Éclaircies',
@@ -52,7 +55,6 @@ const samplePoll: WeekendPoll = {
   weekendIsoDate: '2026-09-27',
   status: 'active',
   createdAt: '2026-09-21T08:00:00Z',
-  createdBy: 'admin',
 };
 
 describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
@@ -225,11 +227,28 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
     expect(screen.getByText(/Partir face au vent, vers le sud-ouest/)).toBeInTheDocument();
   });
 
-  it('says when the forecast is not out yet', () => {
+  it('says that the forecast is missing when it failed to load, not that it is too early', () => {
     render(
       <HomeCover
         nextRide={sampleRide}
         weather={null}
+        heroSettings={sampleSettings}
+        schedule={sampleSchedule}
+        groupNames="GR1, GR2 & VTT"
+        activePoll={null}
+        ridersAnnounced={0}
+      />
+    );
+
+    expect(screen.getByText('Prévisions indisponibles pour le moment')).toBeInTheDocument();
+    expect(screen.queryByText('Prévisions disponibles à J-14')).toBeNull();
+  });
+
+  it('says when the forecast is not out yet', () => {
+    render(
+      <HomeCover
+        nextRide={sampleRide}
+        weather={{ isAvailable: false } as never}
         heroSettings={sampleSettings}
         schedule={sampleSchedule}
         groupNames="GR1, GR2 & VTT"
@@ -343,7 +362,7 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
     expect(gpx.compareDocumentPosition(weather) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('turns the action into "J\'ai voté" once the member has answered the poll', () => {
+  it('turns the action into « Ma réponse » once the member has answered the poll', () => {
     render(
       <HomeCover
         nextRide={sampleRide}
@@ -357,13 +376,13 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
       />
     );
 
-    const cta = screen.getByRole('link', { name: /J'ai voté/i });
-    expect(cta.textContent?.trim()).toBe("J'ai voté");
+    const cta = screen.getByRole('link', { name: /Ma réponse/i });
+    expect(cta.textContent?.trim()).toBe('Ma réponse');
     expect(cta).toHaveAttribute('href', '/sondage');
     expect(screen.queryByRole('link', { name: /Je roule/i })).toBeNull();
   });
 
-  it('stretches "J\'ai voté" and the traces to the content width at every size (#410)', () => {
+  it('stretches « Ma réponse » and the traces to the content width at every size (#410)', () => {
     render(
       <HomeCover
         nextRide={{
@@ -381,7 +400,7 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
       />
     );
 
-    const cta = screen.getByRole('link', { name: /J'ai voté/i });
+    const cta = screen.getByRole('link', { name: /Ma réponse/i });
     const traces = screen.getByRole('group', { name: 'Traces GPX' });
     // One column: each piece spans the content width, so both edges line up with the boxes below.
     expect(cta.parentElement).toBe(traces.parentElement);
@@ -394,7 +413,7 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
     expect(cta).toHaveClass('justify-center');
   });
 
-  it('keeps "J\'ai voté" off the calendar action when the poll is closed', () => {
+  it('keeps « Ma réponse » off the calendar action when the poll is closed', () => {
     render(
       <HomeCover
         nextRide={sampleRide}
@@ -407,7 +426,7 @@ describe('HomeCover Component (app/components/home/HomeCover.tsx)', () => {
         hasVoted
       />
     );
-    expect(screen.queryByRole('link', { name: /J'ai voté/i })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Ma réponse/i })).toBeNull();
     expect(screen.getByRole('link', { name: /Voir le calendrier/i })).toBeInTheDocument();
   });
 

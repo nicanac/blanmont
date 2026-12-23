@@ -193,7 +193,7 @@ export default function AffiliationRequestDetail({
             <dl className="divide-y divide-line dark:divide-night-line">
               <Row term="Nom">{[a.civility ? CIVILITY_LABELS[a.civility] : '', name].filter(Boolean).join(' ')}</Row>
               <Row term="E-mail">
-                <a href={`mailto:${a.email}`} className={adminTextLinkClass}>
+                <a href={`mailto:${a.email}`} className={cn(adminTextLinkClass, 'text-sm normal-case tracking-normal')}>
                   {a.email}
                 </a>
               </Row>

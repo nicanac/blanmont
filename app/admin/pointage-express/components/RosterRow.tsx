@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { ShieldCheckIcon } from '@heroicons/react/24/outline';
 import { CheckIcon } from '@heroicons/react/24/solid';
 import type { Member } from '@/app/types';
+import { memberCotisationState } from '@/app/lib/member-pass';
 import type { PollRespondent } from '@/app/lib/poll-attendance';
 import { cn } from '@/app/utils/cn';
 
@@ -41,7 +42,8 @@ export default function RosterRow({
   return (
     <div
       className={cn(
-        'flex select-none items-center justify-between gap-3 px-5 py-2 transition-colors',
+        // scroll-mb: a row reached with the keyboard stops above the sticky validation bar.
+        'flex select-none scroll-mb-28 items-center justify-between gap-3 px-5 py-2 transition-colors [&_button]:scroll-mb-28',
         isPresent ? 'bg-vert/10 dark:bg-vert/15' : 'hover:bg-paper-2 dark:hover:bg-night-3'
       )}
     >
@@ -77,7 +79,7 @@ export default function RosterRow({
             >
               {member.name}
             </span>
-            {member.cotisation2026Status === 'paid' && (
+            {memberCotisationState(member) === 'a-jour' && (
               <span
                 className="h-1.5 w-1.5 shrink-0 rounded-full bg-vert"
                 role="img"
@@ -92,7 +94,7 @@ export default function RosterRow({
             )}
             {respondent && (
               <span
-                className="shrink-0 rounded-full border border-hydro/30 bg-hydro/10 px-1.5 py-px font-narrow text-micro font-bold uppercase tracking-wide tabular-nums text-hydro dark:text-hydro-soft"
+                className="shrink-0 rounded-full border border-hydro/30 bg-white dark:bg-night-2 px-1.5 py-px font-narrow text-micro font-bold uppercase tracking-wide tabular-nums text-hydro dark:text-hydro-soft"
                 title={`A répondu au sondage : ${respondent.slotsLabel}`}
               >
                 Sondage

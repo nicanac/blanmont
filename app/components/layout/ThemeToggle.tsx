@@ -127,9 +127,9 @@ export default function ThemeToggle({ variant = 'pill', className }: ThemeToggle
               </div>
 
               <div>
-                <h4 className="font-semiwide text-sm font-bold uppercase tracking-[0.04em] text-ink dark:text-white">
+                <h3 className="font-semiwide text-sm font-bold uppercase tracking-[0.04em] text-ink dark:text-white">
                   {opt.title}
-                </h4>
+                </h3>
                 <p className="mt-1 text-xs text-ink-3 dark:text-snow-3 leading-relaxed">
                   {opt.desc}
                 </p>

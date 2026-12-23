@@ -24,6 +24,7 @@ export {
   submitWeekendPollResponseAction,
   deleteWeekendPollResponseAction,
   createWeekendPollAction,
+  getPollsReplacedAction,
   updateWeekendPollAction,
   deleteWeekendPollAction,
   getSaturdaySortieInfoAction,

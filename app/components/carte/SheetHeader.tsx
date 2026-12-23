@@ -60,6 +60,37 @@ export function minSheetWidthCqi(focusX: number): number {
   return Math.ceil(50 / edge) + 1;
 }
 
+/** Titles whose longest word has this many letters may not fit the panel at the normal size. */
+const LONG_WORD_LETTERS = 11;
+/** Width of a capital in the display face, in em, rounded up from the widest long words. */
+const CAPITAL_EM = 0.87;
+
+/**
+ * Largest title size, in `cqi` of the main column, at which the longest word stays on one line,
+ * or null when every word is short enough for the normal size.
+ */
+export function longWordTitleCqi(title: React.ReactNode): number | null {
+  if (typeof title !== 'string') return null;
+  const longest = Math.max(0, ...title.split(/[\s-]+/).map((word) => word.length));
+  return longest >= LONG_WORD_LETTERS
+    ? Math.floor(1000 / (longest * CAPITAL_EM)) / 10
+    : null;
+}
+
+/** Keeps a short hyphenated word (« week-end ») on one line: browsers break after any hyphen. */
+function keepHyphenatedWords(title: React.ReactNode): React.ReactNode {
+  if (typeof title !== 'string' || !title.includes('-')) return title;
+  return title.split(/(\S+-\S+)/).map((part, i) =>
+    i % 2 === 1 && part.length < LONG_WORD_LETTERS ? (
+      <span key={i} className="whitespace-nowrap">
+        {part}
+      </span>
+    ) : (
+      part
+    )
+  );
+}
+
 const toneStyles = {
   paper: {
     panel: 'bg-white text-ink dark:bg-night-2 dark:text-snow',
@@ -121,16 +152,21 @@ export function SheetHeader({
   // On phones the source order applies: main, legend, footer.
   const splitMain = hasLegend && Boolean(mainFooter);
 
+  const titleCqi = longWordTitleCqi(title);
+
   const heading = (
     <h1
       lang="fr"
+      style={titleCqi ? ({ '--title-fit': `${titleCqi}cqi` } as CSSVars) : undefined}
       className={cn(
         'max-w-[20ch] min-w-0 text-balance hyphens-auto [hyphenate-limit-chars:10_4_4] wrap-break-word sm:hyphens-manual font-wide font-extrabold uppercase tracking-[-0.01em]',
-        size === 'lg' ? 'text-[clamp(2rem,6vw,5.25rem)]' : 'text-[clamp(1.65rem,4.8vw,4.25rem)]',
+        size === 'lg'
+          ? 'text-[min(clamp(2rem,6vw,5.25rem),var(--title-fit,100vw))]'
+          : 'text-[min(clamp(1.65rem,4.8vw,4.25rem),var(--title-fit,100vw))]',
         'leading-[0.94]'
       )}
     >
-      {title}
+      {keepHyphenatedWords(title)}
     </h1>
   );
 
@@ -176,12 +212,14 @@ export function SheetHeader({
           <div
             className={cn(
               'min-w-0 p-6 sm:p-10',
+              // A long word is sized against this column, so the title never breaks inside it.
+              titleCqi && '@container',
               hasLegend ? 'lg:col-span-8' : 'lg:col-span-12',
               splitMain && 'lg:col-start-1 lg:row-start-1 lg:pb-6'
             )}
           >
             {/* Display titles never hyphenate from sm up: the words fit, and « PELO-/TON » reads
-                badly. On phones only words of 10+ letters (« confidentialité ») may break, with at
+                badly. On phones only words of 10+ letters in a title that is not plain text may break, with at
                 least 4 letters on each side; wrap-break-word is the safety net when a browser has
                 no fr hyphenation dictionary, so the title never leaves the panel. */}
             {titleBadge ? (

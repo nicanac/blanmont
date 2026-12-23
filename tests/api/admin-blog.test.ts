@@ -40,7 +40,7 @@ describe('Admin Blog API Endpoints', () => {
         user: { id: 'admin-1', isAdmin: true },
       } as any);
 
-      vi.spyOn(blogModule, 'createBlogPost').mockResolvedValue('new-blog-999');
+      vi.spyOn(blogModule, 'createBlogPost').mockResolvedValue('new-blog-999' as never);
 
       const req = new NextRequest('http://localhost:3000/api/admin/blog', {
         method: 'POST',

@@ -14,14 +14,14 @@ export const CLUB_ROLES: RoleDefinition[] = [
     key: 'Capitaine de Route',
     label: 'Capitaine de Route',
     description: 'Encadrement des pelotons, pointage Carré Vert et sécurité des sorties.',
-    badgeStyle: 'bg-vert/10 text-vert-strong border-vert/30',
+    badgeStyle: 'bg-vert/10 text-vert-strong dark:text-vert-vif border-vert/30',
     synonyms: ['capitaine', 'capitaine de route', 'captain', 'road captain'],
   },
   {
     key: 'Président',
     label: 'Président',
     description: 'Direction générale du club, représentation officielle et assemblées.',
-    badgeStyle: 'bg-brand/10 text-brand border-brand/30',
+    badgeStyle: 'bg-brand/10 text-brand-strong dark:text-brand-soft border-brand/30',
     synonyms: ['président', 'president', 'President'],
     isAdmin: true,
   },
@@ -29,14 +29,14 @@ export const CLUB_ROLES: RoleDefinition[] = [
     key: 'Trésorier',
     label: 'Trésorier',
     description: 'Gestion financière, cotisations annuelles et commandes d\'équipements.',
-    badgeStyle: 'bg-ambre/10 text-ambre-ink border-ambre/30',
+    badgeStyle: 'bg-ambre/10 text-ambre-ink dark:text-ambre border-ambre/30',
     synonyms: ['trésorier', 'tresorier', 'treasurer'],
   },
   {
     key: 'Secrétaire',
     label: 'Secrétaire',
     description: 'Gestion des adhésions, convocations, PV et correspondances officielles.',
-    badgeStyle: 'bg-hydro/10 text-hydro border-hydro/30',
+    badgeStyle: 'bg-hydro/8 text-hydro dark:text-hydro-soft border-hydro/30',
     synonyms: ['secrétaire', 'secretaire', 'secretary'],
   },
   {
@@ -51,7 +51,7 @@ export const CLUB_ROLES: RoleDefinition[] = [
     key: 'Member',
     label: 'Membre',
     description: 'Cycliste adhérent du club participant aux sorties et rituels.',
-    badgeStyle: 'bg-paper-2 text-ink-3 border-line',
+    badgeStyle: 'bg-paper-2 text-ink-3 border-line dark:bg-night-3 dark:text-snow-3 dark:border-night-line',
     synonyms: ['member', 'membre', 'cycliste', 'adhérent', 'adherent'],
   },
 ];
@@ -178,22 +178,20 @@ export function hasClubRole(roles: string[] | string | undefined | null, roleKey
   return normalized.some((r) => r.toLowerCase() === targetLower);
 }
 
+/** Titles outside CLUB_ROLES that also have every admin right (club decision, December 2026). */
+const EXTRA_ADMIN_TITLES = ['Vice-Président', 'Vice-Présidente'];
+
 /**
- * Checks if a specific role matches any admin role definition or synonym.
+ * Checks if a role is an admin role: its whole name, label or synonym, or an extra admin title. A role
+ * that only contains one ("Aide administratif") has no more rights than the sections ticked for it on
+ * /admin/acces.
  */
 export function isAdminRole(role: string): boolean {
   if (!role) return false;
-  const lower = role.toLowerCase().trim();
-  const adminDefs = CLUB_ROLES.filter((r) => r.isAdmin);
-  return adminDefs.some(
-    (def) =>
-      lower === def.key.toLowerCase() ||
-      lower === def.label.toLowerCase() ||
-      def.synonyms.some((syn) => {
-        const synLower = syn.toLowerCase();
-        return lower === synLower || lower.includes(synLower) || synLower.includes(lower);
-      })
-  );
+  // An older import may hold two titles in one role ("Admin / WebMaster"): each is read on its own.
+  const titles = role.split(/[/,;+&]/).map(foldRole).filter(Boolean);
+  const adminTitles = CLUB_ROLES.filter((r) => r.isAdmin).flatMap((def) => [def.key, def.label, ...def.synonyms]);
+  return [...adminTitles, ...EXTRA_ADMIN_TITLES].some((name) => titles.includes(foldRole(name)));
 }
 
 /**

@@ -603,6 +603,14 @@ describe('GalleryView Component (app/galerie/GalleryView.tsx)', () => {
       },
     ];
 
+    it('shows a lock in place of a cover the server withheld', () => {
+      const withheld = { ...mixedAlbums[0], featured: true, coverUrl: '', images: [] };
+      render(<GalleryView initialAlbums={[withheld]} isAuthenticated={false} />);
+      // Once on the featured plate, once on the card, and no picture without an address.
+      expect(screen.getAllByText('Photos réservées aux membres')).toHaveLength(2);
+      expect(document.querySelectorAll('img:not([src]), img[src=""]')).toHaveLength(0);
+    });
+
     it('displays privacy banner and member lock badges when unauthenticated', () => {
       render(<GalleryView initialAlbums={mixedAlbums} isAuthenticated={false} />);
       const plates = within(grid());

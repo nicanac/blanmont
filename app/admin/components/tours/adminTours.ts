@@ -719,7 +719,7 @@ export function useAdminTours(): {
         popover: {
           title: 'Règles du peloton',
           description:
-            'Fédération FFBC, 15 cyclistes maximum par groupe sur la voie publique, casque obligatoire et fiche ICE accessible aux capitaines.',
+            'Fédération FFBC, statut de groupe dès 15 cyclistes (capitaines et véhicules obligatoires au-delà de 50), casque obligatoire et fiche ICE accessible aux capitaines.',
           side: 'top',
           align: 'center',
         },

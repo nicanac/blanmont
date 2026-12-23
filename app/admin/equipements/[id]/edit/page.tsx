@@ -1,6 +1,8 @@
 import React from 'react';
 import EquipmentForm from '../../components/EquipmentForm';
 
+export const metadata = { title: 'Modifier l’équipement · Admin' };
+
 export default async function EditEquipmentPage({
   params,
 }: {

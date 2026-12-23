@@ -12,7 +12,7 @@ function getTierBadgeStyle(tier: string): string {
     case 'or':
       return 'bg-bois/40 text-vert-strong dark:text-bois border-vert/30';
     case 'argent':
-      return 'bg-hydro/10 text-hydro border-hydro/30';
+      return 'bg-hydro/8 text-hydro dark:text-hydro-soft border-hydro/30';
     case 'bronze':
       return 'bg-ambre/15 text-ambre-ink dark:text-ambre border-ambre/30';
     case 'peloton':

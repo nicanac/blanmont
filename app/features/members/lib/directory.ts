@@ -1,4 +1,7 @@
 import type { Member } from '@/app/types';
+import type { GroupSettings } from '@/app/constants/groups';
+import { canonicalGroup } from '@/app/lib/groupLabels';
+import { memberNameParts } from '@/app/lib/member-name';
 import { foldRole, roleLabel, roleRank, uniqueRoles } from '@/app/constants/roles';
 
 /** The three sections of the public directory, in reading order. */
@@ -113,4 +116,27 @@ export function isValidPhotoUrl(url?: string): boolean {
     return false;
   }
   return true;
+}
+
+/**
+ * First names of the road captains who ride in `group`, for the public page of the club: the members
+ * who hold the captain role and whose preferred group is this one. A captain without a preferred
+ * group is on the members' page only.
+ */
+export function groupCaptains(
+  members: readonly Pick<Member, 'name' | 'firstName' | 'lastName' | 'role' | 'preferredGroup'>[],
+  group: string,
+  settings: GroupSettings
+): string[] {
+  const wanted = canonicalGroup(group, settings);
+  return members
+    .filter(
+      (m) =>
+        m.preferredGroup &&
+        canonicalGroup(m.preferredGroup, settings) === wanted &&
+        badgeRoles(m.role).some(isCaptainRole)
+    )
+    .map((m) => memberNameParts(m).firstName)
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b, 'fr'));
 }

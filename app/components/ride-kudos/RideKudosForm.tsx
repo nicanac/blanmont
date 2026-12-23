@@ -12,6 +12,7 @@ import {
   type RideKudosReason,
 } from '@/app/lib/ride-kudos';
 import type { RideKudosView } from '@/app/lib/ride-kudos-loader';
+import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { cn } from '@/app/utils/cn';
 
 const label =
@@ -45,6 +46,7 @@ export function RideKudosForm({
   onSaved,
 }: RideKudosFormProps): React.ReactElement {
   const uid = useId();
+  const { label: groupLabel } = useGroupLabels();
   const [nomineeId, setNomineeId] = useState(ballot.mine?.nomineeId ?? '');
   const [reasons, setReasons] = useState<RideKudosReason[]>(ballot.mine?.reasons ?? []);
   const [note, setNote] = useState(ballot.mine?.note ?? '');
@@ -130,10 +132,11 @@ export function RideKudosForm({
                   required
                   className="size-4 shrink-0 accent-brand"
                 />
-                <span className="min-w-0 flex-1 truncate font-semibold">{r.name}</span>
+                <span className="min-w-0 flex-1 truncate font-semibold">{r.name}</span>{' '}
+                {/* The space above keeps « Bob GR2 » as two words for screen readers. */}
                 {r.group && (
                   <span className="shrink-0 font-narrow text-legend font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
-                    {r.group}
+                    {groupLabel(r.group)}
                   </span>
                 )}
               </label>

@@ -14,6 +14,8 @@ vi.mock('@/app/actions/ride-kudos', () => ({ submitRideKudosAction }));
 vi.mock('sonner', () => ({ toast }));
 
 import { RideKudosForm } from '@/app/components/ride-kudos/RideKudosForm';
+import { GroupLabelsProvider } from '@/app/context/GroupLabelsContext';
+import { DEFAULT_GROUP_SETTINGS } from '@/app/constants/groups';
 import type { RideKudosBallot } from '@/app/lib/ride-kudos';
 
 const riders = [
@@ -42,6 +44,21 @@ describe('RideKudosForm', () => {
     expect(screen.getByRole('checkbox', { name: 'A tenu l’allure' })).toBeDisabled();
     await user.click(screen.getByRole('checkbox', { name: 'Bonne humeur' }));
     expect(screen.getByRole('checkbox', { name: 'A tenu l’allure' })).toBeEnabled();
+  });
+
+  it('names each rider’s group as the rest of the site does, not by its code', () => {
+    render(
+      <GroupLabelsProvider
+        initialSettings={{
+          groups: DEFAULT_GROUP_SETTINGS.groups.map((g) =>
+            g.code === 'B' ? { ...g, label: 'GR2' } : g
+          ),
+        }}
+      >
+        <RideKudosForm eventId="e1" ballot={{ riders, mine: null }} />
+      </GroupLabelsProvider>
+    );
+    expect(screen.getByRole('radio', { name: 'Bob GR2' })).toBeInTheDocument();
   });
 
   it('starts from the member’s vote and replaces it', async () => {

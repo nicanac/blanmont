@@ -36,7 +36,7 @@ export default function DesktopAccountMenu({
 
   if (!isAuthenticated) {
     return (
-      <div className="flex shrink-0 items-center gap-2.5 xl:gap-3">
+      <div className="flex shrink-0 items-center gap-2.5">
         <Link
           href="/login"
           className="inline-flex min-h-[44px] shrink-0 whitespace-nowrap items-center px-2 font-narrow text-[0.8125rem] font-semibold uppercase tracking-[0.07em] text-ink-2 underline-offset-[0.35em] transition-colors hover:text-ink hover:underline dark:text-snow-2 dark:hover:text-snow"
@@ -75,7 +75,7 @@ export default function DesktopAccountMenu({
                 <UserIcon className="size-4" aria-hidden="true" />
               </span>
             )}
-            <span className="select-none font-narrow text-[0.8125rem] font-semibold uppercase tracking-[0.07em]">
+            <span className="select-none whitespace-nowrap font-narrow text-[0.8125rem] font-semibold uppercase tracking-[0.07em]">
               Mon compte
             </span>
             <CountBadge count={unreadMessages} />

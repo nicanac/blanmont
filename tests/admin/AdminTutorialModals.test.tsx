@@ -390,7 +390,7 @@ describe('SondagesTutorialModal', () => {
     );
 
     expect(screen.getByText(/Guide des Sondages Hebdomadaires/i)).toBeInTheDocument();
-    expect(screen.getByText(/Lundi 08h00 : Création Automatique/i)).toBeInTheDocument();
+    expect(screen.getByText(/Lundi matin : Création Automatique/i)).toBeInTheDocument();
 
     // Switch to WhatsApp synthesis tab
     fireEvent.click(screen.getByRole('button', { name: /WhatsApp & Briefing/i }));

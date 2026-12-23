@@ -16,7 +16,7 @@ vi.mock('next/headers', () => ({
   cookies: async () => ({
     get: (name: string) => (jar.cookies.has(name) ? { value: jar.cookies.get(name) } : undefined),
   }),
-  headers: async () => new Headers(jar.headers),
+  headers: async () => new Headers([...jar.headers]),
 }));
 
 async function as(real: TestUser | null, viewAsFor?: string): Promise<void> {

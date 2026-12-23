@@ -42,7 +42,7 @@ export function GroupFilter({
         <div role="group" aria-label="Filtrer le classement par groupe" className="no-scrollbar mb-10 flex max-w-full items-center gap-2 overflow-x-auto">
             <span className="mr-1 shrink-0 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">Groupe</span>
             <button type="button" aria-pressed={value === ALL_GROUPS} onClick={() => onChange(ALL_GROUPS)} className={chipClass(value === ALL_GROUPS)}>
-                Tous <span className="tabular-nums opacity-70">{total}</span>
+                Tous <span className="tabular-nums opacity-80">{total}</span>
             </button>
             {options.map((option) => {
                 const swatch = swatchOf(option.key);
@@ -50,7 +50,7 @@ export function GroupFilter({
                 return (
                     <button key={option.key} type="button" aria-pressed={active} onClick={() => onChange(option.key)} className={chipClass(active)}>
                         {swatch ? <RoadSwatch group={swatch} className="w-6" /> : null}
-                        {label(option.key)} <span className="tabular-nums opacity-70">{option.count}</span>
+                        {label(option.key)} <span className="tabular-nums opacity-80">{option.count}</span>
                     </button>
                 );
             })}

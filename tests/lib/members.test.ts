@@ -342,7 +342,7 @@ describe('Firebase Members Service (app/lib/firebase/members.ts)', () => {
       expect(result.success).toBe(true);
       expect(result.id).toMatch(/^member_/);
       expect(setMock).toHaveBeenCalled();
-      const payload = setMock.mock.calls[0][1];
+      const payload = setMock.mock.calls[0][1] as Record<string, unknown>;
       expect(payload.name).toBe('New Rider');
       expect(payload.createdAt).toBeDefined();
     });
@@ -353,7 +353,7 @@ describe('Firebase Members Service (app/lib/firebase/members.ts)', () => {
       const result = await updateMember('member-456', { bio: 'Updated bio' });
       expect(result.success).toBe(true);
       expect(updateMock).toHaveBeenCalled();
-      const payload = updateMock.mock.calls[0][1];
+      const payload = updateMock.mock.calls[0][1] as Record<string, unknown>;
       expect(payload.bio).toBe('Updated bio');
       expect(payload.updatedAt).toBeDefined();
     });

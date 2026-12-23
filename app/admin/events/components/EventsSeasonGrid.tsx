@@ -59,14 +59,14 @@ export default function EventsSeasonGrid({
             {m.ticks.length === 0 ? (
               <p className="mt-2 text-xs text-ink-3 dark:text-snow-3">—</p>
             ) : (
-              <ul className="mt-2 flex flex-wrap items-end gap-0.5">
+              <ul className="-ml-1 mt-2 flex flex-wrap items-end gap-y-0.5">
                 {m.ticks.map((t) => (
                   <li key={t.id}>
                     <Link
                       href={`/admin/events/${t.id}/edit`}
                       aria-label={`${formatRideDay(t.isoDate)}, ${t.location} : ${SEASON_TICK_TEXT[t.state]}`}
                       title={`${t.day} · ${t.location}`}
-                      className="flex h-6 w-3 items-end justify-center rounded-xs hover:bg-paper-2 dark:hover:bg-night-3"
+                      className="flex size-6 items-end justify-center rounded-xs hover:bg-paper-2 dark:hover:bg-night-3"
                     >
                       <span aria-hidden="true" className={cn('block rounded-xs', TICK[t.state])} />
                     </Link>

@@ -20,7 +20,7 @@ const buttonVariants = cva(
         'admin-primary': 'bg-brand hover:bg-brand-strong text-white',
         'admin-secondary':
           'border border-line bg-white hover:bg-paper-2 text-ink dark:border-night-line dark:bg-night-2 dark:text-snow dark:hover:bg-night-3',
-        'admin-danger': 'border border-brand/30 bg-brand-tint text-brand-strong hover:bg-brand hover:text-white',
+        'admin-danger': 'border border-brand/30 bg-brand-tint text-brand-strong hover:bg-brand hover:text-white dark:bg-brand/15 dark:text-brand-soft dark:hover:bg-brand dark:hover:text-white',
       },
       size: {
         default: 'min-h-[44px] sm:min-h-0 h-11 sm:h-10 py-2 px-4 text-[0.8125rem]',

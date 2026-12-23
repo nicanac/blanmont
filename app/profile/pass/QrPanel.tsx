@@ -55,7 +55,7 @@ export default function QrPanel({
           onClick={() => setQrMode('pointage')}
           className={`px-3 py-2 text-xs font-semibold uppercase tracking-wider rounded transition-colors min-h-[40px] ${
             qrMode === 'pointage'
-              ? 'bg-white dark:bg-night-2 text-brand shadow-2xs font-bold'
+              ? 'bg-white dark:bg-night-2 text-brand-strong dark:text-brand-soft shadow-2xs font-bold'
               : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow'
           }`}
         >
@@ -66,7 +66,7 @@ export default function QrPanel({
           onClick={() => setQrMode('ice')}
           className={`px-3 py-2 text-xs font-semibold uppercase tracking-wider rounded transition-colors min-h-[40px] ${
             qrMode === 'ice'
-              ? 'bg-white dark:bg-night-2 text-brand shadow-2xs font-bold'
+              ? 'bg-white dark:bg-night-2 text-brand-strong dark:text-brand-soft shadow-2xs font-bold'
               : 'text-ink-3 dark:text-snow-3 hover:text-ink dark:hover:text-snow'
           }`}
         >

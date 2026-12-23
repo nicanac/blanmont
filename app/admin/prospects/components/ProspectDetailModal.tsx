@@ -17,6 +17,7 @@ import { BicycleIcon } from '@/app/components/ui/CyclingIcons';
 import { TrialRideRequest, TrialRideStatus, Member } from '@/app/types';
 import { useFocusTrap } from '@/app/hooks/useFocusTrap';
 import { memberNameParts } from '@/app/lib/member-name';
+import { formatShortDate } from '@/app/utils/date';
 import GroupName from '@/app/components/shared/GroupName';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { weekendSchedule, weekendTimes } from '@/app/lib/weekendSchedule';
@@ -288,7 +289,7 @@ export default function ProspectDetailModal({
                 1ère Sortie Voulue
               </span>
               <span className="mt-1 inline-block font-extrabold text-sm tabular-nums text-ink dark:text-snow font-narrow">
-                {prospect.firstRideDate || 'Non spécifiée'}
+                {prospect.firstRideDate ? formatShortDate(prospect.firstRideDate) : 'Non spécifiée'}
               </span>
             </div>
           </div>

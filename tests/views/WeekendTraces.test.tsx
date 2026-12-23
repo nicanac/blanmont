@@ -31,6 +31,8 @@ const GARMIN = 'https://connect.garmin.com/app/course/532374522';
 
 const garminTrace: WeekendTrace = {
   eventId: 'evt-sat',
+  index: 0,
+  label: '',
   isoDate: '2026-11-28',
   url: GARMIN,
   route: {
@@ -119,6 +121,8 @@ describe('WeekendTraces', () => {
         traces={[
           {
             eventId: 'evt-flat',
+  index: 0,
+  label: '',
             isoDate: '2026-11-28',
             url: GARMIN,
             route: {
@@ -184,6 +188,8 @@ describe('WeekendTraces', () => {
         traces={[
           {
             eventId: 'evt-sun',
+  index: 0,
+  label: '',
             isoDate: '2026-11-29',
             url: 'https://www.strava.com/routes/1',
             route: null,
@@ -206,7 +212,9 @@ describe('WeekendTraces', () => {
       <WeekendTraces
         traces={[
           garminTrace,
-          { eventId: 'evt-sun', isoDate: '2026-11-29', url: 'https://example.org/dimanche.gpx' },
+          { eventId: 'evt-sun',
+  index: 0,
+  label: '', isoDate: '2026-11-29', url: 'https://example.org/dimanche.gpx' },
         ]}
       />
     );

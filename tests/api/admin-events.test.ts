@@ -8,6 +8,7 @@ import {
   DELETE as deleteEventByIdRoute,
 } from '@/app/api/admin/events/[id]/route';
 import * as adminModule from '@/app/lib/firebase/admin';
+import * as calendarModule from '@/app/lib/firebase/calendar';
 import * as adminAccessModule from '@/app/lib/auth/admin-access';
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
@@ -43,6 +44,38 @@ describe('Admin Calendar Events API Endpoints', () => {
       const res = await createEventRoute(req);
       expect(res.status).toBe(401);
       expect(revalidatePath).not.toHaveBeenCalled();
+    });
+
+    it('refuses a missing date and a departure that is not a time', async () => {
+      vi.spyOn(adminAccessModule, 'verifySectionRequest').mockResolvedValue({ authorized: true, user: { id: 'a', isAdmin: true } } as any);
+      const post = (body: unknown): Promise<Response> =>
+        createEventRoute(new NextRequest('http://localhost:3000/api/admin/events', { method: 'POST', body: JSON.stringify(body) }));
+      expect((await post({ location: 'Ottignies' })).status).toBe(400);
+      expect((await post({ isoDate: '2026-02-31' })).status).toBe(400);
+      const res = await post({ isoDate: '2026-06-06', departure: 'banane' });
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toContain('Heure de départ');
+    });
+
+    it('asks before a second ride on the same day', async () => {
+      vi.spyOn(adminAccessModule, 'verifySectionRequest').mockResolvedValue({ authorized: true, user: { id: 'a', isAdmin: true } } as any);
+      vi.spyOn(calendarModule, 'getCalendarEvents').mockResolvedValue([
+        { id: 'e1', isoDate: '2026-06-06', location: 'Gembloux', departure: '8h30' } as any,
+      ]);
+      const set = vi.fn().mockResolvedValue(undefined);
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({
+        ref: vi.fn().mockReturnValue({ push: vi.fn().mockReturnValue({ key: 'k', set }) }),
+      } as any);
+      const post = (body: unknown): Promise<Response> =>
+        createEventRoute(new NextRequest('http://localhost:3000/api/admin/events', { method: 'POST', body: JSON.stringify(body) }));
+
+      const refused = await post({ isoDate: '2026-06-06', location: 'Ottignies' });
+      expect(refused.status).toBe(409);
+      expect((await refused.json()).sameDay).toEqual([{ location: 'Gembloux', departure: '8h30' }]);
+      expect(set).not.toHaveBeenCalled();
+
+      expect((await post({ isoDate: '2026-06-06', location: 'Ottignies', allowSameDay: true })).status).toBe(200);
+      expect(set.mock.calls[0][0]).not.toHaveProperty('allowSameDay');
     });
 
     it('creates calendar event in Realtime Database', async () => {
@@ -130,6 +163,40 @@ describe('Admin Calendar Events API Endpoints', () => {
   });
 
   describe('PUT /api/admin/events/[id]', () => {
+    const storedRide = vi.fn();
+    beforeEach(() => {
+      storedRide.mockReset().mockResolvedValue({ val: () => ({ location: 'Blanmont', departure: 'à voir' }) });
+    });
+    const asOfficer = (): void => {
+      vi.spyOn(adminAccessModule, 'verifySectionRequest').mockResolvedValue({
+        authorized: true,
+        user: { id: 'admin-1', isAdmin: true },
+      } as any);
+    };
+    const putRide = (body: unknown): Promise<Response> =>
+      updateEventByIdRoute(
+        new NextRequest('http://localhost:3000/api/admin/events/event-123', { method: 'PUT', body: JSON.stringify(body) }),
+        mockContext
+      );
+
+    it('answers 404 for a ride that no longer exists, and creates nothing', async () => {
+      asOfficer();
+      storedRide.mockResolvedValue({ val: () => null });
+      const update = vi.fn();
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: vi.fn().mockReturnValue({ update, once: storedRide }) } as any);
+      expect((await putRide({ location: 'Ottignies' })).status).toBe(404);
+      expect(update).not.toHaveBeenCalled();
+    });
+
+    it('refuses a departure that is not a time, but leaves an old one alone', async () => {
+      asOfficer();
+      const update = vi.fn().mockResolvedValue(undefined);
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: vi.fn().mockReturnValue({ update, once: storedRide }) } as any);
+      expect((await putRide({ departure: '25h99' })).status).toBe(400);
+      expect(update).not.toHaveBeenCalled();
+      expect((await putRide({ departure: 'à voir', location: 'Ottignies' })).status).toBe(200);
+    });
+
     it('updates event fields in database', async () => {
       vi.spyOn(adminAccessModule, 'verifySectionRequest').mockResolvedValue({
         authorized: true,
@@ -137,7 +204,7 @@ describe('Admin Calendar Events API Endpoints', () => {
       } as any);
 
       const updateMock = vi.fn().mockResolvedValue(undefined);
-      const refMock = vi.fn().mockReturnValue({ update: updateMock });
+      const refMock = vi.fn().mockReturnValue({ update: updateMock, once: storedRide });
       vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
 
       const req = new NextRequest('http://localhost:3000/api/admin/events/event-123', {
@@ -163,7 +230,7 @@ describe('Admin Calendar Events API Endpoints', () => {
       } as any);
       const updateMock = vi.fn().mockResolvedValue(undefined);
       vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({
-        ref: vi.fn().mockReturnValue({ update: updateMock }),
+        ref: vi.fn().mockReturnValue({ update: updateMock, once: storedRide }),
       } as any);
 
       const res = await updateEventByIdRoute(
@@ -189,7 +256,7 @@ describe('Admin Calendar Events API Endpoints', () => {
         user: { id: 'admin-1', isAdmin: true },
       } as any);
       vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({
-        ref: vi.fn().mockReturnValue({ update: vi.fn().mockRejectedValue(new Error('down')) }),
+        ref: vi.fn().mockReturnValue({ update: vi.fn().mockRejectedValue(new Error('down')), once: storedRide }),
       } as any);
 
       const res = await updateEventByIdRoute(

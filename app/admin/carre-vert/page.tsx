@@ -5,6 +5,8 @@ import { attendanceByLeaderboardEntry, carreVertPeople, type CarreVertAttendee }
 import CarreVertView from './components/CarreVertView';
 import CarreVertHeader from './components/CarreVertHeader';
 
+export const metadata = { title: 'Carré Vert · Admin' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function CarreVertPage(): Promise<React.ReactElement> {

@@ -4,6 +4,8 @@ import TracesAdminHub from './components/TracesAdminHub';
 import TracesLibraryTable from './components/TracesLibraryTable';
 import { toTraceLibraryRow, withRoutePreview } from './components/trace-library';
 
+export const metadata = { title: 'Traces & Parcours · Admin' };
+
 export const dynamic = 'force-dynamic';
 
 /** /admin/traces: the command bar and its tools, then every trace of the catalogue with its edit link. */

@@ -1,8 +1,10 @@
+import { memberCotisationState } from '@/app/lib/member-pass';
 import type { Segment } from '@/app/components/carte/SegmentBar';
 
 /** The fields of a member the directory summary reads. */
 export interface CotisationSource {
   cotisation2026Status?: string | null;
+  cotisation2026PaidAt?: string | null;
   iceContactPhone?: string | null;
   badge?: { epoch?: number } | null;
   tagEpoch?: number | null;
@@ -19,22 +21,22 @@ export interface MembersCoverage {
 }
 
 /**
- * Cotisation split and safety coverage of the directory. No status (or « pending ») is
- * still to pay; a badge counts while its epoch is the member's current one (a revoked
+ * Cotisation split and safety coverage of the directory. No status, « pending » or a payment
+ * for an earlier season is still to pay; a badge counts while its epoch is the member's current one (a revoked
  * badge is gone). Every member lands in exactly one cotisation share.
  */
 export function membersCoverage(members: ReadonlyArray<CotisationSource>): MembersCoverage {
   const out: MembersCoverage = { total: 0, paid: 0, pending: 0, honorary: 0, exempt: 0, withIce: 0, withBadge: 0 };
   for (const m of members) {
     out.total += 1;
-    switch (m.cotisation2026Status) {
-      case 'paid':
+    switch (memberCotisationState(m)) {
+      case 'a-jour':
         out.paid += 1;
         break;
-      case 'honorary':
+      case 'honneur':
         out.honorary += 1;
         break;
-      case 'exempt':
+      case 'non-affilie':
         out.exempt += 1;
         break;
       default:

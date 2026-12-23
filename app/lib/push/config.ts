@@ -3,7 +3,7 @@
  * needs the PWA flag because the push handler lives in public/sw.js (docs/pwa.md).
  *
  * Keys: `npx web-push generate-vapid-keys`, then NEXT_PUBLIC_VAPID_PUBLIC_KEY (also read by the
- * browser, inlined at build time) and VAPID_PRIVATE_KEY (server only) in Vercel. Never commit them.
+ * browser, inlined at build time) and VAPID_PRIVATE_KEY (server only) in the environment of the app (Dokploy). Never commit them.
  */
 import { SITE_URL } from '@/app/constants/site';
 import { isPwaEnabled } from '@/app/lib/pwa/config';

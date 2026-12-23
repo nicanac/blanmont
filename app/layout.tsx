@@ -1,3 +1,4 @@
+import { TITLE_TEMPLATE } from '@/app/lib/page-title';
 import type { Metadata, Viewport } from 'next';
 import { Suspense } from 'react';
 import './globals.css';
@@ -49,7 +50,7 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(SITE_URL),
     title: {
       default: 'Cyclo Club Saint-Martin Blanmont · route, gravel et VTT',
-      template: '%s | CC Saint-Martin Blanmont',
+      template: TITLE_TEMPLATE,
     },
     description: `Club cyclo à Blanmont (Chastre, Brabant wallon) : route, gravel et VTT. Sorties encadrées le week-end par groupe de niveau (${groups}).`,
     // './' resolves against each page's own path, so every page gets its own canonical URL
@@ -161,6 +162,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
               <Toaster
                 position="top-right"
+                // Under the header of the site and of the administration (4rem), never over it.
+                offset={{ top: 76, right: 16 }}
+                mobileOffset={{ top: 72, left: 16, right: 16 }}
                 richColors
                 closeButton
                 toastOptions={{ className: 'font-sans' }}

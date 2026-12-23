@@ -459,7 +459,7 @@ export function TelemetryTimelineChart({
               onClick={() => setShowTrend((prev) => !prev)}
               className={`rounded-md px-2.5 py-1 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer border ${
                 showTrend
-                  ? 'border-bistre/50 bg-bistre/10 text-bistre'
+                  ? 'border-bistre/50 bg-bistre/10 text-ink dark:text-snow'
                   : 'border-line dark:border-night-line bg-paper-2 dark:bg-night-3 text-ink-3 dark:text-snow-3 hover:text-ink'
               }`}
               title="Afficher la moyenne mobile 4 sorties pour lisser les variations"

@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import { getWeekendPollById } from '@/app/lib/firebase';
 import EditPollForm from './EditPollForm';
 
+export const metadata = { title: 'Modifier le sondage · Admin' };
+
 export const dynamic = 'force-dynamic';
 
 interface EditPollPageProps {

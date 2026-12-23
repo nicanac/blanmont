@@ -78,7 +78,7 @@ export default function DelegatedDashboard({
 
       {treasury && <TreasuryBand t={treasury} />}
 
-      {cards.length > 0 && <div className="grid items-start gap-6 lg:grid-cols-2">{cards}</div>}
+      {cards.length > 0 && <div className="grid items-start gap-6 *:min-w-0 lg:grid-cols-2">{cards}</div>}
 
       <AdminSection
         tone="band"

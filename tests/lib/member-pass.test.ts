@@ -1,7 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import {
   clubSeasonYear,
+  cotisationPaidThrough,
   cotisationState,
+  memberCotisationState,
   cotisationValidity,
   formatPassDate,
   passValidityLabel,
@@ -49,6 +51,23 @@ describe('cotisationState', () => {
     expect(cotisationState('paid', '2026-01-16', 2026)).toBe('a-jour');
     expect(cotisationState('paid', '16/01/2025', 2026)).toBe('expiree');
     expect(cotisationState('paid', undefined, 2026)).toBe('a-jour');
+    expect(cotisationState('paid', '2026-01-16', 2027)).toBe('expiree');
+  });
+  it('reads an undated payment as a 2026 one, so it expires with that season', () => {
+    expect(cotisationState('paid', undefined, 2027)).toBe('expiree');
+    expect(cotisationState('paid', '', 2027)).toBe('expiree');
+  });
+  it('counts a payment made in November or December for the next season too', () => {
+    expect(cotisationPaidThrough('2026-10-31')).toBe(2026);
+    expect(cotisationPaidThrough('2026-12-20T10:00:00.000Z')).toBe(2027);
+    expect(cotisationPaidThrough('20/11/2026')).toBe(2027);
+    expect(cotisationState('paid', '2026-12-20', 2026)).toBe('a-jour');
+    expect(cotisationState('paid', '2026-12-20', 2027)).toBe('a-jour');
+    expect(cotisationState('paid', '2026-12-20', 2028)).toBe('expiree');
+  });
+  it('reads a member record for a season', () => {
+    expect(memberCotisationState({ cotisation2026Status: 'paid', cotisation2026PaidAt: '2026-01-16' }, 2027)).toBe('expiree');
+    expect(memberCotisationState({}, 2027)).toBe('en-attente');
   });
   it('keeps pending, honorary and exempt apart', () => {
     expect(cotisationState(undefined, undefined, 2026)).toBe('en-attente');

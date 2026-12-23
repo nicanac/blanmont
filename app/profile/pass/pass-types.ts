@@ -1,4 +1,5 @@
 import type { CyclingGroup } from '@/app/constants/cycling';
+import type { CotisationState } from '@/app/lib/member-pass';
 
 /** The member pass as the page shows it (also the offline cache in localStorage). */
 export interface MemberPassData {
@@ -21,15 +22,14 @@ export interface MemberPassData {
   pointageSig?: string;
 }
 
-export type CotisationStatus = NonNullable<MemberPassData['cotisation2026Status']>;
-
 export { LOCAL_STORAGE_PASS_KEY } from '@/app/lib/member-pass-cache';
 
-export const COTISATION_LABEL: Record<CotisationStatus, string> = {
-  paid: 'En règle',
-  honorary: 'Membre d’honneur',
-  exempt: 'Non affilié',
-  pending: 'En attente',
+export const COTISATION_LABEL: Record<CotisationState, string> = {
+  'a-jour': 'En règle',
+  honneur: 'Membre d’honneur',
+  'non-affilie': 'Non affilié',
+  expiree: 'Expirée',
+  'en-attente': 'En attente',
 };
 
 /** The fields the member edits from the pass. */

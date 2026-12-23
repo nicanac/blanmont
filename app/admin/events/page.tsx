@@ -22,6 +22,8 @@ import EventsHeader from './components/EventsHeader';
 import EventsSeasonGrid from './components/EventsSeasonGrid';
 import { eventsSeasonMonths } from './components/events-season';
 
+export const metadata = { title: 'Événements & Sorties · Admin' };
+
 export const dynamic = 'force-dynamic';
 
 /** Past rides kept on the sheet: the last ten, newest first. */

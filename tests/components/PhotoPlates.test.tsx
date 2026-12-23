@@ -10,6 +10,8 @@ import type { PhotoAlbum, HeroSlide } from '@/app/types';
 describe('PhotoPlates Component (app/components/home/PhotoPlates.tsx)', () => {
   const mockAlbums: PhotoAlbum[] = [
     {
+      description: '',
+      category: 'Sorties',
       id: 'album-1',
       title: 'Sortie des Feuilles Mortes',
       coverUrl: '/test-cover-1.jpg',
@@ -18,6 +20,8 @@ describe('PhotoPlates Component (app/components/home/PhotoPlates.tsx)', () => {
       createdAt: '2026-10-01',
     },
     {
+      description: '',
+      category: 'Sorties',
       id: 'album-2',
       title: 'Ronde Printanière',
       coverUrl: '/test-cover-2.jpg',

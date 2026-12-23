@@ -130,7 +130,7 @@ export function matrixRoleNameError(label: string, others: readonly string[]): s
   if (name.length < 2 || name.length > 40) return 'Le nom d’un rôle compte de 2 à 40 caractères.';
   const folded = foldRole(name);
   if (CLUB_ROLE_NAMES.has(folded)) return `« ${name} » est déjà un rôle du club.`;
-  // isAdminRole also matches look-alikes ("Admin adjoint"): such a name already makes its holders admins.
+  // A name holding a whole admin title ("Admin / WebMaster") already makes its holders admins.
   if (isAdminRole(name)) return `« ${name} » donne déjà les droits administrateur : choisissez un autre nom.`;
   if (others.some((o) => foldRole(o) === folded)) return `Le rôle « ${name} » existe déjà.`;
   return null;

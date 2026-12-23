@@ -177,7 +177,7 @@ export default function KeyPointsPanel({
           {FILTERS.map((f) => (
             <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => onFilter(f.id)} className={chip(filter === f.id)}>
               {f.label}
-              <span className="tabular-nums opacity-70">{formatNumber(filterSuggestions(suggestions, f.id).length)}</span>
+              <span className="tabular-nums opacity-80">{formatNumber(filterSuggestions(suggestions, f.id).length)}</span>
             </button>
           ))}
         </div>

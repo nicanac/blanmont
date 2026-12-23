@@ -133,7 +133,7 @@ export default function NfcTagWriter({
     <div className="rounded-md bg-paper dark:bg-night border border-line dark:border-night-line p-3 space-y-2.5">
       <div className="flex items-center gap-2">
         <SignalIcon className="h-4 w-4 text-brand shrink-0" aria-hidden="true" />
-        <h4 className="text-xs font-bold uppercase tracking-wider text-ink dark:text-snow">Étiquette NFC</h4>
+        <h3 className="text-xs font-bold uppercase tracking-wider text-ink dark:text-snow">Étiquette NFC</h3>
       </div>
 
       {!url ? (

@@ -19,6 +19,7 @@ import {
   adminTextLinkClass,
 } from '@/app/admin/components/admin-ui';
 import { formatFrenchDate } from '@/app/utils/date';
+import { pluralize } from '@/app/utils/format';
 import type { CatalogTraceOption, EventTraceRow } from '@/app/lib/event-trace';
 import type { BackfillReport } from '@/app/lib/event-trace-catalog';
 import { MAX_RIDE_TRACES, emptyRideTraceRow, type RideTraceRow } from '@/app/lib/ride-traces';
@@ -451,7 +452,7 @@ export default function EventTraceLinker(): React.ReactElement | null {
         </div>
         {status === 'ready' && (
           <div className="flex flex-col items-start gap-1 sm:items-end">
-            <span className={cn(adminEyebrowClass, 'tabular-nums')}>{rows.length} sorties à venir</span>
+            <span className={cn(adminEyebrowClass, 'tabular-nums')}>{pluralize(rows.length, 'sortie')} à venir</span>
             {rows.length > 0 && (
               <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-3 dark:text-snow-3" aria-live="polite">
                 {forecast.status === 'loading' && 'Vent : lecture de la prévision…'}

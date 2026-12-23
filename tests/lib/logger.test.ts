@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 describe('logger', () => {
-  const originalEnv = process.env.NODE_ENV;
 
   beforeEach(() => {
     vi.resetModules();
@@ -11,33 +10,33 @@ describe('logger', () => {
   });
 
   afterEach(() => {
-    process.env.NODE_ENV = originalEnv;
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
   it('should log info in development', async () => {
-    process.env.NODE_ENV = 'development';
+    vi.stubEnv('NODE_ENV', 'development');
     const { logger } = await import('../../app/lib/logger');
     logger.info('test info', { data: 1 });
     expect(console.log).toHaveBeenCalledWith('[INFO] test info', { data: 1 });
   });
 
   it('should not log info in production', async () => {
-    process.env.NODE_ENV = 'production';
+    vi.stubEnv('NODE_ENV', 'production');
     const { logger } = await import('../../app/lib/logger');
     logger.info('test info');
     expect(console.log).not.toHaveBeenCalled();
   });
 
   it('should always log warn', async () => {
-    process.env.NODE_ENV = 'production';
+    vi.stubEnv('NODE_ENV', 'production');
     const { logger } = await import('../../app/lib/logger');
     logger.warn('test warn', { data: 2 });
     expect(console.warn).toHaveBeenCalledWith('[WARN] test warn', { data: 2 });
   });
 
   it('should always log error', async () => {
-    process.env.NODE_ENV = 'production';
+    vi.stubEnv('NODE_ENV', 'production');
     const { logger } = await import('../../app/lib/logger');
     logger.error('test error', { data: 3 });
     expect(console.error).toHaveBeenCalledWith('[ERROR] test error', { data: 3 });

@@ -11,6 +11,8 @@ import { getAllAttendance } from '@/app/lib/firebase/attendance';
 import { getAllRides, getAllVotes } from '@/app/lib/firebase/saturday-ride';
 import StatisticsHeader from './components/StatisticsHeader';
 
+export const metadata = { title: 'Statistiques · Admin' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function AdminStatisticsPage(): Promise<React.ReactElement> {

@@ -19,8 +19,16 @@ describe('RideWeatherBadge component', () => {
     expect(screen.getByText('Météo…')).toBeInTheDocument();
   });
 
+  it('says the forecast is unavailable when it could not be read', async () => {
+    vi.spyOn(weatherLib, 'getRideWeather').mockResolvedValue(null);
+    render(<RideWeatherBadge isoDate="2026-05-16" departure="8h30" />);
+    expect(await screen.findByText('Météo indisponible')).toBeInTheDocument();
+  });
+
   it('renders fallback badge when weather is not yet available (> J-14)', async () => {
     vi.spyOn(weatherLib, 'getRideWeather').mockResolvedValue({
+      date: '2026-05-16',
+      weatherCode: 0,
       isAvailable: false,
       temperature: 0,
       condition: '',
@@ -41,6 +49,8 @@ describe('RideWeatherBadge component', () => {
 
   it('renders weather forecast details when data is available', async () => {
     vi.spyOn(weatherLib, 'getRideWeather').mockResolvedValue({
+      date: '2026-05-16',
+      weatherCode: 0,
       isAvailable: true,
       temperature: 19,
       condition: 'Éclaircies agréables',
@@ -65,6 +75,8 @@ describe('RideWeatherBadge component', () => {
 
   it('renders compact mode when compact prop is true', async () => {
     vi.spyOn(weatherLib, 'getRideWeather').mockResolvedValue({
+      date: '2026-05-16',
+      weatherCode: 0,
       isAvailable: true,
       temperature: 22,
       condition: 'Ensoleillé',
@@ -87,6 +99,8 @@ describe('RideWeatherBadge component', () => {
 
   it('stacks the compact reading below sm when stackOnPhone is set, and passes className', async () => {
     vi.spyOn(weatherLib, 'getRideWeather').mockResolvedValue({
+      date: '2026-05-16',
+      weatherCode: 0,
       isAvailable: true,
       temperature: 6,
       condition: 'Éclaircies',
@@ -112,6 +126,8 @@ describe('RideWeatherBadge component', () => {
 
   it('keeps the inline compact layout on every width without stackOnPhone', async () => {
     vi.spyOn(weatherLib, 'getRideWeather').mockResolvedValue({
+      date: '2026-05-16',
+      weatherCode: 0,
       isAvailable: true,
       temperature: 6,
       condition: 'Éclaircies',

@@ -17,9 +17,10 @@ describe('calendar-ics - generateICalendarFeed', () => {
   it('generates VEVENT blocks for calendar events with timed departures', () => {
     const events: CalendarEvent[] = [
       {
+        address: '',
+        remarks: '',
+        alternative: '',
         id: 'event-1',
-        title: 'Sortie des Bosses',
-        date: '14 mars 2026',
         isoDate: '2026-03-14',
         departure: '8h30',
         location: 'Place de Blanmont',
@@ -42,9 +43,13 @@ describe('calendar-ics - generateICalendarFeed', () => {
   it('formats all-day events when departure time is absent', () => {
     const events: CalendarEvent[] = [
       {
+        alternative: '',
+        group: '',
+        distances: '',
+        departure: '',
+        address: '',
+        remarks: '',
         id: 'event-all-day',
-        title: 'Fête du Club',
-        date: '20 juin 2026',
         isoDate: '2026-06-20',
         location: 'Local du Club',
       },
@@ -59,9 +64,12 @@ describe('calendar-ics - generateICalendarFeed', () => {
   it('escapes special characters such as semicolons and commas in text fields', () => {
     const events: CalendarEvent[] = [
       {
+        distances: '',
+        departure: '',
+        address: '',
+        alternative: '',
+        group: '',
         id: 'event-special',
-        title: 'Événement, avec virgule; et point-virgule',
-        date: '10 mai 2026',
         isoDate: '2026-05-10',
         location: 'Place, Blanmont; Belgique',
         remarks: 'Départ calme,\nVALIDE; ok\r\nACTION:evil',
@@ -77,9 +85,15 @@ describe('calendar-ics - generateICalendarFeed', () => {
   it('skips events that do not have an isoDate', () => {
     const events: CalendarEvent[] = [
       {
+        address: '',
+        remarks: '',
+        alternative: '',
+        group: '',
+        isoDate: '',
+        location: '',
+        distances: '',
+        departure: '',
         id: 'event-no-iso',
-        title: 'Sans date ISO',
-        date: 'Date indéterminée',
       },
     ];
 

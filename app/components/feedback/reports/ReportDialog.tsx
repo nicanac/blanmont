@@ -215,7 +215,7 @@ export default function ReportDialog({
                   <>
                     <dt className={dt}>Page</dt>
                     <dd className="break-all">
-                      <a href={report.pageUrl} target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">
+                      <a href={report.pageUrl} target="_blank" rel="noopener noreferrer" className="text-brand-strong dark:text-brand-soft hover:underline">
                         {report.pageUrl}
                       </a>
                     </dd>
@@ -280,7 +280,7 @@ export default function ReportDialog({
               <div className="space-y-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3">Échanges</h3>
                 {loadError && (
-                  <p role="alert" className="text-xs font-semibold text-brand">
+                  <p role="alert" className="text-xs font-semibold text-brand-strong dark:text-brand-soft">
                     Impossible de charger les réponses.
                   </p>
                 )}

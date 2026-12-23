@@ -11,7 +11,7 @@ const { getSessionUser, withTraceRoutes, loadSaturdayRideVoteData } = vi.hoisted
   ),
   loadSaturdayRideVoteData: vi.fn(async () => ({
     enabled: true,
-    activeRides: [],
+    activeRides: [] as unknown[],
     traces: [],
     votes: [],
     candidateMeta: {},
@@ -185,7 +185,7 @@ describe('SondagePage embedded Saturday route vote', () => {
   it('prints nothing when the vote is off or has no ride', async () => {
     loadSaturdayRideVoteData.mockResolvedValueOnce({
       enabled: false,
-      activeRides: [],
+      activeRides: [] as unknown[],
       traces: [],
       votes: [],
       candidateMeta: {},

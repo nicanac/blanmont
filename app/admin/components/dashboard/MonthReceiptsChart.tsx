@@ -51,7 +51,9 @@ export function MonthReceiptsChart({
       <div aria-hidden="true" className="grid grid-cols-12 text-center font-narrow text-legend font-bold uppercase tracking-wide text-ink-3 dark:text-snow-3">
         {months.map((m, i) => (
           <span key={m.month} className={cn(i === months.length - 1 && 'text-brand-strong dark:text-brand-soft')}>
-            {monthShort(m.month).replace('.', '')}
+            {/* One letter on phones: the short names (« juil », « sept ») do not fit twelve columns. */}
+            <span className="sm:hidden">{monthShort(m.month).charAt(0)}</span>
+            <span className="hidden sm:inline">{monthShort(m.month).replace('.', '')}</span>
           </span>
         ))}
       </div>

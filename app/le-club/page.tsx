@@ -10,9 +10,12 @@ import { PaceLadder } from './PaceLadder';
 import { PACE_GROUPS, type CyclingGroup } from '../constants/cycling';
 import { getCachedGroupSettings } from '../lib/firebase/group-settings';
 import { groupLabel } from '../lib/groupLabels';
+import { getMembers } from '../lib/firebase';
+import { groupCaptains } from '../features/members/lib/directory';
 import { groupSummaryText } from '../lib/groupSummary';
 import { weekendSchedule, weekendTimes } from '../lib/weekendSchedule';
 import { TRIAL_RIDES_WORD } from '../constants/trial-rides';
+import { cn } from '../utils/cn';
 
 /** Static page, so the season behind the printed times is refreshed hourly (summer ↔ winter time). */
 export const revalidate = 3600;
@@ -20,20 +23,18 @@ export const revalidate = 3600;
 /** Club-specific detail of each group; paces, road classes and BC copy come from PACE_GROUPS. */
 const GROUP_EXTRAS: Record<
   CyclingGroup,
-  { character: string; description?: string; captains?: string; tag: string }
+  { character: string; description?: string; tag: string }
 > = {
   A: {
     character: 'Sportif et rythmé',
     description:
       'Groupe dynamique et sportif. Allure soutenue, sorties rythmées et participation fréquente aux randos et classiques extérieures. Traces GPS envoyées à l’avance via le groupe WhatsApp.',
-    captains: 'Lucien & Laurent',
     tag: 'Traces GPS',
   },
   B: {
     character: 'Cœur du peloton',
     description:
       'Le cœur du peloton de Blanmont. Circuits équilibrés et variés évitant les grands axes, départs vent de face pour un retour fluide et groupé. Esprit d’équipe garanti.',
-    captains: 'Dany, Philippe & René',
     tag: 'Circuits variés',
   },
   BC: {
@@ -44,14 +45,12 @@ const GROUP_EXTRAS: Record<
     character: 'Rando et progression',
     description:
       'Allure modérée idéale pour progresser, reprendre le vélo ou rouler sans pression de chrono. Tout le monde s’attend, avec l’objectif de franchir le cap des 100 km en cours de saison.',
-    captains: 'Les 2 Joël & Michel',
     tag: 'Accessible à tous',
   },
   VTT: {
     character: 'Chemins et forêt',
     description:
       'Exploration des chemins de terre, sous-bois et bosses de la région. Regroupement systématique au sommet des côtes et entraide technique sur les passages délicats.',
-    captains: 'Nicolas, Pascal & Jean',
     tag: 'Chemins et nature',
   },
   Gravel: {
@@ -75,7 +74,11 @@ export const metadata: Metadata = {
 };
 
 export default async function LeClubPage(): Promise<React.ReactElement> {
-  const settings = await getCachedGroupSettings();
+  const [settings, members] = await Promise.all([
+    getCachedGroupSettings(),
+    // Without the members the page only loses the captains' names.
+    getMembers().catch(() => []),
+  ]);
   const { saturdayDeparture, sundayDeparture } = weekendTimes(weekendSchedule(new Date()));
   return (
     <div className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night">
@@ -131,6 +134,7 @@ export default async function LeClubPage(): Promise<React.ReactElement> {
           {PACE_GROUPS.map((g) => {
             const extra = GROUP_EXTRAS[g.id];
             const label = groupLabel(g.id, settings);
+            const captains = groupCaptains(members, g.id, settings).join(', ');
             const paceLabel = g.speed.includes('km/h') ? 'Allure' : 'Terrain';
             return (
             <li
@@ -138,7 +142,13 @@ export default async function LeClubPage(): Promise<React.ReactElement> {
               className="grid gap-x-8 gap-y-4 border-b border-line py-8 md:grid-cols-[10rem_minmax(0,1fr)] lg:grid-cols-[10rem_minmax(0,1.1fr)_minmax(0,1fr)_13rem] dark:border-night-line"
             >
               <div className="flex items-center gap-4 md:block">
-                <span className="font-wide text-5xl font-extrabold leading-none text-ink dark:text-snow">
+                <span
+                  className={cn(
+                    'font-wide font-extrabold leading-none text-ink dark:text-snow',
+                    // The column is 10rem wide: a name longer than « GR1 » takes a smaller size.
+                    label.length > 4 ? 'text-[1.75rem]' : 'text-5xl'
+                  )}
+                >
                   {label}
                 </span>
                 <RoadSwatch group={g.id} className="w-16 md:mt-4 md:w-20" />
@@ -160,12 +170,12 @@ export default async function LeClubPage(): Promise<React.ReactElement> {
                 {extra.description ?? g.description}
               </p>
               <dl className="grid grid-cols-2 gap-4 text-sm md:col-start-2 lg:col-start-auto lg:block lg:space-y-3">
-                {extra.captains && (
+                {captains && (
                   <div>
                     <dt className="font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
-                      Capitaines
+                      {captains.includes(', ') ? 'Capitaines' : 'Capitaine'}
                     </dt>
-                    <dd className="font-semibold text-ink dark:text-snow">{extra.captains}</dd>
+                    <dd className="font-semibold text-ink dark:text-snow">{captains}</dd>
                   </div>
                 )}
                 <div>

@@ -10,6 +10,12 @@ describe('push messages', () => {
     });
   });
 
+  it('rewrites a machine title as the site does', () => {
+    expect(pollMessage({ title: 'Sortie du Weekend - 2026-12-26 (Blanmont)', weekendIsoDate: '2026-12-26' }).body).toBe(
+      'Sortie du week-end · 26 décembre (Blanmont)'
+    );
+  });
+
   it('falls back to the weekend date when the poll has no title', () => {
     expect(pollMessage({ title: '', weekendIsoDate: '2026-12-05' }).body).toBe('Qui roule ce week-end du 5 décembre ? Répondez en une minute.');
     expect(pollMessage({ title: '', weekendIsoDate: 'nope' }).body).toBe('Qui roule ce week-end ? Répondez en une minute.');

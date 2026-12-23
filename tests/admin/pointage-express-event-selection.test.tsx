@@ -49,36 +49,66 @@ describe('Pointage Express - Event Selection Logic', () => {
 
   const fullSeasonEvents: CalendarEvent[] = [
     {
+      distances: '',
+      departure: '',
+      address: '',
+      remarks: '',
+      alternative: '',
       id: 'event-spring-early',
       isoDate: '2026-03-01',
       location: 'Blanmont',
       group: 'Sortie Ouverture',
     },
     {
+      departure: '',
+      address: '',
+      remarks: '',
+      alternative: '',
+      group: '',
       id: 'event-last-week',
       isoDate: '2026-09-20',
       location: 'Blanmont',
       distances: '75 km',
     },
     {
+      departure: '',
+      address: '',
+      remarks: '',
+      alternative: '',
+      group: '',
       id: 'event-today',
       isoDate: '2026-09-25',
       location: 'Place de Blanmont',
       distances: '80 km',
     },
     {
+      departure: '',
+      address: '',
+      remarks: '',
+      alternative: '',
+      group: '',
       id: 'event-this-saturday',
       isoDate: '2026-09-26',
       location: 'Blanmont',
       distances: '85 km',
     },
     {
+      departure: '',
+      address: '',
+      remarks: '',
+      alternative: '',
+      group: '',
       id: 'event-this-sunday',
       isoDate: '2026-09-27',
       location: 'Blanmont',
       distances: '90 km',
     },
     {
+      departure: '',
+      address: '',
+      remarks: '',
+      alternative: '',
+      group: '',
       id: 'event-end-of-year',
       isoDate: '2026-12-27',
       location: 'Blanmont (70-90)',
@@ -123,8 +153,8 @@ describe('Pointage Express - Event Selection Logic', () => {
 
     it('selects the most recent past event when all events have passed', () => {
       const pastOnlyEvents: CalendarEvent[] = [
-        { id: 'event-1', isoDate: '2026-03-01', location: 'Blanmont' },
-        { id: 'event-2', isoDate: '2026-09-20', location: 'Blanmont' },
+        { alternative: '', group: '', distances: '', departure: '', address: '', remarks: '', id: 'event-1', isoDate: '2026-03-01', location: 'Blanmont' },
+        { alternative: '', group: '', distances: '', departure: '', address: '', remarks: '', id: 'event-2', isoDate: '2026-09-20', location: 'Blanmont' },
       ];
       const selectedId = getDefaultPointageEventId(pastOnlyEvents, '2026-12-30');
       expect(selectedId).toBe('event-2');

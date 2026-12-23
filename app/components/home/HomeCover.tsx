@@ -69,7 +69,7 @@ interface HomeCoverProps {
   ridersAnnounced: number;
   /** Riders announced per group in the open poll (`tallyPoll().byGroup`). */
   groupCounts?: Partial<Record<PaceGroupCode, number>>;
-  /** The signed-in member already answered the open poll: the action becomes "J'ai voté". */
+  /** The signed-in member already answered the open poll: the action becomes « Ma réponse ». */
   hasVoted?: boolean;
   /** Level of the departure title: the page's h1 on the home, an h2 under « Mon tableau » in the app. */
   titleAs?: 'h1' | 'h2';
@@ -288,10 +288,10 @@ export default function HomeCover({
                 <Link
                   href="/sondage"
                   // Short on screen (#359); the full name keeps the visible label inside it (WCAG 2.5.3).
-                  aria-label={hasVoted ? "J'ai voté pour ce week-end" : 'Je roule ce week-end'}
+                  aria-label={hasVoted ? 'Ma réponse pour ce week-end' : 'Je roule ce week-end'}
                   className={cn(primaryButton, actionFill)}
                 >
-                  {hasVoted ? "J'ai voté" : 'Je roule'}
+                  {hasVoted ? 'Ma réponse' : 'Je roule'}
                   <ArrowRightIcon
                     className="size-4 transition-transform duration-300 ease-(--ease-plot) group-hover:translate-x-1"
                     aria-hidden="true"
@@ -370,7 +370,7 @@ export default function HomeCover({
                     )}
                   </>
                 ) : (
-                  'Prévisions disponibles à J-14'
+                  weather ? 'Prévisions disponibles à J-14' : 'Prévisions indisponibles pour le moment'
                 )}
               </dd>
             </div>

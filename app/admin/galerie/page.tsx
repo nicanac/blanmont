@@ -7,6 +7,8 @@ import { traceDisplayName } from '@/app/features/traces/lib/catalogue';
 import { getBrusselsTodayIso } from '@/app/utils/date';
 import AdminGalerieClient from './AdminGalerieClient';
 
+export const metadata = { title: 'Galeries Photos · Admin' };
+
 export const dynamic = 'force-dynamic';
 
 export default async function AdminGaleriePage({

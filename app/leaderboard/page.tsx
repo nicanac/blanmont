@@ -4,6 +4,7 @@ import { withMemberTraceLinks } from '../lib/member-trace';
 import { getAllAttendance } from '../lib/firebase/attendance';
 import { getMembers } from '../lib/firebase/members';
 import { carreVertStandings } from '../lib/carre-vert-attendance';
+import { brusselsTodayIso } from '../lib/poll-selection';
 import {
     calculateLeaderboardFromAttendance,
     getPossibleCarresCount,
@@ -34,7 +35,7 @@ export async function generateMetadata(
         };
     }
 
-    const currentYear = new Date().getFullYear();
+    const currentYear = Number(brusselsTodayIso().slice(0, 4));
     const parsed = params.year ? parseInt(params.year, 10) : currentYear;
     const year = isNaN(parsed) ? currentYear : parsed;
 
@@ -53,7 +54,7 @@ export default async function LeaderboardPage(
     { searchParams }: { searchParams: Promise<{ year?: string; member?: string; group?: string }> }
 ): Promise<React.ReactElement> {
     const params = await searchParams;
-    const currentYear = new Date().getFullYear();
+    const currentYear = Number(brusselsTodayIso().slice(0, 4));
 
     // Fetch from Firebase & session
     const [leaderboard, events, rawAttendance, members, sessionUser] = await Promise.all([
@@ -68,9 +69,9 @@ export default async function LeaderboardPage(
 
     const isAuthenticated = Boolean(sessionUser);
 
-    // Available years: discovered from the data, from the first baseline season up to the current one:
-    // a season that has not started yet has no tab (#345).
-    const availableYears = getAvailableYears(events, allAttendance, rawEntries, [2024, 2025, 2026], currentYear);
+    // Available years: discovered from the data, from the first baseline season up to the current one,
+    // which has its tab from 1 January on; a season that has not started yet has none (#345).
+    const availableYears = getAvailableYears(events, allAttendance, rawEntries, [2024, 2025, 2026, currentYear], currentYear);
 
     const isHallOfFame = params.year === 'all' || params.year === 'hall-of-fame';
     const parsed = params.year ? parseInt(params.year, 10) : currentYear;
@@ -80,10 +81,7 @@ export default async function LeaderboardPage(
     const entries = isAuthenticated
         ? calculateLeaderboardFromAttendance(rawEntries, events, allAttendance, selectedYear)
         : [];
-    const totalPossibleRides = getPossibleCarresCount(events, selectedYear, {
-        includeOnlyPastOrAttended: true,
-        allAttendance,
-    });
+    const totalPossibleRides = getPossibleCarresCount(events, selectedYear, { maxIsoDate: brusselsTodayIso() });
 
     // Calculate Hall of Fame cumulative fidelity rankings across all seasons
     const hallOfFame = isAuthenticated

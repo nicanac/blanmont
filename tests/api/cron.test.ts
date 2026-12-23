@@ -10,8 +10,9 @@ describe('Cron API Endpoints', () => {
   describe('GET /api/cron/create-weekend-poll', () => {
     it('executes automated poll creation and returns 200', async () => {
       vi.spyOn(sondageAuto, 'autoCreateUpcomingWeekendPoll').mockResolvedValue({
+        created: false,
+        weekendIsoDate: '2026-05-16',
         success: true,
-        action: 'created',
         pollId: 'poll-new-123',
         message: 'Sondage créé avec succès',
       });
@@ -22,14 +23,15 @@ describe('Cron API Endpoints', () => {
       expect(response.status).toBe(200);
       const data = await response.json();
       expect(data.success).toBe(true);
-      expect(data.action).toBe('created');
       expect(data.pollId).toBe('poll-new-123');
     });
 
     it('returns 500 if automated poll creation reports failure', async () => {
       vi.spyOn(sondageAuto, 'autoCreateUpcomingWeekendPoll').mockResolvedValue({
+        created: false,
+        weekendIsoDate: '2026-05-16',
+        message: '',
         success: false,
-        action: 'error',
         error: 'Database timeout',
       });
 
@@ -55,8 +57,9 @@ describe('Cron API Endpoints', () => {
 
         // Request with valid secret
         vi.spyOn(sondageAuto, 'autoCreateUpcomingWeekendPoll').mockResolvedValue({
+          created: false,
+          weekendIsoDate: '2026-05-16',
           success: true,
-          action: 'skipped',
           message: 'Already exists',
         });
 

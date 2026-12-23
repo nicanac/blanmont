@@ -4,6 +4,8 @@ import BlogPostsTable, { type BlogPostRow } from './components/BlogPostsTable';
 import BlogIndexHeader from './components/BlogIndexHeader';
 import { parseDateInfo } from '@/app/lib/carreVert';
 
+export const metadata = { title: 'Articles & Blog · Admin' };
+
 export const dynamic = 'force-dynamic';
 
 /** Publication day as a UTC timestamp, for sorting; null when the stored date cannot be read. */

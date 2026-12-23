@@ -45,7 +45,7 @@ export const adminTextLinkClass =
 
 /** Quiet text link beside the red one. */
 export const adminQuietLinkClass =
-  'inline-flex items-center gap-1 font-narrow text-xs font-semibold uppercase tracking-wider text-ink-3 hover:text-ink hover:underline dark:text-snow-3 dark:hover:text-snow';
+  'inline-flex min-h-6 items-center gap-1 font-narrow text-xs font-semibold uppercase tracking-wider text-ink-3 hover:text-ink hover:underline dark:text-snow-3 dark:hover:text-snow';
 
 /** Ledger: rows separated by hairlines, no card per row. */
 export const adminLedgerClass = 'divide-y divide-line dark:divide-night-line';

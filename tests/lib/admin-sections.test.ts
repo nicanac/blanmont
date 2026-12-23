@@ -37,7 +37,10 @@ function urlOf(file: string): string {
   return '/' + segments.join('/');
 }
 
-const pageUrls = filesNamed(path.join(APP, 'admin'), ['page.tsx', 'page.ts']).map(urlOf);
+// The catch-all only shows « Page introuvable »: it belongs to no section.
+const pageUrls = filesNamed(path.join(APP, 'admin'), ['page.tsx', 'page.ts'])
+  .filter((file) => !file.includes('[...'))
+  .map(urlOf);
 const apiUrls = filesNamed(path.join(APP, 'api', 'admin'), ['route.ts', 'route.tsx']).map(urlOf);
 
 describe('admin section registry', () => {
@@ -148,11 +151,14 @@ describe('canOpenAdminPath (sidebar, palette, dashboard)', () => {
 });
 
 describe('created role names', () => {
-  it('accepts a new name, refuses club roles, admin look-alikes, duplicates and bad lengths', () => {
+  it('accepts a new name, refuses club roles, admin titles, duplicates and bad lengths', () => {
     expect(matrixRoleNameError('Traceur', [])).toBeNull();
     expect(matrixRoleNameError('Secretaire', [])).toMatch(/déjà un rôle du club/);
     expect(matrixRoleNameError('Président', [])).toMatch(/déjà un rôle du club/);
-    expect(matrixRoleNameError('Webmaster adjoint', [])).toMatch(/droits administrateur/);
+    expect(matrixRoleNameError('Webmaster / Traceur', [])).toMatch(/droits administrateur/);
+    // Names that only contain an admin word have no admin rights: they can be created and given sections.
+    expect(matrixRoleNameError('Webmaster adjoint', [])).toBeNull();
+    expect(matrixRoleNameError('Vice-Président', [])).toMatch(/droits administrateur/);
     // The member form matches whole names only, so a name that merely contains a club role name is fine.
     expect(matrixRoleNameError('Capitaine adjoint', [])).toBeNull();
     expect(matrixRoleNameError('Membre du comité', [])).toBeNull();

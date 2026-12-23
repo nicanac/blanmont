@@ -48,11 +48,11 @@ export default function SondagesTutorialModal({
                   L
                 </span>
                 <span className="font-bold text-ink dark:text-white text-xs uppercase tracking-wider font-narrow">
-                  Lundi 08h00 : Création Automatique
+                  Lundi matin : Création Automatique
                 </span>
               </div>
               <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-                Le sondage est généré automatiquement par un job cron à partir des sorties officielles du weekend. Vous pouvez aussi le lancer manuellement via le bouton <em>« Générer pour ce weekend »</em>.
+                Le sondage est généré automatiquement (à 8h en été, à 7h en hiver) par un job cron à partir des sorties officielles du weekend. Vous pouvez aussi le lancer manuellement via le bouton <em>« Générer pour ce weekend »</em>.
               </p>
             </div>
 
@@ -80,7 +80,7 @@ export default function SondagesTutorialModal({
                 </span>
               </div>
               <p className="text-ink-3 dark:text-snow-3 text-xs leading-relaxed">
-                L&apos;organisateur clôture le sondage, vérifie qu&apos;aucun groupe ne dépasse 15 cyclistes (recommandation sécurité FFBC) et exporte le récapitulatif officiel sur WhatsApp.
+                L&apos;organisateur clôture le sondage, vérifie la taille des groupes (dès 15 cyclistes, les règles du groupe s&apos;appliquent : voir la page Sécurité) et exporte le récapitulatif officiel sur WhatsApp.
               </p>
             </div>
           </div>

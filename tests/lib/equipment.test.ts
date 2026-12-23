@@ -151,8 +151,9 @@ describe('Firebase Equipment Service (app/lib/firebase/equipment.ts)', () => {
         price: 25,
         description: 'Gants respirants',
         sizes: ['S', 'M', 'L'],
-        inStock: true,
-        images: ['/images/gants.jpg'],
+        stock: {},
+        imageUrl: '',
+        isAvailable: true,
       });
 
       expect(created.id).toBe('new-eq-123');

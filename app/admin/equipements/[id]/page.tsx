@@ -176,12 +176,12 @@ export default function ViewEquipmentPage() {
                                 <div
                                     key={size}
                                     className={`rounded-lg p-3 text-center ${equipment.stock[size] > 0
-                                        ? 'bg-vert-tint border border-vert/30'
-                                        : 'bg-brand-tint border border-brand/30'
+                                        ? 'border border-vert/30 bg-vert/10 dark:bg-vert/15'
+                                        : 'border border-brand/30 bg-brand/10 dark:bg-brand/15'
                                         }`}
                                 >
                                     <p className="text-sm font-medium text-ink dark:text-snow">{size}</p>
-                                    <p className={`text-lg font-bold ${equipment.stock[size] > 0 ? 'text-vert' : 'text-brand'
+                                    <p className={`text-lg font-bold ${equipment.stock[size] > 0 ? 'text-vert-strong dark:text-vert-vif' : 'text-brand-strong dark:text-brand-soft'
                                         }`}>
                                         {equipment.stock[size] || 0}
                                     </p>

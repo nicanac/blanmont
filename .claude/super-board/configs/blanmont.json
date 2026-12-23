@@ -16,7 +16,7 @@
     "path": ".",
     "remote": "https://github.com/nicanac/blanmont"
   },
-  "base_branch": "staging",
+  "base_branch": "master",
   "timezone": "Europe/Brussels",
   "columns": [
     "Backlog",

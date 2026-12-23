@@ -1,9 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
   clockLabel,
+  isDepartureText,
   isSummerTime,
   meetingHeadline,
   meetingTime,
+  standingDeparture,
   weekendSchedule,
   weekendTimes,
 } from '@/app/lib/weekendSchedule';
@@ -110,4 +112,17 @@ describe('weekendTimes (public copy)', () => {
     expect(times.saturdayMeeting).toBeNull();
     expect(meetingHeadline(times)).toBe('Rendez-vous avant le départ');
   });
+});
+
+describe('standingDeparture', () => {
+  it('follows the season on Saturday and the Sunday time all year', () => {
+    expect(standingDeparture('2026-07-04')).toBe('8h30');
+    expect(standingDeparture('2027-01-02')).toBe('13h00');
+    expect(standingDeparture('2027-01-03')).toBe('9h00');
+  });
+});
+
+describe('isDepartureText', () => {
+  it.each(['8h30', '08:30', '13h', '8h30 ou 13h00', '8h30 (GR1), 9h00 (GR2)'])('accepts %s', (t) => expect(isDepartureText(t)).toBe(true));
+  it.each(['banane', '25h99', '8', '8h30 ou 27h00', '8:75'])('refuses %s', (t) => expect(isDepartureText(t)).toBe(false));
 });

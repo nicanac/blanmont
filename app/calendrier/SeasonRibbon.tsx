@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactElement } from 'react';
+import { useEffect, useRef, type ReactElement } from 'react';
 import { cn } from '../utils/cn';
 import { ribbonMonthLabel, type RibbonTickState, type SeasonRibbonData } from './season-ribbon';
 
@@ -37,6 +37,16 @@ export default function SeasonRibbon({
   currentMonth: number | null;
   onJump: (month: number) => void;
 }): ReactElement | null {
+  const listRef = useRef<HTMLOListElement>(null);
+  // On a phone the strip is wider than the screen: bring the shown month into it. The strip scrolls,
+  // never the page (scrollIntoView would move both).
+  useEffect(() => {
+    const list = listRef.current;
+    const current = list?.querySelector<HTMLElement>('[aria-current="true"]')?.closest('li');
+    if (!list || !current) return;
+    list.scrollLeft = current.offsetLeft - (list.clientWidth - current.offsetWidth) / 2;
+  }, [currentMonth, data.year]);
+
   if (data.total === 0) return null;
 
   return (
@@ -65,7 +75,10 @@ export default function SeasonRibbon({
           `relative` on purpose: each button holds an absolutely positioned `sr-only` span, and
           without a positioned scroller that span escapes the clip, widens the whole page and, on
           a phone, stretches the layout viewport so the fixed ride sheet lands off screen. */}
-      <ol className="relative grid auto-cols-[minmax(2.75rem,1fr)] grid-flow-col gap-1 overflow-x-auto [scrollbar-width:thin]">
+      <ol
+        ref={listRef}
+        className="relative grid auto-cols-[minmax(2.75rem,1fr)] grid-flow-col gap-1 overflow-x-auto [scrollbar-width:thin]"
+      >
         {data.months.map((m) => {
           const isCurrent = m.month === currentMonth;
           return (

@@ -14,9 +14,17 @@ const LINE = '_p~iF~ps|U_ulLnnqC_mqNvxq`@';
 
 describe('SegmentBar', () => {
   it('rounds shares to whole percents that add up to 100', () => {
-    expect(segmentShares([1, 1, 1])).toEqual([34, 33, 33]);
+    expect(segmentShares([2, 1])).toEqual([67, 33]);
     expect(segmentShares([0, 0])).toEqual([0, 0]);
     expect(segmentShares([3, 1]).reduce((a, b) => a + b, 0)).toBe(100);
+  });
+
+  it('gives equal values the same share, even when the total stays under 100', () => {
+    expect(segmentShares([1, 1, 1])).toEqual([33, 33, 33]);
+    // Two routes with 4 votes each, one with 3.
+    const [a, b, c] = segmentShares([4, 4, 3]);
+    expect(a).toBe(b);
+    expect(a).toBeGreaterThan(c);
   });
 
   it('reads every non-empty share in words and draws one rect per share', () => {

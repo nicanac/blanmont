@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRightIcon } from '@heroicons/react/24/outline';
 import type { YearReview, YearReviewRide } from '@/app/lib/year-review';
@@ -8,6 +8,8 @@ import type { YearFilmData } from '@/app/lib/year-film';
 import { buildStorySteps, type StoryStep } from '@/app/lib/year-review-story';
 import type { YearVideoFile } from '@/app/lib/year-video';
 import { cn } from '@/app/utils/cn';
+import { useAuth } from '@/app/context/AuthContext';
+import { getYearPodiumNamesAction } from '@/app/actions/year-review';
 import YearFilm from './film/YearFilm';
 import YearVideo from './film/YearVideo';
 
@@ -55,6 +57,12 @@ function CountFigure({ value, format = (n) => nf.format(n) }: { value: number; f
   );
 }
 
+/** `data` with the podium's names put back, in rank order. */
+function withNames<T extends { podium: Array<{ name: string }> }>(data: T, names: string[] | null): T {
+  if (!names) return data;
+  return { ...data, podium: data.podium.map((p, i) => ({ ...p, name: names[i] ?? p.name })) };
+}
+
 const sectionTitle =
   'text-balance font-wide text-[clamp(1.7rem,3.4vw,2.75rem)] font-extrabold uppercase leading-[0.95] text-ink dark:text-snow';
 const chapterTitle = 'font-semiwide text-2xl font-bold uppercase leading-none text-ink dark:text-snow';
@@ -99,7 +107,8 @@ function StepContent({ step, review, firstOfKind }: { step: StoryStep; review: Y
               ['Peloton moyen', plural(totals.avgPeloton, 'coureur', 'coureurs')],
               ['Dénivelé cumulé', `${nf.format(totals.pelotonElevation)}${NBSP}m${NBSP}D+`],
               ['Membres actifs', `${nf.format(totals.activeMembers)} sur ${nf.format(totals.totalMembers)}`],
-              ['Parcours différents', nf.format(totals.courses)],
+              // Zero only means that no route is linked to the season's rides.
+              ...(totals.courses > 0 ? [['Parcours différents', nf.format(totals.courses)]] : []),
             ].map(([term, value]) => (
               <div key={term}>
                 <dt className={label}>{term}</dt>
@@ -297,7 +306,27 @@ type YearReviewViewProps = {
   video?: YearVideoFile | null;
 };
 
-export default function YearReviewView({ review, film, video }: YearReviewViewProps): React.ReactElement {
+/** The podium's names, for a signed-in member only: the page itself is public and holds none. */
+function usePodiumNames(year: number): string[] | null {
+  const { isAuthenticated } = useAuth();
+  const [names, setNames] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    let live = true;
+    getYearPodiumNamesAction(year)
+      .then((list) => live && setNames(list))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [isAuthenticated, year]);
+  return isAuthenticated ? names : null;
+}
+
+export default function YearReviewView({ review: publicReview, film: publicFilm, video }: YearReviewViewProps): React.ReactElement {
+  const names = usePodiumNames(publicReview.year);
+  const review = useMemo(() => withNames(publicReview, names), [publicReview, names]);
+  const film = useMemo(() => withNames(publicFilm, names), [publicFilm, names]);
   const steps = useMemo(() => buildStorySteps(review), [review]);
 
   return (

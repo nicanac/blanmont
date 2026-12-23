@@ -6,6 +6,7 @@ import { ChevronLeftIcon, ChevronRightIcon, LockClosedIcon, SparklesIcon } from 
 import type { PhotoAlbum } from '../types';
 import AnimatedContent from '../components/reactbits/AnimatedContent';
 import { canSeeAlbum, googlePhotoLoader, photoLabel } from './photo';
+import LockedCover from './LockedCover';
 
 interface FeaturedReelProps {
   albums: PhotoAlbum[];
@@ -123,14 +124,18 @@ function FeaturedPlate({
         className="group relative block w-full cursor-pointer overflow-hidden rounded-sm border border-ink text-left dark:border-snow-3"
       >
         <div ref={coverRef} className="relative aspect-4/3 w-full overflow-hidden bg-night-3 sm:aspect-16/10">
-          <Image
-            src={album.coverUrl}
-            loader={googlePhotoLoader}
-            alt=""
-            fill
-            sizes="(max-width: 640px) 84vw, (max-width: 1024px) 50vw, 40vw"
-            className="object-cover transition-transform duration-[4000ms] ease-out motion-safe:group-hover:scale-110 motion-safe:group-focus-visible:scale-110"
-          />
+          {album.coverUrl ? (
+            <Image
+              src={album.coverUrl}
+              loader={googlePhotoLoader}
+              alt=""
+              fill
+              sizes="(max-width: 640px) 84vw, (max-width: 1024px) 50vw, 40vw"
+              className="object-cover transition-transform duration-[4000ms] ease-out motion-safe:group-hover:scale-110 motion-safe:group-focus-visible:scale-110"
+            />
+          ) : (
+            <LockedCover />
+          )}
         </div>
         {/* Legend band: ink on the photo, never a gradient over the type. Its text is the button's
             name, so a voice-control user can say what is written (WCAG 2.5.3). */}

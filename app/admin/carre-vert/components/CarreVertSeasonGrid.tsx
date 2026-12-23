@@ -157,7 +157,8 @@ export default function CarreVertSeasonGrid({
       ) : rows.length === 0 ? (
         <p className="text-xs text-ink-3 dark:text-snow-3">Aucun membre ne correspond.</p>
       ) : (
-        <div className="max-h-[70vh] overflow-auto rounded-sm border border-line dark:border-night-line">
+        // Positioned: the cells' screen-reader words are absolute, and would widen the page otherwise.
+        <div className="relative max-h-[70vh] overflow-auto rounded-sm border border-line dark:border-night-line">
           <table className="border-separate border-spacing-0 text-xs">
             <caption className="sr-only">
               Présences de la saison {year} : une ligne par membre, une colonne par sortie

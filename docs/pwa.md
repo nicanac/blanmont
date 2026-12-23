@@ -93,7 +93,8 @@ An installed app can stay open for days on the old bundle. `PwaRegistrar` checks
 the app (`visibilitychange`, at most once per 5 minutes): it asks the browser to recheck `sw.js`,
 then compares the bundle's `NEXT_PUBLIC_BUILD_ID` (commit SHA, inlined by `next.config.ts`) with
 `GET /api/version` (`no-store`). When they differ, a sonner toast « Nouvelle version disponible »
-offers « Mettre à jour » (reload). Off Vercel the build id is empty and the check stays idle.
+offers « Mettre à jour » (reload). When the build gets no commit (the VPS builds), it compares
+`NEXT_PUBLIC_APP_VERSION` with the version of the same response instead.
 
 ## Stale tabs and Server Actions
 

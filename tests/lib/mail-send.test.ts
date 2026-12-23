@@ -8,6 +8,9 @@ vi.mock('nodemailer', () => ({ default: { createTransport } }));
 
 import { mailConfigured, readSmtpConfig, sendMail } from '@/app/lib/mail/send';
 
+/** Only the variables the test is about. */
+const env = (values: Record<string, string>): NodeJS.ProcessEnv => values as unknown as NodeJS.ProcessEnv;
+
 const ENV_KEYS = ['SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASS', 'MAIL_FROM', 'MAIL_REPLY_TO'];
 
 beforeEach(() => {
@@ -17,14 +20,14 @@ beforeEach(() => {
 
 describe('readSmtpConfig', () => {
   it('is null until the host and the sender are set', () => {
-    expect(readSmtpConfig({})).toBeNull();
-    expect(readSmtpConfig({ SMTP_HOST: 'mail.example' })).toBeNull();
-    expect(readSmtpConfig({ MAIL_FROM: 'Club <no-reply@example.org>' })).toBeNull();
-    expect(mailConfigured({})).toBe(false);
+    expect(readSmtpConfig(env({}))).toBeNull();
+    expect(readSmtpConfig(env({ SMTP_HOST: 'mail.example' }))).toBeNull();
+    expect(readSmtpConfig(env({ MAIL_FROM: 'Club <no-reply@example.org>' }))).toBeNull();
+    expect(mailConfigured(env({}))).toBe(false);
   });
 
   it('defaults to STARTTLS on port 587 with no login', () => {
-    expect(readSmtpConfig({ SMTP_HOST: 'mail.example', MAIL_FROM: 'a@example.org' })).toEqual({
+    expect(readSmtpConfig(env({ SMTP_HOST: 'mail.example', MAIL_FROM: 'a@example.org' }))).toEqual({
       host: 'mail.example',
       port: 587,
       secure: false,
@@ -34,7 +37,7 @@ describe('readSmtpConfig', () => {
 
   it('reads the port, TLS, login and reply-to; a login needs both the user and the password', () => {
     expect(
-      readSmtpConfig({
+      readSmtpConfig(env({
         SMTP_HOST: ' mail.example ',
         SMTP_PORT: '465',
         SMTP_SECURE: 'TRUE',
@@ -42,7 +45,7 @@ describe('readSmtpConfig', () => {
         SMTP_PASS: 'secret',
         MAIL_FROM: 'a@example.org',
         MAIL_REPLY_TO: 'comite@example.org',
-      })
+      }))
     ).toEqual({
       host: 'mail.example',
       port: 465,
@@ -52,13 +55,13 @@ describe('readSmtpConfig', () => {
       replyTo: 'comite@example.org',
     });
     expect(
-      readSmtpConfig({ SMTP_HOST: 'h', MAIL_FROM: 'a@example.org', SMTP_USER: 'robot' })?.auth
+      readSmtpConfig(env({ SMTP_HOST: 'h', MAIL_FROM: 'a@example.org', SMTP_USER: 'robot' }))?.auth
     ).toBeUndefined();
   });
 
   it('falls back to 587 on a port that is not a port', () => {
-    expect(readSmtpConfig({ SMTP_HOST: 'h', MAIL_FROM: 'a@example.org', SMTP_PORT: 'abc' })?.port).toBe(587);
-    expect(readSmtpConfig({ SMTP_HOST: 'h', MAIL_FROM: 'a@example.org', SMTP_PORT: '70000' })?.port).toBe(587);
+    expect(readSmtpConfig(env({ SMTP_HOST: 'h', MAIL_FROM: 'a@example.org', SMTP_PORT: 'abc' }))?.port).toBe(587);
+    expect(readSmtpConfig(env({ SMTP_HOST: 'h', MAIL_FROM: 'a@example.org', SMTP_PORT: '70000' }))?.port).toBe(587);
   });
 });
 

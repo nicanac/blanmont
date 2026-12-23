@@ -335,7 +335,7 @@ export default function LeaderboardView({
                 >
                     <nav
                         aria-label="Sélection de la saison ou du Panthéon"
-                        className="no-scrollbar inline-flex max-w-full items-center gap-1 overflow-x-auto whitespace-nowrap border border-white/40 p-1"
+                        className="inline-flex max-w-full flex-wrap items-center gap-1 whitespace-nowrap border border-white/40 p-1"
                     >
                         {availableYears.map((year) => {
                             const isSelected = !isHallOfFame && year === selectedYear;
@@ -354,7 +354,7 @@ export default function LeaderboardView({
                             );
                         })}
                 
-                        <span className="mx-0.5 h-6 w-px bg-white/35" aria-hidden="true" />
+                        <span className="mx-0.5 h-6 w-px bg-white/35 max-sm:hidden" aria-hidden="true" />
                 
                         <Link
                             href="/leaderboard?year=all"
@@ -387,9 +387,6 @@ export default function LeaderboardView({
                             <div className="rounded-sm border border-line dark:border-night-line bg-paper-2/60 dark:bg-night-3/60 p-4 text-xs font-narrow uppercase tracking-wider text-ink-3 dark:text-snow-3 space-y-1">
                                 <p className="font-bold text-ink dark:text-snow">
                                     {isHallOfFame ? 'Palmarès et Panthéon' : `Saison ${selectedYear} · ${totalPossibleRides} sorties éligibles`}
-                                </p>
-                                <p>
-                                    {isHallOfFame ? `${hallOfFame.length} cyclistes classés dans l'histoire du club` : `${entries.length} membres inscrits au challenge cette saison`}
                                 </p>
                             </div>
                             <div className="pt-2">
@@ -568,7 +565,7 @@ export default function LeaderboardView({
                                         >
                                             Consulter le Panthéon
                                         </Link>
-                                        {availableYears.filter((y) => y !== selectedYear).slice(0, 1).map((fallbackYear) => (
+                                        {availableYears.filter((y) => y !== selectedYear).slice(-1).map((fallbackYear) => (
                                             <Link
                                                 key={fallbackYear}
                                                 href={`/leaderboard?year=${fallbackYear}`}
