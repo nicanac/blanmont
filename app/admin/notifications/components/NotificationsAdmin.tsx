@@ -174,7 +174,7 @@ export default function NotificationsAdmin({
 
       {!configured && (
         <p role="alert" className="text-sm font-semibold text-brand-strong dark:text-brand-soft">
-          Notifications non configurées : ajoutez NEXT_PUBLIC_VAPID_PUBLIC_KEY et VAPID_PRIVATE_KEY dans Vercel (voir docs/pwa.md).
+          Notifications non configurées : ajoutez NEXT_PUBLIC_VAPID_PUBLIC_KEY et VAPID_PRIVATE_KEY aux variables d’environnement de l’application dans Dokploy, puis redéployez (voir docs/pwa.md).
         </p>
       )}
 

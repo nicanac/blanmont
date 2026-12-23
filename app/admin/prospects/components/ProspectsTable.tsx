@@ -28,6 +28,7 @@ import {
 import { TrialRideRequest, TrialRideStatus, Member } from '@/app/types';
 import ProspectDetailModal from './ProspectDetailModal';
 import { memberNameParts } from '@/app/lib/member-name';
+import { formatShortDate } from '@/app/utils/date';
 import {
   updateProspectStatusAction,
   updateProspectDetailsAction,
@@ -96,7 +97,7 @@ function cleanPhoneForWhatsApp(phone: string): string {
 
 /** CRM status as a dashboard badge: new in amber, in trial in hydro, validated in green. */
 function getStatusBadge(status: TrialRideStatus): { label: string; variant: BadgeVariant; className?: string } {
-  const inTrial = 'border-hydro/30 bg-hydro-tint text-hydro dark:bg-hydro/15 dark:text-hydro-soft';
+  const inTrial = 'border-hydro/30 bg-hydro/8 text-hydro dark:bg-hydro/15 dark:text-hydro-soft';
   switch (status) {
     case 'pending':
       return { label: 'Nouveau', variant: 'warning' };
@@ -506,7 +507,7 @@ export default function ProspectsTable({
                         data-label="1ère Sortie Voulue"
                         className={cn(CELL, 'whitespace-nowrap font-narrow font-bold uppercase tracking-wider tabular-nums text-ink-2 dark:text-snow-2')}
                       >
-                        {p.firstRideDate || 'À convenir'}
+                        {p.firstRideDate ? formatShortDate(p.firstRideDate) : 'À convenir'}
                       </td>
 
                       <td data-label="Capitaine Mentor" className={cn(CELL, 'whitespace-nowrap')}>

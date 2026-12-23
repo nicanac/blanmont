@@ -7,6 +7,7 @@ import {
   WindowIcon,
 } from '@heroicons/react/24/outline';
 import Badge from '@/app/components/ui/Badge';
+import { logCategoryLabel } from '@/app/admin/logs/labels';
 import { formatDashboardDate, type AdminDashboardData } from '../../../lib/dashboard-data';
 
 function formatShortTime(iso: string): string {
@@ -231,7 +232,7 @@ export function RecentLogsSection({
                 }
                 size="sm"
               >
-                {log.category}
+                {logCategoryLabel(log.category)}
               </Badge>
             </li>
           ))}

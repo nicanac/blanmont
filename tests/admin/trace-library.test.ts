@@ -14,7 +14,7 @@ describe('toTraceLibraryRow', () => {
 
   it('reads old records: no name, zero distance, unknown status, legacy surface', () => {
     const row = toTraceLibraryRow(trace({ name: '', distance: 0, surface: 'Road', status: 'Whatever', start: 'Blanmont' }));
-    expect(row).toMatchObject({ name: 'Parcours sans nom', route: 'Blanmont', distanceKm: null, elevationM: null, terrain: 'Road', status: 'unknown' });
+    expect(row).toMatchObject({ name: 'Parcours sans nom', route: 'Blanmont', distanceKm: null, elevationM: null, terrain: 'Route', status: 'unknown' });
   });
 });
 

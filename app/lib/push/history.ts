@@ -35,7 +35,7 @@ export interface PushNotificationRecord {
   schedule?: string;
 }
 
-/** Next occurrence of Monday at `utcHour`:00 UTC strictly after `now` (vercel.json weekend poll cron). */
+/** Next occurrence of Monday at `utcHour`:00 UTC strictly after `now` (weekend poll cron). */
 export function nextMondayAtUtcHour(now: Date = new Date(), utcHour = 6): Date {
   const candidate = new Date(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), utcHour, 0, 0, 0),
@@ -49,7 +49,7 @@ export function nextMondayAtUtcHour(now: Date = new Date(), utcHour = 6): Date {
   return candidate;
 }
 
-/** Upcoming automatic push notifications driven by scheduled jobs (`vercel.json`). */
+/** Upcoming automatic push notifications driven by scheduled jobs (VPS crontab). */
 export function buildScheduledNotifications(
   byTopic: Record<PushTopic, number>,
   now: Date = new Date(),

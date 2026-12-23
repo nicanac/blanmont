@@ -517,7 +517,7 @@ export default function ContactForm(): React.ReactElement {
             value={values.subject}
             onChange={(e) => handleFieldChange('subject', e.target.value)}
             onBlur={() => handleFieldBlur('subject')}
-            placeholder="Ex. Renseignement sur l’allure du groupe B"
+            placeholder="Ex. Renseignement sur l’allure du groupe GR2"
             className={inputClassName}
           />
           {errors.subject && (

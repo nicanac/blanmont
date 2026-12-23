@@ -1,4 +1,5 @@
 import type { Trace, TraceCatalogueItem } from '@/app/types';
+import { parseSurface } from '@/app/features/traces/lib/catalogue';
 
 /** What the back-office library needs of a trace: no track, no GPX, no photos. */
 export interface TraceLibraryRow {
@@ -56,7 +57,7 @@ export function toTraceLibraryRow(trace: Trace): TraceLibraryRow {
     route: start && end ? `${start} → ${end}` : start || end,
     distanceKm: measure(trace.distance),
     elevationM: measure(trace.elevation),
-    terrain: (trace.surfaceType && TERRAIN_LABELS[trace.surfaceType]) || trace.surface?.trim() || '',
+    terrain: (trace.surfaceType && TERRAIN_LABELS[trace.surfaceType]) || parseSurface(trace.surface)?.label || '',
     status: STATUS_BY_VALUE[trace.status ?? ''] ?? 'unknown',
   };
 }

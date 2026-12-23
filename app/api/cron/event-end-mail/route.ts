@@ -8,7 +8,7 @@ import { sendEventEndMail, type EventEndMailOutcome } from '@/app/lib/event-end-
 export const dynamic = 'force-dynamic';
 
 /**
- * Evening cron (vercel.json): for every ride of the day, mails the admins and the road captains the
+ * Evening cron (VPS crontab): for every ride of the day, mails the admins and the road captains the
  * Carré Vert to check (app/lib/event-end-mail). A ride already mailed, or with nobody ticked and no
  * poll answer, is skipped. 503 while SMTP is not configured, so the missing setup shows up as a
  * failing cron instead of a silent no-op; 500 when a send failed.

@@ -10,7 +10,7 @@ import { sendRideReviewPushes, type RideReviewPushOutcome } from '@/app/lib/ride
 export const dynamic = 'force-dynamic';
 
 /**
- * Daily cron (vercel.json, 17:00 UTC = 18:00 or 19:00 in Brussels): for every ride of yesterday,
+ * Daily cron (VPS crontab, 17:00 UTC = 18:00 or 19:00 in Brussels): for every ride of yesterday,
  * pushes « Comment était le parcours ? » to the members who rode it and have a trace of it left to
  * review (app/lib/ride-review-push). A Saturday ride is asked about on Sunday evening. Once per ride
  * and member; a day without a ride, or push not configured, does nothing. 500 when a send failed.

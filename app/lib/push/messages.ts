@@ -1,4 +1,5 @@
 import { rideDayLabel } from '../ride-review';
+import { humanizePollTitle } from '../pollTitle';
 import type { PushMessage } from './send';
 
 /** French copy of the automatic notifications. */
@@ -9,7 +10,7 @@ export function pollMessage(poll: { title: string; weekendIsoDate: string }): Pu
     : ` du ${new Intl.DateTimeFormat('fr-BE', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(day)}`;
   return {
     title: 'Nouveau sondage',
-    body: poll.title ? poll.title : `Qui roule ce week-end${weekend} ? Répondez en une minute.`,
+    body: poll.title ? humanizePollTitle(poll.title) : `Qui roule ce week-end${weekend} ? Répondez en une minute.`,
     url: '/sondage',
   };
 }
