@@ -277,9 +277,7 @@ export function buildYearReview(params: {
     null
   );
 
-  // A course ridden once is nobody's favourite: with no return visit there is no ranking to show.
   const favouriteRoutes = Object.values(routes)
-    .filter((r) => r.rides > 1)
     .sort((a, b) => b.rides - a.rides || a.name.localeCompare(b.name, 'fr'))
     .slice(0, 5)
     .map((r) => r.id);

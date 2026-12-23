@@ -101,6 +101,11 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // Season videos: a new cut takes a new file name (app/lib/year-video.ts).
+        source: '/films/:path*',
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+      },
+      {
         source: '/carte/:path*',
         headers: [
           {

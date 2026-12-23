@@ -7,8 +7,8 @@ import { loadYearReview } from '../load-review';
 export const revalidate = 3600;
 
 /**
- * The film's data for a season: exactly what the public page /annee/[year] is given.
- * Read by `scripts/year-film-video.ts` to render the same film to MP4.
+ * The film's data for a season: what /annee/[year] already shows, without course geometry.
+ * Read by `scripts/year-film-video.mts` to render the same film to MP4 with HyperFrames.
  */
 export async function GET(_request: Request, { params }: { params: Promise<{ year: string }> }): Promise<NextResponse> {
   const { year } = await params;

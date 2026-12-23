@@ -6,9 +6,9 @@ import { SheetHeader } from '@/app/components/carte/SheetHeader';
 import EmptyState from '@/app/components/ui/EmptyState';
 import { isReviewYear } from '@/app/lib/year-review';
 import { toFilmData } from '@/app/lib/year-film';
+import { yearVideo } from '@/app/lib/year-video';
 import { loadYearReview } from './load-review';
-import SeasonSheet from './SeasonSheet';
-import YearFilm from './film/YearFilm';
+import YearReviewView from './YearReviewView';
 
 /** The season changes at most once a weekend: rebuilt hourly, like the other club pages. */
 export const revalidate = 3600;
@@ -35,13 +35,18 @@ export default async function YearReviewPage({ params }: Props): Promise<React.R
   const review = await loadYearReview(Number(year));
   const { totals } = review;
   const hasRides = totals.rides > 0;
+  const video = hasRides ? yearVideo(review.year) : null;
 
   return (
     <div className="min-h-screen bg-paper transition-colors duration-200 dark:bg-night">
       <SheetHeader
         sheet={`Année ${year}`}
         title={`L’année ${year}`}
-        description="La saison du club en un film de moins de deux minutes : chaque point rouge est un kilomètre roulé par l’un de nous, et chacun retrouve sa route."
+        description={
+          video
+            ? `La saison du club en un film de ${video.seconds} secondes, au rythme du cœur. Dessous, le détail : les mois, les records et le Carré Vert.`
+            : 'La saison du club en un film : faites défiler, la boucle rouge part de Blanmont le 1er janvier et y revient le 31 décembre, avec un arrêt par mois.'
+        }
         legend={
           hasRides
             ? [
@@ -53,7 +58,7 @@ export default async function YearReviewPage({ params }: Props): Promise<React.R
         }
         actions={
           <>
-            {hasRides && (
+            {video && (
               <a
                 href="#film"
                 className="inline-flex min-h-[48px] items-center gap-2.5 rounded-md bg-brand px-6 font-narrow text-sm font-bold uppercase tracking-[0.08em] text-white shadow-[inset_0_-2px_0_rgb(0_0_0/0.18)] transition-colors hover:bg-brand-strong"
@@ -73,10 +78,7 @@ export default async function YearReviewPage({ params }: Props): Promise<React.R
         }
       />
       {hasRides ? (
-        <>
-          <YearFilm data={toFilmData(review)} />
-          <SeasonSheet review={review} />
-        </>
+        <YearReviewView review={review} film={toFilmData(review)} video={video} />
       ) : (
         <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
           <EmptyState

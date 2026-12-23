@@ -113,8 +113,6 @@ const eslintConfig = [
       ".claude/**",
       ".github/**",
       "graft/**",
-      // Films rendered by scripts/year-film-video.ts (git-ignored).
-      "video/**",
     ],
   },
 ];
