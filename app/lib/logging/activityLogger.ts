@@ -11,6 +11,7 @@ import {
   LogSeverity,
   ReviewStatus,
 } from '@/app/types/logging';
+import { isSecurityAlert } from './activity-report';
 import { anonymizeIp } from './ipAnonymizer';
 import { isSimulationDryRunError } from '../auth/simulation-guard';
 
@@ -190,12 +191,42 @@ export async function getActivityLogs(filters: ActivityLogFilter = {}): Promise<
   return logs.slice(0, limit);
 }
 
+/** The YYYY-MM partitions that hold the events from `sinceMs` to `nowMs`, oldest first. */
+export function yearMonthsSince(sinceMs: number, nowMs: number = Date.now()): string[] {
+  const start = new Date(sinceMs);
+  const months: string[] = [];
+  for (let i = 0; ; i += 1) {
+    const month = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + i, 1));
+    if (month.getTime() > nowMs) return months;
+    months.push(getYearMonthKey(month));
+  }
+}
+
 /**
- * Computes aggregated statistics for a month.
+ * Every event since `sinceMs`, across months and without a limit. Unlike `getActivityLogs` it throws
+ * when the database cannot be read: an audit must fail rather than report « no alert » on no data.
+ */
+export async function getActivityLogsSince(
+  sinceMs: number,
+  nowMs: number = Date.now()
+): Promise<ActivityLog[]> {
+  const inRange = (log: ActivityLog): boolean =>
+    log.timestampMs >= sinceMs && log.timestampMs <= nowMs;
+  if (isMockMode) return Array.from(mockLogStore.values()).filter(inRange);
+
+  const db = getAdminDatabase();
+  const months = await Promise.all(
+    yearMonthsSince(sinceMs, nowMs).map((month) => db.ref(`activity-logs/${month}`).once('value'))
+  );
+  return months.flatMap((snapshot) => snapshotToArray<ActivityLog>(snapshot)).filter(inRange);
+}
+
+/**
+ * Computes aggregated statistics for a month, over all its events.
  */
 export async function getActivityStats(yearMonthInput?: string): Promise<ActivityStats> {
   const yearMonth = yearMonthInput || getYearMonthKey();
-  const logs = await getActivityLogs({ yearMonth, limit: 2000 });
+  const logs = await getActivityLogs({ yearMonth, limit: Infinity });
 
   const byCategory: Record<LogCategory, number> = {
     auth: 0,
@@ -251,7 +282,7 @@ export async function getActivityStats(yearMonthInput?: string): Promise<Activit
     uniqueVisitors: visitorSet.size,
     activeMembers: memberSet.size,
     adminActionsCount: byCategory.admin,
-    securityAlertsCount: byCategory.security + bySeverity.security + bySeverity.error,
+    securityAlertsCount: logs.filter(isSecurityAlert).length,
   };
 }
 

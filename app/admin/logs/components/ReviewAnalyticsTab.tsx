@@ -1,83 +1,56 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React from 'react';
 import {
   ChartBarIcon,
   ClockIcon,
   ArrowDownTrayIcon,
   GlobeAltIcon,
 } from '@heroicons/react/24/outline';
-import { ActivityLog, ActivityStats, LogCategory } from '@/app/types/logging';
+import { LogCategory } from '@/app/types/logging';
 import { HeatGrid } from '@/app/components/carte/HeatGrid';
 import { SegmentBar } from '@/app/components/carte/SegmentBar';
 import type { ChartInk } from '@/app/lib/inks';
-import { DAY_LABELS, DAY_SHORT, dailyCounts, peakSlot, weekHourCounts } from './activity-heat';
+import { DAY_LABELS, DAY_SHORT, peakSlot } from '@/app/lib/logging/activity-heat';
+import type { ActivityAnalytics } from '@/app/lib/logging/activity-report';
+import JournalFiguresStatus from './JournalFiguresStatus';
+import { useJournalFigures } from './useJournalFigures';
 
-interface Props {
-  logs: ActivityLog[];
-  stats?: ActivityStats | null;
-}
+const CATEGORY_ROWS: { id: LogCategory; label: string; ink: ChartInk }[] = [
+  { id: 'navigation', label: 'Navigation & GPX', ink: 'hydro' },
+  { id: 'participation', label: 'Sorties & Votes', ink: 'vert' },
+  { id: 'auth', label: 'Authentification', ink: 'ambre' },
+  { id: 'admin', label: 'Administration', ink: 'bistre' },
+  { id: 'security', label: 'Sécurité & Alertes', ink: 'brand' },
+];
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h);
 const pct = (n: number, total: number): number => (total > 0 ? Math.round((n / total) * 100) : 0);
 /** "25/11" from a YYYY-MM-DD day. */
 const dayMonth = (date: string): string => `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 
-export default function ReviewAnalyticsTab({ logs }: Props): React.ReactElement {
-  // Last 14 days, Brussels days (a log at 23:30 UTC on Friday counts on Saturday).
-  const dailyDistribution = useMemo(() => dailyCounts(logs), [logs]);
-  const dailyMax = Math.max(1, ...dailyDistribution.map((d) => d.count));
+/** « Analyse & Chronologie »: the last 14 Brussels days, counted on the server over every event. */
+export default function ReviewAnalyticsTab(): React.ReactElement {
+  const { data, failed, retry } = useJournalFigures<ActivityAnalytics>(
+    '/api/logs?analytics=true',
+    'analytics'
+  );
+  if (!data) return <JournalFiguresStatus failed={failed} onRetry={retry} />;
+  return <AnalyticsCharts data={data} />;
+}
 
-  // Day of week × hour of day, Brussels time: when members and visitors use the site.
-  const weekHours = useMemo(() => weekHourCounts(logs), [logs]);
+function AnalyticsCharts({ data }: { data: ActivityAnalytics }): React.ReactElement {
+  const { daily: dailyDistribution, weekHours, topRoutes: topGpxRoutes } = data;
+  const dailyMax = Math.max(1, ...dailyDistribution.map((d) => d.count));
   const peak = peakSlot(weekHours);
   const weekend = weekHours.slice(5).flat().reduce((a, n) => a + n, 0);
   const weekday = weekHours.slice(0, 5).flat().reduce((a, n) => a + n, 0);
-
-  // Top GPX Downloads and Route Views
-  const topGpxRoutes = useMemo(() => {
-    const routeMap = new Map<string, { title: string; count: number }>();
-
-    for (const log of logs) {
-      if (log.action === 'traces:gpx_download' || (log.category === 'navigation' && log.context.path?.startsWith('/traces/'))) {
-        const rawTitle = (log.metadata?.traceName as string) || log.title.replace(/^Téléchargement GPX : /, '').replace(/^Consultation trace : /, '');
-        const key = rawTitle || log.context.path || 'Trace Blanmont';
-        const existing = routeMap.get(key) || { title: key, count: 0 };
-        existing.count++;
-        routeMap.set(key, existing);
-      }
-    }
-
-    return Array.from(routeMap.values())
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 5);
-  }, [logs]);
-
-  // Category breakdown
-  const categoryStats = useMemo(() => {
-    const cats: Record<LogCategory, number> = {
-      auth: 0,
-      navigation: 0,
-      participation: 0,
-      admin: 0,
-      security: 0,
-    };
-
-    for (const log of logs) {
-      if (cats[log.category] !== undefined) {
-        cats[log.category]++;
-      }
-    }
-
-    const rows: { id: LogCategory; label: string; ink: ChartInk }[] = [
-      { id: 'navigation', label: 'Navigation & GPX', ink: 'hydro' },
-      { id: 'participation', label: 'Sorties & Votes', ink: 'vert' },
-      { id: 'auth', label: 'Authentification', ink: 'ambre' },
-      { id: 'admin', label: 'Administration', ink: 'bistre' },
-      { id: 'security', label: 'Sécurité & Alertes', ink: 'brand' },
-    ];
-    return rows.map((r) => ({ key: r.id, label: r.label, value: cats[r.id], ink: r.ink }));
-  }, [logs]);
+  const categoryStats = CATEGORY_ROWS.map((r) => ({
+    key: r.id,
+    label: r.label,
+    value: data.byCategory[r.id],
+    ink: r.ink,
+  }));
 
   return (
     <div className="space-y-6">
@@ -91,7 +64,7 @@ export default function ReviewAnalyticsTab({ logs }: Props): React.ReactElement 
             </h3>
           </div>
           <span className="text-xs font-narrow tabular-nums text-ink-3 dark:text-snow-3">
-            Total : {logs.length} événements
+            Total : {data.total} événement{data.total > 1 ? 's' : ''}
           </span>
         </div>
 
@@ -178,7 +151,7 @@ export default function ReviewAnalyticsTab({ logs }: Props): React.ReactElement 
 
           {topGpxRoutes.length === 0 ? (
             <p className="text-xs text-ink-3 dark:text-snow-3 italic py-4 text-center">
-              Aucun téléchargement GPX enregistré dans la période sélectionnée.
+              Aucun téléchargement GPX enregistré sur les 14 derniers jours.
             </p>
           ) : (
             <div className="space-y-2">

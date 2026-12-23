@@ -96,6 +96,51 @@ describe('Logs API Route (/api/logs)', () => {
       expect(json.count).toBe(1);
     });
 
+    describe('figures computed over a whole period', () => {
+      const log = (id: string, category: string) => ({
+        id,
+        timestamp: new Date().toISOString(),
+        timestampMs: Date.now(),
+        category,
+        action: 'x',
+        title: 'x',
+        severity: 'info',
+        user: { isAuthenticated: false, visitorId: id },
+        context: { path: '/' },
+      });
+      beforeEach(() => {
+        vi.spyOn(adminAccessModule, 'verifySectionRequest').mockResolvedValue({
+          authorized: true,
+          user: { id: 'admin-1', isAdmin: true },
+        } as any);
+      });
+      const get = (query: string) => GET(new NextRequest(`http://localhost:3000/api/logs?${query}`));
+
+      it('returns the audit report of a period, past the 500 rows of a list', async () => {
+        const logs = [...Array.from({ length: 700 }, (_, i) => log(`v${i}`, 'navigation')), log('s', 'security')];
+        const since = vi.spyOn(activityLoggerModule, 'getActivityLogsSince').mockResolvedValue(logs as any);
+        const { report } = await (await get('report=30d')).json();
+        expect(report).toMatchObject({ totalLogs: 701, uniqueVisitors: 701, securityAlerts: 1 });
+        const [from, to] = since.mock.calls[0];
+        expect((to as number) - from).toBe(30 * 86_400_000);
+      });
+
+      it('returns the figures of the charts', async () => {
+        vi.spyOn(activityLoggerModule, 'getActivityLogsSince').mockResolvedValue([log('v', 'navigation')] as any);
+        const { analytics } = await (await get('analytics=true')).json();
+        expect(analytics.total).toBe(1);
+        expect(analytics.daily).toHaveLength(14);
+      });
+
+      it('refuses an unknown period, and fails when the journal cannot be read', async () => {
+        const since = vi.spyOn(activityLoggerModule, 'getActivityLogsSince').mockRejectedValue(new Error('down'));
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        expect((await get('report=1y')).status).toBe(400);
+        expect(since).not.toHaveBeenCalled();
+        expect((await get('report=7d')).status).toBe(500);
+      });
+    });
+
     it('returns aggregated stats when stats=true is requested', async () => {
       vi.spyOn(adminAccessModule, 'verifySectionRequest').mockResolvedValue({
         authorized: true,

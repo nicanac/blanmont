@@ -6,7 +6,7 @@ vi.mock('@/app/lib/firebase/client', async (importOriginal) => ({
   isMockMode: false,
 }));
 
-import { recordActivity } from '@/app/lib/logging/activityLogger';
+import { getActivityLogsSince, recordActivity } from '@/app/lib/logging/activityLogger';
 
 /** Like the Admin SDK: RTDB refuses any undefined value in the written tree. */
 function containsUndefined(value: unknown): boolean {
@@ -14,6 +14,14 @@ function containsUndefined(value: unknown): boolean {
   if (value && typeof value === 'object') return Object.values(value).some(containsUndefined);
   return false;
 }
+
+describe('getActivityLogsSince on the Realtime Database', () => {
+  it('fails when a month cannot be read, so an audit never reports « no alert » on no data', async () => {
+    const once = vi.fn().mockRejectedValue(new Error('RTDB down'));
+    vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: () => ({ once }) } as never);
+    await expect(getActivityLogsSince(Date.now() - 1000)).rejects.toThrow('RTDB down');
+  });
+});
 
 describe('recordActivity on the Realtime Database', () => {
   it('writes server-side events without undefined values (they used to be rejected and lost)', async () => {

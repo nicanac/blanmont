@@ -331,13 +331,13 @@ export default function AdminLogsPage(): React.ReactElement {
         />
       )}
 
-      {activeTab === 'analytics' && <ReviewAnalyticsTab logs={logs} stats={stats} />}
+      {activeTab === 'analytics' && <ReviewAnalyticsTab />}
 
       {activeTab === 'journeys' && (
         <UserJourneyExplorerTab logs={logs} onUpdateReview={handleUpdateReview} />
       )}
 
-      {activeTab === 'reports' && <AuditReportsTab logs={logs} stats={stats} />}
+      {activeTab === 'reports' && <AuditReportsTab />}
 
       {/* Confirmation Modal for Purge */}
       {purgeConfirmOpen && (

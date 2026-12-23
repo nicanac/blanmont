@@ -10,11 +10,19 @@ import {
 import {
   recordActivity,
   getActivityLogs,
+  getActivityLogsSince,
   getActivityStats,
   pruneActivityLogs,
   updateLogReview,
   batchUpdateLogReviews,
 } from '@/app/lib/logging/activityLogger';
+import {
+  analyticsStart,
+  auditPeriodStart,
+  computeActivityAnalytics,
+  computeAuditReport,
+  isAuditPeriod,
+} from '@/app/lib/logging/activity-report';
 import { extractClientIp } from '@/app/lib/logging/ipAnonymizer';
 import { parseDeviceType } from '@/app/lib/logging/visitorSession';
 import { getSessionUserFromRequest } from '@/app/lib/auth/session';
@@ -98,6 +106,24 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       const yearMonth = searchParams.get('yearMonth') || undefined;
       const stats = await getActivityStats(yearMonth);
       return NextResponse.json({ stats });
+    }
+
+    // report=30d: the committee's audit figures, over every event of the period.
+    const period = searchParams.get('report');
+    if (period !== null) {
+      if (!isAuditPeriod(period)) {
+        return NextResponse.json({ error: 'Période invalide' }, { status: 400 });
+      }
+      const now = Date.now();
+      const logs = await getActivityLogsSince(auditPeriodStart(period, now), now);
+      return NextResponse.json({ report: computeAuditReport(logs) });
+    }
+
+    // analytics=true: the charts of the « Analyse » tab, over the last 14 days.
+    if (searchParams.get('analytics') === 'true') {
+      const now = Date.now();
+      const logs = await getActivityLogsSince(analyticsStart(now), now);
+      return NextResponse.json({ analytics: computeActivityAnalytics(logs, new Date(now)) });
     }
 
     const filterInput = {
