@@ -115,54 +115,58 @@ export function SeasonProfile({
                             style={{ '--x': `${(t.index / n) * 100}%` } as CSSVars}
                             className="absolute left-(--x) border-l border-line-strong pl-1 font-narrow text-legend font-bold uppercase tracking-[0.08em] text-ink-3 dark:border-night-line-strong dark:text-snow-3"
                         >
-                            {t.label}
+                            {/* A month is about 19 px wide on a phone: one letter fits, three overlap. */}
+                            <span className="sm:hidden">{t.label.charAt(0)}</span>
+                            <span className="max-sm:hidden">{t.label}</span>
                         </span>
                     ))}
                 </div>
             </div>
 
             {/* Readout of the chosen ride. */}
-            <dl className="grid content-start grid-cols-2 gap-x-6 gap-y-4 border-t-2 border-ink pt-4 lg:grid-cols-1 dark:border-snow-2">
-                <div className="col-span-2 lg:col-span-1">
-                    <dt className="font-narrow text-legend font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
-                        Sortie choisie
-                    </dt>
-                    <dd className="mt-1 font-semiwide text-xl font-extrabold capitalize text-ink tabular-nums dark:text-snow">
-                        {rideDayLabel(activeIso)}
-                    </dd>
-                    {event?.location ? (
-                        <dd className="mt-0.5 text-sm text-ink-2 dark:text-snow-2">
-                            {event.location}
-                            {event.distances ? <span className="tabular-nums"> · {event.distances} km</span> : null}
+            <div className="border-t-2 border-ink pt-4 dark:border-snow-2">
+                <dl className="grid content-start grid-cols-2 gap-x-6 gap-y-4 lg:grid-cols-1">
+                    <div className="col-span-2 lg:col-span-1">
+                        <dt className="font-narrow text-legend font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
+                            Sortie choisie
+                        </dt>
+                        <dd className="mt-1 font-semiwide text-xl font-extrabold capitalize text-ink tabular-nums dark:text-snow">
+                            {rideDayLabel(activeIso)}
                         </dd>
-                    ) : null}
-                </div>
-                <div>
-                    <dt className="font-narrow text-legend font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
-                        Présents
-                    </dt>
-                    <dd className="mt-1 font-narrow text-3xl font-extrabold text-vert-strong tabular-nums dark:text-vert-vif">
-                        {present}
-                    </dd>
-                </div>
-                {peak ? (
+                        {event?.location ? (
+                            <dd className="mt-0.5 text-sm text-ink-2 dark:text-snow-2">
+                                {event.location}
+                                {event.distances ? <span className="tabular-nums"> · {event.distances} km</span> : null}
+                            </dd>
+                        ) : null}
+                    </div>
                     <div>
                         <dt className="font-narrow text-legend font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
-                            Record
+                            Présents
                         </dt>
-                        <dd className="mt-1">
-                            <button
-                                type="button"
-                                onClick={() => onActiveChange(peak.index)}
-                                className="font-narrow text-3xl font-extrabold text-ink tabular-nums underline decoration-line-strong decoration-1 underline-offset-4 transition-colors duration-150 hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-snow dark:decoration-night-line-strong dark:hover:decoration-snow"
-                                aria-label={`Record : ${riders(peak.count)} le ${rideDayLabel(rideDates[peak.index])}, choisir cette sortie`}
-                            >
-                                {peak.count}
-                            </button>
+                        <dd className="mt-1 font-narrow text-3xl font-extrabold text-vert-strong tabular-nums dark:text-vert-vif">
+                            {present}
                         </dd>
                     </div>
-                ) : null}
-                <div className="col-span-2 lg:col-span-1">
+                    {peak ? (
+                        <div>
+                            <dt className="font-narrow text-legend font-bold uppercase tracking-[0.1em] text-ink-3 dark:text-snow-3">
+                                Record
+                            </dt>
+                            <dd className="mt-1">
+                                <button
+                                    type="button"
+                                    onClick={() => onActiveChange(peak.index)}
+                                    className="font-narrow text-3xl font-extrabold text-ink tabular-nums underline decoration-line-strong decoration-1 underline-offset-4 transition-colors duration-150 hover:decoration-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:text-snow dark:decoration-night-line-strong dark:hover:decoration-snow"
+                                    aria-label={`Record : ${riders(peak.count)} le ${rideDayLabel(rideDates[peak.index])}, choisir cette sortie`}
+                                >
+                                    {peak.count}
+                                </button>
+                            </dd>
+                        </div>
+                    ) : null}
+                </dl>
+                <div className="mt-4">
                     <Link
                         href={`/calendrier?date=${activeIso}${event ? `&event=${event.id}` : ''}`}
                         className="inline-flex min-h-11 items-center gap-1.5 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink underline decoration-1 underline-offset-4 hover:text-brand dark:text-snow dark:hover:text-brand-vif"
@@ -170,7 +174,7 @@ export function SeasonProfile({
                         Ouvrir dans le calendrier
                     </Link>
                 </div>
-            </dl>
+            </div>
         </div>
     );
 }

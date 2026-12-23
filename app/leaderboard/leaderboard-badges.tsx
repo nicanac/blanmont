@@ -92,7 +92,7 @@ export const RankMovement = ({
     const up = move === null || (move ?? 0) > 0;
     const ink = up
         ? onDark ? 'text-vert-vif' : 'text-vert dark:text-vert-vif'
-        : onDark ? 'text-brand-vif' : 'text-brand dark:text-brand-vif';
+        : onDark ? 'text-brand-soft' : 'text-brand-strong dark:text-brand-soft';
     return (
         <span title={label} className={`inline-flex items-center font-narrow text-xs font-bold tabular-nums ${ink}`}>
             <span aria-hidden="true">{move === null ? 'nouveau' : `${up ? '▲' : '▼'}${Math.abs(move ?? 0)}`}</span>
@@ -112,7 +112,7 @@ export const FidelityGradeBadge = ({
     const styles = {
         legend: 'bg-ambre/15 text-ambre-ink ring-ambre/30 dark:text-ambre',
         pillar: 'bg-vert-tint text-vert-strong ring-vert/25 dark:bg-vert/15 dark:text-vert-vif',
-        veteran: 'bg-hydro-tint text-hydro ring-hydro/25 dark:bg-hydro/15 dark:text-hydro-soft',
+        veteran: 'bg-hydro/8 text-hydro ring-hydro/25 dark:bg-hydro/15 dark:text-hydro-soft',
         faithful: 'bg-bistre-soft/25 text-bistre-ink ring-bistre/30 dark:text-bistre-soft',
         newcomer: 'bg-paper-2 text-ink-3 ring-line-strong/10 dark:bg-night-3 dark:text-snow-3 dark:ring-white/10',
     }[grade];

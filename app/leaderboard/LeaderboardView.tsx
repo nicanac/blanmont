@@ -335,7 +335,7 @@ export default function LeaderboardView({
                 >
                     <nav
                         aria-label="Sélection de la saison ou du Panthéon"
-                        className="no-scrollbar inline-flex max-w-full items-center gap-1 overflow-x-auto whitespace-nowrap border border-white/40 p-1"
+                        className="inline-flex max-w-full flex-wrap items-center gap-1 whitespace-nowrap border border-white/40 p-1"
                     >
                         {availableYears.map((year) => {
                             const isSelected = !isHallOfFame && year === selectedYear;
@@ -354,7 +354,7 @@ export default function LeaderboardView({
                             );
                         })}
                 
-                        <span className="mx-0.5 h-6 w-px bg-white/35" aria-hidden="true" />
+                        <span className="mx-0.5 h-6 w-px bg-white/35 max-sm:hidden" aria-hidden="true" />
                 
                         <Link
                             href="/leaderboard?year=all"

@@ -55,7 +55,7 @@ const MatrixLine = memo(function MatrixLine({
             <td className={`w-full px-3 py-3 @max-[44rem]:col-span-2 @max-[44rem]:col-start-2 @max-[44rem]:row-start-2 @max-[44rem]:p-0`}>
                 <CarreStrip rides={entry.rides} possible={possible} />
             </td>
-            <td className={`whitespace-nowrap py-3 pl-3 pr-4 text-right sm:pr-6 @max-[44rem]:col-start-1 @max-[44rem]:row-start-2 @max-[44rem]:p-0 @max-[44rem]:text-left`}>
+            <td className={`whitespace-nowrap py-3 pl-3 pr-4 text-right sm:pr-6 @max-[44rem]:col-start-1 @max-[44rem]:row-start-2 @max-[44rem]:p-0 @max-[44rem]:pr-2.5 @max-[44rem]:text-left`}>
                 <span className="font-narrow text-base font-bold text-ink tabular-nums dark:text-snow">
                     {entry.rides}
                     <span className={`ml-1 hidden text-xs font-semibold text-ink-3 dark:text-snow-3 @max-[44rem]:inline`}>
