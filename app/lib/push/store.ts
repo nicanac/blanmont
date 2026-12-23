@@ -5,6 +5,7 @@
  */
 import { createHash } from 'node:crypto';
 import { getAdminDatabase } from '@/app/lib/firebase/admin';
+import { vapidPublicKey } from './config';
 import { effectiveTopics, type PushTopic } from './topics';
 import type { PushSubscriptionInput } from './schema';
 
@@ -17,6 +18,8 @@ export interface StoredPushSubscription {
   endpoint: string;
   keys: { p256dh: string; auth: string };
   topics: PushTopic[];
+  /** VAPID public key the device subscribed with; missing on devices saved before 2026-12-23. */
+  vapidKey?: string;
 }
 
 export const subscriptionId = (endpoint: string): string =>
@@ -38,6 +41,8 @@ export async function saveSubscription(
     endpoint: input.endpoint,
     keys: input.keys,
     topics: input.topics,
+    // A push service only accepts the key the device subscribed with: see `deliver` in send.ts.
+    vapidKey: vapidPublicKey(),
     updatedAt: now,
     ...(existing && id in existing ? {} : { createdAt: now }),
   });
@@ -76,6 +81,7 @@ export async function listSubscriptions(memberId?: string): Promise<StoredPushSu
           topics: Array.isArray(d.topics)
             ? effectiveTopics(d.topics, typeof d.updatedAt === 'string' ? d.updatedAt : null)
             : [],
+          ...(typeof d.vapidKey === 'string' ? { vapidKey: d.vapidKey } : {}),
         },
       ];
     }),

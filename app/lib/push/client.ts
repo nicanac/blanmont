@@ -28,14 +28,30 @@ export async function currentSubscription(): Promise<PushSubscription | null> {
   return (await registration?.pushManager.getSubscription()) ?? null;
 }
 
+/**
+ * True when the browser subscribed with another VAPID key than the site's: the push service then
+ * refuses every send. Unknown (a browser that does not expose the key) counts as current.
+ */
+export function hasOutdatedKey(subscription: PushSubscription, publicKey: string): boolean {
+  const used = subscription.options?.applicationServerKey;
+  if (!used) return false;
+  const current = urlBase64ToBytes(publicKey);
+  const bytes = new Uint8Array(used);
+  return bytes.length !== current.length || bytes.some((byte, i) => byte !== current[i]);
+}
+
 /** Asks the permission, then subscribes this device. Resolves null when the permission is refused. */
 export async function subscribeDevice(publicKey: string): Promise<PushSubscription | null> {
   if ((await Notification.requestPermission()) !== 'granted') return null;
   const registration = await navigator.serviceWorker.ready;
-  return (
-    (await registration.pushManager.getSubscription()) ??
-    registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToBytes(publicKey) })
-  );
+  const existing = await registration.pushManager.getSubscription();
+  if (existing && !hasOutdatedKey(existing, publicKey)) return existing;
+  // The browser refuses a second subscription with another key until the first one is gone.
+  await existing?.unsubscribe();
+  return registration.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: urlBase64ToBytes(publicKey),
+  });
 }
 
 /** Unsubscribes this device in the browser; resolves its endpoint so the server can forget it. */

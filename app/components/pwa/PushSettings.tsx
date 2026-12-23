@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { getPushTopicsAction, removePushSubscriptionAction, savePushSubscriptionAction } from '@/app/actions/push';
 import { Button } from '@/app/components/ui/Button';
 import { isPushEnabled, vapidPublicKey } from '@/app/lib/push/config';
-import { currentSubscription, needsIosInstall, pushSupported, subscribeDevice, unsubscribeDevice } from '@/app/lib/push/client';
+import { currentSubscription, hasOutdatedKey, needsIosInstall, pushSupported, subscribeDevice, unsubscribeDevice } from '@/app/lib/push/client';
 import { PUSH_TOPICS, PUSH_TOPIC_IDS, type PushTopic } from '@/app/lib/push/topics';
 
 type State = 'loading' | 'unsupported' | 'ios' | 'denied' | 'off' | 'on';
@@ -20,6 +20,8 @@ export default function PushSettings(): React.ReactElement | null {
   const [topics, setTopics] = useState<PushTopic[]>([...PUSH_TOPIC_IDS]);
   const [saved, setSaved] = useState<PushTopic[]>([]);
   const [busy, setBusy] = useState(false);
+  /** This browser was subscribed, but the server can no longer reach it: the member must opt in again. */
+  const [lapsed, setLapsed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -34,7 +36,9 @@ export default function PushSettings(): React.ReactElement | null {
         setTopics(stored);
         setSaved(stored);
       }
-      setState(stored ? 'on' : 'off');
+      const active = Boolean(subscription && stored && !hasOutdatedKey(subscription, vapidPublicKey()));
+      setLapsed(Boolean(subscription) && !active);
+      setState(active ? 'on' : 'off');
     })().catch(() => !cancelled && setState('unsupported'));
     return () => {
       cancelled = true;
@@ -55,6 +59,7 @@ export default function PushSettings(): React.ReactElement | null {
       const result = await savePushSubscriptionAction({ endpoint, keys, topics: chosen });
       if (result.success) {
         setSaved(chosen);
+        setLapsed(false);
         setState('on');
         toast.success('Notifications enregistrées.');
       } else {
@@ -73,6 +78,7 @@ export default function PushSettings(): React.ReactElement | null {
       const endpoint = await unsubscribeDevice();
       if (endpoint) await removePushSubscriptionAction(endpoint);
       setSaved([]);
+      setLapsed(false);
       setState('off');
       toast.success('Notifications désactivées sur cet appareil.');
     } catch {
@@ -121,6 +127,11 @@ export default function PushSettings(): React.ReactElement | null {
 
       {(state === 'off' || state === 'on') && (
         <>
+          {lapsed && state === 'off' && (
+            <p className="mt-5 text-sm font-semibold text-brand dark:text-brand-soft">
+              Les notifications ne sont plus actives sur cet appareil : réactivez-les ci-dessous.
+            </p>
+          )}
           <ul className="mt-5 divide-y divide-paper-2 border-y border-line dark:divide-night-line dark:border-night-line">
             {PUSH_TOPICS.map((topic) => {
               const id = `notif-${topic.id}`;

@@ -14,6 +14,7 @@ const m = vi.hoisted(() => ({
     pushSupported: vi.fn(),
     needsIosInstall: vi.fn(),
     currentSubscription: vi.fn(),
+    hasOutdatedKey: vi.fn(),
     subscribeDevice: vi.fn(),
     unsubscribeDevice: vi.fn(),
   },
@@ -44,6 +45,7 @@ beforeEach(() => {
   m.client.needsIosInstall.mockReturnValue(false);
   m.client.pushSupported.mockReturnValue(true);
   m.client.currentSubscription.mockResolvedValue(null);
+  m.client.hasOutdatedKey.mockReturnValue(false);
   m.save.mockResolvedValue({ success: true });
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -88,6 +90,35 @@ describe('PushSettings', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Activer sur cet appareil' }));
     expect(await screen.findByText(/bloquées pour ce site/)).toBeInTheDocument();
     expect(m.save).not.toHaveBeenCalled();
+  });
+
+  it('asks to turn notifications on again when the site’s key changed, then renews', async () => {
+    m.client.currentSubscription.mockResolvedValue(subscription);
+    m.client.hasOutdatedKey.mockReturnValue(true);
+    m.client.subscribeDevice.mockResolvedValue(subscription);
+    m.topics.mockResolvedValue(['trace']);
+    render(<PushSettings />);
+    expect(await screen.findByText(/ne sont plus actives sur cet appareil/)).toBeInTheDocument();
+    // The member's earlier choice is kept.
+    expect(screen.getByRole('switch', { name: /Nouveau sondage/ })).not.toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: 'Activer sur cet appareil' }));
+    await waitFor(() =>
+      expect(m.save).toHaveBeenCalledWith(expect.objectContaining({ topics: ['trace'] }))
+    );
+    expect(screen.queryByText(/ne sont plus actives/)).not.toBeInTheDocument();
+  });
+
+  it('asks the same when the server deleted this device', async () => {
+    m.client.currentSubscription.mockResolvedValue(subscription);
+    m.topics.mockResolvedValue(null);
+    render(<PushSettings />);
+    expect(await screen.findByText(/ne sont plus actives sur cet appareil/)).toBeInTheDocument();
+  });
+
+  it('says nothing to a member who never turned notifications on', async () => {
+    render(<PushSettings />);
+    await screen.findByRole('button', { name: 'Activer sur cet appareil' });
+    expect(screen.queryByText(/ne sont plus actives/)).not.toBeInTheDocument();
   });
 
   it('loads the topics saved for this device and turns it off', async () => {

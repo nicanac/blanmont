@@ -419,13 +419,14 @@ Read once per render in the root layout (`getCachedGroupSettings`, `unstable_cac
       "endpoint": "https://fcm.googleapis.com/fcm/send/…",
       "keys": { "p256dh": "…", "auth": "…" },
       "topics": ["message", "sondage", "trace"],
+      "vapidKey": "B…(public key the device subscribed with)",
       "createdAt": "2026-12-03T09:00:00.000Z",
       "updatedAt": "2026-12-03T09:00:00.000Z"
     }
   }
 }
 ```
-One entry per device, keyed by the member and a hash of the endpoint (`app/lib/push/store.ts`); at most 10 devices a member. Written only by the push server actions for the session member, read only by `sendPush`. The rules deny every client read: the keys let anyone who holds them push to that device. A device the push service reports gone (404 / 410) is deleted on the next send. See [pwa.md](pwa.md) « Notifications ».
+One entry per device, keyed by the member and a hash of the endpoint (`app/lib/push/store.ts`); at most 10 devices a member. Written only by the push server actions for the session member, read only by `sendPush`. The rules deny every client read: the keys let anyone who holds them push to that device. A device the push service reports gone (404 / 410), or whose key it refuses while `vapidKey` is not the current one, is deleted on the next send. See [pwa.md](pwa.md) « Notifications ».
 
 ### 3.x. `/ride-review-push` — Post-ride review push markers
 ```json

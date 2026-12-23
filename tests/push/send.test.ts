@@ -69,6 +69,7 @@ describe('sendPush', () => {
   });
 
   it('deletes a subscription the push service no longer knows (404 / 410) and counts other errors', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
     listSubscriptions.mockResolvedValue([
       sub('gone', ['trace']),
       sub('missing', ['trace']),
@@ -85,12 +86,61 @@ describe('sendPush', () => {
       return { statusCode: 201 };
     });
     const result = await sendPush('trace', message);
-    expect(result).toEqual({ recipients: 4, sent: 1, removed: 2, failed: 1 });
+    expect(result).toEqual({
+      recipients: 4,
+      sent: 1,
+      removed: 2,
+      failed: 1,
+      errors: { '500': 1 },
+    });
+    expect(consoleError).toHaveBeenCalledTimes(1);
     expect(removeSubscription).toHaveBeenCalledTimes(2);
     expect(removeSubscription).toHaveBeenCalledWith(
       'm1',
       'https://fcm.googleapis.com/fcm/send/gone'
     );
+  });
+
+  describe('when the push service refuses the VAPID key', () => {
+    const refusals = [
+      ['Google', { statusCode: 403, body: 'the VAPID credentials do not correspond' }],
+      ['Mozilla', { statusCode: 401, body: 'VAPID public key mismatch' }],
+      ['Apple', { statusCode: 400, body: '{"reason":"VapidPkHashMismatch"}' }],
+    ] as const;
+
+    it.each(refusals)('%s: deletes a device that used another key or an unknown one', async (_, error) => {
+      listSubscriptions.mockResolvedValue([
+        { ...sub('other', ['trace']), vapidKey: 'old-pub' },
+        sub('unknown', ['trace']),
+      ]);
+      sendNotification.mockRejectedValue(Object.assign(new Error('refused'), error));
+      expect(await sendPush('trace', message)).toEqual({ recipients: 2, sent: 0, removed: 2, failed: 0 });
+    });
+
+    it.each(refusals)('%s: keeps a device that used the current key (the server is wrong)', async (_, error) => {
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+      listSubscriptions.mockResolvedValue([{ ...sub('phone', ['trace']), vapidKey: 'pub' }]);
+      sendNotification.mockRejectedValue(Object.assign(new Error('refused'), error));
+      const result = await sendPush('trace', message);
+      expect(result).toMatchObject({ removed: 0, failed: 1, errors: { [error.statusCode]: 1 } });
+      expect(removeSubscription).not.toHaveBeenCalled();
+      // The log names the push service, never the device's endpoint.
+      expect(consoleError.mock.calls[0].join(' ')).toContain('fcm.googleapis.com');
+      expect(consoleError.mock.calls[0].join(' ')).not.toContain('/fcm/send/');
+    });
+
+    it('keeps the device on another bad request or a network failure', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      listSubscriptions.mockResolvedValue([sub('a', ['trace']), sub('b', ['trace'])]);
+      sendNotification
+        .mockRejectedValueOnce(Object.assign(new Error('bad'), { statusCode: 400, body: 'BadTtl' }))
+        .mockRejectedValueOnce(new Error('ECONNRESET'));
+      expect(await sendPush('trace', message)).toMatchObject({
+        removed: 0,
+        failed: 2,
+        errors: { '400': 1, network: 1 },
+      });
+    });
   });
 
   it('sends a test to one member whatever the topics of their devices', async () => {
