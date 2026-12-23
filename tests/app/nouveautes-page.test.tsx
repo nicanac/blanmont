@@ -74,7 +74,7 @@ describe('ReleaseTimeline (app/features/nouveautes/components/ReleaseTimeline.ts
   it('says so when a release has no line', () => {
     render(<ReleaseTimeline releases={releases} currentVersion={null} />);
     expect(
-      within(document.getElementById('v0-2-0')!).getByText('Aucun détail publié pour cette version.')
+      within(document.getElementById('v0-2-0')!).getByText('Réglages techniques, sans changement visible sur le site.')
     ).toBeInTheDocument();
   });
 });

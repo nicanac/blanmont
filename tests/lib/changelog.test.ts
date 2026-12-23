@@ -51,7 +51,7 @@ All notable changes to **blanmont** are documented in this file.
 
 ### Changed
 - Refactor: Feature-based architecture and strict typing (\`33d3ee3\`)
-- bugfix(cors): fix issue with google image caused by cors (\`45089be\`)
+- bugfix(map-tiles): fix issue with google image caused by cors (\`45089be\`)
 
 ### Security
 - Bump a dependency (\`1234567\`)
@@ -91,7 +91,7 @@ describe('parseEntry', () => {
   });
 
   it('turns an unknown scope into a readable label and takes the first of a list', () => {
-    expect(parseEntry('bugfix(cors): fix google images', 'changed').area).toBe('Cors');
+    expect(parseEntry('bugfix(map-tiles): fix google images', 'changed').area).toBe('Map tiles');
     expect(parseEntry('feat(calendar,admin): global search', 'added').area).toBe('Calendrier');
     expect(parseEntry('feat(trace-detail): detail page', 'added').area).toBe('Parcours');
   });
