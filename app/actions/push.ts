@@ -5,7 +5,7 @@ import { requireSectionAccess } from '../lib/auth/admin-access';
 import { recordActivity } from '../lib/logging/activityLogger';
 import { isPushEnabled } from '../lib/push/config';
 import { AdminPushMessageSchema, PushSubscriptionSchema, type AdminPushMessageInput } from '../lib/push/schema';
-import { recordPushNotification, type PushNotificationRecord } from '../lib/push/history';
+import { deliveryStatus, recordPushNotification, type PushNotificationRecord } from '../lib/push/history';
 import { sendPush, type SendResult } from '../lib/push/send';
 import { getDeviceTopics, removeSubscription, saveSubscription } from '../lib/push/store';
 import type { PushTopic } from '../lib/push/topics';
@@ -55,13 +55,14 @@ export async function sendAdminPushAction(
     title,
     body,
     url: url || '/',
-    status: result.recipients > 0 && result.sent === 0 && result.failed > 0 ? 'failed' : 'sent',
+    status: deliveryStatus(result),
     kind: target === 'me' ? 'test' : 'manual',
     at: new Date().toISOString(),
     recipients: result.recipients,
     sent: result.sent,
     failed: result.failed,
     removed: result.removed,
+    errors: result.errors,
     actor: session.name,
   });
 

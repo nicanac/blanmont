@@ -138,10 +138,18 @@ through the push service of their browser. Off until both VAPID keys are set (`d
 | Back office page | `app/admin/notifications/` |
 
 - **Setup:** `npx web-push generate-vapid-keys`, then `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` in
-  Vercel (Production and Preview) and redeploy: the public key is inlined at build time. Never commit the keys.
+  Dokploy (the public key also as a build argument) and redeploy: the public key is inlined at build time. Never commit the keys.
 - **Sends run after the response** (`after()`): saving a poll or a trace never waits for, or fails because of, a push.
 - **Endpoint allow-list:** the server POSTs to each subscription's endpoint, so only the browsers' push services
   are accepted (FCM, Mozilla, Apple, Windows). Anything else is refused at save time.
+- **A subscription belongs to one VAPID key and one site address.** Changing the key pair, or moving the site to
+  another address, cuts every device: each member turns notifications on again on `/profile` (in December 2026 the
+  move from `blanmont.vercel.app` to `blanmont.nicode.eu` did both). Each device is stored with the key it used
+  (`vapidKey`). When the push service refuses the key (401, 403, or Apple's 400 `VapidPkHashMismatch`), the device
+  is deleted if it used another key or an unknown one, and kept if it used the current one, because then the
+  server's own keys are wrong.
+- **Failures** are logged with the push service's host, status and message (`[push] …`), and their status shows in
+  the history of `/admin/notifications`.
 - **iPhone / iPad:** Safari tabs have no push; the member installs the app first (the card says so).
 - **Android Chrome and desktop** work in a normal tab once the PWA flag is on.
 - One notification per topic is shown at a time (`tag`), so a burst of imported traces does not stack.

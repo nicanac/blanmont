@@ -29,10 +29,23 @@ export interface PushNotificationRecord {
   sent: number;
   failed: number;
   removed: number;
+  /** Failures by cause (HTTP status of the push service, or « network »). */
+  errors?: Record<string, number>;
   /** Admin name for manual/test, or « Automatique » for automatic/scheduled notifications. */
   actor?: string;
   /** Recurrence hint for scheduled entries (e.g. « Chaque lundi · 06h00 UTC »). */
   schedule?: string;
+}
+
+/** « failed » when there were devices to reach and none got the notification. */
+export function deliveryStatus(result: { recipients: number; sent: number }): 'sent' | 'failed' {
+  return result.recipients > 0 && result.sent === 0 ? 'failed' : 'sent';
+}
+
+function normalizeErrors(raw: unknown): Record<string, number> | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const entries = Object.entries(raw).filter((e): e is [string, number] => typeof e[1] === 'number');
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
 /** Next occurrence of Monday at `utcHour`:00 UTC strictly after `now` (weekend poll cron). */
@@ -94,6 +107,7 @@ function normalizeRecord(id: string, raw: Record<string, unknown>): PushNotifica
     sent: Number(raw.sent ?? 0) || 0,
     failed: Number(raw.failed ?? 0) || 0,
     removed: Number(raw.removed ?? 0) || 0,
+    errors: normalizeErrors(raw.errors),
     actor: typeof raw.actor === 'string' ? raw.actor : undefined,
     schedule: typeof raw.schedule === 'string' ? raw.schedule : undefined,
   };
@@ -107,7 +121,8 @@ export async function recordPushNotification(
   const record: PushNotificationRecord = { id, ...entry };
   if (isMockMode) return record;
   try {
-    await getAdminDatabase().ref(`${NODE}/${id}`).set(record);
+    // RTDB refuses undefined values (`errors` of a send without failure): drop them.
+    await getAdminDatabase().ref(`${NODE}/${id}`).set(JSON.parse(JSON.stringify(record)));
   } catch (error) {
     console.error('[push] failed to store notification history:', error);
   }
@@ -173,7 +188,7 @@ export async function listPushNotifications(limit = 100): Promise<PushNotificati
         title,
         body: typeof meta.body === 'string' ? meta.body : '',
         url: typeof meta.url === 'string' && meta.url ? meta.url : '/',
-        status: recipients > 0 && sent === 0 && failed > 0 ? 'failed' : 'sent',
+        status: deliveryStatus({ recipients, sent }),
         kind: meta.target === 'me' ? 'test' : 'manual',
         at: log.timestamp,
         recipients,

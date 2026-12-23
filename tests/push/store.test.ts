@@ -13,7 +13,10 @@ function fakeDb(existing: Record<string, unknown> | null) {
   return { ref, update };
 }
 
-beforeEach(() => vi.restoreAllMocks());
+beforeEach(() => {
+  vi.restoreAllMocks();
+  vi.stubEnv('NEXT_PUBLIC_VAPID_PUBLIC_KEY', 'pub');
+});
 
 describe('push subscription store', () => {
   it('derives a stable 32-character id from the endpoint', () => {
@@ -26,7 +29,7 @@ describe('push subscription store', () => {
     const db = fakeDb(null);
     expect(await saveSubscription('m1', input(1))).toEqual({ success: true });
     expect(db.ref).toHaveBeenCalledWith('push-subscriptions/m1');
-    expect(db.update).toHaveBeenCalledWith(expect.objectContaining({ endpoint: endpoint(1), topics: ['trace'], createdAt: expect.any(String) }));
+    expect(db.update).toHaveBeenCalledWith(expect.objectContaining({ endpoint: endpoint(1), topics: ['trace'], vapidKey: 'pub', createdAt: expect.any(String) }));
   });
 
   it('keeps the creation date when the same device changes its topics', async () => {
@@ -47,7 +50,7 @@ describe('push subscription store', () => {
     const devices = {
       m1: {
         old: { endpoint: endpoint('old'), keys: { p256dh: 'p', auth: 'a' }, topics: ['trace'], updatedAt: '2026-12-01T08:00:00.000Z' },
-        chosen: { endpoint: endpoint('chosen'), keys: { p256dh: 'p', auth: 'a' }, topics: ['trace'], updatedAt: '2026-12-08T08:00:00.000Z' },
+        chosen: { endpoint: endpoint('chosen'), keys: { p256dh: 'p', auth: 'a' }, topics: ['trace'], vapidKey: 'pub', updatedAt: '2026-12-08T08:00:00.000Z' },
         broken: { endpoint: endpoint('broken'), topics: ['trace'] },
       },
     };
@@ -58,6 +61,7 @@ describe('push subscription store', () => {
       ['old', ['trace', 'avis', 'prive']],
       ['chosen', ['trace']],
     ]);
+    expect(list.map((d) => d.vapidKey)).toEqual([undefined, 'pub']);
   });
 
   it('shows a device the topics it receives, or null when it is not subscribed', async () => {

@@ -76,6 +76,13 @@ function statusBadge(record: PushNotificationRecord): { label: string; variant: 
   return { label: 'Envoyée', variant: 'success' };
 }
 
+/** « service injoignable », « refus 403 »: why some devices got nothing. */
+function errorCauses(errors: PushNotificationRecord['errors']): string {
+  return Object.keys(errors ?? {})
+    .map((cause) => (cause === 'network' ? 'service injoignable' : `refus ${cause}`))
+    .join(', ');
+}
+
 /** Back office « Notifications »: committee messages, subscribed members, and sent/scheduled history. */
 export default function NotificationsAdmin({
   configured,
@@ -131,7 +138,8 @@ export default function NotificationsAdmin({
         return;
       }
       const { sent, recipients: totalRecipients, removed } = res.result;
-      toast.success(
+      const nobodyReached = totalRecipients > 0 && sent === 0;
+      toast[nobodyReached ? 'error' : 'success'](
         totalRecipients === 0
           ? target === 'me'
             ? 'Aucun appareil à vous : activez les notifications sur /profile.'
@@ -358,6 +366,12 @@ export default function NotificationsAdmin({
                               {item.failed > 0 && (
                                 <div className="text-xs text-brand-strong dark:text-brand-soft">
                                   {item.failed} échec{item.failed > 1 ? 's' : ''}
+                                  {item.errors ? ` (${errorCauses(item.errors)})` : ''}
+                                </div>
+                              )}
+                              {item.removed > 0 && (
+                                <div className="text-xs text-ink-2 dark:text-snow-2">
+                                  {item.removed} inscription{item.removed > 1 ? 's' : ''} expirée{item.removed > 1 ? 's' : ''}
                                 </div>
                               )}
                             </div>
