@@ -59,6 +59,9 @@ const INK2 = 'text-snow-2 group-data-[day=true]/film:text-ink-2';
 const INK3 = 'text-snow-3 group-data-[day=true]/film:text-ink-3';
 const RED = 'text-brand-soft group-data-[day=true]/film:text-brand-strong';
 const HALO = '[text-shadow:0_0_3px_var(--color-night),0_0_3px_var(--color-night),0_0_6px_var(--color-night)] group-data-[day=true]/film:[text-shadow:0_0_3px_var(--color-paper),0_0_3px_var(--color-paper),0_0_6px_var(--color-paper)]';
+/** "2026-09-20" → "20/9": short enough to stay clear of the longest month name. */
+const shortDay = (isoDate: string): string => `${Number(isoDate.slice(8, 10))}/${Number(isoDate.slice(5, 7))}`;
+
 const LABEL = `m-0 font-narrow text-[max(11px,min(2.1cqh,3.2cqw))] font-bold uppercase leading-tight tracking-[0.1em]`;
 const BODY = `m-0 text-[max(13px,min(2.7cqh,4cqw))] leading-[1.4]`;
 const DISPLAY = 'm-0 whitespace-nowrap font-extrabold uppercase leading-[0.92]';
@@ -124,7 +127,7 @@ export function lettering(data: YearFilmData, timeline: FilmTimeline, unit: numb
           (data.peakMonth === s.month
             ? '<p data-peak class="m-0 mb-[1.6cqh] inline-block rounded-full bg-vert px-[1.6em] py-[0.35em] font-narrow text-[max(11px,min(2cqh,3cqw))] font-bold uppercase tracking-[0.08em] text-white">Mois le plus fréquenté</p>'
             : '') +
-          `<p data-wide class="${DISPLAY} ${INK} ${HALO} text-[min(16cqh,7.4cqw)] group-data-[narrow=true]/film:text-[11.4cqw]">${esc(m.name)}</p>` +
+          `<p data-wide class="${DISPLAY} ${INK} ${HALO} text-[min(16cqh,6.4cqw)] group-data-[narrow=true]/film:text-[11.4cqw]">${esc(m.name)}</p>` +
           `<p data-stats class="${BODY} ${INK2} ${HALO} mt-[1.4cqh] tabular-nums">${
             s.open ? `${plural(m.rides, 'sortie', 'sorties')} · ${plural(m.attendance, 'présence', 'présences')} · ${km(m.pelotonKm)} à plusieurs` : 'Pas de sortie pointée'
           }</p></div>`
@@ -132,10 +135,10 @@ export function lettering(data: YearFilmData, timeline: FilmTimeline, unit: numb
       })
       .join('') +
     // The rides leaving, latest at the bottom.
-    `<div data-ticker class="absolute right-[5cqw] flex flex-col gap-[0.7cqh] text-right opacity-0 group-data-[narrow=true]/film:left-[5cqw] group-data-[narrow=true]/film:text-left">${Array.from(
+    `<div data-ticker class="absolute right-[5cqw] flex max-w-[36cqw] flex-col gap-[0.7cqh] text-right opacity-0 group-data-[narrow=true]/film:max-w-none group-data-[narrow=true]/film:left-[5cqw] group-data-[narrow=true]/film:text-left">${Array.from(
       { length: TICKER },
       () =>
-        `<p data-row class="m-0 truncate text-[max(12px,min(2.2cqh,3.4cqw))] leading-tight tabular-nums ${INK} ${HALO}"><span data-day-label class="mr-[0.7em] font-narrow font-bold uppercase tracking-[0.06em] ${INK3}"></span><span data-name></span><span data-km class="ml-[0.7em] ${INK2}"></span></p>`
+        `<p data-row class="m-0 flex justify-end whitespace-nowrap group-data-[narrow=true]/film:justify-start text-[max(12px,min(2.2cqh,3.4cqw))] leading-tight tabular-nums ${INK} ${HALO}"><span data-day-label class="mr-[0.7em] font-narrow font-bold uppercase tracking-[0.06em] ${INK3}"></span><span data-name class="min-w-0 truncate"></span><span data-km class="ml-[0.7em] ${INK2}"></span></p>`
     ).join('')}${hasLoops ? `<p data-loops class="${LABEL} ${INK3} ${HALO} mt-[1cqh] normal-case tracking-normal">Cercle : sortie sans tracé, à sa vraie longueur</p>` : ''}</div>` +
     records.map(recordBlock).join('') +
     // Carré Vert.
@@ -272,7 +275,7 @@ export function lettering(data: YearFilmData, timeline: FilmTimeline, unit: numb
         row.style.opacity = ride ? (easeOut(clamp01(age / 0.25)) * [1, 0.7, 0.45, 0.25][back]).toFixed(3) : '0';
         const [day, name, dist] = Array.from(row.children) as HTMLElement[];
         const texts: Array<[HTMLElement, string]> = [
-          [day, ride?.dayLabel ?? ''],
+          [day, ride ? shortDay(ride.isoDate) : ''],
           [name, ride?.name ?? ''],
           [dist, ride ? `${km(ride.distance)} · ${plural(ride.riders, 'coureur', 'coureurs')}` : ''],
         ];
