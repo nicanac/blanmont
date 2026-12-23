@@ -310,7 +310,7 @@ describe('MemberPhotosTutorialModal', () => {
 });
 
 describe('ProspectsTutorialModal', () => {
-  it('renders CRM workflow guidance with trial ride caps and mentor assignment', () => {
+  it('renders the candidate guide with trial ride caps and mentor assignment', () => {
     render(
       <ProspectsTutorialModal
         isOpen={true}
@@ -318,7 +318,7 @@ describe('ProspectsTutorialModal', () => {
       />
     );
 
-    expect(screen.getByText(/Guide du CRM Candidatures/i)).toBeInTheDocument();
+    expect(screen.getByText(/Guide des Candidatures/i)).toBeInTheDocument();
     expect(screen.getByText(/Premier Contact sous 48h/i)).toBeInTheDocument();
 
     // Switch to Pipeline tab

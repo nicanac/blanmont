@@ -207,7 +207,7 @@ export default function StatsAgSummary({ stats }: StatsAgSummaryProps): React.Re
                 Peloton Moyen
               </p>
               <p className="mt-1 text-2xl font-extrabold text-ink dark:text-snow tabular-nums font-narrow">
-                {stats.telemetry.avgPelotonSize}
+                {formatNumber(stats.telemetry.avgPelotonSize, 1)}
               </p>
               <p className="mt-1 text-xs text-ink-3 dark:text-snow-3">
                 coureurs par sortie organisée
@@ -328,7 +328,7 @@ export default function StatsAgSummary({ stats }: StatsAgSummaryProps): React.Re
                 </li>
                 <li className="flex justify-between">
                   <span>Distance moyenne d&apos;une trace :</span>
-                  <span className="font-extrabold tabular-nums font-narrow">{stats.traces.avgTraceDistance} km</span>
+                  <span className="font-extrabold tabular-nums font-narrow">{formatNumber(stats.traces.avgTraceDistance, 1)} km</span>
                 </li>
                 <li className="flex justify-between">
                   <span>Satisfaction moyenne des membres :</span>
@@ -356,7 +356,7 @@ export default function StatsAgSummary({ stats }: StatsAgSummaryProps): React.Re
                 </li>
                 <li className="flex justify-between">
                   <span>Moyenne de votes par sortie :</span>
-                  <span className="font-extrabold tabular-nums font-narrow">{stats.democracy.avgVotesPerRide} votants</span>
+                  <span className="font-extrabold tabular-nums font-narrow">{formatNumber(stats.democracy.avgVotesPerRide, 1)} votants</span>
                 </li>
               </ul>
             </div>

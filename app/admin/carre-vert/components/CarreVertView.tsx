@@ -104,7 +104,7 @@ export default function CarreVertView({ events, members, attendanceMap }: CarreV
                       : 'border-line bg-white text-ink-2 hover:border-ink dark:border-night-line dark:bg-night-2 dark:text-snow-2 dark:hover:border-snow-3'
                   )}
                 >
-                  {f === 'past' ? 'Passés' : f === 'upcoming' ? 'À venir' : 'Tous'}
+                  {f === 'past' ? 'Passées' : f === 'upcoming' ? 'À venir' : 'Toutes'}
                 </button>
               ))}
             </div>
@@ -195,7 +195,7 @@ export default function CarreVertView({ events, members, attendanceMap }: CarreV
           ) : (
             <section className={cn(adminBandClass, 'p-5 sm:p-6')}>
               <p className="text-xs text-ink-3 dark:text-snow-3">
-                Sélectionnez un événement pour gérer les présences.
+                Sélectionnez une sortie pour gérer les présences.
               </p>
             </section>
           )}

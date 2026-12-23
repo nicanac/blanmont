@@ -23,6 +23,7 @@ import { createLeaderboardEntry, updateLeaderboardEntry, type LeaderboardEntry }
 import { setEventAttendance, type AttendanceMember, type EventAttendance } from './firebase/attendance';
 
 import { ASSIGN_CREATE, ASSIGN_SKIP } from './carre-vert-season-assign';
+import { pluralize } from '@/app/utils/format';
 export { ASSIGN_CREATE, ASSIGN_SKIP };
 
 /** Row name → member id, `ASSIGN_CREATE` or `ASSIGN_SKIP`. A row the app matched on its own needs no entry. */
@@ -162,7 +163,7 @@ export async function applySeasonImport(input: ApplySeasonInput): Promise<ApplyS
   const open = unresolvedRows(sheet, entries, assignments);
   if (open.length > 0) {
     throw new Error(
-      `${open.length} ligne(s) sans membre ni décision : ${open
+      `${pluralize(open.length, 'ligne')} sans membre ni décision : ${open
         .slice(0, 5)
         .map((r) => r.rawName)
         .join(', ')}${open.length > 5 ? '…' : ''}`

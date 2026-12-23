@@ -76,7 +76,7 @@ describe('RideCalendar', () => {
     expect(groupRidesByMonth(rides)[3]).toHaveLength(2);
     render(<RideCalendar rides={rides} />);
     expect(screen.getByLabelText('avr. : 2 sorties, 20 présences')).toBeInTheDocument();
-    expect(screen.getByLabelText('janv. : 0 sorties, 0 présences')).toBeInTheDocument();
+    expect(screen.getByLabelText('janv. : 0 sortie, 0 présence')).toBeInTheDocument();
   });
 });
 

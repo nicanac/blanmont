@@ -33,7 +33,7 @@ export interface PushNotificationRecord {
   errors?: Record<string, number>;
   /** Admin name for manual/test, or « Automatique » for automatic/scheduled notifications. */
   actor?: string;
-  /** Recurrence hint for scheduled entries (e.g. « Chaque lundi · 06h00 UTC »). */
+  /** Recurrence hint for scheduled entries (e.g. « Chaque lundi à 7 h »). */
   schedule?: string;
 }
 
@@ -46,6 +46,12 @@ function normalizeErrors(raw: unknown): Record<string, number> | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const entries = Object.entries(raw).filter((e): e is [string, number] => typeof e[1] === 'number');
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
+
+/** « 7 h » in winter, « 8 h » in summer: the server's cron runs on UTC. */
+function brusselsHour(at: Date): string {
+  const hour = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Brussels', hour: 'numeric' }).format(at);
+  return `${Number(hour)} h`;
 }
 
 /** Next occurrence of Monday at `utcHour`:00 UTC strictly after `now` (weekend poll cron). */
@@ -83,7 +89,7 @@ export function buildScheduledNotifications(
       failed: 0,
       removed: 0,
       actor: 'Automatique',
-      schedule: 'Chaque lundi · 06h00 UTC',
+      schedule: `Chaque lundi à ${brusselsHour(nextPollRun)}`,
     },
   ];
 }

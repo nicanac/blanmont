@@ -60,7 +60,7 @@ export default function TelemetryTab({
                 km
               </>
             ),
-            note: <>Soit {stats.telemetry.earthLapsEquivalent} × le tour de la Terre</>,
+            note: <>Soit {formatNumber(stats.telemetry.earthLapsEquivalent, 2)} × le tour de la Terre</>,
           },
           {
             term: 'Dénivelé positif cumulé',
@@ -90,7 +90,7 @@ export default function TelemetryTab({
             note: (
               <>
                 {stats.telemetry.totalAttendances.toLocaleString('fr-BE')} présences cumulées, en
-                moyenne {stats.telemetry.avgPelotonSize} cyclos par sortie
+                moyenne {formatNumber(stats.telemetry.avgPelotonSize, 1)} cyclos par sortie
               </>
             ),
           },
@@ -236,7 +236,7 @@ export default function TelemetryTab({
             </p>
             <p className="mt-1 text-xl font-extrabold text-ink dark:text-snow font-narrow tabular-nums">
               {stats.telemetry.longestRideEvent
-                ? `${stats.telemetry.longestRideEvent.distance} km`
+                ? `${formatNumber(stats.telemetry.longestRideEvent.distance, 1)} km`
                 : '-'}
             </p>
             <p className="mt-1.5 text-xs text-ink-3 dark:text-snow-3 font-sans truncate">

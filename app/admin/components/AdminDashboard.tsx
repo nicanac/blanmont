@@ -159,7 +159,7 @@ export default function AdminDashboard({
               ),
               ...(oldestTodo ? { hint: `plus ancien ${oldestTodo.ageLabel}` } : {}),
             },
-            { term: 'Parcours', value: `${traceCount} traces`, hint: `${upcomingEvents} sous 7 j` },
+            { term: 'Parcours', value: `${traceCount} ${traceCount > 1 ? 'traces' : 'trace'}`, hint: `${upcomingEvents} sous 7 j` },
           ]}
           actionsSlot={<DashboardQuickActions />}
         />

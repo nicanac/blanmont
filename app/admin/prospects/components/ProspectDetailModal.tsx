@@ -309,7 +309,7 @@ export default function ProspectDetailModal({
           {/* Status Pipeline Selection */}
           <div className="space-y-2.5">
             <label className="text-xs font-bold uppercase tracking-wider text-ink-3 dark:text-snow-3 block font-narrow">
-              Progression du Candidat (Pipeline CRM)
+              Suivi du candidat
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {pipelineSteps.map((step) => {

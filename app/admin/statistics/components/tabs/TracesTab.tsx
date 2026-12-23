@@ -7,6 +7,7 @@ import type { ClubAggregatedStatistics } from '@/app/lib/clubStatistics';
 import type { Trace } from '@/app/types';
 import AnimatedCounter from '../AnimatedCounter';
 import { TracesDirectionChart, TracesDistanceChart } from '../StatsChartsVisualizations';
+import { formatNumber } from '@/app/utils/format';
 
 // Leaflet touches window on import: client-only.
 const StatsTracesMap = dynamic(() => import('../StatsTracesMap'), {
@@ -60,7 +61,7 @@ export default function TracesTab({
             <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 font-sans">km</span>
           </div>
           <p className="mt-2 text-xs text-ink-3 dark:text-snow-3">
-            Moyenne de {stats.traces.avgTraceDistance} km par parcours
+            Moyenne de {formatNumber(stats.traces.avgTraceDistance, 1)} km par parcours
           </p>
         </div>
 
@@ -78,7 +79,7 @@ export default function TracesTab({
             </span>
           </div>
           <p className="mt-2 text-xs text-ink-3 dark:text-snow-3">
-            Ratio de {stats.traces.avgSlopeRatio} m D+ / km
+            Ratio de {formatNumber(stats.traces.avgSlopeRatio, 1)} m D+ / km
           </p>
         </div>
 
@@ -90,7 +91,7 @@ export default function TracesTab({
             <div className="flex items-center gap-1.5">
               <StarIcon className="h-6 w-6 text-ambre fill-ambre shrink-0" />
               <span className="text-3xl font-extrabold text-ink dark:text-snow tabular-nums">
-                {stats.traces.feedbackStats.averageRating}
+                {formatNumber(stats.traces.feedbackStats.averageRating, 1)}
               </span>
             </div>
             <span className="text-xs font-semibold text-ink-3 dark:text-snow-3 font-sans">
@@ -152,7 +153,7 @@ export default function TracesTab({
                   <div className="min-w-0">
                     <p className="font-bold text-ink dark:text-snow truncate">{t.name}</p>
                     <div className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-3 dark:text-snow-3 font-narrow tabular-nums">
-                      <span className="tabular-nums font-semibold">{t.distance} km</span>
+                      <span className="tabular-nums font-semibold">{formatNumber(t.distance, 1)} km</span>
                       {t.elevation ? (
                         <>
                           <span className="text-ink-3 dark:text-snow-3">•</span>

@@ -27,10 +27,23 @@ export function decodeTraceLines(traces: Trace[]): [number, number][][] {
   return lines;
 }
 
+/** Degrees around Blanmont (about 55 km) in which a route starts to count as a club route. */
+const CLUB_AREA_DEG: [number, number] = [0.5, 0.78];
+
+/** The lines the map opens on: those that start near the club, or all of them when none does. */
+export function linesNearClub(lines: [number, number][][]): [number, number][][] {
+  const near = lines.filter(
+    ([[lat, lon]]) =>
+      Math.abs(lat - BLANMONT_CENTER[0]) < CLUB_AREA_DEG[0] &&
+      Math.abs(lon - BLANMONT_CENTER[1]) < CLUB_AREA_DEG[1]
+  );
+  return near.length > 0 ? near : lines;
+}
+
 function FitRoutes({ lines }: { lines: [number, number][][] }): null {
   const map = useMap();
   useEffect(() => {
-    const pts = lines.flat();
+    const pts = linesNearClub(lines).flat();
     if (pts.length > 1) map.fitBounds(L.latLngBounds(pts), { padding: [24, 24], maxZoom: 12 });
   }, [map, lines]);
   return null;

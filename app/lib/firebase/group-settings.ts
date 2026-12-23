@@ -7,6 +7,7 @@ import {
 } from '@/app/constants/groups';
 import { normalizeGroupSettings, groupKey } from '../groupLabels';
 import { isMockMode } from './client';
+import { leaderboardEntryMatcher, type RosterMember } from '../carre-vert-attendance';
 
 /**
  * Reads the group naming settings with the Admin SDK (server only).
@@ -48,20 +49,35 @@ export async function updateGroupSettings(settings: GroupSettings): Promise<Grou
 }
 
 /**
- * Counts how many leaderboard entries and members use each stored group code, so the
+ * People per stored group code. A member and their Carré Vert entry are one person: they count once per
+ * code, and only a code the two records disagree on keeps its own count (it is still in use).
+ */
+export function countGroupUsage(
+  leaderboard: ReadonlyArray<{ id: string; name: string; group?: unknown }>,
+  members: ReadonlyArray<RosterMember>
+): Record<string, { code: string; count: number }> {
+  const people = new Map<string, { code: string; ids: Set<string> }>();
+  const add = (raw: unknown, person: string): void => {
+    if (typeof raw !== 'string' || !raw.trim()) return;
+    const key = groupKey(raw);
+    if (key === 'ALL') return; // sync placeholder, not a real group
+    const seen = people.get(key) ?? { code: raw.trim(), ids: new Set<string>() };
+    seen.ids.add(person);
+    people.set(key, seen);
+  };
+  const entryOf = leaderboardEntryMatcher(leaderboard, members);
+  for (const entry of leaderboard) add(entry.group, entry.id);
+  for (const m of members) add(m.preferredGroup, entryOf(m.id, m.name ?? '') ?? `member:${m.id}`);
+  return Object.fromEntries([...people].map(([key, { code, ids }]) => [key, { code, count: ids.size }]));
+}
+
+/**
+ * Counts how many people use each stored group code, so the
  * admin screen can list every code actually present in the data (including ones that
  * are not configured yet). Keys are normalized codes (see `groupKey`).
  */
 export async function getGroupUsage(): Promise<Record<string, { code: string; count: number }>> {
-  const usage: Record<string, { code: string; count: number }> = {};
-  const add = (raw: unknown): void => {
-    if (typeof raw !== 'string' || !raw.trim()) return;
-    const key = groupKey(raw);
-    if (key === 'ALL') return; // sync placeholder, not a real group
-    usage[key] = { code: usage[key]?.code ?? raw.trim(), count: (usage[key]?.count ?? 0) + 1 };
-  };
-
-  if (isMockMode) return usage;
+  if (isMockMode) return {};
   try {
     const { getAdminDatabase } = await import('./admin');
     const db = getAdminDatabase();
@@ -69,14 +85,14 @@ export async function getGroupUsage(): Promise<Record<string, { code: string; co
       db.ref('leaderboard').once('value'),
       db.ref('members').once('value'),
     ]);
-    Object.values((leaderboard.val() ?? {}) as Record<string, { group?: unknown }>).forEach((e) =>
-      add(e?.group)
-    );
-    Object.values((members.val() ?? {}) as Record<string, { preferredGroup?: unknown }>).forEach(
-      (m) => add(m?.preferredGroup)
-    );
+    // The key is the id (a record may hold none); a record without a name matches nobody.
+    const rows = <T>(snapshot: { val: () => unknown }): T[] =>
+      Object.entries((snapshot.val() ?? {}) as Record<string, object | null>).flatMap(([id, row]) =>
+        row ? [{ name: '', ...row, id } as T] : []
+      );
+    return countGroupUsage(rows(leaderboard), rows(members));
   } catch (error) {
     console.error('Error computing group usage:', error);
+    return {};
   }
-  return usage;
 }

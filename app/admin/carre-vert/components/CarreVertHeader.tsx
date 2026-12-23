@@ -7,6 +7,7 @@ import CarreVertTutorialModal from './CarreVertTutorialModal';
 import { useAdminTours } from '../../components/tours/adminTours';
 import AdminPageHeader from '@/app/admin/components/AdminPageHeader';
 import { clubSeasonYear } from '@/app/lib/member-pass';
+import { pluralize } from '@/app/utils/format';
 
 interface CarreVertHeaderProps {
   eventCount?: number;
@@ -35,8 +36,8 @@ export default function CarreVertHeader({
       ? [
           {
             term: 'Effectifs',
-            value: `${memberCount} membres`,
-            hint: `${eventCount} sorties au calendrier`,
+            value: `${pluralize(memberCount, 'personne')} au classement`,
+            hint: `${pluralize(eventCount, 'sortie')} au calendrier`,
           },
         ]
       : []),

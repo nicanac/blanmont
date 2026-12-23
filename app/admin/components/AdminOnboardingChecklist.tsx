@@ -19,6 +19,7 @@ import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { groupSummaryText } from '@/app/lib/groupSummary';
 import { humanizePollTitle } from '@/app/lib/pollTitle';
 import { CheckCircleIcon as CheckCircleSolidIcon } from '@heroicons/react/24/solid';
+import { pluralize } from '@/app/utils/format';
 
 export interface AdminOnboardingChecklistProps {
   hasActivePoll: boolean;
@@ -97,7 +98,7 @@ export default function AdminOnboardingChecklist({
       icon: CalendarDaysIcon,
       autoCompleted: hasUpcomingEvents,
       statusBadge: hasUpcomingEvents
-        ? `${upcomingEventsCount} sortie(s) programmée(s)`
+        ? pluralize(upcomingEventsCount, 'sortie programmée', 'sorties programmées')
         : 'Aucune sortie programmée',
     },
     {
@@ -111,7 +112,7 @@ export default function AdminOnboardingChecklist({
       actionLabel: 'Consulter l’annuaire',
       icon: UsersIcon,
       autoCompleted: hasMembers,
-      statusBadge: hasMembers ? `${totalMembers} membres enregistrés` : 'Annuaire vide',
+      statusBadge: hasMembers ? pluralize(totalMembers, 'membre enregistré', 'membres enregistrés') : 'Annuaire vide',
     },
     {
       id: 'blog',
@@ -124,7 +125,7 @@ export default function AdminOnboardingChecklist({
       actionLabel: 'Rédiger une news',
       icon: DocumentTextIcon,
       autoCompleted: hasBlogPosts,
-      statusBadge: hasBlogPosts ? `${totalBlogPosts} article(s) en ligne` : 'Aucun article publié',
+      statusBadge: hasBlogPosts ? `${pluralize(totalBlogPosts, 'article')} en ligne` : 'Aucun article publié',
     },
     {
       id: 'gear',

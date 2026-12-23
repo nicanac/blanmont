@@ -199,6 +199,8 @@ export function getAdminBreadcrumbs(pathname: string): AdminCrumb[] {
     crumbs.push({ label: 'Planificateur' });
   } else if (path === '/admin/events/import') {
     crumbs.push({ label: 'Import du calendrier' });
+  } else if (path === '/admin/carre-vert/import') {
+    crumbs.push({ label: 'Import de la saison' });
   } else if (path === '/admin/events/prefill') {
     crumbs.push({ label: 'Préremplir le calendrier' });
   } else if (path === '/admin/affiliations/formulaire') {

@@ -172,12 +172,12 @@ describe('clubStatistics library', () => {
       expect(stats.democracy.popularTraces[0].traceName).toBe('Boucle Méhaigne');
 
       // Administration
-      expect(stats.administration.cotisationComplianceRate).toBe(75); // 2 paid + 1 exempt out of 4 = 75%
+      expect(stats.administration.cotisationComplianceRate).toBe(67); // 2 paid of the 3 who owe a fee
       expect(stats.administration.stravaAdoptionRate).toBe(25); // 1 out of 4 = 25%
       expect(stats.administration.cotisationHonorary).toBe(0);
     });
 
-    it('counts a Membre d\'Honneur as settled, not as pending (#362)', () => {
+    it('counts a Membre d\'Honneur neither as paid nor as pending (#362)', () => {
       const stats = computeClubStatistics({
         entries: mockEntries,
         events: mockEvents,
@@ -195,7 +195,8 @@ describe('clubStatistics library', () => {
 
       expect(stats.administration.cotisationHonorary).toBe(1);
       expect(stats.administration.cotisationPending).toBe(1);
-      expect(stats.administration.cotisationComplianceRate).toBe(80); // 2 paid + 1 exempt + 1 honorary of 5
+      expect(stats.administration.cotisationComplianceRate).toBe(67); // still 2 of 3: an honorary member owes nothing
+      expect(stats.administration.cotisationPaid).toBe(2);
     });
 
     it('generates valid CSV strings', () => {
