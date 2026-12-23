@@ -31,7 +31,7 @@ export default function StickySummaryBar({
   onSync?: () => void;
 }): React.ReactElement {
   return (
-    <div className={cn(adminBandClass, 'sticky bottom-0 z-30 px-4 py-3')}>
+    <div data-bottom-bar className={cn(adminBandClass, 'sticky bottom-0 z-30 px-4 py-3')}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
           <p className="flex items-center gap-2 text-xs">

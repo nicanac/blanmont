@@ -109,7 +109,7 @@ export default function MemberFormFields({
                 id="lastName"
                 required
                 autoComplete="family-name"
-                placeholder={isNew ? 'ex: Szustak' : undefined}
+                placeholder={isNew ? 'Nom de famille' : undefined}
                 value={value.lastName}
                 onChange={(e) => onChange({ lastName: e.target.value })}
                 className={adminInputClass}
@@ -124,7 +124,7 @@ export default function MemberFormFields({
                 id="firstName"
                 required
                 autoComplete="given-name"
-                placeholder={isNew ? 'ex: Lucien' : undefined}
+                placeholder={isNew ? 'Prénom' : undefined}
                 value={value.firstName}
                 onChange={(e) => onChange({ firstName: e.target.value })}
                 className={adminInputClass}

@@ -13,6 +13,7 @@ import MemberFormFields, {
 } from '../../components/MemberFormFields';
 import { Spinner } from '@/app/components/ui/Spinner';
 import { composeMemberName, memberNameParts } from '@/app/lib/member-name';
+import { isValidPhotoUrl } from '@/app/features/members/lib/directory';
 
 interface EditMemberPageProps {
   params: Promise<{ id: string }>;
@@ -40,7 +41,8 @@ export default function EditMemberPage({ params }: EditMemberPageProps): React.R
             email: data.email || '',
             phone: data.phone || '',
             bio: data.bio || '',
-            photoUrl: data.photoUrl || '',
+            // A placeholder image is not a portrait: the field starts empty.
+            photoUrl: isValidPhotoUrl(data.photoUrl) ? data.photoUrl : '',
             photoPosition: data.photoPosition || 'center center',
             stravaId: data.stravaId || '',
             role: data.role || ['Member'],

@@ -48,6 +48,8 @@ import { SortableTh, TableSortPicker, TableSortStatus } from '../../components/S
 import type { SortColumns } from '../../components/table-sort';
 import { memberNameParts } from '@/app/lib/member-name';
 import { canOptimizeImage } from '@/app/lib/image-optimizable';
+import { isValidPhotoUrl } from '@/app/features/members/lib/directory';
+import { pluralize } from '@/app/utils/format';
 
 const PHOTO_SORT_COLUMNS: SortColumns<Member, 'membre'> = {
   membre: {
@@ -65,23 +67,6 @@ interface MemberPhotosManagerProps {
 
 type RoleFilter = 'all' | 'with-photo' | 'bureau' | 'capitaines' | 'without-photo';
 type ViewMode = 'grid' | 'table';
-
-function isValidPhotoUrl(url?: string): boolean {
-  if (!url) return false;
-  const trimmed = url.trim().toLowerCase();
-  if (
-    !trimmed ||
-    trimmed.includes('placehold.co') ||
-    trimmed.includes('via.placeholder') ||
-    trimmed.includes('placeholder') ||
-    trimmed.includes('default-avatar') ||
-    trimmed === 'null' ||
-    trimmed === 'undefined'
-  ) {
-    return false;
-  }
-  return true;
-}
 
 function getInitials(name: string): string {
   if (!name) return 'CC';
@@ -314,7 +299,7 @@ export default function MemberPhotosManager({
     if (modifiedIds.size === 0) return;
 
     setIsSavingAll(true);
-    const toastId = toast.loading(`Enregistrement de ${modifiedIds.size} membre(s)...`);
+    const toastId = toast.loading(`Enregistrement de ${pluralize(modifiedIds.size, 'membre')}…`);
 
     try {
       const promises = Array.from(modifiedIds).map(async (id) => {
@@ -505,7 +490,7 @@ export default function MemberPhotosManager({
         {viewMode === 'grid' ? (
           <ul
             id="member-photos-grid-section"
-            className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+            className="grid grid-cols-1 gap-3 p-5 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6"
           >
             {filteredMembers.map((member) => {
               const hasPhoto = isValidPhotoUrl(member.photoUrl) && !brokenImages[member.id];
@@ -530,7 +515,7 @@ export default function MemberPhotosManager({
                           alt={member.name}
                           fill
                           unoptimized={!canOptimizeImage(member.photoUrl)}
-                          sizes="(max-width: 640px) 50vw, (max-width: 1280px) 25vw, 16vw"
+                          sizes="(max-width: 479px) 100vw, (max-width: 767px) 50vw, (max-width: 1279px) 33vw, 20vw"
                           style={{ objectPosition: member.photoPosition || 'center center' }}
                           onError={() => setBrokenImages((prev) => ({ ...prev, [member.id]: true }))}
                           className="object-cover"
@@ -568,7 +553,7 @@ export default function MemberPhotosManager({
                     {hasPhoto ? (
                       <>
                         <div className="space-y-1.5">
-                          <div className="flex gap-1">
+                          <div className="flex flex-wrap gap-1">
                             {VERTICAL_PRESETS.map((preset) => {
                               const selected = Math.abs(currentY - preset.percent) <= 12;
                               return (
@@ -603,7 +588,7 @@ export default function MemberPhotosManager({
                           />
                         </div>
 
-                        <div className="mt-auto flex items-center justify-between gap-2 border-t border-line pt-2 dark:border-night-line">
+                        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-line pt-2 dark:border-night-line">
                           <div className="flex items-center gap-3">
                             <button type="button" onClick={() => handleOpenRecrop(member.id)} className={adminQuietLinkClass}>
                               Recadrer
@@ -849,10 +834,11 @@ export default function MemberPhotosManager({
       {modifiedIds.size > 0 && (
         <div
           role="status"
+          data-bottom-bar
           className="fixed bottom-4 right-4 z-40 flex items-center gap-4 rounded-md border-t-2 border-brand bg-night-2 px-4 py-3 text-white shadow-lg"
         >
           <p className="font-narrow text-xs font-bold uppercase tracking-wider">
-            {modifiedIds.size} modification(s) en attente
+            {pluralize(modifiedIds.size, 'modification')} en attente
           </p>
           <button
             type="button"

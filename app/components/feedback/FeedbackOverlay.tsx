@@ -121,7 +121,8 @@ export default function FeedbackOverlay(): React.ReactElement {
             data-feedback-ignore
             onClick={start}
             aria-label="Donner un avis"
-            className="fixed bottom-4 right-4 z-40 inline-flex size-11 items-center justify-center rounded-sm border border-brand bg-brand text-white hover:bg-brand-vif focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            // Above the save and summary bars of the back office, which mark themselves with data-bottom-bar.
+            className="fixed bottom-4 right-4 [body:has([data-bottom-bar])_&]:bottom-32 z-40 inline-flex size-11 items-center justify-center rounded-sm border border-brand bg-brand text-white hover:bg-brand-vif focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           >
             <ChatBubbleBottomCenterTextIcon className="h-5 w-5" aria-hidden="true" />
           </button>
