@@ -9,24 +9,11 @@ import {
   validateManualRideTraceUrl,
 } from '@/app/lib/event-trace-catalog';
 import { rideTraceFields } from '@/app/lib/ride-traces';
-import { RecordIdSchema } from '@/app/lib/validation';
+import { RecordIdSchema, rideDayError } from '@/app/lib/validation';
 import type { CalendarEvent } from '@/app/types';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
-}
-
-/**
- * The stored ride when a partial edit does not carry its place and day (they name a new catalog
- * trace, #263). Like the catalogue itself, that read never blocks the ride's save.
- */
-async function storedRide(id: string, fields: Record<string, unknown>): Promise<Partial<CalendarEvent> | null> {
-  if (fields.location !== undefined && fields.isoDate !== undefined) return null;
-  try {
-    return (await getAdminDatabase().ref(`calendar-events/${id}`).once('value')).val() as Partial<CalendarEvent> | null;
-  } catch {
-    return null;
-  }
 }
 
 export async function GET(request: NextRequest, context: RouteContext): Promise<NextResponse> {
@@ -75,11 +62,20 @@ export async function PUT(request: NextRequest, context: RouteContext): Promise<
     delete fields.traceLabel;
     delete fields.extraTraces;
     const db = getAdminDatabase();
+    // `update` on a missing record would create a half-empty ride.
+    const current = (await db.ref(`calendar-events/${id}`).once('value')).val() as Partial<CalendarEvent> | null;
+    if (!current) return NextResponse.json({ error: 'Cette sortie n’existe plus.' }, { status: 404 });
+    // An unusual time stored before this check does not block an edit of the rest.
+    const dayError = rideDayError({
+      isoDate: fields.isoDate,
+      departure: fields.departure === current.departure ? undefined : fields.departure,
+    });
+    if (dayError) return NextResponse.json({ error: dayError }, { status: 400 });
 
     if ('traces' in data) {
       // The whole list of the ride's traces, one per group or distance: the first is the main
       // one (`gpxUrl`, `traceId`, `traceLabel`), the others `extraTraces` (null removes them).
-      const ride = { ...(await storedRide(id, fields)), ...fields } as Partial<CalendarEvent>;
+      const ride = { ...current, ...fields } as Partial<CalendarEvent>;
       const resolved = await resolveRideTraces(data.traces, ride);
       if (!resolved.ok) {
         return NextResponse.json({ error: resolved.error }, { status: resolved.status });
@@ -103,7 +99,7 @@ export async function PUT(request: NextRequest, context: RouteContext): Promise<
         return NextResponse.json({ error: linkError }, { status: 400 });
       }
       // A link typed by hand joins the club catalogue and the ride follows that trace (#263).
-      const linked = await linkRideToCatalog({ ...(await storedRide(id, fields)), ...fields });
+      const linked = await linkRideToCatalog({ ...current, ...fields });
       if (linked) Object.assign(fields, { traceId: linked.traceId, gpxUrl: linked.gpxUrl });
     }
 

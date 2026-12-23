@@ -13,6 +13,11 @@ import { emptyRideTraceRow } from '@/app/lib/ride-traces';
 import AdminPageHeader from '../../components/AdminPageHeader';
 import AdminFormActions from '../../components/AdminFormActions';
 
+interface SameDayRide {
+  location?: string;
+  departure?: string;
+}
+
 export default function NewEventPage(): React.ReactElement {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -20,6 +25,13 @@ export default function NewEventPage(): React.ReactElement {
   // One trace per group or distance; the first is the ride's main trace.
   const [traces, setTraces] = useState<EventTraceValue[]>(() => [emptyRideTraceRow()]);
   const [liveBlocked, setLiveBlocked] = useState<Record<number, string>>({});
+
+  const save = (allowSameDay: boolean): Promise<Response> =>
+    fetch('/api/admin/events', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...formData, traces, allowSameDay }),
+    });
 
   const handleSubmit = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
@@ -32,11 +44,14 @@ export default function NewEventPage(): React.ReactElement {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch('/api/admin/events', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, traces }),
-      });
+      let response = await save(false);
+      if (response.status === 409) {
+        // Another ride is already on that day: the officer decides whether this is a second one.
+        const { sameDay = [] } = (await response.json().catch(() => ({}))) as { sameDay?: SameDayRide[] };
+        const list = sameDay.map((r) => [r.location, r.departure].filter(Boolean).join(', ')).join(' ; ');
+        if (!window.confirm(`Une sortie existe déjà ce jour-là (${list}). Créer quand même une deuxième sortie ?`)) return;
+        response = await save(true);
+      }
 
       if (response.ok) {
         toast.success('Événement créé avec succès !');

@@ -136,6 +136,7 @@ describe('YearPlanner', () => {
       group: 'Blanmont',
       remarks: '',
       alternative: 'Sortie VTT si pluie',
+      allowSameDay: true,
     });
     await waitFor(() =>
       expect(
@@ -242,6 +243,7 @@ describe('YearPlanner copy and paste', () => {
       alternative: '',
       address: 'Place de la gare',
       traces: [{ gpxUrl: 'https://x/y.gpx' }],
+      allowSameDay: true,
     });
     await waitFor(() =>
       expect(cellOf('2027-03-13')).toHaveAccessibleName(

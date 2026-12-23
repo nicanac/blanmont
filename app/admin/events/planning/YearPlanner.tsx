@@ -164,7 +164,8 @@ export default function YearPlanner({ year, initialEvents, todayIso }: YearPlann
           const response = await fetch('/api/admin/events', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(clipToBody(ride, iso)),
+            // The grid shows what the day already holds: a second ride there is a choice.
+            body: JSON.stringify({ ...clipToBody(ride, iso), allowSameDay: true }),
           });
           const result = (await response.json().catch(() => null)) as { id?: string; error?: string } | null;
           if (!response.ok || !result?.id) {

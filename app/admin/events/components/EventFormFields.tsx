@@ -100,7 +100,7 @@ export default function EventFormFields({
               value={value.departure}
               onChange={set('departure')}
               className={adminInputClass}
-              placeholder="09:00"
+              placeholder="8h30"
             />
           </div>
 

@@ -199,7 +199,8 @@ export default function DaySheet({
         const response = await fetch('/api/admin/events', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(body),
+          // The sheet lists the day's rides above the form: a second one is a choice.
+          body: JSON.stringify({ ...body, allowSameDay: true }),
         });
         const result = (await response.json().catch(() => null)) as { id?: string; error?: string } | null;
         if (!response.ok || !result?.id) {

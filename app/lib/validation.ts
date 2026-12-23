@@ -6,6 +6,7 @@ import {
   GROUP_MAX_COUNT,
 } from '@/app/constants/groups';
 import { CONTACT_STATUS_IDS, CONTACT_TOPIC_IDS } from '@/app/constants/contact';
+import { isDepartureText } from '@/app/lib/weekendSchedule';
 import { APP_WIDGET_IDS, type AppWidgetId } from '@/app/lib/app-dashboard';
 import { KEY_POINT_KINDS, KEY_POINT_NAME_MAX, MAX_KEY_POINTS } from '@/app/features/planner/lib/key-points';
 import {
@@ -493,6 +494,18 @@ export const GroupSettingsSchema = z
   });
 
 export type GroupSettingsInput = z.infer<typeof GroupSettingsSchema>;
+
+/** French reason to refuse a ride's day or departure time typed in the admin, or null when both are fine. */
+export function rideDayError(ride: { isoDate?: unknown; departure?: unknown }): string | null {
+  if (ride.isoDate !== undefined && !z.iso.date().safeParse(ride.isoDate).success) {
+    return 'Indiquez la date de la sortie.';
+  }
+  const departure = typeof ride.departure === 'string' ? ride.departure.trim() : '';
+  if (departure && !isDepartureText(departure)) {
+    return 'Heure de départ invalide : écrivez-la comme « 8h30 » ou « 13h00 ».';
+  }
+  return null;
+}
 
 // === Contact Request validation ===
 

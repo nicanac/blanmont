@@ -29,7 +29,9 @@ const authorize = (): void => {
  * Admin SDK stub: reads answer from `data` by path; writes are recorded. `set` is the new
  * event's write (push), `setAt(path, value)` a write at a path (a new catalog trace).
  */
-function stubDatabase(data: Record<string, unknown>) {
+function stubDatabase(stored: Record<string, unknown>) {
+  // The ride the PUT tests edit is on record.
+  const data: Record<string, unknown> = { 'calendar-events/event-1': { location: 'Blanmont' }, ...stored };
   const update = vi.fn().mockResolvedValue(undefined);
   const set = vi.fn().mockResolvedValue(undefined);
   const setAt = vi.fn().mockResolvedValue(undefined);

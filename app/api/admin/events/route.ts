@@ -10,6 +10,8 @@ import {
   validateManualRideTraceUrl,
 } from '@/app/lib/event-trace-catalog';
 import { rideTraceFields } from '@/app/lib/ride-traces';
+import { getCalendarEvents } from '@/app/lib/firebase/calendar';
+import { rideDayError } from '@/app/lib/validation';
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const authCheck = await verifySectionRequest(request, 'events');
@@ -19,7 +21,24 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   try {
     const data = await request.json();
+    const dayError = rideDayError({ isoDate: data.isoDate ?? '', departure: data.departure });
+    if (dayError) return NextResponse.json({ error: dayError }, { status: 400 });
     const db = getAdminDatabase();
+
+    if (data.allowSameDay !== true) {
+      // Two rides on one day happen (road and mountain bike), but more often it is the same one typed
+      // twice: the form shows what is already there and asks.
+      const sameDay = (await getCalendarEvents()).filter((e) => e.isoDate === data.isoDate);
+      if (sameDay.length > 0) {
+        return NextResponse.json(
+          {
+            error: 'Une sortie existe déjà ce jour-là.',
+            sameDay: sameDay.map((e) => ({ location: e.location, departure: e.departure })),
+          },
+          { status: 409 }
+        );
+      }
+    }
 
     const eventsRef = db.ref('calendar-events');
     const newEventRef = eventsRef.push();
