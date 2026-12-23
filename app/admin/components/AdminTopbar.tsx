@@ -24,6 +24,7 @@ import ThemeToggle from '@/app/components/layout/ThemeToggle';
 import { PanelLeft } from '@/app/components/ui/Sidebar';
 import { canOpenAdminPath, type MyAdminAccess } from '@/app/constants/admin-sections';
 import { primaryRoleLabel, rolesLabel } from '@/app/constants/roles';
+import { useIsMac } from '@/app/hooks/useIsMac';
 
 /**
  * One box for every control of the bar: a 44px target on phones, 36px from sm (a square unless the
@@ -61,6 +62,8 @@ export default function AdminTopbar({
   const { user } = useAuth();
   const [isNewMenuOpen, setIsNewMenuOpen] = useState(false);
   const newMenuRef = useRef<HTMLDivElement>(null);
+  const newButtonRef = useRef<HTMLButtonElement>(null);
+  const searchShortcut = useIsMac() ? '⌘K' : 'Ctrl+K';
 
   // Close "+ Nouveau" menu when clicking outside
   useEffect(() => {
@@ -72,6 +75,18 @@ export default function AdminTopbar({
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  // Escape closes it and gives the focus back to its button
+  useEffect(() => {
+    if (!isNewMenuOpen) return;
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return;
+      setIsNewMenuOpen(false);
+      newButtonRef.current?.focus();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isNewMenuOpen]);
 
   // Trail from the sidebar labels (admin-nav.ts): same names as the sidebar and the page titles.
   const breadcrumbs = React.useMemo(() => getAdminBreadcrumbs(pathname), [pathname]);
@@ -205,12 +220,12 @@ export default function AdminTopbar({
           type="button"
           onClick={onOpenCommandPalette}
           className={`${CONTROL_BOX} ${CONTROL_FRAME} gap-2 xl:px-3`}
-          title="Rechercher (⌘K)"
+          title={`Rechercher (${searchShortcut})`}
         >
           <MagnifyingGlassIcon className="h-4 w-4" aria-hidden="true" />
           <span className="hidden text-xs font-medium xl:inline">Rechercher…</span>
           <kbd className="hidden h-5 items-center rounded-sm border border-line bg-paper px-1.5 font-mono text-xs leading-none text-ink-3 xl:inline-flex dark:border-night-line-strong dark:bg-night-line dark:text-snow-3">
-            ⌘K
+            {searchShortcut}
           </kbd>
         </button>
 
@@ -218,6 +233,7 @@ export default function AdminTopbar({
         {quickActions.length > 0 && (
           <div className="relative" ref={newMenuRef}>
             <button
+              ref={newButtonRef}
               type="button"
               onClick={() => setIsNewMenuOpen((prev) => !prev)}
               aria-label="Nouveau"

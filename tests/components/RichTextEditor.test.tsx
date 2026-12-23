@@ -36,8 +36,8 @@ describe('RichTextEditor component', () => {
     render(<RichTextEditor value="<p>Test</p>" onChange={handleChange} />);
 
     expect(screen.getByRole('button', { name: /mettre en gras/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /format titre h2/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /format paragraphe/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^titre h2$/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^texte$/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /liste à puces/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /insérer une image cloudinary/i })).toBeInTheDocument();
 
@@ -54,7 +54,7 @@ describe('RichTextEditor component', () => {
     fireEvent.click(boldBtn);
     expect(document.execCommand).toHaveBeenCalledWith('bold', false, undefined);
 
-    const h2Btn = screen.getByRole('button', { name: /format titre h2/i });
+    const h2Btn = screen.getByRole('button', { name: /^titre h2$/i });
     fireEvent.click(h2Btn);
     expect(document.execCommand).toHaveBeenCalledWith('formatBlock', false, '<h2>');
   });

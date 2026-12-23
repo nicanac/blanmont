@@ -29,6 +29,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { JerseyIcon, TrophySquareIcon } from '@/app/components/ui/CyclingIcons';
 import { canOpenAdminPath, type MyAdminAccess } from '@/app/constants/admin-sections';
+import { useFocusTrap } from '@/app/hooks/useFocusTrap';
 import { listMemberNamesAction } from '../members/actions';
 
 export interface CommandItem {
@@ -342,6 +343,8 @@ function CommandPaletteModal({ onClose, access }: Omit<AdminCommandPaletteProps,
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  // Escape, Tab kept inside, and the focus given back to where it was
+  const dialogRef = useFocusTrap<HTMLDivElement>({ isOpen: true, onClose, initialFocusRef: inputRef });
 
   // Auto-focus input on mount
   useEffect(() => {
@@ -395,10 +398,7 @@ function CommandPaletteModal({ onClose, access }: Omit<AdminCommandPaletteProps,
   // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      } else if (e.key === 'ArrowDown') {
+      if (e.key === 'ArrowDown') {
         e.preventDefault();
         setSelectedIndex((prev) => (filteredItems.length > 0 ? (prev + 1) % filteredItems.length : 0));
       } else if (e.key === 'ArrowUp') {
@@ -414,10 +414,11 @@ function CommandPaletteModal({ onClose, access }: Omit<AdminCommandPaletteProps,
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [filteredItems, selectedIndex, handleSelect, onClose]);
+  }, [filteredItems, selectedIndex, handleSelect]);
 
   return (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label="Palette de commandes administrateur"
@@ -525,7 +526,7 @@ function CommandPaletteModal({ onClose, access }: Omit<AdminCommandPaletteProps,
         </div>
 
         {/* Footer shortcuts hint */}
-        <div className="flex items-center justify-between px-4 py-2.5 border-t border-line dark:border-night-line bg-paper-2 dark:bg-night text-xs text-ink-3 dark:text-snow-3">
+        <div className="hidden items-center px-4 py-2.5 border-t sm:flex border-line dark:border-night-line bg-paper-2 dark:bg-night text-xs text-ink-3 dark:text-snow-3">
           <div className="flex items-center gap-4">
             <span className="inline-flex items-center gap-1">
               <kbd className="px-1.5 py-0.5 rounded-xs bg-paper dark:bg-night-2 border border-line dark:border-night-line font-mono text-xs text-ink dark:text-snow-2">↑</kbd>
@@ -537,11 +538,10 @@ function CommandPaletteModal({ onClose, access }: Omit<AdminCommandPaletteProps,
               Ouvrir
             </span>
             <span className="inline-flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 rounded-xs bg-paper dark:bg-night-2 border border-line dark:border-night-line font-mono text-xs text-ink dark:text-snow-2">Esc</kbd>
+              <kbd className="px-1.5 py-0.5 rounded-xs bg-paper dark:bg-night-2 border border-line dark:border-night-line font-mono text-xs text-ink dark:text-snow-2">Échap</kbd>
               Fermer
             </span>
           </div>
-          <span className="font-semibold text-ink-3 dark:text-snow-3 font-narrow tabular-nums text-xs">CC Blanmont Command</span>
         </div>
       </div>
     </div>

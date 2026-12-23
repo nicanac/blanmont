@@ -34,6 +34,28 @@ describe('useFocusTrap', () => {
     document.body.style.overflow = '';
   });
 
+  it('gives the focus back to the opener on close, and not at each render', () => {
+    const opener = document.createElement('button');
+    document.body.appendChild(opener);
+    opener.focus();
+    const { result, rerender } = renderHook(({ isOpen }) => useFocusTrap({ isOpen, onClose: () => {} }), {
+      initialProps: { isOpen: true },
+    });
+    (result.current as any).current = container;
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    btn2.focus();
+    rerender({ isOpen: true }); // a new onClose function
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    expect(document.activeElement).toBe(btn2);
+    rerender({ isOpen: false });
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+  });
+
   it('does not lock scroll or focus when isOpen is false', () => {
     const onClose = vi.fn();
     const { result } = renderHook(() =>

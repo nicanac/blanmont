@@ -139,3 +139,20 @@ describe('AdminTopbar « Nouveau » menu', () => {
     expect(screen.queryByRole('button', { name: 'Nouveau' })).toBeNull();
   });
 });
+
+describe('AdminTopbar keyboard', () => {
+  it('closes « Nouveau » on Escape and gives the focus back to its button', () => {
+    renderTopbar();
+    const button = screen.getByRole('button', { name: 'Nouveau' });
+    fireEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(button).toHaveFocus();
+  });
+
+  it('prints the search shortcut of the computer in use', () => {
+    renderTopbar();
+    expect(screen.getByTitle('Rechercher (Ctrl+K)')).toBeInTheDocument();
+  });
+});
