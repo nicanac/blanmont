@@ -21,6 +21,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.164.0] - 2026-12-25
+
+### Added
+- feat(brevet): « Le Brevet du comité » teaches the whole back office: 24 short stages in the real pages on an invented club, an exam and a diploma (#652) (`d15c18f0`)
 ## [0.163.0] - 2026-12-25
 
 ### Added
