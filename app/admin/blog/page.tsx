@@ -1,5 +1,5 @@
 import React from 'react';
-import { getBlogPosts } from '../../lib/firebase/blog';
+import { getAllBlogPosts } from '../../lib/firebase/blog';
 import BlogPostsTable, { type BlogPostRow } from './components/BlogPostsTable';
 import BlogIndexHeader from './components/BlogIndexHeader';
 import { parseDateInfo } from '@/app/lib/carreVert';
@@ -33,7 +33,7 @@ function formatDate(dateString: string): string {
 }
 
 export default async function BlogAdminPage(): Promise<React.ReactElement> {
-  const posts = await getBlogPosts();
+  const posts = await getAllBlogPosts();
   const rows: BlogPostRow[] = posts.map((post) => ({
     id: post.id,
     slug: post.slug,

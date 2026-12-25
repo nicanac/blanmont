@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
+  getAllBlogPosts,
   getBlogPosts,
   getBlogPostBySlug,
   getBlogPostById,
@@ -11,6 +12,7 @@ import {
   revalidateBlogPostCache,
 } from '@/app/lib/firebase/blog';
 import * as adminModule from '@/app/lib/firebase/admin';
+import { createMemoryRtdb } from '@/app/lib/firebase/memory-rtdb';
 import * as cacheModule from 'next/cache';
 
 vi.mock('next/cache', () => ({
@@ -36,6 +38,18 @@ vi.mock('@/app/lib/firebase/client', async (importOriginal) => {
 describe('Firebase Blog Service (app/lib/firebase/blog.ts)', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+  });
+
+  describe('getAllBlogPosts', () => {
+    it('gives the back office every article, drafts included, and the site only the published ones', async () => {
+      const posts = {
+        brouillon: { title: 'Brouillon', isPublished: false, publishedAt: '2026-03-01T10:00:00Z' },
+        ancien: { title: 'Ancien', isPublished: true, publishedAt: '2026-01-10T10:00:00Z' },
+      };
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue(createMemoryRtdb({ blog: posts }) as never);
+      expect((await getAllBlogPosts()).map((p) => p.id)).toEqual(['brouillon', 'ancien']);
+      expect((await getBlogPosts()).map((p) => p.id)).toEqual(['ancien']);
+    });
   });
 
   describe('getBlogPosts', () => {
