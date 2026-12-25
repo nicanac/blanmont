@@ -92,6 +92,8 @@
   --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
 }
 
+/* The diploma stays a printed sheet at night (app/components/brevet/Diploma.tsx). */
+.brevet-diploma,
 :root {
   --ease-editorial: var(--ease-plot);
   --neat: var(--color-ink);
@@ -419,8 +421,11 @@ time {
   background-position: left center;
   background-size: 0% 100%;
 
-  &:hover {
-    background-size: 100% 100%;
+  /* A finger leaves :hover behind it: the ink would stay, under a label that did not change colour. */
+  @media (hover: hover) {
+    &:hover {
+      background-size: 100% 100%;
+    }
   }
 }
 
@@ -1825,5 +1830,165 @@ dialog.gallery-dialog[open]::backdrop {
   }
   .stepper-check-draw {
     animation: stepper-check-draw 0.45s var(--ease-plot) 0.18s both;
+  }
+}
+
+/* ── Le Brevet ──────────────────────────────────────────────────────────
+   The onboarding course (docs/brevet.md): the sighting frame around what to use
+   now, the dashed road that leads to it, a leg plotted on the map and the stamp
+   that comes down on the logbook. The still state is the finished one: motion is
+   opt-in, at the end of this block. */
+.brevet-frame {
+  border-radius: 4px;
+  outline: 2px solid var(--color-brand-vif);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px rgb(255 255 255 / 0.85);
+}
+.dark .brevet-frame {
+  box-shadow: 0 0 0 7px rgb(13 16 19 / 0.8);
+}
+/* Registration marks at the four corners, as on a printed sheet. */
+.brevet-frame-marks {
+  --m: var(--color-brand-vif);
+  inset: -13px;
+  background:
+    linear-gradient(var(--m) 0 0) 0 0 / 14px 3px,
+    linear-gradient(var(--m) 0 0) 0 0 / 3px 14px,
+    linear-gradient(var(--m) 0 0) 100% 0 / 14px 3px,
+    linear-gradient(var(--m) 0 0) 100% 0 / 3px 14px,
+    linear-gradient(var(--m) 0 0) 0 100% / 14px 3px,
+    linear-gradient(var(--m) 0 0) 0 100% / 3px 14px,
+    linear-gradient(var(--m) 0 0) 100% 100% / 14px 3px,
+    linear-gradient(var(--m) 0 0) 100% 100% / 3px 14px;
+  background-repeat: no-repeat;
+}
+/* A dialog of the site, opened beside the coach instead of above it (practice.ts). Its veil is a shadow: there is
+   no ::backdrop outside the top layer. */
+dialog[data-brevet-modal][open] {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  max-height: calc(100dvh - 2rem);
+  box-shadow: 0 0 0 100vmax rgb(23 25 28 / 0.5);
+}
+/* On a phone, what the others do is told at the side where the coach is not. */
+@media (width < 64rem) {
+  body:has([data-brevet-panel][data-corner='top']) .brevet-notices {
+    top: auto;
+    bottom: 1rem;
+  }
+}
+.brevet-road-line {
+  stroke-dasharray: 2 9;
+}
+.brevet-plot {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes brevet-sight {
+    from {
+      inset: -34px;
+      opacity: 0;
+    }
+  }
+  @keyframes brevet-aim {
+    50% {
+      inset: -17px;
+    }
+  }
+  @keyframes brevet-roll {
+    to {
+      stroke-dashoffset: -22;
+    }
+  }
+  @keyframes brevet-plot {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes brevet-panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  @keyframes brevet-sheet-in {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+  }
+  /* The stamp: held above the page, down hard, a last settling of the rubber. */
+  @keyframes brevet-stamp-down {
+    0% {
+      opacity: 0;
+      scale: 2.4;
+    }
+    45% {
+      opacity: 0.35;
+      scale: 2.1;
+    }
+    70% {
+      opacity: 1;
+      scale: 0.94;
+    }
+    84% {
+      scale: 1.02;
+    }
+    100% {
+      scale: 1;
+    }
+  }
+  .brevet-frame-marks {
+    animation:
+      brevet-sight 0.45s var(--ease-plot) both,
+      brevet-aim 1.8s ease-in-out 0.45s infinite;
+  }
+  .brevet-road-line {
+    animation: brevet-roll 0.9s linear infinite;
+  }
+  .brevet-plot {
+    animation: brevet-plot 2.2s var(--ease-plot) 0.35s both;
+  }
+  .brevet-panel-in {
+    animation: brevet-panel-in 0.32s var(--ease-plot) both;
+  }
+  .brevet-sheet-in {
+    animation: brevet-sheet-in 0.42s var(--ease-plot) both;
+  }
+  .brevet-stamp-down {
+    animation: brevet-stamp-down 0.7s var(--ease-stamp) 0.35s both;
+  }
+}
+
+/* The diploma alone on its A4 sheet (/brevet/certificat). Only that page carries .brevet-print. */
+@page diplome {
+  size: A4 landscape;
+  margin: 0;
+}
+@media print {
+  body:has(.brevet-print) :not(:has(.brevet-print), .brevet-print, .brevet-print *) {
+    display: none !important;
+  }
+  :is(html, body):has(.brevet-print),
+  body :has(.brevet-print) {
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white;
+  }
+  .brevet-print {
+    page: diplome;
+    width: 297mm;
+    height: 209.5mm;
+    aspect-ratio: auto;
+    border: 0;
+    box-shadow: none;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 }

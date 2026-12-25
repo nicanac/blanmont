@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { getUnreadCountAction } from '@/app/actions/messages';
+import { getUnreadCountAction as serverGetUnreadCountAction } from '@/app/actions/messages';
+import { viaPractice } from '@/app/lib/brevet/gate';
+
+// The practice of « Le Brevet » answers these itself (docs/brevet.md).
+const getUnreadCountAction = viaPractice('getUnreadCountAction', () => serverGetUnreadCountAction);
 
 /** Refreshed this often while the tab is visible; also on each navigation and when the tab comes back. */
 const POLL_MS = 60_000;

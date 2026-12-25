@@ -10,9 +10,9 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/app/context/AuthContext';
 import { loginUrlFor } from '@/app/lib/auth/safe-redirect';
 import {
-  getMemberProfileAction,
-  getMemberPointageTagAction,
-  updateMemberEmergencyAction,
+  getMemberProfileAction as serverGetMemberProfileAction,
+  getMemberPointageTagAction as serverGetMemberPointageTagAction,
+  updateMemberEmergencyAction as serverUpdateMemberEmergencyAction,
 } from '@/app/actions';
 import { buildPointageTagUrl } from '@/app/lib/pointage-tag';
 import { generateQrCodeSvg, generateQrCodeDataUrl } from '@/app/lib/qrcode';
@@ -40,6 +40,12 @@ import IceCard from './IceCard';
 import QrPanel, { type QrMode } from './QrPanel';
 import FullscreenQr from './FullscreenQr';
 import EditPassDialog from './EditPassDialog';
+import { viaPractice } from '@/app/lib/brevet/gate';
+
+// The practice of « Le Brevet » answers these itself (docs/brevet.md).
+const getMemberProfileAction = viaPractice('getMemberProfileAction', () => serverGetMemberProfileAction);
+const getMemberPointageTagAction = viaPractice('getMemberPointageTagAction', () => serverGetMemberPointageTagAction);
+const updateMemberEmergencyAction = viaPractice('updateMemberEmergencyAction', () => serverUpdateMemberEmergencyAction);
 
 /**
  * /profile/pass: loads the member pass (offline cache first, then the server), builds the

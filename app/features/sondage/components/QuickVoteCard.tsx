@@ -5,7 +5,7 @@ import { toast } from 'sonner';
 import { CheckCircleIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import type { WeekendPoll, PollResponse, PollSlot } from '@/app/types';
-import { submitWeekendPollResponseAction, deleteWeekendPollResponseAction } from '@/app/actions';
+import { submitWeekendPollResponseAction as serverSubmitWeekendPollResponseAction, deleteWeekendPollResponseAction as serverDeleteWeekendPollResponseAction } from '@/app/actions';
 import {
   POLL_GROUP_OPTIONS,
   responseSlots,
@@ -18,6 +18,11 @@ import {
 import RideOutfitGuide from '@/app/components/outfit/RideOutfitGuide';
 import ChoiceCard from './ChoiceCard';
 import { plural, questionHeadingClass } from './poll-ui';
+import { viaPractice } from '@/app/lib/brevet/gate';
+
+// The practice of « Le Brevet » answers these itself (docs/brevet.md).
+const submitWeekendPollResponseAction = viaPractice('submitWeekendPollResponseAction', () => serverSubmitWeekendPollResponseAction);
+const deleteWeekendPollResponseAction = viaPractice('deleteWeekendPollResponseAction', () => serverDeleteWeekendPollResponseAction);
 
 /** Last group picked on this device, preselected on the next poll ("choix conservé"). */
 const REMEMBERED_GROUP_KEY = 'blanmont:sondage-group';

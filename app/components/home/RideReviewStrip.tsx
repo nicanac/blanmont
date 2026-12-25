@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ArrowRightIcon } from '@heroicons/react/20/solid';
 import { TraceReviewForm } from '@/app/components/traces/TraceReviewForm';
 import { RideKudosForm } from '@/app/components/ride-kudos/RideKudosForm';
-import { skipRideReviewAction } from '@/app/actions/ride-review';
+import { skipRideReviewAction as serverSkipRideReviewAction } from '@/app/actions/ride-review';
 import {
   kudosQuestionKey,
   rideDayLabel,
@@ -14,6 +14,10 @@ import {
   type RideReviewTrace,
 } from '@/app/lib/ride-review';
 import type { RideKudosBallot } from '@/app/lib/ride-kudos';
+import { viaPractice } from '@/app/lib/brevet/gate';
+
+// The practice of « Le Brevet » answers these itself (docs/brevet.md).
+const skipRideReviewAction = viaPractice('skipRideReviewAction', () => serverSkipRideReviewAction);
 
 const label =
   'font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3';

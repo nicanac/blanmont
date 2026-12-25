@@ -1,4 +1,5 @@
 import React from 'react';
+import { PracticeHint } from '@/app/components/brevet/PracticeHint';
 import { cn } from '@/app/utils/cn';
 import TerritoryMap from './TerritoryMap';
 import { formatCoordinate, territory } from './territory';
@@ -321,6 +322,7 @@ export function SheetHeader({
 
         <div className="flex flex-wrap items-center justify-between gap-2 py-3 font-narrow text-legend font-semibold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3">
           <span>Feuille · {sheet}</span>
+          <PracticeHint />
           <span className="tabular-nums normal-case tracking-[0.04em]">
             {focusCoordinates(focus.x, focus.y)}
           </span>

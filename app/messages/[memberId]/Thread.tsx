@@ -14,7 +14,7 @@ import { MapIcon, XMarkIcon } from '@heroicons/react/20/solid';
 import { PaperAirplaneIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/app/components/ui/Button';
 import { fieldClass, labelClass } from '@/app/components/ui/Field';
-import { getThreadAction, sendMessageAction } from '@/app/actions/messages';
+import { getThreadAction as serverGetThreadAction, sendMessageAction as serverSendMessageAction } from '@/app/actions/messages';
 import {
   MESSAGE_MAX_LENGTH,
   type DirectMessage,
@@ -24,6 +24,11 @@ import {
 import { formatDayHeading, formatMessageTime, messageDay } from '@/app/lib/messages/format';
 import { routePath, type RouteStop } from '@/app/lib/messages/waypoints';
 import { cn } from '@/app/utils/cn';
+import { viaPractice } from '@/app/lib/brevet/gate';
+
+// The practice of « Le Brevet » answers these itself (docs/brevet.md).
+const getThreadAction = viaPractice('getThreadAction', () => serverGetThreadAction);
+const sendMessageAction = viaPractice('sendMessageAction', () => serverSendMessageAction);
 
 /** New messages are fetched this often while the tab is visible (the RTDB is closed to browsers). */
 const POLL_MS = 10_000;

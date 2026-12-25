@@ -2,7 +2,7 @@
 
 import React, { useId, useState, useTransition } from 'react';
 import { toast } from 'sonner';
-import { submitRideKudosAction } from '@/app/actions/ride-kudos';
+import { submitRideKudosAction as serverSubmitRideKudosAction } from '@/app/actions/ride-kudos';
 import { Button } from '@/app/components/ui/Button';
 import {
   RIDE_KUDOS_MAX_REASONS,
@@ -11,9 +11,13 @@ import {
   type RideKudosBallot,
   type RideKudosReason,
 } from '@/app/lib/ride-kudos';
-import type { RideKudosView } from '@/app/lib/ride-kudos-loader';
+import type { RideKudosView } from '@/app/lib/ride-kudos';
 import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { cn } from '@/app/utils/cn';
+import { viaPractice } from '@/app/lib/brevet/gate';
+
+// The practice of « Le Brevet » answers these itself (docs/brevet.md).
+const submitRideKudosAction = viaPractice('submitRideKudosAction', () => serverSubmitRideKudosAction);
 
 const label =
   'font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3';

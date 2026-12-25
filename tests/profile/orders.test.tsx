@@ -7,7 +7,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('@/app/lib/qrcode', () => ({ generateQrCodeSvg: vi.fn().mockResolvedValue('<svg></svg>') }));
-vi.mock('next/navigation', () => ({ redirect: vi.fn(), useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/', redirect: vi.fn(), useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock('@/app/profile/commandes/actions', () => ({ cancelMyOrderAction: vi.fn() }));
 vi.mock('@/app/lib/auth/session', () => ({ getSessionUser: async () => ({ id: 'm1', name: 'Jean' }) }));
 vi.mock('@/app/lib/firebase/equipment-orders', () => ({

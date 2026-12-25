@@ -88,6 +88,14 @@ const DATA_ROWS: DataRow[] = [
     consent: false,
   },
   {
+    data: 'Le Brevet',
+    who: 'Membres authentifiés (espace membre)',
+    purpose: 'Contrôles passés, résultat de l’épreuve et questions à revoir. Visibles par vous et par les administrateurs du site. Sans compte, ils restent dans votre navigateur.',
+    retention: 'Effacement sur demande (section 4)',
+    basis: 'Espace membre',
+    consent: false,
+  },
+  {
     data: 'Sécurité du compte',
     who: 'Membres authentifiés (espace membre)',
     purpose: 'Mots de passe hashés avec des algorithmes modernes irréversibles et cookies de session sécurisés (HTTP-Only).',

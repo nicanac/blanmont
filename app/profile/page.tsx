@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useRequireAuth } from '../hooks/useRequireAuth';
-import { updateProfilePhotoAction, getMemberProfileAction, updateMemberEmergencyAction } from '../actions';
+import { updateProfilePhotoAction as serverUpdateProfilePhotoAction, getMemberProfileAction as serverGetMemberProfileAction, updateMemberEmergencyAction as serverUpdateMemberEmergencyAction } from '../actions';
 import { isStaleActionError, showStaleVersionToast } from '../lib/stale-action';
 import Cropper from 'react-easy-crop';
 import {
@@ -39,6 +39,12 @@ import { PACE_GROUPS, type CyclingGroup } from '@/app/constants/cycling';
 import { Select } from '@/app/components/ui/Select';
 import { ProfileCompletenessCard } from '@/app/components/profile/ProfileCompletenessCard';
 import { profileCompleteness, type ProfileField } from '@/app/lib/profile-completeness';
+import { viaPractice } from '@/app/lib/brevet/gate';
+
+// The practice of « Le Brevet » answers these itself (docs/brevet.md).
+const updateProfilePhotoAction = viaPractice('updateProfilePhotoAction', () => serverUpdateProfilePhotoAction);
+const getMemberProfileAction = viaPractice('getMemberProfileAction', () => serverGetMemberProfileAction);
+const updateMemberEmergencyAction = viaPractice('updateMemberEmergencyAction', () => serverUpdateMemberEmergencyAction);
 
 // Helper function to read file as Data URL
 const readFile = (file: File): Promise<string> => {

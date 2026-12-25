@@ -2,11 +2,17 @@
 
 import React, { useEffect, useId, useState } from 'react';
 import { toast } from 'sonner';
-import { getPushTopicsAction, removePushSubscriptionAction, savePushSubscriptionAction } from '@/app/actions/push';
+import { getPushTopicsAction as serverGetPushTopicsAction, removePushSubscriptionAction as serverRemovePushSubscriptionAction, savePushSubscriptionAction as serverSavePushSubscriptionAction } from '@/app/actions/push';
 import { Button } from '@/app/components/ui/Button';
 import { isPushEnabled, vapidPublicKey } from '@/app/lib/push/config';
 import { currentSubscription, hasOutdatedKey, needsIosInstall, pushSupported, subscribeDevice, unsubscribeDevice } from '@/app/lib/push/client';
 import { PUSH_TOPICS, PUSH_TOPIC_IDS, type PushTopic } from '@/app/lib/push/topics';
+import { isPractising, viaPractice } from '@/app/lib/brevet/gate';
+
+// The practice of « Le Brevet » answers these itself (docs/brevet.md).
+const getPushTopicsAction = viaPractice('getPushTopicsAction', () => serverGetPushTopicsAction);
+const removePushSubscriptionAction = viaPractice('removePushSubscriptionAction', () => serverRemovePushSubscriptionAction);
+const savePushSubscriptionAction = viaPractice('savePushSubscriptionAction', () => serverSavePushSubscriptionAction);
 
 type State = 'loading' | 'unsupported' | 'ios' | 'denied' | 'off' | 'on';
 
@@ -24,6 +30,7 @@ export default function PushSettings(): React.ReactElement | null {
   const [lapsed, setLapsed] = useState(false);
 
   useEffect(() => {
+    if (isPractising()) return;
     let cancelled = false;
     (async () => {
       if (needsIosInstall()) return setState('ios');
@@ -45,7 +52,8 @@ export default function PushSettings(): React.ReactElement | null {
     };
   }, []);
 
-  if (!isPushEnabled()) return null;
+  // The practice never touches the notifications this device really receives.
+  if (!isPushEnabled() || isPractising()) return null;
 
   const save = async (chosen: PushTopic[]): Promise<void> => {
     setBusy(true);

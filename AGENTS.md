@@ -20,6 +20,7 @@ Tech stack: Next.js 16 (App Router), React 19, TypeScript (strict), Tailwind CSS
 - Design Tokens & Typography (narrative): [DESIGN.md](DESIGN.md)
 - Input Validation (Zod): [docs/validation.md](docs/validation.md)
 - Admin Security & Roles: [docs/admin-guide.md](docs/admin-guide.md)
+- Member Onboarding « Le Brevet » (read before renaming a button or adding a server action to a member screen): [docs/brevet.md](docs/brevet.md)
 - Product Vision & Personas: [PRODUCT.md](PRODUCT.md)
 - Git & Documentation Workflow: [docs/git-workflow.md](docs/git-workflow.md)
 - Tooling (skills, hooks, guards): `.claude/` is the only tooling setup in this repository. Any coding tool follows these rules and uses `.claude/skills/` and the hooks in `.claude/settings.json`; never add per-tool copies.

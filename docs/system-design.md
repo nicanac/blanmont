@@ -121,6 +121,7 @@ Single JSON tree; every collection is a top-level node keyed by a string id (`tr
 | `feedback` | `feedback_<id>` | Route rating 1–5 + comment | member |
 | `event-reviews` | `<eventId>/…` | Reviews per calendar event | member |
 | `ride-kudos` | `<eventId>/<voterId>` | « Coureur du jour » votes: one per rider and ride (`app/lib/ride-kudos.ts`) | member (server action) |
+| `brevet` | `<memberId>` | Progress in « Le Brevet », the member onboarding ([brevet.md](brevet.md)) | member (own record, `/api/brevet/progress`) |
 | `blog` | push id | Markdown articles, slug, cover | admin |
 | `galleries` | album slug | Google Photos albums, cover, images | admin |
 | `equipment` | code | Gobik kit catalogue, price, availability | admin |

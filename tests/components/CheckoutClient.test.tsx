@@ -10,6 +10,7 @@ const replace = vi.fn();
 let search = '';
 vi.mock('@/app/checkout/actions', () => ({ submitEquipmentOrderAction: (...a: unknown[]) => submit(...a) }));
 vi.mock('next/navigation', () => ({
+  usePathname: () => '/',
   useSearchParams: () => new URLSearchParams(search),
   useRouter: () => ({ replace }),
 }));

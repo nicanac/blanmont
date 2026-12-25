@@ -1,8 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getMyAdminAccessAction } from '../acces/actions';
+import { getMyAdminAccessAction as serverGetMyAdminAccessAction } from '../acces/actions';
 import type { MyAdminAccess } from '@/app/constants/admin-sections';
+import { viaPractice } from '@/app/lib/brevet/gate';
+
+// The practice of « Le Brevet » answers these itself (docs/brevet.md).
+const getMyAdminAccessAction = viaPractice('getMyAdminAccessAction', () => serverGetMyAdminAccessAction);
 
 const NO_ACCESS: MyAdminAccess = { isAdmin: false, isOwner: false, sections: [] };
 

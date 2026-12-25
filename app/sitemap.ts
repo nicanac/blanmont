@@ -23,6 +23,7 @@ const STATIC_ROUTES: ReadonlyArray<{
   { path: '/blog', changeFrequency: 'weekly', priority: 0.7 },
   { path: '/galerie', changeFrequency: 'weekly', priority: 0.6 },
   { path: '/members', changeFrequency: 'weekly', priority: 0.5 },
+  { path: '/brevet', changeFrequency: 'monthly', priority: 0.5 },
   { path: '/contact', changeFrequency: 'yearly', priority: 0.5 },
   { path: '/nouveautes', changeFrequency: 'weekly', priority: 0.4 },
   { path: '/confidentialite', changeFrequency: 'yearly', priority: 0.3 },

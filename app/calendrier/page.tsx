@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { Suspense } from 'react';
 import { getCalendarEvents, getNextScheduledRide } from '../lib/firebase/calendar';
 import { getAllAttendance } from '../lib/firebase/attendance';
 import { getAllEventReviews } from '../lib/firebase/event-reviews';
@@ -13,13 +12,8 @@ import { pollRespondentsByEvent } from '../lib/poll-attendance-loader';
 import { calendarAttendees, type CalendarAttendee, type PollRespondent } from '../lib/poll-attendance';
 import { getTodayIso } from '../utils/date';
 import { getSessionUser } from '../lib/auth/session';
-import CalendarView from './CalendarView';
-import CalendarSubscribeButton from './CalendarSubscribeButton';
-import { HeartbeatLoader } from '../components/brand/HeartbeatLoader';
+import CalendarSheet from './CalendarSheet';
 import { withMemberTraceLinks } from '../lib/member-trace';
-import { hasRideTrace } from '../lib/ride-traces';
-import { SheetHeader } from '../components/carte/SheetHeader';
-import { ridesInYear } from './calendar-helpers';
 
 // The page reads the session (member names and reviews are for signed-in members only), so it is
 // rendered per request; the Firebase reads underneath stay cached by their own tags.
@@ -93,43 +87,16 @@ export default async function CalendarPage() {
     });
 
   const nextRide = getNextScheduledRide(events);
-  // The year's programme, not every ride ever recorded (#565): the same season as the ribbon.
-  const seasonYear = Number(todayIso.slice(0, 4));
-  const seasonEvents = ridesInYear(events, seasonYear);
-  const eventsWithGpx = events.filter((e) => hasRideTrace(e)).length;
 
   return (
-    <div className="min-h-screen bg-paper text-ink transition-colors duration-200 dark:bg-night dark:text-snow">
-      <SheetHeader
-        sheet="Calendrier"
-        focus={{ x: 58, y: 66 }}
-        title="Calendrier des sorties"
-        description="Programme officiel des sorties route, gravel et VTT de la saison. Horaires de départ, traces GPX à télécharger et débriefings du peloton."
-        legend={[
-          {
-            term: 'Prochaine sortie',
-            value: nextRide.dateFormatted,
-            hint: `Départ ${nextRide.departure} · ${nextRide.location}`,
-          },
-          { term: `Sorties au programme ${seasonYear}`, value: `${seasonEvents} sorties` },
-          { term: 'Traces GPX', value: `${eventsWithGpx} disponibles` },
-        ]}
-        actions={<CalendarSubscribeButton />}
-      />
-
-      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
-        <Suspense
-          fallback={<HeartbeatLoader layout="inline" label="Chargement de l'agenda…" />}
-        >
-          <CalendarView
-            events={events}
-            attendanceMap={attendanceMap}
-            initialReviewsMap={allReviews}
-            albums={albums}
-            routes={routes}
-          />
-        </Suspense>
-      </section>
-    </div>
+    <CalendarSheet
+      events={events}
+      attendanceMap={attendanceMap}
+      reviews={allReviews}
+      albums={albums}
+      routes={routes}
+      nextRide={nextRide}
+      todayIso={todayIso}
+    />
   );
 }

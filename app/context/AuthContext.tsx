@@ -11,7 +11,7 @@ import { clearCachedPass } from '../lib/member-pass-cache';
 /** Result of a login attempt: why it failed, so the page can show the right help. */
 export type LoginResult = { ok: true } | { ok: false; reason: LoginFailureReason };
 
-interface AuthContextType {
+export interface AuthContextType {
     user: User | null;
     login: (email: string, password: string) => Promise<boolean>;
     loginWithReason: (email: string, password: string) => Promise<LoginResult>;
@@ -22,7 +22,8 @@ interface AuthContextType {
     isLoading: boolean;
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+/** Exported for the practice of « Le Brevet », which signs a pretend member in for its own screens only. */
+export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
     const [user, setUser] = useState<User | null>(null);

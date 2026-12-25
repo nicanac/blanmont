@@ -30,7 +30,11 @@ import {
   type ShopCampaign,
 } from '@/app/lib/shop/availability';
 import { useCart } from '@/app/lib/shop/useCart';
-import { submitEquipmentOrderAction } from './actions';
+import { submitEquipmentOrderAction as serverSubmitEquipmentOrderAction } from './actions';
+import { viaPractice } from '@/app/lib/brevet/gate';
+
+// The practice of « Le Brevet » answers these itself (docs/brevet.md).
+const submitEquipmentOrderAction = viaPractice('submitEquipmentOrderAction', () => serverSubmitEquipmentOrderAction);
 
 export type CheckoutCampaign = ShopCampaign;
 

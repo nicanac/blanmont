@@ -35,10 +35,22 @@ import { useUnreadMessages } from '@/app/hooks/useUnreadMessages';
 import DesktopClubMenu from './navbar/DesktopClubMenu';
 import DesktopAccountMenu from './navbar/DesktopAccountMenu';
 import MobileNavDrawer from './navbar/MobileNavDrawer';
+import { isPracticePath } from '@/app/lib/brevet/paths';
 import { isCurrentPath, LiveDot, navLinkBase } from './navbar/NavbarPrimitives';
 
+/**
+ * The header of every page but two: the back office has its own, and a practice page of « Le Brevet » draws
+ * this one inside the practice, for the pretend member (docs/brevet.md). Decided first, so that
+ * the real unread count and rights are not read for nothing.
+ */
 export default function Navbar(): React.ReactElement {
   const pathname = usePathname();
+  if (pathname?.startsWith('/admin') || isPracticePath(pathname)) return <></>;
+  return <SiteHeader pathname={pathname} />;
+}
+
+/** The header itself, for the member the auth context says. */
+export function SiteHeader({ pathname }: { pathname: string | null }): React.ReactElement {
   const isApp = useIsStandalone();
   const { user, logout, isAuthenticated, isAdmin } = useAuth();
   const unreadMessages = useUnreadMessages(isAuthenticated);
@@ -83,10 +95,6 @@ export default function Navbar(): React.ReactElement {
     : [];
 
   const accountMenuItems = [...accountNavigation, ...feedbackNavigation, ...adminNavigation];
-
-  if (pathname?.startsWith('/admin')) {
-    return <></>;
-  }
 
   return (
     <>

@@ -2,12 +2,16 @@
 
 import React, { useId, useState, useTransition } from 'react';
 import { toast } from 'sonner';
-import { submitTraceReview } from '@/app/actions/traces';
+import { submitTraceReview as serverSubmitTraceReview } from '@/app/actions/traces';
 import { Button } from '@/app/components/ui/Button';
 import PeekRating from '@/app/components/ui/PeekRating';
 import { ReviewQuickQuestions } from '@/app/components/traces/ReviewQuickQuestions';
 import { sanitizeReviewAnswers, type ReviewAnswers } from '@/app/lib/trace-review-questions';
 import type { Feedback } from '@/app/types';
+import { viaPractice } from '@/app/lib/brevet/gate';
+
+// The practice of « Le Brevet » answers these itself (docs/brevet.md).
+const submitTraceReview = viaPractice('submitTraceReview', () => serverSubmitTraceReview);
 
 /** Read on the tip and by screen readers: what each note means for a route. */
 const RATING_LABELS = ['À éviter', 'Moyen', 'Bon', 'Très bon', 'À refaire'];

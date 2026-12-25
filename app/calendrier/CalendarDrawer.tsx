@@ -8,8 +8,8 @@ import { useIsMounted } from '../utils/useIsMounted';
 import type { CalendarAttendee } from '../lib/poll-attendance';
 import type { EventAlbum } from '../lib/event-albums';
 import type { RideRoute } from './ride-routes';
-import { deleteEventReviewAction } from '../actions';
-import { hasAnsweredPollForRideAction } from '../actions/polls';
+import { deleteEventReviewAction as serverDeleteEventReviewAction } from '../actions';
+import { hasAnsweredPollForRideAction as serverHasAnsweredPollForRideAction } from '../actions/polls';
 import { toast } from 'sonner';
 import { parseDateInfo } from '../lib/carreVert';
 import { MapIcon, PencilSquareIcon, ChatBubbleLeftRightIcon } from '@heroicons/react/24/outline';
@@ -17,6 +17,11 @@ import { isEventDone } from './ride-status';
 import DrawerCover from './DrawerCover';
 import DrawerDetails from './DrawerDetails';
 import DrawerDebrief from './DrawerDebrief';
+import { viaPractice } from '@/app/lib/brevet/gate';
+
+// The practice of « Le Brevet » answers these itself (docs/brevet.md).
+const deleteEventReviewAction = viaPractice('deleteEventReviewAction', () => serverDeleteEventReviewAction);
+const hasAnsweredPollForRideAction = viaPractice('hasAnsweredPollForRideAction', () => serverHasAnsweredPollForRideAction);
 
 // The view and its tests read the ride status from here.
 export { isEventDone } from './ride-status';

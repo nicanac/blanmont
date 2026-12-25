@@ -1,10 +1,14 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { getRideKudosAction } from '@/app/actions/ride-kudos';
+import { getRideKudosAction as serverGetRideKudosAction } from '@/app/actions/ride-kudos';
 import { RideKudosForm } from '@/app/components/ride-kudos/RideKudosForm';
 import { RideKudosResult } from '@/app/components/ride-kudos/RideKudosResult';
-import type { RideKudosView } from '@/app/lib/ride-kudos-loader';
+import type { RideKudosView } from '@/app/lib/ride-kudos';
+import { viaPractice } from '@/app/lib/brevet/gate';
+
+// The practice of « Le Brevet » answers these itself (docs/brevet.md).
+const getRideKudosAction = viaPractice('getRideKudosAction', () => serverGetRideKudosAction);
 
 /**
  * Calendar drawer, after a ride: the « Coureur du jour » vote for a member who rode it (open

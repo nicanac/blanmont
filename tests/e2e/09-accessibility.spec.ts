@@ -22,6 +22,9 @@ const ROUTES = [
   '/leaderboard',
   '/saturday-ride',
   '/nouveautes',
+  '/brevet',
+  '/brevet/revision',
+  '/brevet/certificat',
 ];
 
 /** `route → rule ids` that are known and tracked. Empty on purpose when the suite is clean. */
