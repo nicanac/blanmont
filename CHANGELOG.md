@@ -20,6 +20,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.163.0] - 2026-12-25
+
+### Added
+- feat(brevet): « Le Brevet » teaches the whole site: 11 short missions ridden in the real pages with invented data, an exam and a diploma (#651) (`5c05585d`)
 ## [0.162.4] - 2026-12-23
 
 ### Fixed
