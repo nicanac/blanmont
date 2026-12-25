@@ -23,6 +23,7 @@ import {
   IdentificationIcon,
 } from '@heroicons/react/24/outline';
 import { JerseyIcon, TrophySquareIcon } from '@/app/components/ui/CyclingIcons';
+import { committeeCardOf } from '@/app/lib/comite/cards';
 
 /**
  * The back-office navigation, the single source of every section name: the sidebar and the topbar
@@ -170,6 +171,10 @@ const COMMANDES_SUBPAGES: { prefix: string; label: string }[] = [
   { prefix: '/admin/commandes/paiements', label: 'Paiements' },
 ];
 
+/** « Le Brevet du comité » is not a section: its way in is the foot of the sidebar (docs/brevet.md). */
+const COURSE = { label: 'Le Brevet du comité', href: '/admin/brevet' };
+const COURSE_PAGES: Record<string, string> = { epreuve: 'La semaine du comité', libre: 'Le bac à sable', revision: 'Révision', certificat: 'Diplôme' };
+
 /**
  * Breadcrumb of a back-office path, from the sidebar labels: « Admin › Section › page ».
  * A list page ends on the section; new / edit / detail pages end on a leaf crumb. The last crumb is
@@ -179,6 +184,11 @@ export function getAdminBreadcrumbs(pathname: string): AdminCrumb[] {
   const path = normalise(pathname);
   const root: AdminCrumb = { label: 'Admin', href: '/admin' };
   if (path === '/admin') return [root, { label: 'Tableau de bord' }];
+
+  if (matches(path, COURSE.href)) {
+    const page = path.slice(COURSE.href.length + 1);
+    return page ? [root, { ...COURSE }, { label: COURSE_PAGES[page] ?? committeeCardOf(page)?.title ?? 'Étape' }] : [root, { label: COURSE.label }];
+  }
 
   const item = navItemForPath(path);
   if (!item) return [root, { label: 'Administration' }];

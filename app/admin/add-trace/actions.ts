@@ -5,6 +5,8 @@ import { requireSectionAccess } from '@/app/lib/auth/admin-access';
 import { prefillTraceFromLink } from '@/app/lib/trace-link-prefill';
 import { getStravaAuthLink } from '@/app/import/strava/actions';
 import type { TraceLinkPrefillResult } from '@/app/features/admin/trace-link';
+import { isPractising } from '@/app/lib/practice-club/mode';
+import { practicePrefill } from '@/app/lib/practice-club/link';
 import { getTraces } from '@/app/lib/firebase/traces';
 import { findSimilarTraces, type SimilarTrace } from '@/app/features/admin/trace-duplicates';
 
@@ -21,6 +23,8 @@ export async function prefillTraceFromLinkAction(pasted: unknown): Promise<Trace
   if (typeof pasted !== 'string' || !pasted.trim() || pasted.length > MAX_LINK_LENGTH) {
     return { ok: false, reason: 'invalid', error: 'Collez un lien complet, qui commence par https://' };
   }
+
+  if (isPractising()) return { ok: true, prefill: practicePrefill(pasted.trim()) };
 
   const stravaToken = (await cookies()).get('strava_access_token')?.value;
   const result = await prefillTraceFromLink(pasted, { stravaToken });

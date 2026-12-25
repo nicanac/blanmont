@@ -1,4 +1,4 @@
-import { unstable_cache } from 'next/cache';
+import { clubCache } from '../practice-club/cached';
 import { BlogPost } from '../../types';
 import { isMockMode, snapshotToArray } from './client';
 import { getAdminDatabase } from './admin';
@@ -53,7 +53,7 @@ const getBlogPostsUncached = async (): Promise<BlogPost[]> =>
 /**
  * Fetches all blog posts with caching
  */
-export const getBlogPosts = unstable_cache(getBlogPostsUncached, ['blog-posts'], {
+export const getBlogPosts = clubCache(getBlogPostsUncached, ['blog-posts'], {
   revalidate: 60,
   tags: ['blog'],
 });
@@ -92,7 +92,7 @@ const getBlogPostBySlugUncached = async (slug: string): Promise<BlogPost | null>
  * Fetches a single blog post by slug with caching
  */
 export const getBlogPostBySlug = async (slug: string): Promise<BlogPost | null> => {
-  const cachedFn = unstable_cache(() => getBlogPostBySlugUncached(slug), [`blog-post-${slug}`], {
+  const cachedFn = clubCache(() => getBlogPostBySlugUncached(slug), [`blog-post-${slug}`], {
     revalidate: 60,
     tags: ['blog', `blog-${slug}`],
   });

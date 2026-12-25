@@ -1,5 +1,5 @@
 /**
- * The course of « Le Brevet » on the club's own map sheet: real roads around Blanmont, one control per village
+ * The roads of « Le Brevet » on the club's own map sheet: real roads around Blanmont, one control per village
  * (scripts/generate-brevet-route.mjs). Positions are in % of the sheet, as in `territory.ts`.
  */
 import data from '@/app/data/brevet-route.json';
@@ -12,7 +12,7 @@ export interface Control {
   alt: number;
 }
 
-export const ROUTE = data as {
+export interface RouteData {
   totalKm: number;
   climb: number;
   controls: Control[];
@@ -20,64 +20,7 @@ export const ROUTE = data as {
   legs: [number, number][][];
   /** Altitude every totalKm / (n - 1) km. */
   profile: number[];
-};
-
-const [LOW, HIGH] = [Math.min(...ROUTE.profile), Math.max(...ROUTE.profile)];
-const kmStep = ROUTE.totalKm / (ROUTE.profile.length - 1);
-
-/** SVG path of points of the sheet. */
-export const pathOf = (points: readonly [number, number][]): string =>
-  points.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x} ${y}`).join('');
-
-export const legPath = (leg: number): string => pathOf(ROUTE.legs[leg] ?? []);
-export const coursePath = (from = 0, to = ROUTE.legs.length): string => pathOf(ROUTE.legs.slice(from, to).flat());
-
-/** Altitude at a kilometre of the course. */
-export function altitudeAt(km: number): number {
-  const at = Math.min(Math.max(km / kmStep, 0), ROUTE.profile.length - 1);
-  const i = Math.floor(at);
-  const next = ROUTE.profile[Math.min(i + 1, ROUTE.profile.length - 1)];
-  return ROUTE.profile[i] + (next - ROUTE.profile[i]) * (at - i);
 }
-
-/** The altitude line between two kilometres, in a `w` × `h` frame. The scale of heights is the one of the whole course. */
-export function profileLine(fromKm: number, toKm: number, w: number, h: number, samples = 60, margin = 2): [number, number][] {
-  return Array.from({ length: samples + 1 }, (_, i) => {
-    const km = fromKm + ((toKm - fromKm) * i) / samples;
-    const y = h - margin - ((altitudeAt(km) - LOW) / (HIGH - LOW)) * (h - margin * 2);
-    return [Math.round(((w * i) / samples) * 100) / 100, Math.round(y * 100) / 100];
-  });
-}
-
-/** Where a rider is on a leg, `share` from 0 to 1, in % of the sheet. */
-export function pointOnLeg(leg: number, share: number): { x: number; y: number } {
-  const points = ROUTE.legs[leg] ?? [];
-  const lengths = points.slice(1).map(([x, y], i) => Math.hypot(x - points[i][0], y - points[i][1]));
-  let left = lengths.reduce((a, b) => a + b, 0) * Math.min(Math.max(share, 0), 1);
-  for (const [i, length] of lengths.entries()) {
-    if (left <= length && length > 0) {
-      const t = left / length;
-      return { x: points[i][0] + (points[i + 1][0] - points[i][0]) * t, y: points[i][1] + (points[i + 1][1] - points[i][1]) * t };
-    }
-    left -= length;
-  }
-  const [x, y] = points.at(-1) ?? [50, 50];
-  return { x, y };
-}
-
-/** Metres climbed on a leg, from the altitude profile. */
-export function climbOf(leg: number): number {
-  const [from, to] = [ROUTE.controls[leg].km, ROUTE.controls[leg + 1].km];
-  const n = Math.max(1, Math.round((to - from) / kmStep));
-  const heights = Array.from({ length: n + 1 }, (_, i) => altitudeAt(from + ((to - from) * i) / n));
-  return Math.round(heights.slice(1).reduce((sum, h, i) => sum + Math.max(0, h - heights[i]), 0));
-}
-
-/** Length of each leg on the sheet, and the share of the whole line drawn at its start. */
-const LEG_LENGTHS = ROUTE.legs.map((points) =>
-  points.slice(1).reduce((sum, [x, y], i) => sum + Math.hypot(x - points[i][0], y - points[i][1]), 0)
-);
-const LINE_LENGTH = LEG_LENGTHS.reduce((a, b) => a + b, 0);
 
 export interface RidePoint {
   x: number;
@@ -88,12 +31,83 @@ export interface RidePoint {
   line: number;
 }
 
-/** Where the rider is at `t`: 3 is control 3, 3.5 halfway to the next one. */
-export function rideAt(t: number): RidePoint {
-  const at = Math.min(Math.max(t, 0), ROUTE.legs.length);
-  const leg = Math.min(Math.floor(at), ROUTE.legs.length - 1);
-  const share = at - leg;
-  const km = ROUTE.controls[leg].km + (ROUTE.controls[leg + 1].km - ROUTE.controls[leg].km) * share;
-  const before = LEG_LENGTHS.slice(0, leg).reduce((a, b) => a + b, 0);
-  return { ...pointOnLeg(leg, share), km, alt: altitudeAt(km), line: (before + LEG_LENGTHS[leg] * share) / LINE_LENGTH };
+/** SVG path of points of the sheet. */
+export const pathOf = (points: readonly [number, number][]): string =>
+  points.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x} ${y}`).join('');
+
+const lengthOf = (points: readonly [number, number][]): number =>
+  points.slice(1).reduce((sum, [x, y], i) => sum + Math.hypot(x - points[i][0], y - points[i][1]), 0);
+
+export interface Route extends RouteData {
+  legPath: (leg: number) => string;
+  coursePath: (from?: number, to?: number) => string;
+  /** Altitude at a kilometre of the course. */
+  altitudeAt: (km: number) => number;
+  /** The altitude line between two kilometres, in a `w` × `h` frame. The scale of heights is the one of the whole course. */
+  profileLine: (fromKm: number, toKm: number, w: number, h: number, samples?: number, margin?: number) => [number, number][];
+  /** Where a rider is on a leg, `share` from 0 to 1, in % of the sheet. */
+  pointOnLeg: (leg: number, share: number) => { x: number; y: number };
+  /** Metres climbed on a leg, from the altitude profile. */
+  climbOf: (leg: number) => number;
+  /** Where the rider is at `t`: 3 is control 3, 3.5 halfway to the next one. */
+  rideAt: (t: number) => RidePoint;
 }
+
+export function makeRoute(route: RouteData): Route {
+  const { controls, legs, profile, totalKm } = route;
+  const [low, high] = [Math.min(...profile), Math.max(...profile)];
+  const kmStep = totalKm / (profile.length - 1);
+  const lengths = legs.map(lengthOf);
+  const whole = lengths.reduce((a, b) => a + b, 0);
+
+  const altitudeAt = (km: number): number => {
+    const at = Math.min(Math.max(km / kmStep, 0), profile.length - 1);
+    const i = Math.floor(at);
+    const next = profile[Math.min(i + 1, profile.length - 1)];
+    return profile[i] + (next - profile[i]) * (at - i);
+  };
+
+  const pointOnLeg = (leg: number, share: number): { x: number; y: number } => {
+    const points = legs[leg] ?? [];
+    let left = lengthOf(points) * Math.min(Math.max(share, 0), 1);
+    for (let i = 1; i < points.length; i += 1) {
+      const [[ax, ay], [bx, by]] = [points[i - 1], points[i]];
+      const length = Math.hypot(bx - ax, by - ay);
+      if (left <= length && length > 0) return { x: ax + ((bx - ax) * left) / length, y: ay + ((by - ay) * left) / length };
+      left -= length;
+    }
+    const [x, y] = points.at(-1) ?? [50, 50];
+    return { x, y };
+  };
+
+  return {
+    ...route,
+    altitudeAt,
+    pointOnLeg,
+    legPath: (leg) => pathOf(legs[leg] ?? []),
+    coursePath: (from = 0, to = legs.length) => pathOf(legs.slice(from, to).flat()),
+    profileLine: (fromKm, toKm, w, h, samples = 60, margin = 2) =>
+      Array.from({ length: samples + 1 }, (_, i) => {
+        const km = fromKm + ((toKm - fromKm) * i) / samples;
+        const y = h - margin - ((altitudeAt(km) - low) / (high - low)) * (h - margin * 2);
+        return [Math.round(((w * i) / samples) * 100) / 100, Math.round(y * 100) / 100];
+      }),
+    climbOf: (leg) => {
+      const [from, to] = [controls[leg].km, controls[leg + 1].km];
+      const n = Math.max(1, Math.round((to - from) / kmStep));
+      const heights = Array.from({ length: n + 1 }, (_, i) => altitudeAt(from + ((to - from) * i) / n));
+      return Math.round(heights.slice(1).reduce((sum, h, i) => sum + Math.max(0, h - heights[i]), 0));
+    },
+    rideAt: (t) => {
+      const at = Math.min(Math.max(t, 0), legs.length);
+      const leg = Math.min(Math.floor(at), legs.length - 1);
+      const share = at - leg;
+      const km = controls[leg].km + (controls[leg + 1].km - controls[leg].km) * share;
+      const before = lengths.slice(0, leg).reduce((a, b) => a + b, 0);
+      return { ...pointOnLeg(leg, share), km, alt: altitudeAt(km), line: (before + lengths[leg] * share) / whole };
+    },
+  };
+}
+
+/** The loop of the members' course. */
+export const ROUTE = makeRoute(data as RouteData);

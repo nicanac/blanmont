@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { practiceRun } from '@/app/lib/practice-club/tab';
 import { useAuthOptional } from '@/app/context/AuthContext';
 
 // Layer 2: the overlay chunk is only requested once the server says this visitor may use it.
@@ -16,7 +17,8 @@ export default function FeedbackGate(): React.ReactElement | null {
   const [allowed, setAllowed] = useState(false);
 
   useEffect(() => {
-    if (process.env.NEXT_PUBLIC_FEEDBACK_ENABLED === 'false') return;
+    // In a practice the button would report the invented club, and stand where the coach does.
+    if (process.env.NEXT_PUBLIC_FEEDBACK_ENABLED === 'false' || practiceRun()) return;
     let cancelled = false;
     fetch('/api/feedback/config', { credentials: 'same-origin' })
       .then((res) => (res.ok ? res.json() : { allowed: false }))

@@ -3,6 +3,7 @@
  */
 import type { Action, StepContext, Target, Targets } from './steps';
 import { textOf } from './steps';
+import type { World } from './world';
 
 const CLICKABLE =
   'button, a[href], input, select, textarea, summary, label, [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="radio"], [role="checkbox"]';
@@ -42,7 +43,7 @@ const ofCoach = (el: Element): boolean => Boolean(el.closest('[data-brevet-coach
 
 /** An open window hides the page behind it: only what is inside can be used. */
 function scope(): ParentNode {
-  const dialogs = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"]')).filter((el) => !ofCoach(el) && isShown(el));
+  const dialogs = Array.from(document.querySelectorAll('[role="dialog"][aria-modal="true"], dialog[open]')).filter((el) => !ofCoach(el) && isShown(el));
   return dialogs.at(-1) ?? document;
 }
 
@@ -55,7 +56,7 @@ function match(el: Element, name: string | RegExp): number {
   return have.includes(want) ? 1 : 0;
 }
 
-export function findOne({ css, name: named, among }: Target, c?: StepContext): Element | null {
+export function findOne<W>({ css, name: named, among }: Target<W>, c?: StepContext<W>): Element | null {
   const name = typeof named === 'function' ? (c ? named(c) : undefined) : named;
   const root = scope();
   const wanted = css ?? among ?? CLICKABLE;
@@ -78,7 +79,7 @@ export interface Found {
   opens: boolean;
 }
 
-export function findTarget(targets: Targets, c?: StepContext): Found | null {
+export function findTarget<W>(targets: Targets<W>, c?: StepContext<W>): Found | null {
   for (const target of Array.isArray(targets) ? targets : [targets]) {
     const el = findOne(target, c);
     if (el) return { el, opens: Boolean(target.opens) };
@@ -101,7 +102,9 @@ export const forgetTouched = (): void =>
   document.querySelectorAll<HTMLElement>('[data-brevet-touched]').forEach((el) => delete el.dataset.brevetTouched);
 
 /** Is this part of the step done already? A field counts as soon as the person wrote something of their own. */
-export function isSatisfied(action: Action, el: Element, c: StepContext): boolean {
+const isEditor = (el: Element): el is HTMLElement => el.getAttribute('contenteditable') === 'true';
+
+export function isSatisfied<W>(action: Action<W>, el: Element, c: StepContext<W>): boolean {
   if (action.do === 'look') return false;
   if (action.until?.(c)) return true;
   switch (action.do) {
@@ -113,12 +116,14 @@ export function isSatisfied(action: Action, el: Element, c: StepContext): boolea
       return isOn(el);
     }
     case 'type': {
-      const { value } = el as HTMLInputElement;
+      // The text editor of an article is not a field.
+      const value = isEditor(el) ? (el.textContent ?? '') : (el as HTMLInputElement).value;
       return action.replace
         ? plain(value) === plain(textOf(action.value, c)) || Boolean((el as HTMLElement).dataset.brevetTouched)
         : value.trim() !== '';
     }
     case 'pick':
+      if (isCombobox(el)) return plain(el.textContent ?? '').includes(plain(textOf(action.option, c)));
       return (
         plain((el as HTMLSelectElement).selectedOptions[0]?.textContent ?? '').includes(plain(textOf(action.option, c))) ||
         Boolean((el as HTMLElement).dataset.brevetTouched)
@@ -126,18 +131,32 @@ export function isSatisfied(action: Action, el: Element, c: StepContext): boolea
   }
 }
 
-export interface Current {
-  action: Action;
+export interface Current<W = World> {
+  action: Action<W>;
   el: Element;
   opens: boolean;
 }
 
+/** The site's own drop-down list (ui/Select): a button, and its options in a list once it is open. */
+const isCombobox = (el: Element): boolean => el.getAttribute('role') === 'combobox';
+function optionOf(el: Element, wanted: string): Element | null {
+  const list = el.getAttribute('aria-expanded') === 'true' && document.getElementById(`${el.id}-list`);
+  if (!list) return null;
+  const options = Array.from(list.querySelectorAll('[role="option"]'));
+  const text = (o: Element): string => plain(o.textContent ?? '');
+  return options.find((o) => text(o) === plain(wanted)) ?? options.find((o) => text(o).includes(plain(wanted))) ?? null;
+}
+
 /** What to do now: the first action whose target is on the page and that is not done. */
-export function currentAction(actions: Action[] | undefined, c: StepContext): Current | null {
+export function currentAction<W>(actions: Action<W>[] | undefined, c: StepContext<W>): Current<W> | null {
   for (const action of actions ?? []) {
     if (action.do !== 'look' && action.until?.(c)) continue;
     const found = findTarget(action.on, c);
-    if (found && (found.opens || !isSatisfied(action, found.el, c))) return { action, ...found };
+    if (!found || (!found.opens && isSatisfied(action, found.el, c))) continue;
+    if (action.do === 'pick' && !found.opens && isCombobox(found.el)) {
+      return { action, el: optionOf(found.el, textOf(action.option, c)) ?? found.el, opens: true };
+    }
+    return { action, ...found };
   }
   return null;
 }
@@ -157,7 +176,7 @@ function setValue(el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
 export const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Does one action the way a hand would: `speed` 1 is slow enough to follow, 0 is for the tests. */
-export async function perform({ action, el, opens }: Current, c: StepContext, speed: number): Promise<void> {
+export async function perform<W>({ action, el, opens }: Current<W>, c: StepContext<W>, speed: number): Promise<void> {
   if (action.do === 'look') return;
   if (opens || action.do === 'click') {
     (el as HTMLElement).focus?.({ preventScroll: true });
@@ -177,7 +196,12 @@ export async function perform({ action, el, opens }: Current, c: StepContext, sp
   }
   const input = el as HTMLInputElement;
   const value = textOf(action.value, c);
-  if (speed > 0 && value.length < 70) {
+  if (isEditor(el)) {
+    el.textContent = value;
+    el.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    return;
+  }
+  if (speed > 0 && value.length < 70 && /^(text|search|url|email|tel|password|textarea)$/.test(input.type)) {
     for (let i = 1; i <= value.length; i += 1) {
       setValue(input, value.slice(0, i));
       await wait(24 * speed);

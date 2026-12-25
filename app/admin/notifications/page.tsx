@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { vapidServerConfig } from '@/app/lib/push/config';
 import { buildScheduledNotifications, listPushNotifications } from '@/app/lib/push/history';
 import { listSubscriptions } from '@/app/lib/push/store';
+import { isPractising } from '@/app/lib/practice-club/mode';
 import { getMembers } from '@/app/lib/firebase/members';
 import { PUSH_TOPIC_IDS, type PushTopic } from '@/app/lib/push/topics';
 import NotificationsAdmin from './components/NotificationsAdmin';
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminNotificationsPage(): Promise<React.ReactElement> {
-  const configured = vapidServerConfig() !== null;
+  const configured = isPractising() || vapidServerConfig() !== null;
   // Unreadable (no database in local mock mode): show zero devices rather than failing the page.
   const [subs, membersList, sentHistory] = await Promise.all([
     configured ? listSubscriptions().catch(() => []) : Promise.resolve([]),

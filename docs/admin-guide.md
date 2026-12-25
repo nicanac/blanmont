@@ -127,6 +127,17 @@ Une fois connecté, le nouvel administrateur a accès à tous les modules de ges
 | **Challenge Carré Vert** | `/admin/carre-vert` | Pointage des présences et synchronisation du classement annuel. |
 | **Traces GPS** *(interne)* | `/admin/traces` | Gestion de la bibliothèque GPX, profils altimétriques et liens Komoot. Le **planificateur** (`/admin/traces/planificateur`) trace un parcours ou modifie celui du catalogue (glisser le tracé lui-même ou un point numéroté, ajouter ou retirer un point ; Ctrl+Z annule, Ctrl+Y rétablit, et l’historique sur la carte ramène à n’importe quelle étape de la session ; un bouton de la carte passe en plein écran), y place les arrêts (eau, ravitaillement, pause café) et en propose le long du tracé selon l’heure de passage. |
 
+### Apprendre l'administration : « Le Brevet du comité »
+
+**`/admin/brevet`** apprend tout le back-office en le faisant : 24 étapes de deux à quatre minutes, une par page du menu, puis une épreuve et un diplôme. Les gestes se font dans les vrais écrans, sur un **club inventé** : rien n'est envoyé, rien n'est enregistré au club.
+
+- Chaque officier reçoit les étapes des pages que son rôle ouvre.
+- Pour y aller : l'invitation du tableau de bord, « S'entraîner sur cette page » à côté du titre d'une page, ou Ctrl + K.
+- « Comment faire… » donne la réponse courte le jour où on en a besoin, sur la page du Brevet et dans Ctrl + K.
+- Les administrateurs y voient où en est chaque officier.
+
+Fonctionnement et tests : [brevet.md](brevet.md).
+
 ### Personnaliser le tableau de bord
 
 Bouton **Personnaliser** dans l'en-tête du Quartier Général (`/admin`) :

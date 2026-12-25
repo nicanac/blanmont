@@ -1,6 +1,7 @@
 import type { FeedbackInput } from './schema';
 import { getFeedbackToken } from './token-store';
 import { assertNotSimulating } from '@/app/lib/auth/simulation-guard';
+import { practiceGithub } from '@/app/lib/practice-club/github';
 
 const API = 'https://api.github.com';
 const ASSET_DIR = 'docs/reviews/assets';
@@ -115,6 +116,9 @@ export function buildIssueBody({ id, report, author, imageUrl }: IssueBodyInput)
 }
 
 export async function gh<T>(token: string, path: string, init?: RequestInit): Promise<{ status: number; data: T }> {
+  // A back-office practice (docs/brevet.md) has its own invented reports.
+  const practice = await practiceGithub(path, init);
+  if (practice) return practice as { status: number; data: T };
   // « Voir en tant que… »: reads go through, issue/branch writes are dry-run while simulating.
   if ((init?.method ?? 'GET').toUpperCase() !== 'GET') await assertNotSimulating();
   const res = await fetch(API + path, {

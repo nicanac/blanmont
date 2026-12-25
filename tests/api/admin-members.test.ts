@@ -230,6 +230,7 @@ describe('Admin Members API Endpoints', () => {
       const setMock = vi.fn().mockResolvedValue(undefined);
       const refMock = vi.fn().mockReturnValue({ once: onceMock, remove: removeMock, set: setMock });
       vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
+      vi.spyOn(adminModule, 'getRealAdminDatabase').mockReturnValue({ ref: refMock } as any);
 
       const req = new NextRequest('http://localhost:3000/api/admin/members/mem-123', {
         method: 'DELETE',

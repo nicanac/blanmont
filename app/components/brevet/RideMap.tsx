@@ -2,7 +2,7 @@
 
 import React, { useEffect, useId, useImperativeHandle, useRef } from 'react';
 import TerritoryMap from '@/app/components/carte/TerritoryMap';
-import { coursePath, legPath, pathOf, profileLine, rideAt, ROUTE } from '@/app/lib/brevet/course';
+import { pathOf, ROUTE } from '@/app/lib/brevet/course';
 import { cn } from '@/app/utils/cn';
 import { formatKm, formatMeters } from '@/app/utils/format';
 
@@ -15,7 +15,7 @@ const FRAME = { left: 20, right: 92.5, top: 37.5, bottom: 88 };
 const SIDE = ['left', 'right', 'left', 'below', 'below', 'below', 'below', 'below', 'below', 'below', 'above', 'left'] as const;
 const W = 1000;
 const H = 100;
-const PROFILE = profileLine(0, ROUTE.totalKm, W, H, 240, 8);
+const PROFILE = ROUTE.profileLine(0, ROUTE.totalKm, W, H, 240, 8);
 
 export interface RideMapHandle {
   /** Puts the rider at `t`: 3 is control 3, 3.5 halfway to the next one. */
@@ -49,7 +49,7 @@ export const RideMap = React.forwardRef<
 
   function paint(t: number): void {
     if (!frame.current || !sheet.current || !rider.current || !trail.current || !cursor.current || !reading.current) return;
-    const { x, y, km, alt, line: share } = rideAt(t);
+    const { x, y, km, alt, line: share } = ROUTE.rideAt(t);
     const size = sheet.current.offsetWidth;
     const { clientWidth: w, clientHeight: h } = frame.current;
     if (size === 0) return;
@@ -88,17 +88,17 @@ export const RideMap = React.forwardRef<
             underlay={
               <svg viewBox="0 0 100 100" className="absolute inset-0 size-full">
                 <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
-                  <path ref={trail} d={coursePath()} pathLength={1} className="fill-none stroke-white [stroke-dasharray:1_1] [stroke-dashoffset:1]" strokeWidth={3} strokeLinejoin="round" />
+                  <path ref={trail} d={ROUTE.coursePath()} pathLength={1} className="fill-none stroke-white [stroke-dasharray:1_1] [stroke-dashoffset:1]" strokeWidth={3} strokeLinejoin="round" />
                 </mask>
-                <path d={coursePath()} className={cn(line, 'stroke-(--map-paper)')} strokeWidth={9} />
+                <path d={ROUTE.coursePath()} className={cn(line, 'stroke-(--map-paper)')} strokeWidth={9} />
                 <g mask={`url(#${id})`}>
-                  <path d={coursePath()} className={cn(line, 'stroke-jaune/80 dark:stroke-ambre/60')} strokeWidth={13} />
+                  <path d={ROUTE.coursePath()} className={cn(line, 'stroke-jaune/80 dark:stroke-ambre/60')} strokeWidth={13} />
                 </g>
                 {legs.map((i) => (
-                  <path key={i} d={legPath(i)} className={cn(line, 'stroke-brand-vif')} strokeWidth={4.5} />
+                  <path key={i} d={ROUTE.legPath(i)} className={cn(line, 'stroke-brand-vif')} strokeWidth={4.5} />
                 ))}
                 {ROUTE.legs.map((_, i) => legs.includes(i) || (
-                  <path key={i} d={legPath(i)} className={cn(line, 'stroke-ink dark:stroke-snow')} strokeWidth={1.75} strokeDasharray="1 6" />
+                  <path key={i} d={ROUTE.legPath(i)} className={cn(line, 'stroke-ink dark:stroke-snow')} strokeWidth={1.75} strokeDasharray="1 6" />
                 ))}
               </svg>
             }

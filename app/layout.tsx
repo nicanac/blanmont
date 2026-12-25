@@ -15,6 +15,7 @@ import ConditionalFooter from './components/layout/ConditionalFooter';
 import ActivityTracker from './components/analytics/ActivityTracker';
 import CookieConsentCartouche from './components/consent/CookieConsentCartouche';
 import { Toaster } from 'sonner';
+import PracticeCoach from './components/brevet/comite/PracticeCoach';
 import FeedbackGate from './components/feedback/FeedbackGate';
 import PwaRegistrar from './components/pwa/PwaRegistrar';
 import StaleActionGuard from './components/pwa/StaleActionGuard';
@@ -170,6 +171,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 toastOptions={{ className: 'font-sans' }}
               />
               <FeedbackGate />
+              <PracticeCoach />
               <PwaRegistrar />
               <StaleActionGuard />
               <SmoothScroll />

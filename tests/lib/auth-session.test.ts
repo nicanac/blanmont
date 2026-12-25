@@ -161,7 +161,7 @@ describe('getSessionUserFromRequest', () => {
     const token = await signSessionToken(user);
     const issuedAt = Math.floor(Date.now() / 1000);
     vi.spyOn(adminModule, 'isAdminConfigured').mockReturnValue(true);
-    vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({
+    vi.spyOn(adminModule, 'getRealAdminDatabase').mockReturnValue({
       ref: () => ({ once: async () => ({ val: () => issuedAt + 5 }) }),
     } as never);
     clearSessionEpochCache();
@@ -172,7 +172,7 @@ describe('getSessionUserFromRequest', () => {
     expect(await getSessionUserFromRequest(req)).toBeNull();
 
     // The same member signing in again after the revocation gets a token that passes.
-    vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({
+    vi.spyOn(adminModule, 'getRealAdminDatabase').mockReturnValue({
       ref: () => ({ once: async () => ({ val: () => issuedAt - 5 }) }),
     } as never);
     clearSessionEpochCache();

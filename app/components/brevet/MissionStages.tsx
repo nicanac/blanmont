@@ -4,25 +4,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowPathIcon, ArrowRightIcon, CheckIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { Button, buttonVariants } from '@/app/components/ui/Button';
 import type { MissionCard } from '@/app/lib/brevet/catalogue';
-import { ROUTE } from '@/app/lib/brevet/course';
-import { BREVET_EXAM, BREVET_HOME, missionHref } from '@/app/lib/brevet/paths';
+import type { Route } from '@/app/lib/brevet/course';
 import type { StampLevel } from '@/app/lib/brevet/progress';
 import type { Mission, Question } from '@/app/lib/brevet/steps';
 import { cn } from '@/app/utils/cn';
-import { formatKm, formatMeters } from '@/app/utils/format';
+import { formatKm, formatMeters, frenchTypography } from '@/app/utils/format';
+import { LeaveLink, useCourseKit } from './course-kit';
 import { ControlPost, CourseMap } from './CourseMap';
 import { Rich } from './Rich';
 import { Stage, stageTitle } from './Stage';
 import { LEVELS, Stamp } from './Stamp';
-
-/** A link that leaves the practice: it loads the page anew, because the practice stands in for the server until then. */
-export function LeaveLink({ children, ...rest }: React.AnchorHTMLAttributes<HTMLAnchorElement>): React.ReactElement {
-  return (
-    <a data-brevet-out {...rest}>
-      {children}
-    </a>
-  );
-}
 
 /** Facts in the margin of a stage. */
 export const margin = 'font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 tabular-nums dark:text-snow-3';
@@ -31,23 +22,38 @@ const quiet =
   'inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline dark:text-snow-2 dark:hover:text-snow [&>svg]:size-4';
 
 /** The leg that leads to the control, plotted in front of the learner. */
-function LegMap({ control }: { control: number }): React.ReactElement {
-  const [from, to] = [ROUTE.controls[control - 1], ROUTE.controls[control]];
+export function LegMap({ route, control }: { route: Route; control: number }): React.ReactElement {
+  const [from, to] = [route.controls[control - 1], route.controls[control]];
   // The leg fills the frame: its own size on the sheet decides the zoom.
   const span = Math.max(Math.abs(from.x - to.x) * 0.9, Math.abs(from.y - to.y), 7);
   const zoom = Math.round(5200 / span) / 100;
   return (
-    <CourseMap ridden={control - 1} leg={control - 1} focus={{ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }} zoom={`calc(${zoom} * min(100cqw, 100cqh))`} labels={0}>
-      <ControlPost control={control - 1} state="done" />
-      <ControlPost control={control} state="next" />
+    <CourseMap route={route} ridden={control - 1} leg={control - 1} focus={{ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }} zoom={`calc(${zoom} * min(100cqw, 100cqh))`} labels={0}>
+      <ControlPost route={route} control={control - 1} state="done" />
+      <ControlPost route={route} control={control} state="next" />
     </CourseMap>
   );
 }
 
-export function MissionIntro({ mission, onStart }: { mission: Mission; onStart: () => void }): React.ReactElement {
-  const [from, to] = [ROUTE.controls[mission.control - 1], ROUTE.controls[mission.control]];
+export function MissionIntro<W>({
+  mission,
+  onStart,
+  busy = false,
+  error,
+  inline,
+}: {
+  mission: Pick<Mission<W>, 'id' | 'control' | 'title' | 'intro' | 'promise' | 'minutes' | 'steps'>;
+  onStart: () => void;
+  /** The invented club is being built on the server. */
+  busy?: boolean;
+  error?: string;
+  inline?: boolean;
+}): React.ReactElement {
+  const kit = useCourseKit();
+  const route = kit.routeOf(mission);
+  const [from, to] = [route.controls[mission.control - 1], route.controls[mission.control]];
   return (
-    <Stage label={mission.title} map={<LegMap control={mission.control} />}>
+    <Stage inline={inline} label={mission.title} map={<LegMap route={route} control={mission.control} />}>
       <h1 className={stageTitle}>{mission.title}</h1>
       <p className={cn(margin, 'mt-3')}>
         {from.name} – {to.name} · {formatKm(to.km - from.km)} km
@@ -62,13 +68,18 @@ export function MissionIntro({ mission, onStart }: { mission: Mission; onStart: 
         </Fact>
       </dl>
       <div className="action-row mt-7 flex flex-wrap gap-3">
-        <Button size="lg" onClick={onStart} rightIcon={ArrowRightIcon} data-brevet-start>
-          C’est parti
+        <Button size="lg" onClick={onStart} disabled={busy} rightIcon={ArrowRightIcon} data-brevet-start>
+          {busy ? 'On prépare le club…' : 'C’est parti'}
         </Button>
-        <LeaveLink href={BREVET_HOME} className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+        <LeaveLink href={kit.home} className={buttonVariants({ variant: 'outline', size: 'lg' })}>
           Le carnet
         </LeaveLink>
       </div>
+      {error && (
+        <p role="alert" className="mt-4 border-l-2 border-brand pl-3 text-sm leading-relaxed">
+          {error}
+        </p>
+      )}
     </Stage>
   );
 }
@@ -118,7 +129,7 @@ export function Quiz({
   }, [picked]);
   return (
     <div>
-      <Heading className="font-semiwide text-xl font-bold leading-snug text-balance sm:text-2xl">{question.ask}</Heading>
+      <Heading className="font-semiwide text-xl font-bold leading-snug text-balance sm:text-2xl">{frenchTypography(question.ask)}</Heading>
       <p className={cn(margin, 'mt-3')}>
         {title} · question {index + 1} sur {questions.length}
       </p>
@@ -149,7 +160,7 @@ export function Quiz({
                   {right ? <CheckIcon className="size-4" strokeWidth={2.5} /> : wrong ? <XMarkIcon className="size-4" strokeWidth={2.5} /> : 'ABCD'[place]}
                 </span>
                 <span className="min-w-0 flex-1">
-                  {option}
+                  {frenchTypography(option)}
                   {right && <span className="sr-only"> (bonne réponse)</span>}
                   {wrong && <span className="sr-only"> (mauvaise réponse)</span>}
                 </span>
@@ -193,7 +204,7 @@ const WORDS: Record<StampLevel, string> = {
 };
 
 /** The page of the logbook, stamped. */
-export function MissionStamped({
+export function MissionStamped<W>({
   mission,
   level,
   date,
@@ -201,26 +212,29 @@ export function MissionStamped({
   allDone,
   onRestart,
 }: {
-  mission: Mission;
+  mission: Mission<W>;
   level: StampLevel;
   date: string;
   next?: MissionCard;
   allDone: boolean;
   onRestart: () => void;
 }): React.ReactElement {
-  const control = ROUTE.controls[mission.control];
+  const kit = useCourseKit();
+  const route = kit.routeOf(mission);
+  const control = route.controls[mission.control];
   return (
     <Stage
       label="Contrôle tamponné"
       map={
         <div className="absolute inset-0 flex items-center justify-center overflow-hidden bg-paper dark:bg-night">
           <CourseMap
+            route={route}
             ridden={mission.control}
             focus={{ x: control.x, y: control.y }}
             zoom="calc(3.4 * max(100cqw, 100cqh))"
             className="opacity-35"
           />
-          <Stamp control={mission.control} level={level} date={date} animated className="relative h-[86%] max-h-80 w-auto" />
+          <Stamp control={mission.control} post={control} mark={kit.markOf(mission)} level={level} date={date} animated className="relative h-[86%] max-h-80 w-auto" />
         </div>
       }
     >
@@ -239,17 +253,17 @@ export function MissionStamped({
       </ul>
       <div className="action-row mt-7 flex flex-wrap gap-3">
         <LeaveLink
-          href={next ? missionHref(next.id) : allDone ? BREVET_EXAM : BREVET_HOME}
+          href={next ? kit.hrefOf(next.id) : allDone ? kit.exam : kit.home}
           className={cn(buttonVariants({ size: 'lg' }), 'max-w-full')}
           data-brevet-next
         >
           <span className="truncate">
-            {next ? `Vers ${ROUTE.controls[next.control].name}` : allDone ? 'Rouler le grand samedi' : 'Voir le carnet'}
+            {next ? `Vers ${kit.routeOf(next).controls[next.control].name}` : allDone ? kit.examStart : 'Voir le carnet'}
           </span>
           <ArrowRightIcon className="size-4 shrink-0" aria-hidden="true" />
         </LeaveLink>
         {(next || allDone) && (
-          <LeaveLink href={BREVET_HOME} className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+          <LeaveLink href={kit.home} className={buttonVariants({ variant: 'outline', size: 'lg' })}>
             Le carnet
           </LeaveLink>
         )}

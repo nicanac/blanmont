@@ -3,7 +3,7 @@
  *
  * - A console guard: a `console.error` or an uncaught exception on any page of the test fails it
  *   (a hydration mismatch, a crashed component and a failed own request used to pass silently).
- * - `memberPage` / `adminPage`: the test's page already signed in as a member or an admin.
+ * - `memberPage` / `adminPage` / `treasurerPage`: the test's page already signed in as a member, an admin or an officer.
  */
 import { test as base, expect, type Page } from '@playwright/test';
 import { SESSION_COOKIE_NAME, signSessionToken } from '../../app/lib/auth/session-token';
@@ -20,10 +20,12 @@ interface Fixtures {
   consoleGuard: void;
   memberPage: Page;
   adminPage: Page;
+  treasurerPage: Page;
 }
 
 const MEMBER = { id: 'e2e-member', email: 'membre.e2e@example.test', name: 'Membre E2E', role: ['Member'], isAdmin: false };
 const ADMIN = { id: 'e2e-admin', email: 'admin.e2e@example.test', name: 'Admin E2E', role: ['Admin'], isAdmin: true };
+const TREASURER = { id: 'e2e-tresorier', email: 'tresorier.e2e@example.test', name: 'Trésorier E2E', role: ['Trésorier'], isAdmin: false };
 
 export const test = base.extend<Fixtures>({
   allowedConsoleErrors: [NOTHING_ALLOWED, { option: true }],
@@ -66,6 +68,10 @@ export const test = base.extend<Fixtures>({
   },
   adminPage: async ({ context, page, baseURL }, provide) => {
     await signIn(context, baseURL, ADMIN);
+    await provide(page);
+  },
+  treasurerPage: async ({ context, page, baseURL }, provide) => {
+    await signIn(context, baseURL, TREASURER);
     await provide(page);
   },
 });

@@ -222,15 +222,15 @@ const answer = (
   updatedAt,
 });
 
-export function buildWorld(today: string, name: string | null): World {
+/** `weeks`: how far the calendar goes behind and ahead of the weekend of the poll. */
+export function buildWorld(today: string, name: string | null, weeks: { behind: number; ahead: number } = { behind: 20, ahead: 8 }): World {
   const saturday = pollSaturday(today);
   const lastSaturday = addDaysIso(saturday, today === addDaysIso(saturday, -7) ? -14 : -7);
   const traces = buildTraces(today);
 
-  // Twenty weekends behind, eight ahead.
   const events: CalendarEvent[] = [];
   const attendance: Record<string, string[]> = {};
-  for (let week = -20; week <= 8; week += 1) {
+  for (let week = -weeks.behind; week <= weeks.ahead; week += 1) {
     const sat = addDaysIso(saturday, week * 7);
     for (const [k, iso] of [sat, addDaysIso(sat, 1)].entries()) {
       if (iso === today) continue;

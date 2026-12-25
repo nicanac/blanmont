@@ -13,12 +13,14 @@ import { BrevetInvite } from '@/app/components/brevet/BrevetInvite';
 import { Certificate } from '@/app/components/brevet/Certificate';
 import { HowToList } from '@/app/components/brevet/HowToList';
 import { PracticeHint } from '@/app/components/brevet/PracticeHint';
-import { Review } from '@/app/components/brevet/Review';
+import { MembersReview } from '@/app/components/brevet/MembersReview';
 import PushSettings from '@/app/components/pwa/PushSettings';
 import { CATALOGUE } from '@/app/lib/brevet/catalogue';
 import { setPractice } from '@/app/lib/brevet/gate';
+import { HOWTOS } from '@/app/lib/brevet/howto';
 import { MISSIONS } from '@/app/lib/brevet/missions';
 import type { BrevetProgress } from '@/app/lib/brevet/progress';
+import { frenchTypography } from '@/app/utils/format';
 
 const stamps = (n: number): BrevetProgress['stamps'] =>
   Object.fromEntries(CATALOGUE.slice(0, n).map((m) => [m.id, { doneAt: '2027-01-02T09:00:00.000Z', level: 3 as const }]));
@@ -131,9 +133,9 @@ describe('the review', () => {
   it('asks what is due, keeps the answers and names what to see again', async () => {
     const [first, second] = MISSIONS[2].questions;
     keep('visiteur', { stamps: {}, cards: { [first.id]: { box: 1, due: '2020-01-01' }, [second.id]: { box: 0, due: '2020-01-02' } } });
-    render(<Review />);
+    render(<MembersReview />);
     fireEvent.click(await screen.findByRole('button', { name: 'C’est parti' }));
-    expect(screen.getByRole('heading', { name: first.ask })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: frenchTypography(first.ask) })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: new RegExp(first.options[first.answer].slice(0, 12).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }));
     expect(screen.getByText('Exact.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Question suivante' }));
@@ -149,14 +151,14 @@ describe('the review', () => {
   });
 
   it('explains where the questions come from when there are none', async () => {
-    render(<Review />);
+    render(<MembersReview />);
     expect(await screen.findByRole('heading', { name: 'Pas encore de question' })).toBeInTheDocument();
   });
 });
 
 describe('« Comment faire… »', () => {
   it('opens the only answer, and offers the committee when there is none', () => {
-    render(<HowToList />);
+    render(<HowToList entries={HOWTOS} placeholder="Une question" onNone={<a href="/contact">posez la question au comité</a>} />);
     const search = screen.getByRole('searchbox');
     fireEvent.change(search, { target: { value: 'cadenas' } });
     expect(document.querySelectorAll('details')).toHaveLength(1);

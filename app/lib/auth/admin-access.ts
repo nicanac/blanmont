@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getAdminDatabase } from '@/app/lib/firebase/admin';
+import { getAdminDatabase, getRealAdminDatabase } from '@/app/lib/firebase/admin';
+import { isPractising } from '@/app/lib/practice-club/mode';
 import { CLUB_ROLES, checkIsAdmin, foldRole, normalizeRoles } from '@/app/constants/roles';
 import {
   ADMIN_SECTION_IDS,
@@ -102,13 +103,23 @@ function defaultMatrix(): AdminAccessMatrix {
   };
 }
 
-/** The matrix from RTDB /settings/admin-access (defaults while absent). Throws when it cannot be read. */
+/**
+ * The matrix to show and to edit: during a practice, the one of the invented club. It never decides who may enter
+ * (allowedAdminSections reads the real one), so an exercise opens and closes nothing.
+ */
 export async function getAdminAccessMatrix(): Promise<AdminAccessMatrix> {
+  if (!isPractising()) return enforcedMatrix();
+  const snapshot = await getAdminDatabase().ref(MATRIX_NODE).once('value');
+  return snapshot.exists() ? fromStored(snapshot.val()) : defaultMatrix();
+}
+
+/** The matrix from RTDB /settings/admin-access (defaults while absent). Throws when it cannot be read. */
+async function enforcedMatrix(): Promise<AdminAccessMatrix> {
   if (cache && cache.expiresAt > Date.now()) return cache.matrix;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const snapshot = await Promise.race([
-      getAdminDatabase().ref(MATRIX_NODE).once('value'),
+      getRealAdminDatabase().ref(MATRIX_NODE).once('value'),
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new Error('admin-access read timed out')), READ_TIMEOUT_MS);
       }),
@@ -136,17 +147,19 @@ export function holdsMatrixRole(roles: string[] | string | null | undefined, def
   return normalizeRoles(roles).some((r) => foldRole(r) === name);
 }
 
+/** What a non-admin's roles open in a matrix: the union over the roles they hold. */
+export function sectionsOfRoles(held: string[] | string | null | undefined, { roleDefs, roles }: Pick<AdminAccessMatrix, 'roleDefs' | 'roles'>): AdminSectionId[] {
+  const granted = new Set(roleDefs.filter((def) => holdsMatrixRole(held, def)).flatMap((def) => roles[def.key] ?? []));
+  return ADMIN_SECTION_IDS.filter((id) => granted.has(id));
+}
+
 /** Sections the session may open: admin → all; otherwise the union over its roles; none if the matrix is unreadable. */
 export async function allowedAdminSections(session: SessionUser | null): Promise<AdminSectionId[]> {
   if (!session) return [];
   if (isSessionAdmin(session)) return [...ADMIN_SECTION_IDS];
   if (normalizeRoles(session.role).length === 0) return []; // no role at all: no database read
   try {
-    const { roleDefs, roles } = await getAdminAccessMatrix();
-    const granted = new Set(
-      roleDefs.filter((def) => holdsMatrixRole(session.role, def)).flatMap((def) => roles[def.key] ?? [])
-    );
-    return ADMIN_SECTION_IDS.filter((id) => granted.has(id));
+    return sectionsOfRoles(session.role, await enforcedMatrix());
   } catch (error) {
     console.error('[admin-access] Access matrix unreadable, admins only:', error);
     return [];

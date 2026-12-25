@@ -17,12 +17,29 @@ export interface ReviewCard {
   due: string; // YYYY-MM-DD
 }
 
-export interface BrevetProgress {
+/** What a person did on one course. */
+export interface CourseProgress {
   stamps: Record<string, Stamp>;
   cards: Record<string, ReviewCard>;
   exam?: { passedAt: string; score: number };
   /** The invitation was put away. */
   inviteHidden?: boolean;
+}
+
+/** The record of a member: their own course, and the one of the committee for an officer. */
+export interface BrevetProgress extends CourseProgress {
+  committee?: CourseProgress;
+}
+
+export type CourseId = 'members' | 'committee';
+
+/** The part of a record that belongs to one course: the screens of a course never see the other one. */
+export const courseOf = (progress: BrevetProgress, course: CourseId): CourseProgress =>
+  course === 'members' ? progress : (progress.committee ?? EMPTY_PROGRESS);
+
+export function withCourse(progress: BrevetProgress, course: CourseId, next: CourseProgress): BrevetProgress {
+  if (course === 'committee') return { ...progress, committee: next };
+  return { ...next, ...(progress.committee && { committee: progress.committee }) };
 }
 
 export const EMPTY_PROGRESS: BrevetProgress = { stamps: {}, cards: {} };
@@ -44,7 +61,7 @@ export function levelFor(steps: number, shown: number): StampLevel {
 }
 
 /** Riding a control again keeps the better level and the first date. */
-export function withStamp(progress: BrevetProgress, id: string, level: StampLevel, now: Date): BrevetProgress {
+export function withStamp(progress: CourseProgress, id: string, level: StampLevel, now: Date): CourseProgress {
   const before = progress.stamps[id];
   const stamp: Stamp = before
     ? { ...before, level: Math.max(before.level, level) as StampLevel }
@@ -52,7 +69,7 @@ export function withStamp(progress: BrevetProgress, id: string, level: StampLeve
   return { ...progress, stamps: { ...progress.stamps, [id]: stamp } };
 }
 
-export function withAnswer(progress: BrevetProgress, card: string, right: boolean, today: string): BrevetProgress {
+export function withAnswer(progress: CourseProgress, card: string, right: boolean, today: string): CourseProgress {
   const before = progress.cards[card];
   // Answered again on the same day: the box moves once.
   let box = 0;
@@ -61,17 +78,17 @@ export function withAnswer(progress: BrevetProgress, card: string, right: boolea
   return { ...progress, cards: { ...progress.cards, [card]: { box, due } } };
 }
 
-export const dueCards = (progress: BrevetProgress, today: string): string[] =>
+export const dueCards = (progress: CourseProgress, today: string): string[] =>
   Object.entries(progress.cards)
     .filter(([, card]) => card.due <= today)
     .sort(([, a], [, b]) => a.due.localeCompare(b.due))
     .map(([id]) => id);
 
 /** Day of the next question, or null when nothing is waiting. */
-export const nextDue = (progress: BrevetProgress): string | null =>
+export const nextDue = (progress: CourseProgress): string | null =>
   Object.values(progress.cards).reduce<string | null>((min, c) => (min === null || c.due < min ? c.due : min), null);
 
-export function withExam(progress: BrevetProgress, score: number, now: Date): BrevetProgress {
+export function withExam(progress: CourseProgress, score: number, now: Date): CourseProgress {
   if (score < EXAM_PASS || (progress.exam && progress.exam.score >= score)) return progress;
   return { ...progress, exam: { passedAt: progress.exam?.passedAt ?? now.toISOString(), score } };
 }
@@ -101,11 +118,13 @@ export function mergeProgress(stored: BrevetProgress, incoming: BrevetProgress):
           score: Math.max(exams[0].score, exams[1].score),
         }
       : exams[0];
+  const committee = stored.committee && incoming.committee ? mergeProgress(stored.committee, incoming.committee) : (stored.committee ?? incoming.committee);
   return {
     stamps,
     cards,
     ...(exam && { exam }),
     ...((stored.inviteHidden || incoming.inviteHidden) && { inviteHidden: true }),
+    ...(committee && { committee }),
   };
 }
 
@@ -123,6 +142,11 @@ const isIso = (v: unknown): v is string => typeof v === 'string' && v.length <= 
 
 /** Reads a stored or received progress: anything unexpected is left out, never refused. */
 export function parseProgress(value: unknown): BrevetProgress {
+  const committee = isObject(value) ? parseCourse(value.committee) : EMPTY_PROGRESS;
+  return { ...parseCourse(value), ...(!isEmptyProgress(committee) && { committee }) };
+}
+
+function parseCourse(value: unknown): CourseProgress {
   if (!isObject(value)) return { stamps: {}, cards: {} };
   const stamps = Object.fromEntries(
     entriesOf(value.stamps)
@@ -153,4 +177,4 @@ export function parseProgress(value: unknown): BrevetProgress {
 }
 
 export const isEmptyProgress = (p: BrevetProgress): boolean =>
-  Object.keys(p.stamps).length === 0 && Object.keys(p.cards).length === 0 && !p.exam && !p.inviteHidden;
+  Object.keys(p.stamps).length === 0 && Object.keys(p.cards).length === 0 && !p.exam && !p.inviteHidden && (!p.committee || isEmptyProgress(p.committee));

@@ -12,6 +12,7 @@ const replace = vi.fn();
 const push = vi.fn();
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace, push }),
+  usePathname: () => '/admin/add-trace',
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock('next/link', () => ({

@@ -11,6 +11,7 @@ import NewWeekendPollPage from '@/app/admin/sondages/new/page';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
+  usePathname: () => '/admin/sondages/new',
   useSearchParams: () => new URLSearchParams('date=2026-04-18'),
 }));
 vi.mock('@/app/actions', () => ({

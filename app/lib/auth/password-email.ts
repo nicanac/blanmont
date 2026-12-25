@@ -13,6 +13,7 @@
  */
 
 import { assertNotSimulating } from './simulation-guard';
+import { isPractising } from '@/app/lib/practice-club/mode';
 
 export type PasswordEmailFailure = 'rate_limited' | 'not_configured' | 'failed';
 
@@ -71,6 +72,7 @@ export async function sendPasswordSetupEmail(
   email: string,
   continueUrl: string | null
 ): Promise<PasswordEmailResult> {
+  if (isPractising()) return { sent: true, continueUrl };
   const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
   if (!apiKey) return { sent: false, reason: 'not_configured', code: 'MISSING_API_KEY' };
 

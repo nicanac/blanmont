@@ -121,7 +121,7 @@ Single JSON tree; every collection is a top-level node keyed by a string id (`tr
 | `feedback` | `feedback_<id>` | Route rating 1–5 + comment | member |
 | `event-reviews` | `<eventId>/…` | Reviews per calendar event | member |
 | `ride-kudos` | `<eventId>/<voterId>` | « Coureur du jour » votes: one per rider and ride (`app/lib/ride-kudos.ts`) | member (server action) |
-| `brevet` | `<memberId>` | Progress in « Le Brevet », the member onboarding ([brevet.md](brevet.md)) | member (own record, `/api/brevet/progress`) |
+| `brevet` | `<memberId>` | Progress in « Le Brevet », the onboarding of members and officers ([brevet.md](brevet.md)) | member (own record, `/api/brevet/progress`) |
 | `blog` | push id | Markdown articles, slug, cover | admin |
 | `galleries` | album slug | Google Photos albums, cover, images | admin |
 | `equipment` | code | Gobik kit catalogue, price, availability | admin |
@@ -165,6 +165,7 @@ equipment ──n:m (items[])── equipment-orders
 | `/api/admin/events/trace-links` | GET | section `events` | Catalog traces with a link + upcoming rides, for the trace pickers (#255). A ride is linked with `PUT /api/admin/events/[id]` `{ traceId }`: the server copies the trace's link (GPX file, else map) into `gpxUrl`; `''` unlinks; a `gpxUrl` typed by hand (event create/edit, PDF import) links the ride to the catalog trace of the same course, or to a new public catalog trace made from the link (#263, `app/lib/event-trace-catalog.ts`); when the catalogue cannot be written the ride keeps its link without `traceId` |
 | `/api/admin/events/trace-catalog` | POST | section `events` | Backfill (#263): links each ride that has a trace link and no `traceId` to its catalog trace, creating one per new course. Works ~8 s per call and answers `{ linked, created, failed, remaining }`; the /admin/traces button calls it again while rides remain. Safe to repeat |
 | `/api/admin/planner/stops` | POST | section `traces` | Water, food and coffee stops within 350 m of a `{ polyline }`, read from OpenStreetMap (Overpass; `OVERPASS_URLS` overrides the servers). Answers `{ stops }`, 503 when no server answers |
+| `/api/brevet/comite` | POST / GET / PATCH / DELETE | officer of the page (POST), then a signed pass | Opens, shows, plays and closes the invented club of a back-office practice, in the server's memory ([brevet.md](brevet.md)) |
 | `/api/upload` | POST | session | Cloudinary upload |
 | `/api/logs` | POST / GET / PATCH / DELETE | POST open (session optional), others admin | telemetry ingestion, review, pruning |
 | `/api/rejoindre` | POST | public | trial request (Zod-validated) |
@@ -242,6 +243,7 @@ Reads fetch **whole nodes** (`ref('x').once('value')`) and filter in memory. Fin
 | DB access | Server uses Admin SDK (bypasses rules); browser Web SDK governed by RTDB rules |
 | Storage | `storage.rules`: images only, 5 MB members / 10 MB blog, owner-or-admin writes |
 | Input | Zod schemas (`app/lib/validation*`), `sanitizeHtml.ts` for rich text |
+| Practice | « Le Brevet du comité »: signed 3 h pass, only in the tab that shows it, an invented database under the real pages; a write that would reach the real one is refused ([brevet.md](brevet.md)) |
 | Privacy | IP anonymiser, consent module, month-sharded logs with pruning |
 | Monitoring | Sentry client/server/edge, 10 % trace sampling in prod |
 

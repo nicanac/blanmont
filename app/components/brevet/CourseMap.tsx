@@ -2,7 +2,7 @@
 
 import React, { useId } from 'react';
 import TerritoryMap from '@/app/components/carte/TerritoryMap';
-import { coursePath, legPath, ROUTE } from '@/app/lib/brevet/course';
+import { ROUTE, type Route } from '@/app/lib/brevet/course';
 import { cn } from '@/app/utils/cn';
 
 type CSSVars = React.CSSProperties & Record<`--${string}`, string>;
@@ -16,6 +16,7 @@ const line = 'fill-none [stroke-linecap:round] [stroke-linejoin:round] [vector-e
  * of the sheet's edge. The frame must be `relative` with a size of its own.
  */
 export function CourseMap({
+  route = ROUTE,
   ridden = 0,
   leg,
   focus,
@@ -24,6 +25,7 @@ export function CourseMap({
   children,
   className,
 }: {
+  route?: Route;
   /** Legs already ridden, from Blanmont. */
   ridden?: number;
   /** Leg drawn in front of the reader, from control `leg` to the next one. */
@@ -48,12 +50,12 @@ export function CourseMap({
         layersClassName="opacity-80 dark:opacity-70"
         underlay={
           <svg viewBox="0 0 100 100" className="absolute inset-0 size-full overflow-visible">
-            <path d={coursePath()} className={cn(line, 'stroke-(--map-paper)')} strokeWidth={9} />
-            <path d={coursePath()} className={cn(line, 'stroke-ink dark:stroke-snow')} strokeWidth={2} strokeDasharray="1 7" />
+            <path d={route.coursePath()} className={cn(line, 'stroke-(--map-paper)')} strokeWidth={9} />
+            <path d={route.coursePath()} className={cn(line, 'stroke-ink dark:stroke-snow')} strokeWidth={2} strokeDasharray="1 7" />
             {ridden > 0 && (
               <>
-                <path d={coursePath(0, ridden)} className={cn(line, 'stroke-brand-vif/25')} strokeWidth={13} />
-                <path d={coursePath(0, ridden)} className={cn(line, 'stroke-brand-vif')} strokeWidth={4.5} />
+                <path d={route.coursePath(0, ridden)} className={cn(line, 'stroke-brand-vif/25')} strokeWidth={13} />
+                <path d={route.coursePath(0, ridden)} className={cn(line, 'stroke-brand-vif')} strokeWidth={4.5} />
               </>
             )}
             {leg !== undefined && (
@@ -61,7 +63,7 @@ export function CourseMap({
                 {/* The line keeps its width, so its dashes cannot be measured in sheet units: a mask is plotted instead. */}
                 <mask id={id} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
                   <path
-                    d={legPath(leg)}
+                    d={route.legPath(leg)}
                     pathLength={1}
                     className="brevet-plot fill-none stroke-white"
                     strokeWidth={4}
@@ -70,8 +72,8 @@ export function CourseMap({
                   />
                 </mask>
                 <g mask={`url(#${id})`}>
-                  <path d={legPath(leg)} className={cn(line, 'stroke-brand-vif/25')} strokeWidth={14} />
-                  <path d={legPath(leg)} className={cn(line, 'stroke-brand-vif')} strokeWidth={5} />
+                  <path d={route.legPath(leg)} className={cn(line, 'stroke-brand-vif/25')} strokeWidth={14} />
+                  <path d={route.legPath(leg)} className={cn(line, 'stroke-brand-vif')} strokeWidth={5} />
                 </g>
               </>
             )}
@@ -89,17 +91,19 @@ export function CourseMap({
 
 /** A control post on the sheet: child of `CourseMap`. */
 export function ControlPost({
+  route = ROUTE,
   control,
   state,
   label = 'always',
   children,
 }: {
+  route?: Route;
   control: number;
   state: 'done' | 'next' | 'todo';
   label?: 'always' | 'wide' | 'never';
   children?: React.ReactNode;
 }): React.ReactElement {
-  const { x, y, name } = ROUTE.controls[control];
+  const { x, y, name } = route.controls[control];
   return (
     <span
       className="absolute left-(--x) top-(--y) flex -translate-x-1/2 -translate-y-1/2 items-center"

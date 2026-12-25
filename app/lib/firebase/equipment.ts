@@ -1,4 +1,4 @@
-import { unstable_cache } from 'next/cache';
+import { clubCache } from '../practice-club/cached';
 import { Equipment } from '../../types/equipment';
 import { isMockMode, snapshotToArray } from './client';
 import { getAdminDatabase } from './admin';
@@ -72,7 +72,7 @@ export const getEquipmentLive = getEquipmentUncached;
 /**
  * Fetches all equipment with caching
  */
-export const getEquipment = unstable_cache(getEquipmentUncached, ['equipment'], {
+export const getEquipment = clubCache(getEquipmentUncached, ['equipment'], {
   revalidate: 60,
   tags: ['equipment'],
 });

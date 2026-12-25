@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { verifySectionRequest } from '@/app/lib/auth/admin-access';
 import { createPhotoAlbum, deletePhotoAlbum, getPhotoAlbums, updatePhotoAlbum } from '@/app/lib/firebase/galleries';
-import { isGooglePhotosShareUrl, photoDayFields, photoVideoFields, resolveGooglePhotosAlbum } from '@/app/lib/googlePhotos';
+import { isGooglePhotosShareUrl, photoDayFields, photoVideoFields } from '@/app/lib/googlePhotos';
+import { readSharedAlbum } from '@/app/lib/practice-club/album';
 import { readAlbumLink } from '@/app/lib/album-links';
 
 /**
@@ -53,7 +54,7 @@ async function resolveAlbumLink(
 
   let album;
   try {
-    album = await resolveGooglePhotosAlbum(link);
+    album = await readSharedAlbum(link);
   } catch (error) {
     // An old album whose link died stays editable while it has a real cover (the wizard already flagged the link).
     if (coverUrl && !isGooglePhotosShareUrl(coverUrl)) return { coverUrl, externalAlbumUrl };

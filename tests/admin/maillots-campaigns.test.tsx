@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
   refresh: vi.fn(),
 }));
 vi.mock('@/app/admin/commandes/campagnes/actions', () => mocks);
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }), notFound: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }), usePathname: () => '/admin/commandes', notFound: vi.fn() }));
 vi.mock('@/app/lib/firebase/equipment-campaigns', () => ({
   getEquipmentCampaign: async () => campaign,
   buildSizeMatrix: vi.fn(),

@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('next/navigation', () => ({
   redirect: mocks.redirect,
+  usePathname: () => '/admin',
 }));
 
 vi.mock('next/link', () => ({
@@ -31,9 +32,12 @@ vi.mock('next/link', () => ({
   ),
 }));
 
+// Its own test: tests/comite/CommitteeViews.test.tsx.
+vi.mock('@/app/components/brevet/comite/CommitteeInvite', () => ({ CommitteeInvite: () => null }));
 vi.mock('@/app/lib/auth/session', () => ({
   getSessionUser: mocks.getSessionUser,
   isSessionAdmin: mocks.isSessionAdmin,
+  isSessionOwner: () => false,
 }));
 
 vi.mock('@/app/lib/auth/admin-access', () => ({

@@ -13,6 +13,9 @@ import { useAuth } from '../context/AuthContext';
 import { isNavItemActive, navigationGroups } from './components/admin-nav';
 import { canOpenAdminPath, type MyAdminAccess } from '@/app/constants/admin-sections';
 import { cn } from '../utils/cn';
+import { CloverIcon } from '@/app/components/brevet/comite/CloverIcon';
+import { PracticeStrip, usePracticeRun } from '@/app/components/brevet/comite/PracticeStrip';
+import { COMMITTEE_HOME, isCommitteeCoursePath } from '@/app/lib/brevet/paths';
 import {
   Sidebar,
   SidebarCollapsibleGroup,
@@ -117,6 +120,8 @@ function AdminShell({
   children: React.ReactNode;
 }): React.ReactElement {
   const pathname = usePathname();
+  // Not offered from inside a practice: the course is the way out of it already.
+  const practising = usePracticeRun() !== null;
   const { open, openMobile, setOpenMobile, isMobile, toggleSidebar } = useSidebar();
   const [helpOpen, setHelpOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
@@ -307,6 +312,19 @@ function AdminShell({
 
         <SidebarFooter className="border-t border-line dark:border-night-line">
           <SidebarMenu>
+            {!practising && (
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  tooltip="Le Brevet du comité"
+                  isActive={isCommitteeCoursePath(pathname)}
+                  aria-current={isCommitteeCoursePath(pathname) ? 'page' : undefined}
+                  render={<Link href={COMMITTEE_HOME} onClick={closeMobile} />}
+                >
+                  <CloverIcon className="text-brand" />
+                  <span>Le Brevet du comité</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            )}
             <SidebarMenuItem>
               <SidebarMenuButton
                 tooltip="Guide & Raccourcis"
@@ -332,6 +350,7 @@ function AdminShell({
 
       {/* Content Area */}
       <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+        <PracticeStrip />
         <AdminTopbar
           isSidebarCollapsed={!open}
           onToggleSidebar={toggleSidebar}
@@ -343,7 +362,7 @@ function AdminShell({
 
         {/* Main workspace */}
         {/* The bottom space lets the last row scroll clear of the floating feedback button. */}
-        <div className="w-full flex-1 px-4 pt-6 pb-20 sm:px-6 sm:pt-8 lg:px-8">{children}</div>
+        <div className="admin-page w-full flex-1 px-4 pt-6 pb-20 sm:px-6 sm:pt-8 lg:px-8">{children}</div>
       </div>
 
       {/* Command Palette Modal (Ctrl+K / Cmd+K) */}

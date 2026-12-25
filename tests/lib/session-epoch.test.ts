@@ -14,7 +14,7 @@ function fakeEpochDb(initial: Record<string, number> = {}, opts: { failReads?: b
   const epochs = { ...initial };
   const reads = vi.fn();
   vi.spyOn(adminModule, 'isAdminConfigured').mockReturnValue(true);
-  vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({
+  vi.spyOn(adminModule, 'getRealAdminDatabase').mockReturnValue({
     ref: (path: string) => {
       const id = path.replace('sessionEpochs/', '');
       return {
@@ -106,7 +106,7 @@ describe('session epoch (stateless session revocation)', () => {
   });
 
   it('lets the caller see a failed revocation write instead of hiding it', async () => {
-    vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({
+    vi.spyOn(adminModule, 'getRealAdminDatabase').mockReturnValue({
       ref: () => ({
         set: async () => {
           throw new Error('permission denied');

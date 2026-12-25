@@ -46,13 +46,16 @@ export function fakeDb(nodes: Record<string, unknown>) {
     if (value instanceof Error) throw value;
     return { exists: () => value != null, val: () => value ?? null };
   });
-  vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({
+  const database = {
     ref: (path: string) => ({
       once: () => once(path),
       set: async (v: unknown) => writes.set(path, v),
       update: async (v: unknown) => writes.update(path, v),
       remove: async () => writes.remove(path),
     }),
-  } as never);
+  };
+  // The gates read the real database by name, practice or not (docs/brevet.md).
+  vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue(database as never);
+  vi.spyOn(adminModule, 'getRealAdminDatabase').mockReturnValue(database as never);
   return { ...writes, once };
 }

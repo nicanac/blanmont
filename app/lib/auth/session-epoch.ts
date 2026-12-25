@@ -18,7 +18,8 @@
  * proxy.ts does not call this (it runs a cheap signature check and holds no database): a revoked token
  * can reach a page, whose server-side guards (getSessionUser) then see no session and redirect to login.
  */
-import { getAdminDatabase, isAdminConfigured } from '@/app/lib/firebase/admin';
+import { getRealAdminDatabase, isAdminConfigured } from '@/app/lib/firebase/admin';
+import { isPractising } from '@/app/lib/practice-club/mode';
 import { RecordIdSchema } from '@/app/lib/validation';
 import type { SessionUser } from './session-token';
 
@@ -38,7 +39,7 @@ export async function getSessionEpoch(memberId: string): Promise<number> {
   if (hit && Date.now() - hit.readAt < SESSION_EPOCH_CACHE_TTL_MS) return hit.epoch;
   if (!isAdminConfigured()) return 0;
   try {
-    const snapshot = await getAdminDatabase().ref(`${EPOCH_NODE}/${memberId}`).once('value');
+    const snapshot = await getRealAdminDatabase().ref(`${EPOCH_NODE}/${memberId}`).once('value');
     const value = snapshot.val();
     const epoch = typeof value === 'number' && Number.isFinite(value) ? value : 0;
     cache.set(memberId, { epoch, readAt: Date.now() });
@@ -58,8 +59,9 @@ export async function revokeMemberSessions(memberId: string): Promise<void> {
   if (!RecordIdSchema.safeParse(memberId).success) {
     throw new Error('Invalid member id for session revocation');
   }
+  if (isPractising()) return; // An invented member has no session, and the officer keeps theirs.
   const epoch = nowSeconds();
-  await getAdminDatabase().ref(`${EPOCH_NODE}/${memberId}`).set(epoch);
+  await getRealAdminDatabase().ref(`${EPOCH_NODE}/${memberId}`).set(epoch);
   cache.set(memberId, { epoch, readAt: Date.now() });
 }
 

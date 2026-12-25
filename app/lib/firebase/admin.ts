@@ -3,6 +3,7 @@ import { getDatabase, Database } from 'firebase-admin/database';
 import { getAuth, Auth } from 'firebase-admin/auth';
 import { getStorage, Storage } from 'firebase-admin/storage';
 import { installAuthGuard, installReferenceGuard } from '../auth/simulation-guard';
+import { practiceAuth, practiceDatabase } from '../practice-club/services';
 
 /**
  * A server without a usable service account must not boot an Admin SDK app anyway. In production the SDK
@@ -117,7 +118,16 @@ function createBuildNoopDatabase(): Database {
   return { ref: () => refProxy } as unknown as Database;
 }
 
+/**
+ * The club's database. During a back-office practice (docs/brevet.md) this is the invented club of the officer, held in
+ * memory: the pages, actions and APIs run unchanged, and the real one is out of reach.
+ */
 export function getAdminDatabase(): Database {
+  return practiceDatabase() ?? getRealAdminDatabase();
+}
+
+/** The real database, practice or not. Only for what decides who may enter: access matrix, revoked sessions, « Le Brevet ». */
+export function getRealAdminDatabase(): Database {
   if (process.env.NEXT_PHASE === 'phase-production-build' && !hasAdminCredentials()) {
     return createBuildNoopDatabase();
   }
@@ -133,6 +143,8 @@ export function getAdminDatabase(): Database {
 }
 
 export function getAdminAuth(): Auth {
+  const practice = practiceAuth();
+  if (practice) return practice;
   if (!adminApp) {
     adminApp = getAdminApp();
   }

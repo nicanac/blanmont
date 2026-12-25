@@ -5,18 +5,16 @@
  */
 import { resetCartStore } from '@/app/lib/shop/useCart';
 import { resetCatalogueCache } from '@/app/lib/shop/useCatalogue';
+import { isolateStorage, openDialogsBesideTheCoach } from './browser';
 import { setPractice } from './gate';
-import { STORAGE_PREFIX } from './paths';
 import { practiceActions } from './practice-actions';
+import type { CoachedPractice } from './session';
 import type { World } from './world';
-
-/** Shared with the real site: the look, the consent, the anonymous visitor id. */
-const SHARED_KEYS = new Set(['cc_blanmont_theme', 'ccb_cookie_consent', 'ccb_visitor_id']);
 
 /** What would have left the practice: shown to the learner instead. */
 export interface Outgoing {
   id: number;
-  kind: 'download' | 'site' | 'message';
+  kind: 'download' | 'site' | 'message' | 'page' | 'print';
   /** File name, site, or number. */
   what: string;
   href: string;
@@ -27,20 +25,14 @@ export interface PageOnShow {
   world: World;
 }
 
-export interface Practice {
-  /** Data now. */
-  world: () => World;
+export interface Practice extends CoachedPractice<World> {
   update: (change: (world: World) => World) => void;
-  /** Address of the screen on show: `/calendrier?…`. */
-  url: () => string;
   /** The page on show. Its data are read when it opens and on `refresh`, as a real page does, never in between. */
   page: () => PageOnShow;
   go: (href: string, options?: { replace?: boolean }) => void;
   refresh: () => void;
-  outgoing: () => readonly Outgoing[];
   /** Requests that were stopped because they had no place in the practice. Checked by the end-to-end run. */
   stopped: string[];
-  subscribe: (listener: () => void) => () => void;
 }
 
 /** Where a request of a practice page goes: to the server (reading only), or nowhere. */
@@ -120,6 +112,12 @@ export function openPractice(start: World, at: string): Practice {
     },
     outgoing: () => outgoing,
     stopped: [],
+    play: (scene) => {
+      update(scene.play);
+      practice.refresh();
+      // The conversation looks for new messages when its tab comes back: this is that signal, sent now.
+      document.dispatchEvent(new Event('visibilitychange'));
+    },
     subscribe: (listener) => {
       listeners.add(listener);
       return () => {
@@ -233,63 +231,4 @@ function lockBrowser(
 
   openDialogsBesideTheCoach();
   isolateStorage();
-}
-
-/**
- * A native modal dialog makes the rest of the page inert, the coach included: nobody could tell the learner what to
- * do in it. In the practice it opens as a plain dialog, drawn the same way (`dialog[data-brevet-modal]`, globals.css),
- * closed by Escape or by a click beside it.
- */
-function openDialogsBesideTheCoach(): void {
-  const opened = (): HTMLDialogElement | undefined =>
-    Array.from(document.querySelectorAll<HTMLDialogElement>('dialog[open][data-brevet-modal]')).at(-1);
-  HTMLDialogElement.prototype.showModal = function () {
-    this.dataset.brevetModal = '';
-    this.setAttribute('role', 'dialog');
-    this.setAttribute('aria-modal', 'true');
-    this.show();
-  };
-  const cancel = (dialog: HTMLDialogElement): void => {
-    if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close();
-  };
-  document.addEventListener('keydown', (event) => {
-    const dialog = event.key === 'Escape' && !event.defaultPrevented && opened();
-    if (dialog) cancel(dialog);
-  });
-  document.addEventListener(
-    'click',
-    (event) => {
-      const dialog = opened();
-      const at = event.target as Element | null;
-      // `isTrusted`: a click of the coach's own demonstration knows what it is doing.
-      if (!dialog || !event.isTrusted || !at || dialog.contains(at) || at.closest('[data-brevet-coach]')) return;
-      event.preventDefault();
-      event.stopPropagation();
-      cancel(dialog);
-    },
-    true
-  );
-}
-
-/** The screens keep a cart, a group, a pass in the browser: the practice has its own, and leaves the real ones alone. */
-function isolateStorage(): void {
-  const own = (key: string): string =>
-    key.startsWith(STORAGE_PREFIX) || SHARED_KEYS.has(key) ? key : `${STORAGE_PREFIX}app:${key}`;
-  const { getItem, setItem, removeItem } = Storage.prototype;
-  Storage.prototype.getItem = function (key) {
-    return getItem.call(this, own(String(key)));
-  };
-  Storage.prototype.setItem = function (key, value) {
-    setItem.call(this, own(String(key)), value);
-  };
-  Storage.prototype.removeItem = function (key) {
-    removeItem.call(this, own(String(key)));
-  };
-}
-
-/** A mission started again starts from empty pockets: no cart, no remembered group. */
-export function forgetPracticeStorage(): void {
-  for (const storage of [window.localStorage, window.sessionStorage]) {
-    for (const key of Object.keys(storage)) if (key.startsWith(`${STORAGE_PREFIX}app:`)) storage.removeItem(key);
-  }
 }

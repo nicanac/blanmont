@@ -89,7 +89,7 @@ export function fakeMembersDb(initial: Record<string, Record<string, unknown>>) 
       return false;
     },
   });
-  vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({
+  const database = {
     ref: (path: string) => ({
       once: async () => {
         if (path === 'members') return snapshotOf(members);
@@ -106,6 +106,9 @@ export function fakeMembersDb(initial: Record<string, Record<string, unknown>>) 
       },
       push: () => ({ key: 'log', set: async () => undefined }),
     }),
-  } as never);
+  };
+  // Sessions are closed in the real database by name, practice or not (docs/brevet.md).
+  vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue(database as never);
+  vi.spyOn(adminModule, 'getRealAdminDatabase').mockReturnValue(database as never);
   return { members, update, sets };
 }

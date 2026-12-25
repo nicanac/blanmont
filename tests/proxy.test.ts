@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import { proxy } from '@/proxy';
 import { clearAdminAccessCache } from '@/app/lib/auth/admin-access';
+import { PRACTICE_COOKIE, PRACTICE_PAGE_HEADER, signPass } from '@/app/lib/practice-club/token';
 import { USERS, fakeDb, requestAs } from './lib/rbac-fixtures';
 
 const NODE = 'settings/admin-access';
@@ -133,4 +134,31 @@ describe('proxy.ts (back-office RBAC)', () => {
       expect(passes(res)).toBe(true);
     });
   });
+
+  describe('a back-office practice (docs/brevet.md)', () => {
+    const PAGE = { accept: 'text/html', 'sec-fetch-mode': 'navigate' };
+    const open = async (url: string, memberId: string, headers: Record<string, string> = PAGE) => {
+      const request = await requestAs(url, USERS.tresorier);
+      request.cookies.set(PRACTICE_COOKIE, signPass({ run: 'run-1', memberId, course: 'libre', exp: Math.floor(Date.now() / 1000) + 60 }));
+      for (const [name, value] of Object.entries(headers)) request.headers.set(name, value);
+      return (await proxy(request)).headers.get(`x-middleware-request-${PRACTICE_PAGE_HEADER}`);
+    };
+
+    it('is entered by a whole page of the back office, with the pass of that officer', async () => {
+      expect(await open('/admin/commandes', 'tres-1')).toBe('1');
+      expect(await open('/admin/commandes', 'someone-else')).toBeNull();
+    });
+
+    it('is left by the pages of the course, and never entered by a request of the site’s own code', async () => {
+      expect(await open('/admin/brevet', 'tres-1')).toBeNull();
+      expect(await open('/admin/commandes', 'tres-1', { ...PAGE, rsc: '1' })).toBeNull();
+      expect(await open('/api/admin/equipements', 'tres-1', { 'sec-fetch-mode': 'cors' })).toBeNull();
+    });
+
+    it('opens no page that the officer’s rights close', async () => {
+      const request = await requestAs('/admin/members', USERS.tresorier);
+      request.cookies.set(PRACTICE_COOKIE, signPass({ run: 'run-1', memberId: 'tres-1', course: 'libre', exp: 4e9 }));
+      expect(redirectedTo(await proxy(request))).toBe('/admin?acces=refuse');
+    });
+  });
 });

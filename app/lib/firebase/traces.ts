@@ -1,4 +1,4 @@
-import { unstable_cache } from 'next/cache';
+import { clubCache } from '../practice-club/cached';
 import polylineCodec from '@mapbox/polyline';
 import { Trace, TraceCatalogueItem } from '../../types';
 import type { KeyPoint } from '../../features/planner/lib/key-points';
@@ -178,7 +178,7 @@ const getTraceUncached = async (id: string): Promise<Trace | null> => {
 /**
  * Fetches a single trace by ID with caching
  */
-export const getTrace = unstable_cache(getTraceUncached, ['trace'], {
+export const getTrace = clubCache(getTraceUncached, ['trace'], {
   revalidate: 1800,
   tags: ['traces'],
 });
@@ -213,7 +213,7 @@ const getTracesUncached = async (): Promise<Trace[]> => {
   }
 };
 
-const getTracesCached = unstable_cache(getTracesUncached, ['traces-list'], {
+const getTracesCached = clubCache(getTracesUncached, ['traces-list'], {
   revalidate: 1800,
   tags: ['traces'],
 });
@@ -288,7 +288,7 @@ export function toCatalogueItem(t: Trace): TraceCatalogueItem {
   };
 }
 
-const getTraceCatalogueCached = unstable_cache(
+const getTraceCatalogueCached = clubCache(
   async (): Promise<TraceCatalogueItem[]> => {
     const traces = await getTracesUncached();
     return traces.map(toCatalogueItem);

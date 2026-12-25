@@ -1,6 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { getSessionSecret } from '@/app/lib/auth/session-token';
 import { isMockMode } from '@/app/lib/firebase/client';
+import { isPractising } from '@/app/lib/practice-club/mode';
 
 /**
  * GitHub token for the feedback bridge (server only).
@@ -66,6 +67,8 @@ let cache: { token: string | null; at: number } | null = null;
 
 /** The token to use right now, or null when none is configured anywhere. Never throws. */
 export async function getFeedbackToken(): Promise<string | null> {
+  // Never the real token, nor a copy of this answer for the real club: gh() answers a practice itself.
+  if (isPractising()) return 'entrainement';
   const fromEnv = process.env.GITHUB_FEEDBACK_TOKEN?.trim();
   if (fromEnv) return fromEnv;
   if (cache && Date.now() - cache.at < CACHE_MS) return cache.token;
