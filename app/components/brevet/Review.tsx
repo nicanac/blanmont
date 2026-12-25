@@ -2,11 +2,11 @@
 
 import React, { useState } from 'react';
 import { buttonVariants } from '@/app/components/ui/Button';
-import { BREVET_HOME, missionHref } from '@/app/lib/brevet/paths';
-import { nextDue, withAnswer } from '@/app/lib/brevet/progress';
+import { nextDue, withAnswer, type CourseId } from '@/app/lib/brevet/progress';
 import { dueQuestions, knownQuestions, type ReviewQuestion } from '@/app/lib/brevet/review';
 import { brusselsTodayIso } from '@/app/lib/poll-selection';
 import { formatRideDay, pluralize } from '@/app/utils/format';
+import { useCourseKit } from './course-kit';
 import { Quiz } from './MissionStages';
 import { useBrevetProgress } from './use-progress';
 
@@ -14,8 +14,9 @@ const link =
   'inline-flex min-h-11 items-center text-sm font-semibold text-brand-strong underline-offset-4 hover:underline dark:text-brand-soft';
 
 /** « La révision du matin »: the questions that are due today, five at most. */
-export function Review(): React.ReactElement {
-  const { progress, ready, update } = useBrevetProgress();
+export function Review({ course = 'members', bank }: { course?: CourseId; bank: readonly ReviewQuestion[] }): React.ReactElement {
+  const kit = useCourseKit();
+  const { progress, ready, update } = useBrevetProgress(course);
   const today = brusselsTodayIso();
   // The list of the sitting is taken once: answering moves the questions away from today.
   const [sitting, setSitting] = useState<ReviewQuestion[] | null>(null);
@@ -23,7 +24,7 @@ export function Review(): React.ReactElement {
   const [over, setOver] = useState(false);
   if (!ready) return <p className="min-h-72 text-sm text-ink-3 dark:text-snow-3">On ouvre votre carnet…</p>;
 
-  const due = dueQuestions(progress, today);
+  const due = dueQuestions(bank, progress, today);
   const start = (questions: ReviewQuestion[]): void => {
     setSitting(questions);
     setWrong([]);
@@ -66,7 +67,7 @@ export function Review(): React.ReactElement {
           <ul className="mt-4 border-t border-line dark:border-night-line">
             {[...new Map(wrong.map((q) => [q.mission.id, q.mission])).values()].map((m) => (
               <li key={m.id} className="border-b border-line dark:border-night-line">
-                <a href={missionHref(m.id)} className={link}>
+                <a href={kit.hrefOf(m.id)} className={link}>
                   Revoir : {m.title}
                 </a>
               </li>
@@ -79,14 +80,14 @@ export function Review(): React.ReactElement {
               Continuer
             </button>
           ) : null}
-          <a href={BREVET_HOME} className={buttonVariants({ variant: due.length > 0 ? 'outline' : 'default', size: 'lg' })}>
+          <a href={kit.home} className={buttonVariants({ variant: due.length > 0 ? 'outline' : 'default', size: 'lg' })}>
             Le carnet
           </a>
         </div>
       </div>
     );
   }
-  const known = knownQuestions(progress);
+  const known = knownQuestions(bank, progress);
   return (
     <div>
       <h2 className="font-semiwide text-xl font-bold text-balance sm:text-2xl">
@@ -110,7 +111,7 @@ export function Review(): React.ReactElement {
             Réviser quand même
           </button>
         )}
-        <a href={BREVET_HOME} className={buttonVariants({ variant: known.length === 0 && due.length === 0 ? 'default' : 'outline', size: 'lg' })}>
+        <a href={kit.home} className={buttonVariants({ variant: known.length === 0 && due.length === 0 ? 'default' : 'outline', size: 'lg' })}>
           Le carnet
         </a>
       </div>

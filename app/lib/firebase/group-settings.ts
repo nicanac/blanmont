@@ -1,4 +1,4 @@
-import { unstable_cache } from 'next/cache';
+import { clubCache } from '../practice-club/cached';
 import {
   DEFAULT_GROUP_SETTINGS,
   GROUP_SETTINGS_CACHE_TAG,
@@ -28,7 +28,7 @@ export async function getGroupSettings(): Promise<GroupSettings> {
 /**
  * Cached read used by the root layout. Invalidated by tag when an admin saves.
  */
-export const getCachedGroupSettings = unstable_cache(getGroupSettings, [GROUP_SETTINGS_PATH], {
+export const getCachedGroupSettings = clubCache(getGroupSettings, [GROUP_SETTINGS_PATH], {
   tags: [GROUP_SETTINGS_CACHE_TAG],
   revalidate: 3600,
 });

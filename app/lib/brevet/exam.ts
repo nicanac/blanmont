@@ -1,8 +1,9 @@
 import type { Step, StepContext } from './steps';
+import type { World } from './world';
 
 /** One thing to reach on the last leg. The learner sees what, never how. */
-export interface Objective extends Step {
-  done: (c: StepContext) => boolean;
+export interface Objective<W = World> extends Step<W> {
+  done: (c: StepContext<W>) => boolean;
   /** Mission to ride again when this one is missed. */
   review: string;
 }

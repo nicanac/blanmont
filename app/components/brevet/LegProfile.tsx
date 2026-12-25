@@ -1,13 +1,13 @@
 import React from 'react';
-import { profileLine, pathOf, ROUTE } from '@/app/lib/brevet/course';
+import { pathOf, type Route } from '@/app/lib/brevet/course';
 
 const W = 320;
 const H = 26;
 
 /** Progress of a mission, drawn as the real climb of its leg: the road ridden is inked, a tick per step. */
-export function LegProfile({ control, steps, reached }: { control: number; steps: number; reached: number }): React.ReactElement {
-  const [from, to] = [ROUTE.controls[control - 1].km, ROUTE.controls[control].km];
-  const line = profileLine(from, to, W, H, 64, 4);
+export function LegProfile({ route, control, steps, reached }: { route: Route; control: number; steps: number; reached: number }): React.ReactElement {
+  const [from, to] = [route.controls[control - 1].km, route.controls[control].km];
+  const line = route.profileLine(from, to, W, H, 64, 4);
   const at = Math.round((Math.min(reached, steps) / steps) * (line.length - 1));
   const [x, y] = line[at];
   return (

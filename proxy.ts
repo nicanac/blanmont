@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifySessionToken, isSessionAdmin, isSessionOwner, SESSION_COOKIE_NAME } from './app/lib/auth/session-token';
 import { VIEW_AS_COOKIE_NAME, resolveEffectiveSession, verifyViewAsToken } from './app/lib/auth/view-as-token';
 import { SITE_URL } from './app/constants/site';
+import { PRACTICE_COOKIE, PRACTICE_PAGE_HEADER, readPass } from './app/lib/practice-club/token';
+import { isCommitteeCoursePath } from './app/lib/brevet/paths';
 import { allowedAdminSections } from './app/lib/auth/admin-access';
 import { DASHBOARD, OWNER_ONLY, sectionForPath } from './app/constants/admin-sections';
 
@@ -13,6 +15,25 @@ function publicOrigin(request: NextRequest): string {
   const isLocal = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host);
   const proto = fwdProto === 'http' || fwdProto === 'https' ? fwdProto : isLocal ? 'http' : 'https';
   return `${proto}://${host}`;
+}
+
+/** A whole page asked by the browser itself (address bar, link, reload, download), not by the site's code. */
+function isPageLoad(request: NextRequest): boolean {
+  if (request.method !== 'GET' || request.headers.has('rsc')) return false;
+  const mode = request.headers.get('sec-fetch-mode');
+  return mode ? mode === 'navigate' : (request.headers.get('accept') ?? '').includes('text/html');
+}
+
+/**
+ * Goes on to the page. While the officer holds a practice pass (docs/brevet.md), a back-office page opened as a whole
+ * page shows the invented club; inside a tab, each request says for itself which club it is about.
+ */
+function enter(request: NextRequest, memberId: string, pathname: string): NextResponse {
+  const pass = isPageLoad(request) && !isCommitteeCoursePath(pathname) ? readPass(request.cookies.get(PRACTICE_COOKIE)?.value) : null;
+  if (pass?.memberId !== memberId) return NextResponse.next();
+  const headers = new Headers(request.headers);
+  headers.set(PRACTICE_PAGE_HEADER, '1');
+  return NextResponse.next({ request: { headers } });
 }
 
 // Runtime: Next 16 renamed middleware.ts to proxy.ts, and Proxy always runs on the Node.js runtime
@@ -57,7 +78,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     permitted = isAdmin || (target === DASHBOARD ? allowed.length > 0 : allowed.some((id) => id === target));
   }
   if (permitted) {
-    return NextResponse.next();
+    return enter(request, session.id, pathname);
   }
 
   if (isApi) {

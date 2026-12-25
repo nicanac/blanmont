@@ -3,7 +3,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '@/app/context/AuthContext';
 import { STORAGE_PREFIX } from '@/app/lib/brevet/paths';
-import { EMPTY_PROGRESS, isEmptyProgress, mergeProgress, parseProgress, type BrevetProgress } from '@/app/lib/brevet/progress';
+import {
+  courseOf,
+  EMPTY_PROGRESS,
+  isEmptyProgress,
+  mergeProgress,
+  parseProgress,
+  withCourse,
+  type BrevetProgress,
+  type CourseId,
+  type CourseProgress,
+} from '@/app/lib/brevet/progress';
 
 const API = '/api/brevet/progress';
 const VISITOR = 'visiteur';
@@ -32,13 +42,13 @@ const put = (progress: BrevetProgress): Promise<Response> =>
   });
 
 export interface BrevetProgressState {
-  progress: BrevetProgress;
+  progress: CourseProgress;
   /** False until the copy of the club was read: nobody is invited again on a new phone. */
   ready: boolean;
   /** The last change is only in this browser. */
   offline: boolean;
   isMember: boolean;
-  update: (change: (before: BrevetProgress) => BrevetProgress) => void;
+  update: (change: (before: CourseProgress) => CourseProgress) => void;
   reset: () => Promise<boolean>;
 }
 
@@ -46,7 +56,7 @@ export interface BrevetProgressState {
  * Progress of the person. The copy of the browser is shown at once; for a member, the club's copy is merged in when
  * it arrives, with what they did as a visitor before signing in on this browser.
  */
-export function useBrevetProgress(): BrevetProgressState {
+export function useBrevetProgress(course: CourseId = 'members'): BrevetProgressState {
   const { user, isLoading } = useAuth();
   const who = user?.id ?? VISITOR;
   const isMember = user !== null;
@@ -97,14 +107,16 @@ export function useBrevetProgress(): BrevetProgressState {
 
   const update = useCallback<BrevetProgressState['update']>(
     (change) => {
-      const next = change(latest.current);
-      if (next === latest.current) return;
+      const before = courseOf(latest.current, course);
+      const part = change(before);
+      if (part === before) return;
+      const next = withCourse(latest.current, course, part);
       latest.current = next;
       setProgress(next);
       keep(who, next);
       if (isMember) void send(next);
     },
-    [isMember, send, who]
+    [course, isMember, send, who]
   );
 
   const reset = useCallback(async () => {
@@ -118,5 +130,5 @@ export function useBrevetProgress(): BrevetProgressState {
     return true;
   }, [isMember, who]);
 
-  return { progress, ready, offline, isMember, update, reset };
+  return { progress: courseOf(progress, course), ready, offline, isMember, update, reset };
 }

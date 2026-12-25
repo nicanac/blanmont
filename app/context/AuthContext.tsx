@@ -7,6 +7,10 @@ import { checkIsAdmin } from '../utils/auth';
 import { User } from '../types';
 import { avatarUrlOrDefault } from '../lib/avatar';
 import { clearCachedPass } from '../lib/member-pass-cache';
+import { practiceRun } from '../lib/practice-club/tab';
+
+// Before the first request of the page: a tab that shows the invented club of a practice says so each time (docs/brevet.md).
+practiceRun();
 
 /** Result of a login attempt: why it failed, so the page can show the right help. */
 export type LoginResult = { ok: true } | { ok: false; reason: LoginFailureReason };

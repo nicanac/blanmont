@@ -11,7 +11,7 @@ process.env.SESSION_SECRET ||= 'e2e-only-session-secret-not-for-any-real-deploym
 /** Specs that run again on a phone and on the night sheet: the layout and the accessibility ones. */
 const EVERY_SHEET = /(01-public-navigation|09-accessibility|10-authenticated)\.spec\.ts$/;
 /** On a phone, « Le Brevet » leads through other menus: it is ridden there too. */
-const PHONE = /(01-public-navigation|09-accessibility|10-authenticated|11-brevet)\.spec\.ts$/;
+const PHONE = /(01-public-navigation|09-accessibility|10-authenticated|11-brevet|12-brevet-comite)\.spec\.ts$/;
 
 export default defineConfig({
   testDir: './tests/e2e',

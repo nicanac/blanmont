@@ -30,12 +30,17 @@ import {
 import { JerseyIcon, TrophySquareIcon } from '@/app/components/ui/CyclingIcons';
 import { canOpenAdminPath, type MyAdminAccess } from '@/app/constants/admin-sections';
 import { useFocusTrap } from '@/app/hooks/useFocusTrap';
+import { CloverIcon } from '@/app/components/brevet/comite/CloverIcon';
+import { usePracticeRun } from '@/app/components/brevet/comite/PracticeStrip';
+import { searchHowTos } from '@/app/lib/brevet/howto-search';
+import { COMMITTEE_HOME } from '@/app/lib/brevet/paths';
+import { howToHref, howTosFor } from '@/app/lib/comite/howto';
 import { listMemberNamesAction } from '../members/actions';
 
 export interface CommandItem {
   id: string;
   name: string;
-  category: 'Pages' | 'Actions Rapides' | 'Membres';
+  category: 'Pages' | 'Actions Rapides' | 'Membres' | 'Comment faire';
   description: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
@@ -260,6 +265,15 @@ const COMMAND_ITEMS: CommandItem[] = [
     icon: ShieldCheckIcon,
     keywords: ['acces', 'roles', 'droits', 'permissions', 'rbac', 'tresorier', 'secretaire', 'capitaine'],
   },
+  {
+    id: 'page-brevet',
+    name: 'Le Brevet du comité',
+    category: 'Pages',
+    description: 'Apprendre l’administration dans les vrais écrans, sur un club inventé',
+    href: COMMITTEE_HOME,
+    icon: CloverIcon,
+    keywords: ['brevet', 'apprendre', 'formation', 'aide', 'tutoriel', 'entrainement', 'guide', 'debuter'],
+  },
   // Actions Rapides
   {
     id: 'action-new-poll',
@@ -330,6 +344,7 @@ const COMMAND_ITEMS: CommandItem[] = [
 const fold = (s: string): string => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
 
 const MAX_MEMBER_RESULTS = 8;
+const MAX_ANSWERS = 4;
 
 interface AdminCommandPaletteProps {
   isOpen: boolean;
@@ -351,7 +366,10 @@ function CommandPaletteModal({ onClose, access }: Omit<AdminCommandPaletteProps,
     inputRef.current?.focus();
   }, []);
 
-  const items = useMemo(() => COMMAND_ITEMS.filter((item) => access && canOpenAdminPath(access, item.href)), [access]);
+  // The course and its answers are about the real back office: a practice does not offer them.
+  const practising = usePracticeRun() !== null;
+  const items = useMemo(() => COMMAND_ITEMS.filter((item) => access && canOpenAdminPath(access, item.href) && !(practising && item.href === COMMITTEE_HOME)), [access, practising]);
+  const howtos = useMemo(() => (access && !practising ? howTosFor(access) : []), [access, practising]);
 
   // Members are searchable only for sessions that may open the members section; the server action re-checks it.
   const canSearchMembers = !!access && canOpenAdminPath(access, '/admin/members');
@@ -384,8 +402,17 @@ function CommandPaletteModal({ onClose, access }: Omit<AdminCommandPaletteProps,
         icon: UserCircleIcon,
         keywords: [],
       }));
-    return [...people, ...pages];
-  }, [query, items, members]);
+    const answers: CommandItem[] = (q.length < 3 ? [] : searchHowTos(query, howtos)).slice(0, MAX_ANSWERS).map((h) => ({
+      id: `howto-${h.id}`,
+      name: h.ask,
+      category: 'Comment faire',
+      description: h.answer.replaceAll('**', ''),
+      href: howToHref(h.id),
+      icon: CloverIcon,
+      keywords: [],
+    }));
+    return [...people, ...pages, ...answers];
+  }, [howtos, query, items, members]);
 
   const handleSelect = useCallback(
     (item: CommandItem) => {

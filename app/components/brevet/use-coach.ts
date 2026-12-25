@@ -1,10 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { currentAction, findTarget, forgetTouched, isSatisfied, markTouched, perform, wait, type Current } from '@/app/lib/brevet/dom';
+import { currentAction, forgetTouched, markTouched, perform, wait, type Current } from '@/app/lib/brevet/dom';
 import { playStep, type Cursor } from '@/app/lib/brevet/play';
-import type { Practice } from '@/app/lib/brevet/practice';
-import { contextOf, speedOf, startOf, type GroupNames, type StepStart } from '@/app/lib/brevet/session';
+import { contextOf, speedOf, startOf, type CoachedPractice, type GroupNames, type StepStart } from '@/app/lib/brevet/session';
 import { textOf, type Mission, type Scene, type Step, type StepContext } from '@/app/lib/brevet/steps';
 import type { World } from '@/app/lib/brevet/world';
 
@@ -22,17 +21,9 @@ export const closeWindows = (): void => {
   at?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
 };
 
-/** Plays what another person does: the data changes, and an open screen reads it again. */
-export function playScene(practice: Practice, scene: Scene): void {
-  practice.update(scene.play);
-  practice.refresh();
-  // The conversation looks for new messages when its tab comes back: this is that signal, sent now.
-  document.dispatchEvent(new Event('visibilitychange'));
-}
-
-export interface CoachState {
-  step: Step | undefined;
-  current: Current | null;
+export interface CoachState<W = World> {
+  step: Step<W> | undefined;
+  current: Current<W> | null;
   done: boolean;
   lost: boolean;
   /** The target may be shown now. */
@@ -44,14 +35,14 @@ export interface CoachState {
   stopShowing: () => void;
   fill: () => Promise<void>;
   recenter: () => void;
-  context: () => StepContext;
+  context: () => StepContext<W>;
 }
 
 /**
  * Follows one mission in the real screens: looks at the data and at the page several times a second, points at the
  * next thing to do, sees when a step is done, and does it in front of the person when they ask.
  */
-export function useCoach({
+export function useCoach<W>({
   practice,
   mission,
   world,
@@ -61,19 +52,19 @@ export function useCoach({
   onShown,
   onScene,
 }: {
-  practice: Practice;
-  mission: Mission;
+  practice: CoachedPractice<W>;
+  mission: Mission<W>;
   /** Practice data at the start of the mission. */
-  world: World;
+  world: W;
   index: number;
   names: GroupNames;
   onStep: (index: number) => void;
   onShown: (step: string) => void;
-  onScene: (scene: Scene, c: StepContext) => void;
-}): CoachState {
-  const step: Step | undefined = mission.steps[index];
-  const start = useRef<StepStart>(startOf(practice));
-  const [current, setCurrent] = useState<Current | null>(null);
+  onScene: (scene: Scene<W>, c: StepContext<W>) => void;
+}): CoachState<W> {
+  const step: Step<W> | undefined = mission.steps[index];
+  const start = useRef<StepStart<W>>(startOf(practice));
+  const [current, setCurrent] = useState<Current<W> | null>(null);
   const [lost, setLost] = useState(false);
   /** The step that is done, by name: the next one never takes it for its own. */
   const [doneStep, setDoneStep] = useState<string | null>(null);
@@ -84,7 +75,12 @@ export function useCoach({
   const play = useRef<{ stopped: boolean } | null>(null);
   const isDone = useRef(false);
 
-  const context = useCallback((): StepContext => contextOf(practice, world, start.current, names), [names, practice, world]);
+  // The names come again with every refresh of a page: they must not start the step over.
+  const latest = useRef({ world, names });
+  useEffect(() => {
+    latest.current = { world, names };
+  });
+  const context = useCallback((): StepContext<W> => contextOf(practice, latest.current.world, start.current, latest.current.names), [practice]);
 
   // A new step starts from what is there now.
   useEffect(() => {
@@ -104,7 +100,7 @@ export function useCoach({
         scene = 'coming';
         sceneTimer = window.setTimeout(() => {
           scene = 'played';
-          playScene(practice, next);
+          practice.play(next, step.id);
           onScene(next, context());
         }, next.after * speedOf());
       }
@@ -145,10 +141,14 @@ export function useCoach({
   const fill = useCallback(async () => {
     for (const action of step?.actions ?? []) {
       if (action.do !== 'type' && action.do !== 'pick') continue;
-      const c = context();
-      const found = findTarget(action.on, c);
-      if (found && !isSatisfied(action, found.el, c)) await perform({ action, ...found }, c, 0);
-      await wait(40);
+      // A drop-down list takes two clicks: open it, then choose.
+      for (let gesture = 0; gesture < 3; gesture += 1) {
+        const c = context();
+        const now = currentAction([action], c);
+        if (!now) break;
+        await perform(now, c, 0);
+        await wait(40);
+      }
     }
   }, [context, step]);
 

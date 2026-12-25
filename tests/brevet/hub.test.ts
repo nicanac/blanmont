@@ -1,20 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { searchHowTos } from '@/app/components/brevet/HowToList';
+import { searchHowTos } from '@/app/lib/brevet/howto-search';
 import { waysOf } from '@/app/components/brevet/HubStart';
 import { rideOf } from '@/app/components/brevet/Logbook';
 import { cameraOn } from '@/app/components/brevet/RideMap';
 import { CATALOGUE } from '@/app/lib/brevet/catalogue';
-import { climbOf, coursePath, legPath, pointOnLeg, profileLine, rideAt, ROUTE } from '@/app/lib/brevet/course';
+import { ROUTE } from '@/app/lib/brevet/course';
 import { HOWTOS } from '@/app/lib/brevet/howto';
 import { MISSIONS } from '@/app/lib/brevet/missions';
 import { pelotonRows } from '@/app/lib/brevet/peloton';
 import { EMPTY_PROGRESS, type BrevetProgress } from '@/app/lib/brevet/progress';
 import { realStepsOf, type RealFacts } from '@/app/lib/brevet/real-steps';
-import { dueQuestions, knownQuestions, SITTING } from '@/app/lib/brevet/review';
+import { bankOf, dueQuestions, knownQuestions, SITTING } from '@/app/lib/brevet/review';
 
 const stamp = (level: 1 | 2 | 3 = 3, doneAt = '2027-01-02T09:00:00.000Z') => ({ doneAt, level });
 const all: BrevetProgress = { stamps: Object.fromEntries(CATALOGUE.map((m) => [m.id, stamp()])), cards: {} };
 const TODAY = '2027-01-10';
+
+const { climbOf, coursePath, legPath, pointOnLeg, profileLine, rideAt } = ROUTE;
 
 describe('what to do next', () => {
   it('follows the person around the course', () => {
@@ -74,10 +76,10 @@ describe('the rider on the map', () => {
 });
 
 describe('« Comment faire… »', () => {
-  const first = (q: string): string | undefined => searchHowTos(q)[0]?.id;
+  const first = (q: string): string | undefined => searchHowTos(q, HOWTOS)[0]?.id;
 
   it('answers in the words of the person', () => {
-    expect(searchHowTos('')).toHaveLength(HOWTOS.length);
+    expect(searchHowTos('', HOWTOS)).toHaveLength(HOWTOS.length);
     expect(first('Maillots')).toBe('maillot');
     expect(first('garmin')).toBe('gps');
     expect(first('mot de passe')).toBe('mot-de-passe');
@@ -85,7 +87,7 @@ describe('« Comment faire… »', () => {
     expect(first('iphone')).toBe('installer');
     expect(first('téléphone perdu')).toBeUndefined();
     expect(first('ACCIDENT')).toBeDefined();
-    expect(searchHowTos('zzz')).toEqual([]);
+    expect(searchHowTos('zzz', HOWTOS)).toEqual([]);
   });
 });
 
@@ -97,14 +99,14 @@ describe('the review', () => {
   };
 
   it('asks what is due and still exists, a few at a time', () => {
-    expect(dueQuestions(progress, TODAY).map((q) => q.id)).toEqual([a.id]);
-    expect(dueQuestions(progress, TODAY)[0].mission.id).toBe(MISSIONS[0].id);
+    expect(dueQuestions(bankOf(MISSIONS), progress, TODAY).map((q) => q.id)).toEqual([a.id]);
+    expect(dueQuestions(bankOf(MISSIONS), progress, TODAY)[0].mission.id).toBe(MISSIONS[0].id);
     const many = Object.fromEntries(MISSIONS.flatMap((m) => m.questions).map((q) => [q.id, { box: 0, due: TODAY }]));
-    expect(dueQuestions({ stamps: {}, cards: many }, TODAY)).toHaveLength(SITTING);
+    expect(dueQuestions(bankOf(MISSIONS), { stamps: {}, cards: many }, TODAY)).toHaveLength(SITTING);
   });
 
   it('offers the least known first to who wants more', () => {
-    expect(knownQuestions(progress).map((q) => q.id)).toEqual([b.id, a.id]);
+    expect(knownQuestions(bankOf(MISSIONS), progress).map((q) => q.id)).toEqual([b.id, a.id]);
   });
 });
 

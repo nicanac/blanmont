@@ -59,6 +59,10 @@ Decisions (Nico): an admin creates roles on `/admin/acces` and ticks their secti
 - The email is never written in the repo (public); it lives in Vercel env and `.env.local`.
 - The owner is also an admin (everything else stays as above). `/admin/acces` stays admin-only.
 
+## Practice « Le Brevet du comité » (added 2026-12-25)
+
+An officer practises in the real back office on an invented club held in the server's memory ([brevet.md](brevet.md)). Rights are not part of the game: `proxy.ts` and every guard read the real matrix (`getRealAdminDatabase()`), so a practice opens the same pages as the officer's real back office, no more. `getAdminAccessMatrix()` alone, which `/admin/acces` shows and edits, answers with the invented matrix during a practice. A practice cannot start from a simulation, nor a simulation from a practice.
+
 ## Simulation « Voir en tant que… » (added 2026-12-07)
 
 Lets an admin check the matrix and the page gates by browsing as another member, or as a visitor. Decisions (Nico): the server enforces the simulated member's rights exactly; allowed saves are dry-run (never persisted); the admin picks who to view as.

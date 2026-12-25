@@ -10,6 +10,7 @@
  * Server-only (node:async_hooks). Outside a request (scripts, cron without cookies) there is no simulation.
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { PRACTICE_PAGE_HEADER, PRACTICE_TAB_HEADER } from '../practice-club/token';
 import { SESSION_COOKIE_NAME, verifySessionToken } from './session-token';
 import {
   SIMULATION_DRY_RUN_MESSAGE,
@@ -69,9 +70,21 @@ export async function isSimulatingRequest(): Promise<boolean> {
   return resolveEffectiveSession(real, await verifyViewAsToken(viewAsToken)).simulation !== null;
 }
 
+/** True for a tab or a page of a back-office practice (docs/brevet.md), read through the public API of Next. */
+async function isPracticeRequest(): Promise<boolean> {
+  try {
+    const { headers } = await import('next/headers');
+    const sent = await headers();
+    return Boolean(sent.get(PRACTICE_TAB_HEADER)) || sent.get(PRACTICE_PAGE_HEADER) === '1';
+  } catch {
+    return false;
+  }
+}
+
 /** Throws SimulationDryRunError while simulating. Call it before any outbound side effect that is not an RTDB write. */
 export async function assertNotSimulating(): Promise<void> {
-  if (await isSimulatingRequest()) throw new SimulationDryRunError();
+  // A practice never gets here with the real database or a real sender: this is the last lock, not the first.
+  if ((await isPracticeRequest()) || (await isSimulatingRequest())) throw new SimulationDryRunError();
 }
 
 const GUARDED = Symbol.for('ccb.simulationGuard');

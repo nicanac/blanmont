@@ -5,35 +5,32 @@ import Link from 'next/link';
 import { MagnifyingGlassIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { Field } from '@/app/components/ui/Field';
 import { SECTION_HEADLINE } from '@/app/components/ui/sectionHeadline';
-import { cardOf } from '@/app/lib/brevet/catalogue';
-import { HOWTOS, type HowTo } from '@/app/lib/brevet/howto';
-import { missionHref } from '@/app/lib/brevet/paths';
-import { foldSearchText } from '@/app/lib/search-fold';
+import type { MissionCard } from '@/app/lib/brevet/catalogue';
+import type { HowTo } from '@/app/lib/brevet/howto';
+import { searchHowTos } from '@/app/lib/brevet/howto-search';
+import { cn } from '@/app/utils/cn';
 import { pluralize } from '@/app/utils/format';
+import { useCourseKit } from './course-kit';
 import { Rich } from './Rich';
 
-/** Small words of a question: they match everything. */
-const SMALL = new Set(['le', 'la', 'les', 'un', 'une', 'de', 'du', 'des', 'mon', 'ma', 'mes', 'je', 'au', 'en', 'et', 'a', 'pour', 'sur', 'comment', 'faire', 'est', 'que', 'on', 'l', 'd', 'j', 'ce', 'qui']);
-
-/** Entries that hold every word typed, the ones whose question holds them first. */
-export function searchHowTos(query: string): HowTo[] {
-  const typed = foldSearchText(query).split(/[^a-z0-9]+/).filter(Boolean);
-  const words = typed.filter((w) => !SMALL.has(w));
-  const wanted = words.length > 0 ? words : typed;
-  if (wanted.length === 0) return [...HOWTOS];
-  // « maillots » finds « maillot »: the plural is not a different question.
-  const stems = wanted.map((w) => (w.length > 3 ? w.replace(/[sx]$/, '') : w));
-  const has = (text: string): boolean => stems.every((s) => foldSearchText(text).includes(s));
-  const found = HOWTOS.filter((h) => has(`${h.ask} ${h.answer} ${h.page} ${h.words ?? ''}`));
-  return [...found.filter((h) => has(h.ask)), ...found.filter((h) => !has(h.ask))];
-}
-
 /** « Comment faire… »: the answer to one question, without riding the mission again. */
-export function HowToList(): React.ReactElement {
+export function HowToList({
+  entries,
+  placeholder = 'maillot, QR code, agenda…',
+  className = 'mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-24 lg:px-8',
+  onNone,
+}: {
+  entries: readonly HowTo[];
+  placeholder?: string;
+  className?: string;
+  /** What to try when no answer holds the words. */
+  onNone: React.ReactNode;
+}): React.ReactElement {
+  const { cards } = useCourseKit();
   const [query, setQuery] = useState('');
-  const found = searchHowTos(query);
+  const found = searchHowTos(query, entries);
   return (
-    <section id="comment" aria-labelledby="comment-titre" className="mx-auto max-w-7xl scroll-mt-20 px-4 pt-16 sm:px-6 sm:pt-24 lg:px-8">
+    <section id="comment" aria-labelledby="comment-titre" className={cn('scroll-mt-20', className)}>
       <div className="grid gap-x-14 gap-y-8 lg:grid-cols-12">
         <div className="lg:sticky lg:top-24 lg:col-span-4 lg:self-start">
           <h2 id="comment-titre" className={SECTION_HEADLINE}>
@@ -44,7 +41,7 @@ export function HowToList(): React.ReactElement {
             <Field
               label="Que voulez-vous faire ?"
               type="search"
-              placeholder="maillot, QR code, agenda…"
+              placeholder={placeholder}
               icon={MagnifyingGlassIcon}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -58,16 +55,12 @@ export function HowToList(): React.ReactElement {
         <div className="lg:col-span-8">
           {found.length === 0 ? (
             <p className="border-t border-ink py-6 text-base leading-relaxed dark:border-snow-3">
-              Rien sous ce mot. Essayez-en un autre, ou{' '}
-              <Link href="/contact" className="font-semibold text-brand-strong underline underline-offset-4 dark:text-brand-soft">
-                posez la question au comité
-              </Link>
-              .
+              Rien sous ce mot. {onNone}
             </p>
           ) : (
             <ul className="border-t border-ink dark:border-snow-3">
               {found.map((h) => (
-                <Entry key={h.id} howto={h} open={query.trim() !== '' && found.length <= 2} />
+                <Entry key={h.id} howto={h} mission={cards.find((m) => m.id === h.mission)} open={query.trim() !== '' && found.length <= 2} />
               ))}
             </ul>
           )}
@@ -77,8 +70,8 @@ export function HowToList(): React.ReactElement {
   );
 }
 
-function Entry({ howto, open }: { howto: HowTo; open: boolean }): React.ReactElement {
-  const mission = howto.mission ? cardOf(howto.mission) : undefined;
+function Entry({ howto, mission, open }: { howto: HowTo; mission?: MissionCard; open: boolean }): React.ReactElement {
+  const { hrefOf } = useCourseKit();
   return (
     <li className="border-b border-line dark:border-night-line">
       {/* The key opens the entry when the search leaves one or two of them. */}
@@ -96,7 +89,7 @@ function Entry({ howto, open }: { howto: HowTo; open: boolean }): React.ReactEle
               Ouvrir : {howto.page}
             </Link>
             {mission && (
-              <a href={missionHref(mission.id)} className="inline-flex min-h-11 items-center text-ink-2 underline-offset-4 hover:underline dark:text-snow-2">
+              <a href={hrefOf(mission.id)} className="inline-flex min-h-11 items-center text-ink-2 underline-offset-4 hover:underline dark:text-snow-2">
                 S’entraîner, {mission.minutes} min
               </a>
             )}

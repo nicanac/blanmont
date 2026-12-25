@@ -16,3 +16,16 @@ export const missionHref = (id: string): string => `${BREVET_HOME}/${id}`;
 
 /** Keys of « Le Brevet » in the browser storage; everything else the practice screens store is kept apart. */
 export const STORAGE_PREFIX = 'brevet:';
+
+/** « Le Brevet du comité »: the same for the officers, in the real back office on an invented club. */
+export const COMMITTEE_HOME = '/admin/brevet';
+export const COMMITTEE_EXAM = '/admin/brevet/epreuve';
+export const COMMITTEE_FREE = '/admin/brevet/libre';
+export const COMMITTEE_REVIEW = '/admin/brevet/revision';
+export const COMMITTEE_CERTIFICATE = '/admin/brevet/certificat';
+export const COMMITTEE_API = '/api/brevet/comite';
+
+export const committeeHref = (id: string): string => `${COMMITTEE_HOME}/${id}`;
+
+/** The hub and its pages: about the course, never part of the practice. */
+export const isCommitteeCoursePath = (pathname: string): boolean => pathname === COMMITTEE_HOME || pathname.startsWith(`${COMMITTEE_HOME}/`);

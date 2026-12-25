@@ -1,4 +1,4 @@
-import { unstable_cache } from 'next/cache';
+import { clubCache } from '../practice-club/cached';
 import { BlogPost } from '../../types';
 import { isMockMode, snapshotToArray } from './client';
 import { getAdminDatabase } from './admin';
@@ -25,28 +25,19 @@ export const revalidateBlogPostCache = async (slug: string): Promise<void> => {
 // === CRUD Operations ===
 
 /**
- * Fetches all published blog posts (uncached version)
+ * Every article, newest first, drafts included: the list of the back office, where a draft has to be found again.
  */
-const getBlogPostsUncached = async (): Promise<BlogPost[]> => {
+export const getAllBlogPosts = async (): Promise<BlogPost[]> => {
   if (isMockMode) {
     return getMockBlogPosts();
   }
 
   try {
-    const db = getAdminDatabase();
-    const blogRef = db.ref('blog');
-    const snapshot = await blogRef.once('value');
-
-    if (!snapshot.exists()) {
-      return [];
-    }
-
-    // Convert Admin SDK snapshot using the same helper (compatible interface)
-    const posts = snapshotToArray<BlogPost>(snapshot);
-    // Filter only published posts and sort by date (newest first)
-    return posts
-      .filter((post) => post.isPublished)
-      .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
+    const snapshot = await getAdminDatabase().ref('blog').once('value');
+    if (!snapshot.exists()) return [];
+    return snapshotToArray<BlogPost>(snapshot).sort(
+      (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+    );
   } catch (error) {
     console.error('Error fetching blog posts:', error);
     return [];
@@ -54,9 +45,15 @@ const getBlogPostsUncached = async (): Promise<BlogPost[]> => {
 };
 
 /**
+ * Fetches all published blog posts (uncached version)
+ */
+const getBlogPostsUncached = async (): Promise<BlogPost[]> =>
+  (await getAllBlogPosts()).filter((post) => isMockMode || post.isPublished);
+
+/**
  * Fetches all blog posts with caching
  */
-export const getBlogPosts = unstable_cache(getBlogPostsUncached, ['blog-posts'], {
+export const getBlogPosts = clubCache(getBlogPostsUncached, ['blog-posts'], {
   revalidate: 60,
   tags: ['blog'],
 });
@@ -95,7 +92,7 @@ const getBlogPostBySlugUncached = async (slug: string): Promise<BlogPost | null>
  * Fetches a single blog post by slug with caching
  */
 export const getBlogPostBySlug = async (slug: string): Promise<BlogPost | null> => {
-  const cachedFn = unstable_cache(() => getBlogPostBySlugUncached(slug), [`blog-post-${slug}`], {
+  const cachedFn = clubCache(() => getBlogPostBySlugUncached(slug), [`blog-post-${slug}`], {
     revalidate: 60,
     tags: ['blog', `blog-${slug}`],
   });

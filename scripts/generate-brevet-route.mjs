@@ -6,6 +6,7 @@
  *         app/data/territory.json (villages). Nothing is fetched.
  * Output: app/data/brevet-route.json: the line (sheet %, like every overlay of TerritoryMap), the distance and
  *         altitude of each control, and the altitude profile.
+ *         app/data/brevet-comite.json: the same for the petals of « Le Brevet du comité », one per office.
  *         app/data/brevet-loops.json: the invented club routes of the practice pages, on the same real roads.
  *
  * Usage: node scripts/generate-brevet-route.mjs
@@ -37,12 +38,23 @@ const STOPS = [
   'Mont-Saint-Guibert',
   'Blanmont',
 ];
+/** « Le Brevet du comité »: a clover leaf, each office rides its own petal from Blanmont. One control per mission. */
+const PETALS = {
+  prologue: ['Blanmont', 'Chastre', 'Blanmont'],
+  sorties: ['Blanmont', 'Corbais', 'Vieusart', 'Louvain-la-Neuve', 'Ottignies', 'Court-Saint-Etienne', 'Mont-Saint-Guibert', 'Blanmont'],
+  membres: ['Blanmont', 'Walhain', 'Orbais', 'Perwez', 'Thorembais-Saint-Trond', 'Tourinnes-Saint-Lambert', 'Blanmont'],
+  tresorerie: ['Blanmont', 'Ernage', 'Sauvenière', 'Lonzée', 'Gembloux', 'Blanmont'],
+  vitrine: ['Blanmont', 'Cortil-Noirmont', 'Sombreffe', 'Gentinnes', 'Blanmont'],
+  maison: ['Blanmont', 'Villeroux', 'Mellery', 'Villers-la-Ville', 'Bousval', 'Hévillers', 'Blanmont'],
+};
 /** Routes of the practice catalogue: a file per loop would teach nothing more. */
 const LOOPS = {
   orne: ['Blanmont', 'Chastre', 'Gentinnes', 'Mellery', 'Villers-la-Ville', 'Court-Saint-Etienne', 'Mont-Saint-Guibert', 'Blanmont'],
   hesbaye: ['Blanmont', 'Ernage', 'Sauvenière', 'Grand-Leez', 'Perwez', 'Thorembais-Saint-Trond', 'Tourinnes-Saint-Lambert', 'Walhain', 'Blanmont'],
   dyle: ['Blanmont', 'Mont-Saint-Guibert', 'Court-Saint-Etienne', 'Ottignies', 'Wavre', 'Chaumont-Gistoux', 'Corroy-le-Grand', 'Corbais', 'Blanmont'],
   gembloux: ['Blanmont', 'Cortil-Noirmont', 'Sombreffe', 'Bothey', 'Lonzée', 'Gembloux', 'Ernage', 'Walhain', 'Blanmont'],
+  // Not in the catalogue: the one an officer adds from a link (app/lib/practice-club/link.ts).
+  mellery: ['Blanmont', 'Perbais', 'Cortil-Noirmont', 'Gentinnes', 'Mellery', 'Hévillers', 'Blanmont'],
   walhain: ['Blanmont', 'Perbais', 'Walhain', 'Nil-Saint-Vincent-Saint-Martin', 'Corbais', 'Hévillers', 'Blanmont'],
 };
 const SHEET = 3200; // units on a side of the road files
@@ -258,20 +270,29 @@ function simplify(points, tolerance) {
 const write = (name, value) => fs.writeFileSync(path.join(ROOT, 'app/data', name), `${JSON.stringify(value)}\n`);
 const percent = (n) => Number(((n / SHEET) * 100).toFixed(2));
 
-const brevet = course(STOPS);
-const profile = profileOf(brevet, 240);
 /** What people say, and what fits on a stamp. */
-const SAID = { 'Tourinnes-Saint-Lambert': 'Tourinnes', 'Nil-Saint-Vincent-Saint-Martin': 'Nil-Saint-Vincent' };
-const controls = STOPS.map((name, i) => {
-  const p = brevet.line[brevet.stopIndex[i]];
-  return { name: SAID[name] ?? name, x: percent(p.x), y: percent(p.y), km: Number(brevet.km[brevet.stopIndex[i]].toFixed(1)), alt: Math.round(altitude(p)) };
-});
-const legs = brevet.stopIndex.slice(1).map((end, i) =>
-  simplify(brevet.line.slice(brevet.stopIndex[i], end + 1), 0.9).map((p) => [percent(p.x), percent(p.y)])
-);
-const totalKm = Number(brevet.km.at(-1).toFixed(1));
-write('brevet-route.json', { totalKm, climb: climbOf(profile), controls, legs, profile });
-console.log(`Brevet: ${totalKm} km, ${climbOf(profile)} m D+, ${legs.flat().length} points`);
+const SAID = {
+  'Tourinnes-Saint-Lambert': 'Tourinnes',
+  'Nil-Saint-Vincent-Saint-Martin': 'Nil-Saint-Vincent',
+  'Thorembais-Saint-Trond': 'Thorembais',
+};
+/** A ride through these villages, as the screens draw it. */
+function routeOf(stops, samples) {
+  const way = course(stops);
+  const profile = profileOf(way, samples);
+  const controls = stops.map((name, i) => {
+    const p = way.line[way.stopIndex[i]];
+    return { name: SAID[name] ?? name, x: percent(p.x), y: percent(p.y), km: Number(way.km[way.stopIndex[i]].toFixed(1)), alt: Math.round(altitude(p)) };
+  });
+  const legs = way.stopIndex.slice(1).map((end, i) =>
+    simplify(way.line.slice(way.stopIndex[i], end + 1), 0.9).map((p) => [percent(p.x), percent(p.y)])
+  );
+  const totalKm = Number(way.km.at(-1).toFixed(1));
+  console.log(`${stops.length - 2} controls: ${totalKm} km, ${climbOf(profile)} m D+, ${legs.flat().length} points`);
+  return { totalKm, climb: climbOf(profile), controls, legs, profile };
+}
+write('brevet-route.json', routeOf(STOPS, 240));
+write('brevet-comite.json', Object.fromEntries(Object.entries(PETALS).map(([id, stops]) => [id, routeOf(stops, 80)])));
 
 /* Back from the sheet to coordinates: the projection of generate-territory-map.mjs. */
 const KM_PER_DEG_LAT = 110.574;

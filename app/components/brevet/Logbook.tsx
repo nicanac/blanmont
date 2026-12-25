@@ -5,7 +5,7 @@ import { ArrowRightIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { buttonVariants } from '@/app/components/ui/Button';
 import { SECTION_HEADLINE } from '@/app/components/ui/sectionHeadline';
 import { ACTS, CATALOGUE, type MissionCard } from '@/app/lib/brevet/catalogue';
-import { climbOf, ROUTE } from '@/app/lib/brevet/course';
+import { ROUTE } from '@/app/lib/brevet/course';
 import { missionHref } from '@/app/lib/brevet/paths';
 import type { Stamp as StampData } from '@/app/lib/brevet/progress';
 import { cn } from '@/app/utils/cn';
@@ -155,7 +155,7 @@ function Page({ card, stamp, isNext, here }: { card: MissionCard; stamp?: StampD
               {LEVELS[stamp.level].name}, {LEVELS[stamp.level].text}
             </span>
           ) : (
-            `${card.minutes} min · ${formatKm(Math.round((village.km - from.km) * 10) / 10)} km · ${climbOf(card.control - 1)} m D+`
+            `${card.minutes} min · ${formatKm(Math.round((village.km - from.km) * 10) / 10)} km · ${ROUTE.climbOf(card.control - 1)} m D+`
           )}
         </p>
       </div>

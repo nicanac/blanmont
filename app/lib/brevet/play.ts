@@ -11,15 +11,15 @@ export interface Cursor {
  * Does a step in the page, one gesture at a time, until it is done or stopped. `speed` 1 can be followed with the
  * eyes, 0 is for the tests.
  */
-export async function playStep(
-  step: Pick<Step, 'actions'>,
+export async function playStep<W>(
+  step: Pick<Step<W>, 'actions'>,
   {
     context,
     over,
     speed,
     onCursor,
     onLost,
-  }: { context: () => StepContext; over: () => boolean; speed: number; onCursor: (cursor: Cursor) => void; onLost: () => void }
+  }: { context: () => StepContext<W>; over: () => boolean; speed: number; onCursor: (cursor: Cursor) => void; onLost: () => void }
 ): Promise<void> {
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const until = async (test: () => boolean, ms: number): Promise<void> => {

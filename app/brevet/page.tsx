@@ -12,6 +12,7 @@ import { SheetHeader } from '@/app/components/carte/SheetHeader';
 import { buttonVariants } from '@/app/components/ui/Button';
 import { SECTION_HEADLINE } from '@/app/components/ui/sectionHeadline';
 import { getSessionUser, isSessionAdmin } from '@/app/lib/auth/session';
+import { HOWTOS } from '@/app/lib/brevet/howto';
 import { CATALOGUE } from '@/app/lib/brevet/catalogue';
 import { ROUTE } from '@/app/lib/brevet/course';
 import { loadRealSteps } from '@/app/lib/brevet/real-steps-loader';
@@ -89,7 +90,18 @@ export default async function BrevetPage(): Promise<React.ReactElement> {
             </>
           )}
         </section>
-        <HowToList />
+        <HowToList
+          entries={HOWTOS}
+          onNone={
+            <>
+              Essayez-en un autre, ou{' '}
+              <Link href="/contact" className="font-semibold text-brand-strong underline underline-offset-4 dark:text-brand-soft">
+                posez la question au comité
+              </Link>
+              .
+            </>
+          }
+        />
         {isSessionAdmin(session) && (
           <Suspense fallback={null}>
             <PelotonProgress />

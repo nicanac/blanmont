@@ -11,6 +11,7 @@
  */
 import nodemailer from 'nodemailer';
 import { assertNotSimulating } from '@/app/lib/auth/simulation-guard';
+import { isPractising } from '@/app/lib/practice-club/mode';
 
 export interface MailMessage {
   /** One or several addresses; each one gets its own copy hidden from the others. */
@@ -53,7 +54,7 @@ export function readSmtpConfig(env: NodeJS.ProcessEnv = process.env): SmtpConfig
 }
 
 export function mailConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
-  return readSmtpConfig(env) !== null;
+  return isPractising() || readSmtpConfig(env) !== null;
 }
 
 /**
@@ -61,6 +62,8 @@ export function mailConfigured(env: NodeJS.ProcessEnv = process.env): boolean {
  * with the transport's message (it never contains the SMTP password).
  */
 export async function sendMail(message: MailMessage): Promise<MailResult> {
+  // The invented club has invented addresses: the message counts as sent, and stays here.
+  if (isPractising()) return { sent: true, recipients: new Set(message.to).size };
   await assertNotSimulating(); // « Voir en tant que… »: nothing leaves the site while simulating
   const config = readSmtpConfig();
   if (!config) return { sent: false, reason: 'not-configured' };

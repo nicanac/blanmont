@@ -67,7 +67,7 @@ export const OWNER_ONLY_PATHS = {
 
 export const ADMIN_ONLY = 'admin-only';
 export const OWNER_ONLY = 'owner-only';
-/** /admin itself: open to anyone with at least one section. */
+/** /admin itself, and « Le Brevet du comité » (docs/brevet.md): open to anyone with at least one section. */
 export const DASHBOARD = 'dashboard';
 
 export type PathAccess = AdminSectionId | typeof ADMIN_ONLY | typeof OWNER_ONLY | typeof DASHBOARD;
@@ -81,7 +81,7 @@ const PREFIXES: [string, PathAccess][] = [
 /** What guards a back-office path; null for an unknown path, which callers must deny. */
 export function sectionForPath(pathname: string): PathAccess | null {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
-  if (path === '/admin') return DASHBOARD;
+  if (path === '/admin' || path === '/admin/brevet' || path.startsWith('/admin/brevet/')) return DASHBOARD;
   const match = PREFIXES.find(([prefix]) => path === prefix || path.startsWith(prefix + '/'));
   return match ? match[1] : null;
 }

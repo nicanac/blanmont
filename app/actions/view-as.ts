@@ -14,6 +14,7 @@ import {
 import { withSimulationWritesAllowed } from '../lib/auth/simulation-guard';
 import { getMembers } from '../lib/firebase/members';
 import { getAdminAuth } from '../lib/firebase/admin';
+import { isPractising } from '../lib/practice-club/mode';
 import { recordActivity, type RecordActivityInput } from '../lib/logging/activityLogger';
 import { extractClientIp } from '../lib/logging/ipAnonymizer';
 import { rolesLabel } from '../constants/roles';
@@ -107,6 +108,7 @@ export async function startViewAsAction(
 ): Promise<{ success: true; redirectTo: string } | { success: false; error: string }> {
   const { real, simulation: previous } = await getEffectiveIdentity();
   if (!real || !isSessionAdmin(real)) return { success: false, error: NOT_ADMIN };
+  if (isPractising()) return { success: false, error: 'Pendant un entraînement, le site reste le vôtre : ce bouton attend le vrai back-office.' };
 
   let target: ViewAsTarget;
   if (input?.kind === 'visitor') {

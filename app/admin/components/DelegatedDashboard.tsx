@@ -33,10 +33,13 @@ export default function DelegatedDashboard({
   sections,
   denied,
   data = NO_PANELS,
+  invite,
 }: {
   sections: AdminSectionId[];
   denied: boolean;
   data?: DelegatedDashboardData;
+  /** « Le Brevet du comité », under the header. */
+  invite?: React.ReactNode;
 }): React.ReactElement {
   const mine = ADMIN_SECTIONS.filter((s) => sections.includes(s.id));
   // Sidebar order: ADMIN_SECTIONS is already grouped.
@@ -66,6 +69,8 @@ export default function DelegatedDashboard({
   return (
     <div className="space-y-6">
       <AdminPageHeader sheet="Quartier Général" title="Tableau de bord" legend={legend} />
+
+      {invite}
 
       {denied && (
         <p

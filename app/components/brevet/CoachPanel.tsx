@@ -16,9 +16,10 @@ import {
 } from '@heroicons/react/24/outline';
 import { Button } from '@/app/components/ui/Button';
 import { shownPart } from '@/app/lib/brevet/dom';
-import { ROUTE } from '@/app/lib/brevet/course';
 import { textOf, type Mission } from '@/app/lib/brevet/steps';
 import { cn } from '@/app/utils/cn';
+import { frenchTypography } from '@/app/utils/format';
+import { useCourseKit } from './course-kit';
 import { LegProfile } from './LegProfile';
 import { Rich } from './Rich';
 import type { CoachState } from './use-coach';
@@ -68,16 +69,16 @@ export function useFreeCorner(panel: React.RefObject<HTMLElement | null>, target
   return corner;
 }
 
-/** True under the width where the site shows its phone menu. */
-export function usePhone(): boolean {
+/** True when the window is at most `upTo` wide: the site then shows its phone menu. */
+export function usePhone(upTo: number): boolean {
   const [phone, setPhone] = useState(false);
   useEffect(() => {
-    const query = window.matchMedia('(max-width: 1279px)');
+    const query = window.matchMedia(`(max-width: ${upTo}px)`);
     const change = (): void => setPhone(query.matches);
     change();
     query.addEventListener('change', change);
     return () => query.removeEventListener('change', change);
-  }, []);
+  }, [upTo]);
   return phone;
 }
 
@@ -125,7 +126,7 @@ export function PanelButton({
 const textAction =
   'inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-ink-2 underline-offset-4 hover:text-ink hover:underline lg:min-h-9 dark:text-snow-2 dark:hover:text-snow [&>svg]:size-4 [&>svg]:shrink-0';
 
-export function CoachPanel({
+export function CoachPanel<W>({
   mission,
   index,
   coach,
@@ -133,17 +134,19 @@ export function CoachPanel({
   onRestart,
   onQuit,
 }: {
-  mission: Mission;
+  mission: Mission<W>;
   index: number;
-  coach: CoachState;
+  coach: CoachState<W>;
   onNext: () => void;
   onRestart: () => void;
   onQuit: () => void;
 }): React.ReactElement | null {
   const panelRef = useRef<HTMLElement>(null);
+  const kit = useCourseKit();
+  const route = kit.routeOf(mission);
   const [folded, setFolded] = useState(false);
   const [why, setWhy] = useState(false);
-  const phone = usePhone();
+  const phone = usePhone(kit.phoneUpTo);
   const { step, current, done, playing, lost, lit } = coach;
   const corner = useFreeCorner(panelRef, current?.el ?? null);
   usePaneKey(panelRef);
@@ -154,7 +157,7 @@ export function CoachPanel({
   const values = looksOnly
     ? []
     : (step.actions ?? []).flatMap((a) =>
-        a.do === 'type' ? [{ label: a.label, value: textOf(a.value, c) }] : a.do === 'pick' ? [{ label: a.label, value: textOf(a.option, c) }] : []
+        a.do === 'type' ? [{ label: a.label, value: textOf(a.says ?? a.value, c) }] : a.do === 'pick' ? [{ label: a.label, value: textOf(a.option, c) }] : []
       );
   const open = !done && !folded;
 
@@ -167,7 +170,7 @@ export function CoachPanel({
       data-step={step.id}
       data-state={done ? 'done' : 'doing'}
       data-corner={corner.endsWith('top') ? 'top' : 'bottom'}
-      aria-label="Votre capitaine de route"
+      aria-label={kit.coachName}
       // An open window of the site keeps the Tab key for itself: here it goes through the coach.
       onKeyDown={(e) => e.key === 'Tab' && e.stopPropagation()}
       className={cn(panelClass, 'brevet-panel-in', cornerClass[corner])}
@@ -175,7 +178,7 @@ export function CoachPanel({
       <header className="bg-ink pl-4 text-snow dark:bg-night-3">
         <div className="flex items-center">
           <p className="min-w-0 flex-1 truncate font-narrow text-xs font-bold uppercase tracking-[0.08em]">
-            {ROUTE.controls[mission.control].name}
+            {route.controls[mission.control].name}
             <span className="ml-2 font-semibold text-snow-3 tabular-nums">
               {index + 1}/{mission.steps.length}
             </span>
@@ -192,7 +195,7 @@ export function CoachPanel({
         </div>
         {!folded && (
           <div className="pr-4 pb-1">
-            <LegProfile control={mission.control} steps={mission.steps.length} reached={index + (done ? 1 : 0)} />
+            <LegProfile route={route} control={mission.control} steps={mission.steps.length} reached={index + (done ? 1 : 0)} />
           </div>
         )}
       </header>
@@ -207,7 +210,7 @@ export function CoachPanel({
           </div>
         ) : (
           <div className="px-4 pb-1 pt-3.5">
-            <h2 className="font-semiwide text-lg font-bold leading-tight text-ink dark:text-snow">{textOf(step.title, c)}</h2>
+            <h2 className="font-semiwide text-lg font-bold leading-tight text-ink dark:text-snow">{frenchTypography(textOf(step.title, c))}</h2>
             {!folded && (
               <p className="mt-1.5 text-sm leading-relaxed text-ink-2 dark:text-snow-2">
                 <Rich text={textOf((phone && step.phoneText) || step.text, c)} />

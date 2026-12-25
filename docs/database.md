@@ -463,11 +463,12 @@ One vote per ride and member, keyed by the voter: after a ride, each member who 
     "stamps": { "sondage": { "doneAt": "2026-12-26T09:12:00.000Z", "level": 3 } },
     "cards": { "sondage-envoi": { "box": 1, "due": "2026-12-29" } },
     "exam": { "passedAt": "2026-12-27T18:40:00.000Z", "score": 100 },
-    "inviteHidden": true
+    "inviteHidden": true,
+    "committee": { "stamps": { "banque": { "doneAt": "2026-12-28T19:00:00.000Z", "level": 2 } }, "cards": {} }
   }
 }
 ```
-One record per member (`app/lib/brevet/progress.ts`). `level`: 3 without help, 2 with a little, 1 mostly shown. `box`: how far apart the question comes back (1, 3, 7, 21, 60 days). `score` in %. Written only by `/api/brevet/progress` for the session member, in a transaction that merges with what is stored: two devices never undo each other's stamps. The member deletes it there too. Administrators see the stamps, never the answers, on `/brevet`. Server only (Admin SDK). See [brevet.md](brevet.md).
+One record per member (`app/lib/brevet/progress.ts`). `level`: 3 without help, 2 with a little, 1 mostly shown. `box`: how far apart the question comes back (1, 3, 7, 21, 60 days). `score` in %. Written only by `/api/brevet/progress` for the session member, in a transaction that merges with what is stored: two devices never undo each other's stamps. The member deletes it there too. `committee` holds the same fields for « Le Brevet du comité » (officers only). Administrators see the stamps, never the answers, on `/brevet` and `/admin/brevet`. Server only (Admin SDK). See [brevet.md](brevet.md).
 
 ### 3.x. `/ride-review-settings` — Post-ride review settings
 ```json

@@ -1,4 +1,6 @@
-# Le Brevet: member onboarding
+# Le Brevet: onboarding for members and for the committee
+
+Two courses, one engine: `/brevet` for every member (this page), and [« Le Brevet du comité »](#le-brevet-du-comité) at `/admin/brevet` for the officers.
 
 `/brevet` teaches a member the whole site by riding it: a 74.5 km loop on the real roads around Blanmont, 11 controls, one skill at each, an exam at the arrival and a printed diploma. Every gesture is made in the real screens of the site, with an invented club: nothing reaches the real one.
 
@@ -38,6 +40,7 @@ Hosted tools ([Userpilot, Appcues, UserGuiding, Chameleon, Userflow, WalkMe](htt
 | What a server action does during the practice | `app/lib/brevet/practice-actions.ts` |
 | Coach: finds the next thing to use, lights it, recognises that it is done | `app/lib/brevet/{steps,dom,play}.ts`, `app/components/brevet/use-coach.ts` |
 | Missions and exam | `app/lib/brevet/missions/` |
+| What differs between the two courses (cards, addresses, words of the end) | `app/components/brevet/course-kit.tsx` |
 | Progress and its merge between devices | `app/lib/brevet/progress.ts`, `use-progress.ts`, `/api/brevet/progress`, RTDB `brevet/<memberId>` ([database.md](database.md)) |
 
 Each step offers « Pourquoi ? » and « Montrez-moi » (a hand does it). The stamp says how much help was used: **En solo** (none), **En relais** (half the steps at most), **Dans la roue** (more). Riding a control again keeps the better one.
@@ -65,3 +68,59 @@ The practice pages load as full pages, so the locks live and die with them (`Bre
 
 - Unit: `npx vitest run tests/brevet tests/api/brevet-progress-route.test.ts`.
 - End to end: `npx playwright test 11-brevet`. It rides the 11 missions and the exam with « Montrez-moi », on a computer and on a phone. `brevet:speed` in the browser's local storage makes the demonstrations faster; it also opens `window.brevetExam`, which the exam test uses. Accessibility of the pages is in `09-accessibility.spec.ts`.
+
+---
+
+# Le Brevet du comité
+
+`/admin/brevet` teaches the whole back office to the officers of the club: a clover leaf around Blanmont, one petal per office, 24 stages, one per entry of the menu. The gestures are made in the real back office, on an invented club that the server keeps in memory.
+
+| Page | What it is |
+|---|---|
+| `/admin/brevet` | The hub: next stage, the five petals and their map, the exam, « Comment faire… » (35 answers), and for administrators where each officer is |
+| `/admin/brevet/<stage>` | The departure of a stage; the button opens the invented club and loads the real page |
+| `/admin/brevet/epreuve` | The exam, « La semaine du comité »: 13 results to obtain for an administrator, those of their pages for an officer, 80 % needed |
+| `/admin/brevet/libre` | The invented club without a coach |
+| `/admin/brevet/revision`, `/admin/brevet/certificat` | The questions due today; the diploma |
+
+**Who sees what.** Rights decide (`cardsFor`, `objectivesFor`, `howTosFor`, all on `canOpenAdminPath`): an officer rides the stages of the pages their role opens, and « Paramètres » is for the owner of the site. When rights change, the course follows. An officer with fewer than 5 objectives also gets the `spare` ones.
+
+**Ways in.** The invitation on the dashboard (put away for good with its cross), « S’entraîner sur cette page » beside each page title, the foot of the sidebar, the guide window, and Ctrl + K, which also answers « Comment faire… ».
+
+## The invented club on the server
+
+The member course feeds the screens in the browser. The back office cannot do that: its pages read the database on the server and write through server actions and `/api/admin/*`. So the practice swaps what is under them:
+
+| Step | Where |
+|---|---|
+| `POST /api/brevet/comite` checks the session, the rights and the stage, builds the club and answers with a signed pass (cookie `ccb_practice`, httpOnly, 3 h) | `app/api/brevet/comite/route.ts`, `app/lib/practice-club/token.ts` |
+| The club: a whole database built around today's date, only invented people, its own bank account | `app/lib/practice-club/club.ts` |
+| It lives in the memory of the server: one per officer, 30 at most, gone at the end, after 3 h or at a restart | `app/lib/practice-club/store.ts`, `app/lib/firebase/memory-rtdb.ts` |
+| `getAdminDatabase()` and `getAdminAuth()` answer with it when the request belongs to a practice | `app/lib/practice-club/{mode,services}.ts`, `app/lib/firebase/admin.ts` |
+| The coach reads the same club (`GET`, only when it changed) to recognise that a step is done; another person of the club acts through a scene (`PATCH`) | `app/lib/comite/practice.ts` |
+
+**A tab decides, not the browser.** `proxy.ts` marks a back-office page opened as a whole page while the pass is valid; that tab then names its club in every request (`x-ccb-practice-tab`, `app/lib/practice-club/tab.ts`). A request without that name is about the real club, even with the same cookies. A practice tab whose pass ran out is refused: it never falls back on the real club.
+
+**What must stay real is asked by name**: `getRealAdminDatabase()` for the rights matrix that opens the pages, the revoked sessions and the progress. A practice cannot open a page the officer's rights close.
+
+### Nothing gets out
+
+- E-mails, notifications, uploads, password links, shared albums, GitHub issues and session revocations ask `isPractising()` and answer as if they had been done.
+- `unstable_cache` is bypassed both ways through `clubCache` (`cached.ts`).
+- Last lock: the guard of « Voir en tant que… » on the real database also refuses a write that comes from a practice (`simulation-guard.ts`).
+- `tests/practice-club/outside.test.ts` lists every file of the server that can send something out. A new one fails the test until it says there what it does during a practice.
+
+**Limit.** The club is in the memory of one server process. The site runs as one container; with several, the practice would need a shared store. A release during a practice ends it, and the officer is told to start the stage again.
+
+## Keeping it right
+
+- **A label changed in the back office.** Same rule as above, in `tests/comite/lessons.test.ts`. Change `app/lib/comite/missions/` or `howto.ts` with the button.
+- **A new page of the back office.** A test fails until a card of `app/lib/comite/cards.ts` `teaches` it. For a stage of its own: a card, a lesson in `missions/`, its village in `PETALS` of `scripts/generate-brevet-route.mjs` (run it), its data in `club.ts`, an answer in `howto.ts`, and an objective in `missions/epreuve.ts` if it belongs in a week of the club.
+- **New code that reads the database.** Nothing to do as long as it goes through `getAdminDatabase()`. A cached read of what the back office shows uses `clubCache` instead of `unstable_cache`.
+- **New code that sends something out.** Ask `isPractising()` first, and add it to the list of `outside.test.ts`.
+- **Next.js upgrades.** `mode.ts` reads the request store of Next without `await`, because `getAdminDatabase()` is synchronous. `tests/practice-club/mode.test.ts` breaks if Next moves it.
+
+## Tests of the committee course
+
+- Unit: `npx vitest run tests/comite tests/practice-club tests/lib/memory-rtdb.test.ts tests/api/brevet-comite-route.test.ts tests/proxy.test.ts`.
+- End to end: `npx playwright test 12-brevet-comite`. It rides 23 stages (all but the owner's) and the exam as an administrator and as the treasurer, on a computer and on a phone, checks the accessibility, then compares the real database before and after. It needs the local database: start the emulator, export the variables, build and seed as in [manuel/README.md](manuel/README.md), then run it in the same shell. Without `FIREBASE_DATABASE_EMULATOR_HOST` it is skipped.

@@ -1,5 +1,7 @@
 import { v2 as cloudinary, UploadApiResponse } from 'cloudinary';
 import { assertNotSimulating } from '@/app/lib/auth/simulation-guard';
+import { isPractising } from '@/app/lib/practice-club/mode';
+import { SITE_URL } from '@/app/constants/site';
 
 let isConfigured = false;
 
@@ -44,6 +46,8 @@ export async function uploadImageToCloudinary(
   fileOrBuffer: File | { buffer: Buffer; mimeType: string },
   options: UploadOptions = {}
 ): Promise<UploadApiResponse> {
+  // A practice keeps no file: the picture that stands in for it is one of the site.
+  if (isPractising()) return { secure_url: `${SITE_URL}/images/home-hero.jpg`, public_id: 'practice' } as UploadApiResponse;
   if (!isCloudinaryConfigured()) {
     throw new Error('Cloudinary not configured');
   }

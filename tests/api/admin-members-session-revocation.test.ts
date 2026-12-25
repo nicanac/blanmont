@@ -53,7 +53,7 @@ describe('member changes end the member’s open sessions', () => {
     const db = fakeMembersDb({ 'mem-123': { name: 'Anne', role: ['Member', 'Admin'] } });
     // The member update still succeeds; only the session-epoch write is refused.
     const original = (await import('@/app/lib/firebase/admin')).getAdminDatabase();
-    vi.spyOn(await import('@/app/lib/firebase/admin'), 'getAdminDatabase').mockReturnValue({
+    vi.spyOn(await import('@/app/lib/firebase/admin'), 'getRealAdminDatabase').mockReturnValue({
       ref: (path: string) =>
         path.startsWith('sessionEpochs/')
           ? {

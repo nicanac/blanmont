@@ -21,10 +21,13 @@ import type { DashboardLayout, DashboardSectionId } from '../lib/dashboard-layou
 export default function AdminDashboard({
   data,
   layout = null,
+  invite,
 }: {
   data: AdminDashboardData;
   /** The admin's own layout (buttons, order, hidden sections); null = this device's copy or the default. */
   layout?: DashboardLayout | null;
+  /** « Le Brevet du comité », under the header. */
+  invite?: React.ReactNode;
 }): React.ReactElement {
   const {
     saturdayDeparture,
@@ -163,6 +166,8 @@ export default function AdminDashboard({
           ]}
           actionsSlot={<DashboardQuickActions />}
         />
+
+        {invite}
 
         <DashboardCustomizer />
 

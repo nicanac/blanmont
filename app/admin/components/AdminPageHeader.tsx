@@ -5,6 +5,7 @@ import type { SheetLegendRow } from '@/app/components/carte/SheetHeader';
 import { GeodeticMark } from '@/app/components/carte/GeodeticMark';
 import Badge from '@/app/components/ui/Badge';
 import { cn } from '@/app/utils/cn';
+import { CommitteeHint } from '@/app/components/brevet/comite/CommitteeHint';
 import AdminHeaderActions, { type AdminHeaderAction } from './AdminHeaderActions';
 import AdminSubpageHeader from './AdminSubpageHeader';
 import {
@@ -105,6 +106,7 @@ export default function AdminPageHeader({
           <>
             {chip}
             {children}
+            <CommitteeHint />
           </>
         }
         actions={actions}
@@ -149,6 +151,7 @@ export default function AdminPageHeader({
             </Badge>
           )}
           {titleStatus}
+          <CommitteeHint />
         </div>
 
         {hasActions &&

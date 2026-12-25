@@ -24,6 +24,8 @@ import {
 } from '@heroicons/react/24/outline';
 import { JerseyIcon, TrophySquareIcon } from '@/app/components/ui/CyclingIcons';
 
+import { buttonVariants } from '@/app/components/ui/Button';
+import { COMMITTEE_HOME } from '@/app/lib/brevet/paths';
 import { useFocusTrap } from '@/app/hooks/useFocusTrap';
 
 interface AdminHelpModalProps {
@@ -445,10 +447,14 @@ export default function AdminHelpModal({
                 <h4 className="text-base font-bold text-ink dark:text-white">Guide de Démarrage Administrateur</h4>
                 <p className="text-xs text-ink-3 dark:text-snow-3">
                   Le guide interactif sur le tableau de bord vous accompagne pas à pas pour configurer le sondage, le calendrier et les membres.
+                  Pour apprendre chaque page en la pratiquant, sur un club inventé, prenez le Brevet du comité.
                 </p>
               </div>
 
-              <div className="pt-2">
+              <div className="flex flex-wrap justify-center gap-3 pt-2">
+                <Link href={COMMITTEE_HOME} onClick={onClose} className={buttonVariants({ variant: 'admin-secondary' })}>
+                  Le Brevet du comité
+                </Link>
                 <button
                   type="button"
                   onClick={() => {

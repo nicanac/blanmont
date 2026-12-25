@@ -28,6 +28,7 @@ import { AdminField, AdminFileInput, AdminInput, AdminSelect, AdminTextarea } fr
 import { TraceLinkFeedback, useTraceLinkCheck } from '../../../components/TraceLinkValidator';
 import { classifyTraceLink, isBlockingTraceLink } from '@/app/lib/trace-link-validation';
 import { formatNumber } from '@/app/utils/format';
+import { practiceRun } from '@/app/lib/practice-club/tab';
 
 // Leaflet needs the browser.
 const MapPreview = dynamic(() => import('@/app/components/ui/MapPreview'), { ssr: false });
@@ -299,7 +300,8 @@ export default function AdminTraceEditPage({
       }
 
       setSuccess(true);
-      router.push(`/traces/${trace.id}`);
+      // The public page shows the real club: a practice stays in the back office.
+      router.push(practiceRun() ? '/admin/traces' : `/traces/${trace.id}`);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Une erreur est survenue.');

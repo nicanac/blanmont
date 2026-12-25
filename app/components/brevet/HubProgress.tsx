@@ -1,13 +1,14 @@
 'use client';
 
 import React, { createContext, useContext } from 'react';
+import type { CourseId } from '@/app/lib/brevet/progress';
 import { useBrevetProgress, type BrevetProgressState } from './use-progress';
 
 const HubContext = createContext<BrevetProgressState | null>(null);
 
 /** One reading of the progress for every block of the hub. */
-export function HubProgress({ children }: { children: React.ReactNode }): React.ReactElement {
-  return <HubContext.Provider value={useBrevetProgress()}>{children}</HubContext.Provider>;
+export function HubProgress({ course, children }: { course?: CourseId; children: React.ReactNode }): React.ReactElement {
+  return <HubContext.Provider value={useBrevetProgress(course)}>{children}</HubContext.Provider>;
 }
 
 export function useHubProgress(): BrevetProgressState {

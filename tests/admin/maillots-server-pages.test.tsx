@@ -18,7 +18,7 @@ vi.mock('@/app/admin/commandes/banque/components/BankClient', () => ({ default: 
 vi.mock('@/app/lib/firebase/payment-settings', () => ({ getPaymentSettings: vi.fn(async () => null) }));
 vi.mock('@/app/admin/commandes/paiements/components/PaymentSettingsForm', () => ({ default: () => null }));
 vi.mock('@/app/admin/commandes/campagnes/components/CampaignForm', () => ({ default: () => null }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }), usePathname: () => '/admin/commandes' }));
 
 /** Paths of every function found in a props object (what React refuses to serialise). */
 function functionPaths(value: unknown, path = 'props', seen = new Set<unknown>()): string[] {

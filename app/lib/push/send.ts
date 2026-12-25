@@ -10,6 +10,7 @@ import { deliveryStatus, recordPushNotification } from './history';
 import { listSubscriptions, removeSubscription, type StoredPushSubscription } from './store';
 import type { PushTopic } from './topics';
 import { assertNotSimulating, isSimulatingRequest } from '@/app/lib/auth/simulation-guard';
+import { isPractising } from '@/app/lib/practice-club/mode';
 
 export interface PushMessage {
   title: string;
@@ -102,6 +103,11 @@ async function deliver(
   receives: (subscription: StoredPushSubscription) => boolean,
   options: SendOptions
 ): Promise<SendResult> {
+  if (isPractising()) {
+    // The devices of the invented club: each of them « receives » it.
+    const recipients = (await listSubscriptions(memberId)).filter(receives).length;
+    return { recipients, sent: recipients, removed: 0, failed: 0 };
+  }
   await assertNotSimulating(); // « Voir en tant que… »: nothing leaves the site while simulating
   const result: SendResult = { recipients: 0, sent: 0, removed: 0, failed: 0 };
   const config = vapidServerConfig();

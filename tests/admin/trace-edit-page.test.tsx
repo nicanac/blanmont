@@ -14,6 +14,7 @@ const nav = vi.hoisted(() => ({
 }));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: nav.push, refresh: nav.refresh }),
+  usePathname: () => '/admin/traces',
   redirect: nav.redirect,
 }));
 vi.mock('next/link', () => ({
