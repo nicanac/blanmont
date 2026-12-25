@@ -12,6 +12,7 @@ const m = vi.hoisted(() => ({
   getAllAttendance: vi.fn(),
 }));
 vi.mock('next/navigation', () => ({ redirect: vi.fn() }));
+vi.mock('@/app/components/brevet/BrevetInvite', () => ({ BrevetInvite: () => null }));
 vi.mock('@/app/lib/pwa/config', () => ({ isPwaEnabled: () => true }));
 vi.mock('@/app/lib/auth/session', () => ({ getSessionUser: m.getSessionUser }));
 vi.mock('@/app/lib/firebase/members', () => ({ getMemberAppDashboard: async () => [] }));

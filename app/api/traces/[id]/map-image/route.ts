@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { RecordIdSchema } from '@/app/lib/validation';
 import { getTrace } from '@/app/lib/firebase';
+import { practicePolyline } from '@/app/lib/brevet/loops';
 import { renderTraceMapImage } from '@/app/lib/trace-map-image';
 
 export const runtime = 'nodejs';
@@ -18,12 +19,13 @@ export async function GET(
     if (!RecordIdSchema.safeParse(id).success) {
       return NextResponse.json({ error: 'Identifiant invalide' }, { status: 400 });
     }
-    const trace = await getTrace(id);
-    if (!trace?.polyline?.trim()) {
+    // The invented routes of « Le Brevet » are drawn like the others (docs/brevet.md).
+    const polyline = practicePolyline(id) ?? (await getTrace(id))?.polyline;
+    if (!polyline?.trim()) {
       return NextResponse.json({ error: 'Map image unavailable' }, { status: 404 });
     }
 
-    const rendered = await renderTraceMapImage(trace.polyline);
+    const rendered = await renderTraceMapImage(polyline);
     if (!rendered || rendered.tilesLoaded === 0) {
       return new NextResponse('Map tiles temporarily unavailable', {
         status: 503,

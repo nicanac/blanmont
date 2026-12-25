@@ -7,6 +7,7 @@ import MessagesPage from '@/app/messages/page';
 import ConversationPage, { generateMetadata } from '@/app/messages/[memberId]/page';
 
 vi.mock('next/navigation', () => ({
+  usePathname: () => '/',
   redirect: vi.fn((url: string) => {
     throw new Error(`REDIRECT:${url}`);
   }),

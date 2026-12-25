@@ -14,7 +14,7 @@ import {
   QrCodeIcon,
   EnvelopeIcon,
 } from '@heroicons/react/24/outline';
-import { JerseyIcon, TrophySquareIcon, ClubCrestIcon } from '../ui/CyclingIcons';
+import { BrevetIcon, JerseyIcon, TrophySquareIcon, ClubCrestIcon } from '../ui/CyclingIcons';
 
 export type NavItem = {
   name: string;
@@ -131,6 +131,12 @@ export const buildClubMenu = (groups: string): ClubMenuColumn[] => [
 /** Signed-in member menu (account dropdown and mobile drawer). */
 export const userNavigation: NavItem[] = [
   { name: 'Mon compte', description: 'Gérer mon profil', href: '/profile', icon: UserIcon },
+  {
+    name: 'Le Brevet',
+    description: 'Apprendre le site en 11 contrôles',
+    href: '/brevet',
+    icon: BrevetIcon,
+  },
   {
     name: 'Messages',
     description: 'Messages privés et mes avis parcours',

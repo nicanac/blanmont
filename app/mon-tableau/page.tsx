@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
+import { BrevetInvite } from '../components/brevet/BrevetInvite';
 import HomeCover from '../components/home/HomeCover';
 import WeekendBoard from '../components/home/WeekendBoard';
 import SeasonTimetable from '../components/home/SeasonTimetable';
@@ -77,6 +78,7 @@ export default async function MonTableauPage(): Promise<React.ReactElement> {
       <AppOnlyGuard />
       {/* No visible header: the blocks lead, and the header's tool icon opens the settings. The h1 stays for screen readers. */}
       <h1 className="sr-only">Mon tableau</h1>
+      {session && <BrevetInvite />}
       {reviewCard && (
         <section className="border-b border-line bg-paper py-6 dark:border-night-line dark:bg-night">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">

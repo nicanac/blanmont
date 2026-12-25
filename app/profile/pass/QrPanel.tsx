@@ -2,9 +2,14 @@ import React from 'react';
 import { ArrowDownTrayIcon, ArrowsPointingOutIcon } from '@heroicons/react/24/outline';
 import { BoltIcon } from '@heroicons/react/24/solid';
 import InstallAppButton from '@/app/components/pwa/InstallAppButton';
-import { getBadgeInfoAction, markBadgeIssuedAction } from '@/app/actions/badge';
+import { getBadgeInfoAction as serverGetBadgeInfoAction, markBadgeIssuedAction as serverMarkBadgeIssuedAction } from '@/app/actions/badge';
+import { isPractising, viaPractice } from '@/app/lib/brevet/gate';
 import NfcTagWriter from './NfcTagWriter';
 import BadgeRevoke from './BadgeRevoke';
+
+// The practice of « Le Brevet » answers these itself (docs/brevet.md).
+const getBadgeInfoAction = viaPractice('getBadgeInfoAction', () => serverGetBadgeInfoAction);
+const markBadgeIssuedAction = viaPractice('markBadgeIssuedAction', () => serverMarkBadgeIssuedAction);
 
 export type QrMode = 'pointage' | 'ice';
 
@@ -52,6 +57,7 @@ export default function QrPanel({
       <div className="grid grid-cols-2 gap-1 rounded-md bg-paper dark:bg-night p-1 border border-line dark:border-night-line">
         <button
           type="button"
+          aria-pressed={qrMode === 'pointage'}
           onClick={() => setQrMode('pointage')}
           className={`px-3 py-2 text-xs font-semibold uppercase tracking-wider rounded transition-colors min-h-[40px] ${
             qrMode === 'pointage'
@@ -63,6 +69,7 @@ export default function QrPanel({
         </button>
         <button
           type="button"
+          aria-pressed={qrMode === 'ice'}
           onClick={() => setQrMode('ice')}
           className={`px-3 py-2 text-xs font-semibold uppercase tracking-wider rounded transition-colors min-h-[40px] ${
             qrMode === 'ice'
@@ -124,8 +131,9 @@ export default function QrPanel({
         </button>
       </div>
 
-      {/* NFC tag carrying the same pointage link (Chrome Android writes it, any phone reads it) */}
-      {qrMode === 'pointage' && (
+      {/* NFC tag carrying the same pointage link (Chrome Android writes it, any phone reads it). Not in the
+          practice: it would write an invented link on the member's real badge. */}
+      {qrMode === 'pointage' && !isPractising() && (
         <>
           <NfcTagWriter
             url={pointageUrl}

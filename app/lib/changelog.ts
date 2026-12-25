@@ -66,6 +66,7 @@ const AREA_LABELS: Record<string, string> = {
   badge: 'Pied de page',
   blog: 'Actualités',
   brand: 'Identité',
+  brevet: 'Le Brevet',
   calendar: 'Calendrier',
   calendrier: 'Calendrier',
   'carre-vert': 'Carré Vert',

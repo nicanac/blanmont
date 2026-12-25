@@ -1,4 +1,5 @@
 import React from 'react';
+import { BrevetInvite } from '@/app/components/brevet/BrevetInvite';
 import {
   getBlogPosts,
   getActiveWeekendPoll,
@@ -103,6 +104,7 @@ export default async function HomeContent({
         route={coverRoute}
         reviewSlot={rideReviewSlot(rideReview) ?? undefined}
       />
+      {isMember && <BrevetInvite />}
       <HomeSlider heroSettings={heroSettings} />
       <GroupRoads />
       <SeasonTimetable

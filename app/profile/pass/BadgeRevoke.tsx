@@ -2,7 +2,11 @@
 
 import React, { useState } from 'react';
 import { toast } from 'sonner';
-import { revokeBadgeAction } from '@/app/actions/badge';
+import { revokeBadgeAction as serverRevokeBadgeAction } from '@/app/actions/badge';
+import { viaPractice } from '@/app/lib/brevet/gate';
+
+// The practice of « Le Brevet » answers these itself (docs/brevet.md).
+const revokeBadgeAction = viaPractice('revokeBadgeAction', () => serverRevokeBadgeAction);
 
 /**
  * « Badge perdu ? » on the pass: every tag written so far stops working, and the pass gets a new

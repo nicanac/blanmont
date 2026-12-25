@@ -11,6 +11,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const replace = vi.fn();
 const push = vi.fn();
 vi.mock('next/navigation', () => ({
+  usePathname: () => '/',
   useRouter: () => ({ replace, push }),
   useSearchParams: () => new URLSearchParams(),
 }));

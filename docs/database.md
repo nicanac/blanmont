@@ -456,6 +456,19 @@ One marker per ride and member asked « Comment était le parcours ? » by web p
 ```
 One vote per ride and member, keyed by the voter: after a ride, each member who rode it names one other rider of that ride as « coureur du jour », with up to three reasons (`equipier`, `relais`, `allure`, `entraide`, `securite`, `ambiance`; labels in `RIDE_KUDOS_REASONS`, `app/lib/ride-kudos.ts`) and an optional note (140 characters). Riders = the check-in list, completed by the « présent » poll answers until the poll pre-check ran (same rule as `memberRodeRide`). Open during the ride's review window (`/ride-review-settings`), changeable until it closes. Written only by `submitRideKudosAction` (`app/actions/ride-kudos.ts`), which checks the session, the window, that the voter and the nominee rode it and that they differ. Shown on the home review strip (last step of a ride) and in the calendar drawer; the count (most voted rider, ties shared, reasons and notes, never the voters' names) shows on the home feedback strip and, in the drawer, once the member voted, to non-riders, and after the window. Server only (Admin SDK).
 
+### 3.x. `/brevet` — Progress in « Le Brevet »
+```json
+{
+  "member_2cd9555c677980aaa529f4985fd6ebf7": {
+    "stamps": { "sondage": { "doneAt": "2026-12-26T09:12:00.000Z", "level": 3 } },
+    "cards": { "sondage-envoi": { "box": 1, "due": "2026-12-29" } },
+    "exam": { "passedAt": "2026-12-27T18:40:00.000Z", "score": 100 },
+    "inviteHidden": true
+  }
+}
+```
+One record per member (`app/lib/brevet/progress.ts`). `level`: 3 without help, 2 with a little, 1 mostly shown. `box`: how far apart the question comes back (1, 3, 7, 21, 60 days). `score` in %. Written only by `/api/brevet/progress` for the session member, in a transaction that merges with what is stored: two devices never undo each other's stamps. The member deletes it there too. Administrators see the stamps, never the answers, on `/brevet`. Server only (Admin SDK). See [brevet.md](brevet.md).
+
 ### 3.x. `/ride-review-settings` — Post-ride review settings
 ```json
 { "closeWeekday": 4, "updatedAt": "2026-12-07T10:00:00.000Z", "updatedBy": "member_…" }

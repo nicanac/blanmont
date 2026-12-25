@@ -2,12 +2,14 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { ShieldCheckIcon, XMarkIcon, CheckIcon } from '@heroicons/react/24/outline';
 import {
   getCookieConsent,
   saveCookieConsent,
   OPEN_CONSENT_MODAL_EVENT,
 } from '@/app/lib/consent/cookieConsent';
+import { isPracticePath } from '@/app/lib/brevet/paths';
 import { Button } from '@/app/components/ui/Button';
 
 export default function CookieConsentCartouche(): React.JSX.Element | null {
@@ -16,6 +18,8 @@ export default function CookieConsentCartouche(): React.JSX.Element | null {
   const [modalOpen, setModalOpen] = useState(false);
   const [analyticsEnabled, setAnalyticsEnabled] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  // The coach of « Le Brevet » stands where the banner does; no optional tracker runs before a choice anyway.
+  const practising = isPracticePath(usePathname());
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sync with cookie consent (external browser state) on mount
@@ -50,7 +54,7 @@ export default function CookieConsentCartouche(): React.JSX.Element | null {
     }
   }, [modalOpen]);
 
-  if (!mounted) return null;
+  if (!mounted || practising) return null;
 
   const handleAcceptAll = () => {
     saveCookieConsent(true);

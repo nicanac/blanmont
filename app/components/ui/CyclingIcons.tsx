@@ -205,3 +205,24 @@ export function PodiumMedalIcon({ className = 'h-5 w-5', ...props }: IconProps) 
   );
 }
 
+
+/** The stamp of « Le Brevet »: a round postmark with its two rings and a wheel. */
+export function BrevetIcon({ className = 'h-5 w-5', ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+      {...props}
+    >
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="4.5" />
+      <path d="M12 3v4.5M12 16.5V21M3 12h4.5M16.5 12H21" />
+    </svg>
+  );
+}

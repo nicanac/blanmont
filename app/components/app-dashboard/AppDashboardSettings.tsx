@@ -4,7 +4,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowDownIcon, ArrowUpIcon } from '@heroicons/react/24/outline';
 import { toast } from 'sonner';
-import { updateAppDashboardAction } from '@/app/actions';
+import { updateAppDashboardAction as serverUpdateAppDashboardAction } from '@/app/actions';
 import { Button, buttonVariants } from '@/app/components/ui/Button';
 import {
   appDashboardRows,
@@ -13,6 +13,10 @@ import {
   type AppWidgetId,
 } from '@/app/lib/app-dashboard';
 import { cn } from '@/app/utils/cn';
+import { viaPractice } from '@/app/lib/brevet/gate';
+
+// The practice of « Le Brevet » answers these itself (docs/brevet.md).
+const updateAppDashboardAction = viaPractice('updateAppDashboardAction', () => serverUpdateAppDashboardAction);
 
 type Row = { id: AppWidgetId; enabled: boolean };
 

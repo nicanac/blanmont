@@ -229,3 +229,34 @@ export function withWinnerPhotos(
 export function votesWord(n: number): string {
   return `${n} vote${n > 1 ? 's' : ''}`;
 }
+
+/** What a member sees of a ride's vote. */
+export interface RideKudosView {
+  /** True while the vote is open (the ride's review window). */
+  open: boolean;
+  /** The member's ballot: null when the vote is closed, they did not ride, or rode alone. */
+  ballot: RideKudosBallot | null;
+  /**
+   * The count so far: shown once the member voted, when they cannot vote, or after the window.
+   * Hidden before their own vote so the early leader does not steer it. Null without any vote.
+   */
+  result: RideKudosResult | null;
+  /**
+   * True when the member is one of the ride's riders (check-in list or poll, rideRiders). The
+   * drawer tells a member who is not why there is no ballot, instead of showing nothing.
+   */
+  rider: boolean;
+}
+
+/** Builds a member's view of a ride's vote from its riders and votes (pure). */
+export function rideKudosView(
+  memberId: string,
+  riders: readonly RideRider[],
+  votes: readonly RideKudosVote[],
+  open: boolean
+): RideKudosView {
+  const ballot = open ? rideKudosBallot(memberId, riders, votes) : null;
+  const result = ballot && !ballot.mine ? null : withWinnerPhotos(tallyRideKudos(votes), riders);
+  const rider = Boolean(memberId) && riders.some((r) => r.memberId === memberId);
+  return { open, ballot, result, rider };
+}

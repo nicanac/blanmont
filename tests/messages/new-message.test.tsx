@@ -20,7 +20,7 @@ const redirectSpy = vi.hoisted(() =>
     throw new Error(`NEXT_REDIRECT ${url}`);
   })
 );
-vi.mock('next/navigation', () => ({ redirect: redirectSpy }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/', redirect: redirectSpy }));
 const session = vi.hoisted(() => ({ current: { id: 'm-self', name: 'Moi' } as { id: string; name: string } | null }));
 vi.mock('@/app/lib/auth/session', () => ({ getSessionUser: vi.fn(async () => session.current) }));
 const getMessageContacts = vi.hoisted(() => vi.fn());

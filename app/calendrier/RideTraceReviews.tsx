@@ -5,10 +5,14 @@ import Link from 'next/link';
 import { ArrowRightIcon, ShareIcon } from '@heroicons/react/20/solid';
 import { TraceReviewForm } from '@/app/components/traces/TraceReviewForm';
 import { buttonVariants } from '@/app/components/ui/Button';
-import { getRideTraceReviewsAction } from '@/app/actions/ride-review';
+import { getRideTraceReviewsAction as serverGetRideTraceReviewsAction } from '@/app/actions/ride-review';
 import { buildRideReviewShareMessage, type RideReviewTrace } from '@/app/lib/ride-review';
 import { cn } from '@/app/utils/cn';
 import type { CalendarEvent, Feedback } from '@/app/types';
+import { viaPractice } from '@/app/lib/brevet/gate';
+
+// The practice of « Le Brevet » answers these itself (docs/brevet.md).
+const getRideTraceReviewsAction = viaPractice('getRideTraceReviewsAction', () => serverGetRideTraceReviewsAction);
 
 const label =
   'font-narrow text-legend font-bold uppercase tracking-[0.12em] text-ink-3 dark:text-snow-3';
