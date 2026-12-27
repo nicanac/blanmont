@@ -1,6 +1,6 @@
 import type { FeedbackInput } from './schema';
 import { getFeedbackToken } from './token-store';
-import { assertNotSimulating } from '@/app/lib/auth/simulation-guard';
+import { assertNotSimulating, isSimulationDryRunError } from '@/app/lib/auth/simulation-guard';
 import { practiceGithub } from '@/app/lib/practice-club/github';
 
 const API = 'https://api.github.com';
@@ -18,18 +18,47 @@ export async function isGithubConfigured(): Promise<boolean> {
   return Boolean(await getFeedbackToken());
 }
 
-/** Checks a candidate token against the target repo before it is stored. */
+/**
+ * The two rights a report needs. On a public repo any valid token can read, so only a write tells them apart:
+ * each probe is sent without its required fields, which GitHub refuses with 422 (nothing is created) when the
+ * token may write, and with 403 or 404 when it may not.
+ */
+const WRITE_PROBES = [
+  { right: 'Contents', method: 'PUT', path: '/contents/' + ASSET_DIR + '/permission-check.jpg' },
+  { right: 'Issues', method: 'POST', path: '/issues' },
+] as const;
+
+/** Checks a candidate token against the target repo, write rights included, before it is stored. */
 export async function verifyGithubToken(token: string): Promise<{ ok: true } | { ok: false; reason: string }> {
   const repo = getFeedbackRepo();
   try {
     const res = await gh<{ message?: string }>(token, '/repos/' + repo);
-    if (res.status === 200) return { ok: true };
     if (res.status === 401) return { ok: false, reason: 'GitHub refuse ce jeton (invalide ou expiré).' };
     if (res.status === 404 || res.status === 403) {
       return { ok: false, reason: "Ce jeton n'a pas accès au dépôt " + repo + '.' };
     }
-    return { ok: false, reason: 'GitHub a répondu ' + res.status + '.' };
-  } catch {
+    if (res.status !== 200) return { ok: false, reason: 'GitHub a répondu ' + res.status + '.' };
+
+    const probes = await Promise.all(
+      WRITE_PROBES.map(async ({ right, method, path }) => ({
+        right,
+        status: (await gh(token, '/repos/' + repo + path, { method, body: '{}' })).status,
+      }))
+    );
+    const missing = probes.filter((p) => p.status === 403 || p.status === 404).map((p) => p.right);
+    if (missing.length) {
+      return {
+        ok: false,
+        reason:
+          'Ce jeton peut lire le dépôt ' + repo + ', mais pas y écrire. Droits à passer en lecture et écriture : ' +
+          missing.join(' et ') + '.',
+      };
+    }
+    const unexpected = probes.find((p) => p.status !== 422);
+    if (unexpected) return { ok: false, reason: 'GitHub a répondu ' + unexpected.status + '.' };
+    return { ok: true };
+  } catch (error) {
+    if (isSimulationDryRunError(error)) return { ok: false, reason: error.message };
     return { ok: false, reason: 'GitHub est injoignable depuis le serveur.' };
   }
 }
