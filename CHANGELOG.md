@@ -23,6 +23,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.164.2] - 2026-12-28
+
+### Fixed
+- fix(admin): after saving a ride, a short loss of connection no longer ends on the error page, and « Réessayer » really loads the page again (#655) (#656) (`e9fdbbe1`)
 ## [0.164.1] - 2026-12-28
 
 ### Fixed
