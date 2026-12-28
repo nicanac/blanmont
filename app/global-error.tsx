@@ -9,10 +9,11 @@ import { useEffect } from 'react';
  */
 export default function GlobalError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  /** Asks the server again, then draws the page: `reset` would draw the same broken answer. */
+  retry: () => void;
 }) {
   useEffect(() => {
     Sentry.captureException(error);
@@ -37,7 +38,7 @@ export default function GlobalError({
           <div className="pt-2 flex flex-col gap-3">
             <button
               type="button"
-              onClick={() => reset()}
+              onClick={() => retry()}
               className="w-full inline-flex items-center justify-center rounded-md bg-brand hover:bg-brand-strong text-white px-6 py-3 text-xs font-semibold uppercase tracking-wider transition-colors shadow-md"
             >
               Recharger l&apos;application

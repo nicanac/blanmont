@@ -15,10 +15,10 @@ vi.mock('@sentry/nextjs', () => ({
 
 describe('GlobalError component', () => {
   it('renders critical error message and triggers Sentry captureException', () => {
-    const mockReset = vi.fn();
+    const mockRetry = vi.fn();
     const mockError = new Error('Test fatal crash');
 
-    render(<GlobalError error={mockError} reset={mockReset} />);
+    render(<GlobalError error={mockError} retry={mockRetry} />);
 
     expect(screen.getByText(/Erreur Critique/i)).toBeInTheDocument();
     expect(Sentry.captureException).toHaveBeenCalledWith(mockError);
@@ -27,6 +27,6 @@ describe('GlobalError component', () => {
     expect(reloadButton).toBeInTheDocument();
 
     fireEvent.click(reloadButton);
-    expect(mockReset).toHaveBeenCalledTimes(1);
+    expect(mockRetry).toHaveBeenCalledTimes(1);
   });
 });
