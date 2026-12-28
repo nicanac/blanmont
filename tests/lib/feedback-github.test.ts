@@ -4,6 +4,7 @@ import {
   buildIssueBody,
   neutralize,
   submitFeedbackToGitHub,
+  verifyGithubToken,
 } from '@/app/lib/feedback/github';
 import type { FeedbackInput } from '@/app/lib/feedback/schema';
 
@@ -108,5 +109,54 @@ describe('feedback GitHub bridge', () => {
     vi.stubEnv('GITHUB_FEEDBACK_TOKEN', 'tok');
     vi.stubGlobal('fetch', vi.fn(() => jsonResponse(500, {})));
     await expect(submitFeedbackToGitHub(report, 'Nico')).rejects.toThrow(/GitHub/);
+  });
+
+  describe('token check', () => {
+    /** Answers the repo read, then the two write probes, and records what was sent. */
+    function stubGithub(read: number, contents = 422, issues = 422) {
+      vi.stubEnv('GITHUB_FEEDBACK_REPO', 'o/r');
+      const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+        const method = init?.method ?? 'GET';
+        if (method === 'GET') return jsonResponse(read, {});
+        return jsonResponse(url.includes('/contents/') ? contents : issues, {});
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      return fetchMock;
+    }
+
+    it('accepts a token that may write contents and issues, with probes that can create nothing', async () => {
+      const fetchMock = stubGithub(200);
+      expect(await verifyGithubToken('tok')).toEqual({ ok: true });
+      const writes = fetchMock.mock.calls.filter(([, init]) => init?.method);
+      expect(writes.map(([url, init]) => init?.method + ' ' + url)).toEqual([
+        'PUT https://api.github.com/repos/o/r/contents/docs/reviews/assets/permission-check.jpg',
+        'POST https://api.github.com/repos/o/r/issues',
+      ]);
+      expect(writes.every(([, init]) => init?.body === '{}')).toBe(true);
+    });
+
+    it.each([
+      [403, 422, /écriture : Contents\.$/],
+      [422, 403, /écriture : Issues\.$/],
+      [403, 404, /écriture : Contents et Issues\.$/],
+    ])('refuses a read-only token and names the missing rights (%i, %i)', async (contents, issues, reason) => {
+      stubGithub(200, contents, issues);
+      expect(await verifyGithubToken('tok')).toEqual({ ok: false, reason: expect.stringMatching(reason) });
+    });
+
+    it('stops at the read when GitHub refuses the token or the repo', async () => {
+      const refused = stubGithub(401);
+      expect(await verifyGithubToken('tok')).toMatchObject({ ok: false, reason: expect.stringContaining('invalide ou expiré') });
+      expect(refused).toHaveBeenCalledTimes(1);
+      stubGithub(404);
+      expect(await verifyGithubToken('tok')).toMatchObject({ ok: false, reason: expect.stringContaining('accès au dépôt o/r') });
+    });
+
+    it('does not accept a token on an unexpected answer or without network', async () => {
+      stubGithub(200, 500);
+      expect(await verifyGithubToken('tok')).toEqual({ ok: false, reason: 'GitHub a répondu 500.' });
+      vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
+      expect(await verifyGithubToken('tok')).toMatchObject({ ok: false, reason: expect.stringContaining('injoignable') });
+    });
   });
 });
