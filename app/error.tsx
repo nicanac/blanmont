@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import Link from 'next/link';
 import * as Sentry from '@sentry/nextjs';
 import {
@@ -9,6 +9,7 @@ import {
   HomeIcon,
   CalendarDaysIcon,
 } from '@heroicons/react/24/outline';
+import { useErrorRetry } from '@/app/hooks/useErrorRetry';
 
 /**
  * Error boundary for the app router.
@@ -16,26 +17,26 @@ import {
  */
 export default function Error({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
-  const [isRetrying, setIsRetrying] = useState(false);
+  const { recovering, retrying: isRetrying, retryNow } = useErrorRetry(error, retry);
 
   useEffect(() => {
     console.error('App error boundary caught:', error);
     Sentry.captureException(error);
   }, [error]);
 
-  const handleRetry = () => {
-    setIsRetrying(true);
-    try {
-      reset();
-    } finally {
-      setTimeout(() => setIsRetrying(false), 500);
-    }
-  };
+  // An answer cut on the way is asked again once by itself: no error card for a passing loss of network.
+  if (recovering) {
+    return (
+      <div role="status" className="flex min-h-[75vh] items-center justify-center bg-paper text-sm text-ink-2 dark:bg-night dark:text-snow-2">
+        Chargement…
+      </div>
+    );
+  }
 
   return (
     <div
@@ -68,7 +69,7 @@ export default function Error({
         <div className="flex flex-col items-stretch gap-3 pt-2 sm:flex-row sm:items-center">
           <button
             type="button"
-            onClick={handleRetry}
+            onClick={retryNow}
             disabled={isRetrying}
             className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md bg-brand px-6 font-narrow text-xs font-bold uppercase tracking-[0.08em] text-white transition-colors hover:bg-brand-strong disabled:opacity-50 sm:w-auto"
           >
