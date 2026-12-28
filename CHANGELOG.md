@@ -22,6 +22,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.164.1] - 2026-12-28
+
+### Fixed
+- fix(feedback): « Tester et enregistrer » refuses a GitHub token that can only read, and names the missing rights (#653) (`c6ae9875`)
 ## [0.164.0] - 2026-12-25
 
 ### Added
