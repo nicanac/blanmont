@@ -221,6 +221,15 @@ const COMMAND_ITEMS: CommandItem[] = [
     keywords: ['equipements', 'tenues', 'gobik', 'maillots', 'cuissards', 'boutique'],
   },
   {
+    id: 'page-previsions-stock',
+    name: 'Prévisions de stock',
+    category: 'Pages',
+    description: 'Quantités à commander chez Gobik, statistiques et commandes passées',
+    href: '/admin/equipements/previsions',
+    icon: JerseyIcon,
+    keywords: ['previsions', 'stock', 'rupture', 'reassort', 'gobik', 'statistiques', 'commander', 'achats'],
+  },
+  {
     id: 'page-commandes-groupees',
     name: 'Commandes groupées',
     category: 'Pages',

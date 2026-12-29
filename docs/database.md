@@ -286,6 +286,19 @@ Club cycling kit models, categories, and availability.
 }
 ```
 
+### 3.7b. `/equipment-purchases` and `/settings/stock-forecast` — Supplier Orders and Forecast
+Orders the club placed with Gobik for its own stock, outside the group campaigns, and the settings of the forecast on `/admin/equipements/previsions` (section `equipements`, Admin SDK only). `status`: `ordered` (counted as incoming) → `received` (its units joined `/equipment/{id}/stock`). Rules: [maillots.md](maillots.md), « Stock forecast ».
+```json
+"equipment-purchases": {
+  "purchase_2025-03-12_ab12cd34ef": {
+    "orderedAt": "2025-03-12", "reference": "F-101", "status": "received", "receivedAt": "2025-04-30",
+    "lines": [{ "equipmentId": "MaiCXPRO", "equipmentName": "Maillot CX PRO Unisex", "size": "M", "quantity": 5 }],
+    "createdAt": "2026-12-29T10:00:00.000Z"
+  }
+},
+"settings": { "stock-forecast": { "coverMonths": 6, "leadWeeks": 8, "serviceLevel": 95, "minPerModel": 5 } }
+```
+
 ### 3.8. `/feedback` — Route Reviews
 Member reviews, comments, and star ratings for specific routes.
 ```json
@@ -493,6 +506,7 @@ The application isolates database access in `app/lib/firebase/`:
 | [`saturday-ride.ts`](app/lib/firebase/saturday-ride.ts) | Active weekly ride proposal, vote casting and vote tallying | `getActiveRides`, `voteForTrace`, `createSaturdayRide` |
 | [`blog.ts`](app/lib/firebase/blog.ts) | Blog articles, slug querying, Markdown conversion, admin post editor | `getBlogPosts`, `getBlogPostBySlug`, `createBlogPost`, `updateBlogPost` |
 | [`equipment.ts`](app/lib/firebase/equipment.ts) | Gobik gear items, categories, ordering, availability | `getEquipment`, `getEquipmentById`, `updateEquipment` |
+| [`equipment-purchases.ts`](app/lib/firebase/equipment-purchases.ts) | Supplier orders for the club stock, forecast settings | `getEquipmentPurchases`, `createEquipmentPurchase`, `receiveEquipmentPurchase` |
 | [`equipment-orders.ts`](app/lib/firebase/equipment-orders.ts) | Member equipment orders (create, list, status, delete) | `createEquipmentOrder`, `getEquipmentOrders`, `updateEquipmentOrderStatus` |
 | [`leaderboard.ts`](app/lib/firebase/leaderboard.ts) | Member ranking calculations, attendance date sync | `getLeaderboard`, `updateLeaderboardEntry` |
 | [`feedback.ts`](app/lib/firebase/feedback.ts) | Route reviews and star ratings | `getFeedbackForTrace`, `submitFeedback` |
