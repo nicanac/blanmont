@@ -37,10 +37,10 @@ const HEADERS: Record<Column, string[]> = {
 /** Header line of the template, in the order of the columns. */
 export const IMPORT_COLUMNS = ['Date', 'Référence', 'Article', 'Taille', 'Quantité', 'Reçue le'];
 
-const fold = (text: string | undefined): string => foldSearchText(text).replace(/\s+/g, ' ').trim();
+export const fold = (text: string | undefined): string => foldSearchText(text).replace(/\s+/g, ' ').trim();
 
 /** "2XL" and "XXL" are one size, as are "XXXL" and "3XL". */
-const sizeKey = (size: string): string => {
+export const sizeKey = (size: string): string => {
   const s = fold(size).replace(/\s/g, '');
   return s === '2xl' ? 'xxl' : s === 'xxxl' ? '3xl' : s;
 };

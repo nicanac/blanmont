@@ -2,7 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import MaillotsPageHeader from '../components/MaillotsPageHeader';
 import AdminSection from '@/app/admin/components/AdminSection';
-import { adminLedgerClass, adminTextLinkClass } from '@/app/admin/components/admin-ui';
+import { adminLedgerClass, adminQuietLinkClass, adminTextLinkClass } from '@/app/admin/components/admin-ui';
 import Badge from '@/app/components/ui/Badge';
 import { getEquipment } from '@/app/lib/firebase/equipment';
 import { getEquipmentCampaigns } from '@/app/lib/firebase/equipment-campaigns';
@@ -45,6 +45,11 @@ export default async function AdminCampaignsPage(): Promise<React.ReactElement> 
         tone="band"
         title="Campagnes"
         description="Ouvrez une campagne, suivez les paiements, puis commandez chez Gobik."
+        aside={
+          <Link href="/admin/commandes/campagnes/historique" className={adminQuietLinkClass}>
+            Reprendre les anciennes
+          </Link>
+        }
       >
         {campaigns.length === 0 ? (
           <p className="text-xs text-ink-3 dark:text-snow-3">

@@ -7,17 +7,20 @@ import { pluralize } from '@/app/utils/format';
 export default function HistoryNotice({
   forecast,
   unexplained,
+  missing,
   today,
 }: {
   forecast: ArticleForecast[];
   /** Units in stock or sold without a recorded purchase. */
   unexplained: number;
+  /** Supplier orders the numbering skips (« Commande 2 – 2026 »). */
+  missing: string[];
   today: string;
 }): React.ReactElement | null {
   const yearAgo = `${Number(today.slice(0, 4)) - 1}${today.slice(4)}`;
   const sold = forecast.filter((a) => a.sold > 0);
   const recent = sold.filter((a) => a.since && a.since > yearAgo);
-  if (unexplained === 0 && recent.length === 0) return null;
+  if (unexplained === 0 && recent.length === 0 && missing.length === 0) return null;
   return (
     <div className="space-y-2 rounded-md border border-ambre/40 bg-ambre/10 p-4 text-sm text-ink dark:text-snow">
       <p className="font-bold">Historique incomplet : proposition provisoire</p>
@@ -25,6 +28,12 @@ export default function HistoryNotice({
         <p>
           {pluralize(unexplained, 'pièce')} en stock ou vendues sans achat enregistré. Il manque des commandes passées,
           ou le stock du catalogue est à recompter.
+        </p>
+      )}
+      {missing.length > 0 && (
+        <p>
+          Absentes de l’historique : {missing.join(', ')}. Leurs pièces ne sont pas comptées : si ces commandes ont eu lieu,
+          le besoin réel est plus élevé.
         </p>
       )}
       {recent.length > 0 && (
