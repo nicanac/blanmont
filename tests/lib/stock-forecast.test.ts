@@ -113,6 +113,16 @@ describe('what went out of the stock', () => {
     expect(after.measuredLeadWeeks).toBe(8);
   });
 
+  it('forgets a test campaign and its orders once it is left out', () => {
+    // A test order of 55 pieces, received, then a count that finds an empty shelf: 55 pieces seem to have been sold.
+    const test = campaign({ extraStock: { jersey: { M: 55 } }, supplierOrderedAt: '2026-11-24T10:00:00.000Z', receivedAt: '2026-11-24T10:01:00.000Z' });
+    const input = { equipment: [article({ M: 0 })], orders: [order('M', 1, { source: 'campaign', campaignId: 'c1' }), order('M', 2)] };
+    expect(sizeOf(collect({ ...input, campaigns: [test] }), 'M')).toMatchObject({ bought: 55, sold: 56 });
+    const history = collect({ ...input, campaigns: [{ ...test, uncounted: true }] });
+    expect(sizeOf(history, 'M')).toMatchObject({ bought: 0, sold: 2 });
+    expect(history.articles[0].orderedByYear).toEqual({});
+  });
+
   it('says when purchases are missing', () => {
     const history = collect({ equipment: [article({ M: 7 })], orders: [order('M', 2)], purchases: [purchase('2025-01-01', { M: 5 })] });
     expect(history.unexplained).toBe(4);

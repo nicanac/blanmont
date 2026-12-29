@@ -114,6 +114,8 @@ export interface EquipmentCampaign {
     updatedAt?: string;
     /** Placed before the site took orders, recreated from the club's files. */
     imported?: boolean;
+    /** Left out of the stock forecast: a test, or an order that never took place. */
+    uncounted?: boolean;
 }
 
 /** One article and size of a supplier order. */

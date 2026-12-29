@@ -121,6 +121,8 @@ Settings (`/settings/stock-forecast`): defaults 6 months, 8 weeks, 95 %, 5 units
 
 **Supplier orders** (`/equipment-purchases/{id}`): orders for the club stock, outside the campaigns. Typed, imported from a CSV (`app/lib/shop/purchase-import.ts`: Date, Référence, Article, Taille, Quantité, Reçue le) or recorded from the proposal. The id comes from the day and the reference (or the content), so importing a file twice adds nothing. Recording never changes the stock; « Reçue » on an order on its way adds its units once. Do not record a campaign there: it is already counted.
 
+**« Ne pas compter »** on a group order of the ledger (`uncounted: true` on the campaign) leaves its extras and its members' orders out of the forecast: a test campaign marked received adds its pieces to the stock, and once the shelf is counted they look like pieces that went out. Reversible; the stock and the orders do not change.
+
 Limits: a size that was out of stock for months sold less than it could have, so its need is underestimated; seasons are not modelled; the proposal is as good as the stock count of the catalogue.
 
 ## Stock count (`/admin/equipements/inventaire`, December 2026)

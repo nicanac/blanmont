@@ -12,7 +12,7 @@ import { Button } from '@/app/components/ui/Button';
 import type { Equipment, EquipmentPurchase } from '@/app/types/equipment';
 import { cn } from '@/app/utils/cn';
 import { formatDateShort, pluralize } from '@/app/utils/format';
-import { deletePurchaseAction, receivePurchaseAction } from '../actions';
+import { deletePurchaseAction, receivePurchaseAction, setCampaignCountedAction } from '../actions';
 import type { CampaignRow } from './ForecastClient';
 import PurchaseForm from './PurchaseForm';
 import PurchaseImportPanel from './PurchaseImportPanel';
@@ -61,13 +61,23 @@ export default function PurchaseLedger({
     router.refresh();
   };
 
+  const [toggling, setToggling] = useState<string | null>(null);
+  const setCounted = async (campaign: CampaignRow, counted: boolean): Promise<void> => {
+    setToggling(campaign.id);
+    const res = await setCampaignCountedAction(campaign.id, counted);
+    setToggling(null);
+    if (!res.success) toast.error(res.error);
+    else toast.success(counted ? 'La commande compte de nouveau.' : 'La commande ne compte plus dans les prévisions. Le stock n’a pas changé.');
+    router.refresh();
+  };
+
   return (
     <>
       <AdminSection
         id="commandes-gobik"
         tone="band"
         title="Commandes passées chez Gobik"
-        description="Plus l’historique est long, plus les prévisions sont justes. Les commandes groupées du site y sont déjà : ne les ajoutez pas une deuxième fois."
+        description="Plus l’historique est long, plus les prévisions sont justes. Les commandes groupées du site y sont déjà : ne les ajoutez pas une deuxième fois. Un essai ou une erreur ? Cliquez sur « Ne pas compter »."
       >
         {rows.length === 0 ? (
           <p className="text-sm text-ink-2 dark:text-snow-2">
@@ -88,9 +98,23 @@ export default function PurchaseLedger({
                       <span className="block text-ink-3 dark:text-snow-3">Commande groupée du site</span>
                     </span>
                     <span className="font-semibold tabular-nums text-ink dark:text-snow">{pluralize(campaign.units, 'pièce')}</span>
-                    <Badge size="sm" variant={campaign.received ? 'success' : 'warning'}>
-                      {campaign.received ? 'Reçue' : 'En route'}
-                    </Badge>
+                    {campaign.counted ? (
+                      <Badge size="sm" variant={campaign.received ? 'success' : 'warning'}>
+                        {campaign.received ? 'Reçue' : 'En route'}
+                      </Badge>
+                    ) : (
+                      <Badge size="sm">Non comptée</Badge>
+                    )}
+                    <Button
+                      type="button"
+                      variant="admin-secondary"
+                      size="sm"
+                      isLoading={toggling === campaign.id}
+                      aria-label={`${campaign.counted ? 'Ne pas compter' : 'Compter'} la commande ${campaign.title}`}
+                      onClick={() => void setCounted(campaign, !campaign.counted)}
+                    >
+                      {campaign.counted ? 'Ne pas compter' : 'Compter'}
+                    </Button>
                   </li>
                 );
               }
