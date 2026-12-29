@@ -25,6 +25,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.166.0] - 2026-12-29
+
+### Added
+- feat(admin): « Reprendre les anciennes commandes » recreates the Gobik orders placed before the site, member by member, and the stock forecast counts them (#658) (`5255d8b6`)
 ## [0.165.0] - 2026-12-29
 
 ### Added
