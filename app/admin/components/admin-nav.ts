@@ -1,5 +1,6 @@
 import type React from 'react';
 import {
+  ArchiveBoxIcon,
   HomeIcon,
   DocumentTextIcon,
   UsersIcon,
@@ -120,6 +121,7 @@ export const navigationGroups: NavigationGroup[] = [
     title: 'Catalogue & Boutique',
     items: [
       { name: 'Équipements Club', href: '/admin/equipements', icon: JerseyIcon },
+      { name: 'Prévisions de stock', href: '/admin/equipements/previsions', icon: ArchiveBoxIcon },
       { name: 'Commandes Équipement', href: '/admin/commandes', icon: ShoppingBagIcon },
     ],
   },
@@ -151,6 +153,8 @@ export function isNavItemActive(item: NavigationItem, pathname: string): boolean
   if (item.href === '/admin/members') {
     return path === '/admin/members' || (path.startsWith('/admin/members/') && !path.startsWith('/admin/members/photos'));
   }
+  // Same for Prévisions de stock, under /admin/equipements.
+  if (item.href === '/admin/equipements' && matches(path, '/admin/equipements/previsions')) return false;
   return matches(path, item.href) || Boolean(item.matchExtra?.some((extra) => matches(path, extra)));
 }
 

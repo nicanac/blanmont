@@ -73,11 +73,11 @@ The practice pages load as full pages, so the locks live and die with them (`Bre
 
 # Le Brevet du comité
 
-`/admin/brevet` teaches the whole back office to the officers of the club: a clover leaf around Blanmont, one petal per office, 24 stages, one per entry of the menu. The gestures are made in the real back office, on an invented club that the server keeps in memory.
+`/admin/brevet` teaches the whole back office to the officers of the club: a clover leaf around Blanmont, one petal per office, 24 stages that cover every entry of the menu. The gestures are made in the real back office, on an invented club that the server keeps in memory.
 
 | Page | What it is |
 |---|---|
-| `/admin/brevet` | The hub: next stage, the five petals and their map, the exam, « Comment faire… » (35 answers), and for administrators where each officer is |
+| `/admin/brevet` | The hub: next stage, the five petals and their map, the exam, « Comment faire… » (36 answers), and for administrators where each officer is |
 | `/admin/brevet/<stage>` | The departure of a stage; the button opens the invented club and loads the real page |
 | `/admin/brevet/epreuve` | The exam, « La semaine du comité »: 13 results to obtain for an administrator, those of their pages for an officer, 80 % needed |
 | `/admin/brevet/libre` | The invented club without a coach |

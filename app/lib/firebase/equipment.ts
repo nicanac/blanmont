@@ -34,29 +34,26 @@ export const revalidateEquipmentItemCache = async (id: string): Promise<void> =>
 const withLists = (item: Equipment): Equipment => ({ ...item, sizes: item.sizes ?? [], stock: item.stock ?? {} });
 
 /**
+ * All equipment items, straight from the database (the built-in catalogue while it holds none). Throws when the
+ * read fails: a stock forecast on sample items would tell the club to order the wrong sizes.
+ */
+export async function readEquipment(): Promise<Equipment[]> {
+  if (isMockMode) return getMockEquipment();
+  const snapshot = await getAdminDatabase().ref('equipment').once('value');
+  if (!snapshot.exists()) return getMockEquipment();
+  return snapshotToArray<Equipment>(snapshot)
+    .map(withLists)
+    .sort((a, b) =>
+      a.order !== undefined && b.order !== undefined ? a.order - b.order : a.name.localeCompare(b.name)
+    );
+}
+
+/**
  * Fetches all equipment items (uncached version)
  */
 const getEquipmentUncached = async (): Promise<Equipment[]> => {
-  if (isMockMode) {
-    return getMockEquipment();
-  }
-
   try {
-    const db = getAdminDatabase();
-    const equipmentRef = db.ref('equipment');
-    const snapshot = await equipmentRef.once('value');
-
-    if (!snapshot.exists()) {
-      return getMockEquipment();
-    }
-
-    const items = snapshotToArray<Equipment>(snapshot).map(withLists);
-    return items.sort((a, b) => {
-      if (a.order !== undefined && b.order !== undefined) {
-        return a.order - b.order;
-      }
-      return a.name.localeCompare(b.name);
-    });
+    return await readEquipment();
   } catch (error) {
     console.error('Error fetching equipment:', error);
     return getMockEquipment();

@@ -91,6 +91,7 @@ For each new credit, in file order: no reference → `no-reference`; no order wi
 | `/le-club/equipement` | public | the catalogue: live stock per size, open-campaign banner, product sheet (size, quantity, "Ajouter au bon de commande"), cart bar pinned at the bottom. Visitors can fill the cart; the login is asked at payment time |
 | `/checkout` | member (redirect to `/login?redirect=…` otherwise) | review the cart lines (quantity, remove), choose "Retrait du stock" or the open campaign (offered only when it covers every line), phone/notes, "Commander et payer": one order and one payment for the whole cart; name/email from the session; after submit the cart is emptied and the page shows the payment card (EPC QR, OGM, IBAN) and a link to `/profile/commandes` |
 | `/profile/commandes` | member | own orders, the date timeline, payment card while pending |
+| `/admin/equipements/previsions` | section `equipements` | what to order from Gobik, statistics, past supplier orders (see « Stock forecast ») |
 | `/admin/commandes` | admin | existing list + payment status, OGM, dates, "Marquer payé", "Remis", "Annuler" |
 | `/admin/commandes/campagnes` + `/[id]` | admin | campaigns list/create; detail: status stepper, size matrix + CSV, unpaid warning, distribution checklist |
 | `/admin/commandes/banque` | section `commandes` | CODA upload, import summary, unmatched credits with assign/ignore; one line with the account members pay to (or a warning) and a link to Paiements |
@@ -103,6 +104,22 @@ Member actions use `getSessionUser()` and take `memberId` from the session; admi
 ## Out of scope (v1)
 
 Ponto/PSD2 sync, Payconiq, membership dues, refunds, e-mail notifications, non-CODA bank formats, stock movement ledger, partial payments.
+
+## Stock forecast (`/admin/equipements/previsions`, December 2026)
+
+Section `equipements`. Tells what to order from Gobik so that no size runs out. Only recorded data: without any sale the page says so and proposes nothing. Calculation: `app/lib/shop/stock-forecast.ts` (pure).
+
+**Units out, per article and size** = paid campaign orders + stock orders of the site (cancelled ones excluded) + units that left before the site sold them. The last ones are deduced, never typed: `max(0, bought - stock orders - stock on the shelf)`, where bought = received supplier orders + `extraStock` of received campaigns. When the shelf and the site account for more than was bought, the difference shows as « sans achat enregistré »: a past order is missing or the stock needs a recount.
+
+**Pace** = units out / years since the first known day of the article, one year at least.
+
+**Target** = the smallest quantity that covers the demand of `coverMonths` + `leadWeeks` in `serviceLevel` % of cases (Poisson law: sales of one size are few and scattered). **To order** = target - stock - incoming, where incoming = supplier orders not received + `extraStock` of campaigns not received. A size is urgent (« À commander ») when what is held only covers the delivery time. « Commander avant » is the day the first size gets there at the current pace.
+
+Settings (`/settings/stock-forecast`): defaults 6 months, 8 weeks, 95 %, 5 units per model. The 5 units are Gobik's reorder minimum ([Custom Works FAQ](https://gobik.com/en/pages/faq-custom-works)); Gobik publishes no delivery time, so 8 weeks is a guess and the page shows the measured mean once an order has both dates.
+
+**Supplier orders** (`/equipment-purchases/{id}`): orders for the club stock, outside the campaigns. Typed, imported from a CSV (`app/lib/shop/purchase-import.ts`: Date, Référence, Article, Taille, Quantité, Reçue le) or recorded from the proposal. The id comes from the day and the reference (or the content), so importing a file twice adds nothing. Recording never changes the stock; « Reçue » on an order on its way adds its units once. Do not record a campaign there: it is already counted.
+
+Limits: a size that was out of stock for months sold less than it could have, so its need is underestimated; seasons are not modelled; the proposal is as good as the stock count of the catalogue.
 
 ## Design
 

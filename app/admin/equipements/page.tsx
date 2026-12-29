@@ -182,9 +182,14 @@ export default function AdminEquipementsPage() {
         flush
         title="Catalogue officiel"
         aside={
-          <Link href="/admin/commandes" className={adminQuietLinkClass}>
-            Commandes
-          </Link>
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            <Link href="/admin/equipements/previsions" className={adminQuietLinkClass}>
+              Prévisions de stock
+            </Link>
+            <Link href="/admin/commandes" className={adminQuietLinkClass}>
+              Commandes
+            </Link>
+          </div>
         }
       >
         {/* Toolbar of the list: search on the left, category filters beside it. */}

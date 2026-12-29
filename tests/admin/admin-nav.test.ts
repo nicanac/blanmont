@@ -22,7 +22,11 @@ describe('admin navigation config', () => {
   it('gives the catalogue its own group and puts audit + settings under Configuration (#447)', () => {
     const group = (title: string): string[] =>
       navigationGroups.find((g) => g.title === title)?.items.map((i) => i.href) ?? [];
-    expect(group('Catalogue & Boutique')).toEqual(['/admin/equipements', '/admin/commandes']);
+    expect(group('Catalogue & Boutique')).toEqual([
+      '/admin/equipements',
+      '/admin/equipements/previsions',
+      '/admin/commandes',
+    ]);
     expect(group('Configuration')).toEqual(['/admin/logs', '/admin/settings', '/admin/acces']);
     expect(group('Gestion du Club')).not.toContain('/admin/equipements');
     expect(group('Gestion du Club')).not.toContain('/admin/logs');
@@ -38,6 +42,12 @@ describe('admin navigation config', () => {
     expect(navItemForPath('/admin/members/m-julie/edit')?.name).toBe('Membres du Club');
     const members = navigationGroups.flatMap((g) => g.items).find((i) => i.href === '/admin/members')!;
     expect(isNavItemActive(members, '/admin/members/photos')).toBe(false);
+  });
+
+  it('keeps Prévisions de stock out of the Équipements entry', () => {
+    expect(navItemForPath('/admin/equipements/previsions')?.name).toBe('Prévisions de stock');
+    expect(navItemForPath('/admin/equipements/MaiCXPRO/edit')?.name).toBe('Équipements Club');
+    expect(getAdminBreadcrumbs('/admin/equipements/previsions').map((c) => c.label)).toEqual(['Admin', 'Prévisions de stock']);
   });
 
   it('marks add-trace and the events sub-pages on their section', () => {

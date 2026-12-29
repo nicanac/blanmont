@@ -112,6 +112,46 @@ export interface EquipmentCampaign {
     updatedAt?: string;
 }
 
+/** One article and size of a supplier order. */
+export interface EquipmentPurchaseLine {
+    equipmentId: string;
+    /** Name at the time of the order: the ledger still reads when the article is gone. */
+    equipmentName: string;
+    size: string;
+    quantity: number;
+}
+
+/**
+ * An order the club placed with Gobik for its own stock, outside the group campaigns of the site
+ * (those are already counted from /equipment-campaigns and /equipment-orders).
+ */
+export interface EquipmentPurchase {
+    id: string;
+    /** Day of the order, YYYY-MM-DD. */
+    orderedAt: string;
+    /** Supplier order or invoice number. */
+    reference?: string;
+    /** 'ordered' = on its way, counted as incoming; 'received' = its units have reached the club. */
+    status: 'ordered' | 'received';
+    /** Day of arrival, YYYY-MM-DD. Missing on a past order whose arrival day is unknown. */
+    receivedAt?: string;
+    lines: EquipmentPurchaseLine[];
+    createdAt: string;
+    updatedAt?: string;
+}
+
+/** How far ahead the club wants to be covered (RTDB `settings/stock-forecast`). */
+export interface StockForecastSettings {
+    /** Months between two orders to the supplier. */
+    coverMonths: number;
+    /** Weeks between the order and its arrival. */
+    leadWeeks: number;
+    /** Chance, in %, that a size lasts until the next arrival. */
+    serviceLevel: 90 | 95 | 99;
+    /** Units the supplier asks for per model. */
+    minPerModel: number;
+}
+
 export type BankTransactionStatus = 'matched' | 'unmatched' | 'ignored';
 export type BankTransactionReason =
     | 'no-reference'
