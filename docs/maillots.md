@@ -131,6 +131,10 @@ Section `equipements`. The admin types the pieces found on the shelf, size by si
 - Each article is one transaction, written only when its stock is still the one the page showed; otherwise it is named and left alone.
 - A link can carry a count: `?compte=MaiCXPRO.XL.2~CoupeVent.XL.1` (article, size, pieces). Sizes it does not name are proposed at 0, what the catalogue does not know is listed, and nothing is saved before the button.
 
+## Article photos
+
+An article shows the photo uploaded in the back office, else the one of the club's 2027 price list, found by its order code: `public/images/catalogue-2027/<code>.jpg` (`equipmentPhotoUrl` in `app/utils/equipment.ts`), else the drawn placeholder. To replace a photo, upload one on the article, or overwrite the file. A new file also needs its code in `CATALOGUE_PHOTO_CODES`. Files are 800 × 1000 with the garment inside the middle square, because the shop crops to 4:5 and the back office to a square.
+
 ## Past orders (`/admin/commandes/campagnes/historique`, December 2026)
 
 Sections `commandes` and `equipements`. Recreates the supplier orders placed before the site took orders, as if members had placed them here. One CSV line per article (columns: `HISTORY_COLUMNS` in `app/lib/shop/history-import.ts`, which plans everything and writes nothing); the page shows the plan, the admin confirms.

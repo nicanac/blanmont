@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import EquipmentPhoto from '@/app/components/equipment/EquipmentPhoto';
+import { cataloguePhotoUrl, usablePhotoUrl } from '@/app/utils/equipment';
 import {
     CheckIcon,
     CloudArrowUpIcon,
@@ -334,6 +335,12 @@ export default function EquipmentForm({ equipmentId }: { equipmentId?: string })
 
                                 {isUploading && (
                                     <UploadProgress className="mt-3" value={progress} label={progress === null ? 'Traitement de l’image…' : 'Téléversement de l’image…'} />
+                                )}
+
+                                {!usablePhotoUrl(formData.imageUrl) && !isUploading && cataloguePhotoUrl({ id: equipmentId, productCode: formData.productCode }) && (
+                                    <p className="mt-3 text-xs text-ink-3 dark:text-snow-3">
+                                        Sans image ici, le site montre la photo du catalogue 2027.
+                                    </p>
                                 )}
 
                                 {/* Change Image Button (when image exists) */}

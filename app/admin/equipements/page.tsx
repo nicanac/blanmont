@@ -26,7 +26,7 @@ import {
 import { cn } from '@/app/utils/cn';
 import Badge from '@/app/components/ui/Badge';
 import EquipmentPhoto from '@/app/components/equipment/EquipmentPhoto';
-import { availabilityOf, totalStock } from '@/app/utils/equipment';
+import { availabilityOf, equipmentPhotoUrl, totalStock } from '@/app/utils/equipment';
 import {
   AdminEditLink,
   AdminRowActions,
@@ -248,7 +248,7 @@ export default function AdminEquipementsPage() {
                       {/* Product photo, not a decorative tile: the jersey outline only stands in when it is missing. */}
                       <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md border border-line bg-paper-2 dark:border-night-line dark:bg-night-3">
                         <EquipmentPhoto
-                          src={item.imageUrl}
+                          src={equipmentPhotoUrl(item)}
                           alt={item.name}
                           sizes="40px"
                           fallback={<JerseyIcon className="h-5 w-5 text-ink-3 dark:text-snow-3" />}

@@ -57,6 +57,12 @@ describe('EquipmentCatalogue', () => {
     expect(card).not.toHaveTextContent(/custom|sleeve|MaiManLonHO|code/i);
   });
 
+  it('shows the 2027 catalogue photo of an article without an uploaded one', () => {
+    render(<EquipmentCatalogue equipment={[{ ...jersey, productCode: 'MaiCXPRO' }, bibs]} campaign={null} isMember />);
+    expect(screen.getByRole('img', { name: 'Maillot été' }).getAttribute('src')).toContain('MaiCXPRO.jpg');
+    expect(screen.queryByRole('img', { name: 'Cuissard long' })).toBeNull();
+  });
+
   it('draws a placeholder per garment without writing a code over the labels', () => {
     const sock = { ...jersey, id: 's1', name: 'Chaussettes club', category: 'Accessoire', productCode: 'ChausClub' };
     const { container } = render(<EquipmentCatalogue equipment={[sock]} campaign={null} isMember />);
