@@ -28,6 +28,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.168.1] - 2026-12-29
+
+### Fixed
+- fix(admin): « Prévisions de stock » can leave out a test group order, whose pieces looked like real sales after a stock count (#661) (`69922e96`)
 ## [0.168.0] - 2026-12-29
 
 ### Added
