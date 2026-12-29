@@ -27,6 +27,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.168.0] - 2026-12-29
+
+### Added
+- feat(equipement): every club kit article shows its photo from the 2027 price list instead of a drawing (#660) (`e823c693`)
 ## [0.167.0] - 2026-12-29
 
 ### Added
