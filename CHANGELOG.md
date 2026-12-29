@@ -26,6 +26,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.167.0] - 2026-12-29
+
+### Added
+- feat(admin): « Compter le stock » updates every article and size of the club stock on one sheet (#659) (`75696bb8`)
 ## [0.166.0] - 2026-12-29
 
 ### Added
