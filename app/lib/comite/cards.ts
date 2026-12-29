@@ -43,7 +43,7 @@ export const COMMITTEE_CATALOGUE: readonly CommitteeCard[] = [
   card('membres', 4, 3, 'contacts', '/admin/contacts', 2, 'Répondre aux messages', 'Lire, noter, répondre : plus un message sans suite.'),
   card('membres', 5, 3, 'groupes', '/admin/groupes', 2, 'Nommer les groupes', 'Changer le nom d’un groupe partout sur le site, d’un seul endroit.'),
 
-  card('tresorerie', 1, 1, 'boutique', '/admin/equipements', 3, 'Tenir le stock', 'Mettre à jour les tailles et retirer un article de la vente.', ['/admin/equipements/new', '/admin/equipements/previsions']),
+  card('tresorerie', 1, 1, 'boutique', '/admin/equipements', 3, 'Tenir le stock', 'Mettre à jour les tailles et retirer un article de la vente.', ['/admin/equipements/new', '/admin/equipements/inventaire', '/admin/equipements/previsions']),
   card('tresorerie', 2, 1, 'commandes', '/admin/commandes', 3, 'Suivre les commandes', 'Marquer une commande payée, puis remise au membre.'),
   card('tresorerie', 3, 3, 'commande-groupee', '/admin/commandes/campagnes', 4, 'Mener une commande groupée', 'Ouvrir une campagne, la clôturer, et sortir la liste du fournisseur.', ['/admin/commandes/campagnes/historique']),
   card('tresorerie', 4, 3, 'banque', '/admin/commandes/banque', 3, 'Rapprocher la banque', 'Donner à chaque virement sa commande.', ['/admin/commandes/paiements']),
