@@ -195,6 +195,38 @@ export const adjustEquipmentStock = async (
   return committed && snapshot.exists();
 };
 
+/** One size after a count: the stock the count started from, and the stock it leaves. */
+export interface StockChange {
+  size: string;
+  from: number;
+  to: number;
+}
+
+/**
+ * Writes the counted stock of one article, all its sizes or none. Returns false, writing nothing, when a size
+ * no longer holds the stock the count started from (a member ordered meanwhile) or the article is gone.
+ */
+export const setCountedStock = async (equipmentId: string, changes: StockChange[]): Promise<boolean> => {
+  const apply = <T extends { stock?: Record<string, number> }>(item: T): T | undefined =>
+    changes.every((c) => (Number(item.stock?.[c.size]) || 0) === c.from)
+      ? { ...item, stock: { ...item.stock, ...Object.fromEntries(changes.map((c) => [c.size, c.to])) } }
+      : undefined;
+
+  if (isMockMode) {
+    const item = getMockEquipment().find((i) => i.id === equipmentId);
+    const next = item && apply(item);
+    if (!item || !next) return false;
+    item.stock = next.stock;
+    return true;
+  }
+
+  const { committed, snapshot } = await getAdminDatabase()
+    .ref(`equipment/${equipmentId}`)
+    // See adjustEquipmentStock: the first call may see null before the server value is known.
+    .transaction((current: { stock?: Record<string, number> } | null) => (current === null ? null : apply(current)));
+  return committed && snapshot.exists();
+};
+
 /**
  * Deletes an equipment item
  */

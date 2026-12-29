@@ -183,6 +183,9 @@ export default function AdminEquipementsPage() {
         title="Catalogue officiel"
         aside={
           <div className="flex flex-wrap gap-x-4 gap-y-1">
+            <Link href="/admin/equipements/inventaire" className={adminQuietLinkClass}>
+              Compter le stock
+            </Link>
             <Link href="/admin/equipements/previsions" className={adminQuietLinkClass}>
               Prévisions de stock
             </Link>

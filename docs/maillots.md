@@ -94,6 +94,7 @@ For each new credit, in file order: no reference → `no-reference`; no order wi
 | `/admin/equipements/previsions` | section `equipements` | what to order from Gobik, statistics, past supplier orders (see « Stock forecast ») |
 | `/admin/commandes` | admin | existing list + payment status, OGM, dates, "Marquer payé", "Remis", "Annuler" |
 | `/admin/commandes/campagnes` + `/[id]` | admin | campaigns list/create; detail: status stepper, size matrix + CSV, unpaid warning, distribution checklist |
+| `/admin/equipements/inventaire` | section `equipements` | count the shelf: every article and size on one sheet (see « Stock count ») |
 | `/admin/commandes/campagnes/historique` | sections `commandes` + `equipements` | recreate the orders placed before the site (see « Past orders ») |
 | `/admin/commandes/banque` | section `commandes` | CODA upload, import summary, unmatched credits with assign/ignore; one line with the account members pay to (or a warning) and a link to Paiements |
 | `/admin/commandes/paiements` | section `commandes` | the whole payment setup (account, OGM placement in the QR, cash, deadline, pickup place, contact) with a live preview of the member payment card and its 1,00 € test QR |
@@ -121,6 +122,14 @@ Settings (`/settings/stock-forecast`): defaults 6 months, 8 weeks, 95 %, 5 units
 **Supplier orders** (`/equipment-purchases/{id}`): orders for the club stock, outside the campaigns. Typed, imported from a CSV (`app/lib/shop/purchase-import.ts`: Date, Référence, Article, Taille, Quantité, Reçue le) or recorded from the proposal. The id comes from the day and the reference (or the content), so importing a file twice adds nothing. Recording never changes the stock; « Reçue » on an order on its way adds its units once. Do not record a campaign there: it is already counted.
 
 Limits: a size that was out of stock for months sold less than it could have, so its need is underestimated; seasons are not modelled; the proposal is as good as the stock count of the catalogue.
+
+## Stock count (`/admin/equipements/inventaire`, December 2026)
+
+Section `equipements`. The admin types the pieces found on the shelf, size by size, and saves once. Logic: `app/lib/shop/stock-count.ts` (pure).
+
+- **Pieces already ordered from the stock but not handed over** are still on the shelf and already off the catalogue: the screen adds them to what it shows and takes them off what it saves.
+- Each article is one transaction, written only when its stock is still the one the page showed; otherwise it is named and left alone.
+- A link can carry a count: `?compte=MaiCXPRO.XL.2~CoupeVent.XL.1` (article, size, pieces). Sizes it does not name are proposed at 0, what the catalogue does not know is listed, and nothing is saved before the button.
 
 ## Past orders (`/admin/commandes/campagnes/historique`, December 2026)
 

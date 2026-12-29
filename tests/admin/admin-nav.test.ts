@@ -48,6 +48,7 @@ describe('admin navigation config', () => {
     expect(navItemForPath('/admin/equipements/previsions')?.name).toBe('Prévisions de stock');
     expect(navItemForPath('/admin/equipements/MaiCXPRO/edit')?.name).toBe('Équipements Club');
     expect(getAdminBreadcrumbs('/admin/equipements/previsions').map((c) => c.label)).toEqual(['Admin', 'Prévisions de stock']);
+    expect(getAdminBreadcrumbs('/admin/equipements/inventaire').map((c) => c.label)).toEqual(['Admin', 'Équipements Club', 'Compter le stock']);
   });
 
   it('marks add-trace and the events sub-pages on their section', () => {

@@ -1,4 +1,5 @@
 import React from 'react';
+import Link from 'next/link';
 import { adminTextLinkClass } from '@/app/admin/components/admin-ui';
 import type { ArticleForecast } from '@/app/lib/shop/stock-forecast';
 import { pluralize } from '@/app/utils/format';
@@ -43,9 +44,16 @@ export default function HistoryNotice({
           an peut encore changer.
         </p>
       )}
-      <a href="#commandes-gobik" className={adminTextLinkClass}>
-        Compléter les commandes passées
-      </a>
+      <div className="flex flex-wrap gap-x-5 gap-y-1">
+        <a href="#commandes-gobik" className={adminTextLinkClass}>
+          Compléter les commandes passées
+        </a>
+        {unexplained > 0 && (
+          <Link href="/admin/equipements/inventaire" className={adminTextLinkClass}>
+            Compter le stock
+          </Link>
+        )}
+      </div>
     </div>
   );
 }
