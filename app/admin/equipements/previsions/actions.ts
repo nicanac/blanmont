@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { requireSectionAccess } from '@/app/lib/auth/admin-access';
 import { readEquipment, revalidateEquipmentCache } from '@/app/lib/firebase/equipment';
+import { setCampaignCounted } from '@/app/lib/firebase/equipment-campaigns';
 import { clubToday } from '@/app/lib/firebase/equipment-orders';
 import {
   createEquipmentPurchase,
@@ -109,6 +110,18 @@ export async function deletePurchaseAction(id: string): Promise<{ success: true 
     return { success: true };
   } catch (error) {
     return fail('deletePurchaseAction', error);
+  }
+}
+
+/** A test or a mistake among the group orders: its pieces stop weighing on the forecast. The stock does not change. */
+export async function setCampaignCountedAction(id: string, counted: boolean): Promise<{ success: true } | Failure> {
+  try {
+    await requireSectionAccess('equipements');
+    await setCampaignCounted(RecordIdSchema.parse(id), z.boolean().parse(counted));
+    revalidatePath(PAGE);
+    return { success: true };
+  } catch (error) {
+    return fail('setCampaignCountedAction', error);
   }
 }
 

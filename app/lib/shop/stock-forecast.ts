@@ -100,11 +100,14 @@ class Tally {
  */
 export function collectStockHistory({
   equipment,
-  orders,
-  campaigns,
+  orders: allOrders,
+  campaigns: allCampaigns,
   purchases,
   now = new Date(),
 }: HistoryInput): StockHistory {
+  const uncounted = new Set(allCampaigns.filter((c) => c.uncounted).map((c) => c.id));
+  const campaigns = allCampaigns.filter((c) => !uncounted.has(c.id));
+  const orders = allOrders.filter((o) => !o.campaignId || !uncounted.has(o.campaignId));
   const bought = new Tally();
   const incoming = new Tally();
   const fromStock = new Tally();

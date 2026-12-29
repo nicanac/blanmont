@@ -9,6 +9,7 @@ const actions = vi.hoisted(() => ({
   receivePurchaseAction: vi.fn(async () => ({ success: true, missed: [] })),
   deletePurchaseAction: vi.fn(async () => ({ success: true })),
   saveForecastSettingsAction: vi.fn(async () => ({ success: true })),
+  setCampaignCountedAction: vi.fn(async () => ({ success: true })),
 }));
 const csv = vi.hoisted(() => vi.fn());
 vi.mock('@/app/admin/equipements/previsions/actions', () => actions);
@@ -30,14 +31,14 @@ const past: EquipmentPurchase = {
   createdAt: '2026-12-29',
   lines: [{ equipmentId: 'MaiCXPRO', equipmentName: 'Maillot CX PRO Unisex', size: 'M', quantity: 24 }],
 };
-const show = (purchases: EquipmentPurchase[]) =>
+const show = (purchases: EquipmentPurchase[], counted = true) =>
   render(
     <ForecastClient
       history={collectStockHistory({ equipment, orders: [], campaigns: [], purchases, now: new Date(`${TODAY}T12:00:00Z`) })}
       initialSettings={DEFAULT_FORECAST_SETTINGS}
       equipment={equipment}
       purchases={purchases}
-      campaigns={[{ id: 'c1', title: 'Vestes d’hiver', orderedAt: '2026-11-01T10:00:00.000Z', received: true, units: 7 }]}
+      campaigns={[{ id: 'c1', title: 'Vestes d’hiver', orderedAt: '2026-11-01T10:00:00.000Z', received: true, counted, units: 7 }]}
       today={TODAY}
     />
   );
@@ -85,6 +86,18 @@ describe('Prévisions de stock', () => {
     await user.clear(quantity());
     await user.type(quantity(), '2');
     expect(screen.getByText('Minimum 5 : ajoutez 3')).toBeTruthy();
+  });
+
+  it('leaves a group order out of the forecast, and counts it again', async () => {
+    const user = userEvent.setup();
+    const { unmount } = show([past]);
+    await user.click(screen.getByRole('button', { name: 'Ne pas compter la commande Vestes d’hiver' }));
+    expect(actions.setCampaignCountedAction).toHaveBeenLastCalledWith('c1', false);
+    unmount();
+    show([past], false);
+    expect(screen.getByText('Non comptée')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Compter la commande Vestes d’hiver' }));
+    expect(actions.setCampaignCountedAction).toHaveBeenLastCalledWith('c1', true);
   });
 
   it('receives an order on its way', async () => {

@@ -108,6 +108,16 @@ export async function transitionEquipmentCampaign(
   return campaign;
 }
 
+/** Leaves a campaign (its extras and its members' orders) out of the stock forecast, or counts it again. */
+export async function setCampaignCounted(id: string, counted: boolean): Promise<void> {
+  const campaign = await updateRecord(MOCK_EQUIPMENT_CAMPAIGNS, CAMPAIGNS_PATH, id, (current) => ({
+    ...current,
+    // No updatedAt: it says that a step changed, and the import of past orders relies on it.
+    uncounted: counted ? undefined : true,
+  }));
+  if (!campaign) throw new NotFoundError('Commande groupée introuvable');
+}
+
 export interface SizeMatrixLine {
   equipmentId: string;
   equipmentName: string;

@@ -57,6 +57,7 @@ export default async function StockForecastPage(): Promise<React.ReactElement> {
       title: c.title,
       orderedAt: c.supplierOrderedAt as string,
       received: c.status === 'received',
+      counted: !c.uncounted,
       units:
         Object.values(c.extraStock ?? {})
           .flatMap((sizes) => Object.values(sizes))
@@ -74,7 +75,7 @@ export default async function StockForecastPage(): Promise<React.ReactElement> {
       equipment={equipment}
       purchases={purchases}
       campaigns={campaignRows}
-      missing={missingOrders(campaignRows.map((c) => c.title))}
+      missing={missingOrders(campaignRows.filter((c) => c.counted).map((c) => c.title))}
       today={clubToday()}
     />
   );

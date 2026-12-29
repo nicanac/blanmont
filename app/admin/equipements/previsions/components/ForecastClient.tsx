@@ -21,6 +21,8 @@ export interface CampaignRow {
   title: string;
   orderedAt: string;
   received: boolean;
+  /** False when an admin left it out of the forecast. */
+  counted: boolean;
   units: number;
 }
 

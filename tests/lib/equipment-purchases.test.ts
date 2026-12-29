@@ -20,6 +20,7 @@ import {
   receivePurchaseAction,
   saveForecastSettingsAction,
   savePurchasesAction,
+  setCampaignCountedAction,
 } from '@/app/admin/equipements/previsions/actions';
 import { DEFAULT_FORECAST_SETTINGS } from '@/app/lib/shop/stock-forecast';
 
@@ -94,10 +95,22 @@ describe('actions of the page', () => {
     expect(await getEquipmentPurchases()).toEqual([]);
   });
 
+  it('leaves a group order out of the forecast without touching the rest', async () => {
+    const campaign = { id: 'c1', title: 'Essai', status: 'received', extraStock: { jersey: { M: 55 } } };
+    await db.ref('equipment-campaigns/c1').set(campaign);
+    expect(await setCampaignCountedAction('c1', false)).toEqual({ success: true });
+    expect(db.read('equipment-campaigns/c1')).toEqual({ ...campaign, uncounted: true });
+    expect(await setCampaignCountedAction('c1', true)).toEqual({ success: true });
+    expect(db.read('equipment-campaigns/c1')).toEqual(campaign);
+    expect(await setCampaignCountedAction('nope', false)).toMatchObject({ success: false });
+    expect(db.read('equipment/jersey/stock')).toEqual({ M: 2 });
+  });
+
   it('is closed to a role without the section', async () => {
     vi.mocked(requireSectionAccess).mockRejectedValue(new Error('Accès refusé'));
     expect(await savePurchasesAction([order])).toEqual({ success: false, error: 'Accès refusé' });
     expect(await receivePurchaseAction('x')).toEqual({ success: false, error: 'Accès refusé' });
+    expect(await setCampaignCountedAction('c1', false)).toEqual({ success: false, error: 'Accès refusé' });
     expect(await saveForecastSettingsAction(DEFAULT_FORECAST_SETTINGS)).toEqual({ success: false, error: 'Accès refusé' });
     vi.mocked(requireSectionAccess).mockResolvedValue({ id: 'm1' } as never);
   });
