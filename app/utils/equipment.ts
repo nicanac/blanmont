@@ -8,11 +8,48 @@ import type { Equipment } from '../types/equipment';
  */
 const UNSHIPPED_PHOTO_PREFIX = '/images/equipment/';
 
+/** Uploads that show another garment (a long sleeve HYDER on the CX PRO short sleeve jersey): no photo either. */
+const MISFILED_PHOTOS = ['/equipment/uploads/2026-02-07-hydra.png'];
+
 /** The photo URL worth requesting, or null when the product has no usable photo. */
 export function usablePhotoUrl(url: string | null | undefined): string | null {
   const trimmed = url?.trim();
   if (!trimmed || trimmed.startsWith(UNSHIPPED_PHOTO_PREFIX)) return null;
+  if (MISFILED_PHOTOS.some((path) => trimmed.endsWith(path))) return null;
   return trimmed;
+}
+
+/** Articles pictured in the club's 2027 price list; the files are public/images/catalogue-2027/<code>.jpg. */
+export const CATALOGUE_PHOTO_CODES = [
+  'MaiManLonHO',
+  'MaiManLonFE',
+  'VesteHO',
+  'VesteFE',
+  'MaiCXPRO',
+  'MaiAttHO',
+  'MaiMagHO',
+  'CoupeVent',
+  'CuiCouHo',
+  'CuiCouFe',
+  'CuiLonHo',
+] as const;
+
+/** Codes pictured under another one: the price list prints the SKIMO PRO winter jacket on the VesteHO line. */
+const CATALOGUE_PHOTO_ALIASES: Record<string, string> = { vestehiverho: 'vesteho', vestehiverfe: 'vestefe' };
+
+/** The shipped catalogue photo of an article, found by its order code (or its id), or null. */
+export function cataloguePhotoUrl(item: Pick<Equipment, 'productCode'> & { id?: string }): string | null {
+  const keys = [item.productCode, item.id].map((key) => {
+    const code = key?.trim().toLowerCase() ?? '';
+    return CATALOGUE_PHOTO_ALIASES[code] ?? code;
+  });
+  const code = CATALOGUE_PHOTO_CODES.find((c) => keys.includes(c.toLowerCase()));
+  return code ? `/images/catalogue-2027/${code}.jpg` : null;
+}
+
+/** The photo to show for an article: the one uploaded in the back office, else the catalogue one. */
+export function equipmentPhotoUrl(item: Pick<Equipment, 'imageUrl' | 'productCode'> & { id?: string }): string | null {
+  return usablePhotoUrl(item.imageUrl) ?? cataloguePhotoUrl(item);
 }
 
 /** Pieces held in club stock across the product's sizes (the sizes the chips list). */

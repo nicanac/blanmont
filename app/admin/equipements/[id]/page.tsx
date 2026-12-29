@@ -16,7 +16,7 @@ import AdminRecordUnavailable, { type RecordLoadFailure } from '../../components
 import { ADMIN_SECTION_HEADING } from '../../components/AdminSection';
 import { Equipment } from '../../../types/equipment';
 import EquipmentPhoto from '@/app/components/equipment/EquipmentPhoto';
-import { availabilityOf, totalStock } from '@/app/utils/equipment';
+import { availabilityOf, equipmentPhotoUrl, totalStock } from '@/app/utils/equipment';
 
 export default function ViewEquipmentPage() {
     const params = useParams();
@@ -88,7 +88,7 @@ export default function ViewEquipmentPage() {
                         <div className="aspect-square bg-paper-2 dark:bg-night-3">
                             <div className="relative flex h-full w-full items-center justify-center">
                                 <EquipmentPhoto
-                                    src={equipment.imageUrl}
+                                    src={equipmentPhotoUrl(equipment)}
                                     alt={equipment.name}
                                     sizes="(max-width: 1024px) 100vw, 33vw"
                                     fallback={<JerseyIcon className="h-24 w-24 text-line-strong" />}

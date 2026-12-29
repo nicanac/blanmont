@@ -1,8 +1,11 @@
+import { existsSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import {
+  CATALOGUE_PHOTO_CODES,
   availabilityOf,
   cleanDescription,
   cutLabel,
+  equipmentPhotoUrl,
   isOrderable,
   sizesInStock,
   totalStock,
@@ -26,6 +29,34 @@ describe('usablePhotoUrl', () => {
 
   it('keeps uploaded photos', () => {
     expect(usablePhotoUrl(' https://res.cloudinary.com/x/jersey.jpg ')).toBe('https://res.cloudinary.com/x/jersey.jpg');
+  });
+});
+
+describe('equipmentPhotoUrl', () => {
+  it('ships a file for every catalogue code', () => {
+    for (const productCode of CATALOGUE_PHOTO_CODES) {
+      const url = equipmentPhotoUrl({ imageUrl: '', productCode });
+      expect(url).toBe(`/images/catalogue-2027/${productCode}.jpg`);
+      expect(existsSync(`public${url}`)).toBe(true);
+    }
+  });
+
+  it('prefers the uploaded photo, and finds the catalogue one by code whatever its case, or by id', () => {
+    const uploaded = 'https://res.cloudinary.com/x/jersey.jpg';
+    expect(equipmentPhotoUrl({ imageUrl: uploaded, productCode: 'MaiCXPRO' })).toBe(uploaded);
+    expect(equipmentPhotoUrl({ imageUrl: '', productCode: ' maicxpro ' })).toBe('/images/catalogue-2027/MaiCXPRO.jpg');
+    expect(equipmentPhotoUrl({ imageUrl: '', id: 'CoupeVent' })).toBe('/images/catalogue-2027/CoupeVent.jpg');
+    expect(equipmentPhotoUrl({ imageUrl: '', productCode: 'VesteHiverHO' })).toBe('/images/catalogue-2027/VesteHO.jpg');
+  });
+
+  it('replaces the long sleeve photo that was filed on the CX PRO jersey', () => {
+    const imageUrl = 'https://res.cloudinary.com/x/image/upload/v1/equipment/uploads/2026-02-07-hydra.png';
+    expect(equipmentPhotoUrl({ id: 'mai-cx-pro', imageUrl, productCode: 'MaiCXPRO' })).toBe('/images/catalogue-2027/MaiCXPRO.jpg');
+  });
+
+  it('has none for an article outside the catalogue', () => {
+    expect(equipmentPhotoUrl({ id: 'x', imageUrl: '', productCode: 'Chaussettes' })).toBeNull();
+    expect(equipmentPhotoUrl({ imageUrl: '' })).toBeNull();
   });
 });
 

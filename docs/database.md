@@ -270,7 +270,7 @@ Orders submitted from `/checkout` (server action `submitEquipmentOrderAction`, A
 ```
 
 ### 3.7. `/equipment` — Apparel Catalogue (Gobik)
-Club cycling kit models, categories, and availability.
+Club cycling kit models, categories, and availability. An empty `imageUrl` shows the 2027 catalogue photo of the article's code ([maillots.md](maillots.md), « Article photos »).
 ```json
 {
   "CoupeVent": {
@@ -279,7 +279,7 @@ Club cycling kit models, categories, and availability.
     "category": "Veste",
     "description": "Gilet coupe-vent Plus 2.0 Homme. Code: CoupeVent",
     "gobikReference": "VEST PLUS 2.0 MEN CUSTOM",
-    "imageUrl": "/images/equipment/CoupeVent.jpg",
+    "imageUrl": "",
     "isAvailable": true,
     "createdAt": "2026-02-07T20:07:31.801Z"
   }
