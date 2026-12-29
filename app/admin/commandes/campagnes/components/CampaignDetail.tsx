@@ -293,7 +293,7 @@ export default function CampaignDetail({
                       </span>
                       {o.status === 'delivered' ? (
                         <Badge variant="success" size="sm" className="tabular-nums">
-                          Remis le {formatDate(o.deliveredAt)}
+                          {o.deliveredAt ? `Remis le ${formatDate(o.deliveredAt)}` : 'Remis'}
                         </Badge>
                       ) : (
                         <Button

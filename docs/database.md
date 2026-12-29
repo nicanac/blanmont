@@ -258,7 +258,7 @@ Club publications, technical gear guides, and ride reports.
 ```
 
 ### 3.6b. `/equipment-orders` — Member Equipment Orders
-Orders submitted from `/checkout` (server action `submitEquipmentOrderAction`, Admin SDK only). Price and availability are read server-side from `/equipment`; the client never sets them. Managed in `/admin/commandes` (status: `pending` → `confirmed` → `delivered` / `cancelled`, CSV export). Keep this node closed to client reads/writes in the RTDB rules.
+Orders submitted from `/checkout` (server action `submitEquipmentOrderAction`, Admin SDK only). Price and availability are read server-side from `/equipment`; the client never sets them. Managed in `/admin/commandes` (status: `pending` → `confirmed` → `delivered` / `cancelled`, CSV export). Keep this node closed to client reads/writes in the RTDB rules. `imported: true` (here and on `/equipment-campaigns`) marks an order placed before the site and recreated from the club's files ([maillots.md](maillots.md), « Past orders »).
 ```json
 "equipment-orders": {
   "order_1730000000000_ab12c": {

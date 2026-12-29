@@ -3,6 +3,7 @@ import { readEquipment } from '@/app/lib/firebase/equipment';
 import { getEquipmentCampaigns } from '@/app/lib/firebase/equipment-campaigns';
 import { clubToday, readEquipmentOrders } from '@/app/lib/firebase/equipment-orders';
 import { getEquipmentPurchases, getForecastSettings } from '@/app/lib/firebase/equipment-purchases';
+import { missingOrders } from '@/app/lib/shop/history-import';
 import { collectStockHistory } from '@/app/lib/shop/stock-forecast';
 import type { Equipment, EquipmentCampaign, EquipmentOrder, EquipmentPurchase, StockForecastSettings } from '@/app/types/equipment';
 import ForecastClient, { type CampaignRow } from './components/ForecastClient';
@@ -73,6 +74,7 @@ export default async function StockForecastPage(): Promise<React.ReactElement> {
       equipment={equipment}
       purchases={purchases}
       campaigns={campaignRows}
+      missing={missingOrders(campaignRows.map((c) => c.title))}
       today={clubToday()}
     />
   );

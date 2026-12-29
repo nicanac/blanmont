@@ -55,6 +55,11 @@ describe('buildTimeline', () => {
     expect(steps.map((s) => s.label)).toEqual(['Commandé le', 'Payé le', 'Remis le']);
   });
 
+  it('promises no step to come once the kit is handed over', () => {
+    const steps = buildTimeline({ ...order, status: 'delivered', paidAt: undefined }, campaign);
+    expect(steps.map((s) => s.label)).toEqual(['Commandé le', 'Commandé chez Gobik le']);
+  });
+
   it('stops at the cancellation date', () => {
     const steps = buildTimeline({ ...order, status: 'cancelled', cancelledAt: '2026-11-25T09:00:00.000Z' });
     expect(steps.map((s) => s.label)).toEqual(['Commandé le', 'Annulée le']);

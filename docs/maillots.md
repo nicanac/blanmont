@@ -94,6 +94,7 @@ For each new credit, in file order: no reference → `no-reference`; no order wi
 | `/admin/equipements/previsions` | section `equipements` | what to order from Gobik, statistics, past supplier orders (see « Stock forecast ») |
 | `/admin/commandes` | admin | existing list + payment status, OGM, dates, "Marquer payé", "Remis", "Annuler" |
 | `/admin/commandes/campagnes` + `/[id]` | admin | campaigns list/create; detail: status stepper, size matrix + CSV, unpaid warning, distribution checklist |
+| `/admin/commandes/campagnes/historique` | sections `commandes` + `equipements` | recreate the orders placed before the site (see « Past orders ») |
 | `/admin/commandes/banque` | section `commandes` | CODA upload, import summary, unmatched credits with assign/ignore; one line with the account members pay to (or a warning) and a link to Paiements |
 | `/admin/commandes/paiements` | section `commandes` | the whole payment setup (account, OGM placement in the QR, cash, deadline, pickup place, contact) with a live preview of the member payment card and its 1,00 € test QR |
 
@@ -120,6 +121,28 @@ Settings (`/settings/stock-forecast`): defaults 6 months, 8 weeks, 95 %, 5 units
 **Supplier orders** (`/equipment-purchases/{id}`): orders for the club stock, outside the campaigns. Typed, imported from a CSV (`app/lib/shop/purchase-import.ts`: Date, Référence, Article, Taille, Quantité, Reçue le) or recorded from the proposal. The id comes from the day and the reference (or the content), so importing a file twice adds nothing. Recording never changes the stock; « Reçue » on an order on its way adds its units once. Do not record a campaign there: it is already counted.
 
 Limits: a size that was out of stock for months sold less than it could have, so its need is underestimated; seasons are not modelled; the proposal is as good as the stock count of the catalogue.
+
+## Past orders (`/admin/commandes/campagnes/historique`, December 2026)
+
+Sections `commandes` and `equipements`. Recreates the supplier orders placed before the site took orders, as if members had placed them here. One CSV line per article (columns: `HISTORY_COLUMNS` in `app/lib/shop/history-import.ts`, which plans everything and writes nothing); the page shows the plan, the admin confirms.
+
+| In the file | On the site |
+| --- | --- |
+| `Commande` | one campaign: `received` when `Réception` is a day or `oui` (day unknown), else `ordered` |
+| Lines of one member in one order | one order, `source: 'campaign'` (split when the status or the days differ) |
+| Member `STOCK` | `extraStock` of the campaign |
+| Empty `Commande` | an order with `source: 'stock'`: the member was served from the shelf |
+| `Statut` | `payée`, `remise` or `annulée` (then `Payée le` is the day of the refund) |
+
+- **The stock never moves**: these pieces came and went before it was counted. A campaign still `ordered` adds its `extraStock` when the admin marks it received, like any other.
+- An article the catalogue lacks is added (no photo, sizes XS to XXL, stock 0), and so is a missing size. When two articles answer to one code, the admin chooses.
+- Members are matched by name; a close spelling or an initial is only a suggestion to check. Without a member the order keeps the name alone.
+- A line without a certain size, price or day is refused and listed.
+- Everything is written in one atomic update, with ids computed from the content: importing twice adds nothing. Records carry `imported: true`; « Tout retirer » removes them, except a campaign whose step has changed since.
+- No payment reference is given and nothing is sent. The amounts do count in the treasury figures, on the day the order was paid or, when unknown, placed.
+- `missingOrders` reads the numbering (« Commande 3 – 2026 » without a 2) and the forecast says which orders are absent.
+
+The club's files hold names and payment notes: never put them, or anything drawn from them, in the repository.
 
 ## Design
 

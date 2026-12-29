@@ -90,6 +90,12 @@ describe('CampaignDetail', () => {
     expect(screen.getByText('Maillot, taille M : 3 unités à commander')).toBeTruthy();
   });
 
+  it('says a kit was handed over when nobody knows the day', () => {
+    const order = { id: 'o9', memberName: 'Zoé', status: 'delivered', items: [], totalPrice: 0, createdAt: '2026-01-01' } as unknown as EquipmentOrder;
+    render(<CampaignDetail campaign={{ ...campaign, status: 'received' }} matrix={matrix} toHandOver={[order]} gobikReferences={{}} />);
+    expect(screen.getByText('Remis')).toBeTruthy();
+  });
+
   it('moves to the next step', async () => {
     render(<CampaignDetail campaign={campaign} matrix={matrix} toHandOver={[]} gobikReferences={{}} />);
     await userEvent.click(screen.getByRole('button', { name: 'Marquer commandée chez Gobik' }));

@@ -171,6 +171,7 @@ export interface AdminCrumb {
 /** Sub-pages of the Commandes entry that the sidebar does not list. */
 const COMMANDES_SUBPAGES: { prefix: string; label: string }[] = [
   { prefix: '/admin/commandes/banque', label: 'Banque' },
+  { prefix: '/admin/commandes/campagnes/historique', label: 'Anciennes commandes' },
   { prefix: '/admin/commandes/campagnes', label: 'Commandes groupées' },
   { prefix: '/admin/commandes/paiements', label: 'Paiements' },
 ];

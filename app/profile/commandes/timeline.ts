@@ -22,5 +22,6 @@ export function buildTimeline(order: EquipmentOrder, campaign?: EquipmentCampaig
     );
   }
   steps.push({ label: 'Remis le', date: order.deliveredAt });
-  return steps;
+  // Nothing is still to come once the kit is handed over: a missing day of an old order is unknown, not « En attente ».
+  return order.status === 'delivered' ? steps.filter((step) => step.date) : steps;
 }

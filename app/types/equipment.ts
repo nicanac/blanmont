@@ -86,6 +86,8 @@ export interface EquipmentOrder {
     deliveredAt?: string;
     /** Cancellation timestamp (ISO). */
     cancelledAt?: string;
+    /** Placed before the site took orders, recreated from the club's files (docs/maillots.md, « Past orders »). */
+    imported?: boolean;
 }
 
 export type EquipmentOrderStatus = EquipmentOrder['status'];
@@ -110,6 +112,8 @@ export interface EquipmentCampaign {
     extraStock?: Record<string, Record<string, number>>;
     createdAt: string;
     updatedAt?: string;
+    /** Placed before the site took orders, recreated from the club's files. */
+    imported?: boolean;
 }
 
 /** One article and size of a supplier order. */

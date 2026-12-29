@@ -30,6 +30,8 @@ export interface ForecastClientProps {
   equipment: Equipment[];
   purchases: EquipmentPurchase[];
   campaigns: CampaignRow[];
+  /** Supplier orders the club's numbering skips. */
+  missing?: string[];
   /** The club's current day, YYYY-MM-DD. */
   today: string;
 }
@@ -41,6 +43,7 @@ export default function ForecastClient({
   equipment,
   purchases,
   campaigns,
+  missing = [],
   today,
 }: ForecastClientProps): React.ReactElement {
   const [settings, setSettings] = useState(initialSettings);
@@ -87,7 +90,7 @@ export default function ForecastClient({
 
       {hasSales ? (
         <>
-          <HistoryNotice forecast={forecast} unexplained={history.unexplained} today={today} />
+          <HistoryNotice forecast={forecast} unexplained={history.unexplained} missing={missing} today={today} />
           <OrderProposal
             forecast={forecast}
             settings={settings}
