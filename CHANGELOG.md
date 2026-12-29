@@ -24,6 +24,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.165.0] - 2026-12-29
+
+### Added
+- feat(admin): « Prévisions de stock » says how many pieces of each size to order from Gobik, with statistics per article and the past orders (#657) (`ef5c89a5`)
 ## [0.164.2] - 2026-12-28
 
 ### Fixed
