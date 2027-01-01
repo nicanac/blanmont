@@ -109,6 +109,10 @@ export function SubmissionConfirmation({
           et vous confirme le total par e-mail à <strong className="text-ink dark:text-white">{applicant.email}</strong>.
           Attendez sa confirmation avant de payer.
         </p>
+        <p className="text-sm leading-relaxed text-ink-3 dark:text-snow-3">
+          Nouveau au club ? Une fois votre inscription validée, ouvrez votre accès au site avec cette même adresse :
+          « Se connecter », puis « 1re connexion ».
+        </p>
       </div>
       <dl className="mx-auto max-w-lg divide-y divide-line rounded-md border border-line bg-paper px-5 text-left text-sm dark:divide-night-line dark:border-night-line dark:bg-night">
         <div className="flex justify-between gap-4 py-2.5">

@@ -4,6 +4,7 @@ import { delegatedMemberChangeError, verifySectionRequest } from '@/app/lib/auth
 import { uniqueRoles } from '@/app/constants/roles';
 import { avatarUrlOrDefault } from '@/app/lib/avatar';
 import { composeMemberName, splitMemberName } from '@/app/lib/member-name';
+import { emailTakenError } from '@/app/lib/auth/email-taken';
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const authCheck = await verifySectionRequest(request, 'members');
@@ -28,6 +29,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
 
     const db = getAdminDatabase();
+    const taken = await emailTakenError(db, data.email);
+    if (taken) return NextResponse.json({ error: taken }, { status: 400 });
 
     // Generate new member ID
     const membersRef = db.ref('members');
@@ -39,7 +42,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       name,
       firstName: parts.firstName.trim() || null,
       lastName: parts.lastName.trim() || null,
-      email: data.email || null,
+      email: String(data.email ?? '').trim() || null,
       phone: data.phone || null,
       bio: data.bio || '',
       photoUrl: avatarUrlOrDefault(data.photoUrl),

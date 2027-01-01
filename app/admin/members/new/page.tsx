@@ -10,6 +10,8 @@ import MemberFormFields, {
   type MemberFormData,
 } from '../components/MemberFormFields';
 import { composeMemberName } from '@/app/lib/member-name';
+import { INVITE_LABEL, memberInvitationHref } from '@/app/lib/auth/member-invitation';
+import { adminTextLinkClass } from '../../components/admin-ui';
 
 export default function NewMemberPage(): React.ReactElement {
   const router = useRouter();
@@ -34,11 +36,26 @@ export default function NewMemberPage(): React.ReactElement {
       });
 
       if (response.ok) {
-        toast.success('Membre créé avec succès !');
+        const invitation = memberInvitationHref(formData);
+        // Nothing is sent by itself: the officer invites the member from here, or later from the record.
+        toast.success('Membre créé avec succès !', {
+          ...(invitation
+            ? {
+                duration: 15_000,
+                action: (
+                  <a href={invitation} className={adminTextLinkClass}>
+                    {INVITE_LABEL}
+                  </a>
+                ),
+              }
+            : { description: 'Sans adresse e-mail, ce membre ne peut pas se connecter.' }),
+        });
         router.push('/admin/members');
         router.refresh();
       } else {
-        toast.error('Erreur lors de la création du membre');
+        // 400/403 carry a French reason, e.g. an address another member already has.
+        const body = [400, 403].includes(response.status) ? await response.json().catch(() => null) : null;
+        toast.error(body?.error || 'Erreur lors de la création du membre');
       }
     } catch (error) {
       console.error('Error creating member:', error);

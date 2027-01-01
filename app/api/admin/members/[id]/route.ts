@@ -8,6 +8,7 @@ import {
 import { uniqueRoles } from '@/app/constants/roles';
 import { composeMemberName } from '@/app/lib/member-name';
 import { RecordIdSchema } from '@/app/lib/validation';
+import { emailTakenError } from '@/app/lib/auth/email-taken';
 import { revokeMemberSessions, sameRoles } from '@/app/lib/auth/session-epoch';
 
 /** Ends the member's open sessions; a failed write is reported to the caller, never hidden. */
@@ -92,6 +93,11 @@ export async function PUT(request: NextRequest, context: RouteContext): Promise<
       await db.ref(`members/${id}`).update({ ...cotisation.changes, updatedAt: new Date().toISOString() });
       return NextResponse.json({ success: true, cotisationOnly: true });
     }
+
+    // Only a new address is checked: two records that already share one can still be saved.
+    const sameEmail = String(data.email ?? '').trim().toLowerCase() === String(stored.email ?? '').trim().toLowerCase();
+    const taken = sameEmail ? null : await emailTakenError(db, data.email, id);
+    if (taken) return NextResponse.json({ error: taken }, { status: 400 });
 
     // `name` is the display name "Prénom Nom": keep it in step with the parts when the form sends them (#362).
     const nameFromParts =

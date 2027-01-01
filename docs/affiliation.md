@@ -24,6 +24,11 @@ secretary and the treasurer handle it on `/admin/affiliations`, and the admins s
    the FFBC number the licence; cotisation is `paid` if the request is paid, else `pending`. A person whose
    e-mail is already a member's, or an admin or owner address, is skipped with the reason. Once everyone
    has a member, the request is `converted`.
+5. **Invitation**: the site writes nothing to the new member by itself. Each created person gets « Inviter
+   à se connecter », a `mailto:` with the e-mail already written (`app/lib/auth/member-invitation.ts`): it
+   leaves from the officer's own mailbox, opens the « 1re connexion » tab and ends on the weekend poll. The
+   same button is on the member's record and in the message shown after a manual creation. A person without
+   an address of their own has no button: they cannot sign in.
 
 ## Pricing rules (`app/lib/affiliation/pricing.ts`)
 

@@ -13,6 +13,7 @@ import Badge from '@/app/components/ui/Badge';
 import { Button } from '@/app/components/ui/Button';
 import { cn } from '@/app/utils/cn';
 import { composeMemberName } from '@/app/lib/member-name';
+import { INVITE_LABEL, memberInvitationHref } from '@/app/lib/auth/member-invitation';
 import { ageInSeason, formatEuros } from '@/app/lib/affiliation/pricing';
 import {
   AFFILIATION_STATUSES,
@@ -58,6 +59,39 @@ function Row({ term, children }: { term: string; children: React.ReactNode }): R
   );
 }
 
+/** A person already in the directory: their record, and the e-mail that tells them how to sign in. */
+function ConvertedPerson({
+  person,
+  memberId,
+  applicantEmail,
+}: {
+  person: { key: string; name: string; firstName: string; email?: string };
+  memberId: string;
+  applicantEmail: string;
+}): React.ReactElement {
+  // A family member on the applicant's address was created without one (one sign-in per address).
+  const ownEmail = person.key === 'p0' || person.email !== applicantEmail ? person.email : undefined;
+  const invitation = memberInvitationHref({ firstName: person.firstName, email: ownEmail });
+  return (
+    <div className="space-y-1 text-sm">
+      <p className="font-semibold text-ink dark:text-snow">{person.name}</p>
+      <p className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        {invitation && (
+          <a href={invitation} className={adminTextLinkClass}>
+            {INVITE_LABEL}
+          </a>
+        )}
+        <Link href={`/admin/members/${memberId}/edit`} className={adminTextLinkClass}>
+          Voir la fiche
+        </Link>
+      </p>
+      {!invitation && (
+        <p className="text-xs text-ink-3 dark:text-snow-3">Sans e-mail à son nom : pas de connexion au site.</p>
+      )}
+    </div>
+  );
+}
+
 export default function AffiliationRequestDetail({
   initialRequest,
   config,
@@ -82,10 +116,11 @@ export default function AffiliationRequestDetail({
   const total = requestTotal(request);
   const converted = request.convertedMembers ?? {};
   const people = [
-    { key: 'p0', name, birthDate: a.birthDate, email: a.email },
+    { key: 'p0', name, firstName: a.firstName, birthDate: a.birthDate, email: a.email },
     ...request.family.map((m, i) => ({
       key: `p${i + 1}`,
       name: composeMemberName(m.firstName, m.lastName),
+      firstName: m.firstName,
       birthDate: m.birthDate,
       email: m.email,
     })),
@@ -140,7 +175,7 @@ export default function AffiliationRequestDetail({
     const complete = people.every((p) => nextConverted[p.key]);
     setRequest((r) => ({ ...r, convertedMembers: nextConverted, ...(complete ? { status: 'converted' as const } : {}) }));
     setSelected(people.filter((p) => !nextConverted[p.key]).map((p) => p.key));
-    toast.success(`${created.length} membre${created.length > 1 ? 's' : ''} créé${created.length > 1 ? 's' : ''} dans l’annuaire.`);
+    toast.success(`${created.length} membre${created.length > 1 ? 's' : ''} créé${created.length > 1 ? 's' : ''} dans l’annuaire. Invitez-${created.length > 1 ? 'les' : 'le'} à se connecter.`);
     for (const p of skipped) toast.error(`${p.name} : ${p.error}`);
     router.refresh();
   };
@@ -335,12 +370,7 @@ export default function AffiliationRequestDetail({
               <legend className="sr-only">Personnes à inscrire dans l’annuaire</legend>
               {people.map((p) =>
                 converted[p.key] ? (
-                  <p key={p.key} className="flex items-center justify-between gap-3 text-sm">
-                    <span className="text-ink dark:text-snow">{p.name}</span>
-                    <Link href={`/admin/members/${converted[p.key]}/edit`} className={adminTextLinkClass}>
-                      Voir la fiche
-                    </Link>
-                  </p>
+                  <ConvertedPerson key={p.key} person={p} memberId={converted[p.key]} applicantEmail={a.email} />
                 ) : (
                   <AdminCheckbox
                     key={p.key}
