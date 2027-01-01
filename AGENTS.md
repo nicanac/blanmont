@@ -19,6 +19,7 @@ Tech stack: Next.js 16 (App Router), React 19, TypeScript (strict), Tailwind CSS
 - Design System (tool-agnostic package, read first for any UI work): [design-system/README.md](design-system/README.md), exact tokens in `design-system/tokens.json`, one card per component in `design-system/components/<Name>/`
 - Design Tokens & Typography (narrative): [DESIGN.md](DESIGN.md)
 - Input Validation (Zod): [docs/validation.md](docs/validation.md)
+- E-mails (every e-mail, Resend, DNS, Firebase, failures; read before adding or changing one): [docs/emails.md](docs/emails.md)
 - Admin Security & Roles: [docs/admin-guide.md](docs/admin-guide.md)
 - Onboarding « Le Brevet » (members) and « Le Brevet du comité » (back office). Read before renaming a button, adding a server action to a member screen, adding a back-office page, or adding server code that sends something out of the site: [docs/brevet.md](docs/brevet.md)
 - Product Vision & Personas: [PRODUCT.md](PRODUCT.md)
