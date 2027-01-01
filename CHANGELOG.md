@@ -29,6 +29,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.168.2] - 2027-01-01
+
+### Fixed
+- fix(admin): the end-of-ride e-mail is addressed to the club's reply address, so a no-reply sender no longer bounces on every send (#664) (`2882d2fa`)
 ## [0.168.1] - 2026-12-29
 
 ### Fixed

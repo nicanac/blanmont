@@ -93,6 +93,23 @@ describe('sendMail', () => {
     );
   });
 
+  it('puts the reply-to address in To when there is one: a no-reply sender has no mailbox and would bounce', async () => {
+    vi.stubEnv('SMTP_HOST', 'mail.example');
+    vi.stubEnv('MAIL_FROM', 'Club <no-reply@example.org>');
+    vi.stubEnv('MAIL_REPLY_TO', 'secretaire@example.org');
+    sendMailFn.mockResolvedValue({});
+
+    expect(await sendMail(message)).toEqual({ sent: true, recipients: 2 });
+    expect(sendMailFn).toHaveBeenCalledWith(
+      expect.objectContaining({
+        from: 'Club <no-reply@example.org>',
+        to: 'secretaire@example.org',
+        replyTo: 'secretaire@example.org',
+        bcc: ['a@club.be', 'b@club.be'],
+      })
+    );
+  });
+
   it('refuses an empty recipient list', async () => {
     vi.stubEnv('SMTP_HOST', 'mail.example');
     vi.stubEnv('MAIL_FROM', 'no-reply@example.org');
