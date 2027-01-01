@@ -3,6 +3,7 @@
 import React, { use, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import { EnvelopeIcon } from '@heroicons/react/24/outline';
 import AdminPageHeader from '../../../components/AdminPageHeader';
 import AdminRecordUnavailable, { type RecordLoadFailure } from '../../../components/AdminRecordUnavailable';
 import AdminFormActions from '../../../components/AdminFormActions';
@@ -14,6 +15,7 @@ import MemberFormFields, {
 import { Spinner } from '@/app/components/ui/Spinner';
 import { composeMemberName, memberNameParts } from '@/app/lib/member-name';
 import { isValidPhotoUrl } from '@/app/features/members/lib/directory';
+import { INVITE_LABEL, memberInvitationHref } from '@/app/lib/auth/member-invitation';
 
 interface EditMemberPageProps {
   params: Promise<{ id: string }>;
@@ -26,6 +28,8 @@ export default function EditMemberPage({ params }: EditMemberPageProps): React.R
   const [failure, setFailure] = useState<RecordLoadFailure | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState<MemberFormData>(EMPTY_MEMBER_FORM);
+  // From the saved record, not the form: an address still being typed would not let the member in.
+  const [invitation, setInvitation] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchMember = async (): Promise<void> => {
@@ -35,6 +39,7 @@ export default function EditMemberPage({ params }: EditMemberPageProps): React.R
           const data = await response.json();
           // Members from before the split get a first guess from their full name; the admin corrects it.
           const { firstName, lastName } = memberNameParts(data);
+          setInvitation(memberInvitationHref({ firstName, email: data.email }));
           setFormData({
             firstName,
             lastName,
@@ -140,6 +145,7 @@ export default function EditMemberPage({ params }: EditMemberPageProps): React.R
         backLabel="Retour à l’annuaire des membres"
         title="Modifier le membre"
         description={displayName || undefined}
+        actions={invitation ? [{ label: INVITE_LABEL, href: invitation, icon: EnvelopeIcon, variant: 'secondary' }] : []}
       />
 
       <form onSubmit={handleSubmit} className="space-y-6">

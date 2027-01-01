@@ -56,13 +56,15 @@ Configurées via les variables d'environnement serveur `ADMIN_EMAILS` et `OWNER_
    - **Nom complet** *(ex: Jean Dupont)*
    - **Adresse email** *(ex: jean.dupont@exemple.be)*
    - **Rôles** : Cochez la case **`Admin`** (ou **`President`** / **`WebMaster`**).
-3. Cliquez sur **Enregistrer le membre**.
+3. Cliquez sur **Créer le membre**. Une adresse déjà portée par un autre membre est refusée : deux fiches sur une même adresse feraient entrer l'un dans le compte de l'autre.
 
 ---
 
 ### Étape 2 : Définition du mot de passe initial
 
 L'**adresse email de la fiche membre est l'identifiant de connexion**. Sans email dans la fiche, pas de connexion possible.
+
+Créer la fiche n'envoie **aucun email** au membre. Prévenez-le avec **« Inviter à se connecter »** : dans le message qui suit la création, sur sa fiche (`/admin/members/[id]/edit`) ou sur son bulletin (`/admin/affiliations/[id]`). Votre messagerie s'ouvre avec le texte prêt : le lien vers « 1re connexion », l'adresse à taper et la marche à suivre. Code : `app/lib/auth/member-invitation.ts`.
 
 #### Méthode A — Lien par email *(recommandé)*
 1. Le membre ouvre **`/login`**, onglet **« 1ère connexion »** (ou « Oublié ? »), et saisit l'adresse de sa fiche.

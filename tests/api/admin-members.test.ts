@@ -33,7 +33,7 @@ describe('Admin Members API Endpoints', () => {
         key: 'new-mem-456',
         set: setMock,
       });
-      const refMock = vi.fn().mockReturnValue({ push: pushMock });
+      const refMock = vi.fn().mockReturnValue({ push: pushMock, once: async () => ({ val: () => null }) });
       vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: refMock } as any);
 
       const req = new NextRequest('http://localhost:3000/api/admin/members', {
@@ -58,6 +58,52 @@ describe('Admin Members API Endpoints', () => {
           preferredGroup: 'B',
         })
       );
+    });
+  });
+
+  describe('one address, one member', () => {
+    const withMembers = (members: Record<string, unknown>) => {
+      vi.spyOn(adminAccessModule, 'verifySectionRequest').mockResolvedValue({
+        authorized: true,
+        user: { id: 'admin-1', isAdmin: true },
+      } as any);
+      const set = vi.fn().mockResolvedValue(undefined);
+      const update = vi.fn().mockResolvedValue(undefined);
+      const ref = vi.fn((path: string) => ({
+        push: () => ({ key: 'new', set }),
+        once: async () => ({ val: () => (path === 'members' ? members : members[path.replace('members/', '')]) ?? null }),
+        update,
+      }));
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref } as any);
+      return { set, update };
+    };
+    const send = (method: string, body: unknown) =>
+      new NextRequest('http://localhost:3000/api/admin/members', { method, body: JSON.stringify(body) });
+    const claire = { name: 'Claire Essai', role: ['Member'], email: 'claire@exemple.be' };
+    const paul = { name: 'Paul Essai', role: ['Member'], email: 'paul@exemple.be' };
+
+    it('refuses a new member on an address already used, whatever its case', async () => {
+      const db = withMembers({ c: claire });
+      const res = await createMemberRoute(send('POST', { name: 'Luc Essai', email: ' Claire@Exemple.be ' }));
+      expect(res.status).toBe(400);
+      expect((await res.json()).error).toContain('Claire Essai');
+      expect(db.set).not.toHaveBeenCalled();
+    });
+
+    it('creates members without an address freely', async () => {
+      const db = withMembers({ c: claire, n: { name: 'Sans Adresse' } });
+      expect((await createMemberRoute(send('POST', { name: 'Luc Essai', email: '' }))).status).toBe(200);
+      expect(db.set).toHaveBeenCalledWith(expect.objectContaining({ email: null }));
+    });
+
+    it('refuses to move a record onto another member’s address, but still saves one that already shares it', async () => {
+      const ctx = { params: Promise.resolve({ id: 'p' }) };
+      const moved = withMembers({ c: claire, p: paul });
+      expect((await updateMemberByIdRoute(send('PUT', { email: 'claire@exemple.be' }), ctx)).status).toBe(400);
+      expect(moved.update).not.toHaveBeenCalled();
+      const shared = withMembers({ c: claire, p: { ...paul, email: 'claire@exemple.be' } });
+      expect((await updateMemberByIdRoute(send('PUT', { email: 'claire@exemple.be', phone: '1' }), ctx)).status).toBe(200);
+      expect(shared.update).toHaveBeenCalled();
     });
   });
 

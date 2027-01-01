@@ -225,6 +225,7 @@ export const MEMBRES: Record<string, Lesson> = {
         id: 'membre',
         title: 'Créez le membre',
         text: 'Plus bas, cliquez sur **Créer le membre**. Son adresse, son téléphone et son contact d’urgence passent dans sa fiche, sans rien recopier.',
+        why: 'Le site n’écrit pas au nouveau membre. Après la création, **Inviter à se connecter** ouvre un e-mail déjà rédigé, avec le lien et la marche à suivre.',
         at: `/admin/affiliations/${BULLETIN}`,
         actions: [click<Club>(onPage('Créer le membre'))],
         done: (c) => added(c, 'members').length > 0,
