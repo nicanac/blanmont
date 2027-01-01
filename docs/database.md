@@ -501,7 +501,7 @@ The application isolates database access in `app/lib/firebase/`:
 |---|---|---|
 | [`client.ts`](app/lib/firebase/client.ts) | Initializes Client SDK; provides helper utilities (`snapshotToArray`, `snapshotToObject`, `cleanId`, `isMockMode`) | `getFirebaseDatabase`, `getFirebaseAuth` |
 | [`admin.ts`](app/lib/firebase/admin.ts) | Initializes Admin SDK with Service Account certificate; bypasses client rules on server side | `getAdminDatabase`, `getAdminAuth`, `isAdminConfigured` |
-| [`traces.ts`](app/lib/firebase/traces.ts) | Queries & mutations for routes; Komoot OpenGraph image fetching; cache revalidation | `getTraces`, `getTrace`, `createTrace`, `updateTrace`, `deleteTrace` |
+| [`traces.ts`](app/lib/firebase/traces.ts) | Queries & mutations for routes; Komoot OpenGraph image fetching; cache revalidation | `getTraceSummaries` (lists and matching, fits in the cache), `getTraces` (full, back office), `getTrace`, `createTrace`, `updateTrace`, `deleteTrace` |
 | [`members.ts`](app/lib/firebase/members.ts) | Member listings, profile updates, photo sync, role validation | `getMembers`, `getMemberById`, `updateMemberPhoto`, `validateUser` |
 | [`calendar.ts`](app/lib/firebase/calendar.ts) | Scheduled events, month view queries, upcoming ride resolution | `getCalendarEvents`, `getCalendarEventById`, `createCalendarEvent` |
 | [`attendance.ts`](app/lib/firebase/attendance.ts) | Carré Vert attendance tracking, group allocations per event | `getAttendance`, `markAttendance`, `removeAttendance` |
@@ -583,10 +583,10 @@ The repository includes administrative and maintenance scripts located in `scrip
 
 ### 8.1. How to Read Data in a Server Component
 ```tsx
-import { getTraces } from '@/app/lib/firebase';
+import { getTraceSummaries } from '@/app/lib/firebase';
 
 export default async function TracesPage() {
-  const traces = await getTraces();
+  const traces = await getTraceSummaries();
   return <TraceList initialTraces={traces} />;
 }
 ```

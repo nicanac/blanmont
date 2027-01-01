@@ -256,9 +256,9 @@ function previewGeometry(
  * Projects a full Trace into a slim `TraceCatalogueItem` for `/traces`.
  * Keeps a decimated preview polyline (≤80 pts) and `startCoords` for SVG artwork and map view,
  * and a 32-point `elevationSpark` for the card sparkline, while stripping heavy `gpxContent`,
- * `photoPreviews`, and the full `elevationProfile`.
+ * `photoPreviews`, and the full `elevationProfile`. `maxPoints` sets how finely the line is kept.
  */
-export function toCatalogueItem(t: Trace): TraceCatalogueItem {
+export function toCatalogueItem(t: Trace, maxPoints = 50): TraceCatalogueItem {
   const {
     gpxContent,
     photoPreviews: _omitPreviews,
@@ -275,7 +275,7 @@ export function toCatalogueItem(t: Trace): TraceCatalogueItem {
   } = t as Trace & { notionId?: unknown };
 
   const hasGpx = Boolean(gpxStorageUrl || gpxContent || t.gpxUrl || rawPolyline);
-  const { polyline, startCoords } = previewGeometry(rawPolyline, existingStartCoords, 50);
+  const { polyline, startCoords } = previewGeometry(rawPolyline, existingStartCoords, maxPoints);
   // 32 rounded elevations draw the card sparkline; the full profile stays on the route sheet.
   const spark = elevationSpark(elevationProfile);
 
@@ -291,7 +291,7 @@ export function toCatalogueItem(t: Trace): TraceCatalogueItem {
 const getTraceCatalogueCached = clubCache(
   async (): Promise<TraceCatalogueItem[]> => {
     const traces = await getTracesUncached();
-    return traces.map(toCatalogueItem);
+    return traces.map((t) => toCatalogueItem(t));
   },
   // v2: catalogue items carry `elevationSpark`.
   ['traces-catalogue-v2'],
@@ -314,6 +314,30 @@ export const getTraceCatalogue = async (): Promise<{
     return { traces, failed: false };
   } catch {
     return { traces: [], failed: true };
+  }
+};
+
+/** Points kept of each line by `getTraceSummaries`: what the year's sheet draws (`MAX_PATH_POINTS`). */
+export const SUMMARY_LINE_POINTS = 180;
+
+const getTraceSummariesCached = clubCache(
+  async (): Promise<TraceCatalogueItem[]> =>
+    (await getTracesUncached()).map((t) => toCatalogueItem(t, SUMMARY_LINE_POINTS)),
+  ['traces-summaries-v1'],
+  { revalidate: 1800, tags: ['traces'] }
+);
+
+/**
+ * Every trace, without what only its own page shows (GPX file, full climb profile, album pictures, stops).
+ * For the pages that match rides with the catalogue and draw the lines. The full list (`getTraces`) is over
+ * the 2 MB Next.js keeps in its cache, so each call reads the whole database node again: keep it for the
+ * back office. A failed read returns [] for this request only.
+ */
+export const getTraceSummaries = async (): Promise<TraceCatalogueItem[]> => {
+  try {
+    return await getTraceSummariesCached();
+  } catch {
+    return [];
   }
 };
 
