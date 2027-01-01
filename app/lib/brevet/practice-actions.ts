@@ -92,6 +92,9 @@ export function practiceActions({ read, update }: PracticeData): PracticeActions
       update((w) => ({ ...w, profile: { ...w.profile, ...payload, updatedAt: now() } }));
       return { success: true };
     },
+    // The invented member has no password: nothing to change, and nothing is sent.
+    changePasswordAction: async (): Promise<{ success: false; error: string }> => ({ success: false, error: 'Pas de mot de passe pendant l’entraînement.' }),
+    requestAccountActivationAction: async (): Promise<{ success: false; message: string }> => ({ success: false, message: 'Aucun e-mail pendant l’entraînement.' }),
     updateProfilePhotoAction: async (form: FormData): Promise<string | null> => {
       const file = form.get('file');
       return file instanceof Blob ? URL.createObjectURL(file) : null;

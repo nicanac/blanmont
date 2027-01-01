@@ -10,10 +10,12 @@ import {
   type SessionUser,
 } from '../lib/auth/session';
 import { stopViewAsAction } from './view-as';
-import { LoginSchema, AccountActivationSchema, safeValidate } from '../lib/validation';
+import { LoginSchema, AccountActivationSchema, ChangePasswordSchema, safeValidate } from '../lib/validation';
 import { recordActivity } from '../lib/logging/activityLogger';
 import type { LoginFailureReason } from '../lib/auth/login-messages';
 import { ensureMemberAccount, findMemberByEmail, normalizeEmail } from '../lib/auth/member-account';
+import { assertNotSimulating, isSimulationDryRunError, SIMULATION_DRY_RUN_MESSAGE } from '../lib/auth/simulation-guard';
+import { revokeMemberSessions } from '../lib/auth/session-epoch';
 import { loginContinueUrl, passwordEmailSender, sendPasswordSetupEmail } from '../lib/auth/password-email';
 
 const ACTIVATION_NEUTRAL_MESSAGE =
@@ -278,5 +280,85 @@ export async function requestAccountActivationAction(email: string, redirectTo?:
       metadata: { reason: error instanceof Error ? error.name : 'unknown' },
     }).catch(() => undefined);
     return { success: false, message: ACTIVATION_FAILED_MESSAGE };
+  }
+}
+
+const CHANGE_REFUSED: Partial<Record<LoginFailureReason, string>> = {
+  invalid_credentials: 'Le mot de passe actuel n’est pas le bon.',
+  too_many_attempts: 'Trop de tentatives : réessayez dans quelques minutes.',
+};
+const CHANGE_FAILED = 'Le mot de passe n’a pas pu être changé. Réessayez dans quelques instants.';
+
+/**
+ * Server Action: a signed-in member changes their own password, without any e-mail.
+ *
+ * The current password is checked first (an open session on a borrowed phone is not enough), then
+ * every other device is signed out and this one gets a fresh cookie.
+ */
+export async function changePasswordAction(payload: {
+  currentPassword: string;
+  newPassword: string;
+}): Promise<{ success: true } | { success: false; error: string }> {
+  const validation = safeValidate(ChangePasswordSchema, payload);
+  if (!validation.success) return { success: false, error: validation.errors[0]?.message ?? CHANGE_FAILED };
+  const { currentPassword, newPassword } = validation.data;
+
+  try {
+    await assertNotSimulating();
+    const session = await getSessionUser();
+    if (!session) return { success: false, error: 'Votre session a expiré. Reconnectez-vous, puis réessayez.' };
+
+    const { getAdminAuth, getAdminDatabase } = await import('../lib/firebase/admin');
+    const auth = getAdminAuth();
+    // The login account, not the record's address: an officer may have changed that one since.
+    const authUid: unknown = (await getAdminDatabase().ref(`members/${session.id}/authUid`).once('value')).val();
+    const account = typeof authUid === 'string' && authUid ? await auth.getUser(authUid).catch(() => null) : null;
+    const loginEmail = normalizeEmail(account?.email ?? session.verifiedEmail ?? session.email);
+    if (!loginEmail) return { success: false, error: CHANGE_FAILED };
+
+    const user = {
+      isAuthenticated: true,
+      userId: session.id,
+      userName: session.name,
+      userEmail: session.email,
+      role: session.role,
+    };
+    const check = await authenticateMember(loginEmail, currentPassword);
+    if (!check.ok || check.member.id !== session.id) {
+      const reason = check.ok ? 'other_member' : check.reason;
+      await recordActivity({
+        category: 'auth',
+        action: 'auth:password_change_refused',
+        title: `Changement de mot de passe refusé : ${session.name}`,
+        severity: 'warn',
+        user,
+        metadata: { reason },
+      });
+      return { success: false, error: (!check.ok && CHANGE_REFUSED[check.reason]) || CHANGE_FAILED };
+    }
+
+    await auth.updateUser((await auth.getUserByEmail(loginEmail)).uid, { password: newPassword });
+
+    // The password is changed from here on: nothing below may report a failure.
+    const { verifiedEmail, ...member } = check.member;
+    try {
+      await revokeMemberSessions(session.id);
+      await setSessionCookie(member, verifiedEmail ?? null);
+    } catch (error) {
+      console.error('[changePasswordAction] Could not renew the sessions:', error);
+    }
+    await recordActivity({
+      category: 'auth',
+      action: 'auth:password_changed',
+      title: `Mot de passe changé : ${session.name}`,
+      severity: 'info',
+      user,
+      metadata: { memberKey: session.id },
+    }).catch(() => undefined);
+    return { success: true };
+  } catch (error) {
+    if (isSimulationDryRunError(error)) return { success: false, error: SIMULATION_DRY_RUN_MESSAGE };
+    console.error('[changePasswordAction] failed:', error);
+    return { success: false, error: CHANGE_FAILED };
   }
 }
