@@ -7,6 +7,7 @@ import DashboardSections from './dashboard/DashboardSections';
 import { DashboardLayoutProvider } from './dashboard/DashboardLayoutContext';
 import PrioritySection from './dashboard/sections/PrioritySection';
 import BlockedAccessSection from './dashboard/sections/BlockedAccessSection';
+import MailHealthSection from './dashboard/sections/MailHealthSection';
 import PelotonSection from './dashboard/sections/PelotonSection';
 import UpcomingRidesSection from './dashboard/sections/UpcomingRidesSection';
 import { RecentLogsSection, RecentPostsSection } from './dashboard/sections/RecentActivitySections';
@@ -59,6 +60,7 @@ export default function AdminDashboard({
     possibleCarres,
     recentLogs,
     blockedMembers,
+    mailHealth,
     actionableCount,
     todoLedger,
   } = data;
@@ -90,6 +92,7 @@ export default function AdminDashboard({
       />
     ) : null,
     'blocked-access': blockedMembers.length > 0 ? <BlockedAccessSection members={blockedMembers} /> : null,
+    'mail-health': mailHealth ? <MailHealthSection health={mailHealth} /> : null,
     peloton: <PelotonSection data={data} />,
     'upcoming-rides': (
       <UpcomingRidesSection

@@ -59,6 +59,7 @@ export const baseDashboardData: AdminDashboardData = {
   possibleCarres: 24,
   recentLogs: [],
   blockedMembers: [],
+  mailHealth: null,
   actionableCount: 5,
   todoLedger: [],
   nextRideRoute: null,

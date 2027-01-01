@@ -24,6 +24,7 @@ beforeEach(() => {
     { id: 'today-2', isoDate: '2026-12-05' },
     { id: 'tomorrow', isoDate: '2026-12-06' },
     { id: 'yesterday', isoDate: '2026-12-04' },
+    { id: 'two-days-ago', isoDate: '2026-12-03' },
   ]);
 });
 
@@ -41,7 +42,7 @@ describe('getBrusselsTodayIso', () => {
 });
 
 describe('GET /api/cron/event-end-mail', () => {
-  it('mails each ride of the day once, and only those', async () => {
+  it('mails each ride of the day, and tries again those of yesterday (the send itself skips a ride already mailed)', async () => {
     sendEventEndMail.mockResolvedValue({ status: 'sent', recipients: 3, riders: 12, missing: 1 });
     const response = await GET(request());
 
@@ -49,11 +50,12 @@ describe('GET /api/cron/event-end-mail', () => {
     expect(sendEventEndMail.mock.calls.map((c) => [c[1], c[2]])).toEqual([
       ['today-1', { by: 'cron' }],
       ['today-2', { by: 'cron' }],
+      ['yesterday', { by: 'cron' }],
     ]);
     const data = await response.json();
     expect(data.success).toBe(true);
     expect(data.date).toBe('2026-12-05');
-    expect(data.results).toHaveLength(2);
+    expect(data.results).toHaveLength(3);
   });
 
   it('is fine when the rides were already mailed or have nothing to check', async () => {
@@ -82,11 +84,12 @@ describe('GET /api/cron/event-end-mail', () => {
   it('answers 500 when a send failed, and still tries the other rides', async () => {
     sendEventEndMail
       .mockResolvedValueOnce({ status: 'failed', error: 'down' })
-      .mockResolvedValueOnce({ status: 'sent', recipients: 1, riders: 1, missing: 0 });
+      .mockResolvedValueOnce({ status: 'sent', recipients: 1, riders: 1, missing: 0 })
+      .mockResolvedValueOnce({ status: 'already-sent', at: '2026-12-04T18:00:00Z' });
     const response = await GET(request());
 
     expect(response.status).toBe(500);
-    expect(sendEventEndMail).toHaveBeenCalledTimes(2);
+    expect(sendEventEndMail).toHaveBeenCalledTimes(3);
   });
 
   it('answers 500 when the rides cannot be read', async () => {
