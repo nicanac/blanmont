@@ -37,6 +37,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.174.0] - 2027-01-01
+
+### Added
+- feat(admin): the activity journal has a « Technique » category: error pages, error messages shown to a member, browser and server errors (`a4051a95`)
+
+### Fixed
+- fix(galerie): « Transmettre des photos » opens the contact form instead of writing to an e-mail address that does not exist (#671) (`5be6de25`)
+
+### Changed
+- perf(traces): the weekend poll, the Saturday vote and the year page no longer read every route in full from the database at each visit (`2ecf1892`)
+
+### Chores
+- chore(deploy): a release reuses the installed dependencies, so updates go live faster and use less disk (#670) (`33dc1265`)
 ## [0.173.0] - 2027-01-01
 
 ### Added
