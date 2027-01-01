@@ -5,6 +5,7 @@ const CONTEXT_BY_PATH: Record<string, string> = {
   '/checkout': 'Connectez-vous pour finaliser votre commande.',
   '/saturday-ride': 'Connectez-vous pour voter le parcours de samedi.',
   '/sondage': 'Connectez-vous pour répondre au sondage du week-end.',
+  '/mon-tableau': 'Connectez-vous pour retrouver votre tableau.',
   '/profile': 'Connectez-vous pour accéder à votre profil.',
   '/profile/pass': 'Connectez-vous pour afficher votre pass membre.',
   '/profile/commandes': 'Connectez-vous pour suivre vos commandes.',
@@ -18,5 +19,5 @@ export function loginContextLine(redirect: string | null | undefined): string | 
   const target = safeRedirectPath(redirect, '');
   if (!target || target === '/') return null;
   const path = target.split(/[?#]/)[0].replace(/\/$/, '') || '/';
-  return CONTEXT_BY_PATH[path] ?? 'Connectez-vous pour accéder à cette page.';
+  return CONTEXT_BY_PATH[path] ?? 'Connectez-vous : vous reviendrez ensuite sur cette page.';
 }
