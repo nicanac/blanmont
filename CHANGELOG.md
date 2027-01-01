@@ -39,6 +39,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.174.2] - 2027-01-01
+
+### Chores
+- docs(emails): the second mail service is a send-only mail server on the club's own server (#674) (`dc17501b`)
 ## [0.174.1] - 2027-01-01
 
 ### Changed
