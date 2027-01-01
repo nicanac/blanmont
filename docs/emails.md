@@ -160,8 +160,10 @@ To replace it with a provider (any SMTP server except Resend's): add the domain 
 DNS records next to the others (a single `_dmarc`), turn click tracking off because it rewrites the password link, put
 its values in `SMTP_BACKUP_*` and redeploy.
 
-To rehearse a Resend failure: put a wrong `SMTP_PASS` for a moment, redeploy, ask for a password link with your own
-address, and read the journal. Put the right key back and redeploy.
+Rehearsed on the live site on 2027-01-01: with Resend unreachable, the password link left through the second service and
+was in Gmail's inbox a few seconds later. To do it again: in Dokploy, change only `SMTP_HOST` to
+`smtp.resend.invalid` (the key stays untouched), reload the app (no build needed, about 15 seconds), ask for a password
+link with your own address, and read the journal. Then put `smtp.resend.com` back and reload again.
 
 ### DNS (zone `nicode.eu`, at Hostinger)
 
@@ -292,7 +294,6 @@ Whole path on a local copy with emulators: `scripts/e2e/first-login.emulator.mjs
 
 | Point | How to check |
 |---|---|
-| The second service taking over from Resend in production (tried on a local copy only) | The rehearsal in [The second service](#the-second-service) |
 | Real delivery through Resend with the site's key, and the look in Gmail and Outlook | Send yourself a password link |
 | Domain status, plan, tracking and key rights | Resend dashboard |
 | Firebase's SMTP settings (seen only through the sender of an e-mail it sent on 2027-01-01) | Firebase console |
