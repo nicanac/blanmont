@@ -110,6 +110,11 @@ interface GarminTrack {
 const TIMEOUT_MS = 8000;
 /** Garmin rides change at most a few times a day; the year page rebuilds hourly. */
 const REVALIDATE_S = 6 * 3600;
+/**
+ * Rides asked for in one request. A ride weighs about 120 KB and Next refuses to keep an answer
+ * over 2 MB, so a bigger group would be downloaded again at each visit.
+ */
+const TRACKS_PER_REQUEST = 8;
 
 async function api<T>(path: string): Promise<T> {
   const base = process.env.GARMIN_API_URL || 'https://garmin-api.nicode.eu';
@@ -145,7 +150,7 @@ export async function garminRideTracks(year: number, rides: Array<{ isoDate: str
     }
     const ids = [...wanted.keys()];
     const chunks: number[][] = [];
-    for (let i = 0; i < ids.length; i += 25) chunks.push(ids.slice(i, i + 25));
+    for (let i = 0; i < ids.length; i += TRACKS_PER_REQUEST) chunks.push(ids.slice(i, i + TRACKS_PER_REQUEST));
     const tracks = (await Promise.all(chunks.map((c) => api<GarminTrack[]>(`/v1/tracks?ids=${c.join(',')}`)))).flat();
     for (const { activity_id: id, track } of tracks) {
       const ride = wanted.get(id);
