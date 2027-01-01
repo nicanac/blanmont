@@ -156,6 +156,15 @@ export const AccountActivationSchema = z.object({
   email: emailSchema,
 });
 
+/** A signed-in member changes their own password (profile). Same minimum as /auth/action and Firebase. */
+export const ChangePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Tapez votre mot de passe actuel.').max(128),
+  newPassword: z
+    .string()
+    .min(6, 'Le nouveau mot de passe doit comporter au moins 6 caractères.')
+    .max(128, 'Le nouveau mot de passe est trop long.'),
+});
+
 export type AccountActivationInput = z.infer<typeof AccountActivationSchema>;
 
 export const UpdateMemberPhotoSchema = z.object({

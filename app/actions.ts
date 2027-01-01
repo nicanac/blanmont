@@ -37,6 +37,7 @@ export {
   logoutAction,
   getCurrentSessionUserAction,
   requestAccountActivationAction,
+  changePasswordAction,
 } from './actions/auth';
 
 export {

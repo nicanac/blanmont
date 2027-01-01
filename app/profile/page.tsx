@@ -35,6 +35,7 @@ import { useGroupLabels } from '@/app/context/GroupLabelsContext';
 import { useIsStandalone } from '@/app/hooks/useIsStandalone';
 import AppDashboardSettings from '@/app/components/app-dashboard/AppDashboardSettings';
 import PushSettings from '@/app/components/pwa/PushSettings';
+import { ChangePasswordCard } from '@/app/components/profile/ChangePasswordCard';
 import { PACE_GROUPS, type CyclingGroup } from '@/app/constants/cycling';
 import { Select } from '@/app/components/ui/Select';
 import { ProfileCompletenessCard } from '@/app/components/profile/ProfileCompletenessCard';
@@ -671,6 +672,8 @@ export default function ProfilePage(): React.ReactElement | null {
               </div>
             )}
           </div>
+
+          <ChangePasswordCard email={user.email} />
 
           {/* Only inside the installed app, once the stored choice is known (docs/pwa.md « Mon tableau »). */}
           {isApp && profileData && <AppDashboardSettings stored={profileData.appDashboard} />}
