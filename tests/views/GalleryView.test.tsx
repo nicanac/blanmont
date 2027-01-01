@@ -684,6 +684,14 @@ describe('GalleryView Component (app/galerie/GalleryView.tsx)', () => {
   });
 });
 
+describe('GalleryView call for photos', () => {
+  it('sends members to the contact page, not to a mailbox that may not exist', () => {
+    render(<GalleryView initialAlbums={mockAlbums} isAuthenticated />);
+    const card = screen.getByRole('region', { name: /Transmettre des photographies/i });
+    expect(within(card).getByRole('link', { name: /Transmettre des photos/i })).toHaveAttribute('href', '/contact');
+  });
+});
+
 describe('GalleryView deep link', () => {
   it('opens the album named by initialAlbumId on load', () => {
     render(<GalleryView initialAlbums={mockAlbums} isAuthenticated initialAlbumId="alb-2" />);

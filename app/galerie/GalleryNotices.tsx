@@ -70,16 +70,18 @@ export function SendPhotosCard(): React.ReactElement {
             Vous avez immortalisé une sortie du peloton ?
           </h3>
           <p className="max-w-2xl text-sm leading-relaxed text-ink-2 dark:text-snow-2">
-            Partagez vos photos avec le club. Les clichés sélectionnés enrichiront les archives officielles de la saison
-            et seront mis à l&apos;honneur sur les chroniques du CC Saint-Martin Blanmont.
+            Partagez vos photos avec le club : écrivez au comité, avec un lien vers vos photos si vous en avez un. Les
+            clichés sélectionnés enrichiront les archives officielles de la saison et seront mis à l&apos;honneur sur les
+            chroniques du CC Saint-Martin Blanmont.
           </p>
         </div>
-        <a
-          href="mailto:contact@cc-blanmont.be?subject=Photos%20Sortie%20CC%20Blanmont"
+        {/* The contact form, not a `mailto:`: the club has no confirmed mailbox, and it takes no attachments. */}
+        <Link
+          href="/contact"
           className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-sm bg-brand px-5 py-2.5 font-narrow text-xs font-bold uppercase tracking-[0.07em] text-white shadow-2xs transition-colors hover:bg-brand-strong active:translate-y-px"
         >
           Transmettre des photos
-        </a>
+        </Link>
       </section>
     </AnimatedContent>
   );
