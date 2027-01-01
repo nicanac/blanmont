@@ -12,6 +12,7 @@ describe('sendPasswordSetupEmail', () => {
   beforeEach(() => {
     vi.stubEnv('NEXT_PUBLIC_FIREBASE_API_KEY', 'web-key');
     vi.stubEnv('FIREBASE_AUTH_EMULATOR_HOST', '');
+    vi.stubEnv('SMTP_HOST', ''); // no mail server: Firebase sends
     fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
   });

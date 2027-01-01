@@ -1,5 +1,9 @@
 /**
- * Server-side sending of Firebase's "choose your password" email (password reset template).
+ * Server-side sending of the "choose your password" email.
+ *
+ * With an SMTP server configured, the site sends it itself and the link opens /auth/action
+ * (./site-password-email). Without one, or when that send fails, Firebase sends its own email
+ * (password reset template), described below.
  *
  * Why on the server: the browser call used to pass `${window.location.origin}/login` as continue URL.
  * blanmont.vercel.app is not an authorized domain of the Firebase project, so Firebase answered
@@ -14,6 +18,8 @@
 
 import { assertNotSimulating } from './simulation-guard';
 import { isPractising } from '@/app/lib/practice-club/mode';
+import { mailConfigured } from '@/app/lib/mail/send';
+import { sendSitePasswordEmail } from './site-password-email';
 
 export type PasswordEmailFailure = 'rate_limited' | 'not_configured' | 'failed';
 
@@ -65,7 +71,7 @@ async function requestResetEmail(
 }
 
 /**
- * Asks Firebase to email the password link to `email` (the account must exist).
+ * Emails the password link to `email` (the account must exist): from the site, else from Firebase.
  * Never throws: network errors come back as `{ sent: false, reason: 'failed' }`.
  */
 export async function sendPasswordSetupEmail(
@@ -73,6 +79,13 @@ export async function sendPasswordSetupEmail(
   continueUrl: string | null
 ): Promise<PasswordEmailResult> {
   if (isPractising()) return { sent: true, continueUrl };
+
+  if (mailConfigured()) {
+    const outcome = await sendSitePasswordEmail(email, continueUrl);
+    if (outcome === 'sent') return { sent: true, continueUrl };
+    if (outcome === 'rate_limited') return { sent: false, reason: 'rate_limited', code: 'SITE_EMAIL_LIMIT' };
+  }
+
   const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
   if (!apiKey) return { sent: false, reason: 'not_configured', code: 'MISSING_API_KEY' };
 
