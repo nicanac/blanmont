@@ -32,6 +32,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.170.0] - 2027-01-01
+
+### Added
+- feat(auth): signing in is easier: visible password, e-mail you can send again, « Se connecter » on phones, and the club sees who is stuck (#662) (`fe4a1d3f`)
 ## [0.169.0] - 2027-01-01
 
 ### Added
