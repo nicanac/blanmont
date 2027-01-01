@@ -7,7 +7,14 @@
  */
 import { SITE_URL } from '@/app/constants/site';
 import { getAdminAuth } from '@/app/lib/firebase/admin';
-import { escapeHtml } from '@/app/lib/mail/escape-html';
+import {
+  emailButton,
+  emailFacts,
+  emailFallbackLink,
+  emailNote,
+  emailParagraph,
+  renderEmail,
+} from '@/app/lib/mail/email-sheet';
 import { sendMail } from '@/app/lib/mail/send';
 
 /** Firebase limits its own emails per address; the public form needs the same brake on ours. */
@@ -61,27 +68,46 @@ export function sitePasswordLink(firebaseLink: string, continueUrl: string | nul
 }
 
 /** Subject, plain text and HTML of the email. */
-export function buildPasswordMessage(link: string): { subject: string; text: string; html: string } {
-  const intro = 'Voici le lien pour choisir votre mot de passe sur le site du Club de Blanmont.';
-  const limits = 'Ce lien ne sert qu’une fois et expire rapidement. S’il ne marche plus, demandez-en un autre depuis la page de connexion.';
-  const ignore = 'Vous n’avez rien demandé ? Ignorez cet e-mail : votre mot de passe ne change pas.';
-  const footer = 'Message automatique du site du Club de Blanmont.';
+export function buildPasswordMessage(link: string, email: string): { subject: string; text: string; html: string } {
+  const title = 'Choisissez votre mot de passe';
+  const intro = 'Le lien ouvre le site du club. Tapez le mot de passe de votre choix : le site vous connecte aussitôt.';
+  const limits = 'Une seule fois, à ouvrir sans attendre';
+  const expired = 'Lien expiré ? Demandez-en un autre depuis la page de connexion.';
+  const ignoreTitle = 'Vous n’avez rien demandé ?';
+  const ignore = 'Ignorez cet e-mail : votre mot de passe ne change pas.';
 
   return {
     subject: 'Choisissez votre mot de passe – Club de Blanmont',
-    text: ['Bonjour,', '', intro, '', link, '', limits, '', ignore, '', footer].join('\n'),
-    html: [
-      '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1d2125;max-width:560px">',
-      '<p style="margin:0 0 12px">Bonjour,</p>',
-      `<p style="margin:0 0 16px">${escapeHtml(intro)}</p>`,
-      `<p style="margin:0 0 16px"><a href="${escapeHtml(link)}" style="display:inline-block;padding:12px 20px;border-radius:4px;background:#d63535;color:#ffffff;font-weight:bold;text-decoration:none">Choisir mon mot de passe</a></p>`,
-      `<p style="margin:0 0 4px;color:#4b5563;font-size:13px">Le bouton ne s’ouvre pas ? Copiez cette adresse dans votre navigateur :</p>`,
-      `<p style="margin:0 0 16px;font-size:13px;word-break:break-all">${escapeHtml(link)}</p>`,
-      `<p style="margin:0 0 8px">${escapeHtml(limits)}</p>`,
-      `<p style="margin:0 0 16px">${escapeHtml(ignore)}</p>`,
-      `<p style="margin:0;color:#6b7280;font-size:12px">${escapeHtml(footer)}</p>`,
-      '</div>',
-    ].join(''),
+    text: [
+      'Bonjour,',
+      '',
+      intro,
+      '',
+      link,
+      '',
+      `Compte : ${email}`,
+      `Lien valable : ${limits.toLowerCase()}`,
+      expired,
+      '',
+      `${ignoreTitle} ${ignore}`,
+      '',
+      'Message automatique du Cyclo Club Saint-Martin Blanmont.',
+    ].join('\n'),
+    html: renderEmail({
+      preheader: 'Le lien ouvre le site du club et ne sert qu’une fois.',
+      title,
+      blocks: [
+        emailParagraph('Bonjour,'),
+        emailParagraph(intro),
+        emailButton('Choisir mon mot de passe', link),
+        emailFacts([
+          ['Compte', email],
+          ['Lien valable', limits],
+        ]),
+        emailNote(ignoreTitle, ignore),
+        emailFallbackLink(`${expired} Le bouton ne s’ouvre pas ? Copiez cette adresse dans votre navigateur :`, link),
+      ],
+    }),
   };
 }
 
@@ -100,7 +126,7 @@ export async function sendSitePasswordEmail(
     const result = await sendMail({
       to: [email],
       personal: true,
-      ...buildPasswordMessage(sitePasswordLink(firebaseLink, continueUrl)),
+      ...buildPasswordMessage(sitePasswordLink(firebaseLink, continueUrl), email),
     });
     if (result.sent) return 'sent';
     console.error(`[password-email] site email not sent (${result.reason}): ${result.error ?? ''}`);

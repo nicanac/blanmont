@@ -22,7 +22,7 @@ export function LinkSentPanel({
   onEditEmail,
 }: {
   email: string;
-  /** Address the e-mail comes from; null hides the line. */
+  /** Address the e-mail comes from; null when Firebase sends it, and its link then opens Firebase's own page. */
   sender: string | null;
   resending: boolean;
   onResend: () => void;
@@ -57,6 +57,17 @@ export function LinkSentPanel({
               Expéditeur
             </dt>
             <dd className="break-all text-ink dark:text-snow">{sender}</dd>
+          </div>
+        )}
+        {!sender && (
+          <div>
+            <dt className="font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
+              Après le lien
+            </dt>
+            <dd className="text-ink dark:text-snow">
+              Une page simple de Google s’ouvre, sans les couleurs du club : c’est normal. Choisissez-y votre mot de
+              passe, puis revenez ici vous connecter.
+            </dd>
           </div>
         )}
         <div>

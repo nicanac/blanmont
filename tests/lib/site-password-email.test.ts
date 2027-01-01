@@ -133,9 +133,11 @@ describe('sitePasswordLink', () => {
 
 describe('buildPasswordMessage', () => {
   it('carries the link in the text, and escaped in the HTML', () => {
-    const { subject, text, html } = buildPasswordMessage('https://site.example/auth/action?a=1&b="2"');
+    const { subject, text, html } = buildPasswordMessage('https://site.example/auth/action?a=1&b="2"', 'a<b@exemple.be');
     expect(subject).toContain('mot de passe');
     expect(text).toContain('https://site.example/auth/action?a=1&b="2"');
     expect(html).toContain('href="https://site.example/auth/action?a=1&amp;b=&quot;2&quot;"');
+    expect(text).toContain('Compte : a<b@exemple.be');
+    expect(html).toContain('a&lt;b@exemple.be');
   });
 });

@@ -108,15 +108,14 @@ export async function sendPasswordSetupEmail(
 }
 
 /**
- * Address the password e-mail comes from, for the member to look for: the site's own sender, else
- * Firebase's default one. Read from the settings only, never from how one send went, so that the
- * answer is the same for a member and for a stranger. Null when neither is configured.
+ * Address the password e-mail comes from, for the member to look for. Read from the settings only,
+ * never from how one send went, so that the answer is the same for a member and for a stranger.
+ * Null while the site does not send: Firebase's sender is set in its own console, and a wrong
+ * address here makes a member search for an e-mail that does not exist.
  */
 export function passwordEmailSender(): string | null {
   const from = readSmtpConfig()?.from;
-  if (from) return /<([^<>]+)>\s*$/.exec(from)?.[1].trim() ?? from;
-  const firebaseDomain = process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN?.trim();
-  return firebaseDomain ? `noreply@${firebaseDomain}` : null;
+  return from ? (/<([^<>]+)>\s*$/.exec(from)?.[1].trim() ?? from) : null;
 }
 
 /**

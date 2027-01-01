@@ -10,7 +10,15 @@ import { SITE_URL } from '../constants/site';
 import { ROUTES } from '../constants/routes';
 import { checkIsAdmin, getAdminEmails, normalizeRoles, roleRank } from '../constants/roles';
 import { formatFrenchDate } from '../utils/date';
-import { escapeHtml } from './mail/escape-html';
+import {
+  emailButton,
+  emailFacts,
+  emailFallbackLink,
+  emailHeading,
+  emailParagraph,
+  emailRoster,
+  renderEmail,
+} from './mail/email-sheet';
 
 /** What `attendance/<eventId>/endMail` holds once the email has been sent. */
 export interface EndMailRecord {
@@ -140,31 +148,37 @@ export function buildEventEndMessage(summary: EventEndSummary, siteUrl: string =
     'Message automatique du site du Club de Blanmont.',
   ].join('\n');
 
-  const li = (value: string, note?: string): string =>
-    `<li style="margin:2px 0">${escapeHtml(value)}${note ? ` <span style="color:#5b6b3a">· ${escapeHtml(note)}</span>` : ''}</li>`;
-
-  const html = [
-    '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1d2125;max-width:560px">',
-    `<h2 style="margin:0 0 4px;font-size:18px">Carré Vert — ${escapeHtml(place)}</h2>`,
-    `<p style="margin:0 0 12px;color:#4b5563">${escapeHtml(date)}${departureLine ? ` · ${escapeHtml(departureLine)}` : ''}</p>`,
-    `<p style="margin:0 0 8px"><strong>${escapeHtml(countLine)}</strong></p>`,
-    riders.length > 0
-      ? `<ul style="margin:0 0 16px;padding-left:20px">${riders
-          .map((r) => li(`${r.name}${groupSuffix(r.group)}`, r.fromPoll ? 'pré-coché depuis le sondage' : undefined))
-          .join('')}</ul>`
-      : '<p style="margin:0 0 16px"><em>Personne n’est pointé.</em></p>',
-    ...(missing.length > 0
-      ? [
-          `<p style="margin:0 0 8px"><strong>Ont répondu « présent » au sondage mais ne sont pas pointés (${missing.length})</strong></p>`,
-          `<ul style="margin:0 0 16px;padding-left:20px">${missing.map((m) => li(missingLine(m))).join('')}</ul>`,
-        ]
-      : []),
-    `<p style="margin:0 0 16px">${escapeHtml(ask)}</p>`,
-    `<p style="margin:0 0 4px"><a href="${escapeHtml(pointageUrl)}">Ouvrir Pointage Express</a></p>`,
-    `<p style="margin:0 0 16px"><a href="${escapeHtml(carreVertUrl)}">Ouvrir le pointage Carré Vert</a></p>`,
-    '<p style="margin:0;color:#6b7280;font-size:12px">Message automatique du site du Club de Blanmont.</p>',
-    '</div>',
-  ].join('');
+  const groupLabel = (group: string): string => (group ? `Groupe ${group}` : '');
+  const html = renderEmail({
+    preheader: `${countLine}. Une liste juste ne demande rien.`,
+    title: 'Carré Vert à vérifier',
+    blocks: [
+      emailFacts([
+        ['Sortie', place],
+        ['Date', date],
+        ...(summary.departure?.trim() ? ([['Départ', summary.departure.trim()]] as const) : []),
+        ['Pointage', countLine],
+      ]),
+      emailParagraph(ask),
+      emailButton('Ouvrir Pointage Express', pointageUrl),
+      emailHeading(`Coureurs pointés (${riders.length})`),
+      riders.length > 0
+        ? emailRoster(
+            riders.map((r) => ({
+              name: r.name,
+              detail: [groupLabel(r.group), r.fromPoll ? 'pré-coché depuis le sondage' : ''].filter(Boolean).join(' · '),
+            }))
+          )
+        : emailParagraph('Personne n’est pointé.'),
+      ...(missing.length > 0
+        ? [
+            emailHeading(`Ont répondu « présent » au sondage, pas pointés (${missing.length})`),
+            emailRoster(missing.map((m) => ({ name: m.name, detail: groupLabel(m.group) }))),
+          ]
+        : []),
+      emailFallbackLink('Toute la saison se corrige dans le pointage Carré Vert :', carreVertUrl),
+    ],
+  });
 
   return { subject, text, html };
 }
