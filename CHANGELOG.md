@@ -36,6 +36,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.173.0] - 2027-01-01
+
+### Added
+- feat(admin): an e-mail the first mail service refuses leaves through a second one, and the dashboard shows the e-mails that did not leave (#669) (`62f60bd8`)
 ## [0.172.1] - 2027-01-01
 
 ### Chores
