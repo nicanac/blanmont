@@ -23,7 +23,7 @@ describe('dashboard layout model', () => {
     const layout = defaultDashboardLayout();
     expect(layout.quickActions).toEqual(['next-poll', 'next-ride', 'next-ride-trace', 'add-trace', 'new-post']);
     expect(layout.zones).toEqual({
-      top: ['onboarding', 'priority'],
+      top: ['onboarding', 'priority', 'blocked-access'],
       main: ['peloton', 'upcoming-rides', 'recent-posts', 'recent-logs'],
       side: ['season', 'equipment', 'backoffice-index', 'geodetic'],
     });
@@ -48,7 +48,7 @@ describe('dashboard layout model', () => {
     // Every section is placed exactly once.
     const placed = [...layout.zones.top, ...layout.zones.main, ...layout.zones.side];
     expect([...placed].sort()).toEqual([...DASHBOARD_SECTION_IDS].sort());
-    expect(layout.zones.top).toEqual(['onboarding', 'priority']);
+    expect(layout.zones.top).toEqual(['onboarding', 'priority', 'blocked-access']);
     expect(layout.hidden).toEqual(['season']);
   });
 

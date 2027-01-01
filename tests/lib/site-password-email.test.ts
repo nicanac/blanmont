@@ -6,6 +6,7 @@ vi.mock('nodemailer', () => ({ default: { createTransport: () => ({ sendMail: se
 import { SITE_URL } from '@/app/constants/site';
 import { sendPasswordSetupEmail } from '@/app/lib/auth/password-email';
 import { buildPasswordMessage, resetPasswordEmailLimit, sitePasswordLink } from '@/app/lib/auth/site-password-email';
+import { loginUrlAfterPassword, redirectFromContinueUrl } from '@/app/lib/auth/safe-redirect';
 import * as adminModule from '@/app/lib/firebase/admin';
 
 const FIREBASE_LINK = 'https://demo.firebaseapp.com/__/auth/action?mode=resetPassword&oobCode=CODE-1&apiKey=k&lang=fr';
@@ -51,6 +52,11 @@ describe('the password email sent by the site', () => {
     expect(link.origin + link.pathname).toBe(`${SITE_URL}/auth/action`);
     expect(Object.fromEntries(link.searchParams)).toEqual({ mode: 'resetPassword', oobCode: 'CODE-1', continueUrl: LOGIN });
     expect(mail.text + mail.html).not.toContain('firebaseapp.com');
+  });
+
+  it('keeps the page the member wanted all the way to /auth/action', async () => {
+    const link = new URL(sitePasswordLink(FIREBASE_LINK, `${SITE_URL}${loginUrlAfterPassword('/sondage')}`));
+    expect(redirectFromContinueUrl(link.searchParams.get('continueUrl'))).toBe('/sondage');
   });
 
   it('goes to the member alone: the club mailbox never gets the link', async () => {

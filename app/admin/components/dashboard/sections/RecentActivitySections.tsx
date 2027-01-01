@@ -9,20 +9,7 @@ import {
 import Badge from '@/app/components/ui/Badge';
 import { logCategoryLabel } from '@/app/admin/logs/labels';
 import { formatDashboardDate, type AdminDashboardData } from '../../../lib/dashboard-data';
-
-function formatShortTime(iso: string): string {
-  try {
-    return new Date(iso).toLocaleDateString('fr-BE', {
-      timeZone: 'Europe/Brussels',
-      day: '2-digit',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return iso;
-  }
-}
+import { formatShortTime } from './short-time';
 
 export function RecentPostsSection({
   recentPosts,

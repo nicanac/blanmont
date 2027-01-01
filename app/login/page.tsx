@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import {
   AuthCard,
   AuthHomeLink,
+  AuthLink,
   AuthShell,
   AuthTitle,
   authLinkButtonClass,
@@ -13,32 +14,40 @@ import {
 import { Button } from '../components/ui/Button';
 import { Field, fieldClass, labelClass } from '../components/ui/Field';
 import { cn } from '../utils/cn';
-import { requestAccountActivationAction } from '../actions';
+import { PasswordToggle } from '../components/auth/PasswordToggle';
+import { LinkSentPanel } from '../components/auth/LinkSentPanel';
+import { getCurrentSessionUserAction, requestAccountActivationAction } from '../actions';
 import { LOGIN_FAILURE_MESSAGES } from '../lib/auth/login-messages';
-import { safeRedirectPath } from '../lib/auth/safe-redirect';
+import { PASSWORD_CHOSEN_PARAM, safeRedirectPath } from '../lib/auth/safe-redirect';
 import { loginContextLine } from '../lib/auth/login-context';
 import {
   LockClosedIcon,
   EnvelopeIcon,
   KeyIcon,
   ExclamationCircleIcon,
-  CheckCircleIcon,
   ArrowPathIcon,
   ArrowLeftIcon,
 } from '@heroicons/react/24/outline';
 
 type AuthMode = 'login' | 'activate';
 
+/** After this many refused sign-ins, the card offers the two ways out instead of one more try. */
+const FAILURES_BEFORE_HELP = 2;
+
 function LoginForm(): React.ReactElement {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const redirectTarget = safeRedirectPath(searchParams.get('redirect'));
   const { loginWithReason, isAuthenticated, isLoading: authLoading } = useAuth();
 
   const [mode, setMode] = useState<AuthMode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
-  const [successMessage, setSuccessMessage] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [failures, setFailures] = useState(0);
+  /** Address the password link was asked for, who sends it, and how many times. */
+  const [linkSent, setLinkSent] = useState<{ email: string; sender: string | null; count: number } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   // Sync mode with URL query if present (e.g. /login?mode=activate)
@@ -54,15 +63,14 @@ function LoginForm(): React.ReactElement {
   // `redirect` target (same-origin relative path only, otherwise home).
   useEffect(() => {
     if (!authLoading && isAuthenticated) {
-      router.replace(safeRedirectPath(searchParams.get('redirect')));
+      router.replace(redirectTarget);
     }
-  }, [authLoading, isAuthenticated, router, searchParams]);
+  }, [authLoading, isAuthenticated, router, redirectTarget]);
 
   // Handle Login Submission
   const handleLogin = async (e: React.FormEvent): Promise<void> => {
     e.preventDefault();
     setError('');
-    setSuccessMessage('');
     setIsLoading(true);
 
     try {
@@ -76,6 +84,9 @@ function LoginForm(): React.ReactElement {
       // On success the effect above navigates to the redirect target once the session is set.
       if (!result.ok) {
         setError(LOGIN_FAILURE_MESSAGES[result.reason]);
+        if (result.reason === 'invalid_credentials' || result.reason === 'too_many_attempts') {
+          setFailures((n) => n + 1);
+        }
       }
     } catch {
       setError('Une erreur est survenue lors de la connexion.');
@@ -84,24 +95,21 @@ function LoginForm(): React.ReactElement {
     }
   };
 
-  // Handle First-Time Activation / Password Reset Submission
-  const handleActivation = async (e: React.FormEvent): Promise<void> => {
-    e.preventDefault();
+  /** Asks for the password link. The server prepares the account and has Firebase email it (never returned here). */
+  const sendLink = async (): Promise<void> => {
     setError('');
-    setSuccessMessage('');
+    const address = email.trim();
+    if (!address) {
+      setError('Veuillez renseigner votre adresse email.');
+      return;
+    }
     setIsLoading(true);
-
     try {
-      if (!email.trim()) {
-        setError('Veuillez renseigner votre adresse email.');
-        setIsLoading(false);
-        return;
-      }
-
-      // The server prepares the account and has Firebase email the link (never returned here).
-      const result = await requestAccountActivationAction(email.trim());
+      const result = await requestAccountActivationAction(address, redirectTarget);
       if (result.success) {
-        setSuccessMessage(result.message);
+        setMode('activate');
+        setFailures(0);
+        setLinkSent((previous) => ({ email: address, sender: result.sender ?? null, count: (previous?.count ?? 0) + 1 }));
       } else {
         setError(result.message || 'Impossible d\'envoyer le lien d\'activation.');
       }
@@ -113,11 +121,32 @@ function LoginForm(): React.ReactElement {
     }
   };
 
-  const contextLine = loginContextLine(searchParams.get('redirect'));
+  const handleActivation = async (e: React.FormEvent): Promise<void> => {
+    e.preventDefault();
+    await sendLink();
+  };
+
+  /** The link may have signed the member in, in another tab of this browser: no need to type it all again. */
+  const continueAfterLink = async (): Promise<void> => {
+    try {
+      if (await getCurrentSessionUserAction()) {
+        window.location.assign(redirectTarget);
+        return;
+      }
+    } catch {
+      // Session unknown: the form does the job.
+    }
+    switchMode('login');
+  };
+
+  // Back from Firebase's own page, where the e-mail link lets members choose their password.
+  const contextLine = searchParams.has(PASSWORD_CHOSEN_PARAM)
+    ? 'Votre mot de passe est enregistré. Connectez-vous avec.'
+    : loginContextLine(searchParams.get('redirect'));
   const switchMode = (next: AuthMode): void => {
     setMode(next);
     setError('');
-    setSuccessMessage('');
+    setLinkSent(null);
   };
   const tabClass = (active: boolean): string =>
     `inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-1.5 rounded-md border px-3 py-2.5 text-xs font-bold uppercase tracking-wider transition-colors duration-150 ${
@@ -173,16 +202,6 @@ function LoginForm(): React.ReactElement {
           </div>
         )}
 
-        {successMessage && (
-          <div
-            role="status"
-            className="flex items-start gap-2.5 rounded-md border border-vert/30 bg-vert-tint p-3.5 text-xs text-vert-strong dark:bg-vert/15 dark:text-vert-vif"
-          >
-            <CheckCircleIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="leading-relaxed">{successMessage}</span>
-          </div>
-        )}
-
         {/* ──── Tab 1 : Standard Login ──── */}
         {mode === 'login' ? (
           <form className="space-y-4" onSubmit={handleLogin}>
@@ -221,15 +240,21 @@ function LoginForm(): React.ReactElement {
                 <input
                   id="login-password"
                   name="password"
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   maxLength={128}
                   autoComplete="current-password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className={cn(fieldClass, 'pl-10')}
+                  className={cn(fieldClass, 'pl-10 pr-12')}
                 />
+                <div className="absolute right-0 top-0 flex h-full items-center">
+                  <PasswordToggle shown={showPassword} onToggle={() => setShowPassword(!showPassword)} />
+                </div>
               </div>
             </div>
 
@@ -246,7 +271,42 @@ function LoginForm(): React.ReactElement {
                 </>
               )}
             </Button>
+
+            {failures >= FAILURES_BEFORE_HELP && (
+              <div
+                role="status"
+                className="space-y-2 rounded-md border border-line bg-paper-2 p-3 dark:border-night-line dark:bg-night"
+              >
+                <p className="text-sm font-semibold text-ink dark:text-snow">Toujours bloqué ?</p>
+                <p className="text-xs leading-relaxed text-ink-2 dark:text-snow-2">
+                  Le plus simple est de choisir un nouveau mot de passe : nous envoyons un lien à
+                  l’adresse tapée ci-dessus.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  disabled={isLoading}
+                  onClick={() => void sendLink()}
+                >
+                  Nouveau mot de passe
+                </Button>
+                <div className="text-center">
+                  <AuthLink href="/contact">Demander de l’aide au club</AuthLink>
+                </div>
+              </div>
+            )}
           </form>
+        ) : linkSent ? (
+          <LinkSentPanel
+            key={linkSent.count}
+            email={linkSent.email}
+            sender={linkSent.sender}
+            resending={isLoading}
+            onResend={() => void sendLink()}
+            onSignIn={() => void continueAfterLink()}
+            onEditEmail={() => switchMode('activate')}
+          />
         ) : (
           /* ──── Tab 2 : First-Time Activation / Reset ──── */
           <form className="space-y-4" onSubmit={handleActivation}>

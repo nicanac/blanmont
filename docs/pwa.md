@@ -50,7 +50,8 @@ button stays (it hides inside the installed app).
 The installed app opens on `/mon-tableau` (manifest `start_url`; the manifest `id` stays `/`, so
 existing installs remain the same app). Inside the app the header logo leads there too. The page has
 no visible title block (an `sr-only` h1 stays); a tool icon next to the theme switch in the header
-(`CustomizeDashboardLink`, app only) opens the settings below, through the login for a guest.
+(`CustomizeDashboardLink`, app only, members only) opens the settings below. A guest has
+« Se connecter » in its place (`HeaderSignIn`), which comes back to the dashboard.
 
 | Piece | File |
 |---|---|

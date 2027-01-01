@@ -17,8 +17,9 @@
  */
 
 import { assertNotSimulating } from './simulation-guard';
+import { loginUrlAfterPassword, safeRedirectPath } from './safe-redirect';
 import { isPractising } from '@/app/lib/practice-club/mode';
-import { mailConfigured } from '@/app/lib/mail/send';
+import { mailConfigured, readSmtpConfig } from '@/app/lib/mail/send';
 import { sendSitePasswordEmail } from './site-password-email';
 
 export type PasswordEmailFailure = 'rate_limited' | 'not_configured' | 'failed';
@@ -107,14 +108,33 @@ export async function sendPasswordSetupEmail(
 }
 
 /**
+ * Address the password e-mail comes from, for the member to look for: the site's own sender, else
+ * Firebase's default one. Read from the settings only, never from how one send went, so that the
+ * answer is the same for a member and for a stranger. Null when neither is configured.
+ */
+export function passwordEmailSender(): string | null {
+  const from = readSmtpConfig()?.from;
+  if (from) return /<([^<>]+)>\s*$/.exec(from)?.[1].trim() ?? from;
+  const firebaseDomain = process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN?.trim();
+  return firebaseDomain ? `noreply@${firebaseDomain}` : null;
+}
+
+/**
  * Login page URL used as continue URL of the email: NEXT_PUBLIC_SITE_URL, else the request host
  * (https only, http on localhost). Null when unknown.
  */
-export function loginContinueUrl(host: string | null, forwardedProto: string | null): string | null {
+export function loginContinueUrl(
+  host: string | null,
+  forwardedProto: string | null,
+  /** Page the member was heading for: they reach it once signed in with the new password. */
+  redirectTo?: string | null
+): string | null {
+  const target = safeRedirectPath(redirectTo);
+  const loginPath = loginUrlAfterPassword(target);
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim() || '';
   if (configured) {
     try {
-      const url = new URL('/login', configured);
+      const url = new URL(loginPath, configured);
       if (url.protocol === 'https:' || url.protocol === 'http:') return url.toString();
     } catch {
       // Malformed env value: fall back to the request host.
@@ -124,5 +144,5 @@ export function loginContinueUrl(host: string | null, forwardedProto: string | n
   if (!cleanHost || !/^[a-z0-9.-]+(:\d+)?$/.test(cleanHost)) return null;
   const isLocal = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(cleanHost);
   const proto = isLocal && forwardedProto?.split(',')[0]?.trim() === 'https' ? 'https' : isLocal ? 'http' : 'https';
-  return `${proto}://${cleanHost}/login`;
+  return `${proto}://${cleanHost}${loginPath}`;
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { loginContinueUrl, sendPasswordSetupEmail } from '@/app/lib/auth/password-email';
+import { loginContinueUrl, passwordEmailSender, sendPasswordSetupEmail } from '@/app/lib/auth/password-email';
 import { LOGIN_FAILURE_MESSAGES, loginFailureFromFirebaseCode } from '@/app/lib/auth/login-messages';
 
 const ok = () => new Response(JSON.stringify({ kind: 'identitytoolkit#GetOobConfirmationCodeResponse' }), { status: 200 });
@@ -107,10 +107,10 @@ describe('loginContinueUrl', () => {
 
   it('uses the request host over https, http only on localhost', () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', '');
-    expect(loginContinueUrl('blanmont.nicode.eu', 'https')).toBe('https://blanmont.nicode.eu/login');
-    expect(loginContinueUrl('blanmont.nicode.eu', 'http')).toBe('https://blanmont.nicode.eu/login');
-    expect(loginContinueUrl('localhost:3000', 'http')).toBe('http://localhost:3000/login');
-    expect(loginContinueUrl('a.example, b.example', null)).toBe('https://a.example/login');
+    expect(loginContinueUrl('blanmont.nicode.eu', 'https')).toBe('https://blanmont.nicode.eu/login?motdepasse=choisi');
+    expect(loginContinueUrl('blanmont.nicode.eu', 'http')).toBe('https://blanmont.nicode.eu/login?motdepasse=choisi');
+    expect(loginContinueUrl('localhost:3000', 'http')).toBe('http://localhost:3000/login?motdepasse=choisi');
+    expect(loginContinueUrl('a.example, b.example', null)).toBe('https://a.example/login?motdepasse=choisi');
   });
 
   it('rejects a malformed host and prefers NEXT_PUBLIC_SITE_URL', () => {
@@ -118,7 +118,36 @@ describe('loginContinueUrl', () => {
     expect(loginContinueUrl('evil.example/path?x', 'https')).toBeNull();
     expect(loginContinueUrl(null, null)).toBeNull();
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://www.cyclo-blanmont.be');
-    expect(loginContinueUrl('blanmont.nicode.eu', 'https')).toBe('https://www.cyclo-blanmont.be/login');
+    expect(loginContinueUrl('blanmont.nicode.eu', 'https')).toBe('https://www.cyclo-blanmont.be/login?motdepasse=choisi');
+  });
+});
+
+describe('loginContinueUrl with a page to come back to', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('carries the page, and only a path of this site', () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', '');
+    expect(loginContinueUrl('a.example', 'https', '/sondage')).toBe('https://a.example/login?motdepasse=choisi&redirect=%2Fsondage');
+    expect(loginContinueUrl('a.example', 'https', '//evil.example')).toBe('https://a.example/login?motdepasse=choisi');
+    expect(loginContinueUrl('a.example', 'https', '/')).toBe('https://a.example/login?motdepasse=choisi');
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://b.example');
+    expect(loginContinueUrl('a.example', 'https', '/sondage')).toBe('https://b.example/login?motdepasse=choisi&redirect=%2Fsondage');
+  });
+});
+
+describe('passwordEmailSender', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('is the site address when it has a mail server, else the Firebase one', () => {
+    vi.stubEnv('SMTP_HOST', '');
+    vi.stubEnv('MAIL_FROM', '');
+    vi.stubEnv('NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN', 'demo.firebaseapp.com');
+    expect(passwordEmailSender()).toBe('noreply@demo.firebaseapp.com');
+    vi.stubEnv('SMTP_HOST', 'mail.example');
+    vi.stubEnv('MAIL_FROM', 'Club <no-reply@example.org>');
+    expect(passwordEmailSender()).toBe('no-reply@example.org');
+    vi.stubEnv('MAIL_FROM', 'no-reply@example.org');
+    expect(passwordEmailSender()).toBe('no-reply@example.org');
   });
 });
 

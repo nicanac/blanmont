@@ -51,7 +51,7 @@ describe('login context line (#331)', () => {
     expect(loginContextLine('/checkout?campaign=c1')).toBe('Connectez-vous pour finaliser votre commande.');
     expect(loginContextLine('/saturday-ride')).toBe('Connectez-vous pour voter le parcours de samedi.');
     expect(loginContextLine('/profile/pass')).toBe('Connectez-vous pour afficher votre pass membre.');
-    expect(loginContextLine('/some/other-page')).toBe('Connectez-vous pour accéder à cette page.');
+    expect(loginContextLine('/some/other-page')).toBe('Connectez-vous : vous reviendrez ensuite sur cette page.');
   });
 
   it('has no sentence without a safe redirect', () => {

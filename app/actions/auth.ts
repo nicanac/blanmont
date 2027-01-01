@@ -14,7 +14,7 @@ import { LoginSchema, AccountActivationSchema, safeValidate } from '../lib/valid
 import { recordActivity } from '../lib/logging/activityLogger';
 import type { LoginFailureReason } from '../lib/auth/login-messages';
 import { ensureMemberAccount, findMemberByEmail, normalizeEmail } from '../lib/auth/member-account';
-import { loginContinueUrl, sendPasswordSetupEmail } from '../lib/auth/password-email';
+import { loginContinueUrl, passwordEmailSender, sendPasswordSetupEmail } from '../lib/auth/password-email';
 
 const ACTIVATION_NEUTRAL_MESSAGE =
   "Si cette adresse est enregistrée dans l'annuaire du club, un email pour choisir votre mot de passe vient de partir. Il arrive en général en moins de 2 minutes : pensez à regarder dans vos spams ou courriers indésirables. Rien après 10 minutes ? Contactez un responsable du club.";
@@ -161,10 +161,10 @@ export async function getCurrentSessionUserAction(): Promise<SessionUser | null>
 }
 
 /** Login page of the site that served this request (continue URL of the email). */
-async function requestLoginUrl(): Promise<string | null> {
+async function requestLoginUrl(redirectTo?: string): Promise<string | null> {
   try {
     const h = await headers();
-    return loginContinueUrl(h.get('x-forwarded-host') ?? h.get('host'), h.get('x-forwarded-proto'));
+    return loginContinueUrl(h.get('x-forwarded-host') ?? h.get('host'), h.get('x-forwarded-proto'), redirectTo);
   } catch {
     return null; // Outside a request (tests): the email goes out without a continue URL.
   }
@@ -178,10 +178,14 @@ async function requestLoginUrl(): Promise<string | null> {
  * a failure is never silent. The link is never returned to the caller: only the owner of the
  * address receives it. An address outside the directory gets the same answer as a member's
  * (no member enumeration); only a failed send says so.
+ *
+ * `redirectTo`: the page the member was heading for; the emailed link leads back to it.
  */
-export async function requestAccountActivationAction(email: string): Promise<{
+export async function requestAccountActivationAction(email: string, redirectTo?: string): Promise<{
   success: boolean;
   message: string;
+  /** Address the e-mail comes from, for the member to look for. */
+  sender?: string | null;
 }> {
   const validation = safeValidate(AccountActivationSchema, { email: typeof email === 'string' ? email.trim() : email });
 
@@ -190,7 +194,7 @@ export async function requestAccountActivationAction(email: string): Promise<{
   }
 
   const normalizedEmail = normalizeEmail(validation.data.email);
-  const neutralSuccess = { success: true, message: ACTIVATION_NEUTRAL_MESSAGE };
+  const neutralSuccess = { success: true, message: ACTIVATION_NEUTRAL_MESSAGE, sender: passwordEmailSender() };
 
   try {
     // 1. The address must be a member's directory email.
@@ -212,7 +216,7 @@ export async function requestAccountActivationAction(email: string): Promise<{
     const account = await ensureMemberAccount(memberKey, memberData, 'activation');
 
     // 3. Firebase emails the link to the address (never returned here).
-    const mail = await sendPasswordSetupEmail(normalizedEmail, await requestLoginUrl());
+    const mail = await sendPasswordSetupEmail(normalizedEmail, await requestLoginUrl(typeof redirectTo === 'string' ? redirectTo : undefined));
     const memberUser = {
       isAuthenticated: false,
       userId: memberKey,

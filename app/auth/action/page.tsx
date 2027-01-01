@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '../../context/AuthContext';
 import { requestAccountActivationAction } from '../../actions';
+import { loginUrlFrom, redirectFromContinueUrl } from '../../lib/auth/safe-redirect';
 import {
   AuthCard,
   AuthHomeLink,
@@ -15,6 +16,7 @@ import {
 import Badge from '../../components/ui/Badge';
 import { Button, buttonVariants } from '../../components/ui/Button';
 import { Field } from '../../components/ui/Field';
+import { PasswordToggle } from '../../components/auth/PasswordToggle';
 import { PasswordStrengthMeter } from '../../components/auth/PasswordStrengthMeter';
 import {
   getFirebaseAuth,
@@ -31,8 +33,6 @@ import {
   ArrowPathIcon,
   SparklesIcon,
   ArrowRightIcon,
-  EyeIcon,
-  EyeSlashIcon,
   ShieldCheckIcon,
 } from '@heroicons/react/24/outline';
 
@@ -48,6 +48,8 @@ function AuthActionHandler(): React.ReactElement {
 
   const mode = searchParams.get('mode') || 'resetPassword';
   const oobCode = searchParams.get('oobCode') || '';
+  // The page the member was heading for when they asked for the link (the weekend poll, for instance).
+  const target = redirectFromContinueUrl(searchParams.get('continueUrl'));
 
   const [status, setStatus] = useState<ActionStatus>('verifying');
   const [email, setEmail] = useState('');
@@ -135,7 +137,7 @@ function AuthActionHandler(): React.ReactElement {
           const loggedIn = await login(email, newPassword);
           if (loggedIn) {
             setTimeout(() => {
-              router.push('/');
+              router.push(target);
             }, 1800);
             return;
           }
@@ -145,12 +147,21 @@ function AuthActionHandler(): React.ReactElement {
       }
 
       setTimeout(() => {
-        router.push('/login');
+        router.push(loginUrlFrom(target));
       }, 2200);
     } catch (err: unknown) {
       console.error('Password reset failed:', err);
-      setErrorMessage((err instanceof Error && err.message) || 'Une erreur est survenue lors de l\'enregistrement du mot de passe.');
       setIsSubmitting(false);
+      const code = (err as { code?: unknown } | null)?.code;
+      if (code === 'auth/expired-action-code' || code === 'auth/invalid-action-code') {
+        setStatus('expired');
+        return;
+      }
+      setErrorMessage(
+        code === 'auth/weak-password'
+          ? 'Ce mot de passe est trop simple. Choisissez-en un plus long.'
+          : 'Le mot de passe n’a pas pu être enregistré. Vérifiez votre connexion et réessayez.'
+      );
     }
   };
 
@@ -169,7 +180,7 @@ function AuthActionHandler(): React.ReactElement {
       }
 
       // The server prepares the account and has Firebase email the link (never returned here).
-      const result = await requestAccountActivationAction(recoveryEmail.trim());
+      const result = await requestAccountActivationAction(recoveryEmail.trim(), target);
       if (result.success) {
         setRecoverySuccess(result.message);
       } else {
@@ -237,20 +248,7 @@ function AuthActionHandler(): React.ReactElement {
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="Minimum 6 caractères"
-              trailing={
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-                  className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center p-2 text-ink-3 transition-colors hover:text-ink dark:text-snow-3 dark:hover:text-white"
-                >
-                  {showPassword ? (
-                    <EyeSlashIcon className="h-4 w-4" aria-hidden="true" />
-                  ) : (
-                    <EyeIcon className="h-4 w-4" aria-hidden="true" />
-                  )}
-                </button>
-              }
+              trailing={<PasswordToggle shown={showPassword} onToggle={() => setShowPassword(!showPassword)} />}
             />
             <PasswordStrengthMeter id="new-password-strength" password={newPassword} className="-mt-2" />
 
@@ -372,8 +370,8 @@ function AuthActionHandler(): React.ReactElement {
               Votre compte est maintenant actif. Connexion automatique en cours…
             </p>
           </div>
-          <Link href="/" className={buttonVariants({ size: 'lg' })}>
-            <span>Accéder au club</span>
+          <Link href={target} className={buttonVariants({ size: 'lg' })}>
+            <span>{target === '/' ? 'Accéder au club' : 'Continuer'}</span>
             <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
           </Link>
         </AuthCard>

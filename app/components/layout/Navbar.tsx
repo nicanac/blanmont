@@ -34,6 +34,7 @@ import { useIsStandalone } from '@/app/hooks/useIsStandalone';
 import { useUnreadMessages } from '@/app/hooks/useUnreadMessages';
 import DesktopClubMenu from './navbar/DesktopClubMenu';
 import DesktopAccountMenu from './navbar/DesktopAccountMenu';
+import HeaderSignIn from './navbar/HeaderSignIn';
 import MobileNavDrawer from './navbar/MobileNavDrawer';
 import { isPracticePath } from '@/app/lib/brevet/paths';
 import { isCurrentPath, LiveDot, navLinkBase } from './navbar/NavbarPrimitives';
@@ -52,7 +53,9 @@ export default function Navbar(): React.ReactElement {
 /** The header itself, for the member the auth context says. */
 export function SiteHeader({ pathname }: { pathname: string | null }): React.ReactElement {
   const isApp = useIsStandalone();
-  const { user, logout, isAuthenticated, isAdmin } = useAuth();
+  const { user, logout, isAuthenticated, isAdmin, isLoading } = useAuth();
+  // Known visitor: never while the session is still being read, or a member would see « Se connecter » flash by.
+  const isVisitor = !isLoading && !isAuthenticated;
   const unreadMessages = useUnreadMessages(isAuthenticated);
   const accountNavigation: NavItem[] = userNavigation.map((item) =>
     item.href === '/messages' ? { ...item, badge: unreadMessages } : item
@@ -171,10 +174,12 @@ export function SiteHeader({ pathname }: { pathname: string | null }): React.Rea
                 </div>
 
                 <div className="-mr-2 flex shrink-0 items-center gap-1 xl:hidden">
-                  <InstallAppButton variant="nav" />
+                  {/* A visitor's way in comes first: on a small phone the two others stay in the footer. */}
+                  {isVisitor && <HeaderSignIn pathname={pathname} />}
+                  <InstallAppButton variant="nav" className={isVisitor ? 'max-[23.74rem]:hidden' : undefined} />
                   <HeaderCart />
                   <CustomizeDashboardLink isAuthenticated={isAuthenticated} />
-                  <ThemeToggle variant="icon" />
+                  <ThemeToggle variant="icon" className={isVisitor ? 'max-[27.99rem]:hidden' : undefined} />
                   <PopoverButton className="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-ink transition-colors hover:bg-paper-2 focus:outline-none focus-visible:outline-2 dark:text-snow dark:hover:bg-night-3">
                     <span className="sr-only">
                       {open ? 'Fermer le menu principal' : 'Ouvrir le menu principal'}
