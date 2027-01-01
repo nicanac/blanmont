@@ -13,7 +13,7 @@
  */
 
 import { assertNotSimulating } from './simulation-guard';
-import { loginUrlFor, safeRedirectPath } from './safe-redirect';
+import { loginUrlAfterPassword, safeRedirectPath } from './safe-redirect';
 import { isPractising } from '@/app/lib/practice-club/mode';
 
 export type PasswordEmailFailure = 'rate_limited' | 'not_configured' | 'failed';
@@ -101,11 +101,11 @@ export async function sendPasswordSetupEmail(
 export function loginContinueUrl(
   host: string | null,
   forwardedProto: string | null,
-  /** Page the member was heading for: /auth/action sends them there once the password is chosen. */
+  /** Page the member was heading for: they reach it once signed in with the new password. */
   redirectTo?: string | null
 ): string | null {
   const target = safeRedirectPath(redirectTo);
-  const loginPath = target === '/' ? '/login' : loginUrlFor(target);
+  const loginPath = loginUrlAfterPassword(target);
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim() || '';
   if (configured) {
     try {

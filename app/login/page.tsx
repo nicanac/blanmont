@@ -18,7 +18,7 @@ import { PasswordToggle } from '../components/auth/PasswordToggle';
 import { LinkSentPanel } from '../components/auth/LinkSentPanel';
 import { getCurrentSessionUserAction, requestAccountActivationAction } from '../actions';
 import { LOGIN_FAILURE_MESSAGES } from '../lib/auth/login-messages';
-import { safeRedirectPath } from '../lib/auth/safe-redirect';
+import { PASSWORD_CHOSEN_PARAM, safeRedirectPath } from '../lib/auth/safe-redirect';
 import { loginContextLine } from '../lib/auth/login-context';
 import {
   LockClosedIcon,
@@ -139,7 +139,10 @@ function LoginForm(): React.ReactElement {
     switchMode('login');
   };
 
-  const contextLine = loginContextLine(searchParams.get('redirect'));
+  // Back from Firebase's own page, where the e-mail link lets members choose their password.
+  const contextLine = searchParams.has(PASSWORD_CHOSEN_PARAM)
+    ? 'Votre mot de passe est enregistré. Connectez-vous avec.'
+    : loginContextLine(searchParams.get('redirect'));
   const switchMode = (next: AuthMode): void => {
     setMode(next);
     setError('');

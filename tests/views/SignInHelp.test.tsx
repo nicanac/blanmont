@@ -97,6 +97,14 @@ describe('login page', () => {
   });
 });
 
+describe('back from the page where the password was chosen', () => {
+  it('says the password is saved and what is left to do', () => {
+    m.query = 'motdepasse=choisi&redirect=%2Fsondage';
+    render(<LoginPage />);
+    expect(screen.getByTestId('login-context')).toHaveTextContent('Votre mot de passe est enregistré. Connectez-vous avec.');
+  });
+});
+
 describe('« Regardez vos e-mails »', () => {
   const askForLink = async (): Promise<void> => {
     render(<LoginPage />);

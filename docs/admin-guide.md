@@ -69,7 +69,7 @@ L'**adresse email de la fiche membre est l'identifiant de connexion**. Sans emai
 2. Le serveur prépare son compte de connexion (créé s'il n'existe pas, déplacé sur la nouvelle adresse si un admin a changé l'email de la fiche, relié à la fiche) puis demande à Firebase d'envoyer l'email « choisir votre mot de passe ».
 3. Expéditeur : `noreply@blanmont-c11e3.firebaseapp.com`. L'email arrive en général en moins de 2 minutes ; **il tombe souvent dans les spams** (Hotmail/Outlook, Proximus/Skynet, Telenet).
 4. La page de connexion passe à l'écran **« Regardez vos e-mails »** : l'expéditeur à chercher, le dossier des spams, et un bouton pour renvoyer l'e-mail après une minute.
-5. Le membre clique sur le lien, choisit son mot de passe, est connecté, et revient à la page qu'il voulait ouvrir au départ (le sondage par exemple). Ce retour demande que le domaine du site soit autorisé dans Firebase, voir les réglages plus bas.
+5. Le membre clique sur le lien, choisit son mot de passe sur la page de Firebase, puis revient à la page de connexion du site, qui lui dit que son mot de passe est enregistré. Une fois connecté, il arrive sur la page qu'il voulait ouvrir au départ (le sondage par exemple). Ce retour demande que le domaine du site soit autorisé dans Firebase, voir les réglages plus bas.
 
 Après deux connexions refusées, la page de connexion propose elle-même d'envoyer ce lien, ou d'écrire au club.
 
@@ -95,7 +95,7 @@ Le tableau de bord (`/admin`, administrateurs) montre **« Bloqués à la connex
 
 #### Réglages Firebase (console, propriétaire du projet)
 - **Authentication → Settings → Authorized domains** : ajouter `blanmont.nicode.eu` (et `cyclo-blanmont.be`, `www.cyclo-blanmont.be` au passage de domaine). Sans cela, le lien de l'email ouvre la page de Firebase au lieu de revenir sur le site (l'email part quand même).
-- **Authentication → Templates → Password reset** : langue française, et « Customize action URL » → `https://blanmont.nicode.eu/auth/action` pour que le membre choisisse son mot de passe sur le site et soit connecté directement.
+- **Authentication → Templates → Password reset** : langue française. Ne pas compter sur « Customize action URL » : Google refuse ce réglage pour ce projet, dans la console comme par l'API (`EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`, constaté le 01/01/2027). Le lien de l'email ouvre donc la page de Firebase, où le membre choisit son mot de passe, puis revient à la page de connexion du site.
 
 ---
 

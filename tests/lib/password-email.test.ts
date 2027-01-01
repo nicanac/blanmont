@@ -106,10 +106,10 @@ describe('loginContinueUrl', () => {
 
   it('uses the request host over https, http only on localhost', () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', '');
-    expect(loginContinueUrl('blanmont.nicode.eu', 'https')).toBe('https://blanmont.nicode.eu/login');
-    expect(loginContinueUrl('blanmont.nicode.eu', 'http')).toBe('https://blanmont.nicode.eu/login');
-    expect(loginContinueUrl('localhost:3000', 'http')).toBe('http://localhost:3000/login');
-    expect(loginContinueUrl('a.example, b.example', null)).toBe('https://a.example/login');
+    expect(loginContinueUrl('blanmont.nicode.eu', 'https')).toBe('https://blanmont.nicode.eu/login?motdepasse=choisi');
+    expect(loginContinueUrl('blanmont.nicode.eu', 'http')).toBe('https://blanmont.nicode.eu/login?motdepasse=choisi');
+    expect(loginContinueUrl('localhost:3000', 'http')).toBe('http://localhost:3000/login?motdepasse=choisi');
+    expect(loginContinueUrl('a.example, b.example', null)).toBe('https://a.example/login?motdepasse=choisi');
   });
 
   it('rejects a malformed host and prefers NEXT_PUBLIC_SITE_URL', () => {
@@ -117,7 +117,7 @@ describe('loginContinueUrl', () => {
     expect(loginContinueUrl('evil.example/path?x', 'https')).toBeNull();
     expect(loginContinueUrl(null, null)).toBeNull();
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://www.cyclo-blanmont.be');
-    expect(loginContinueUrl('blanmont.nicode.eu', 'https')).toBe('https://www.cyclo-blanmont.be/login');
+    expect(loginContinueUrl('blanmont.nicode.eu', 'https')).toBe('https://www.cyclo-blanmont.be/login?motdepasse=choisi');
   });
 });
 
@@ -126,11 +126,11 @@ describe('loginContinueUrl with a page to come back to', () => {
 
   it('carries the page, and only a path of this site', () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', '');
-    expect(loginContinueUrl('a.example', 'https', '/sondage')).toBe('https://a.example/login?redirect=%2Fsondage');
-    expect(loginContinueUrl('a.example', 'https', '//evil.example')).toBe('https://a.example/login');
-    expect(loginContinueUrl('a.example', 'https', '/')).toBe('https://a.example/login');
+    expect(loginContinueUrl('a.example', 'https', '/sondage')).toBe('https://a.example/login?motdepasse=choisi&redirect=%2Fsondage');
+    expect(loginContinueUrl('a.example', 'https', '//evil.example')).toBe('https://a.example/login?motdepasse=choisi');
+    expect(loginContinueUrl('a.example', 'https', '/')).toBe('https://a.example/login?motdepasse=choisi');
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://b.example');
-    expect(loginContinueUrl('a.example', 'https', '/sondage')).toBe('https://b.example/login?redirect=%2Fsondage');
+    expect(loginContinueUrl('a.example', 'https', '/sondage')).toBe('https://b.example/login?motdepasse=choisi&redirect=%2Fsondage');
   });
 });
 

@@ -20,6 +20,16 @@ export function safeRedirectPath(raw: string | null | undefined, fallback = '/')
   return raw;
 }
 
+/** Query parameter of the login URL for a member coming back from Firebase's « choose your password » page. */
+export const PASSWORD_CHOSEN_PARAM = 'motdepasse';
+
+/** Login URL printed in the password e-mail: says the password is chosen, and keeps the page wanted. */
+export function loginUrlAfterPassword(target: string): string {
+  const params = new URLSearchParams({ [PASSWORD_CHOSEN_PARAM]: 'choisi' });
+  if (target !== '/') params.set('redirect', target);
+  return `/login?${params.toString()}`;
+}
+
 /**
  * Where to go after choosing a password, from the `continueUrl` Firebase hands back to
  * /auth/action (our own login URL, see loginContinueUrl). Only its `redirect` path is used, never

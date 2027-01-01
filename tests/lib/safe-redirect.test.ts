@@ -57,6 +57,7 @@ describe('loginUrlFrom (« Se connecter » of the header)', () => {
 describe('redirectFromContinueUrl (/auth/action)', () => {
   it('reads the page the member was heading for', () => {
     expect(redirectFromContinueUrl('https://club.example/login?redirect=%2Fsondage')).toBe('/sondage');
+    expect(redirectFromContinueUrl('https://club.example/login?motdepasse=choisi&redirect=%2Fsondage')).toBe('/sondage');
   });
 
   it.each([
