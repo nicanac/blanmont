@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { clubSegment, metres, type LatLon } from '@/app/lib/garmin-ride-tracks';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { clubSegment, garminRideTracks, metres, type LatLon } from '@/app/lib/garmin-ride-tracks';
 
 const PLACE: LatLon = [50.62302, 4.64223];
 const KM_LAT = 1 / 110.574;
@@ -82,5 +82,34 @@ describe('clubSegment', () => {
   it('refuses missing timestamps', () => {
     const pts = day(80);
     expect(clubSegment(pts, null, '2026-11-14T12:30:00', 80)).toBeNull();
+  });
+});
+
+describe('garminRideTracks', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('asks for every ride in small groups, so that each answer stays under the 2 MB cache limit', async () => {
+    vi.stubEnv('GARMIN_API_TOKEN', 'test');
+    const rides = Array.from({ length: 30 }, (_, i) => ({
+      isoDate: new Date(Date.UTC(2026, 2, 1 + i)).toISOString().slice(0, 10),
+      distance: 60,
+    }));
+    const groups: string[][] = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const ids = new URL(url).searchParams.get('ids');
+      if (ids) groups.push(ids.split(','));
+      const data = ids
+        ? []
+        : rides.map((r, i) => ({ activity_id: i + 1, start_time_local: `${r.isoDate}T07:41:12`, type_key: 'road_biking', distance_m: 60000 }));
+      return { ok: true, json: async () => ({ data }) };
+    }));
+
+    await garminRideTracks(2026, rides);
+
+    expect(Math.max(...groups.map((g) => g.length))).toBeLessThanOrEqual(8);
+    expect(groups.flat().map(Number).sort((a, b) => a - b)).toEqual(rides.map((_, i) => i + 1));
   });
 });
