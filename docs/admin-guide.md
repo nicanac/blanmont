@@ -88,7 +88,7 @@ Si Firebase refuse l'envoi (quota, panne), le membre voit un message d'erreur au
 
 #### Réglages Firebase (console, propriétaire du projet)
 - **Authentication → Settings → Authorized domains** : ajouter `blanmont.nicode.eu` (et `cyclo-blanmont.be`, `www.cyclo-blanmont.be` au passage de domaine). Sans cela, le lien de l'email ouvre la page de Firebase au lieu de revenir sur le site (l'email part quand même).
-- **Authentication → Templates → Password reset** : langue française, et « Customize action URL » → `https://blanmont.nicode.eu/auth/action` pour que le membre choisisse son mot de passe sur le site et soit connecté directement.
+- **Authentication → Templates → Password reset** : langue française. Ne pas compter sur « Customize action URL » : Google refuse ce réglage pour ce projet, dans la console comme par l'API (`EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`, constaté le 01/01/2027). Le lien de l'email ouvre donc la page de Firebase, où le membre choisit son mot de passe, puis revient à la page de connexion du site.
 
 ---
 
