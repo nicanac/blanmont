@@ -33,6 +33,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.171.0] - 2027-01-01
+
+### Added
+- feat(admin): « Inviter à se connecter » writes the e-mail that tells a new member how to sign in (#666) (`2f30d2d2`)
 ## [0.170.0] - 2027-01-01
 
 ### Added
