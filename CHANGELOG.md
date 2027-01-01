@@ -37,6 +37,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.173.1] - 2027-01-01
+
+### Chores
+- chore(deploy): a release reuses the installed dependencies, so updates go live faster and use less disk (#670) (`33dc1265`)
 ## [0.173.0] - 2027-01-01
 
 ### Added
