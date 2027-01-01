@@ -35,6 +35,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.172.1] - 2027-01-01
+
+### Chores
+- docs(admin): one page lists every e-mail of the site, when it leaves, how Resend, DNS and Firebase are set up, and what to check when one does not arrive (#668) (`c399665d`)
 ## [0.172.0] - 2027-01-01
 
 ### Added
