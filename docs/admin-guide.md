@@ -68,7 +68,10 @@ L'**adresse email de la fiche membre est l'identifiant de connexion**. Sans emai
 1. Le membre ouvre **`/login`**, onglet **« 1ère connexion »** (ou « Oublié ? »), et saisit l'adresse de sa fiche.
 2. Le serveur prépare son compte de connexion (créé s'il n'existe pas, déplacé sur la nouvelle adresse si un admin a changé l'email de la fiche, relié à la fiche) puis demande à Firebase d'envoyer l'email « choisir votre mot de passe ».
 3. Expéditeur : `noreply@blanmont-c11e3.firebaseapp.com`. L'email arrive en général en moins de 2 minutes ; **il tombe souvent dans les spams** (Hotmail/Outlook, Proximus/Skynet, Telenet).
-4. Le membre clique sur le lien, choisit son mot de passe, puis se connecte.
+4. La page de connexion passe à l'écran **« Regardez vos e-mails »** : l'expéditeur à chercher, le dossier des spams, et un bouton pour renvoyer l'e-mail après une minute.
+5. Le membre clique sur le lien, choisit son mot de passe, est connecté, et revient à la page qu'il voulait ouvrir au départ (le sondage par exemple). Ce retour demande que le domaine du site soit autorisé dans Firebase, voir les réglages plus bas.
+
+Après deux connexions refusées, la page de connexion propose elle-même d'envoyer ce lien, ou d'écrire au club.
 
 Si Firebase refuse l'envoi (quota, panne), le membre voit un message d'erreur au lieu d'un faux « c'est parti », et l'échec est journalisé (`auth:activation_email_failed`, page Journal d'activité).
 
@@ -77,6 +80,10 @@ Si Firebase refuse l'envoi (quota, panne), le membre voit un message d'erreur au
 2. La page affiche l'**identifiant de connexion** (l'email de la fiche). Saisissez un mot de passe temporaire (6 caractères minimum) et validez.
 3. Ça marche même si le membre ne s'est **jamais** connecté : le compte est créé et relié à la fiche. L'écran de confirmation rappelle l'email à transmettre avec le mot de passe.
 4. Refus possibles : fiche sans email (ajoutez-le), adresse déjà utilisée par la fiche d'un autre membre (un email = un seul compte, donnez une adresse personnelle), compte du propriétaire du site (lui seul peut le changer).
+
+#### Savoir qui est bloqué
+
+Le tableau de bord (`/admin`, administrateurs) montre **« Bloqués à la connexion »** quand, sur les 30 derniers jours, un membre a demandé un lien ou s'est fait refuser trois fois, sans jamais réussir à se connecter depuis. Il apparaît une demi-heure après son dernier essai, et disparaît dès qu'il se connecte ou qu'un responsable lui donne un mot de passe. Le bouton à côté de son nom ouvre la méthode B. Code : `app/lib/auth/blocked-access.ts`, lu dans le journal d'activité.
 
 #### Messages de la page de connexion
 
@@ -87,8 +94,8 @@ Si Firebase refuse l'envoi (quota, panne), le membre voit un message d'erreur au
 | « …n'est relié à aucune fiche membre » | Le mot de passe est bon mais aucune fiche n'a cet email | Corriger l'email de la fiche, puis méthode B |
 
 #### Réglages Firebase (console, propriétaire du projet)
-- **Authentication → Settings → Authorized domains** : ajouter `blanmont.vercel.app` (et `cyclo-blanmont.be`, `www.cyclo-blanmont.be` au passage de domaine). Sans cela, le lien de l'email ouvre la page de Firebase au lieu de revenir sur le site (l'email part quand même).
-- **Authentication → Templates → Password reset** : langue française, et « Customize action URL » → `https://blanmont.vercel.app/auth/action` pour que le membre choisisse son mot de passe sur le site et soit connecté directement.
+- **Authentication → Settings → Authorized domains** : ajouter `blanmont.nicode.eu` (et `cyclo-blanmont.be`, `www.cyclo-blanmont.be` au passage de domaine). Sans cela, le lien de l'email ouvre la page de Firebase au lieu de revenir sur le site (l'email part quand même).
+- **Authentication → Templates → Password reset** : langue française, et « Customize action URL » → `https://blanmont.nicode.eu/auth/action` pour que le membre choisisse son mot de passe sur le site et soit connecté directement.
 
 ---
 

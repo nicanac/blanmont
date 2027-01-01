@@ -19,6 +19,7 @@ export const DASHBOARD_ZONE_LABELS: Record<DashboardZone, string> = {
 export const DASHBOARD_SECTION_IDS = [
   'onboarding',
   'priority',
+  'blocked-access',
   'peloton',
   'upcoming-rides',
   'recent-posts',
@@ -41,6 +42,7 @@ export interface DashboardSectionMeta {
 export const DASHBOARD_SECTIONS: Record<DashboardSectionId, DashboardSectionMeta> = {
   onboarding: { title: 'Démarrage du club', hint: 'Liste de mise en route', zone: 'top' },
   priority: { title: "Points d'attention", hint: 'Ce qui attend une action', zone: 'top' },
+  'blocked-access': { title: 'Bloqués à la connexion', hint: 'Membres qui n’arrivent pas à se connecter', zone: 'top' },
   peloton: { title: 'Peloton du week-end', hint: 'Sondage, inscrits et groupes', zone: 'main' },
   'upcoming-rides': { title: 'Prochaines sorties', hint: 'Feuille de route et traces GPX', zone: 'main' },
   'recent-posts': { title: 'Articles & médias', hint: 'Derniers articles et galeries', zone: 'main' },

@@ -142,7 +142,7 @@ describe('Customisable Quartier Général', () => {
       vi.advanceTimersByTime(700);
     });
     const saved = mocks.save.mock.calls.at(-1)![0];
-    expect(saved.zones.top).toEqual(['onboarding', 'priority', 'equipment']);
+    expect(saved.zones.top).toEqual(['onboarding', 'priority', 'blocked-access', 'equipment']);
     expect(saved.zones.main[0]).toBe('upcoming-rides');
     expect(saved.hidden).toEqual(['geodetic']);
   });

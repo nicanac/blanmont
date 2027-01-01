@@ -14,7 +14,8 @@ import { getOpenCampaign } from '@/app/lib/firebase/equipment-campaigns';
 import { listBankTransactions } from '@/app/lib/firebase/bank-transactions';
 import { getTraceCatalogue } from '@/app/lib/firebase/traces';
 import { getPhotoAlbums } from '@/app/lib/firebase/galleries';
-import { getActivityLogs } from '@/app/lib/logging/activityLogger';
+import { getActivityLogs, getActivityLogsSince } from '@/app/lib/logging/activityLogger';
+import { BLOCKED_ACCESS_DAYS, findBlockedMembers, type BlockedMember } from '@/app/lib/auth/blocked-access';
 import { listReports } from '@/app/lib/feedback/reports';
 import { getAffiliationRequests } from '@/app/lib/firebase/affiliation';
 import { getPossibleCarresCount, parseDateInfo } from '@/app/lib/carreVert';
@@ -109,6 +110,8 @@ export interface AdminDashboardData extends DashboardCoreData {
   seasonEventsCount: number;
   possibleCarres: number;
   recentLogs: ActivityLog[];
+  /** Members who asked for access or tried to sign in over the last weeks, and never got in. */
+  blockedMembers: BlockedMember[];
   actionableCount: number;
   /** "À traiter": count, age of the oldest item and link per kind, the oldest first. */
   todoLedger: TodoRow[];
@@ -219,6 +222,14 @@ async function loadDashboardCoreData(): Promise<DashboardCoreData> {
   };
 }
 
+async function loadBlockedMembers(): Promise<BlockedMember[]> {
+  const [logs, members] = await Promise.all([
+    getActivityLogsSince(Date.now() - BLOCKED_ACCESS_DAYS * 86_400_000),
+    getMembers(),
+  ]);
+  return findBlockedMembers(logs, members);
+}
+
 export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
   const [
     { data: core, route: nextRideRoute },
@@ -231,6 +242,7 @@ export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
     recentLogs,
     reports,
     affiliationRequests,
+    blockedMembers,
   ] = await Promise.all([
     // The route plate needs the next ride, so it is resolved right behind the core data.
     loadDashboardCoreData().then(async (data) => ({ data, route: await loadRideRoute(data.nextRide) })),
@@ -243,6 +255,10 @@ export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
     getActivityLogs({ limit: 5 }).catch(() => []),
     listReports().catch(() => []),
     getAffiliationRequests().catch(() => []),
+    loadBlockedMembers().catch((error: unknown) => {
+      console.error('[dashboard] blocked members unavailable:', error);
+      return [] as BlockedMember[];
+    }),
   ]);
 
   const pendingOrdersCount = orders.filter((o) => o.status === 'pending').length;
@@ -315,6 +331,7 @@ export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
     seasonEventsCount,
     possibleCarres,
     recentLogs: recentLogs.slice(0, 5),
+    blockedMembers,
     actionableCount,
     todoLedger,
     nextRideRoute,
