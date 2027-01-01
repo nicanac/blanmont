@@ -38,6 +38,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.174.1] - 2027-01-01
+
+### Changed
+- perf(annee): the year page keeps the courses of the rides in its cache instead of downloading them again at each visit (`edd675e1`)
 ## [0.174.0] - 2027-01-01
 
 ### Added
