@@ -87,8 +87,8 @@ Si Firebase refuse l'envoi (quota, panne), le membre voit un message d'erreur au
 | « …n'est relié à aucune fiche membre » | Le mot de passe est bon mais aucune fiche n'a cet email | Corriger l'email de la fiche, puis méthode B |
 
 #### Réglages Firebase (console, propriétaire du projet)
-- **Authentication → Settings → Authorized domains** : ajouter `blanmont.vercel.app` (et `cyclo-blanmont.be`, `www.cyclo-blanmont.be` au passage de domaine). Sans cela, le lien de l'email ouvre la page de Firebase au lieu de revenir sur le site (l'email part quand même).
-- **Authentication → Templates → Password reset** : langue française, et « Customize action URL » → `https://blanmont.vercel.app/auth/action` pour que le membre choisisse son mot de passe sur le site et soit connecté directement.
+- **Authentication → Settings → Authorized domains** : ajouter `blanmont.nicode.eu` (et `cyclo-blanmont.be`, `www.cyclo-blanmont.be` au passage de domaine). Sans cela, le lien de l'email ouvre la page de Firebase au lieu de revenir sur le site (l'email part quand même).
+- **Authentication → Templates → Password reset** : langue française, et « Customize action URL » → `https://blanmont.nicode.eu/auth/action` pour que le membre choisisse son mot de passe sur le site et soit connecté directement.
 
 ---
 
