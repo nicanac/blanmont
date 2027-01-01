@@ -1,4 +1,4 @@
-import { getActiveRides, getTraces, getVotes } from './firebase';
+import { getActiveRides, getTraceSummaries, getVotes } from './firebase';
 import { getCalendarEvents } from './firebase/calendar';
 import { getSaturdayRideSettings } from './firebase/saturday-ride-settings';
 import {
@@ -40,7 +40,7 @@ export async function loadSaturdayRideVoteData(options?: {
 
   const [explicitRides, catalogTraces, calendarEvents] = await Promise.all([
     getActiveRides(),
-    getTraces(),
+    getTraceSummaries(),
     options?.events ? Promise.resolve(options.events) : getCalendarEvents(),
   ]);
 

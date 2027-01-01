@@ -4,6 +4,8 @@ import {
   getTrace,
   getTraces,
   getTraceCatalogue,
+  getTraceSummaries,
+  SUMMARY_LINE_POINTS,
   getTracesSchema,
   createTrace,
   updateTrace,
@@ -15,6 +17,8 @@ import {
   revalidateTracesCache,
   revalidateTraceCache,
 } from '@/app/lib/firebase/traces';
+import polyline from '@mapbox/polyline';
+import { MAX_PATH_POINTS, sheetPath } from '@/app/lib/year-review';
 import * as adminModule from '@/app/lib/firebase/admin';
 import * as clientModule from '@/app/lib/firebase/client';
 import * as mapImageModule from '@/app/lib/trace-map-image';
@@ -191,6 +195,38 @@ describe('Firebase Traces Service (app/lib/firebase/traces.ts)', () => {
       global.fetch = fetchMock;
       await getKomootImage('https://www.komoot.com/tour/slow');
       expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+    });
+  });
+
+  describe('getTraceSummaries', () => {
+    const read = (value: Record<string, unknown>): void => {
+      const snapshot = { exists: () => true, forEach: (cb: (item: any) => void) => cb({ key: 't1', val: () => value }) };
+      vi.spyOn(adminModule, 'getAdminDatabase').mockReturnValue({ ref: () => ({ once: async () => snapshot }) } as any);
+    };
+
+    it('draws the year sheet exactly like the full line, whatever its length', async () => {
+      expect(SUMMARY_LINE_POINTS).toBe(MAX_PATH_POINTS);
+      for (const length of [2, 179, 180, 181, 500, 1234, 4999]) {
+        const line = polyline.encode(Array.from({ length }, (_, i) => [50.5 + Math.sin(i / 90) / 10, 4.6 + i / 20000]));
+        read({ name: 'T', distance: 80, surface: 'Road', quality: 3, description: '', polyline: line });
+        const [summary] = await getTraceSummaries();
+        expect(sheetPath(summary.polyline), `${length} points`).toEqual(sheetPath(line));
+      }
+    });
+
+    it('keeps what matches a ride with its route, and leaves the heavy parts behind', async () => {
+      const heavy = { gpxContent: 'x'.repeat(50_000), elevationProfile: Array.from({ length: 200 }, (_, i) => [i, 100]), photoPreviews: ['a'] };
+      read({ name: 'Boucle', distance: 80, elevation: 600, surface: 'Road', quality: 3, description: 'd', gpxUrl: 'https://g/1', ...heavy });
+      const [summary] = await getTraceSummaries();
+      expect(summary).toMatchObject({ id: 't1', name: 'Boucle', distance: 80, elevation: 600, gpxUrl: 'https://g/1' });
+      expect(Object.keys(summary)).not.toEqual(expect.arrayContaining(['gpxContent']));
+      expect(JSON.stringify(summary).length).toBeLessThan(600);
+    });
+
+    it('returns an empty list when the database fails', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      vi.spyOn(adminModule, 'getAdminDatabase').mockImplementation(() => { throw new Error('down'); });
+      expect(await getTraceSummaries()).toEqual([]);
     });
   });
 

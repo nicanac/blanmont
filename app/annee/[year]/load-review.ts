@@ -3,7 +3,7 @@ import {
   getCalendarEvents,
   getLeaderboardEntries,
   getMembers,
-  getTraces,
+  getTraceSummaries,
 } from '@/app/lib/firebase';
 import { getAllAttendance } from '@/app/lib/firebase/attendance';
 import { getAllRides, getAllVotes } from '@/app/lib/firebase/saturday-ride';
@@ -19,7 +19,7 @@ export async function loadYearReview(year: number): Promise<YearReview> {
     safe(getLeaderboardEntries()),
     safe(getCalendarEvents()),
     safe(getAllAttendance()),
-    safe(getTraces()),
+    safe(getTraceSummaries()),
     safe(getMembers()),
     safe(getAllRides()),
     safe(getAllVotes()),
