@@ -11,7 +11,7 @@ State checked on 2027-01-01. What could not be checked from the code is listed i
 
 - The site sends **two** e-mails by itself: the password link and the end-of-ride list.
 - Both go out over SMTP through **Resend**, from the domain `blanmont.nicode.eu`.
-- A **second mail service**, once its settings are in production, sends whatever Resend refuses.
+- A **second mail service**, a send-only mail server on the club's own server, sends whatever Resend refuses.
 - **Firebase** sends the password link only when the site could not.
 - Every e-mail is written in the journal, and the dashboard (`/admin`) shows those that did not leave.
 - Every other « e-mail » button opens the officer's or the member's own mail program.
@@ -113,14 +113,14 @@ the service's own log.
 | Service | Free plan | Beyond |
 |---|---|---|
 | Resend | 100 a day (midnight to midnight UTC), 3,000 a month | The message is refused with an error, and leaves through the second service |
-| Brevo, as an example of a second service | [300 a day](https://help.brevo.com/hc/en-us/articles/208580669) | Up to 1,000 messages wait in a queue |
+| The club's own server | No daily limit: one message every 13 seconds, about 6,600 a day | The rest waits in its queue, which survives a restart. When a mail server says « not now », it tries again for 2 days |
 
 Resend's [paid plan](https://resend.com/pricing) ($20 a month, 50,000 e-mails) has no daily limit. Resend documents the
 refusal for its API; its answer over SMTP is not documented, but any refusal triggers the second service.
 
 Busiest day expected: on 31 December 2026, the busiest day of the first week, the journal counted 10 password links.
 If every member of a 100-member club asks for a link on the day of a ride, that makes about 120 messages: more than
-Resend's free day, less than Resend and a 300-a-day service together. The dashboard shows the day's count from 70% of the limit
+Resend's free day. The rest leaves through the second service. The dashboard shows the day's count from 70% of the limit
 (`MAIL_DAILY_LIMIT`, 100 by default). It counts this site only, not another project on the same Resend account.
 
 ## The setup
@@ -142,19 +142,28 @@ at most 3 domains. Resend may pause an account over 4% of bounces or 0.08% of sp
 
 ### The second service
 
-Any provider with an SMTP server will do, as long as it is not Resend. To set it up:
+A mail server (Postfix) that only sends, on the same server as the site. It is not open to the internet, asks for a
+password, and accepts one sender: `no-reply@blanmont.nicode.eu`. It signs each message with its own DKIM key
+(selector `vps`), which was made there and never leaves it.
 
-1. Create the account, add the domain `blanmont.nicode.eu`, and copy the DNS records it gives into the zone
-   `nicode.eu`. Keep Resend's records: both sets live side by side, and there must be only one `_dmarc` record.
-2. Wait until the provider shows the domain as verified, then create an SMTP key.
-3. Turn click tracking off if the provider offers it: it rewrites the password link.
-4. Add the `SMTP_BACKUP_*` variables below in Dokploy and redeploy.
-5. Test it: put a wrong `SMTP_PASS` for a moment, redeploy, ask for a password link with your own address. The
-   journal must say « E-mail parti par le service de secours ». Put the right key back and redeploy.
+What to know:
 
-With Brevo: server `smtp-relay.brevo.com`, port 465 with TLS, user and **SMTP key** (not an API key) from
-[its SMTP page](https://app.brevo.com/settings/keys/smtp). Its free plan adds a « Sent with Brevo » mark, and a new
-account may have to ask the support to open transactional sending.
+- « E-mail parti par le service de secours » in the journal means that this server **took** the message. Its own log
+  says what the recipient's mail server answered. When an address refuses a message for good, a notice without its
+  content goes to `MAIL_REPLY_TO`.
+- It has no history as a sender, so its first messages can land in spam. On 2027-01-01 a bare-text test went to
+  Gmail's spam, and the real password e-mail to the inbox, with SPF, DKIM and DMARC all passing. Not tried: Outlook.
+  Resend stays the first service for that reason.
+- It shares the site's server: an outage of that server stops both, and then nobody can ask for a link either.
+
+To replace it with a provider (any SMTP server except Resend's): add the domain `blanmont.nicode.eu` there, copy its
+DNS records next to the others (a single `_dmarc`), turn click tracking off because it rewrites the password link, put
+its values in `SMTP_BACKUP_*` and redeploy.
+
+Rehearsed on the live site on 2027-01-01: with Resend unreachable, the password link left through the second service and
+was in Gmail's inbox a few seconds later. To do it again: in Dokploy, change only `SMTP_HOST` to
+`smtp.resend.invalid` (the key stays untouched), reload the app (no build needed, about 15 seconds), ask for a password
+link with your own address, and read the journal. Then put `smtp.resend.com` back and reload again.
 
 ### DNS (zone `nicode.eu`, at Hostinger)
 
@@ -163,6 +172,8 @@ account may have to ask the support to open transactional sending.
 | `resend._domainkey.blanmont` | TXT | DKIM: signs the e-mails as coming from the domain |
 | `send.blanmont` | CNAME to Resend | Return path: SPF and bounces |
 | `rsend.blanmont` | CNAME to Resend | Points to Resend's own sending servers; its public documentation does not describe this name |
+| `vps._domainkey.blanmont` | TXT | DKIM of the second service |
+| `blanmont` | TXT `v=spf1 ip4:… ~all` | SPF of the second service: the address of the club's server. Resend does not use it: its SPF is under `send.blanmont` |
 | `_dmarc.blanmont` | TXT `v=DMARC1; p=none` | DMARC: observes only, blocks nothing |
 
 Deleting one of them can send the e-mails to spam or stop them. `blanmont.nicode.eu` has no MX record: it receives
