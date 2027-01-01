@@ -82,9 +82,10 @@ export async function sendMail(message: MailMessage): Promise<MailResult> {
       socketTimeout: 20_000,
     });
     // One message with every recipient in Bcc: members' addresses are not shown to each other.
+    // "To" needs an address that exists: a no-reply sender has no mailbox and bounces every time.
     await transport.sendMail({
       from: config.from,
-      to: config.from,
+      to: config.replyTo ?? config.from,
       bcc: to,
       ...(config.replyTo ? { replyTo: config.replyTo } : {}),
       subject: message.subject,
