@@ -3,9 +3,16 @@
 # Dokploy builds this file; Traefik routes port 3000.
 # Public build-time vars (NEXT_PUBLIC_*) are passed via Docker buildArgs; runtime secrets
 # (FIREBASE_SERVICE_ACCOUNT_KEY, VAPID_PRIVATE_KEY, CRON_SECRET, ...) are injected by Dokploy env.
-FROM node:24-bookworm-slim AS deps
+# Each release bumps "version" in package.json, which used to invalidate the npm ci layer (and store a new copy of
+# node_modules) on every deploy. This stage drops it, so npm ci reruns only when the dependencies change.
+FROM node:24-bookworm-slim AS manifest
 WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
+RUN node -e "const fs=require('fs');for(const f of ['package.json','package-lock.json']){const j=JSON.parse(fs.readFileSync(f,'utf8'));delete j.version;if(j.packages&&j.packages[''])delete j.packages[''].version;fs.writeFileSync(f,JSON.stringify(j,null,2))}"
+
+FROM node:24-bookworm-slim AS deps
+WORKDIR /app
+COPY --from=manifest /app/ ./
 RUN npm ci --no-audit --no-fund
 
 FROM node:24-bookworm-slim AS build
