@@ -13,6 +13,7 @@
  */
 
 import { assertNotSimulating } from './simulation-guard';
+import { loginUrlFor, safeRedirectPath } from './safe-redirect';
 import { isPractising } from '@/app/lib/practice-club/mode';
 
 export type PasswordEmailFailure = 'rate_limited' | 'not_configured' | 'failed';
@@ -97,11 +98,18 @@ export async function sendPasswordSetupEmail(
  * Login page URL used as continue URL of the email: NEXT_PUBLIC_SITE_URL, else the request host
  * (https only, http on localhost). Null when unknown.
  */
-export function loginContinueUrl(host: string | null, forwardedProto: string | null): string | null {
+export function loginContinueUrl(
+  host: string | null,
+  forwardedProto: string | null,
+  /** Page the member was heading for: /auth/action sends them there once the password is chosen. */
+  redirectTo?: string | null
+): string | null {
+  const target = safeRedirectPath(redirectTo);
+  const loginPath = target === '/' ? '/login' : loginUrlFor(target);
   const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim() || '';
   if (configured) {
     try {
-      const url = new URL('/login', configured);
+      const url = new URL(loginPath, configured);
       if (url.protocol === 'https:' || url.protocol === 'http:') return url.toString();
     } catch {
       // Malformed env value: fall back to the request host.
@@ -111,5 +119,5 @@ export function loginContinueUrl(host: string | null, forwardedProto: string | n
   if (!cleanHost || !/^[a-z0-9.-]+(:\d+)?$/.test(cleanHost)) return null;
   const isLocal = /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(cleanHost);
   const proto = isLocal && forwardedProto?.split(',')[0]?.trim() === 'https' ? 'https' : isLocal ? 'http' : 'https';
-  return `${proto}://${cleanHost}/login`;
+  return `${proto}://${cleanHost}${loginPath}`;
 }

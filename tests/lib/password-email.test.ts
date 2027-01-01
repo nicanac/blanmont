@@ -121,6 +121,19 @@ describe('loginContinueUrl', () => {
   });
 });
 
+describe('loginContinueUrl with a page to come back to', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('carries the page, and only a path of this site', () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', '');
+    expect(loginContinueUrl('a.example', 'https', '/sondage')).toBe('https://a.example/login?redirect=%2Fsondage');
+    expect(loginContinueUrl('a.example', 'https', '//evil.example')).toBe('https://a.example/login');
+    expect(loginContinueUrl('a.example', 'https', '/')).toBe('https://a.example/login');
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://b.example');
+    expect(loginContinueUrl('a.example', 'https', '/sondage')).toBe('https://b.example/login?redirect=%2Fsondage');
+  });
+});
+
 describe('login failure messages', () => {
   it('maps Firebase codes to reasons and never sends a wrong password back to "first login" alone', () => {
     expect(loginFailureFromFirebaseCode('auth/invalid-credential')).toBe('invalid_credentials');

@@ -161,10 +161,10 @@ export async function getCurrentSessionUserAction(): Promise<SessionUser | null>
 }
 
 /** Login page of the site that served this request (continue URL of the email). */
-async function requestLoginUrl(): Promise<string | null> {
+async function requestLoginUrl(redirectTo?: string): Promise<string | null> {
   try {
     const h = await headers();
-    return loginContinueUrl(h.get('x-forwarded-host') ?? h.get('host'), h.get('x-forwarded-proto'));
+    return loginContinueUrl(h.get('x-forwarded-host') ?? h.get('host'), h.get('x-forwarded-proto'), redirectTo);
   } catch {
     return null; // Outside a request (tests): the email goes out without a continue URL.
   }
@@ -178,8 +178,10 @@ async function requestLoginUrl(): Promise<string | null> {
  * a failure is never silent. The link is never returned to the caller: only the owner of the
  * address receives it. An address outside the directory gets the same answer as a member's
  * (no member enumeration); only a failed send says so.
+ *
+ * `redirectTo`: the page the member was heading for; the emailed link leads back to it.
  */
-export async function requestAccountActivationAction(email: string): Promise<{
+export async function requestAccountActivationAction(email: string, redirectTo?: string): Promise<{
   success: boolean;
   message: string;
 }> {
@@ -212,7 +214,7 @@ export async function requestAccountActivationAction(email: string): Promise<{
     const account = await ensureMemberAccount(memberKey, memberData, 'activation');
 
     // 3. Firebase emails the link to the address (never returned here).
-    const mail = await sendPasswordSetupEmail(normalizedEmail, await requestLoginUrl());
+    const mail = await sendPasswordSetupEmail(normalizedEmail, await requestLoginUrl(typeof redirectTo === 'string' ? redirectTo : undefined));
     const memberUser = {
       isAuthenticated: false,
       userId: memberKey,
