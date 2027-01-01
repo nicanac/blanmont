@@ -1,5 +1,9 @@
 /**
- * Server-side sending of Firebase's "choose your password" email (password reset template).
+ * Server-side sending of the "choose your password" email.
+ *
+ * With an SMTP server configured, the site sends it itself and the link opens /auth/action
+ * (./site-password-email). Without one, or when that send fails, Firebase sends its own email
+ * (password reset template), described below.
  *
  * Why on the server: the browser call used to pass `${window.location.origin}/login` as continue URL.
  * blanmont.vercel.app is not an authorized domain of the Firebase project, so Firebase answered
@@ -15,6 +19,8 @@
 import { assertNotSimulating } from './simulation-guard';
 import { loginUrlAfterPassword, safeRedirectPath } from './safe-redirect';
 import { isPractising } from '@/app/lib/practice-club/mode';
+import { mailConfigured, readSmtpConfig } from '@/app/lib/mail/send';
+import { sendSitePasswordEmail } from './site-password-email';
 
 export type PasswordEmailFailure = 'rate_limited' | 'not_configured' | 'failed';
 
@@ -66,7 +72,7 @@ async function requestResetEmail(
 }
 
 /**
- * Asks Firebase to email the password link to `email` (the account must exist).
+ * Emails the password link to `email` (the account must exist): from the site, else from Firebase.
  * Never throws: network errors come back as `{ sent: false, reason: 'failed' }`.
  */
 export async function sendPasswordSetupEmail(
@@ -74,6 +80,13 @@ export async function sendPasswordSetupEmail(
   continueUrl: string | null
 ): Promise<PasswordEmailResult> {
   if (isPractising()) return { sent: true, continueUrl };
+
+  if (mailConfigured()) {
+    const outcome = await sendSitePasswordEmail(email, continueUrl);
+    if (outcome === 'sent') return { sent: true, continueUrl };
+    if (outcome === 'rate_limited') return { sent: false, reason: 'rate_limited', code: 'SITE_EMAIL_LIMIT' };
+  }
+
   const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
   if (!apiKey) return { sent: false, reason: 'not_configured', code: 'MISSING_API_KEY' };
 
@@ -92,6 +105,18 @@ export async function sendPasswordSetupEmail(
   } catch (error) {
     return { sent: false, reason: 'failed', code: error instanceof Error ? error.name : 'UNKNOWN' };
   }
+}
+
+/**
+ * Address the password e-mail comes from, for the member to look for: the site's own sender, else
+ * Firebase's default one. Read from the settings only, never from how one send went, so that the
+ * answer is the same for a member and for a stranger. Null when neither is configured.
+ */
+export function passwordEmailSender(): string | null {
+  const from = readSmtpConfig()?.from;
+  if (from) return /<([^<>]+)>\s*$/.exec(from)?.[1].trim() ?? from;
+  const firebaseDomain = process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN?.trim();
+  return firebaseDomain ? `noreply@${firebaseDomain}` : null;
 }
 
 /**

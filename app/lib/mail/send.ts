@@ -19,6 +19,11 @@ export interface MailMessage {
   subject: string;
   text: string;
   html: string;
+  /**
+   * The message is for its one recipient only (a password link): it is addressed to them and no copy
+   * goes anywhere else. Otherwise the visible "To" is the club's reply address, which gets a copy.
+   */
+  personal?: boolean;
 }
 
 export type MailResult =
@@ -70,6 +75,9 @@ export async function sendMail(message: MailMessage): Promise<MailResult> {
 
   const to = [...new Set(message.to.map((address) => address.trim()).filter(Boolean))];
   if (to.length === 0) return { sent: false, reason: 'no-recipient' };
+  if (message.personal && to.length > 1) {
+    return { sent: false, reason: 'failed', error: 'A personal message has one recipient' };
+  }
 
   try {
     const transport = nodemailer.createTransport({
@@ -81,12 +89,11 @@ export async function sendMail(message: MailMessage): Promise<MailResult> {
       greetingTimeout: 10_000,
       socketTimeout: 20_000,
     });
-    // One message with every recipient in Bcc: members' addresses are not shown to each other.
+    // Unless it is personal, one message with every recipient in Bcc: members' addresses are not shown to each other.
     // "To" needs an address that exists: a no-reply sender has no mailbox and bounces every time.
     await transport.sendMail({
       from: config.from,
-      to: config.replyTo ?? config.from,
-      bcc: to,
+      ...(message.personal ? { to } : { to: config.replyTo ?? config.from, bcc: to }),
       ...(config.replyTo ? { replyTo: config.replyTo } : {}),
       subject: message.subject,
       text: message.text,

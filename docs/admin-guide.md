@@ -66,14 +66,14 @@ L'**adresse email de la fiche membre est l'identifiant de connexion**. Sans emai
 
 #### Méthode A — Lien par email *(recommandé)*
 1. Le membre ouvre **`/login`**, onglet **« 1ère connexion »** (ou « Oublié ? »), et saisit l'adresse de sa fiche.
-2. Le serveur prépare son compte de connexion (créé s'il n'existe pas, déplacé sur la nouvelle adresse si un admin a changé l'email de la fiche, relié à la fiche) puis demande à Firebase d'envoyer l'email « choisir votre mot de passe ».
-3. Expéditeur : `noreply@blanmont-c11e3.firebaseapp.com`. L'email arrive en général en moins de 2 minutes ; **il tombe souvent dans les spams** (Hotmail/Outlook, Proximus/Skynet, Telenet).
+2. Le serveur prépare son compte de connexion (créé s'il n'existe pas, déplacé sur la nouvelle adresse si un admin a changé l'email de la fiche, relié à la fiche) puis envoie l'email « choisir votre mot de passe ». Le site l'envoie lui-même dès qu'un serveur d'envoi est configuré ; sinon, ou si cet envoi échoue, c'est Firebase qui l'envoie.
+3. Expéditeur : l'adresse `MAIL_FROM` du site, ou `noreply@blanmont-c11e3.firebaseapp.com` quand c'est Firebase qui envoie. L'email arrive en général en moins de 2 minutes ; **il tombe souvent dans les spams** (Hotmail/Outlook, Proximus/Skynet, Telenet).
 4. La page de connexion passe à l'écran **« Regardez vos e-mails »** : l'expéditeur à chercher, le dossier des spams, et un bouton pour renvoyer l'e-mail après une minute.
-5. Le membre clique sur le lien, choisit son mot de passe sur la page de Firebase, puis revient à la page de connexion du site, qui lui dit que son mot de passe est enregistré. Une fois connecté, il arrive sur la page qu'il voulait ouvrir au départ (le sondage par exemple). Ce retour demande que le domaine du site soit autorisé dans Firebase, voir les réglages plus bas.
+5. Le membre clique sur le lien, choisit son mot de passe, et arrive sur la page qu'il voulait ouvrir au départ (le sondage par exemple). Avec l'email du site, il est connecté directement. Avec celui de Firebase, il revient d'abord à la page de connexion, qui lui dit que son mot de passe est enregistré.
 
 Après deux connexions refusées, la page de connexion propose elle-même d'envoyer ce lien, ou d'écrire au club.
 
-Si Firebase refuse l'envoi (quota, panne), le membre voit un message d'erreur au lieu d'un faux « c'est parti », et l'échec est journalisé (`auth:activation_email_failed`, page Journal d'activité).
+Le site envoie au plus un lien par minute et cinq par heure à la même adresse. Si l'envoi échoue aussi chez Firebase (quota, panne), le membre voit un message d'erreur au lieu d'un faux « c'est parti », et l'échec est journalisé (`auth:activation_email_failed`, page Journal d'activité).
 
 #### Méthode B — Mot de passe donné par un responsable *(si l'email n'arrive pas)*
 1. **`/admin/members`** → le membre → **Réinitialiser le mot de passe** (`/admin/members/[id]/reset-password`).
@@ -95,7 +95,10 @@ Le tableau de bord (`/admin`, administrateurs) montre **« Bloqués à la connex
 
 #### Réglages Firebase (console, propriétaire du projet)
 - **Authentication → Settings → Authorized domains** : ajouter `blanmont.nicode.eu` (et `cyclo-blanmont.be`, `www.cyclo-blanmont.be` au passage de domaine). Sans cela, le lien de l'email ouvre la page de Firebase au lieu de revenir sur le site (l'email part quand même).
-- **Authentication → Templates → Password reset** : langue française. Ne pas compter sur « Customize action URL » : Google refuse ce réglage pour ce projet, dans la console comme par l'API (`EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`, constaté le 01/01/2027). Le lien de l'email ouvre donc la page de Firebase, où le membre choisit son mot de passe, puis revient à la page de connexion du site.
+- **Authentication → Templates → Password reset** : langue française. Ce modèle ne sert que si Firebase envoie l'email. « Customize action URL » est refusé par Google pour ce projet, dans la console comme par l'API (`EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`, constaté le 01/01/2027) : le lien de cet email-là ouvre la page de Firebase, puis revient à la page de connexion.
+
+#### Envoi par le site (serveur, propriétaire du projet)
+Avec `SMTP_HOST` et `MAIL_FROM` ([docs/database.md](database.md) §2), le lien ouvre `/auth/action` sur le site : le membre y choisit son mot de passe et est connecté directement. L'adresse du lien vient de `NEXT_PUBLIC_SITE_URL`. Cet email part au membre seul, sans copie à l'adresse de réponse du club. Laissez le suivi des clics désactivé chez le fournisseur : il réécrit le lien.
 
 ---
 

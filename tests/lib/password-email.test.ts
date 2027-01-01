@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { loginContinueUrl, sendPasswordSetupEmail } from '@/app/lib/auth/password-email';
+import { loginContinueUrl, passwordEmailSender, sendPasswordSetupEmail } from '@/app/lib/auth/password-email';
 import { LOGIN_FAILURE_MESSAGES, loginFailureFromFirebaseCode } from '@/app/lib/auth/login-messages';
 
 const ok = () => new Response(JSON.stringify({ kind: 'identitytoolkit#GetOobConfirmationCodeResponse' }), { status: 200 });
@@ -12,6 +12,7 @@ describe('sendPasswordSetupEmail', () => {
   beforeEach(() => {
     vi.stubEnv('NEXT_PUBLIC_FIREBASE_API_KEY', 'web-key');
     vi.stubEnv('FIREBASE_AUTH_EMULATOR_HOST', '');
+    vi.stubEnv('SMTP_HOST', ''); // no mail server: Firebase sends
     fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
   });
@@ -131,6 +132,22 @@ describe('loginContinueUrl with a page to come back to', () => {
     expect(loginContinueUrl('a.example', 'https', '/')).toBe('https://a.example/login?motdepasse=choisi');
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://b.example');
     expect(loginContinueUrl('a.example', 'https', '/sondage')).toBe('https://b.example/login?motdepasse=choisi&redirect=%2Fsondage');
+  });
+});
+
+describe('passwordEmailSender', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('is the site address when it has a mail server, else the Firebase one', () => {
+    vi.stubEnv('SMTP_HOST', '');
+    vi.stubEnv('MAIL_FROM', '');
+    vi.stubEnv('NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN', 'demo.firebaseapp.com');
+    expect(passwordEmailSender()).toBe('noreply@demo.firebaseapp.com');
+    vi.stubEnv('SMTP_HOST', 'mail.example');
+    vi.stubEnv('MAIL_FROM', 'Club <no-reply@example.org>');
+    expect(passwordEmailSender()).toBe('no-reply@example.org');
+    vi.stubEnv('MAIL_FROM', 'no-reply@example.org');
+    expect(passwordEmailSender()).toBe('no-reply@example.org');
   });
 });
 

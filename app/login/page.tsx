@@ -46,8 +46,8 @@ function LoginForm(): React.ReactElement {
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [failures, setFailures] = useState(0);
-  /** Address the password link was asked for, and how many times. */
-  const [linkSent, setLinkSent] = useState<{ email: string; count: number } | null>(null);
+  /** Address the password link was asked for, who sends it, and how many times. */
+  const [linkSent, setLinkSent] = useState<{ email: string; sender: string | null; count: number } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   // Sync mode with URL query if present (e.g. /login?mode=activate)
@@ -109,7 +109,7 @@ function LoginForm(): React.ReactElement {
       if (result.success) {
         setMode('activate');
         setFailures(0);
-        setLinkSent((previous) => ({ email: address, count: (previous?.count ?? 0) + 1 }));
+        setLinkSent((previous) => ({ email: address, sender: result.sender ?? null, count: (previous?.count ?? 0) + 1 }));
       } else {
         setError(result.message || 'Impossible d\'envoyer le lien d\'activation.');
       }
@@ -301,6 +301,7 @@ function LoginForm(): React.ReactElement {
           <LinkSentPanel
             key={linkSent.count}
             email={linkSent.email}
+            sender={linkSent.sender}
             resending={isLoading}
             onResend={() => void sendLink()}
             onSignIn={() => void continueAfterLink()}

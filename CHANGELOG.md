@@ -30,6 +30,16 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+
+## [0.169.0] - 2027-01-01
+
+### Added
+- feat(auth): the e-mail to choose a password comes from the club and opens the club's own page (#663) (`6010765a`)
+## [0.168.3] - 2027-01-01
+
+### Changed
+- perf(firebase): a route page reads only its own reviews and an article page only its own article, instead of the whole list (#665) (`7ce9345d`)
 ## [0.168.2] - 2027-01-01
 
 ### Fixed

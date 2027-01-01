@@ -46,13 +46,24 @@ describe('requestAccountActivationAction', () => {
     expect(send).toHaveBeenCalledWith('bruyere.nicolas@gmail.com', null);
   });
 
+  it('names the sender to look for, the same for a member and a stranger', async () => {
+    vi.stubEnv('SMTP_HOST', 'mail.example');
+    vi.stubEnv('MAIL_FROM', 'Club <no-reply@example.org>');
+    fakeAdminAuth();
+    fakeMembersDb(MEMBERS);
+    const stranger = await requestAccountActivationAction('stranger@external.com');
+    const member = await requestAccountActivationAction('laurent@blanmont.be');
+    expect(stranger.sender).toBe('no-reply@example.org');
+    expect(member).toEqual(stranger);
+  });
+
   it('creates and links the account of a member who never logged in, then emails the link from the server', async () => {
     const { api } = fakeAdminAuth();
     const db = fakeMembersDb(MEMBERS);
 
     const res = await requestAccountActivationAction('laurent@blanmont.be');
 
-    expect(res).toEqual({ success: true, message: expect.stringContaining('spams') });
+    expect(res).toEqual({ success: true, message: expect.stringContaining('spams'), sender: null });
     // The link never reaches the caller: Firebase emails it to the address owner
     expect(JSON.stringify(res)).not.toMatch(/oobCode|https?:|\/auth\/action/);
     expect(api.createUser).toHaveBeenCalledWith({

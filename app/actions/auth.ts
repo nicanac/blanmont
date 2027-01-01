@@ -14,7 +14,7 @@ import { LoginSchema, AccountActivationSchema, safeValidate } from '../lib/valid
 import { recordActivity } from '../lib/logging/activityLogger';
 import type { LoginFailureReason } from '../lib/auth/login-messages';
 import { ensureMemberAccount, findMemberByEmail, normalizeEmail } from '../lib/auth/member-account';
-import { loginContinueUrl, sendPasswordSetupEmail } from '../lib/auth/password-email';
+import { loginContinueUrl, passwordEmailSender, sendPasswordSetupEmail } from '../lib/auth/password-email';
 
 const ACTIVATION_NEUTRAL_MESSAGE =
   "Si cette adresse est enregistrée dans l'annuaire du club, un email pour choisir votre mot de passe vient de partir. Il arrive en général en moins de 2 minutes : pensez à regarder dans vos spams ou courriers indésirables. Rien après 10 minutes ? Contactez un responsable du club.";
@@ -184,6 +184,8 @@ async function requestLoginUrl(redirectTo?: string): Promise<string | null> {
 export async function requestAccountActivationAction(email: string, redirectTo?: string): Promise<{
   success: boolean;
   message: string;
+  /** Address the e-mail comes from, for the member to look for. */
+  sender?: string | null;
 }> {
   const validation = safeValidate(AccountActivationSchema, { email: typeof email === 'string' ? email.trim() : email });
 
@@ -192,7 +194,7 @@ export async function requestAccountActivationAction(email: string, redirectTo?:
   }
 
   const normalizedEmail = normalizeEmail(validation.data.email);
-  const neutralSuccess = { success: true, message: ACTIVATION_NEUTRAL_MESSAGE };
+  const neutralSuccess = { success: true, message: ACTIVATION_NEUTRAL_MESSAGE, sender: passwordEmailSender() };
 
   try {
     // 1. The address must be a member's directory email.

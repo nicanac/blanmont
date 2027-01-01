@@ -49,7 +49,7 @@ const press = (name: string | RegExp): void => {
 beforeEach(() => {
   vi.clearAllMocks();
   m.query = '';
-  m.activate.mockResolvedValue({ success: true, message: 'ok' });
+  m.activate.mockResolvedValue({ success: true, message: 'ok', sender: 'no-reply@club.example' });
   m.session.mockResolvedValue(null);
   m.confirm.mockResolvedValue(undefined);
 });
@@ -118,6 +118,7 @@ describe('« Regardez vos e-mails »', () => {
     await askForLink();
     expect(screen.getByText('ana@example.be')).toBeInTheDocument();
     expect(screen.getByText(/spams/)).toBeInTheDocument();
+    expect(screen.getByText('no-reply@club.example')).toBeInTheDocument();
     expect(screen.queryByLabelText('Adresse e-mail du membre')).toBeNull();
     expect(screen.getByRole('button', { name: /Renvoyer dans 60 s/ })).toBeDisabled();
 

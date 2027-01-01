@@ -10,6 +10,7 @@ import { SITE_URL } from '../constants/site';
 import { ROUTES } from '../constants/routes';
 import { checkIsAdmin, getAdminEmails, normalizeRoles, roleRank } from '../constants/roles';
 import { formatFrenchDate } from '../utils/date';
+import { escapeHtml } from './mail/escape-html';
 
 /** What `attendance/<eventId>/endMail` holds once the email has been sent. */
 export interface EndMailRecord {
@@ -81,15 +82,6 @@ export function eventEndRecipients(
   }
   adminEmails.forEach(add);
   return [...addresses].sort();
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 const byName = (a: { name: string }, b: { name: string }): number =>

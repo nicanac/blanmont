@@ -3,10 +3,9 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowPathIcon, EnvelopeOpenIcon } from '@heroicons/react/24/outline';
 import { Button } from '../ui/Button';
-import { PASSWORD_EMAIL_SENDER } from '@/app/lib/auth/password-email-sender';
 import { AuthLink, authLinkButtonClass } from './AuthShell';
 
-/** Firebase refuses a second e-mail sent too soon: the button waits this long. */
+/** A second e-mail within the minute is refused (site-password-email.ts, and Firebase): the button waits this long. */
 export const RESEND_DELAY_S = 60;
 
 /**
@@ -16,12 +15,15 @@ export const RESEND_DELAY_S = 60;
  */
 export function LinkSentPanel({
   email,
+  sender,
   resending,
   onResend,
   onSignIn,
   onEditEmail,
 }: {
   email: string;
+  /** Address the e-mail comes from; null hides the line. */
+  sender: string | null;
   resending: boolean;
   onResend: () => void;
   onSignIn: () => void;
@@ -49,12 +51,12 @@ export function LinkSentPanel({
       </div>
 
       <dl className="space-y-2 border-y border-line py-3 text-sm dark:border-night-line">
-        {PASSWORD_EMAIL_SENDER && (
+        {sender && (
           <div>
             <dt className="font-narrow text-xs font-bold uppercase tracking-[0.08em] text-ink-3 dark:text-snow-3">
               Expéditeur
             </dt>
-            <dd className="break-all text-ink dark:text-snow">{PASSWORD_EMAIL_SENDER}</dd>
+            <dd className="break-all text-ink dark:text-snow">{sender}</dd>
           </div>
         )}
         <div>
