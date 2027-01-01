@@ -110,6 +110,21 @@ describe('sendMail', () => {
     );
   });
 
+  it('addresses a personal message to its one recipient, with no copy to the club', async () => {
+    vi.stubEnv('SMTP_HOST', 'mail.example');
+    vi.stubEnv('MAIL_FROM', 'Club <no-reply@example.org>');
+    vi.stubEnv('MAIL_REPLY_TO', 'secretaire@example.org');
+    sendMailFn.mockResolvedValue({});
+
+    expect(await sendMail({ ...message, to: ['a@club.be'], personal: true })).toEqual({ sent: true, recipients: 1 });
+    expect(sendMailFn.mock.calls[0][0]).toMatchObject({ to: ['a@club.be'], replyTo: 'secretaire@example.org' });
+    expect(sendMailFn.mock.calls[0][0]).not.toHaveProperty('bcc');
+
+    sendMailFn.mockClear();
+    expect(await sendMail({ ...message, personal: true })).toMatchObject({ sent: false, reason: 'failed' });
+    expect(sendMailFn).not.toHaveBeenCalled();
+  });
+
   it('refuses an empty recipient list', async () => {
     vi.stubEnv('SMTP_HOST', 'mail.example');
     vi.stubEnv('MAIL_FROM', 'no-reply@example.org');
