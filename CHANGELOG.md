@@ -34,6 +34,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 
 
+
+## [0.172.0] - 2027-01-01
+
+### Added
+- feat(auth): the site's e-mails are printed like the club's map sheet, readable on a phone and at night (`abc2e03c`)
+- feat(auth): members change their password from their profile, without an e-mail (`9f3d0960`)
 ## [0.171.0] - 2027-01-01
 
 ### Added
