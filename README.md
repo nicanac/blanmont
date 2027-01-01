@@ -47,6 +47,7 @@ Sidereal Satellite is the digital hub for the **Club de Blanmont**. It provides 
 - [docs/database.md](docs/database.md) — Comprehensive guide on database architecture, schemas, and scripts.
 - [DESIGN.md](DESIGN.md) — Design tokens, color palette, typography, and styling standards.
 - [docs/admin-guide.md](docs/admin-guide.md) — Administration onboarding, permissions, and security.
+- [docs/emails.md](docs/emails.md) — Every e-mail around the site, when and how it is sent, the Resend, DNS and Firebase setup.
 - [docs/validation.md](docs/validation.md) — Input validation schemas with Zod.
 - [docs/code-review.md](docs/code-review.md) — Code quality audits and checklists.
 - [PRODUCT.md](PRODUCT.md) — Product vision and target personas.

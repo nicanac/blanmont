@@ -105,9 +105,7 @@ Sur **`/profile`**, carte **« Mot de passe »** : le membre tape l'actuel puis 
 #### Envoi par le site (serveur, propriétaire du projet)
 Avec `SMTP_HOST` et `MAIL_FROM` ([docs/database.md](database.md) §2), le lien ouvre `/auth/action` sur le site : le membre y choisit son mot de passe et est connecté directement. L'adresse du lien vient de `NEXT_PUBLIC_SITE_URL`. Cet email part au membre seul, sans copie à l'adresse de réponse du club. Laissez le suivi des clics désactivé chez le fournisseur : il réécrit le lien.
 
-Avec Resend (domaine `blanmont.nicode.eu`) : `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=465`, `SMTP_SECURE=true`, `SMTP_USER=resend`, `SMTP_PASS` = une clé d'API Resend limitée à l'envoi, `MAIL_FROM=Club de Blanmont <no-reply@blanmont.nicode.eu>` et `MAIL_REPLY_TO` = une vraie boîte du club.
-
-La mise en page de tous les emails du site est dans `app/lib/mail/email-sheet.ts` : bandeau de carte (`public/email/entete.jpg`, imprimé par `scripts/build-email-header.mjs`), couleurs du système de design, version de nuit, texte seul pour les messageries qui bloquent le HTML.
+Les réglages de Resend, du DNS et de Firebase, la liste de tous les emails et la marche à suivre quand un email n'arrive pas : [docs/emails.md](emails.md).
 
 ---
 
