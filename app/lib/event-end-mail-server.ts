@@ -110,7 +110,7 @@ export async function sendEventEndMail(
     riders,
     missing,
   });
-  const result = await sendMail({ to, ...message });
+  const result = await sendMail({ to, ...message, kind: 'ride-end', ref: eventId });
 
   if (!result.sent) {
     // Give the claim back so the next trigger (or a click) can try again; a failed resend keeps the earlier send on record.

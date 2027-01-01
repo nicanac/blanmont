@@ -7,6 +7,7 @@ import { SITE_URL } from '@/app/constants/site';
 import { sendPasswordSetupEmail } from '@/app/lib/auth/password-email';
 import { buildPasswordMessage, resetPasswordEmailLimit, sitePasswordLink } from '@/app/lib/auth/site-password-email';
 import { loginUrlAfterPassword, redirectFromContinueUrl } from '@/app/lib/auth/safe-redirect';
+import { _clearMockLogs, getActivityLogsSince } from '@/app/lib/logging/activityLogger';
 import * as adminModule from '@/app/lib/firebase/admin';
 
 const FIREBASE_LINK = 'https://demo.firebaseapp.com/__/auth/action?mode=resetPassword&oobCode=CODE-1&apiKey=k&lang=fr';
@@ -102,6 +103,21 @@ describe('the password email sent by the site', () => {
     expect(log).toContain('ECONNREFUSED');
     expect(log).toContain('auth/internal-error');
     expect(log).not.toContain('CODE-1');
+  });
+
+  it('writes in the journal who sent it in the end', async () => {
+    _clearMockLogs();
+    await sendPasswordSetupEmail(MEMBER, LOGIN);
+    sendMailFn.mockRejectedValueOnce(new Error('daily quota'));
+    await sendPasswordSetupEmail('paul@club.be', LOGIN);
+
+    const lines = (await getActivityLogsSince(0)).filter((l) => l.action.startsWith('mail:'));
+    expect(lines.map((l) => [l.action, l.user.userEmail])).toEqual([
+      ['mail:sent', MEMBER],
+      ['mail:failed', 'paul@club.be'],
+      ['mail:sent_by_firebase', 'paul@club.be'],
+    ]);
+    expect(JSON.stringify(lines)).not.toContain('CODE-1');
   });
 
   it('sends one a minute and five an hour to the same address, without asking Firebase for more', async () => {

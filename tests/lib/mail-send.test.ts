@@ -66,7 +66,7 @@ describe('readSmtpConfig', () => {
 });
 
 describe('sendMail', () => {
-  const message = { to: ['a@club.be', ' a@club.be ', 'b@club.be'], subject: 'S', text: 'T', html: '<p>T</p>' };
+  const message = { to: ['a@club.be', ' a@club.be ', 'b@club.be'] as string[], subject: 'S', text: 'T', html: '<p>T</p>', kind: 'ride-end', ref: 'evt' } as const;
 
   it('does not send while mail is not configured', async () => {
     expect(await sendMail(message)).toEqual({ sent: false, reason: 'not-configured' });

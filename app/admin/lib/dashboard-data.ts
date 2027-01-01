@@ -15,6 +15,7 @@ import { listBankTransactions } from '@/app/lib/firebase/bank-transactions';
 import { getTraceCatalogue } from '@/app/lib/firebase/traces';
 import { getPhotoAlbums } from '@/app/lib/firebase/galleries';
 import { getActivityLogs, getActivityLogsSince } from '@/app/lib/logging/activityLogger';
+import { MAIL_HEALTH_DAYS, readMailHealth, type LostMail, type MailHealth } from '@/app/lib/mail/journal';
 import { BLOCKED_ACCESS_DAYS, findBlockedMembers, type BlockedMember } from '@/app/lib/auth/blocked-access';
 import { listReports } from '@/app/lib/feedback/reports';
 import { getAffiliationRequests } from '@/app/lib/firebase/affiliation';
@@ -96,6 +97,11 @@ export interface UpcomingRideSummary {
   traceCount: number;
 }
 
+/** The e-mails that did not leave, each with the member it was for when it is a password link. */
+export interface DashboardMailHealth extends Omit<MailHealth, 'lost'> {
+  lost: (LostMail & { member?: { id: string; name: string } })[];
+}
+
 export interface AdminDashboardData extends DashboardCoreData {
   pendingOrdersCount: number;
   paidOrdersCount: number;
@@ -112,6 +118,8 @@ export interface AdminDashboardData extends DashboardCoreData {
   recentLogs: ActivityLog[];
   /** Members who asked for access or tried to sign in over the last weeks, and never got in. */
   blockedMembers: BlockedMember[];
+  /** Null when every e-mail left and the day's limit is far: nothing to say. */
+  mailHealth: DashboardMailHealth | null;
   actionableCount: number;
   /** "À traiter": count, age of the oldest item and link per kind, the oldest first. */
   todoLedger: TodoRow[];
@@ -222,12 +230,28 @@ async function loadDashboardCoreData(): Promise<DashboardCoreData> {
   };
 }
 
-async function loadBlockedMembers(): Promise<BlockedMember[]> {
+/** The two blocks read from the activity journal: members who cannot get in, e-mails that did not leave. */
+async function loadJournalBlocks(): Promise<{ blockedMembers: BlockedMember[]; mailHealth: DashboardMailHealth | null }> {
+  const now = Date.now();
   const [logs, members] = await Promise.all([
-    getActivityLogsSince(Date.now() - BLOCKED_ACCESS_DAYS * 86_400_000),
+    getActivityLogsSince(now - Math.max(BLOCKED_ACCESS_DAYS, MAIL_HEALTH_DAYS) * 86_400_000),
     getMembers(),
   ]);
-  return findBlockedMembers(logs, members);
+  const health = readMailHealth(logs.filter((log) => log.timestampMs >= now - MAIL_HEALTH_DAYS * 86_400_000), now);
+  const quiet = health.lost.length === 0 && health.rescued === 0 && !health.nearLimit;
+  const byEmail = new Map(members.map((m) => [m.email?.trim().toLowerCase() ?? '', m]));
+  return {
+    blockedMembers: findBlockedMembers(logs, members),
+    mailHealth: quiet
+      ? null
+      : {
+          ...health,
+          lost: health.lost.map((mail) => {
+            const member = mail.kind === 'password' && mail.ref.trim() ? byEmail.get(mail.ref.trim().toLowerCase()) : undefined;
+            return { ...mail, ...(member ? { member: { id: member.id, name: member.name } } : {}) };
+          }),
+        },
+  };
 }
 
 export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
@@ -242,7 +266,7 @@ export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
     recentLogs,
     reports,
     affiliationRequests,
-    blockedMembers,
+    { blockedMembers, mailHealth },
   ] = await Promise.all([
     // The route plate needs the next ride, so it is resolved right behind the core data.
     loadDashboardCoreData().then(async (data) => ({ data, route: await loadRideRoute(data.nextRide) })),
@@ -255,9 +279,9 @@ export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
     getActivityLogs({ limit: 5 }).catch(() => []),
     listReports().catch(() => []),
     getAffiliationRequests().catch(() => []),
-    loadBlockedMembers().catch((error: unknown) => {
-      console.error('[dashboard] blocked members unavailable:', error);
-      return [] as BlockedMember[];
+    loadJournalBlocks().catch((error: unknown) => {
+      console.error('[dashboard] blocked members and mail health unavailable:', error);
+      return { blockedMembers: [] as BlockedMember[], mailHealth: null };
     }),
   ]);
 
@@ -332,6 +356,7 @@ export async function loadAdminDashboardData(): Promise<AdminDashboardData> {
     possibleCarres,
     recentLogs: recentLogs.slice(0, 5),
     blockedMembers,
+    mailHealth,
     actionableCount,
     todoLedger,
     nextRideRoute,

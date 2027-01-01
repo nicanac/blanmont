@@ -19,6 +19,7 @@
 import { assertNotSimulating } from './simulation-guard';
 import { loginUrlAfterPassword, safeRedirectPath } from './safe-redirect';
 import { isPractising } from '@/app/lib/practice-club/mode';
+import { recordMail } from '@/app/lib/mail/journal';
 import { mailConfigured, readSmtpConfig } from '@/app/lib/mail/send';
 import { sendSitePasswordEmail } from './site-password-email';
 
@@ -81,24 +82,36 @@ export async function sendPasswordSetupEmail(
 ): Promise<PasswordEmailResult> {
   if (isPractising()) return { sent: true, continueUrl };
 
-  if (mailConfigured()) {
+  const siteSends = mailConfigured();
+  if (siteSends) {
     const outcome = await sendSitePasswordEmail(email, continueUrl);
     if (outcome === 'sent') return { sent: true, continueUrl };
     if (outcome === 'rate_limited') return { sent: false, reason: 'rate_limited', code: 'SITE_EMAIL_LIMIT' };
   }
+
+  // The site could not send it, by either of its services: the journal says that Firebase did.
+  const sentByFirebase = async (): Promise<void> => {
+    if (siteSends) await recordMail({ kind: 'password', ref: email, outcome: 'sent_by_firebase', recipients: 1 });
+  };
 
   const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
   if (!apiKey) return { sent: false, reason: 'not_configured', code: 'MISSING_API_KEY' };
 
   try {
     const first = await requestResetEmail(apiKey, email, continueUrl);
-    if (first.ok) return { sent: true, continueUrl };
+    if (first.ok) {
+      await sentByFirebase();
+      return { sent: true, continueUrl };
+    }
 
     let failure = first.code;
     if (continueUrl && CONTINUE_URL_REFUSED.test(first.code)) {
       // The site's domain is not in Firebase's authorized domains: send the email anyway.
       const retry = await requestResetEmail(apiKey, email, null);
-      if (retry.ok) return { sent: true, continueUrl: null, continueUrlRefused: first.code };
+      if (retry.ok) {
+        await sentByFirebase();
+        return { sent: true, continueUrl: null, continueUrlRefused: first.code };
+      }
       failure = retry.code;
     }
     return { sent: false, reason: RATE_LIMITED.test(failure) ? 'rate_limited' : 'failed', code: failure };

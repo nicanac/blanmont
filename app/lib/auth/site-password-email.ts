@@ -126,6 +126,8 @@ export async function sendSitePasswordEmail(
     const result = await sendMail({
       to: [email],
       personal: true,
+      kind: 'password',
+      ref: email,
       ...buildPasswordMessage(sitePasswordLink(firebaseLink, continueUrl), email),
     });
     if (result.sent) return 'sent';

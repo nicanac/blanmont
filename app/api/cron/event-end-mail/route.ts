@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getAdminDatabase } from '@/app/lib/firebase/admin';
 import { getCalendarEvents } from '@/app/lib/firebase/calendar';
 import { cronFailure, verifyCronRequest } from '@/app/lib/auth/cron';
+import { addDaysIso } from '@/app/lib/poll-selection';
 import { getBrusselsTodayIso } from '@/app/utils/date';
 import { sendEventEndMail, type EventEndMailOutcome } from '@/app/lib/event-end-mail-server';
 
@@ -10,7 +11,8 @@ export const dynamic = 'force-dynamic';
 /**
  * Evening cron (VPS crontab): for every ride of the day, mails the admins and the road captains the
  * Carré Vert to check (app/lib/event-end-mail). A ride already mailed, or with nobody ticked and no
- * poll answer, is skipped. 503 while SMTP is not configured, so the missing setup shows up as a
+ * poll answer, is skipped. Yesterday's rides are looked at again: one whose e-mail no service could
+ * send (limit reached, outage) leaves today. 503 while SMTP is not configured, so the missing setup shows up as a
  * failing cron instead of a silent no-op; 500 when a send failed.
  */
 export async function GET(request: Request): Promise<NextResponse> {
@@ -19,7 +21,8 @@ export async function GET(request: Request): Promise<NextResponse> {
 
   try {
     const today = getBrusselsTodayIso();
-    const events = (await getCalendarEvents()).filter((event) => event.isoDate === today);
+    const days = new Set([today, addDaysIso(today, -1)]);
+    const events = (await getCalendarEvents()).filter((event) => days.has(event.isoDate));
     const db = getAdminDatabase();
 
     const results: { eventId: string; outcome: EventEndMailOutcome }[] = [];
