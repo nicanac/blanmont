@@ -25,6 +25,7 @@ import { formatDayHeading, formatMessageTime, messageDay } from '@/app/lib/messa
 import { routePath, type RouteStop } from '@/app/lib/messages/waypoints';
 import { cn } from '@/app/utils/cn';
 import { viaPractice } from '@/app/lib/brevet/gate';
+import { reportRefusal } from '@/app/lib/logging/report-error';
 
 // The practice of « Le Brevet » answers these itself (docs/brevet.md).
 const getThreadAction = viaPractice('getThreadAction', () => serverGetThreadAction);
@@ -183,6 +184,7 @@ export default function Thread({
       const result = await sendMessageAction(formData);
       if (!result.ok) {
         setError(result.error);
+        reportRefusal(result.error);
         return;
       }
       stickToBottom.current = true;

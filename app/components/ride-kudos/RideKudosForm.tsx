@@ -2,6 +2,7 @@
 
 import React, { useId, useState, useTransition } from 'react';
 import { toast } from 'sonner';
+import { reportRefusal } from '@/app/lib/logging/report-error';
 import { submitRideKudosAction as serverSubmitRideKudosAction } from '@/app/actions/ride-kudos';
 import { Button } from '@/app/components/ui/Button';
 import {
@@ -90,6 +91,7 @@ export function RideKudosForm({
         onSaved?.(result.view);
       } else {
         setError(result.message);
+        reportRefusal(result.message);
       }
     });
   };

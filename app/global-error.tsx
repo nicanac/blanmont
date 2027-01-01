@@ -2,6 +2,7 @@
 
 import * as Sentry from '@sentry/nextjs';
 import { useEffect } from 'react';
+import { reportErrorPage } from '@/app/lib/logging/report-error';
 
 /**
  * Global error boundary that catches errors in root layout.
@@ -17,6 +18,7 @@ export default function GlobalError({
 }) {
   useEffect(() => {
     Sentry.captureException(error);
+    reportErrorPage(error);
   }, [error]);
   return (
     <html lang="fr">

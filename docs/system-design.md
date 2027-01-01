@@ -266,7 +266,7 @@ Reads fetch **whole nodes** (`ref('x').once('value')`) and filter in memory. Fin
 | Open-Meteo down | No weather badge | Badge degrades | — |
 | Bad admin write | Data loss | `scripts/backup-db.ts` (manual) | No scheduled backup |
 
-**Observability.** Sentry for errors, `activity-logs` for behaviour, Vercel logs for crons. No alert on cron failure.
+**Observability.** Errors in the journal (`/admin/logs`, category « Technique »: error pages, uncaught browser errors, error messages shown to a member, server errors; `app/lib/logging/{report-error,technical-log}.ts`), and in Sentry once it has a DSN. `activity-logs` for behaviour, Vercel logs for crons. No alert on cron failure.
 
 ---
 

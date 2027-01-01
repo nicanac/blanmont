@@ -23,6 +23,7 @@ const CATEGORY_ROWS: { id: LogCategory; label: string; ink: ChartInk }[] = [
   { id: 'auth', label: 'Authentification', ink: 'ambre' },
   { id: 'admin', label: 'Administration', ink: 'bistre' },
   { id: 'security', label: 'Sécurité & Alertes', ink: 'brand' },
+  { id: 'technical', label: 'Erreurs techniques', ink: 'ink-3' },
 ];
 
 const HOURS = Array.from({ length: 24 }, (_, h) => h);

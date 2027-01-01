@@ -275,6 +275,7 @@ export async function getActivityStats(yearMonthInput?: string): Promise<Activit
     participation: 0,
     admin: 0,
     security: 0,
+    technical: 0,
   };
 
   const bySeverity: Record<LogSeverity, number> = {

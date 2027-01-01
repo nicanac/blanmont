@@ -150,6 +150,7 @@ describe('every door of the server', () => {
     'app/lib/weather.ts': 'read only',
     // In the browser: they carry the practice header, or belong to the course itself.
     'app/lib/comite/practice.ts': 'the course itself',
+    'app/lib/logging/report-error.ts': 'the journal of the practice club; nothing from « Le Brevet »',
     'app/lib/practice-club/tab.ts': 'puts the practice header on every request',
     'app/admin/traces/planificateur/components/useStopCandidates.ts': 'read only',
     'app/lib/firebase/traces.ts': 'asks assertNotSimulating',

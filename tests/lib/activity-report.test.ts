@@ -28,6 +28,8 @@ describe('isSecurityAlert', () => {
     expect(isSecurityAlert({ category: 'security', severity: 'security' })).toBe(true);
     expect(isSecurityAlert({ category: 'auth', severity: 'error' })).toBe(true);
     expect(isSecurityAlert({ category: 'admin', severity: 'warn' })).toBe(false);
+    // A page that broke is the « Technique » category's business, not an attack.
+    expect(isSecurityAlert({ category: 'technical', severity: 'error' })).toBe(false);
   });
 });
 

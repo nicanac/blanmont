@@ -10,6 +10,7 @@ import {
   CalendarDaysIcon,
 } from '@heroicons/react/24/outline';
 import { useErrorRetry } from '@/app/hooks/useErrorRetry';
+import { reportErrorPage } from '@/app/lib/logging/report-error';
 
 /**
  * Error boundary for the app router.
@@ -28,6 +29,11 @@ export default function Error({
     console.error('App error boundary caught:', error);
     Sentry.captureException(error);
   }, [error]);
+
+  // Only what the member really sees: an error the automatic retry repaired is not one.
+  useEffect(() => {
+    if (!recovering) reportErrorPage(error);
+  }, [error, recovering]);
 
   // An answer cut on the way is asked again once by itself: no error card for a passing loss of network.
   if (recovering) {

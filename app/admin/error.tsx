@@ -5,6 +5,7 @@ import Link from 'next/link';
 import * as Sentry from '@sentry/nextjs';
 import { ArrowPathIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
 import { failedInBrowser, useErrorRetry } from '@/app/hooks/useErrorRetry';
+import { reportErrorPage } from '@/app/lib/logging/report-error';
 import AdminLoading from './loading';
 
 /**
@@ -26,6 +27,11 @@ export default function AdminError({
     console.error('Admin error boundary caught:', error);
     Sentry.captureException(error);
   }, [error]);
+
+  // Only what the member really sees: an error the automatic retry repaired is not one.
+  useEffect(() => {
+    if (!recovering) reportErrorPage(error);
+  }, [error, recovering]);
 
   if (recovering) return <AdminLoading />;
 
