@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 export const ActivityClientLogSchema = z.object({
-  category: z.enum(['auth', 'navigation', 'participation', 'admin', 'security']),
+  category: z.enum(['auth', 'navigation', 'participation', 'admin', 'security', 'technical']),
   action: z.string().min(1, 'Action slug is required').max(100),
   title: z.string().min(1, 'Title is required').max(200),
   severity: z.enum(['info', 'warn', 'error', 'security']).default('info'),
@@ -16,7 +16,7 @@ export type ActivityClientLogOutput = z.output<typeof ActivityClientLogSchema>;
 
 export const ActivityLogFilterSchema = z.object({
   yearMonth: z.string().regex(/^\d{4}-\d{2}$/, 'Format must be YYYY-MM').optional(),
-  category: z.enum(['auth', 'navigation', 'participation', 'admin', 'security', 'all']).optional(),
+  category: z.enum(['auth', 'navigation', 'participation', 'admin', 'security', 'technical', 'all']).optional(),
   severity: z.enum(['info', 'warn', 'error', 'security', 'all']).optional(),
   userType: z.enum(['all', 'anonymous', 'member', 'admin']).optional(),
   reviewStatus: z.enum(['unreviewed', 'reviewed', 'flagged', 'all']).optional(),

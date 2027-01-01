@@ -7,6 +7,7 @@ export const LOG_CATEGORY_LABELS: Record<LogCategory, string> = {
   participation: 'Participation',
   admin: 'Administration',
   security: 'Sécurité',
+  technical: 'Technique',
 };
 
 export const LOG_SEVERITY_LABELS: Record<LogSeverity, string> = {

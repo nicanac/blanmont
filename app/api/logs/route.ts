@@ -25,6 +25,7 @@ import {
   computeAuditReport,
   isAuditPeriod,
 } from '@/app/lib/logging/activity-report';
+import { recordTechnical } from '@/app/lib/logging/technical-log';
 import { extractClientIp } from '@/app/lib/logging/ipAnonymizer';
 import { parseDeviceType } from '@/app/lib/logging/visitorSession';
 import { getSessionUserFromRequest } from '@/app/lib/auth/session';
@@ -57,8 +58,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     // Check if client is an authenticated session user
     const session = await getSessionUserFromRequest(request);
 
-    const logId = await recordActivity({
-      category: data.category,
+    const entry = {
       action: data.action,
       title: data.title,
       severity: data.severity,
@@ -78,7 +78,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         ip: clientIp,
       },
       metadata: data.metadata,
-    });
+    };
+    // An error that repeats is written once (null id): the browser has nothing to send again.
+    const logId =
+      data.category === 'technical'
+        ? await recordTechnical(entry)
+        : await recordActivity({ ...entry, category: data.category });
 
     return NextResponse.json({ success: true, id: logId }, { status: 201 });
   } catch (error: unknown) {

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { register, onRequestError } from '@/instrumentation';
+import * as technicalLog from '@/app/lib/logging/technical-log';
 
 vi.mock('@sentry/nextjs', () => ({
   init: vi.fn(),
@@ -19,6 +20,18 @@ describe('instrumentation.ts', () => {
 
   it('exports onRequestError hook from sentry', () => {
     expect(onRequestError).toBeDefined();
+  });
+
+  it('writes a server error in the journal, in the server runtime only', async () => {
+    const recordServerError = vi.spyOn(technicalLog, 'recordServerError').mockResolvedValue();
+    const request = { path: '/a', method: 'GET', headers: {} };
+    const context = { routerKind: 'App Router', routePath: '/a', routeType: 'render' } as never;
+    process.env.NEXT_RUNTIME = 'edge';
+    await onRequestError(new Error('x'), request, context);
+    expect(recordServerError).not.toHaveBeenCalled();
+    process.env.NEXT_RUNTIME = 'nodejs';
+    await onRequestError(new Error('x'), request, context);
+    expect(recordServerError).toHaveBeenCalledWith(expect.any(Error), request, 'render');
   });
 
   it('handles register in nodejs runtime', async () => {

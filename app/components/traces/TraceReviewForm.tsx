@@ -9,6 +9,7 @@ import { ReviewQuickQuestions } from '@/app/components/traces/ReviewQuickQuestio
 import { sanitizeReviewAnswers, type ReviewAnswers } from '@/app/lib/trace-review-questions';
 import type { Feedback } from '@/app/types';
 import { viaPractice } from '@/app/lib/brevet/gate';
+import { reportRefusal } from '@/app/lib/logging/report-error';
 
 // The practice of « Le Brevet » answers these itself (docs/brevet.md).
 const submitTraceReview = viaPractice('submitTraceReview', () => serverSubmitTraceReview);
@@ -71,7 +72,9 @@ export function TraceReviewForm({
         );
         onSaved?.({ rating, comment: comment.trim(), answers });
       } else {
-        setError(result.message ?? 'Votre avis n’a pas pu être enregistré.');
+        const message = result.message ?? 'Votre avis n’a pas pu être enregistré.';
+        setError(message);
+        reportRefusal(message);
       }
     });
   };

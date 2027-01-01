@@ -18,8 +18,9 @@ export function isAuditPeriod(value: unknown): value is AuditPeriod {
   return AUDIT_PERIODS.includes(value as AuditPeriod);
 }
 
-/** A blocked access, or anything logged as an error. An event counts once, whatever it matches. */
+/** A blocked access, or anything logged as an error, a page that broke excepted: that is no attack. Counts once. */
 export function isSecurityAlert(log: Pick<ActivityLog, 'category' | 'severity'>): boolean {
+  if (log.category === 'technical') return false;
   return log.category === 'security' || log.severity === 'security' || log.severity === 'error';
 }
 
@@ -120,6 +121,7 @@ export function computeActivityAnalytics(
     participation: 0,
     admin: 0,
     security: 0,
+    technical: 0,
   };
   const downloads = new Map<string, number>();
   const visits = new Map<string, number>();

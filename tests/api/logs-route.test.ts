@@ -39,6 +39,23 @@ describe('Logs API Route (/api/logs)', () => {
       expect(json.id).toBe('log_12345_abc');
     });
 
+    it('writes an error that repeats once, and still answers 201', async () => {
+      vi.spyOn(sessionModule, 'getSessionUserFromRequest').mockResolvedValue(null);
+      const record = vi.spyOn(activityLoggerModule, 'recordActivity').mockResolvedValue('log_1');
+      const send = (): Promise<Response> =>
+        POST(
+          new NextRequest('http://localhost:3000/api/logs', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '194.154.20.99' },
+            body: JSON.stringify({ category: 'technical', action: 'error:page', title: 'Page d’erreur affichée : /a', severity: 'error', path: '/a' }),
+          })
+        );
+      expect((await send()).status).toBe(201);
+      expect((await send()).status).toBe(201);
+      expect(record).toHaveBeenCalledTimes(1);
+      expect(record).toHaveBeenCalledWith(expect.objectContaining({ category: 'technical', severity: 'error' }));
+    });
+
     it('rejects invalid payload with 400', async () => {
       const invalidBody = {
         category: 'invalid_category',

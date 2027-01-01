@@ -119,6 +119,7 @@ export default function LogsTable({
     { id: 'participation', label: LOG_CATEGORY_LABELS.participation },
     { id: 'admin', label: LOG_CATEGORY_LABELS.admin },
     { id: 'security', label: LOG_CATEGORY_LABELS.security },
+    { id: 'technical', label: LOG_CATEGORY_LABELS.technical },
   ];
 
   const getCategoryInkClass = (cat: LogCategory) => {
@@ -130,6 +131,8 @@ export default function LogsTable({
         return 'text-ambre-ink dark:text-ambre bg-ambre/10 border-ambre/25';
       case 'security':
         return 'text-brand-strong dark:text-brand-soft bg-brand/10 border-brand/25';
+      case 'technical':
+        return 'text-bistre-ink dark:text-bistre-soft bg-bistre/10 border-bistre/25';
       case 'navigation':
       default:
         return 'text-hydro dark:text-hydro-soft bg-paper dark:bg-hydro/8 border-hydro/25';

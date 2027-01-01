@@ -83,6 +83,19 @@ Le site envoie au plus un lien par minute et cinq par heure à la même adresse.
 3. Ça marche même si le membre ne s'est **jamais** connecté : le compte est créé et relié à la fiche. L'écran de confirmation rappelle l'email à transmettre avec le mot de passe.
 4. Refus possibles : fiche sans email (ajoutez-le), adresse déjà utilisée par la fiche d'un autre membre (un email = un seul compte, donnez une adresse personnelle), compte du propriétaire du site (lui seul peut le changer).
 
+#### Savoir ce qui ne marche pas
+
+Le Journal d'activité (`/admin/logs`) a une catégorie **« Technique »**. Elle note :
+
+| Ligne | Ce qui s'est passé |
+|---|---|
+| « Page d'erreur affichée » | Le membre a vu « Une interruption est survenue », ou l'équivalent du back-office |
+| « Message d'erreur affiché » | Le site a répondu que l'action n'a pas marché ; la ligne cite le message lu |
+| « Erreur du navigateur » | Une erreur que le membre n'a pas forcément vue, par exemple un bouton sans effet |
+| « Erreur du serveur » | La raison technique. Son `digest` est le « Code d'incident » que la page d'erreur affiche au membre |
+
+Le détail d'une ligne donne la page, l'appareil et la version du site. Les adresses e-mail et les codes sont retirés des messages. La même erreur d'une même personne n'est notée qu'une fois par dix minutes, et la catégorie s'arrête à 200 lignes par heure. Un rapport qui ne peut pas partir (connexion coupée) part avec la page suivante du même onglet.
+
 #### Savoir qui est bloqué
 
 Le tableau de bord (`/admin`, administrateurs) montre **« Bloqués à la connexion »** quand, sur les 30 derniers jours, un membre a demandé un lien ou s'est fait refuser trois fois, sans jamais réussir à se connecter depuis. Il apparaît une demi-heure après son dernier essai, et disparaît dès qu'il se connecte ou qu'un responsable lui donne un mot de passe. Le bouton à côté de son nom ouvre la méthode B. Code : `app/lib/auth/blocked-access.ts`, lu dans le journal d'activité.

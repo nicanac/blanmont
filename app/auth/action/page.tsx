@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '../../context/AuthContext';
 import { requestAccountActivationAction } from '../../actions';
+import { reportRefusal } from '@/app/lib/logging/report-error';
 import { loginUrlFrom, redirectFromContinueUrl } from '../../lib/auth/safe-redirect';
 import {
   AuthCard,
@@ -58,6 +59,11 @@ function AuthActionHandler(): React.ReactElement {
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+
+  const refuse = (message: string): void => {
+    setErrorMessage(message);
+    reportRefusal(message);
+  };
 
   // Recovery form state for expired links
   const [recoveryEmail, setRecoveryEmail] = useState('');
@@ -157,7 +163,7 @@ function AuthActionHandler(): React.ReactElement {
         setStatus('expired');
         return;
       }
-      setErrorMessage(
+      refuse(
         code === 'auth/weak-password'
           ? 'Ce mot de passe est trop simple. Choisissez-en un plus long.'
           : 'Le mot de passe n’a pas pu être enregistré. Vérifiez votre connexion et réessayez.'
@@ -184,10 +190,10 @@ function AuthActionHandler(): React.ReactElement {
       if (result.success) {
         setRecoverySuccess(result.message);
       } else {
-        setErrorMessage(result.message || 'Impossible d\'envoyer le nouveau lien.');
+        refuse(result.message || 'Impossible d\'envoyer le nouveau lien.');
       }
     } catch {
-      setErrorMessage('Une erreur est survenue. Veuillez réessayer.');
+      refuse('Une erreur est survenue. Veuillez réessayer.');
     } finally {
       setRecoveryLoading(false);
     }

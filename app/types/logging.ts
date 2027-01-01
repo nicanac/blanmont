@@ -8,7 +8,8 @@ export type LogCategory =
   | 'navigation'    // Page views, GPX downloads, iCal subscriptions, interactive map views
   | 'participation' // Saturday ride votes, weekend polls, trace feedback, event debriefs
   | 'admin'         // Pointage attendance, member edits, calendar events, blog posts, kit
-  | 'security';     // Blocked admin access, repeated login failures, suspicious activity
+  | 'security'      // Blocked admin access, repeated login failures, suspicious activity
+  | 'technical';    // Error pages, browser and server errors, error messages shown to a member
 
 export type LogSeverity = 'info' | 'warn' | 'error' | 'security';
 

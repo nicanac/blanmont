@@ -63,13 +63,26 @@ const DATA_ROWS: DataRow[] = [
       <>
         Généré aléatoirement uniquement avec votre consentement (
         <code className="font-mono text-legend">anon_...</code>), permettant de mesurer le succès d&apos;un parcours ou
-        les téléchargements GPX. <strong>Conditionné au consentement :</strong> Aucune télémétrie ne s&apos;exécute
-        sans votre accord préalable.
+        les téléchargements GPX. <strong>Conditionné au consentement :</strong> Aucune mesure d&apos;audience ne
+        s&apos;exécute sans votre accord préalable.
       </>
     ),
     retention: 'Témoin 30 jours, télémétrie 90 jours',
     basis: 'Avec votre accord',
     consent: true,
+  },
+  {
+    data: 'Erreurs techniques',
+    who: 'Tous les visiteurs, seulement quand quelque chose ne marche pas',
+    purpose: (
+      <>
+        Le message d&apos;erreur, la page et le type d&apos;appareil, pour réparer le site. Sans identifiant de visite :
+        le nom n&apos;y figure que pour un membre connecté. L&apos;adresse IP est tronquée.
+      </>
+    ),
+    retention: 'Journal du site, 90 jours',
+    basis: 'Fonctionnement du site',
+    consent: false,
   },
   {
     data: 'Identification du profil',

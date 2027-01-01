@@ -13,6 +13,7 @@ import { authLinkButtonClass } from '@/app/components/auth/AuthShell';
 import { Button } from '@/app/components/ui/Button';
 import { Field } from '@/app/components/ui/Field';
 import { viaPractice } from '@/app/lib/brevet/gate';
+import { reportRefusal } from '@/app/lib/logging/report-error';
 import { isStaleActionError, showStaleVersionToast } from '@/app/lib/stale-action';
 
 // The practice of « Le Brevet » answers these itself (docs/brevet.md).
@@ -36,6 +37,11 @@ export function ChangePasswordCard({ email }: { email?: string }): React.ReactEl
     setError('');
   };
 
+  const refuse = (message: string): void => {
+    setError(message);
+    reportRefusal(message);
+  };
+
   const run = async (work: () => Promise<void>): Promise<void> => {
     setError('');
     setBusy(true);
@@ -43,7 +49,7 @@ export function ChangePasswordCard({ email }: { email?: string }): React.ReactEl
       await work();
     } catch (err) {
       if (isStaleActionError(err)) showStaleVersionToast();
-      else setError('Le serveur ne répond pas. Vérifiez votre connexion et réessayez.');
+      else refuse('Le serveur ne répond pas. Vérifiez votre connexion et réessayez.');
     } finally {
       setBusy(false);
     }
@@ -54,7 +60,7 @@ export function ChangePasswordCard({ email }: { email?: string }): React.ReactEl
     void run(async () => {
       const result = await changePasswordAction({ currentPassword: current, newPassword: next });
       if (!result.success) {
-        setError(result.error);
+        refuse(result.error);
         return;
       }
       close();
@@ -66,7 +72,7 @@ export function ChangePasswordCard({ email }: { email?: string }): React.ReactEl
     void run(async () => {
       const result = await requestAccountActivationAction(email ?? '', '/profile');
       if (!result.success) {
-        setError(result.message);
+        refuse(result.message);
         return;
       }
       close();

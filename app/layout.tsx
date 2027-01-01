@@ -13,6 +13,7 @@ import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import ConditionalFooter from './components/layout/ConditionalFooter';
 import ActivityTracker from './components/analytics/ActivityTracker';
+import ErrorReporter from './components/analytics/ErrorReporter';
 import CookieConsentCartouche from './components/consent/CookieConsentCartouche';
 import { Toaster } from 'sonner';
 import PracticeCoach from './components/brevet/comite/PracticeCoach';
@@ -170,6 +171,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 closeButton
                 toastOptions={{ className: 'font-sans' }}
               />
+              <ErrorReporter />
               <FeedbackGate />
               <PracticeCoach />
               <PwaRegistrar />

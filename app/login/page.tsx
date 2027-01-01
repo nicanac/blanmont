@@ -17,6 +17,7 @@ import { cn } from '../utils/cn';
 import { PasswordToggle } from '../components/auth/PasswordToggle';
 import { LinkSentPanel } from '../components/auth/LinkSentPanel';
 import { getCurrentSessionUserAction, requestAccountActivationAction } from '../actions';
+import { reportRefusal } from '@/app/lib/logging/report-error';
 import { LOGIN_FAILURE_MESSAGES } from '../lib/auth/login-messages';
 import { PASSWORD_CHOSEN_PARAM, safeRedirectPath } from '../lib/auth/safe-redirect';
 import { loginContextLine } from '../lib/auth/login-context';
@@ -89,10 +90,16 @@ function LoginForm(): React.ReactElement {
         }
       }
     } catch {
-      setError('Une erreur est survenue lors de la connexion.');
+      refuse('Une erreur est survenue lors de la connexion.');
     } finally {
       setIsLoading(false);
     }
+  };
+
+  /** An answer the member did not want: shown here, and written in the journal. */
+  const refuse = (message: string): void => {
+    setError(message);
+    reportRefusal(message);
   };
 
   /** Asks for the password link. The server prepares the account and has Firebase email it (never returned here). */
@@ -111,11 +118,11 @@ function LoginForm(): React.ReactElement {
         setFailures(0);
         setLinkSent((previous) => ({ email: address, sender: result.sender ?? null, count: (previous?.count ?? 0) + 1 }));
       } else {
-        setError(result.message || 'Impossible d\'envoyer le lien d\'activation.');
+        refuse(result.message || 'Impossible d\'envoyer le lien d\'activation.');
       }
     } catch (err: unknown) {
       console.error(err);
-      setError('Une erreur inattendue est survenue lors de l\'envoi du lien.');
+      refuse('Une erreur inattendue est survenue lors de l\'envoi du lien.');
     } finally {
       setIsLoading(false);
     }
