@@ -69,7 +69,7 @@ Créer la fiche n'envoie **aucun email** au membre. Prévenez-le avec **« Invit
 #### Méthode A — Lien par email *(recommandé)*
 1. Le membre ouvre **`/login`**, onglet **« 1ère connexion »** (ou « Oublié ? »), et saisit l'adresse de sa fiche.
 2. Le serveur prépare son compte de connexion (créé s'il n'existe pas, déplacé sur la nouvelle adresse si un admin a changé l'email de la fiche, relié à la fiche) puis envoie l'email « choisir votre mot de passe ». Le site l'envoie lui-même dès qu'un serveur d'envoi est configuré ; sinon, ou si cet envoi échoue, c'est Firebase qui l'envoie.
-3. Expéditeur : l'adresse `MAIL_FROM` du site, ou `noreply@blanmont-c11e3.firebaseapp.com` quand c'est Firebase qui envoie. L'email arrive en général en moins de 2 minutes ; **il tombe souvent dans les spams** (Hotmail/Outlook, Proximus/Skynet, Telenet).
+3. Expéditeur : l'adresse `MAIL_FROM` du site. Quand c'est Firebase qui envoie, celle réglée dans sa console (Authentication → Templates → SMTP settings), et la page de connexion n'en affiche aucune. L'email arrive en général en moins de 2 minutes ; **il tombe souvent dans les spams** (Hotmail/Outlook, Proximus/Skynet, Telenet).
 4. La page de connexion passe à l'écran **« Regardez vos e-mails »** : l'expéditeur à chercher, le dossier des spams, et un bouton pour renvoyer l'e-mail après une minute.
 5. Le membre clique sur le lien, choisit son mot de passe, et arrive sur la page qu'il voulait ouvrir au départ (le sondage par exemple). Avec l'email du site, il est connecté directement. Avec celui de Firebase, il revient d'abord à la page de connexion, qui lui dit que son mot de passe est enregistré.
 
@@ -87,6 +87,9 @@ Le site envoie au plus un lien par minute et cinq par heure à la même adresse.
 
 Le tableau de bord (`/admin`, administrateurs) montre **« Bloqués à la connexion »** quand, sur les 30 derniers jours, un membre a demandé un lien ou s'est fait refuser trois fois, sans jamais réussir à se connecter depuis. Il apparaît une demi-heure après son dernier essai, et disparaît dès qu'il se connecte ou qu'un responsable lui donne un mot de passe. Le bouton à côté de son nom ouvre la méthode B. Code : `app/lib/auth/blocked-access.ts`, lu dans le journal d'activité.
 
+#### Changer son mot de passe une fois connecté
+Sur **`/profile`**, carte **« Mot de passe »** : le membre tape l'actuel puis le nouveau, sans email ni page extérieure. Ses autres appareils sont déconnectés, celui-ci reste connecté. S'il a oublié l'actuel, un lien part à son adresse (méthode A). Code : `changePasswordAction` dans `app/actions/auth.ts`.
+
 #### Messages de la page de connexion
 
 | Message | Cause | Que faire |
@@ -101,6 +104,10 @@ Le tableau de bord (`/admin`, administrateurs) montre **« Bloqués à la connex
 
 #### Envoi par le site (serveur, propriétaire du projet)
 Avec `SMTP_HOST` et `MAIL_FROM` ([docs/database.md](database.md) §2), le lien ouvre `/auth/action` sur le site : le membre y choisit son mot de passe et est connecté directement. L'adresse du lien vient de `NEXT_PUBLIC_SITE_URL`. Cet email part au membre seul, sans copie à l'adresse de réponse du club. Laissez le suivi des clics désactivé chez le fournisseur : il réécrit le lien.
+
+Avec Resend (domaine `blanmont.nicode.eu`) : `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=465`, `SMTP_SECURE=true`, `SMTP_USER=resend`, `SMTP_PASS` = une clé d'API Resend limitée à l'envoi, `MAIL_FROM=Club de Blanmont <no-reply@blanmont.nicode.eu>` et `MAIL_REPLY_TO` = une vraie boîte du club.
+
+La mise en page de tous les emails du site est dans `app/lib/mail/email-sheet.ts` : bandeau de carte (`public/email/entete.jpg`, imprimé par `scripts/build-email-header.mjs`), couleurs du système de design, version de nuit, texte seul pour les messageries qui bloquent le HTML.
 
 ---
 

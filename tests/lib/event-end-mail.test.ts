@@ -89,7 +89,7 @@ describe('buildEventEndMessage', () => {
       { ...summary, riders: [{ memberId: 'x', name: '<img src=x onerror=alert(1)>', group: '', fromPoll: false }] },
       'https://club.example'
     );
-    expect(html).not.toContain('<img');
+    expect(html).not.toContain('<img src=x');
     expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;');
     expect(html).toContain('Blanmont &lt;Mairie&gt;');
   });

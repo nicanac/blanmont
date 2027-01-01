@@ -138,11 +138,11 @@ describe('loginContinueUrl with a page to come back to', () => {
 describe('passwordEmailSender', () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  it('is the site address when it has a mail server, else the Firebase one', () => {
+  it('is the site address when it has a mail server, else none', () => {
     vi.stubEnv('SMTP_HOST', '');
     vi.stubEnv('MAIL_FROM', '');
     vi.stubEnv('NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN', 'demo.firebaseapp.com');
-    expect(passwordEmailSender()).toBe('noreply@demo.firebaseapp.com');
+    expect(passwordEmailSender()).toBeNull();
     vi.stubEnv('SMTP_HOST', 'mail.example');
     vi.stubEnv('MAIL_FROM', 'Club <no-reply@example.org>');
     expect(passwordEmailSender()).toBe('no-reply@example.org');
