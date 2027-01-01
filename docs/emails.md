@@ -50,7 +50,9 @@ keeps no record of it.
 | Write to a trial rider | `/admin/prospects` | The rider | Subject |
 | Trial rider's or buyer's address | Dashboard, `/admin/commandes` | The rider or the member | Nothing |
 | Payment contact | Order instructions | The club's payment contact, set in the payment settings | Nothing |
-| Photo contact | `/galerie` | A fixed club address, written in `app/galerie/GalleryNotices.tsx` | Subject |
+
+« Transmettre des photos » on `/galerie` is not one of them: it opens the contact form, so the message lands in
+`/admin/contacts`. The form takes no attachments.
 
 ### What sends no e-mail
 
