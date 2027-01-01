@@ -22,6 +22,7 @@ import { TRIAL_RIDES_WORD_CAPITAL } from '@/app/constants/trial-rides';
 import type { NavItem } from '../navigation';
 import { cn } from '../../../utils/cn';
 import { canOptimizeImage } from '@/app/lib/image-optimizable';
+import { loginUrlFrom } from '@/app/lib/auth/safe-redirect';
 import { CountBadge, isCurrentPath, LiveDot } from './NavbarPrimitives';
 
 interface MobileNavDrawerProps {
@@ -295,7 +296,7 @@ export default function MobileNavDrawer({
               ) : (
                 <PopoverButton
                   as={Link}
-                  href="/login"
+                  href={loginUrlFrom(pathname)}
                   className="flex min-h-[48px] w-full items-center justify-center rounded-md border border-ink font-narrow text-sm font-bold uppercase tracking-[0.07em] text-ink transition-colors hover:bg-ink hover:text-white dark:border-snow-2 dark:text-snow dark:hover:bg-snow dark:hover:text-night"
                 >
                   Se connecter

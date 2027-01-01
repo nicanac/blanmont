@@ -23,12 +23,9 @@ describe('CustomizeDashboardLink (header entry next to the theme switch)', () =>
     );
   });
 
-  it('sends a guest through the login, back to the same settings', () => {
+  it('leaves the place to « Se connecter » for a visitor', () => {
     render(<CustomizeDashboardLink isAuthenticated={false} />);
-    expect(screen.getByRole('link', { name: 'Personnaliser mon tableau' })).toHaveAttribute(
-      'href',
-      `/login?redirect=${encodeURIComponent('/profile#mon-tableau')}`
-    );
+    expect(screen.queryByRole('link')).toBeNull();
   });
 
   it('is hidden in a browser tab, where « Mon tableau » does not exist', () => {

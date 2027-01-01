@@ -189,7 +189,7 @@ test.describe('PWA flag on: « Mon tableau », the app home', () => {
     expect(manifest).toMatchObject({ id: '/', start_url: '/mon-tableau' });
   });
 
-  test('in the app: one h1, the guest blocks, the header tool icon and the logo leading back to it', async ({ page, context }) => {
+  test('in the app: one h1, the guest blocks, « Se connecter » in the header and the logo leading back to it', async ({ page, context }) => {
     // The app window: display-mode standalone.
     await context.addInitScript(() => {
       const native = window.matchMedia.bind(window);
@@ -201,8 +201,9 @@ test.describe('PWA flag on: « Mon tableau », the app home', () => {
     await page.goto('/mon-tableau');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Mon tableau/i);
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-    // A guest's tool icon goes through the login and lands on the dashboard settings.
-    await expect(page.getByRole('link', { name: 'Personnaliser mon tableau' })).toHaveAttribute('href', /redirect=%2Fprofile%23mon-tableau/);
+    // A guest gets « Se connecter » in the bar, back to the dashboard afterwards; the tool icon is for members.
+    await expect(page.getByRole('navigation').getByRole('link', { name: 'Se connecter' }).filter({ visible: true })).toHaveAttribute('href', '/login?redirect=%2Fmon-tableau');
+    await expect(page.getByRole('link', { name: 'Personnaliser mon tableau' })).toHaveCount(0);
     // Members-only blocks are never sent to a guest.
     await expect(page.getByRole('heading', { name: 'Mon pass' })).toHaveCount(0);
     await expect(page.getByRole('link', { name: /^Blanmont\b.*mon tableau$/ })).toHaveAttribute('href', '/mon-tableau');

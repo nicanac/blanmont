@@ -4,7 +4,6 @@ import React from 'react';
 import Link from 'next/link';
 import { WrenchScrewdriverIcon } from '@heroicons/react/24/outline';
 import { useIsStandalone } from '@/app/hooks/useIsStandalone';
-import { loginUrlFor } from '@/app/lib/auth/safe-redirect';
 import { cn } from '@/app/utils/cn';
 
 /** Where the member picks and orders the blocks of « Mon tableau » (docs/pwa.md). */
@@ -14,8 +13,8 @@ const LABEL = 'Personnaliser mon tableau';
 
 /**
  * Header entry of the installed app, next to the theme switch: a tool icon that leads to the
- * « Mon tableau de bord » settings. A guest is sent through the login first and lands on the
- * same settings. Hidden in a browser tab, where the dashboard does not exist.
+ * « Mon tableau de bord » settings. Members only: a visitor gets « Se connecter » in its place
+ * (HeaderSignIn). Hidden in a browser tab, where the dashboard does not exist.
  * Same footprint as ThemeToggle's `icon` variant so the two read as one pair.
  */
 export default function CustomizeDashboardLink({
@@ -26,11 +25,11 @@ export default function CustomizeDashboardLink({
   className?: string;
 }): React.ReactElement | null {
   const isApp = useIsStandalone();
-  if (!isApp) return null;
+  if (!isApp || !isAuthenticated) return null;
 
   return (
     <Link
-      href={isAuthenticated ? CUSTOMIZE_DASHBOARD_HREF : loginUrlFor(CUSTOMIZE_DASHBOARD_HREF)}
+      href={CUSTOMIZE_DASHBOARD_HREF}
       title={LABEL}
       aria-label={LABEL}
       className={cn(

@@ -12,6 +12,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import type { NavItem } from '../navigation';
 import { cn } from '../../../utils/cn';
+import { loginUrlFrom } from '@/app/lib/auth/safe-redirect';
 import { canOptimizeImage } from '@/app/lib/image-optimizable';
 import { CloseOnOutsidePress, CountBadge, MenuItem } from './NavbarPrimitives';
 
@@ -38,7 +39,7 @@ export default function DesktopAccountMenu({
     return (
       <div className="flex shrink-0 items-center gap-2.5">
         <Link
-          href="/login"
+          href={loginUrlFrom(pathname)}
           className="inline-flex min-h-[44px] shrink-0 whitespace-nowrap items-center px-2 font-narrow text-[0.8125rem] font-semibold uppercase tracking-[0.07em] text-ink-2 underline-offset-[0.35em] transition-colors hover:text-ink hover:underline dark:text-snow-2 dark:hover:text-snow"
         >
           Se connecter
